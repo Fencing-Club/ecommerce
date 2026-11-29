@@ -35,12 +35,12 @@
     "@betterapps/playbook": "github:betterapps-hq/playbook",
     "@repo/oxlint-config": "workspace:*",
     "beachball": "^2.65.5",
-    "knip": "^6.43.0",
-    "npm-run-all2": "^9.0.4",
-    "rulesync": "43.5.0",
-    "skills": "1.7.6",
-    "turbo": "2.11.10",
-    "vite-plus": "^1.7.0"
+    "knip": "^6.48.0",
+    "npm-run-all2": "^9.1.0",
+    "rulesync": "43.15.0",
+    "skills": "1.9.0",
+    "turbo": "2.11.13",
+    "vite-plus": "^1.8.0"
   },
   "packageManager": "pnpm@12.10.1"
 }
