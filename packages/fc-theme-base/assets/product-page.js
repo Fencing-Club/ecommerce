@@ -148,6 +148,18 @@ class ProductPage extends HTMLElement {
     const visible = Boolean(row) && row.getBoundingClientRect().bottom < 0;
     bar.inert = !visible;
     bar.toggleAttribute('data-visible', visible);
+    if (visible) this.markCurrentSection(bar);
+  }
+
+  // Marks the link to the section under the bar: the last one whose top has scrolled up to the bar's bottom edge.
+  markCurrentSection(bar) {
+    const links = [...bar.querySelectorAll('.product-sticky__link')];
+    const edge = bar.getBoundingClientRect().bottom + 1;
+    const current = links.findLast((link) => document.querySelector(link.hash)?.getBoundingClientRect().top <= edge);
+    for (const link of links) {
+      if (link === current) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
   }
 
   // Links to the page's sections, such as Overview and Reviews, named by each one's data-product-section.

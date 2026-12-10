@@ -254,10 +254,11 @@
   .product-sticky__photo { display: block; flex: none; width: 4.4rem; height: 4.4rem; overflow: hidden; border-radius: 0.8rem; background: var(--muted); }
   .product-sticky__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .product-sticky__text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-  .product-sticky__title { display: block; margin: 0; overflow: hidden; font-size: 1.4rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .product-sticky__title { display: block; margin: 0; overflow: hidden; color: var(--foreground); font-size: 1.4rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   .product-sticky__nav:not([hidden]) { display: flex; flex: 1 1 auto; gap: 2.8rem; justify-content: center; }
   .product-sticky__nav[hidden] + .product-sticky__buy { margin-left: auto; }
   .product-sticky__buy { display: flex; flex: none; gap: 1.6rem; align-items: center; }
+  .product-sticky__price { align-self: center; }
   .product-sticky__price .ui-price__amount { font-size: 1.8rem; }
   .product-sticky__button { min-width: 16rem; min-height: 4.4rem; }
 }
@@ -265,6 +266,7 @@
 .product-sticky__link { color: var(--muted-foreground); font-size: 1.4rem; font-weight: 500; text-decoration: none; }
 .product-sticky__link:hover,
 .product-sticky__link[aria-current='true'] { color: var(--foreground); }
+.product-sticky__link[aria-current='true'] { font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
   .product-sticky { transition: none; }

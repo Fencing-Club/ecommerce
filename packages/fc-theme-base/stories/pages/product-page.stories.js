@@ -1,4 +1,4 @@
-import { expect, waitFor } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import { articles, cardProducts, detailsJacket, detailsParts, kitPieces, productPageProduct, sectionHeader } from '../fixtures.js';
 import { assetUrl, loadModule, section } from '../liquid.js';
 import footer from '../sections/footer/footer.stories.js';
@@ -80,6 +80,19 @@ export const EveryPart = {
     await expect(canvas.getByRole('heading', { level: 2, name: 'From the Journal' })).toBeVisible();
     await waitFor(() => expect(canvas.getByRole('heading', { level: 2, name: 'Recently viewed' })).toBeVisible());
     await expect(canvas.getByRole('contentinfo')).toBeVisible();
+  },
+};
+
+/** Once the buy bar shows, its link to the section under it is marked as the current one. */
+export const BuyBarMarksSection = {
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector('[data-product-sticky]');
+    const specs = canvasElement.querySelector('#product-specs');
+    window.scrollTo(0, specs.getBoundingClientRect().top + window.scrollY - 40);
+    await waitFor(() => expect(bar).toBeVisible());
+    await waitFor(() => expect(within(bar).getByRole('link', { name: 'Specs' })).toHaveAttribute('aria-current', 'true'));
+    await expect(within(bar).getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
+    window.scrollTo(0, 0);
   },
 };
 
