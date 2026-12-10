@@ -1,6 +1,6 @@
-import { expect, within } from 'storybook/test';
-import { detailsJacket, detailsParts } from '../../fixtures.js';
-import { loadModule, loadStylesheet, section } from '../../liquid.js';
+import { expect, waitFor, within } from 'storybook/test';
+import { detailsJacket, detailsParts, reviewData } from '../../fixtures.js';
+import { loadModule, loadScript, loadStylesheet, section } from '../../liquid.js';
 
 const jacket = detailsJacket;
 const allParts = detailsParts;
@@ -18,7 +18,13 @@ const nav = (canvas) => within(canvas.getByRole('navigation', { name: 'On this p
 export default {
   title: 'Sections/Product/Product details',
   parameters: { layout: 'fullscreen' },
-  loaders: [loadStylesheet('section-product-details.css'), loadStylesheet('section-faq.css'), loadModule('product-details.js')],
+  loaders: [
+    loadStylesheet('section-product-details.css'),
+    loadStylesheet('section-faq.css'),
+    loadModule('product-details.js'),
+    loadScript('ui-select.js'),
+    loadScript('product-reviews.js'),
+  ],
   render: () => render(jacket),
 };
 
@@ -55,7 +61,12 @@ export const EveryPart = {
 
     await expect(canvas.getByText('Machine wash cold')).toBeVisible();
     await expect(canvas.getByText('No dry cleaning')).toBeVisible();
-    await expect(canvas.getByText('Reviews from the reviews app')).toBeVisible();
+    // Reviews: the theme draws them from Judge.me's data. The app's block stays on the page, hidden, for its form.
+    const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What fencers say' }).closest('product-reviews'));
+    await expect(reviews.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
+    await expect(reviews.getAllByRole('article')).toHaveLength(3);
+    await expect(reviews.getByRole('button', { name: 'Show all 126 reviews' })).toBeVisible();
+    await expect(canvas.getByText('Reviews from the reviews app')).not.toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Ask a question' })).toHaveAttribute('href', '/pages/contact');
 
     // The first five questions show; Show more questions reveals the rest and moves focus to the first of them.
@@ -84,6 +95,7 @@ export const NoReviewsYet = {
   play: async ({ canvas }) => {
     await expect(nav(canvas).queryByRole('link', { name: /Reviews/ })).toBeNull();
     await expect(canvas.queryByText('Reviews from the reviews app')).toBeNull();
+    await expect(canvas.queryByRole('heading', { name: 'What fencers say' })).toBeNull();
   },
 };
 
@@ -100,5 +112,54 @@ export const NoDetails = {
   render: () => render({ title: 'Gift card', description: '', media: [], metafields: {} }),
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('product-details')).toBeNull();
+  },
+};
+
+/** Judge.me's review API, stubbed for a story: it answers review lists with `reviews` and records what it's sent. */
+const stubReviewApi = (reviews) => {
+  const sent = [];
+  const original = window.fetch;
+  window.fetch = async (url, options = {}) => {
+    sent.push({ url: String(url), method: options.method ?? 'GET' });
+    return new Response(JSON.stringify({ reviews, pagination: { total_pages: 1 } }), { headers: { 'Content-Type': 'application/json' } });
+  };
+  return { sent, restore: () => (window.fetch = original) };
+};
+
+/** A filter chip loads the matching reviews from Judge.me in place of the list. */
+export const ReviewsFilter = {
+  play: async ({ canvas, userEvent }) => {
+    const api = stubReviewApi([reviewData.reviews[2]]);
+    try {
+      const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What fencers say' }).closest('product-reviews'));
+      await userEvent.click(reviews.getByRole('button', { name: '4 stars' }));
+      await waitFor(() => expect(reviews.getAllByRole('article')).toHaveLength(1));
+      await expect(reviews.getByRole('button', { name: '4 stars' })).toHaveAttribute('aria-pressed', 'true');
+      await expect(reviews.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+      await expect(reviews.getByRole('heading', { level: 3, name: 'Sleeves run a little long' })).toBeVisible();
+      await expect(api.sent[0].url).toContain('filter_rating=4');
+      await expect(reviews.getByRole('button', { name: 'Show all 15 reviews' })).toBeVisible();
+    } finally {
+      api.restore();
+    }
+  },
+};
+
+/** Helpful counts a vote once, and the button stays pressed. */
+export const ReviewsHelpful = {
+  play: async ({ canvas, userEvent }) => {
+    localStorage.removeItem('judgeme_voted_reviews');
+    const api = stubReviewApi([]);
+    try {
+      const helpful = canvas.getByRole('button', { name: 'Helpful (24)' });
+      await userEvent.click(helpful);
+      await expect(helpful).toHaveAccessibleName('Helpful (25)');
+      await expect(helpful).toHaveAttribute('aria-pressed', 'true');
+      await expect(helpful).toBeDisabled();
+      await expect(api.sent).toEqual([expect.objectContaining({ method: 'POST', url: expect.stringContaining('/thumbs') })]);
+    } finally {
+      api.restore();
+      localStorage.removeItem('judgeme_voted_reviews');
+    }
   },
 };

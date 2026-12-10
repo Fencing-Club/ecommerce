@@ -6,6 +6,10 @@
   passes the total the cart would reach with the product in it.
 
   @param {number} [total] - The total to measure, in cents. Defaults to the cart's.
+  @param {boolean} [named] - The product page's wording: the message names the next reward, as in Add $86 more for
+    free point protectors, and each stop names its reward under its amount: the gift's name, Free gift when a tier
+    has several, or Free US shipping. Amounts and names sit in their own row under the track, each as wide as
+    its stretch of the track back to the previous stop, so long names wrap.
 {% enddoc %}
 {%- liquid
   capture shipping_text
@@ -63,7 +67,29 @@
   <div class="fc-progress">
     <div class="fc-progress__head">
       <p class="fc-progress__message">
-        {%- if next_amount == 0 -%}
+        {%- if named and next_amount > 0 -%}
+          {%- liquid
+            assign next_gift = ''
+            if next_kind == 'gift'
+              capture next_gift
+                render 'cart-gift-tier-name', amount: next_amount
+              endcapture
+            endif
+          -%}
+          {%- if next_kind == 'shipping' -%}
+            {% render 'ui-icon', icon: 'truck', size: 16 %}<span>{{ 'products.rewards.shipping_remaining_html' | t: amount: remaining_money }}</span>
+          {%- elsif next_gift != blank -%}
+            {%- liquid
+              assign next_gift = next_gift | strip
+              assign first_letter = next_gift | slice: 0 | downcase
+              assign rest = next_gift | slice: 1, 200
+              assign gift_words = first_letter | append: rest | escape
+            -%}
+            {% render 'ui-icon', icon: 'gift', size: 16 %}<span>{{ 'products.rewards.gift_remaining_html' | t: amount: remaining_money, gift: gift_words }}</span>
+          {%- else -%}
+            {% render 'ui-icon', icon: 'gift', size: 16 %}<span>{{ 'products.rewards.any_gift_remaining_html' | t: amount: remaining_money }}</span>
+          {%- endif -%}
+        {%- elsif next_amount == 0 -%}
           {% render 'ui-icon', icon: 'gift', size: 16 %}<strong>{{ 'sections.cart.rewards_unlocked' | t }}</strong>
         {%- elsif next_kind == 'shipping' -%}
           {% render 'ui-icon', icon: 'truck', size: 16 %}<span>{{ 'sections.cart.free_shipping_remaining_html' | t: amount: remaining_money }}</span>
@@ -98,9 +124,39 @@
         -%}
         <span class="fc-progress__stop" style="--at: {{ at }}%"{% if total >= amount %} data-reached{% endif %}>
           <span class="fc-progress__marker">{% render 'ui-icon', icon: icon, size: 16 %}</span>
-          <span class="fc-progress__label">{{ amount | money_without_trailing_zeros }}</span>
+          {%- unless named -%}
+            <span class="fc-progress__label">{{ amount | money_without_trailing_zeros }}</span>
+          {%- endunless -%}
         </span>
       {%- endfor -%}
     </div>
+    {%- if named -%}
+      <div class="fc-progress__names" aria-hidden="true">
+        {%- assign previous_at = 0 -%}
+        {%- for stop in stops -%}
+          {%- liquid
+            assign amount = stop | split: ':' | first | minus: 10000000000
+            assign kind = stop | split: ':' | last
+            assign at = amount | times: 100.0 | divided_by: highest | round: 2
+            assign span = at | minus: previous_at | round: 2
+            assign previous_at = at
+            assign reward = 'sections.cart.free_shipping_unlocked_short' | t
+            if kind == 'gift'
+              capture reward
+                render 'cart-gift-tier-name', amount: amount
+              endcapture
+              assign reward = reward | strip
+              if reward == blank
+                assign reward = 'sections.cart.gift_unlocked_short' | t
+              endif
+            endif
+          -%}
+          <span class="fc-progress__named" style="--span: {{ span }}%"{% if total >= amount %} data-reached{% endif %}>
+            <span class="fc-progress__label">{{ amount | money_without_trailing_zeros }}</span>
+            <span class="fc-progress__reward">{{ reward | escape }}</span>
+          </span>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
   </div>
 {%- endif -%}

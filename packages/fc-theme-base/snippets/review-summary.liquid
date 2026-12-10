@@ -1,0 +1,39 @@
+{% doc %}
+  The left side of the product page's Reviews: its eyebrow and heading, the average rating with its stars and review
+  count, a bar for each star rating with how many reviews gave it, and Write a review.
+
+  @param {string} label - The eyebrow, such as Reviews.
+  @param {string} heading - The heading, such as What fencers say.
+  @param {number} rating - The average rating, such as 4.8.
+  @param {number} count - How many reviews there are.
+  @param {object[]} histogram - One row per star rating, highest first, each with rating, frequency (how many reviews)
+    and percentage (their share of all reviews).
+  @param {boolean} [can_write] - Shows Write a review, which opens the reviews app's form.
+
+  @example
+  {% render 'review-summary', label: label, heading: heading, rating: 4.8, count: 126, histogram: data.histogram, can_write: true %}
+{% enddoc %}
+<div class="review-summary">
+  <div class="product-overview__intro">
+    <span class="product-details__label">{{ label | escape }}</span>
+    <h2 class="product-details__heading">{{ heading | escape }}</h2>
+  </div>
+  {%- render 'ui-rating', rating: rating, count: count, size: 'lg' -%}
+  <ul class="review-summary__distribution" role="list">
+    {%- for row in histogram -%}
+      <li class="review-summary__row">
+        {%- assign stars = 'products.reviews.stars' | t: count: row.rating -%}
+        <span class="visually-hidden">{{ 'products.reviews.distribution_row' | t: stars: stars, count: row.frequency }}</span>
+        <span class="review-summary__stars" aria-hidden="true">{{ row.rating }}{%- render 'ui-icon', icon: 'star', size: 11 -%}</span>
+        <span class="review-summary__track" aria-hidden="true">
+          <span class="review-summary__fill" style="--share: {{ row.percentage }}%"{% if row.frequency > 0 %} data-some{% endif %}></span>
+        </span>
+        <span class="review-summary__count" aria-hidden="true">{{ row.frequency }}</span>
+      </li>
+    {%- endfor -%}
+  </ul>
+  {%- if can_write -%}
+    {%- assign write_label = 'products.reviews.write' | t -%}
+    {%- render 'ui-button', label: write_label, variant: 'outline', size: 'md', full_width: true, action: 'write-review' -%}
+  {%- endif -%}
+</div>

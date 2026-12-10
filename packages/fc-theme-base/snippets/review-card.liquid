@@ -1,0 +1,57 @@
+{% doc %}
+  One review in the product page's Reviews: initials, name, a Verified purchase badge and the date on the top row,
+  then the stars, title, text, the options bought, photos and a Helpful button. With no review it renders an empty
+  card that product-reviews.js fills in for reviews it loads, so every card comes from this markup. The script also
+  turns the date into a relative one, such as 2 weeks ago.
+
+  @param {string} [id] - The review's ID, sent with a Helpful vote.
+  @param {string} [name] - The reviewer's name, such as Daniel K.
+  @param {number} [rating] - Stars, from 1 to 5.
+  @param {string} [title] - The review's title.
+  @param {string} [body] - Plain text. Line breaks show.
+  @param {string} [date] - When it was written, as an ISO date.
+  @param {boolean} [verified] - Shows Verified purchase.
+  @param {string} [meta] - The options bought, such as Hand: Right, Size: 46.
+  @param {string[]} [photos] - Photo URLs.
+  @param {number} [helpful] - Helpful votes so far.
+
+  @example
+  {% render 'review-card', id: review.uuid, name: review.reviewer_name, rating: review.rating, title: review.title, body: review.body, date: review.created_at %}
+{% enddoc %}
+{%- liquid
+  assign initials = ''
+  assign words = name | split: ' '
+  for word in words limit: 2
+    assign letter = word | slice: 0 | upcase
+    assign initials = initials | append: letter
+  endfor
+  assign votes = helpful | default: 0
+-%}
+<article class="review-card" data-review data-review-id="{{ id | escape }}">
+  <div class="review-card__top">
+    <span class="review-card__avatar" aria-hidden="true" data-review-initials>{{ initials }}</span>
+    <span class="review-card__who">
+      <span class="review-card__name" data-review-name>{{ name | escape }}</span>
+      <span data-review-verified{% unless verified %} hidden{% endunless %}>
+        {%- assign verified_label = 'products.reviews.verified' | t -%}
+        {%- render 'ui-badge', label: verified_label, icon: 'circle-check', tone: 'dark' -%}
+      </span>
+    </span>
+    <time class="review-card__date" datetime="{{ date | escape }}" data-review-date>
+      {%- if date != blank -%}{{ date | date: '%b %-d, %Y' }}{%- endif -%}
+    </time>
+  </div>
+  <div class="review-card__stars" data-review-stars>{%- render 'ui-rating', rating: rating, stars_only: true -%}</div>
+  <h3 class="review-card__title" data-review-title{% if title == blank %} hidden{% endif %}>{{ title | escape }}</h3>
+  <p class="review-card__body" data-review-body>{{ body | escape }}</p>
+  <p class="review-card__meta" data-review-meta{% if meta == blank %} hidden{% endif %}>{{ meta | escape }}</p>
+  <div class="review-card__photos" data-review-photos{% if photos == blank %} hidden{% endif %}>
+    {%- for photo in photos -%}
+      <img class="review-card__photo" src="{{ photo | escape }}" alt="{{ 'products.reviews.photo' | t: name: name | escape }}" width="64" height="64" loading="lazy">
+    {%- endfor -%}
+  </div>
+  <button type="button" class="review-card__helpful" data-action="helpful" aria-pressed="false">
+    {%- render 'ui-icon', icon: 'thumbs-up', size: 14 -%}
+    <span data-review-helpful>{{ 'products.reviews.helpful' | t: count: votes }}</span>
+  </button>
+</article>

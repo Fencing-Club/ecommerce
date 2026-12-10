@@ -217,7 +217,7 @@
             assign reward_total = reward_total | plus: current.price
           endunless
           capture rewards
-            render 'cart-reward-progress', total: reward_total
+            render 'cart-reward-progress', total: reward_total, named: true
           endcapture
         -%}
         <ul class="product-page__trust list-unstyled">

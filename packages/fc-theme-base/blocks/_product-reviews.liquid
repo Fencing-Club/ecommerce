@@ -1,22 +1,123 @@
 {% doc %}
-  The product details section's Reviews: the reviews app's block, under a heading, with the review count from the
-  app's rating_count field in its label. Renders nothing until the product has a review and an app block is added.
+  The product details section's Reviews, drawn by the theme from the review data Judge.me keeps on the product, in
+  its judgeme.review_widget_data field: the summary on the left, then filter chips, sort, the first page of reviews
+  and Show all. product-reviews.js loads other filters, sorts and pages from Judge.me and sends Helpful votes. The
+  reviews app's own block stays on the page, hidden, for its Write a review form and its review markup for search
+  engines. The review count from the app's rating_count field goes in the part's label. Renders nothing until the
+  product has a review.
 {% enddoc %}
-{%- assign count = product.metafields.reviews.rating_count.value | default: 0 -%}
-{%- capture reviews -%}
-  {%- if count > 0 -%}{%- content_for 'blocks' -%}{%- endif -%}
-{%- endcapture -%}
-{%- if reviews != blank -%}
-  {%- capture reviews -%}<div class="product-reviews">{{ reviews }}</div>{%- endcapture -%}
+{%- liquid
+  assign count = product.metafields.reviews.rating_count.value | default: 0
+  assign data = product.metafields.judgeme.review_widget_data.value
+-%}
+{%- if count > 0 and data.reviews != blank -%}
+  {%- capture app -%}{%- content_for 'blocks' -%}{%- endcapture -%}
   {%- liquid
-    assign label = 'products.details.reviews.label_count' | t: count: count
+    assign label = 'products.details.reviews.label' | t
+    assign label_count = 'products.details.reviews.label_count' | t: count: count
     assign heading = 'products.details.reviews.heading' | t
+    assign rating = data.average_rating | times: 1.0
+    assign total = data.number_of_reviews | default: count
+    assign option_names = product.options | json
+    assign can_write = false
+    if app != blank
+      assign can_write = true
+    endif
+    assign photos = false
+    if data.photo_gallery != blank
+      assign photos = true
+    endif
   -%}
+  {%- capture content -%}
+    <script src="{{ 'product-reviews.js' | asset_url }}" defer="defer"></script>
+    <product-reviews
+      class="product-reviews"
+      data-api="https://api.judge.me"
+      data-shop="{{ shop.permanent_domain }}"
+      data-product-id="{{ product.id }}"
+      data-options="{{ option_names | escape }}"
+      data-option-label="{{ 'products.reviews.option' | t: name: '[name]', value: '[value]' | escape }}"
+      data-helpful-label="{{ 'products.reviews.helpful' | t: count: '[count]' | escape }}"
+      data-rating-label="{{ 'products.rating.label' | t: rating: '[rating]', max: 5 | escape }}"
+      data-photo-label="{{ 'products.reviews.photo' | t: name: '[name]' | escape }}"
+      data-show-all-label="{{ 'products.reviews.show_all' | t: count: '[count]' | escape }}"
+      data-show-more-label="{{ 'products.reviews.show_more' | t | escape }}"
+      data-none-label="{{ 'products.reviews.none' | t | escape }}"
+      data-error-label="{{ 'products.reviews.error' | t | escape }}"
+      data-total="{{ total }}"
+      data-per-page="{{ data.pagination.per_page | default: 5 }}"
+    >
+      {%- render 'review-summary',
+        label: label,
+        heading: heading,
+        rating: rating,
+        count: total,
+        histogram: data.histogram,
+        can_write: can_write
+      -%}
+      <div class="product-reviews__body">
+        {%- render 'review-toolbar', histogram: data.histogram, photos: photos, sort: data.sort_key -%}
+        <p class="product-reviews__status" role="status" data-review-status></p>
+        <div class="product-reviews__list" data-review-list>
+          {%- for review in data.reviews -%}
+            {%- liquid
+              assign meta = ''
+              if review.product_variant_title != blank
+                assign variant = product.variants | where: 'title', review.product_variant_title | first
+                if variant
+                  for option in product.options
+                    assign value = variant.options[forloop.index0]
+                    assign part = 'products.reviews.option' | t: name: option, value: value
+                    if meta != blank
+                      assign meta = meta | append: ', '
+                    endif
+                    assign meta = meta | append: part
+                  endfor
+                else
+                  assign meta = review.product_variant_title
+                endif
+              endif
+              assign review_photos = ''
+              for picture in review.pictures_urls
+                assign url = picture.compact | default: picture.small | default: picture
+                assign review_photos = review_photos | append: url | append: '|'
+              endfor
+              assign review_photos = review_photos | split: '|' | compact
+            -%}
+            {%- render 'review-card',
+              id: review.uuid,
+              name: review.reviewer_name,
+              rating: review.rating,
+              title: review.title,
+              body: review.body,
+              date: review.created_at,
+              verified: review.verified_buyer,
+              meta: meta,
+              photos: review_photos,
+              helpful: review.thumb_up
+            -%}
+          {%- endfor -%}
+        </div>
+        <template data-review-template>{%- render 'review-card' -%}</template>
+        {%- assign show_all = 'products.reviews.show_all' | t: count: total -%}
+        {%- render 'ui-button',
+          label: show_all,
+          variant: 'outline',
+          size: 'md',
+          action: 'show-all-reviews',
+          class: 'product-reviews__more',
+          additional_props: 'data-review-more'
+        -%}
+      </div>
+      <div class="product-reviews__app" hidden>{{ app }}</div>
+    </product-reviews>
+  {%- endcapture -%}
   {%- render 'product-details-part',
     id: 'product-reviews',
-    label: label,
+    label: label_count,
     heading: heading,
-    content: reviews,
+    content: content,
+    intro: true,
     block: block
   -%}
 {%- endif -%}

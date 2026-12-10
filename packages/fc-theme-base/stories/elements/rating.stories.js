@@ -33,3 +33,23 @@ export const OneReview = {
     await expect(canvas.getByText('1 review')).toBeVisible();
   },
 };
+
+/** The reviews summary: the rating large, beside the stars over the review count. */
+export const Large = {
+  args: { rating: 4.8, count: 126, size: 'lg' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
+    await expect(canvas.getByText('4.8')).toBeVisible();
+    await expect(canvas.getByText('126 reviews')).toBeVisible();
+  },
+};
+
+/** A single review: only the stars. */
+export const StarsOnly = {
+  args: { rating: 4, count: 12, stars_only: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('img', { name: 'Rated 4.0 out of 5' })).toBeVisible();
+    await expect(canvas.queryByText('4.0')).toBeNull();
+    await expect(canvas.queryByText('12 reviews')).toBeNull();
+  },
+};

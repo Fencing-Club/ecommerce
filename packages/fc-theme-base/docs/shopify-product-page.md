@@ -44,23 +44,17 @@ and is left out without them. Recently viewed leaves out the product being viewe
   variant is sold out. `assets/product-modules.js` keeps the totals current, and `assets/product-form.js` sends the
   ticked extras in the same add as this product. Bundle and save, for small parts, is designed, not built.
 - Rewards progress: under the trust notes, on a green box, the cart's rewards bar (`snippets/cart-reward-progress.liquid`) counts the
-  cart as it would be with this variant added, unless it's in the cart already. It's left out without rewards.
+  cart as it would be with this variant added, unless it's in the cart already. It's left out without rewards. Here
+  it uses the Pen's wording, set by its `named` option: the message names the next reward, as in Add $86 more for free
+  point protectors, and under the track each stop's amount sits over its reward's name. Each name's box is as wide as
+  its stretch of the track, so a long name wraps instead of running into the next. Gift names come from the store's
+  Cart gift entries.
 
 ## Product details
 
 `sections/product-details.liquid` holds the parts under the buy box, each a private block that renders only when the
-product has its data: Overview (the description, the second photo and feature cards), Specs, Care, Reviews (the
-reviews app's block, which goes inside it, once the product has a review) and Questions. With none of them, the section renders nothing.
-
-The theme ships with Judge.me, the reviews app, turned on: `templates/product.json` puts its review widget inside
-Reviews, and `config/settings_data.json` turns on its app embed, which loads its script and styles on every page. The
-store's admin can't change either for a development theme, because theme dev uploads these files on every sync.
-
-Judge.me's own settings choose the widget's layout: under **Settings**, **Widgets**, **Review Widget**, the widget
-header's theme is **Sidebar**, which puts the score, rating bars and Write a review beside the list. The theme's CSS
-draws that layout to the Pen. Judge.me writes its colors inline, so `assets/section-product-details.css` overrides them
-with `!important`, and its colors in Judge.me's settings have no effect. Judge.me has no filter chips, so the list
-keeps its Filters button and sort menu.
+product has its data: Overview (the description, the second photo and feature cards), Specs, Care, Reviews (once the
+product has a review, see [Reviews](shopify-reviews.md)) and Questions. With none of them, the section renders nothing.
 
 - On phones each part is a row that opens in place, with Overview open. From 750px they all show open, each with its
   label as the eyebrow over its heading, under a row of links to each part. Overview's eyebrow and heading sit over the

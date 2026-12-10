@@ -486,6 +486,61 @@ const detailsQuestions = [
 const knickers = { title: "Novus Men's Knickers 350N", url: '/products/novus-mens-knickers-350n' };
 const protector = { title: 'Novus Underarm Protector 800N', url: '/products/novus-underarm-protector-800n' };
 
+const review = (uuid, reviewer_name, rating, title, body, created_at, thumb_up) => ({
+  uuid,
+  reviewer_name,
+  rating,
+  title,
+  body,
+  created_at,
+  thumb_up,
+  verified_buyer: true,
+  product_variant_title: '',
+  pictures_urls: [],
+});
+const histogramRow = (rating, frequency) => ({ rating, frequency, percentage: Math.round((frequency / 126) * 100) });
+/**
+ * The review data Judge.me keeps on a product, in its judgeme.review_widget_data field: the totals, a row per star
+ * rating, and the first page of reviews.
+ */
+export const reviewData = {
+  number_of_reviews: 126,
+  average_rating: '4.80',
+  histogram: [histogramRow(5, 104), histogramRow(4, 15), histogramRow(3, 4), histogramRow(2, 2), histogramRow(1, 1)],
+  photo_gallery: null,
+  sort_key: 'most_helpful',
+  pagination: { total_pages: 42, current_page: 1, per_page: 3 },
+  reviews: [
+    review(
+      'review-daniel',
+      'Daniel K.',
+      5,
+      "Finally a jacket that doesn't fight me",
+      'I lunge a lot and my old jacket pulled across the shoulders. The Novus stretches with me and still feels solid. Five washes in, no issues.',
+      '2026-11-26T10:00:00Z',
+      24,
+    ),
+    review(
+      'review-priya',
+      'Priya S.',
+      5,
+      'Great for long club nights',
+      "Light enough that I don't overheat in a two-hour session. The back zip took a week to get used to, now I prefer it.",
+      '2026-11-10T10:00:00Z',
+      11,
+    ),
+    review(
+      'review-tom',
+      'Tom W.',
+      4,
+      'Sleeves run a little long',
+      "Comfortable and well made. The sleeves are a touch long on me, but the chest fits perfectly. I'd buy it again.",
+      '2026-10-10T10:00:00Z',
+      7,
+    ),
+  ],
+};
+
 /** The product details stories' product: every part's data, a reviews count and paired products. */
 export const detailsJacket = {
   title: "Novus Men's Jacket 350N",
@@ -513,6 +568,7 @@ export const detailsJacket = {
     shopify: { 'gear-material': labelValues('Polyester', 'Elastane'), handedness: labelValues('Right', 'Left') },
     'shopify--discovery--product_recommendation': { complementary_products: { value: [knickers, protector] } },
     reviews: { rating_count: { value: 126 } },
+    judgeme: { review_widget_data: { value: reviewData } },
   },
 };
 

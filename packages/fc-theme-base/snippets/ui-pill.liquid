@@ -6,15 +6,37 @@
   - url: {String} Optional link target
   - active: {Boolean} Applies the selected appearance and page state
   - icon: {String} Optional trailing icon name
+  - pressed: {Boolean} Makes it a toggle button with aria-pressed, for filters a script applies in place
+  - size: {String} md (default, 36px) or sm, the compact chip in filter rows
+  - attributes: {String} Optional extra attributes on a toggle button, such as data hooks
   - class: {String} Optional extra classes
   - block_attributes: {String} Optional Shopify block attributes
 
   Usage:
   {% render 'ui-pill', label: 'Gear', url: collection.url, active: true %}
 {%- endcomment -%}
-{%- if url != blank -%}
+{%- liquid
+  assign pill_class = 'ui-pill'
+  if icon
+    assign pill_class = pill_class | append: ' ui-pill--with-icon'
+  endif
+  if size == 'sm'
+    assign pill_class = pill_class | append: ' ui-pill--sm'
+  endif
+  if active
+    assign pill_class = pill_class | append: ' ui-pill--active'
+  endif
+  if class
+    assign pill_class = pill_class | append: ' ' | append: class
+  endif
+-%}
+{%- if pressed != nil -%}
+  <button type="button" class="{{ pill_class }}" aria-pressed="{{ pressed }}" {{ attributes }} {{ block_attributes }}>
+    {{- label | escape -}}
+  </button>
+{%- elsif url != blank -%}
   <a
-    class="ui-pill{% if icon %} ui-pill--with-icon{% endif %}{% if active %} ui-pill--active{% endif %}{% if class %} {{ class }}{% endif %}"
+    class="{{ pill_class }}"
     href="{{ url }}"
     {% if active %}
       aria-current="page"
@@ -28,7 +50,7 @@
   </a>
 {%- else -%}
   <span
-    class="ui-pill{% if icon %} ui-pill--with-icon{% endif %}{% if active %} ui-pill--active{% endif %}{% if class %} {{ class }}{% endif %}"
+    class="{{ pill_class }}"
     {{ block_attributes }}
   >
     {{- label | escape -}}

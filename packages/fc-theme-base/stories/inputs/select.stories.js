@@ -43,3 +43,15 @@ export const Disabled = {
     await expect(nativeSelect(canvasElement)).toBeDisabled();
   },
 };
+
+/** Inline: plain text with no box, as Sort: Most helpful over the review list. */
+export const Inline = {
+  args: { prefix: 'Sort:', hide_label: true, inline: true },
+  decorators: [(story) => `<div style="display: flex; justify-content: flex-end">${story()}</div>`],
+  play: async ({ canvas, userEvent }) => {
+    const trigger = await waitFor(() => canvas.getByRole('combobox', { name: /Sort by/ }));
+    await expect(trigger).toHaveTextContent('Featured');
+    await userEvent.click(trigger);
+    await expect(canvas.getByRole('option', { name: 'Best selling' })).toBeVisible();
+  },
+};
