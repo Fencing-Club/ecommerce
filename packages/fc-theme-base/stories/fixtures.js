@@ -153,11 +153,12 @@ export function aboutHeader(eyebrow, heading, lead) {
  * @param {string | null} eyebrow
  * @param {string} heading
  * @param {{ label: string, link: string }} [link]
+ * @param {string} [size] - The heading's size setting.
  */
-export function sectionHeader(eyebrow, heading, link) {
+export function sectionHeader(eyebrow, heading, link, size = 'xl') {
   const title = [
     eyebrow && { id: 'eyebrow', type: 'text', settings: { text: `<p>${eyebrow}</p>`, style: 'eyebrow' } },
-    { id: 'heading', type: 'heading', settings: { heading, size: 'xl' } },
+    { id: 'heading', type: 'heading', settings: { heading, size } },
   ].filter(Boolean);
   if (!link) return { id: 'header', type: 'group', settings: { direction: 'column', gap: 'md', align: 'start' }, blocks: title };
   return {

@@ -171,7 +171,10 @@ export const CompleteTheKit = {
   args: { variant: 9204, kit: kitPieces },
   play: async ({ canvas, userEvent }) => {
     const kit = within(canvas.getByRole('list', { name: 'Complete the kit' }));
-    // Both pieces start ticked in the size picked here, and the button counts this product with them.
+    // This product leads the list, always in; both pieces start ticked in the size picked here, and the button counts
+    // this product with them.
+    await expect(kit.getAllByRole('listitem')[0]).toHaveTextContent('This item');
+    await expect(kit.getByRole('checkbox', { name: 'Novus Underarm Protector 350N' })).toBeDisabled();
     await expect(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' })).toBeChecked();
     await expect(kit.getByRole('combobox', { name: /Knicker Pants 350N/ })).toHaveTextContent('Size M');
     await expect(canvas.getByRole('button', { name: 'Add 3 to cart, $179.95' })).toBeVisible();

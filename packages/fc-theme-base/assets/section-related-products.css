@@ -3,5 +3,11 @@
 }
 
 .related-products__heading {
-  margin: 0 0 3rem;
+  margin: 0 0 2.8rem;
+  font-family: var(--font-heading-family);
+  font-size: var(--text-3xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--foreground);
 }

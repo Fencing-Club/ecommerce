@@ -26,6 +26,7 @@
 /* Overview */
 .product-overview { display: flex; flex-direction: column; gap: var(--spacing-6); }
 .product-overview__story { display: flex; flex-direction: column; gap: var(--spacing-4); }
+.product-overview__intro { display: none; }
 .product-overview__photo { order: -1; overflow: hidden; border-radius: var(--radius-xl); background: var(--muted); }
 .product-overview__photo img { display: block; width: 100%; height: auto; }
 .product-overview__text { color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.6; }
@@ -121,10 +122,15 @@
   }
   .product-details__part > .ui-accordion__content { padding: var(--spacing-8) 0 0; }
 
+  .product-details__part--intro > .ui-accordion__summary { display: none; }
+  .product-details__part--intro > .ui-accordion__content { padding-top: 0; }
   .product-overview { gap: var(--spacing-16); }
-  .product-overview__story--photo { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-12); align-items: center; }
+  .product-overview__story--photo { display: grid; grid-template-columns: minmax(0, 23fr) minmax(0, 26fr); gap: 7.2rem; align-items: center; }
+  .product-overview__copy { display: flex; flex-direction: column; gap: 1.8rem; }
+  .product-overview__intro { display: flex; flex-direction: column; gap: 1.8rem; }
   .product-overview__photo { order: 0; }
-  .product-overview__text { font-size: var(--text-lg); }
+  .product-overview__story--photo .product-overview__photo img { aspect-ratio: 624 / 700; object-fit: cover; }
+  .product-overview__text { font-size: var(--text-base); }
   .product-overview__features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--spacing-6); }
   .product-overview__feature { flex-direction: column; gap: var(--spacing-3); align-items: stretch; }
   .product-overview__feature-photo { flex: none; border-radius: var(--radius-xl); }
@@ -147,6 +153,7 @@
   .product-details__part { padding-block: var(--spacing-14); }
   .product-details__heading { font-size: 2.8rem; }
   .product-overview { gap: var(--spacing-12); }
+  .product-overview__story--photo { gap: var(--spacing-8); }
   .product-overview__features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .product-questions { grid-template-columns: minmax(0, 1fr); gap: var(--spacing-8); }
 }

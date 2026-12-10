@@ -1,5 +1,5 @@
 import { expect, waitFor } from 'storybook/test';
-import { articles, detailsJacket, detailsParts, kitPieces, productPageProduct, sectionHeader } from '../fixtures.js';
+import { articles, cardProducts, detailsJacket, detailsParts, kitPieces, productPageProduct, sectionHeader } from '../fixtures.js';
 import { assetUrl, loadModule, section } from '../liquid.js';
 import footer from '../sections/footer/footer.stories.js';
 import header from '../sections/header/header.stories.js';
@@ -42,8 +42,9 @@ const recentlyViewed = () => {
 
 /**
  * The product page as `templates/product.json` stacks it, between the header and footer: the buy box with Complete
- * the kit, then Overview, Specs, Care, Reviews and Questions, From the Journal and Recently viewed. Related products
- * loads Shopify's recommendations from the store, so it isn't here.
+ * the kit, then Overview, Specs, Care, Reviews and Questions, You might also like, From the Journal and Recently
+ * viewed. You might also like renders Shopify's recommendations as the server would; its script's fetch for fresh ones
+ * fails here and leaves them.
  */
 export default {
   title: 'Pages/Product page',
@@ -55,8 +56,14 @@ export default {
       header.render(header.args),
       mainProduct.render({ variant: 9204, kit: kitPieces }),
       section('product-details', { blocks: detailsParts, variables: { product: product(), pages: { contact: { url: '/pages/contact' } } } })({}),
+      section('related-products', {
+        variables: {
+          product: product(),
+          recommendations: { performed: true, products_count: 4, products: [cardProducts.ownBrand, cardProducts.sale, cardProducts.single, cardProducts.soldOut] },
+        },
+      })({ heading: 'You might also like', products_to_show: 4, columns_desktop: 4, columns_mobile: '2', padding_top: 36, padding_bottom: 28 }),
       section('journal-highlights', {
-        staticBlocks: [sectionHeader(null, 'From the Journal', { label: 'View all', link: '#journal' })],
+        staticBlocks: [sectionHeader(null, 'From the Journal', { label: 'View all', link: '#journal' }, 'md')],
         variables: { product: product() },
       })({ source: 'product', read_label: 'Read more' }),
       section('recently-viewed')({ limit: 6 }),
@@ -69,6 +76,7 @@ export const EveryPart = {
     await expect(canvas.getByRole('heading', { level: 1, name: 'Novus Underarm Protector 350N' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Add 3 to cart, $179.95' })).toBeVisible();
     await expect(canvas.getByRole('navigation', { name: 'On this page' })).toBeVisible();
+    await expect(canvas.getByRole('heading', { level: 2, name: 'You might also like' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 2, name: 'From the Journal' })).toBeVisible();
     await waitFor(() => expect(canvas.getByRole('heading', { level: 2, name: 'Recently viewed' })).toBeVisible());
     await expect(canvas.getByRole('contentinfo')).toBeVisible();
