@@ -4,7 +4,9 @@ The product page's top is `sections/main-product.liquid`: the photos beside the 
 photo carousel on phones. `templates/product.json` puts **Page breadcrumbs** above it and **Product details**, the
 disclosures, related products (**You might also like**) and **Recently viewed** below. You might also like and Recently
 viewed share one muted band, the Keep shopping band, with a rule between them: Recently viewed's **Muted background**
-setting joins it to the band when it follows You might also like. Recently viewed leaves out the product being viewed.
+setting joins it to the band when it follows You might also like. The cards in You might also like share rows, so a
+name that wraps to two lines moves every price in the row down with it. Recently viewed leaves out the product being
+viewed.
 [Product specs](shopify-product-specs.md) lists where each part's data lives.
 
 ## Parts

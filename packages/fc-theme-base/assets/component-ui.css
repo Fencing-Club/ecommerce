@@ -368,14 +368,15 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   display: none;
 }
 
-/* Multiplying lets photos shot on white take the tile color, so every card shows the same tile. */
+/* A photo fits whole inside the square tile, so a tall or wide product shot isn't cut off. Multiplying lets photos shot on
+   white take the tile color, so every card shows the same tile. */
 .ui-product-card__image,
 .ui-product-card__placeholder {
   display: block;
   flex: 0 0 100%;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   scroll-snap-align: start;
   mix-blend-mode: multiply;
 }
@@ -599,14 +600,17 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   line-clamp: 2;
 }
 
+/* The hover underline is a background, so it runs under every line of a wrapped name. Chrome draws a line-clamped
+   name's text-decoration under its first line only. */
 .ui-product-card__link {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 0.1rem;
   color: inherit;
   text-decoration: none;
 }
 
 .ui-product-card__link:hover,
 .ui-product-card__link:focus-visible {
-  text-decoration: underline;
+  background-size: 100% 0.1rem;
 }
 
 .ui-product-card__price-row {
@@ -947,11 +951,6 @@ button.ui-product-card__swatch:focus-visible {
 
 .shop-contact-details a:hover,
 .shop-contact-details a:focus-visible {
-  text-decoration: underline;
-}
-
-.ui-product-card__link:hover,
-.ui-product-card__link:focus-visible {
   text-decoration: underline;
 }
 

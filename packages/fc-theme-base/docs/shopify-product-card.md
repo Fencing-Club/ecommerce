@@ -5,7 +5,8 @@ product page's recommendations all render it, and its stories render the same sn
 
 ## What it shows
 
-- **Photo.** Square, on the muted tile, with photos multiplied onto it so white backdrops blend in. Up to four of the
+- **Photo.** Square, on the muted tile, with photos multiplied onto it so white backdrops blend in. A photo that isn't
+  square fits whole inside the tile instead of being cut off. Up to four of the
   product's images. On pointer screens hovering shows arrows and a progress bar; touch screens swipe and the bar
   follows. `assets/product-card-gallery.js` runs the arrows and the bar.
 - **Protection level**, top left, from `custom.protection_rating` and `custom.fie_status` through
@@ -14,7 +15,7 @@ product page's recommendations all render it, and its stories render the same sn
   and drops the sale.
 - **Brand logo**, bottom left, for other brands only. It comes from the Brand metaobject whose handle matches the
   vendor's handle, so our own brand, with no entry, shows none.
-- **Name**, up to two lines.
+- **Name**, up to two lines. Its hover underline runs under both lines.
 - **Price row**: the price, the struck compare price, then up to three color swatches and how many more there are.
   Card prices drop trailing zeros. A color with its own photo is a button: it shows that photo, rings the swatch and
   points the card's links at that color. Colors without one are plain swatches.

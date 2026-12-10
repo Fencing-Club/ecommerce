@@ -58,7 +58,11 @@ class ProductDetails extends HTMLElement {
     this.open(part);
   };
 
-  onSheetClose = () => this.giveBack();
+  // The close event comes a moment after the sheet closes. If another part opened the sheet in between, that part
+  // stays: open() already gave the last one back.
+  onSheetClose = () => {
+    if (!this.sheet.open) this.giveBack();
+  };
 
   onBeforeMatch = (event) => {
     // The browser shows the questions itself and scrolls to the match, so only the button goes.

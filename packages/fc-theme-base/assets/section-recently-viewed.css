@@ -65,7 +65,18 @@
 .recently-viewed__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
 
 .recently-viewed__text { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
-.recently-viewed__name { font-size: 1.3rem; font-weight: 500; line-height: 1.3; }
+/* Long names wrap to three lines, two on phones, then cut off, which keeps most of a name's end, such as its color.
+   The link still reads the whole name. */
+.recently-viewed__name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
 .recently-viewed__price { font-size: 1.3rem; font-weight: 700; }
 
 @media screen and (max-width: 989px) {
@@ -89,10 +100,25 @@
   .recently-viewed-section--band .recently-viewed__thumb { background: var(--background); }
   .recently-viewed__title { font-size: 1.8rem; }
   .recently-viewed__clear { display: none; }
-  .recently-viewed__items { gap: 0.8rem; }
-  .recently-viewed__items > li { flex: 0 0 8.4rem; }
-  .recently-viewed__item { flex-direction: column; gap: 0.6rem; align-items: stretch; padding: 0; border: 0; }
+  /* Each item shares the strip's three tracks: photo, name and price, so the prices line up under names of one or two
+     lines. */
+  .recently-viewed__items {
+    display: grid;
+    grid-template-rows: repeat(3, auto);
+    grid-template-columns: none;
+    grid-auto-columns: 8.4rem;
+    grid-auto-flow: column;
+    gap: 0.8rem;
+  }
+  .recently-viewed__items > li,
+  .recently-viewed__item,
+  .recently-viewed__text { display: grid; grid-template-rows: subgrid; }
+  .recently-viewed__items > li,
+  .recently-viewed__item { grid-row: span 3; }
+  .recently-viewed__items > li { row-gap: 0.6rem; }
+  .recently-viewed__text { grid-row: span 2; }
+  .recently-viewed__item { gap: 0.6rem; padding: 0; border: 0; }
   .recently-viewed__thumb { width: 100%; height: auto; aspect-ratio: 1; }
-  .recently-viewed__name { display: -webkit-box; overflow: hidden; font-size: 1.1rem; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+  .recently-viewed__name { font-size: 1.1rem; -webkit-line-clamp: 2; line-clamp: 2; }
   .recently-viewed__price { font-size: 1.1rem; }
 }

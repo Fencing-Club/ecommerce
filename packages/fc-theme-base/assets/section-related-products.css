@@ -12,13 +12,25 @@
   line-height: 1.2;
 }
 .related-products__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.4rem; margin: 0; }
+/* Each card shares its row's three tracks: photo, name and price. A name that wraps to two lines moves every price in
+   the row down with it, so the prices line up, and a row of one-line names leaves no gap. */
+.related-products__list > li,
+.related-products__list .ui-product-card,
+.related-products__list .ui-product-card__info { display: grid; grid-template-rows: subgrid; }
+.related-products__list > li,
+.related-products__list .ui-product-card { grid-row: span 3; }
+.related-products__list > li { row-gap: 1rem; }
+.related-products__list .ui-product-card__info { grid-row: span 2; }
 /* The cards' muted photo tiles would vanish into the band, so here they're white, like Recently viewed's items. */
 .related-products-band .ui-product-card__media { background: var(--background); }
 
 @media screen and (max-width: 989px) {
   .related-products__content { padding-block: 6.4rem 4.8rem; }
   .related-products__list {
-    display: flex;
+    grid-template-rows: repeat(3, auto);
+    grid-template-columns: none;
+    grid-auto-columns: 30rem;
+    grid-auto-flow: column;
     margin-inline: calc(var(--gutter) * -1);
     padding-inline: var(--gutter);
     overflow-x: auto;
@@ -26,12 +38,11 @@
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
   }
-  .related-products__list > li { flex: 0 0 30rem; scroll-snap-align: start; }
+  .related-products__list > li { scroll-snap-align: start; }
 }
 
 @media screen and (max-width: 749px) {
   .related-products__content { gap: 1.6rem; padding-block: 4rem 2.8rem; }
   .related-products__heading { font-size: 2rem; }
-  .related-products__list { gap: 1.2rem; }
-  .related-products__list > li { flex-basis: 16rem; }
+  .related-products__list { grid-auto-columns: 16rem; gap: 1.2rem; }
 }
