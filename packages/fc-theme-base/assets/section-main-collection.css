@@ -67,7 +67,7 @@
 }
 
 .collection-hero__more:hover,
-.collection-hero__guide:hover { text-decoration: underline; text-underline-offset: 0.3rem; }
+.collection-hero__guide:hover { text-decoration: underline; }
 
 .collection-hero__trust {
   display: flex;
@@ -577,7 +577,6 @@ input[type='checkbox'].collection-filter-switch__input:checked::after { transfor
   font-weight: 500;
   color: var(--foreground);
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 /* No results */

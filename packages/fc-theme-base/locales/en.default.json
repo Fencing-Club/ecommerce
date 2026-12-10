@@ -191,7 +191,8 @@
       "shop_all": "Shop all {{ brand }}",
       "selected_size": "size {{ size }}",
       "choose_size": "Choose a size",
-      "on_this_page": "On this page"
+      "on_this_page": "On this page",
+      "jump_to_section": "Jump to a section"
     },
     "facets": {
       "filter_and_operator_subtitle": "Match all",
@@ -298,7 +299,7 @@
       },
       "reviews": {
         "label_count": "Reviews ({{ count }})",
-        "heading": "What fencers say",
+        "heading": "What athletes say",
         "label": "Reviews"
       },
       "questions": {

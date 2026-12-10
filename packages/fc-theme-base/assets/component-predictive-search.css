@@ -437,7 +437,6 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
 .predictive-search__clear-recent:focus-visible {
   color: var(--ps-ink);
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 /* Idle: recent searches beside popular categories, in equal columns. */
@@ -487,7 +486,6 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
 .predictive-search__item:focus-visible .predictive-search__item-title,
 .predictive-search__item:hover .predictive-search__item-title {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .predictive-search__item-icon {
@@ -715,7 +713,6 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
 .predictive-search__item--term:hover .ui-link__label,
 .predictive-search__item--term:focus-visible .ui-link__label {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .predictive-search__item-arrow {

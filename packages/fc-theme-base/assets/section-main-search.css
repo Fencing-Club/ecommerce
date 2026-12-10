@@ -662,7 +662,6 @@
 .search-results__notice a {
   font-weight: 600;
   color: var(--foreground);
-  text-underline-offset: 0.3rem;
 }
 
 .search-results__empty {
@@ -794,7 +793,6 @@
 
 .ui-page-result-row__link:hover {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-page-result-row__link:focus-visible {

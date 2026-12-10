@@ -62,7 +62,7 @@ export const EveryPart = {
     await expect(canvas.getByText('Machine wash cold')).toBeVisible();
     await expect(canvas.getByText('No dry cleaning')).toBeVisible();
     // Reviews: the theme draws them from Judge.me's data. The app's block stays on the page, hidden, for its form.
-    const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What fencers say' }).closest('product-reviews'));
+    const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What athletes say' }).closest('product-reviews'));
     await expect(reviews.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
     await expect(reviews.getAllByRole('article')).toHaveLength(3);
     await expect(reviews.getByRole('button', { name: 'Show all 126 reviews' })).toBeVisible();
@@ -95,7 +95,7 @@ export const NoReviewsYet = {
   play: async ({ canvas }) => {
     await expect(nav(canvas).queryByRole('link', { name: /Reviews/ })).toBeNull();
     await expect(canvas.queryByText('Reviews from the reviews app')).toBeNull();
-    await expect(canvas.queryByRole('heading', { name: 'What fencers say' })).toBeNull();
+    await expect(canvas.queryByRole('heading', { name: 'What athletes say' })).toBeNull();
   },
 };
 
@@ -131,7 +131,7 @@ export const ReviewsFilter = {
   play: async ({ canvas, userEvent }) => {
     const api = stubReviewApi([reviewData.reviews[2]]);
     try {
-      const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What fencers say' }).closest('product-reviews'));
+      const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What athletes say' }).closest('product-reviews'));
       await userEvent.click(reviews.getByRole('button', { name: '4 stars' }));
       await waitFor(() => expect(reviews.getAllByRole('article')).toHaveLength(1));
       await expect(reviews.getByRole('button', { name: '4 stars' })).toHaveAttribute('aria-pressed', 'true');

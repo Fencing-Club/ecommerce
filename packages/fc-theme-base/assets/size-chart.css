@@ -27,7 +27,7 @@
 .size-chart-directory__group { margin: 0; min-width: 0; border-bottom: 1px solid var(--chart-line); padding-bottom: .8rem; }
 .size-chart-directory__group h2 { font-size: 2rem; margin: 0 0 .8rem; }
 .size-chart-directory ul { list-style: none; padding: 0; margin: 0; }
-.size-chart-directory a { display: flex; gap: 1.2rem; justify-content: space-between; align-items: center; min-height: 4.4rem; padding-block: .6rem; color: var(--chart-ink); font-size: 1.6rem; text-underline-offset: .3rem; }
+.size-chart-directory a { display: flex; gap: 1.2rem; justify-content: space-between; align-items: center; min-height: 4.4rem; padding-block: .6rem; color: var(--chart-ink); font-size: 1.6rem; }
 .size-chart-directory a span { min-width: 0; overflow-wrap: anywhere; }
 .size-chart-directory svg { flex-shrink: 0; }
 .size-chart-directory--navigation { display: block; }
@@ -80,7 +80,7 @@
 .size-chart__full-link { min-height: 4.4rem; }
 .size-chart__unavailable { margin: 0; }
 
-.size-chart__trigger { display: inline-flex; align-items: center; gap: .8rem; min-height: 4.4rem; color: inherit; font-family: var(--font-body-family); font-size: 1.4rem; line-height: 1.5; letter-spacing: 0; text-underline-offset: .3rem; }
+.size-chart__trigger { display: inline-flex; align-items: center; gap: .8rem; min-height: 4.4rem; color: inherit; font-family: var(--font-body-family); font-size: 1.4rem; line-height: 1.5; letter-spacing: 0; }
 @container (min-width: 760px) { .size-chart__guide { grid-template-columns: 28rem minmax(0, 46rem); gap: 3.2rem; } }
 @media (min-width: 750px) {
   .size-chart-directory { grid-template-columns: repeat(2, minmax(0, 1fr)); }

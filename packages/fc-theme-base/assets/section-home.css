@@ -173,7 +173,6 @@
 .category-card__name a:hover,
 .category-card__name a:focus-visible {
   text-decoration: underline;
-  text-underline-offset: var(--spacing-0-5);
 }
 .category-card__count {
   margin: 0;

@@ -65,7 +65,6 @@
 
 .ui-button--ghost:hover:not(:disabled):not([aria-disabled='true']) {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-button--icon {
@@ -153,7 +152,6 @@
   color: var(--muted-foreground);
   font-family: inherit;
   font-size: var(--text-sm);
-  text-underline-offset: 0.3rem;
 }
 
 .ui-breadcrumbs {
@@ -176,7 +174,6 @@
 .ui-breadcrumbs a:focus-visible {
   color: var(--foreground);
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-breadcrumbs span[aria-current='page'] {
@@ -610,7 +607,6 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
 .ui-product-card__link:hover,
 .ui-product-card__link:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-product-card__price-row {
@@ -824,7 +820,6 @@ button.ui-product-card__swatch:focus-visible {
 .ui-article-card__title a:hover,
 .ui-article-card__title a:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-article-card__excerpt {
@@ -953,13 +948,11 @@ button.ui-product-card__swatch:focus-visible {
 .shop-contact-details a:hover,
 .shop-contact-details a:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-product-card__link:hover,
 .ui-product-card__link:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-product-card--search {
@@ -1509,7 +1502,6 @@ button.ui-product-card__swatch:focus-visible {
 .ui-link:hover,
 .ui-link:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 /* Keeps the label and its arrow on one line when the link sits inside running text. */
@@ -1953,7 +1945,7 @@ input:disabled + .ui-checkbox-field__copy {
 .ui-rating__row--full { position: absolute; inset: 0; overflow: hidden; color: var(--foreground); clip-path: inset(0 calc(100% - var(--rating)) 0 0); }
 .ui-rating__value { color: var(--foreground); font-weight: 600; }
 .ui-rating__count { color: var(--muted-foreground); }
-a.ui-rating__count { text-decoration: underline; text-underline-offset: 0.3rem; }
+a.ui-rating__count { text-decoration: underline; }
 .ui-rating--md { gap: 0.8rem; font-size: 1.4rem; }
 /* The reviews summary: the rating large on the left, the stars over the review count beside it. */
 .ui-rating--lg { display: inline-grid; grid-template-columns: auto auto; grid-template-areas: 'value stars' 'value count'; gap: 0.4rem 1.4rem; align-items: center; font-size: 1.4rem; }
@@ -2122,7 +2114,6 @@ a.ui-rating__count { text-decoration: underline; text-underline-offset: 0.3rem; 
   font-weight: 400;
   line-height: 1.4;
   text-decoration: none;
-  text-underline-offset: 0.3rem;
 }
 .ui-variant-picker__guide:is(:hover, :focus-visible) { text-decoration: underline; }
 /* Choices such as sizes fill the row in equal columns, so the row ends where Size guide does. Hand and color choices

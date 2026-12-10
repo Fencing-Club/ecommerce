@@ -90,6 +90,8 @@ export const BuyBarMarksSection = {
     const specs = canvasElement.querySelector('#product-specs');
     window.scrollTo(0, specs.getBoundingClientRect().top + window.scrollY - 40);
     await waitFor(() => expect(bar).toBeVisible());
+    // Its own name, apart from the details section's On this page.
+    await expect(within(bar).getByRole('navigation', { name: 'Jump to a section' })).toBeVisible();
     await waitFor(() => expect(within(bar).getByRole('link', { name: 'Specs' })).toHaveAttribute('aria-current', 'true'));
     await expect(within(bar).getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
     window.scrollTo(0, 0);

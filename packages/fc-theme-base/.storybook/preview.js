@@ -12,6 +12,8 @@ body {
   background-color: rgb(var(--color-background));
   font-size: 1.6rem;
   line-height: calc(1 + 0.8 / var(--font-body-scale));
+  text-underline-position: under;
+  text-underline-offset: 0.1rem;
   font-family: var(--font-body-family);
 }`;
 document.head.prepend(tokens);

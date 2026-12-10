@@ -51,7 +51,7 @@
 .product-specs__row dt { font-weight: var(--font-weight-semibold); }
 .product-specs__row dd { margin: 0; color: var(--muted-foreground); }
 .product-specs__links { display: flex; flex-wrap: wrap; gap: var(--spacing-1) var(--spacing-4); }
-.product-specs__link { color: var(--foreground); text-underline-offset: 0.3rem; }
+.product-specs__link { color: var(--foreground); }
 
 /* Care */
 .product-care { display: flex; flex-direction: column; gap: var(--spacing-4); max-width: 72rem; }

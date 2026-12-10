@@ -13,7 +13,7 @@ export default {
   decorators: [(story) => `<div style="max-width: 34rem">${story()}</div>`],
   args: {
     label: 'Reviews',
-    heading: 'What fencers say',
+    heading: 'What athletes say',
     rating: 4.8,
     count: 126,
     histogram: [row(5, 104), row(4, 15), row(3, 4), row(2, 2), row(1, 1)],
