@@ -24,12 +24,15 @@ built on, with Tailwind's values. Storybook's Foundations stories show each scal
   - Section heading: `--text-2xl` on phones, `--text-3xl` from 750px.
   - Lead paragraph: `--text-lg` on phones, `--text-xl` from 750px.
   - Item heading, such as a feature, review or guide title: `--text-lg`.
-  - Body text, labels and controls: `--text-base`.
+  - Body text and labels: `--text-base`.
   - Secondary text, such as dates, notes and small prices: `--text-sm`.
   - Captions and badges: `--text-xs`.
 
-  Sheet and dialog titles use `--text-xl`. Headings track at -0.02em. Body text is `--foreground`; only secondary text
-  is `--muted-foreground`. The product page follows these roles; other sections move to them as they're restyled.
+  Controls follow shadcn: buttons, selects, checkboxes, chips and field labels are `--text-sm`, and field text is
+  `--text-base` on phones, so iOS doesn't zoom in, then `--text-sm` from 750px. Sheet and drawer titles are
+  `--text-xl` and dialog titles `--text-2xl`. Headings track at -0.02em. Body text is `--foreground`; only secondary
+  text is `--muted-foreground`. The product page and the `ui-*` components follow these roles; other sections move to
+  them as they're restyled.
 - Printables use Inter Regular and SemiBold, embedded in the PDF, because a PDF can't use the device's font. Their
   colors are the same tokens, copied into the generator ([printables](../printables/README.md)).
 - Raise with the shadow scale: `--shadow-lg` for menus and popovers, `--shadow-xl` for panels and banners,

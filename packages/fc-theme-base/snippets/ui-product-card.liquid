@@ -304,7 +304,7 @@
               assign compare_at_price = 0
             endif
           -%}
-          {%- render 'ui-price', price: product.price, compare_at_price: compare_at_price, size: 'sm', trim: true -%}
+          {%- render 'ui-price', price: product.price, compare_at_price: compare_at_price, trim: true -%}
         {%- endif -%}
 
         {%- if color_option != blank and variant != 'search' -%}

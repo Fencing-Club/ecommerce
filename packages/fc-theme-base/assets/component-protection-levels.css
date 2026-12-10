@@ -8,7 +8,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   color: var(--muted-foreground);
   cursor: pointer;
 }
@@ -40,7 +40,7 @@
 .levels-popover:popover-open { display: flex; flex-direction: column; gap: 1.4rem; }
 
 .levels-popover__header { display: flex; align-items: center; justify-content: space-between; }
-.levels-popover__title { margin: 0; font-size: 1.5rem; font-weight: 700; }
+.levels-popover__title { margin: 0; font-size: var(--text-base); font-weight: 700; }
 
 .levels-popover__close {
   display: inline-flex;
@@ -52,18 +52,18 @@
   cursor: pointer;
 }
 
-.levels-popover__intro { margin: 0; font-size: 1.3rem; line-height: 1.5; color: var(--muted-foreground); }
+.levels-popover__intro { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--muted-foreground); }
 .levels-popover__list { display: flex; flex-direction: column; gap: 1.4rem; margin: 0; }
 .levels-popover__level { display: flex; gap: 1.2rem; align-items: center; }
 .levels-popover__level dt { flex: 0 0 9.2rem; }
-.levels-popover__level dd { margin: 0; font-size: 1.3rem; }
+.levels-popover__level dd { margin: 0; font-size: var(--text-sm); }
 
 .levels-popover__guide {
   display: inline-flex;
   gap: 0.4rem;
   align-items: center;
   padding-top: 0.4rem;
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--foreground);
   text-decoration: none;
