@@ -114,6 +114,27 @@ export const BuyBarAbovePage = {
   },
 };
 
+/**
+ * On desktop the header and the buy bar take turns at the top. Scrolling back up brings the header back, which marks
+ * itself shopify-section-header-sticky, and the bar slides away until the header hides again. The header's scroll script
+ * is inline in its section and doesn't run here, so the story sets the classes the script sets.
+ */
+export const HeaderAndBuyBarTakeTurns = {
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector('[data-product-sticky]');
+    const header = canvasElement.querySelector('.section-header');
+    const specs = canvasElement.querySelector('#product-specs');
+    window.scrollTo(0, specs.getBoundingClientRect().top + window.scrollY);
+    await waitFor(() => expect(bar).toBeVisible());
+    header.classList.add('shopify-section-header-sticky');
+    await waitFor(() => expect(bar).not.toBeVisible());
+    header.classList.add('shopify-section-header-hidden');
+    await waitFor(() => expect(bar).toBeVisible());
+    header.classList.remove('shopify-section-header-sticky', 'shopify-section-header-hidden');
+    window.scrollTo(0, 0);
+  },
+};
+
 /** An open mega menu covers the buy box and photos under it, rather than sliding beneath them. */
 export const MenuOverPage = {
   play: async ({ canvas, canvasElement, userEvent }) => {

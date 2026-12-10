@@ -29,8 +29,9 @@ and is left out without them. Recently viewed leaves out the product being viewe
   days later. US shoppers see the arrival range first, then the countdown or the day Woodinville stock ships; partner
   stock's arrival range stands alone. The section's Shipping settings hold the cutoff hour and the day ranges.
 - `snippets/product-sticky-bar.liquid`: the buy bar, shown once the page's Add to cart scrolls away. Desktop has it
-  across the top with the photo, name, choice, price and Add to cart. Phones have it along the bottom with the
-  price, choice and Add to cart. Before a size is picked its button reads Choose a size and goes back to the sizes.
+  across the top with the photo, name, choice, price and Add to cart, taking turns with the header there: scrolling
+  back up brings the header back and the bar slides away until the header hides again. Phones have it along the
+  bottom with the price, choice and Add to cart. Before a size is picked its button reads Choose a size and goes back to the sizes.
   Sections further down join its links by carrying `data-product-section` with their name and an `id`.
 - The buy row: quantity, Add to cart and, once a size is picked and in stock, Shopify's express checkout button.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look
