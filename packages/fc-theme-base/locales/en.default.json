@@ -284,7 +284,9 @@
           "blade_size_category": "Blade size",
           "fencing_connector_type": "Connector",
           "body_cord_connector_style": "Connector"
-        }
+        },
+        "ratings_button": "What the ratings mean",
+        "ratings_title": "Protection ratings"
       },
       "care": {
         "label": "Care",
@@ -295,7 +297,8 @@
           "no_tumble_dry": "No tumble dry",
           "no_iron": "No ironing",
           "no_dry_clean": "No dry cleaning"
-        }
+        },
+        "heading": "How to care for it"
       },
       "reviews": {
         "label_count": "Reviews ({{ count }})",
@@ -304,7 +307,12 @@
       },
       "questions": {
         "label": "Questions",
-        "show_more": "Show more questions"
+        "show_more": "Show more questions",
+        "heading": "Common questions"
+      },
+      "guides": {
+        "label": "Related guides",
+        "eyebrow": "Journal"
       }
     },
     "restock": {

@@ -1,6 +1,7 @@
 /**
- * Recently viewed products. Product pages put their handle at the front of a list in this browser, and the
- * recently-viewed section shows the newest few from Shopify's product JSON, so prices and photos stay current.
+ * Recently viewed products. A product page's `<recently-viewed-product>` puts its product at the front of a list in
+ * this browser, and the recently-viewed section shows the newest few from Shopify's product JSON, so prices and photos
+ * stay current.
  */
 const storageKey = 'fc:recently-viewed';
 const keep = 12;
@@ -23,9 +24,16 @@ function writeHandles(handles) {
   }
 }
 
-for (const marker of document.querySelectorAll('[data-recently-viewed-product]')) {
-  const handle = marker.dataset.recentlyViewedProduct;
-  if (handle) writeHandles([handle, ...readHandles().filter((other) => other !== handle)]);
+if (!customElements.get('recently-viewed-product')) {
+  customElements.define(
+    'recently-viewed-product',
+    class extends HTMLElement {
+      connectedCallback() {
+        const handle = this.dataset.handle;
+        if (handle) writeHandles([handle, ...readHandles().filter((other) => other !== handle)]);
+      }
+    },
+  );
 }
 
 function formatPrice(cents) {

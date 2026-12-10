@@ -67,7 +67,7 @@ Question is written once, so any page that asks it links to the same entry.
 | `custom.care_symbols` | List of single line text: wash-cold, line-dry, no-bleach, no-tumble-dry, no-iron, no-dry-clean | Care symbols, each with what it means. | Built |
 | `custom.care_note` | Multi-line text | Note under the care symbols. | Built |
 | `custom.questions` | List of [Question entries](shopify-questions.md) | Questions. A list set per product type for products without their own is designed, not built. | Built |
-| `custom.articles` | List of blog posts | From the Journal: the first three. Without them, the section is left out. | Built |
+| `custom.articles` | List of blog posts | Related guides: a row for each. Without them, the part is left out. | Built |
 | `custom.kit` | List of products | Complete the kit under the buy row, for uniform pieces. Takes the place of add-ons. | Built |
 | `custom.add_ons` | List of products | Add to your order above Add to cart, for weapons and masks. | Built |
 

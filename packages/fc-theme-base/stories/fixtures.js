@@ -372,6 +372,7 @@ export const quickViewProduct = (variantId) => {
     }));
   return {
     id: 9001,
+    handle: 'novus-underarm-protector',
     title: 'Novus Underarm Protector 350N',
     vendor: 'FWF',
     url: '/products/novus-underarm-protector',
@@ -484,8 +485,18 @@ const detailsQuestions = [
   question('Is it machine washable at 40°C?', 'Wash it cold to keep the stretch fabric in shape.'),
 ];
 
-const knickers = { title: "Novus Men's Knickers 350N", url: '/products/novus-mens-knickers-350n' };
-const protector = { title: 'Novus Underarm Protector 800N', url: '/products/novus-underarm-protector-800n' };
+const knickers = {
+  title: "Novus Men's Knickers 350N",
+  url: '/products/novus-mens-knickers-350n',
+  price: 6900,
+  featured_image: image('collection-stretch-fencing-pants.jpg', "Novus Men's Knickers 350N"),
+};
+const protector = {
+  title: 'Novus Underarm Protector 800N',
+  url: '/products/novus-underarm-protector-800n',
+  price: 3900,
+  featured_image: image('collection-underarm-plastron-800n.jpg', 'Novus Underarm Protector 800N'),
+};
 
 // Review photos come in Judge.me's sizes; the theme shows the compact one and opens the huge one.
 const picture = (file) => ({ compact: assetUrl(file), huge: assetUrl(file), original: assetUrl(file) });
@@ -591,7 +602,7 @@ export const reviewData = {
   reviews: firstPage,
 };
 
-/** The product details stories' product: every part's data, a reviews count and paired products. */
+/** The product details stories' product: every part's data, a reviews count, paired products and linked articles. */
 export const detailsJacket = {
   title: "Novus Men's Jacket 350N",
   description: detailsDescription,
@@ -615,6 +626,7 @@ export const detailsJacket = {
       care_symbols: { value: ['wash-cold', 'line-dry', 'no-bleach', 'no-tumble-dry', 'no-iron', 'no-dry-clean'] },
       care_note: { value: 'Use a color-safe detergent with no bleach. Close the back zip before washing.' },
       questions: { value: detailsQuestions },
+      articles: { value: articles },
     },
     shopify: { 'gear-material': labelValues('Polyester', 'Elastane'), handedness: labelValues('Right', 'Left') },
     'shopify--discovery--product_recommendation': { complementary_products: { value: [knickers, protector] } },
@@ -632,4 +644,5 @@ export const detailsParts = [
   { id: 'care', type: '_product-care', settings: {} },
   { id: 'reviews', type: '_product-reviews', settings: {}, blocks: [reviewsApp] },
   { id: 'questions', type: '_product-questions', settings: {} },
+  { id: 'guides', type: '_product-guides', settings: {} },
 ];

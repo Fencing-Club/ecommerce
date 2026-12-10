@@ -1,13 +1,37 @@
-.related-products {
-  display: block;
+/* You might also like, drawn to the Pen's Keep shopping band: the heading over four products on a muted band. Smaller
+   screens scroll the products sideways, the next one peeking in. */
+.related-products-band { background: var(--muted); }
+.related-products { display: block; }
+.related-products__content { display: flex; flex-direction: column; gap: 2.8rem; padding-block: 8rem 6.4rem; }
+.related-products__heading {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 2.8rem;
+  font-weight: 700;
+  letter-spacing: -0.05rem;
+  line-height: 1.2;
+}
+.related-products__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.4rem; margin: 0; }
+/* The cards' muted photo tiles would vanish into the band, so here they're white, like Recently viewed's items. */
+.related-products-band .ui-product-card__media { background: var(--background); }
+
+@media screen and (max-width: 989px) {
+  .related-products__content { padding-block: 6.4rem 4.8rem; }
+  .related-products__list {
+    display: flex;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scroll-padding-inline: var(--gutter);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .related-products__list > li { flex: 0 0 30rem; scroll-snap-align: start; }
 }
 
-.related-products__heading {
-  margin: 0 0 2.8rem;
-  font-family: var(--font-heading-family);
-  font-size: var(--text-3xl);
-  font-weight: var(--font-weight-bold);
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
-  color: var(--foreground);
+@media screen and (max-width: 749px) {
+  .related-products__content { gap: 1.6rem; padding-block: 4rem 2.8rem; }
+  .related-products__heading { font-size: 2rem; }
+  .related-products__list { gap: 1.2rem; }
+  .related-products__list > li { flex-basis: 16rem; }
 }

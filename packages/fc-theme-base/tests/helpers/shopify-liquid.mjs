@@ -231,8 +231,13 @@ export function registerShopifyLiquid(engine, { locale = {}, readAsset, readBloc
   engine.registerFilter('money_without_currency', (amount) => (amount / 100).toFixed(2));
   engine.registerFilter('money_with_currency', (amount) => `${money(amount)} USD`);
   engine.registerFilter('money_without_trailing_zeros', (amount) => money(amount).replace(/\.00$/, ''));
-  engine.registerFilter('time_tag', (value) => {
-    const label = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(value));
+  // With a strftime format, such as '%b %Y', the date reads that way; otherwise as Shopify's long date.
+  engine.registerFilter('time_tag', (value, format) => {
+    const date = new Date(value);
+    const part = (options) => new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(date);
+    const tokens = { '%b': () => part({ month: 'short' }), '%B': () => part({ month: 'long' }), '%d': () => part({ day: '2-digit' }), '%e': () => part({ day: 'numeric' }), '%Y': () => part({ year: 'numeric' }) };
+    const label =
+      typeof format === 'string' ? format.replace(/%[bBdeY]/g, (token) => tokens[token]()) : part({ year: 'numeric', month: 'long', day: 'numeric' });
     return `<time datetime="${escapeAttribute(value)}">${escapeAttribute(label)}</time>`;
   });
   engine.registerFilter('handle', (value) => String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-'));

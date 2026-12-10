@@ -1,13 +1,19 @@
-/* Recently viewed, built to the Pen's C/Recently viewed. */
+/* Recently viewed, built to the Pen's C/Recently viewed. On a product page it shares the muted band of You might also
+   like (the Keep shopping band), under a rule. */
 
-.recently-viewed {
-  display: flex;
-  flex-direction: column;
-  gap: 1.6rem;
-  padding-block: 0 6.4rem;
-}
-
+.recently-viewed { display: block; padding-block: 0 6.4rem; }
 .recently-viewed[hidden] { display: none; }
+.recently-viewed__inner { display: flex; flex-direction: column; gap: 1.6rem; }
+
+.recently-viewed-section--band { background: var(--muted); }
+.recently-viewed-section--band .recently-viewed { padding-block: 8rem; }
+.shopify-section:has(.related-products__content) + .shopify-section .recently-viewed-section--band .recently-viewed { padding-top: 0; }
+.shopify-section:has(.related-products__content) + .shopify-section .recently-viewed-section--band .recently-viewed__inner {
+  gap: 2rem;
+  padding-top: 4rem;
+  border-top: 0.1rem solid var(--border);
+}
+.recently-viewed-section--band .recently-viewed__item { background: var(--background); }
 
 .recently-viewed__header { display: flex; align-items: center; justify-content: space-between; }
 .recently-viewed__title { margin: 0; font-size: 2rem; font-weight: 700; }
@@ -27,7 +33,7 @@
 
 .recently-viewed__items {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columns, 6), minmax(0, 1fr));
   gap: 1.4rem;
   margin: 0;
 }
@@ -75,7 +81,12 @@
 }
 
 @media screen and (max-width: 749px) {
-  .recently-viewed { gap: 1.2rem; padding-block: 0 4rem; }
+  .recently-viewed { padding-block: 0 4rem; }
+  .recently-viewed__inner { gap: 1.2rem; }
+  .recently-viewed-section--band .recently-viewed { padding-block: 4rem; }
+  .shopify-section:has(.related-products__content) + .shopify-section .recently-viewed-section--band .recently-viewed__inner { gap: 1.6rem; padding-top: 2.4rem; }
+  .recently-viewed-section--band .recently-viewed__item { background: none; }
+  .recently-viewed-section--band .recently-viewed__thumb { background: var(--background); }
   .recently-viewed__title { font-size: 1.8rem; }
   .recently-viewed__clear { display: none; }
   .recently-viewed__items { gap: 0.8rem; }

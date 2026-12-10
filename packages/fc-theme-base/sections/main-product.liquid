@@ -16,6 +16,7 @@
 <script src="{{ 'product-page.js' | asset_url }}" type="module"></script>
 <script src="{{ 'product-restock.js' | asset_url }}" type="module"></script>
 <script src="{{ 'product-modules.js' | asset_url }}" type="module"></script>
+<script src="{{ 'recently-viewed.js' | asset_url }}" type="module"></script>
 {%- liquid
   assign current = product.selected_or_first_available_variant
   assign form_id = 'ProductForm-' | append: section.id
@@ -85,6 +86,7 @@
   assign rating_count = product.metafields.reviews.rating_count.value
 -%}
 <product-page class="product-page page-width">
+  <recently-viewed-product data-handle="{{ product.handle | escape }}" hidden></recently-viewed-product>
   <div class="product-page__grid">
     <div class="product-page__gallery">
       {%- render 'product-gallery', product: product, viewer_id: viewer_id -%}

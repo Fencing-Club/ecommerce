@@ -1,5 +1,5 @@
 import { expect, waitFor, within } from 'storybook/test';
-import { detailsJacket, detailsParts, reviewData } from '../../fixtures.js';
+import { articles, detailsJacket, detailsParts, reviewData } from '../../fixtures.js';
 import { loadModule, loadScript, loadStylesheet, section } from '../../liquid.js';
 
 const jacket = detailsJacket;
@@ -11,11 +11,13 @@ const withoutReviewsApp = allParts.map((part) => (part.type === '_product-review
 const render = (product, blocks = allParts) =>
   section('product-details', { blocks, variables: { product, pages: { contact: { url: '/pages/contact' } } } })({});
 const nav = (canvas) => within(canvas.getByRole('navigation', { name: 'On this page' }));
+const part = (canvas, heading) => within(canvas.getByRole('heading', { level: 2, name: heading }).closest('section'));
 
 /**
- * `sections/product-details.liquid`: the product page's Overview, Specs, Care, Reviews and Questions, under links to
- * each. Each part shows only when the product has its data, so a product with less data gets a shorter page. On
- * phones the parts are rows that open in place; from 750px, where these stories run, they all show open.
+ * `sections/product-details.liquid`: the product page's Overview, Specs, Care, Reviews, Questions and Related guides,
+ * under links to each but Related guides. Each part shows only when the product has its data, so a product with less
+ * data gets a shorter page. From 750px, where these stories run, they all show, one under another. On phones the
+ * parts but Overview are rows that open in a sheet, as Phone shows.
  */
 export default {
   title: 'Sections/Product/Product details',
@@ -23,6 +25,7 @@ export default {
   loaders: [
     loadStylesheet('section-product-details.css'),
     loadStylesheet('section-faq.css'),
+    loadStylesheet('component-protection-levels.css'),
     loadModule('product-details.js'),
     loadScript('ui-select.js'),
     loadScript('product-reviews.js'),
@@ -42,32 +45,21 @@ export const EveryPart = {
     await expect(canvas.getByRole('heading', { level: 2, name: "Novus Men's Jacket 350N" })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 3, name: 'Back zip' })).toBeVisible();
 
-    // Specs: the safety rows, then the category fields, then the rest.
-    const specs = within(canvas.getByRole('heading', { level: 2, name: 'Specifications' }).closest('details'));
-    await expect(specs.getAllByRole('term').map((term) => term.textContent)).toEqual([
-      'Protection',
-      'FIE approved',
-      'Material',
-      'Hand',
-      'Weight',
-      'Closure',
-      'Pairs with',
-    ]);
-    await expect(specs.getAllByRole('definition').map((value) => value.textContent.trim()).slice(0, 6)).toEqual([
-      '350N',
-      'No',
-      'Polyester, Elastane',
-      'Right, Left',
-      '600 g to 650 g',
-      'Back zip with collar strap',
-    ]);
-    await expect(specs.getByRole('link', { name: "Novus Men's Knickers 350N" })).toHaveAttribute('href', knickers.url);
-    await expect(specs.getByRole('link', { name: 'Novus Underarm Protector 800N' })).toHaveAttribute('href', protector.url);
+    // Specs: the safety rows, then the category fields, then the rest, then a card for each product it pairs with.
+    const specs = part(canvas, 'Specifications');
+    await expect(specs.getAllByRole('term').map((term) => term.textContent)).toEqual(['Protection', 'FIE approved', 'Material', 'Hand', 'Weight', 'Closure']);
+    const [protection, ...values] = specs.getAllByRole('definition');
+    await expect(protection).toHaveTextContent(/^\s*350N/);
+    await expect(values.map((value) => value.textContent.trim())).toEqual(['No', 'Polyester, Elastane', 'Right, Left', '600 g to 650 g', 'Back zip with collar strap']);
+    await expect(specs.getByRole('heading', { level: 3, name: 'Pairs with' })).toBeVisible();
+    await expect(specs.getByRole('link', { name: "Novus Men's Knickers 350N $69.00" })).toHaveAttribute('href', knickers.url);
+    await expect(specs.getByRole('link', { name: 'Novus Underarm Protector 800N $39.00' })).toHaveAttribute('href', protector.url);
 
-    await expect(canvas.getByText('Machine wash cold')).toBeVisible();
-    await expect(canvas.getByText('No dry cleaning')).toBeVisible();
+    const care = part(canvas, 'How to care for it');
+    await expect(care.getByText('Machine wash cold')).toBeVisible();
+    await expect(care.getByText('No dry cleaning')).toBeVisible();
     // Reviews: the theme draws them from Judge.me's data. The app's block stays on the page, hidden, for its form.
-    const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What athletes say' }).closest('details'));
+    const reviews = part(canvas, 'What athletes say');
     await expect(reviews.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
     await expect(reviews.getAllByRole('article')).toHaveLength(3);
     // Six review photos, then a tile for the other three.
@@ -86,7 +78,9 @@ export const EveryPart = {
     await expect(reviews.getByRole('button', { name: 'With photos (3)' })).toBeVisible();
     await expect(reviews.getByRole('button', { name: 'Show all 126 reviews' })).toBeVisible();
     await expect(canvas.getByText('Reviews from the reviews app')).not.toBeVisible();
-    await expect(canvas.getByRole('link', { name: 'Ask a question' })).toHaveAttribute('href', '/pages/contact');
+    const questions = part(canvas, 'Common questions');
+    await expect(questions.getByText('Can’t find your answer?')).toBeVisible();
+    await expect(questions.getByRole('link', { name: 'Ask a question' })).toHaveAttribute('href', '/pages/contact');
 
     // The first five questions show; Show more questions reveals the rest and moves focus to the first of them.
     await expect(canvas.getByText('When will my order ship?')).toBeVisible();
@@ -95,17 +89,80 @@ export const EveryPart = {
     await expect(canvas.getByText('Does it come in kids sizes?')).toBeVisible();
     await expect(canvas.getByText('Does it come in kids sizes?').closest('summary')).toHaveFocus();
     await expect(canvas.queryByRole('button', { name: 'Show more questions' })).toBeNull();
+
+    // Related guides: a row for each linked article, left out of the links.
+    const guides = part(canvas, 'Related guides');
+    await expect(guides.getByRole('link', { name: /^Choosing your first fencing kit/ })).toHaveAttribute('href', articles[0].url);
+    await expect(guides.getByRole('link', { name: /^Taking care of your equipment/ })).toHaveAttribute('href', articles[1].url);
+    await expect(guides.getAllByText('Aug 2026')).toHaveLength(2);
   },
 };
 
-// Every part stays open from 750px: its heading doesn't close it and isn't a tab stop.
-export const OpenOnWideScreens = {
+/** What the ratings mean, beside Protection, opens what each protection rating means. */
+export const ProtectionRatings = {
   play: async ({ canvas, userEvent }) => {
-    const care = canvas.getByRole('heading', { level: 2, name: 'Care' }).closest('details');
-    await expect(care).toHaveAttribute('open');
-    await userEvent.click(within(care).getByRole('heading', { level: 2, name: 'Care' }));
-    await expect(care).toHaveAttribute('open');
-    await expect(care.querySelector('summary')).toHaveAttribute('tabindex', '-1');
+    await userEvent.click(part(canvas, 'Specifications').getByRole('button', { name: 'What the ratings mean' }));
+    const ratings = within(canvas.getByRole('dialog', { name: 'Protection ratings' }));
+    await expect(ratings.getByText('Club training and most domestic events.')).toBeVisible();
+    await userEvent.click(ratings.getByRole('button', { name: 'Close' }));
+    await expect(canvas.queryByRole('dialog', { name: 'Protection ratings' })).toBeNull();
+  },
+};
+
+/** Features show photos only when every one has a photo. With one missing, they all show as text. */
+export const FeaturesWithoutPhotos = {
+  render: () => {
+    const [first, ...rest] = jacket.metafields.custom.features.value;
+    const features = { value: [{ ...first, image: { value: null } }, ...rest] };
+    return render({ ...jacket, metafields: { ...jacket.metafields, custom: { ...jacket.metafields.custom, features } } });
+  },
+  play: async ({ canvas }) => {
+    const overview = part(canvas, "Novus Men's Jacket 350N");
+    const features = within(overview.getByRole('heading', { level: 3, name: 'Back zip' }).closest('ul'));
+    await expect(features.getAllByRole('heading', { level: 3 })).toHaveLength(4);
+    await expect(features.queryAllByRole('presentation')).toHaveLength(0);
+    await expect(features.getByText('A smooth front with nothing to catch a blade.')).toBeVisible();
+  },
+};
+
+/**
+ * On phones Overview shows, and the other parts are rows that open their content in a sheet under the part's heading.
+ * The content goes back when the sheet closes, keeping what was picked, such as a Reviews filter.
+ */
+export const Phone = {
+  globals: { viewport: { value: 'mobile2' } },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole('heading', { level: 2, name: "Novus Men's Jacket 350N" })).toBeVisible();
+    await expect(canvas.getByText('Back zip')).toBeVisible();
+    const rows = ['Specs', 'Care', /^Reviews/, 'Questions', 'Related guides'].map((name) => canvas.getByRole('button', { name }));
+    for (const row of rows) await expect(row).toBeVisible();
+    await expect(rows[2]).toHaveAccessibleName('Reviews Rated 4.8 out of 5 126 reviews');
+    await expect(canvas.queryByRole('heading', { name: 'Specifications' })).toBeNull();
+
+    await userEvent.click(rows[0]);
+    const sheet = within(canvas.getByRole('dialog', { name: 'Specifications' }));
+    await expect(sheet.getAllByRole('term')[0]).toHaveTextContent('Protection');
+    await expect(sheet.getByText('Back zip with collar strap')).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Close' })).toHaveFocus();
+    await userEvent.click(sheet.getByRole('button', { name: 'Close' }));
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+    await expect(rows[0]).toHaveFocus();
+
+    const api = stubReviewApi([reviewData.reviews[2]]);
+    try {
+      await userEvent.click(rows[2]);
+      let reviews = within(canvas.getByRole('dialog', { name: 'What athletes say' }));
+      await userEvent.click(reviews.getByRole('button', { name: '4 stars' }));
+      await waitFor(() => expect(reviews.getAllByRole('article')).toHaveLength(1));
+      await userEvent.click(reviews.getByRole('button', { name: 'Close' }));
+      await expect(canvas.queryByRole('dialog')).toBeNull();
+      await userEvent.click(rows[2]);
+      reviews = within(canvas.getByRole('dialog', { name: 'What athletes say' }));
+      await expect(reviews.getByRole('button', { name: '4 stars' })).toHaveAttribute('aria-pressed', 'true');
+      await expect(reviews.getAllByRole('article')).toHaveLength(1);
+    } finally {
+      api.restore();
+    }
   },
 };
 
@@ -116,7 +173,7 @@ export const NoReviewsYet = {
   render: () => render(noReviews),
   play: async ({ canvas }) => {
     await expect(nav(canvas).getByRole('link', { name: 'Reviews' })).toHaveAttribute('href', '#product-reviews');
-    const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What athletes say' }).closest('details'));
+    const reviews = part(canvas, 'What athletes say');
     await expect(reviews.getByText('No reviews yet. Tell other athletes how it fits and holds up.')).toBeVisible();
     await expect(reviews.getByRole('button', { name: 'Write a review' })).toBeVisible();
     await expect(reviews.queryByRole('article')).toBeNull();
@@ -140,9 +197,10 @@ export const FewReviews = {
     return render({ ...jacket, metafields: { ...jacket.metafields, reviews: { rating_count: { value: 2 } }, judgeme: { review_widget_data: { value: data } } } });
   },
   play: async ({ canvas }) => {
-    const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What athletes say' }).closest('details'));
+    const reviews = part(canvas, 'What athletes say');
     await expect(reviews.getAllByRole('article')).toHaveLength(2);
-    await expect(reviews.getByText('2 reviews')).toBeVisible();
+    // The phone row's button holds the count as hidden text too.
+    await expect(reviews.getByText('2 reviews', { ignore: 'button *, script, style' })).toBeVisible();
     await expect(reviews.queryByRole('button', { name: 'All' })).toBeNull();
     await expect(reviews.queryByRole('heading', { name: 'Photos from athletes' })).toBeNull();
     await expect(reviews.queryByText(/^\d stars?: \d+$/)).toBeNull();
@@ -233,7 +291,7 @@ export const ReviewsFilter = {
   play: async ({ canvas, userEvent }) => {
     const api = stubReviewApi([reviewData.reviews[2]]);
     try {
-      const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What athletes say' }).closest('details'));
+      const reviews = part(canvas, 'What athletes say');
       await userEvent.click(reviews.getByRole('button', { name: '4 stars' }));
       await waitFor(() => expect(reviews.getAllByRole('article')).toHaveLength(1));
       await expect(reviews.getByRole('button', { name: '4 stars' })).toHaveAttribute('aria-pressed', 'true');
