@@ -101,7 +101,7 @@
           <p class="product-page__subtitle">{{ subtitle | escape }}</p>
         {%- endif -%}
         {%- if rating != blank -%}
-          {%- render 'ui-rating', rating: rating.rating, max: rating.scale_max, count: rating_count, size: 'md' -%}
+          {%- render 'ui-rating', rating: rating.rating, max: rating.scale_max, count: rating_count, url: '#product-reviews', size: 'md' -%}
         {%- endif -%}
       </div>
 

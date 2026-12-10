@@ -391,7 +391,8 @@ export const quickViewProduct = (variantId) => {
     selected_or_first_available_variant: current,
     metafields: {
       custom: { protection_rating: { value: '350N' }, fie_status: { value: 'Non-FIE' }, size_chart: { value: sizeChart }, subtitle: { value: '' } },
-      reviews: { rating: { value: { rating: 4.7, scale_max: 5 } }, rating_count: { value: 88 } },
+      // The same totals as reviewData, so the buy box and Reviews agree on the product page.
+      reviews: { rating: { value: { rating: 4.8, scale_max: 5 } }, rating_count: { value: 126 } },
     },
   };
 };

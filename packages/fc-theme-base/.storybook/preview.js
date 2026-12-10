@@ -11,7 +11,6 @@ body {
   color: rgba(var(--color-foreground), 0.75);
   background-color: rgb(var(--color-background));
   font-size: 1.6rem;
-  letter-spacing: 0.06rem;
   line-height: calc(1 + 0.8 / var(--font-body-scale));
   font-family: var(--font-body-family);
 }`;

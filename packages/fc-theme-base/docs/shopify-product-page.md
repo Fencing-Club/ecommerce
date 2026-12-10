@@ -9,6 +9,10 @@ and is left out without them. Recently viewed leaves out the product being viewe
 
 ## Parts
 
+- The head: Shop all for the brand, the name, the subtitle from `custom.subtitle`, and the rating, whose review count
+  links to Reviews. Under the price, Shopify's `payment_terms` draws the Shop Pay Installments line, with the
+  installment price and the Shop Pay logo, only on stores that offer Shop Pay Installments. Elsewhere it draws
+  nothing.
 - `snippets/product-gallery.liquid`: the first photo large over a grid of two on desktop, showing five, with
   View all photos when there are more. Phones get a carousel that peeks at the next photo, with dots. The protection
   badge sits over the gallery and the zoom icon on whichever photo is first. Videos show a play icon.

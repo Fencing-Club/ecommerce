@@ -55,7 +55,7 @@ export const PickASize = {
     const view = dialog(canvasElement);
     await waitFor(() => expect(view.getByRole('heading', { level: 2, name: 'Novus Underarm Protector 350N' })).toBeVisible());
     await expect(canvas.getByRole('dialog', { name: 'Novus Underarm Protector 350N' })).toBeVisible();
-    await expect(view.getByRole('img', { name: 'Rated 4.7 out of 5' })).toBeVisible();
+    await expect(view.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
     await expect(view.getByText('Free US shipping over $375')).toBeVisible();
 
     // Adding before a size asks for one.
