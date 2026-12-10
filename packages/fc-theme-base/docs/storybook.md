@@ -20,7 +20,9 @@ It runs at `http://localhost:6107`.
   `section(name, { blocks, staticBlocks, variables })` makes them a section's settings, with its theme blocks, the
   static blocks its `{% content_for 'block' %}` tags render, and extra globals such as `blogs`. As on a store, the
   snippets a section renders can read `section`, and `section.blocks` gives each theme block's id but not its
-  settings. Every render gets the theme settings from `config/settings_data.json`, a sample `shop` with the store's
+  settings. A section renders inside the wrapper Shopify adds, with its schema's tag and class, and `group` adds a
+  section group's class (`header-group` for the header), so position and stacking set on the wrapper work as on the
+  store. Every render gets the theme settings from `config/settings_data.json`, a sample `shop` with the store's
   address, email, phone and payment methods, and a `localization` with two markets and two languages.
   `snippet(name, { globals })` replaces any of these, or adds others such as `customer` or `linklists`, for every
   snippet the render reaches; as a function it gets the story's args, so each story can give the reward progress its
@@ -32,6 +34,8 @@ It runs at `http://localhost:6107`.
   scripts the layout loads on every page. A story passes `stylesheets` to `snippet()` for the CSS its section adds.
 - Theme assets are served at `/theme-assets/`, and `asset_url` points there. They can't use `/assets/`, because Vite
   serves the SVGs that stories inline from that path.
+- `globals=pen:capture` in a story's URL renders it inside the capture marker storybook-to-pen reads, 1440px wide with
+  images loading at once, so the compiler can draw a page, such as Pages/Product page, as native layers in the Pen.
 
 - `{% content_for 'blocks' %}` renders the theme blocks of the section or block it sits in, each from
   `blocks/<type>.liquid` with `block` set and its settings filled from the block's schema defaults, inside the

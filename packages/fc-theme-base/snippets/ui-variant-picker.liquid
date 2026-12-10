@@ -1,7 +1,8 @@
 {% doc %}
   One product option, such as Hand, Size or Color, as a group of choices under a label that names the chosen value.
-  Text options render ui-choice and color options ui-swatch. Hand values read Right-handed and Left-handed. A sold-out
-  value stays selectable, so shoppers can pick it and ask to hear when it's back; it shows muted and struck through.
+  Text options render ui-choice and color options ui-swatch. Hand values read as the store names them, Right and Left.
+  A sold-out value stays selectable, so shoppers can pick it and ask to hear when it's back; it shows muted and struck
+  through.
   Options with long values, such as shoe sizes in US and cm, lay their choices out as rows that fill the width.
   Each input carries its Shopify option value id, which `assets/product-options.js` uses to find the variant.
 
@@ -42,12 +43,6 @@
     for value in option.values
       if value.selected
         assign selected_name = value.name
-        if is_hand
-          assign value_handle = value.name | handle
-          if value_handle == 'right' or value_handle == 'left'
-            assign selected_name = 'products.option.handed' | t: side: value.name
-          endif
-        endif
       endif
     endfor
   endunless
@@ -100,12 +95,6 @@
           assign checked = true
         endif
         assign value_label = value.name
-        if is_hand
-          assign value_handle = value.name | handle
-          if value_handle == 'right' or value_handle == 'left'
-            assign value_label = 'products.option.handed' | t: side: value.name
-          endif
-        endif
         assign label_attribute = value_label | escape
         capture props
           echo 'data-option-value-id="' | append: value.id | append: '" data-option-label="' | append: label_attribute | append: '"'

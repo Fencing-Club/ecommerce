@@ -44,7 +44,7 @@ export default {
       'component-mega-menu.css',
     ]
       .map((file) => `<link rel="stylesheet" href="${assetUrl(file)}">`)
-      .join('') + section('header', { blocks, variables })(args),
+      .join('') + section('header', { blocks, variables, group: 'header-group' })(args),
 };
 
 export const Default = {

@@ -54,7 +54,7 @@ export default {
   render: () =>
     [
       header.render(header.args),
-      mainProduct.render({ variant: 9204, kit: kitPieces }),
+      mainProduct.render({ variant: 9204, kit: kitPieces, spacer: false }),
       section('product-details', { blocks: detailsParts, variables: { product: product(), pages: { contact: { url: '/pages/contact' } } } })({}),
       section('related-products', {
         variables: {
@@ -80,5 +80,19 @@ export const EveryPart = {
     await expect(canvas.getByRole('heading', { level: 2, name: 'From the Journal' })).toBeVisible();
     await waitFor(() => expect(canvas.getByRole('heading', { level: 2, name: 'Recently viewed' })).toBeVisible());
     await expect(canvas.getByRole('contentinfo')).toBeVisible();
+  },
+};
+
+/** An open mega menu covers the buy box and photos under it, rather than sliding beneath them. */
+export const MenuOverPage = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByText('Club Gear', { selector: 'summary span' }));
+    const panel = canvasElement.querySelector('details[open] .mega-menu__content');
+    await waitFor(() => expect(panel).toBeVisible());
+    const box = panel.getBoundingClientRect();
+    // Points over the photos and over the buy box, both under the panel.
+    for (const x of [box.left + box.width * 0.2, box.left + box.width * 0.7]) {
+      await expect(panel.contains(document.elementFromPoint(x, box.top + box.height * 0.6))).toBe(true);
+    }
   },
 };

@@ -104,13 +104,15 @@ export const block =
  * schema defaults. `blocks` are its theme blocks and `staticBlocks` the static ones its `{% content_for 'block' %}`
  * tags render, each `{ id, type, settings, blocks }`. `sectionBlocks` are blocks the section's own schema declares,
  * each `{ id, type, settings }`. `variables` adds page objects such as `blogs` or `collection`, and `globals` replaces
- * defaults such as `routes`.
+ * defaults such as `routes`. It renders inside the wrapper Shopify adds, with the schema's tag and class and, for a
+ * section in a `group` such as `header-group`, that group's class, so styles and stacking that hang on the wrapper
+ * show here as on the store.
  *
  * @param {string} name The section's file name in `sections/`, without `.liquid`.
- * @param {{ blocks?: object[], staticBlocks?: object[], sectionBlocks?: object[], variables?: Record<string, unknown>, globals?: Record<string, unknown> }} [options]
+ * @param {{ blocks?: object[], staticBlocks?: object[], sectionBlocks?: object[], variables?: Record<string, unknown>, globals?: Record<string, unknown>, group?: string }} [options]
  */
 export const section =
-  (name, { blocks = [], staticBlocks = [], sectionBlocks, variables = {}, globals: extra = {} } = {}) =>
+  (name, { blocks = [], staticBlocks = [], sectionBlocks, variables = {}, globals: extra = {}, group } = {}) =>
   (settings) => {
     // As on a store, the section sees each theme block's id but not its type or settings; `content_for` renders them.
     // A section with its own blocks in its schema sees them whole, so `sectionBlocks` pass straight through.
@@ -123,8 +125,17 @@ export const section =
     };
     // On a store the snippets a section renders can read `section` and page objects such as `collection` too, so
     // they are globals for the render.
-    return engine.renderFileSync(name, { ...variables, section: current }, { globals: { ...globals, ...variables, ...extra, section: current } });
+    const html = engine.renderFileSync(name, { ...variables, section: current }, { globals: { ...globals, ...variables, ...extra, section: current } });
+    const { tag = 'div', class: schemaClass } = sectionSchema(templates[`${name}.liquid`]);
+    const classes = ['shopify-section', group && `shopify-section-group-${group}`, schemaClass].filter(Boolean).join(' ');
+    return `<${tag} id="shopify-section-${name}" class="${classes}">${html}</${tag}>`;
   };
+
+/** A section's `{% schema %}`, or an empty one. */
+const sectionSchema = (source) => {
+  const schema = source.match(/{%-?\s*schema\s*-?%}([\s\S]*?){%-?\s*endschema\s*-?%}/)?.[1];
+  return schema ? JSON.parse(schema) : {};
+};
 
 /**
  * A story loader that runs a theme script once, as the section that renders a snippet would load it. Markup a story

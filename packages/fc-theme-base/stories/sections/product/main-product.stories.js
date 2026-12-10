@@ -80,10 +80,12 @@ export default {
     loadScript('ui-select.js'),
     serveVariants,
   ],
-  // The theme hides empty divs, so the space holds a non-breaking space.
-  render: ({ variant, kit, add_ons }) => {
+  // Room below the section lets the buy bar's story scroll past the buy row; the theme hides empty divs, so the
+  // space holds a non-breaking space. The product page story renders the section without it.
+  render: ({ variant, kit, add_ons, spacer = true }) => {
     moduleFields = { ...(kit && { kit: { value: kit } }), ...(add_ons && { add_ons: { value: add_ons } }) };
-    return `${renderSection(variant)}<div style="height: 150vh" aria-hidden="true">&nbsp;</div>`;
+    const room = spacer ? '<div style="height: 150vh" aria-hidden="true">&nbsp;</div>' : '';
+    return `${renderSection(variant)}${room}`;
   },
   args: { variant: undefined, kit: undefined, add_ons: undefined },
 };

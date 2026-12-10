@@ -364,11 +364,39 @@ html:has(.photo-viewer[open]) { overflow: hidden; }
   .photo-viewer__thumbs { justify-content: flex-start; }
 }
 
-/* Rewards: the cart's reward progress, on the Pen's green box, counting this product. */
+/* Rewards: the cart's reward progress, counting this product, as the Pen's compact meter on a green box: a thin
+   track with small dots for the stops and their amounts under them. */
 .product-page__rewards .fc-progress {
   padding: 1.6rem;
   border-radius: 1.2rem;
   background: var(--cart-benefit-surface);
+}
+.product-page__rewards .fc-progress__message {
+  font-weight: 600;
+}
+.product-page__rewards .fc-progress__track {
+  height: 3.2rem;
+}
+.product-page__rewards .fc-progress__track::before,
+.product-page__rewards .fc-progress__fill {
+  top: 0.2rem;
+  height: 0.6rem;
+  border-radius: 99rem;
+}
+.product-page__rewards .fc-progress__track::before {
+  background: rgb(0 130 54 / 0.15);
+}
+.product-page__rewards .fc-progress__marker {
+  width: 1rem;
+  height: 1rem;
+  border-color: var(--cart-benefit);
+}
+.product-page__rewards .fc-progress__marker svg {
+  display: none;
+}
+.product-page__rewards .fc-progress__label {
+  color: var(--foreground);
+  font-weight: 600;
 }
 
 /* Back in stock: the Pen's Restock Notify panel under a sold-out variant's buttons. */
