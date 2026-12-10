@@ -1,9 +1,7 @@
 {% doc %}
-  The left side of the product page's Reviews: its eyebrow and heading, the average rating with its stars and review
+  The left side of the product page's Reviews, under the part's heading: the average rating with its stars and review
   count, a bar for each star rating with how many reviews gave it, and Write a review.
 
-  @param {string} label - The eyebrow, such as Reviews.
-  @param {string} heading - The heading, such as What athletes say.
   @param {number} rating - The average rating, such as 4.8.
   @param {number} count - How many reviews there are.
   @param {object[]} [histogram] - One row per star rating, highest first, each with rating, frequency (how many
@@ -11,13 +9,9 @@
   @param {boolean} [can_write] - Shows Write a review, which opens the reviews app's form.
 
   @example
-  {% render 'review-summary', label: label, heading: heading, rating: 4.8, count: 126, histogram: data.histogram, can_write: true %}
+  {% render 'review-summary', rating: 4.8, count: 126, histogram: data.histogram, can_write: true %}
 {% enddoc %}
 <div class="review-summary">
-  <div class="product-overview__intro">
-    <span class="product-details__label">{{ label | escape }}</span>
-    <h2 class="product-details__heading">{{ heading | escape }}</h2>
-  </div>
   {%- render 'ui-rating', rating: rating, count: count, size: 'lg' -%}
   {%- if histogram != blank -%}
     <ul class="review-summary__distribution" role="list">

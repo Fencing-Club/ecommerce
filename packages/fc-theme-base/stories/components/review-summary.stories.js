@@ -4,7 +4,7 @@ import { snippet } from '../liquid.js';
 const row = (rating, frequency) => ({ rating, frequency, percentage: Math.round((frequency / 126) * 100) });
 
 /**
- * `snippets/review-summary.liquid`: the left side of the product page's Reviews. Its eyebrow and heading, the average
+ * `snippets/review-summary.liquid`: the left side of the product page's Reviews, under the part's heading. The average
  * rating, a bar for each star rating with how many reviews gave it, and Write a review.
  */
 export default {
@@ -12,8 +12,6 @@ export default {
   render: snippet('review-summary', { stylesheets: ['section-product-details.css'] }),
   decorators: [(story) => `<div style="max-width: 34rem">${story()}</div>`],
   args: {
-    label: 'Reviews',
-    heading: 'What athletes say',
     rating: 4.8,
     count: 126,
     histogram: [row(5, 104), row(4, 15), row(3, 4), row(2, 2), row(1, 1)],

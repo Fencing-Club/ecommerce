@@ -18,8 +18,9 @@ widget, and its review markup for search engines. Its look and its settings for 
 field: the review count and average, a row per star rating, every review with photos, the first page of reviews and the
 default sort. Its parts are snippets:
 
-- `review-summary`: the eyebrow and heading, the average with `ui-rating` at its large size, a bar per star rating and
-  Write a review.
+- The part's eyebrow and heading sit in a row above the rest, as on Specs, Care and Questions. The eyebrow says Reviews;
+  the section's links and the row on phones add the count, such as Reviews (126).
+- `review-summary`: the average with `ui-rating` at its large size, a bar per star rating and Write a review.
 - `review-toolbar`: filter chips, as small `ui-pill` toggles, and the sort, the shared `ui-sort-dropdown` with the
   reviews' own options. A chip only shows when some reviews match it. With photos shows how many reviews have photos.
 - Photos from athletes: every review photo, from `photo_gallery`. Six show, then a tile with how many more.

@@ -1,11 +1,11 @@
 {% doc %}
   The product details section's Reviews, drawn by the theme from the review data Judge.me keeps on the product, in
-  its judgeme.review_widget_data field: the summary on the left, then filter chips, sort, a strip of review photos,
-  the first page of reviews and Show all. Under three reviews the star bars, chips, sort and strip drop out. Review
+  its judgeme.review_widget_data field. Under the part's eyebrow and heading, as on the other parts, the summary sits
+  on the left, then filter chips, sort, a strip of review photos, the first page of reviews and Show all. Under three reviews the star bars, chips, sort and strip drop out. Review
   photos open in the photo viewer with the review under them. product-reviews.js loads other filters, sorts and pages
   from Judge.me and sends Helpful votes. The reviews app's own block stays on the page, hidden, for its Write a review
   form and its review markup for search engines. The review count from the app's rating_count field goes in the
-  part's label. With no reviews yet it asks for the first one, or renders nothing without the app.
+  part's label, for the section's links and the row on phones; the eyebrow stays Reviews. With no reviews yet it asks for the first one, or renders nothing without the app.
 {% enddoc %}
 {%- liquid
   assign count = product.metafields.reviews.rating_count.value | default: 0
@@ -72,8 +72,6 @@
     >
       {%- if has_reviews -%}
         {%- render 'review-summary',
-          label: label,
-          heading: heading,
           rating: rating,
           count: total,
           histogram: bars,
@@ -196,10 +194,6 @@
         {%- render 'photo-viewer', id: viewer_id, label: viewer_label, caption: true -%}
       {%- else -%}
         <div class="product-reviews__empty">
-          <div class="product-overview__intro">
-            <span class="product-details__label">{{ label | escape }}</span>
-            <h2 class="product-details__heading">{{ heading | escape }}</h2>
-          </div>
           <p class="product-reviews__empty-text">{{ 'products.reviews.empty' | t }}</p>
           {%- assign write_label = 'products.reviews.write' | t -%}
           {%- render 'ui-button', label: write_label, variant: 'outline', size: 'md', action: 'write-review' -%}
@@ -211,9 +205,9 @@
   {%- render 'product-details-part',
     id: 'product-reviews',
     label: part_label,
+    eyebrow: label,
     heading: heading,
     content: content,
-    intro: true,
     block: block
   -%}
 {%- endif -%}
