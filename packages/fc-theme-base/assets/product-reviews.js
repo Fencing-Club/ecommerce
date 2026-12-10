@@ -3,19 +3,20 @@
  * data Judge.me keeps on the product; this element loads the rest from Judge.me's public review API: another filter
  * chip or sort replaces the list, and Show all loads every matching review. It sends Helpful votes, remembering them
  * in the same browser storage Judge.me's widget uses, opens Judge.me's own Write a review form from the hidden app
- * block, and shows each review's date as a relative one, such as 2 weeks ago. New cards are copies of the block's
- * empty `review-card`, filled in. It's safe to load more than once.
+ * block, and shows each review's date as a relative one, such as 2 weeks ago. Read more opens text cut off at four
+ * lines, and review photos open in the photo viewer (`<photo-viewer>`) with the review under them. New cards are
+ * copies of the block's empty `review-card`, filled in. It's safe to load more than once.
  */
 if (!customElements.get('product-reviews')) {
   const VOTES_KEY = 'judgeme_voted_reviews';
   const PAGE_SIZE = 50;
 
-  /** The API sends a review's text as HTML paragraphs; the card shows it as plain text. */
+  /** The API sends a review's text and reply as HTML paragraphs; the card shows them as plain text, a line each. */
   const plainText = (html) =>
     [...new DOMParser().parseFromString(html ?? '', 'text/html').body.childNodes]
       .map((node) => node.textContent.trim())
       .filter(Boolean)
-      .join(' ');
+      .join('\n');
 
   /** Judge.me's sort and filter parameters for a chip and a sort choice. */
   function queryFor(filter, sort) {
@@ -65,14 +66,21 @@ if (!customElements.get('product-reviews')) {
     connectedCallback() {
       this.list = this.querySelector('[data-review-list]');
       this.template = this.querySelector('[data-review-template]');
+      this.captionTemplate = this.querySelector('[data-review-caption]');
       this.more = this.querySelector('[data-review-more]');
       this.status = this.querySelector('[data-review-status]');
       this.select = this.querySelector('.review-toolbar__sort select');
       this.filter = 'all';
       this.sort = this.select?.value || 'created_at';
       this.matching = Number(this.dataset.total);
+      // Read more shows for text cut off at four lines, measured once the card has a size.
+      this.resizer = new ResizeObserver((entries) => {
+        for (const entry of entries) this.updateReadMore(entry.target);
+      });
       this.addEventListener('click', this.onClick);
       this.select?.addEventListener('change', this.onSort);
+      // With no reviews yet the block has only Write a review.
+      if (!this.list) return;
       for (const card of this.list.querySelectorAll('[data-review]')) this.finishCard(card);
       this.updateMore(this.list.children.length);
     }
@@ -80,6 +88,7 @@ if (!customElements.get('product-reviews')) {
     disconnectedCallback() {
       this.removeEventListener('click', this.onClick);
       this.select?.removeEventListener('change', this.onSort);
+      this.resizer.disconnect();
     }
 
     onClick = (event) => {
@@ -90,6 +99,12 @@ if (!customElements.get('product-reviews')) {
       if (target?.closest('[data-action="write-review"]')) return this.write();
       const helpful = target?.closest('[data-action="helpful"]');
       if (helpful) return this.vote(helpful);
+      const more = target?.closest('[data-action="read-more"]');
+      if (more) return this.readMore(more);
+      const reviewPhoto = target?.closest('[data-review-photo]');
+      if (reviewPhoto) return this.openReviewPhotos(reviewPhoto);
+      const galleryPhoto = target?.closest('[data-gallery-photo]');
+      if (galleryPhoto) return this.openGalleryPhotos(galleryPhoto);
     };
 
     onSort = () => {
@@ -124,6 +139,7 @@ if (!customElements.get('product-reviews')) {
           pages = data.pagination?.total_pages ?? 1;
           page += 1;
         } while (all && page <= pages);
+        this.resizer.disconnect();
         this.list.replaceChildren(...reviews.map((review) => this.card(review)));
         if (reviews.length === 0) this.status.textContent = this.dataset.noneLabel ?? '';
         this.updateMore(reviews.length, all ? false : Number.isFinite(this.matching) ? undefined : pages > 1);
@@ -160,47 +176,149 @@ if (!customElements.get('product-reviews')) {
       const card = this.template.content.firstElementChild.cloneNode(true);
       const field = (name) => card.querySelector(`[data-review-${name}]`);
       const name = review.reviewer_name ?? '';
+      const rating = Number(review.rating) || 0;
       card.dataset.reviewId = review.uuid ?? '';
-      field('initials').textContent = name
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((word) => word[0].toUpperCase())
-        .join('');
+      card.dataset.reviewRating = String(rating);
       field('name').textContent = name;
       field('verified').hidden = !review.verified_buyer;
+      const bought = this.boughtOptions(review.product_variant_title);
+      field('bought').replaceChildren(
+        ...bought.map(([label, value]) => {
+          const row = document.createElement('div');
+          row.className = 'review-card__option';
+          const term = document.createElement('dt');
+          term.textContent = label;
+          const detail = document.createElement('dd');
+          detail.textContent = value;
+          row.append(term, detail);
+          return row;
+        }),
+      );
+      field('bought').hidden = bought.length === 0;
       field('date').setAttribute('datetime', review.created_at ?? '');
-      const stars = field('stars').querySelector('[role="img"]');
-      const rating = Number(review.rating) || 0;
-      stars.style.setProperty('--rating', `${(rating / 5) * 100}%`);
-      stars.setAttribute('aria-label', this.dataset.ratingLabel.replace('[rating]', String(rating)));
+      this.setStars(field('stars'), rating);
       field('title').textContent = review.title ?? '';
       field('title').hidden = !review.title;
       field('body').textContent = plainText(review.body_html);
-      const meta = this.optionsText(review.product_variant_title);
-      field('meta').textContent = meta;
-      field('meta').hidden = !meta;
-      const photos = (review.pictures_urls ?? []).map((picture) => (typeof picture === 'string' ? picture : (picture.compact ?? picture.small ?? picture.original))).filter(Boolean);
-      field('photos').replaceChildren(
-        ...photos.map((src) => {
-          const image = document.createElement('img');
-          Object.assign(image, { className: 'review-card__photo', src, alt: this.dataset.photoLabel.replace('[name]', name), width: 64, height: 64, loading: 'lazy' });
-          return image;
-        }),
-      );
-      field('photos').hidden = photos.length === 0;
+      this.fillPhotos(field('photos'), review.pictures_urls ?? [], name);
       field('helpful').textContent = this.dataset.helpfulLabel.replace('[count]', String(review.thumb_up ?? 0));
+      const reply = plainText(review.reply_content);
+      field('reply').hidden = !reply;
+      field('reply-from').textContent = reply ? this.dataset.replyLabel.replace('[name]', review.shop_reply_name ?? '') : '';
+      field('reply-body').textContent = reply;
       this.finishCard(card);
       return card;
     }
 
-    /** The options bought, such as Hand: Right, Size: 46, from a variant title such as Right / 46. */
-    optionsText(variantTitle) {
-      if (!variantTitle) return '';
+    setStars(container, rating) {
+      const stars = container.querySelector('[role="img"]');
+      stars.style.setProperty('--rating', `${(rating / 5) * 100}%`);
+      // One decimal place, as the theme writes ratings: 5.0, not 5.
+      stars.setAttribute('aria-label', this.dataset.ratingLabel.replace('[rating]', rating.toFixed(1)));
+    }
+
+    /** Three photos, then a tile that opens the rest; the photos past the third stay in the card for the viewer. */
+    fillPhotos(container, pictures, name) {
+      const buttons = pictures.map((picture, index) => {
+        const button = document.createElement('button');
+        Object.assign(button, { type: 'button', className: 'review-card__photo', hidden: index >= 3 });
+        Object.assign(button.dataset, { reviewPhoto: String(index), src: picture.huge ?? picture.original, thumb: picture.compact });
+        const image = document.createElement('img');
+        Object.assign(image, { src: picture.compact, alt: this.dataset.photoLabel.replace('[name]', name), width: 88, height: 88, loading: 'lazy' });
+        button.append(image);
+        return button;
+      });
+      if (pictures.length > 3) {
+        const more = document.createElement('button');
+        Object.assign(more, { type: 'button', className: 'review-card__photo review-card__photo--more', textContent: `+${pictures.length - 3}` });
+        more.dataset.reviewPhoto = '3';
+        more.setAttribute('aria-label', this.dataset.morePhotosLabel.replace('[count]', String(pictures.length - 3)).replace('[name]', name));
+        buttons.push(more);
+      }
+      container.replaceChildren(...buttons);
+      container.hidden = pictures.length === 0;
+    }
+
+    /** The options bought as name and value pairs, such as Hand and Right, from a variant title such as Right / 46. */
+    boughtOptions(variantTitle) {
+      if (!variantTitle) return [];
       const names = JSON.parse(this.dataset.options || '[]');
       const values = variantTitle.split(' / ');
-      if (values.length !== names.length) return variantTitle;
-      return values.map((value, index) => this.dataset.optionLabel.replace('[name]', names[index]).replace('[value]', value)).join(', ');
+      if (values.length !== names.length) return [[this.dataset.boughtLabel, variantTitle]];
+      return values.map((value, index) => [names[index], value]);
+    }
+
+    updateReadMore(body) {
+      const more = body.parentElement?.querySelector('[data-action="read-more"]');
+      if (!more || 'expanded' in body.dataset) return;
+      more.hidden = body.scrollHeight <= body.clientHeight + 1;
+    }
+
+    readMore(button) {
+      const body = button.parentElement.querySelector('[data-review-body]');
+      body.dataset.expanded = '';
+      this.resizer.unobserve(body);
+      button.hidden = true;
+      // The button goes away, so focus moves to the text it opened.
+      body.tabIndex = -1;
+      body.focus({ preventScroll: true });
+    }
+
+    /** The viewer's caption: the review's stars, name and Verified purchase, then its title or, without one, its text. */
+    caption({ name, rating, verified, text, body }) {
+      const caption = this.captionTemplate.content.firstElementChild.cloneNode(true);
+      this.setStars(caption, rating);
+      caption.querySelector('[data-caption-name]').textContent = name;
+      caption.querySelector('[data-caption-verified]').hidden = !verified;
+      const line = caption.querySelector('[data-caption-text]');
+      line.textContent = text;
+      line.hidden = !text;
+      if (body) line.dataset.body = '';
+      return caption;
+    }
+
+    /** A review's photos, from the one tapped, with the review under each. */
+    openReviewPhotos(button) {
+      const card = button.closest('[data-review]');
+      const title = card.querySelector('[data-review-title]');
+      const caption = this.caption({
+        name: card.querySelector('[data-review-name]').textContent,
+        rating: Number(card.dataset.reviewRating),
+        verified: !card.querySelector('[data-review-verified]').hidden,
+        text: title.hidden ? card.querySelector('[data-review-body]').textContent : title.textContent,
+        body: title.hidden,
+      });
+      const photos = [...card.querySelectorAll('.review-card__photo[data-src]')].map((photo) => ({
+        src: photo.dataset.src,
+        thumb: photo.dataset.thumb,
+        alt: photo.querySelector('img').alt,
+        caption,
+      }));
+      this.openViewer(photos, Number(button.dataset.reviewPhoto), button);
+    }
+
+    /** Every review photo from the strip, from the one tapped, each with its own review under it. */
+    openGalleryPhotos(button) {
+      const photos = [...this.querySelectorAll('.review-photos__photo[data-src]')].map((photo) => ({
+        src: photo.dataset.src,
+        thumb: photo.dataset.thumb,
+        alt: photo.querySelector('img').alt,
+        caption: this.caption({
+          name: photo.dataset.name,
+          rating: Number(photo.dataset.rating),
+          verified: 'verified' in photo.dataset,
+          text: photo.dataset.text,
+          body: 'body' in photo.dataset,
+        }),
+      }));
+      this.openViewer(photos, Number(button.dataset.galleryPhoto), button);
+    }
+
+    async openViewer(photos, index, opener) {
+      await customElements.whenDefined('photo-viewer');
+      const viewer = document.getElementById(this.dataset.viewer)?.closest('photo-viewer');
+      viewer?.fill(photos);
+      viewer?.show(index, opener);
     }
 
     /** The relative date, and the Helpful button pressed if this browser already voted. */
@@ -209,6 +327,7 @@ if (!customElements.get('product-reviews')) {
       const iso = date?.getAttribute('datetime');
       if (iso) date.textContent = relativeDate(iso);
       if (readVotes()[card.dataset.reviewId]?.voteType) this.markVoted(card.querySelector('[data-action="helpful"]'));
+      this.resizer.observe(card.querySelector('[data-review-body]'));
     }
 
     markVoted(button) {

@@ -487,69 +487,115 @@ const detailsQuestions = [
 const knickers = { title: "Novus Men's Knickers 350N", url: '/products/novus-mens-knickers-350n' };
 const protector = { title: 'Novus Underarm Protector 800N', url: '/products/novus-underarm-protector-800n' };
 
-// Review photos come in Judge.me's sizes; the theme shows the compact one.
-const review = (uuid, reviewer_name, rating, title, body, created_at, thumb_up, photos = []) => ({
+// Review photos come in Judge.me's sizes; the theme shows the compact one and opens the huge one.
+const picture = (file) => ({ compact: assetUrl(file), huge: assetUrl(file), original: assetUrl(file) });
+/**
+ * One review as Judge.me's data holds it. `variant` is the variant's title, such as M / Right; `reply` is the store's
+ * reply.
+ */
+const review = (uuid, reviewer_name, rating, title, body, created_at, thumb_up, { photos = [], verified = true, variant = '', reply = null } = {}) => ({
   uuid,
   reviewer_name,
   rating,
   title,
   body,
+  body_html: `<p>${body}</p>`,
   created_at,
   thumb_up,
-  verified_buyer: true,
-  product_variant_title: '',
-  pictures_urls: photos.map((file) => ({ compact: assetUrl(file), original: assetUrl(file) })),
+  verified_buyer: verified,
+  product_variant_title: variant,
+  pictures_urls: photos.map(picture),
+  reply_content: reply,
+  shop_reply_name: 'Fencing Club',
+});
+// The photo gallery holds every review with photos, as Judge.me sends it: the rating as text and the body as HTML.
+const galleryEntry = ({ uuid, reviewer_name, rating, title, body_html, created_at, verified_buyer, pictures_urls, shop_reply_name }) => ({
+  uuid,
+  reviewer_name,
+  rating: String(rating),
+  title,
+  body_html,
+  created_at,
+  verified_buyer,
+  pictures_urls,
+  shop_reply_name,
 });
 const histogramRow = (rating, frequency) => ({ rating, frequency, percentage: Math.round((frequency / 126) * 100) });
+const firstPage = [
+  review(
+    'review-daniel',
+    'Daniel K.',
+    5,
+    "Finally a jacket that doesn't fight me",
+    'I lunge a lot and my old jacket pulled across the shoulders. The Novus stretches with me and still feels solid. Five washes in, no issues.',
+    '2026-11-26T10:00:00Z',
+    24,
+    {
+      variant: 'M / Right',
+      photos: [
+        'collection-aero-competition-jacket.jpg',
+        'collection-fie-800n-jacket.jpg',
+        'collection-stretch-fencing-pants.jpg',
+        'collection-knicker-pants-350n.jpg',
+        'collection-mens-chest-protector.jpg',
+      ],
+    },
+  ),
+  review(
+    'review-priya',
+    'Priya S.',
+    5,
+    'Great for long club nights',
+    "Light enough that I don't overheat in a two-hour session. The back zip took a week to get used to, now I prefer it.",
+    '2026-11-10T10:00:00Z',
+    11,
+    { verified: false },
+  ),
+  review(
+    'review-tom',
+    'Tom W.',
+    4,
+    'Sleeves run a little long',
+    "Comfortable and well made. The sleeves are a touch long on me, but the chest fits perfectly. I'd buy it again.",
+    '2026-10-10T10:00:00Z',
+    7,
+    {
+      variant: 'L / Left',
+      photos: ['collection-underarm-plastron-800n.jpg'],
+      reply: '<p>Thanks, Tom. The sleeves run long so your arm stays covered on a full lunge.</p>',
+    },
+  ),
+];
+// A review past the first page whose photos still show in the strip.
+const laterReview = review(
+  'review-maya',
+  'Maya R.',
+  5,
+  '',
+  'Wore it for a full regional weekend on the piste. Still looks new.',
+  '2026-09-02T10:00:00Z',
+  3,
+  { verified: false, photos: ['collection-womens-chest-protector.jpg', 'collection-grip-fencing-glove.jpg', 'collection-fencing-socks-2-pack.jpg'] },
+);
 /**
  * The review data Judge.me keeps on a product, in its judgeme.review_widget_data field: the totals, a row per star
- * rating, and the first page of reviews.
+ * rating, every review with photos, and the first page of reviews.
  */
 export const reviewData = {
   number_of_reviews: 126,
   average_rating: '4.80',
   histogram: [histogramRow(5, 104), histogramRow(4, 15), histogramRow(3, 4), histogramRow(2, 2), histogramRow(1, 1)],
-  // Some reviews have photos, so With photos shows.
-  photo_gallery: [assetUrl('collection-aero-competition-jacket.jpg')],
+  photo_gallery: [...firstPage, laterReview].filter((entry) => entry.pictures_urls.length > 0).map(galleryEntry),
   sort_key: 'most_helpful',
   pagination: { total_pages: 42, current_page: 1, per_page: 3 },
-  reviews: [
-    review(
-      'review-daniel',
-      'Daniel K.',
-      5,
-      "Finally a jacket that doesn't fight me",
-      'I lunge a lot and my old jacket pulled across the shoulders. The Novus stretches with me and still feels solid. Five washes in, no issues.',
-      '2026-11-26T10:00:00Z',
-      24,
-      ['collection-aero-competition-jacket.jpg', 'collection-fie-800n-jacket.jpg', 'collection-stretch-fencing-pants.jpg'],
-    ),
-    review(
-      'review-priya',
-      'Priya S.',
-      5,
-      'Great for long club nights',
-      "Light enough that I don't overheat in a two-hour session. The back zip took a week to get used to, now I prefer it.",
-      '2026-11-10T10:00:00Z',
-      11,
-    ),
-    review(
-      'review-tom',
-      'Tom W.',
-      4,
-      'Sleeves run a little long',
-      "Comfortable and well made. The sleeves are a touch long on me, but the chest fits perfectly. I'd buy it again.",
-      '2026-10-10T10:00:00Z',
-      7,
-      ['collection-underarm-plastron-800n.jpg'],
-    ),
-  ],
+  reviews: firstPage,
 };
 
 /** The product details stories' product: every part's data, a reviews count and paired products. */
 export const detailsJacket = {
   title: "Novus Men's Jacket 350N",
   description: detailsDescription,
+  options_with_values: [{ name: 'Size' }, { name: 'Hand' }],
   // Shipping weights in grams, which differ by size.
   variants: [{ weight: 600 }, { weight: 625 }, { weight: 650 }, { weight: 0 }],
   media: [detailsPhoto('collection-fie-800n-jacket.jpg', 'Novus jacket, front'), detailsPhoto('collection-aero-competition-jacket.jpg', 'A fencer wearing the Novus jacket')],

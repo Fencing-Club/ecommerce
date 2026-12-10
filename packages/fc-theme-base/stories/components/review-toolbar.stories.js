@@ -17,7 +17,7 @@ export default {
       { rating: 2, frequency: 2 },
       { rating: 1, frequency: 1 },
     ],
-    photos: true,
+    photos: 18,
     sort: 'most_helpful',
   },
 };
@@ -25,7 +25,7 @@ export default {
 export const Default = {
   play: async ({ canvas }) => {
     const chips = within(canvas.getByRole('group', { name: 'Filter reviews' })).getAllByRole('button');
-    await expect(chips.map((chip) => chip.textContent.trim())).toEqual(['All', 'With photos', '5 stars', '4 stars', '3 stars or less']);
+    await expect(chips.map((chip) => chip.textContent.trim())).toEqual(['All', 'With photos (18)', '5 stars', '4 stars', '3 stars or less']);
     await expect(chips[0]).toHaveAttribute('aria-pressed', 'true');
     await expect(await waitFor(() => canvas.getByRole('combobox', { name: /Sort reviews/ }))).toHaveTextContent('Most helpful');
   },
@@ -41,7 +41,7 @@ export const FewReviews = {
       { rating: 2, frequency: 0 },
       { rating: 1, frequency: 0 },
     ],
-    photos: false,
+    photos: 0,
   },
   play: async ({ canvas }) => {
     const chips = within(canvas.getByRole('group', { name: 'Filter reviews' })).getAllByRole('button');

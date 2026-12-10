@@ -6,6 +6,8 @@ const jacket = detailsJacket;
 const allParts = detailsParts;
 const [knickers, protector] = jacket.metafields['shopify--discovery--product_recommendation'].complementary_products.value;
 
+// Without the reviews app, a product with no reviews has no Reviews part.
+const withoutReviewsApp = allParts.map((part) => (part.type === '_product-reviews' ? { ...part, blocks: [] } : part));
 const render = (product, blocks = allParts) =>
   section('product-details', { blocks, variables: { product, pages: { contact: { url: '/pages/contact' } } } })({});
 const nav = (canvas) => within(canvas.getByRole('navigation', { name: 'On this page' }));
@@ -24,6 +26,9 @@ export default {
     loadModule('product-details.js'),
     loadScript('ui-select.js'),
     loadScript('product-reviews.js'),
+    loadStylesheet('component-photo-viewer.css'),
+    loadModule('photo-gallery.js'),
+    loadModule('photo-viewer.js'),
   ],
   render: () => render(jacket),
 };
@@ -65,11 +70,20 @@ export const EveryPart = {
     const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What athletes say' }).closest('product-reviews'));
     await expect(reviews.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
     await expect(reviews.getAllByRole('article')).toHaveLength(3);
-    // Daniel's review has three photos and Priya's none; With photos shows because some reviews have them.
-    const [daniel, priya] = reviews.getAllByRole('article');
-    await expect(within(daniel).getAllByRole('img', { name: /Daniel K\./ })).toHaveLength(3);
+    // Six review photos, then a tile for the other three.
+    const strip = within(reviews.getByRole('heading', { level: 3, name: 'Photos from athletes' }).parentElement);
+    await expect(strip.getAllByRole('button', { name: /^Photo from/ })).toHaveLength(6);
+    await expect(strip.getByRole('button', { name: '+3 more review photos' })).toBeVisible();
+    // Daniel's review shows three of its five photos and the options bought; Priya's has no photos and isn't verified;
+    // Tom's has the store's reply.
+    const [daniel, priya, tom] = reviews.getAllByRole('article');
+    await expect(within(daniel).getAllByRole('img', { name: 'Photo from Daniel K.' })).toHaveLength(3);
+    await expect(within(daniel).getByRole('button', { name: '+2 more photos from Daniel K.' })).toBeVisible();
+    await expect(within(daniel).getAllByRole('definition').map((value) => value.textContent)).toEqual(['M', 'Right']);
     await expect(within(priya).queryAllByRole('img', { name: /Priya S\./ })).toHaveLength(0);
-    await expect(reviews.getByRole('button', { name: 'With photos' })).toBeVisible();
+    await expect(within(priya).getByText('Verified purchase')).not.toBeVisible();
+    await expect(within(tom).getByText('Reply from Fencing Club')).toBeVisible();
+    await expect(reviews.getByRole('button', { name: 'With photos (3)' })).toBeVisible();
     await expect(reviews.getByRole('button', { name: 'Show all 126 reviews' })).toBeVisible();
     await expect(canvas.getByText('Reviews from the reviews app')).not.toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Ask a question' })).toHaveAttribute('href', '/pages/contact');
@@ -95,17 +109,98 @@ export const OpenOnWideScreens = {
   },
 };
 
+// A product with no reviews yet asks for the first one.
+const noReviews = { ...jacket, metafields: { ...jacket.metafields, reviews: { rating_count: { value: 0 } }, judgeme: {} } };
+
 export const NoReviewsYet = {
-  render: () => render({ ...jacket, metafields: { ...jacket.metafields, reviews: { rating_count: { value: 0 } } } }),
+  render: () => render(noReviews),
+  play: async ({ canvas }) => {
+    await expect(nav(canvas).getByRole('link', { name: 'Reviews' })).toHaveAttribute('href', '#product-reviews');
+    const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What athletes say' }).closest('product-reviews'));
+    await expect(reviews.getByText('No reviews yet. Tell other athletes how it fits and holds up.')).toBeVisible();
+    await expect(reviews.getByRole('button', { name: 'Write a review' })).toBeVisible();
+    await expect(reviews.queryByRole('article')).toBeNull();
+  },
+};
+
+/** Without the reviews app there's no way to write one, so a product with no reviews has no Reviews part. */
+export const NoReviewsApp = {
+  render: () => render(noReviews, withoutReviewsApp),
   play: async ({ canvas }) => {
     await expect(nav(canvas).queryByRole('link', { name: /Reviews/ })).toBeNull();
-    await expect(canvas.queryByText('Reviews from the reviews app')).toBeNull();
     await expect(canvas.queryByRole('heading', { name: 'What athletes say' })).toBeNull();
   },
 };
 
+/** With only a review or two there's nothing to filter or sort, so the star bars, chips, sort and photos drop out. */
+export const FewReviews = {
+  render: () => {
+    const reviews = reviewData.reviews.slice(0, 2);
+    const data = { ...reviewData, number_of_reviews: 2, average_rating: '5.00', pagination: { total_pages: 1, current_page: 1, per_page: 5 }, reviews };
+    return render({ ...jacket, metafields: { ...jacket.metafields, reviews: { rating_count: { value: 2 } }, judgeme: { review_widget_data: { value: data } } } });
+  },
+  play: async ({ canvas }) => {
+    const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What athletes say' }).closest('product-reviews'));
+    await expect(reviews.getAllByRole('article')).toHaveLength(2);
+    await expect(reviews.getByText('2 reviews')).toBeVisible();
+    await expect(reviews.queryByRole('button', { name: 'All' })).toBeNull();
+    await expect(reviews.queryByRole('heading', { name: 'Photos from athletes' })).toBeNull();
+    await expect(reviews.queryByText(/^\d stars?: \d+$/)).toBeNull();
+    await expect(reviews.getByRole('button', { name: 'Write a review' })).toBeVisible();
+  },
+};
+
+/** Text past four lines is cut off; Read more shows the rest and moves focus to it. */
+export const ReviewsReadMore = {
+  render: () => {
+    const body = Array.from(
+      { length: 8 },
+      () => 'I fence three nights a week and compete most weekends, so a jacket has to hold up to a lot of washing and lunging.',
+    ).join(' ');
+    const [first, ...rest] = reviewData.reviews;
+    const data = { ...reviewData, reviews: [{ ...first, body }, ...rest] };
+    return render({ ...jacket, metafields: { ...jacket.metafields, judgeme: { review_widget_data: { value: data } } } });
+  },
+  play: async ({ canvas, userEvent }) => {
+    const [long, short] = canvas.getAllByRole('article');
+    const more = await within(long).findByRole('button', { name: 'Read more' });
+    await expect(within(short).queryByRole('button', { name: 'Read more' })).toBeNull();
+    await userEvent.click(more);
+    await expect(within(long).queryByRole('button', { name: 'Read more' })).toBeNull();
+    await expect(within(long).getByText(/^I fence three nights a week/)).toHaveFocus();
+  },
+};
+
+/** A review's photo opens the photo viewer at that photo, with the review under it. */
+export const ReviewPhotos = {
+  play: async ({ canvas, userEvent }) => {
+    const [daniel] = canvas.getAllByRole('article');
+    const second = within(daniel).getAllByRole('button', { name: 'Photo from Daniel K.' })[1];
+    await userEvent.click(second);
+    const viewer = within(canvas.getByRole('dialog', { name: 'Review photos' }));
+    await waitFor(() => expect(viewer.getByText('2 of 5')).toBeVisible());
+    await expect(viewer.getByText('Daniel K.')).toBeVisible();
+    await expect(viewer.getByText('Verified purchase')).toBeVisible();
+    await expect(viewer.getByText("Finally a jacket that doesn't fight me")).toBeVisible();
+    await expect(viewer.getAllByRole('button', { name: /^Show photo/ })).toHaveLength(5);
+    await userEvent.click(viewer.getByRole('button', { name: 'Close photos' }));
+    await expect(second).toHaveFocus();
+
+    // The strip's tile opens every review photo at the seventh, under its own review: Maya's has no title, so its text
+    // shows, and isn't verified.
+    const tile = canvas.getByRole('button', { name: '+3 more review photos' });
+    await userEvent.click(tile);
+    await waitFor(() => expect(viewer.getByText('7 of 9')).toBeVisible());
+    await expect(viewer.getByText('Maya R.')).toBeVisible();
+    await expect(viewer.getByText('Wore it for a full regional weekend on the piste. Still looks new.')).toBeVisible();
+    await expect(viewer.queryByText('Verified purchase')).not.toBeVisible();
+    await userEvent.click(viewer.getByRole('button', { name: 'Close photos' }));
+    await expect(tile).toHaveFocus();
+  },
+};
+
 export const DescriptionOnly = {
-  render: () => render({ title: 'Blade tape', description: '<p>Cloth tape for the last 6 inches of a blade.</p>', media: [], metafields: {} }),
+  render: () => render({ title: 'Blade tape', description: '<p>Cloth tape for the last 6 inches of a blade.</p>', media: [], metafields: {} }, withoutReviewsApp),
   play: async ({ canvas }) => {
     await expect(nav(canvas).getAllByRole('link').map((link) => link.textContent)).toEqual(['Overview']);
     await expect(canvas.getByText('Cloth tape for the last 6 inches of a blade.')).toBeVisible();
@@ -114,7 +209,7 @@ export const DescriptionOnly = {
 };
 
 export const NoDetails = {
-  render: () => render({ title: 'Gift card', description: '', media: [], metafields: {} }),
+  render: () => render({ title: 'Gift card', description: '', media: [], metafields: {} }, withoutReviewsApp),
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('product-details')).toBeNull();
   },
@@ -124,8 +219,8 @@ export const NoDetails = {
 const stubReviewApi = (reviews) => {
   const sent = [];
   const original = window.fetch;
-  // The API sends the text as HTML in body_html, where the product's data has plain text in body.
-  const fromApi = reviews.map(({ body, ...review }) => ({ ...review, body_html: `<p>${body}</p>` }));
+  // The API sends the text only as HTML, in body_html; the product's data has plain text in body too.
+  const fromApi = reviews.map(({ body, ...review }) => review);
   window.fetch = async (url, options = {}) => {
     sent.push({ url: String(url), method: options.method ?? 'GET' });
     return new Response(JSON.stringify({ reviews: fromApi, pagination: { total_pages: 1 } }), { headers: { 'Content-Type': 'application/json' } });

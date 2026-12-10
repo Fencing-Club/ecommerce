@@ -1,6 +1,6 @@
 # Reviews
 
-The product page's Reviews part, drawn by the theme to the Pen's P/Reviews board. Judge.me, the reviews app, collects
+The product page's Reviews part, drawn by the theme to the Pen's Reviews redesign board. Judge.me, the reviews app, collects
 and stores the reviews; the theme draws them.
 
 ## Judge.me in the theme
@@ -15,15 +15,27 @@ widget, and its review markup for search engines. Its look and its settings for 
 ## What the theme draws
 
 `blocks/_product-reviews.liquid` reads the data Judge.me keeps on the product, in its `judgeme.review_widget_data`
-field: the review count and average, a row per star rating, the first page of reviews and the default sort. It renders
-nothing until the product has a review. Its parts are snippets:
+field: the review count and average, a row per star rating, every review with photos, the first page of reviews and the
+default sort. Its parts are snippets:
 
 - `review-summary`: the eyebrow and heading, the average with `ui-rating` at its large size, a bar per star rating and
   Write a review.
-- `review-toolbar`: filter chips, as small `ui-pill` toggles, and the sort, the shared `ui-sort-dropdown` with the reviews' own options. A chip only shows
-  when some reviews match it. With photos shows when Judge.me reports review photos.
-- `review-card`: one review. Initials, name, a dark `ui-badge` for Verified purchase and the date, then the stars,
-  title, text, the options bought, photos and Helpful.
+- `review-toolbar`: filter chips, as small `ui-pill` toggles, and the sort, the shared `ui-sort-dropdown` with the
+  reviews' own options. A chip only shows when some reviews match it. With photos shows how many reviews have photos.
+- Photos from athletes: every review photo, from `photo_gallery`. Six show, then a tile with how many more.
+- `review-card`: one review. The reviewer's name, Verified purchase and the options bought sit on the left. On the
+  right are the stars and date, the title, the text cut off at four lines, three photos and a tile for the rest,
+  Helpful, and the store's reply. On phones the name, Verified purchase and date share the top line, and the options
+  sit under the text. The options come from the variant's title, such as M / Right, paired with the product's option
+  names; when they don't line up, the title shows as Bought.
+
+Review photos open in the shared photo viewer (`snippets/photo-viewer.liquid`), the one the product's own photos use.
+Under each photo are the review's stars, name and Verified purchase, then its title, or its text when it has no title,
+cut to two lines. A card's photo opens that review's photos; the strip opens every review photo.
+
+Under three reviews there's nothing to filter or sort, so the star bars, chips, sort and strip drop out. With no
+reviews yet the part asks for the first one, with Write a review. Without Judge.me's block there's no way to write
+one, so a product with no reviews has no Reviews part.
 
 ## The script
 
@@ -33,11 +45,14 @@ nothing until the product has a review. Its parts are snippets:
   `https://api.judge.me/reviews/reviews_for_widget`. Star chips send `filter_rating`, and With photos sends Judge.me's
   `with_pictures` sort. The API sends each review's text as HTML in `body_html`, where the product's data has plain text
   in `body`, so the script shows it as plain text.
-- Show all loads every matching review. Its count comes from the star rows, so With photos says Show all reviews.
+- Show all loads every matching review. Its count comes from the star rows or the count of reviews with photos.
 - Helpful sends one vote to Judge.me and remembers it in `judgeme_voted_reviews` in local storage, as Judge.me's
   widget does.
 - Write a review clicks Judge.me's own button in the hidden widget.
-- Each date shows as a relative one, such as 2 weeks ago. New cards are copies of an empty `review-card` the block
-  renders in a template, so every card comes from the same markup.
+- Each date shows as a relative one, such as 2 weeks ago. Read more shows when the text runs past four lines and
+  opens it in place. New cards are copies of an empty `review-card` the block renders in a template, so every card
+  comes from the same markup.
+- A review photo fills the photo viewer with the photos and a caption for each, copied from a template the block
+  renders, and opens it.
 
 Judge.me's default sort, set in its admin, decides the first page's order and the sort shown at first.

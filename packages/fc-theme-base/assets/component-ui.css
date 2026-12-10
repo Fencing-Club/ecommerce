@@ -1948,8 +1948,9 @@ input:disabled + .ui-checkbox-field__copy {
 a.ui-rating__count { text-decoration: underline; }
 .ui-rating--md { gap: 0.8rem; font-size: 1.4rem; }
 /* The reviews summary: the rating large on the left, the stars over the review count beside it. */
-.ui-rating--lg { display: inline-grid; grid-template-columns: auto auto; grid-template-areas: 'value stars' 'value count'; gap: 0.4rem 1.4rem; align-items: center; font-size: 1.4rem; }
-.ui-rating--lg .ui-rating__stars { grid-area: stars; align-self: end; }
+.ui-rating--lg { display: inline-grid; grid-template-columns: auto auto; grid-template-areas: 'value stars' 'value count'; gap: 0.4rem 1.4rem; align-items: center; justify-content: start; font-size: 1.4rem; }
+/* The stars keep their own width, or the filled row's clip would be measured against a wider box. */
+.ui-rating--lg .ui-rating__stars { grid-area: stars; align-self: end; justify-self: start; }
 .ui-rating--lg .ui-rating__value { grid-area: value; font-size: 5.6rem; font-weight: 700; line-height: 1; letter-spacing: -0.15rem; }
 .ui-rating--lg .ui-rating__count { grid-area: count; align-self: start; }
 

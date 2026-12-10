@@ -16,9 +16,10 @@ and is left out without them. Recently viewed leaves out the product being viewe
 - `snippets/product-gallery.liquid`: the first photo large over a grid of two on desktop, showing five, with
   View all photos when there are more. Phones get a carousel that peeks at the next photo, with dots. The protection
   badge sits over the gallery and the zoom icon on whichever photo is first. Videos show a play icon.
-- `snippets/product-photo-viewer.liquid`: every photo and video full size on a dark dialog, with the count, arrows and
-  thumbnails. Arrow keys, swipes, arrows and thumbnails move between photos. Close or Escape returns focus to the
-  photo that opened it.
+- `snippets/product-photo-viewer.liquid`: the product's photos and videos in the shared photo viewer
+  (`snippets/photo-viewer.liquid`), full size on a dark dialog with the count, arrows and thumbnails. Arrow keys,
+  swipes, arrows and thumbnails move between photos. Close or Escape returns focus to the photo that opened it.
+  Reviews opens the same viewer for review photos.
 - `snippets/product-option-pickers.liquid`: the same pickers quick view uses. Size starts unpicked
   (`snippets/product-size-unpicked.liquid`), so Add to cart asks for a size first. Size guide opens the size chart
   drawer (`snippets/size-chart-flyout.liquid`) and is a link to the chart page without JavaScript.
@@ -74,15 +75,17 @@ product has a review, see [Reviews](shopify-reviews.md)) and Questions. With non
 
 - `assets/product-options.js` loads the section again for each variant through the section rendering API, so price,
   stock and buttons come from Liquid. On the product page it also puts `?variant=` in the address.
-- `assets/product-page.js` defines `<product-page>`. It opens the viewer and Size guide's drawer, brings a picked
+- `assets/product-page.js` defines `<product-page>`. It opens the viewer, through `<photo-viewer>`
+  (`assets/photo-viewer.js`), and Size guide's drawer, brings a picked
   variant's photo to the front, shows the buy bar and works out the ships line. Shopify's express checkout button is
   drawn again after each variant loads.
 - `assets/product-details.js` defines `<product-details>`. From 750px it keeps every part open and takes the parts'
   headings out of the tab order. It runs Show more questions.
-- `assets/photo-gallery.js` scrolls the gallery and the viewer.
+- `assets/photo-gallery.js` scrolls the gallery and the viewer. `assets/photo-viewer.js` opens and closes the viewer,
+  moves between photos with the arrow keys and pauses videos.
 
 ## Stories
 
 `stories/sections/product/main-product.stories.js` covers picking a size, low stock, partner stock, sold out, the
 photo viewer, Size guide and the buy bar. `product-details.stories.js` covers every part, a product with only a
-description, one with nothing to show and Show more questions.
+description, one with nothing to show, Show more questions and the Reviews states.

@@ -6,8 +6,8 @@
   @param {string} heading - The heading, such as What athletes say.
   @param {number} rating - The average rating, such as 4.8.
   @param {number} count - How many reviews there are.
-  @param {object[]} histogram - One row per star rating, highest first, each with rating, frequency (how many reviews)
-    and percentage (their share of all reviews).
+  @param {object[]} [histogram] - One row per star rating, highest first, each with rating, frequency (how many
+    reviews) and percentage (their share of all reviews). Leave it out for no bars, as with only a review or two.
   @param {boolean} [can_write] - Shows Write a review, which opens the reviews app's form.
 
   @example
@@ -19,19 +19,21 @@
     <h2 class="product-details__heading">{{ heading | escape }}</h2>
   </div>
   {%- render 'ui-rating', rating: rating, count: count, size: 'lg' -%}
-  <ul class="review-summary__distribution" role="list">
-    {%- for row in histogram -%}
-      <li class="review-summary__row">
-        {%- assign stars = 'products.reviews.stars' | t: count: row.rating -%}
-        <span class="visually-hidden">{{ 'products.reviews.distribution_row' | t: stars: stars, count: row.frequency }}</span>
-        <span class="review-summary__stars" aria-hidden="true">{{ row.rating }}{%- render 'ui-icon', icon: 'star', size: 11 -%}</span>
-        <span class="review-summary__track" aria-hidden="true">
-          <span class="review-summary__fill" style="--share: {{ row.percentage }}%"{% if row.frequency > 0 %} data-some{% endif %}></span>
-        </span>
-        <span class="review-summary__count" aria-hidden="true">{{ row.frequency }}</span>
-      </li>
-    {%- endfor -%}
-  </ul>
+  {%- if histogram != blank -%}
+    <ul class="review-summary__distribution" role="list">
+      {%- for row in histogram -%}
+        <li class="review-summary__row">
+          {%- assign stars = 'products.reviews.stars' | t: count: row.rating -%}
+          <span class="visually-hidden">{{ 'products.reviews.distribution_row' | t: stars: stars, count: row.frequency }}</span>
+          <span class="review-summary__stars" aria-hidden="true">{{ row.rating }}{%- render 'ui-icon', icon: 'star', size: 11 -%}</span>
+          <span class="review-summary__track" aria-hidden="true">
+            <span class="review-summary__fill" style="--share: {{ row.percentage }}%"{% if row.frequency > 0 %} data-some{% endif %}></span>
+          </span>
+          <span class="review-summary__count" aria-hidden="true">{{ row.frequency }}</span>
+        </li>
+      {%- endfor -%}
+    </ul>
+  {%- endif -%}
   {%- if can_write -%}
     {%- assign write_label = 'products.reviews.write' | t -%}
     {%- render 'ui-button', label: write_label, variant: 'outline', size: 'md', full_width: true, action: 'write-review' -%}
