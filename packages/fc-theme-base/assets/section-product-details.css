@@ -60,6 +60,55 @@
 .product-care__note { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.6; }
 
 /* Questions */
+/* Reviews: Judge.me's review widget in its Sidebar header layout, drawn to the Pen. Judge.me writes its colors inline
+   on its elements from its own settings and loads its scoped styles after the theme's, so these rules need !important
+   to win. */
+.product-reviews .jdgm-widget,
+.product-reviews .jdgm-widget * {
+  --jm-review-widget-star-and-histogram-color: var(--foreground) !important;
+  --jm-review-widget-button-color: var(--background) !important;
+  --jm-review-widget-button-text-color: var(--foreground) !important;
+  --jm-review-widget-text-color: var(--foreground) !important;
+  --jm-review-widget-lighter-text-color: var(--muted-foreground) !important;
+  --jm-widget-primary-color: var(--foreground) !important;
+  --jm-review-widget-bar-chart-height: 0.8rem !important;
+}
+.product-reviews .jdgm-widget { max-width: none !important; font-family: inherit; }
+.product-reviews .jm-review-widget-sidebar-header__title { display: none !important; }
+.product-reviews .jm-review-widget-sidebar-header__sidebar {
+  display: flex !important;
+  flex-direction: column;
+  gap: var(--spacing-5);
+}
+.product-reviews .jm-review-widget-sidebar-header__sidebar > * { margin: 0 !important; }
+.product-reviews .jm-review-widget-sidebar-header__star-rating-histogram { order: 1; }
+.product-reviews .jm-review-widget-sidebar-header__action-buttons { order: 2; }
+.product-reviews .jm-average-rating-display .jm-text:first-child {
+  font-size: 5.6rem !important;
+  font-weight: var(--font-weight-bold) !important;
+  line-height: 1 !important;
+}
+.product-reviews .jm-average-rating-display .jm-text + .jm-text { color: var(--muted-foreground); font-size: var(--text-sm) !important; }
+.product-reviews .jm-action-buttons__button {
+  width: 100%;
+  min-height: 4.4rem;
+  border: 0.1rem solid var(--input) !important;
+  border-radius: var(--radius-lg) !important;
+  font-size: var(--text-sm) !important;
+  font-weight: var(--font-weight-semibold) !important;
+}
+.product-reviews .jm-progress-bar { border-radius: 99rem; background: var(--muted) !important; }
+.product-reviews .jm-progress-bar__fill { border-radius: 99rem; background: var(--foreground) !important; }
+.product-reviews .jm-histogram-row { font-size: 1.3rem; }
+.product-reviews .jm-histogram-row__frequency { color: var(--muted-foreground); }
+.product-reviews .jm-review-item__content { display: flex !important; flex-direction: column; gap: var(--spacing-3); }
+.product-reviews .jm-review-item__content > .jm-reviewer-info { order: -1; }
+.product-reviews .jm-review-item .jm-star-rating__font-icon { font-size: 1.6rem !important; }
+.product-reviews .jm-reviewer-avatar { background: var(--foreground) !important; color: var(--background) !important; }
+.product-reviews .jm-reviewer-info__name { font-weight: var(--font-weight-semibold); }
+.product-reviews .jm-review-content__title { font-size: var(--text-base) !important; font-weight: var(--font-weight-semibold) !important; }
+.product-reviews .jm-review-content__body { color: var(--foreground); font-size: var(--text-sm) !important; line-height: 1.6; }
+
 .product-questions { display: flex; flex-direction: column; gap: var(--spacing-6); }
 .product-questions__intro { display: flex; flex-direction: column; gap: var(--spacing-4); align-items: flex-start; }
 .product-questions__text { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.6; }
@@ -156,4 +205,12 @@
   .product-overview__story--photo { gap: var(--spacing-8); }
   .product-overview__features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .product-questions { grid-template-columns: minmax(0, 1fr); gap: var(--spacing-8); }
+}
+
+@media screen and (min-width: 990px) {
+  .product-reviews .jm-review-widget__header-and-body {
+    grid-template-columns: 34rem minmax(0, 1fr) !important;
+    column-gap: var(--spacing-16) !important;
+  }
+  .product-reviews .jm-review-widget-sidebar-header__sidebar { align-self: start; }
 }

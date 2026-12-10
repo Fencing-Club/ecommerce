@@ -56,6 +56,12 @@ The theme ships with Judge.me, the reviews app, turned on: `templates/product.js
 Reviews, and `config/settings_data.json` turns on its app embed, which loads its script and styles on every page. The
 store's admin can't change either for a development theme, because theme dev uploads these files on every sync.
 
+Judge.me's own settings choose the widget's layout: under **Settings**, **Widgets**, **Review Widget**, the widget
+header's theme is **Sidebar**, which puts the score, rating bars and Write a review beside the list. The theme's CSS
+draws that layout to the Pen. Judge.me writes its colors inline, so `assets/section-product-details.css` overrides them
+with `!important`, and its colors in Judge.me's settings have no effect. Judge.me has no filter chips, so the list
+keeps its Filters button and sort menu.
+
 - On phones each part is a row that opens in place, with Overview open. From 750px they all show open, each with its
   label as the eyebrow over its heading, under a row of links to each part. Overview's eyebrow and heading sit over the
   description, beside the photo. `snippets/product-details-part.liquid` draws each one.

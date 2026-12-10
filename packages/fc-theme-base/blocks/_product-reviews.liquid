@@ -7,6 +7,7 @@
   {%- if count > 0 -%}{%- content_for 'blocks' -%}{%- endif -%}
 {%- endcapture -%}
 {%- if reviews != blank -%}
+  {%- capture reviews -%}<div class="product-reviews">{{ reviews }}</div>{%- endcapture -%}
   {%- liquid
     assign label = 'products.details.reviews.label_count' | t: count: count
     assign heading = 'products.details.reviews.heading' | t
