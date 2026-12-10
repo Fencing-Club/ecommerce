@@ -307,17 +307,6 @@
 
 .collection-toolbar__count { font-size: 1.3rem; color: var(--muted-foreground); white-space: nowrap; }
 
-.collection-toolbar__sort .ui-field__label { margin: 0; }
-.collection-toolbar__sort .ui-select__trigger,
-.collection-toolbar__sort .ui-select__input {
-  min-height: 3.6rem;
-  padding-block: 0;
-  border-color: var(--input);
-  border-radius: 0.8rem;
-  font-size: 1.3rem;
-  font-weight: 600;
-}
-.collection-toolbar__sort .ui-select__prefix { font-weight: 600; }
 .collection-toolbar__sort-icon { display: none; }
 
 .collection-density {

@@ -15,7 +15,7 @@ const collection = {
   ],
 };
 
-/** `snippets/ui-sort-dropdown.liquid`: the sort control on collection and search pages, built on the Select. */
+/** `snippets/ui-sort-dropdown.liquid`: the compact sort control on collection, search and review lists, built on the Select. */
 export default {
   title: 'Inputs/Sort dropdown',
   loaders: [loadScript('ui-select.js')],
@@ -37,5 +37,20 @@ export const Search = {
   },
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(canvasElement.querySelector('.ui-select__trigger')).toHaveTextContent('Relevance'));
+  },
+};
+
+/** A list with its own options, such as reviews, which a script applies instead of the filters form. */
+export const OwnOptions = {
+  args: {
+    results: undefined,
+    id: 'ReviewSort',
+    sort_label: 'Sort:',
+    label: 'Sort reviews',
+    options: '<option value="most_helpful">Most helpful</option><option value="created_at" selected>Most recent</option>',
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await waitFor(() => expect(canvas.getByRole('combobox', { name: /Sort reviews/ })).toHaveTextContent('Most recent'));
+    await expect(canvasElement.querySelector('facet-filters-form')).toBeNull();
   },
 };

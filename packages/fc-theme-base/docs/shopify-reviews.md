@@ -20,7 +20,7 @@ nothing until the product has a review. Its parts are snippets:
 
 - `review-summary`: the eyebrow and heading, the average with `ui-rating` at its large size, a bar per star rating and
   Write a review.
-- `review-toolbar`: filter chips, as small `ui-pill` toggles, and the sort, an inline `ui-select`. A chip only shows
+- `review-toolbar`: filter chips, as small `ui-pill` toggles, and the sort, the shared `ui-sort-dropdown` with the reviews' own options. A chip only shows
   when some reviews match it. With photos shows when Judge.me reports review photos.
 - `review-card`: one review. Initials, name, a dark `ui-badge` for Verified purchase and the date, then the stars,
   title, text, the options bought, photos and Helpful.

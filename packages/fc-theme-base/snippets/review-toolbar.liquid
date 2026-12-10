@@ -46,9 +46,9 @@
       <option value="{{ value }}"{% if value == current_sort %} selected{% endif %}>{{ key | t }}</option>
     {%- endfor -%}
   {%- endcapture -%}
-  <div class="review-toolbar__sort" data-review-sort>
-    {%- assign sort_label = 'products.reviews.sort' | t -%}
-    {%- assign sort_prefix = 'products.reviews.sort_prefix' | t -%}
-    {%- render 'ui-select', id: 'ReviewSort', name: 'sort_by', label: sort_label, prefix: sort_prefix, hide_label: true, options: sort_options, inline: true -%}
-  </div>
+  {%- liquid
+    assign sort_label = 'products.reviews.sort' | t
+    assign sort_prefix = 'products.reviews.sort_prefix' | t
+    render 'ui-sort-dropdown', id: 'ReviewSort', sort_label: sort_prefix, label: sort_label, options: sort_options, class: 'review-toolbar__sort'
+  -%}
 </div>

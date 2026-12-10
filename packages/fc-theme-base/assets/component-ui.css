@@ -217,7 +217,7 @@
   font-weight: 500;
   line-height: 1.3;
 }
-button.ui-pill { cursor: pointer; font-family: inherit; }
+button.ui-pill { background-color: transparent; cursor: pointer; }
 .ui-pill[aria-pressed='true'] {
   border-color: var(--primary);
   background: var(--primary);
@@ -1725,6 +1725,18 @@ input:disabled + .ui-checkbox-field__copy {
   display: block;
   width: 100%;
 }
+/* The compact sort, as on collection pages and over reviews: 36px, the input border, 13px semibold. */
+.ui-sort-dropdown .ui-field__label { margin: 0; }
+.ui-sort-dropdown .ui-select__trigger,
+.ui-sort-dropdown .ui-select__input {
+  min-height: 3.6rem;
+  padding-block: 0;
+  border-color: var(--input);
+  border-radius: 0.8rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.ui-sort-dropdown .ui-select__prefix { font-weight: 600; }
 
 .ui-select [hidden] { display: none !important; }
 .ui-select[data-enhanced] .ui-select__input {
@@ -1789,14 +1801,6 @@ input:disabled + .ui-checkbox-field__copy {
   box-shadow: var(--shadow-lg);
 }
 .ui-sort-dropdown .ui-select__menu { width: max(100%, 22rem); max-width: calc(100vw - 3.2rem); }
-/* Inline: the trigger as plain text, such as Sort: Most helpful, with the menu under its right edge. */
-.ui-select--inline .ui-select__input,
-.ui-select--inline .ui-select__trigger { width: auto; min-height: 0; padding: 0.4rem 0; border-color: transparent; background: none; font-size: 1.3rem; font-weight: 600; }
-.ui-select--inline .ui-select__prefix { color: var(--muted-foreground); font-weight: 400; }
-.ui-select--inline .ui-select__trigger:has(.ui-select__prefix) { gap: 0.6rem; }
-.ui-select--inline .ui-select__trigger:has(.ui-select__prefix) > .ui-icon { flex-basis: 1.4rem; width: 1.4rem; height: 1.4rem; margin-inline-start: 0; }
-.ui-select--inline .ui-select__current { overflow: visible; }
-.ui-select--inline .ui-select__menu { right: 0; left: auto; width: max-content; min-width: 18rem; }
 .ui-select[data-open-above] .ui-select__menu { top: auto; bottom: calc(100% + 0.6rem); }
 .ui-select__validation { margin: 0; color: var(--destructive); font-size: 1.3rem; }
 

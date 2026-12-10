@@ -60,7 +60,7 @@ if (!customElements.get('product-reviews')) {
       this.template = this.querySelector('[data-review-template]');
       this.more = this.querySelector('[data-review-more]');
       this.status = this.querySelector('[data-review-status]');
-      this.select = this.querySelector('[data-review-sort] select');
+      this.select = this.querySelector('.review-toolbar__sort select');
       this.filter = 'all';
       this.sort = this.select?.value || 'created_at';
       this.matching = Number(this.dataset.total);

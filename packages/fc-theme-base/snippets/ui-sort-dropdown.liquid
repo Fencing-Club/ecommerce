@@ -1,37 +1,50 @@
-{%- comment -%}
-  Renders the sort control shared by the collection and search pages.
+{% doc %}
+  The sort control on collection, search and review lists: a compact Select reading, for example, Sort: Featured.
+  Collection and search pages pass their results, whose sort options it lists and whose filters form it joins. Other
+  lists pass their own options and apply the choice with a script.
 
-  Accepts:
-  - results: {Object} Collection or search object exposing sort_options (required)
-  - sort_label: {String} Visible prefix, for example "Sort by" (required)
-  - default_label: {String} Label to show when no sort is applied. Collections pass
-    "Featured"; search omits it so the real default option name is used.
-  - class: {String} Optional extra classes
-  - leading: {String} Optional HTML, such as an icon, shown before the value
+  @param {string} sort_label - The visible prefix, such as Sort by.
+  @param {object} [results] - The collection or search object, with its sort_options.
+  @param {string} [default_label] - With results, the label for the default sort when none is chosen. Collections
+    pass Featured; search leaves it out, so the default option's own name shows.
+  @param {string} [options] - Without results, the option tags to list, one selected.
+  @param {string} [id] - Without results, the control's id. Default: SortBy.
+  @param {string} [label] - The control's accessible name, when it should differ from the prefix.
+  @param {string} [class] - Extra classes.
+  @param {string} [leading] - HTML, such as an icon, shown before the value.
 
-  Uses the shared ui-select component.
-{%- endcomment -%}
+  @example
+  {% render 'ui-sort-dropdown', results: collection, sort_label: 'Sort by', default_label: 'Featured' %}
+{% enddoc %}
 {%- liquid
-  assign sort_by = results.sort_by | default: results.default_sort_by
+  assign sort_name = label | default: sort_label
+  assign sort_id = id | default: 'SortBy'
 -%}
-<facet-filters-form class="ui-sort-dropdown{% if class %} {{ class }}{% endif %}">
-  <form class="collection-toolbar__sort-form sorting" id="FacetSortForm">
-    {%- capture sort_options -%}
-          {%- for option in results.sort_options -%}
-            {%- if results.sort_by == blank
-              and default_label != blank
-              and option.name == default_label
-              and option.value != sort_by
-            -%}
-              {%- continue -%}
-            {%- endif -%}
-            {%- assign option_label = option.name -%}
-            {%- if results.sort_by == blank and default_label != blank and option.value == sort_by -%}
-              {%- assign option_label = default_label -%}
-            {%- endif -%}
-            <option value="{{ option.value | escape }}" {% if option.value == sort_by %}selected{% endif %}>{{ option_label | escape }}</option>
-          {%- endfor -%}
-    {%- endcapture -%}
-    {% render 'ui-select', id: 'SortBy', name: 'sort_by', label: sort_label, prefix: sort_label, hide_label: true, options: sort_options, leading: leading %}
-  </form>
-</facet-filters-form>
+{%- if results -%}
+  {%- assign sort_by = results.sort_by | default: results.default_sort_by -%}
+  <facet-filters-form class="ui-sort-dropdown{% if class %} {{ class }}{% endif %}">
+    <form class="collection-toolbar__sort-form sorting" id="FacetSortForm">
+      {%- capture sort_options -%}
+        {%- for option in results.sort_options -%}
+          {%- if results.sort_by == blank
+            and default_label != blank
+            and option.name == default_label
+            and option.value != sort_by
+          -%}
+            {%- continue -%}
+          {%- endif -%}
+          {%- assign option_label = option.name -%}
+          {%- if results.sort_by == blank and default_label != blank and option.value == sort_by -%}
+            {%- assign option_label = default_label -%}
+          {%- endif -%}
+          <option value="{{ option.value | escape }}" {% if option.value == sort_by %}selected{% endif %}>{{ option_label | escape }}</option>
+        {%- endfor -%}
+      {%- endcapture -%}
+      {% render 'ui-select', id: 'SortBy', name: 'sort_by', label: sort_name, prefix: sort_label, hide_label: true, options: sort_options, leading: leading %}
+    </form>
+  </facet-filters-form>
+{%- else -%}
+  <div class="ui-sort-dropdown{% if class %} {{ class }}{% endif %}">
+    {% render 'ui-select', id: sort_id, name: 'sort_by', label: sort_name, prefix: sort_label, hide_label: true, options: options, leading: leading %}
+  </div>
+{%- endif -%}
