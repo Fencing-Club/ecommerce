@@ -45,11 +45,9 @@
     </div>
   {%- endcapture -%}
   {%- assign label = 'products.details.questions.label' | t -%}
-  {%- assign heading = 'products.details.questions.heading' | t -%}
   {%- render 'product-details-part',
     id: 'product-questions',
     label: label,
-    heading: heading,
     content: content,
     block: block
   -%}

@@ -32,7 +32,7 @@
     inset: auto;
     top: anchor(bottom);
     left: anchor(left);
-    /* Near the screen's right or bottom edge, as beside Protection in the phone Specs sheet, it opens the other way. */
+    /* Near the screen's right or bottom edge, as beside Protection in the phone Specifications sheet, it opens the other way. */
     position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
   }
 }

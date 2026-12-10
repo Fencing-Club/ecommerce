@@ -1,5 +1,5 @@
 {% doc %}
-  The product details section's Overview: the product's name under the Overview eyebrow, the description, then the
+  The product details section's Overview: the Overview heading, the description, then the
   features from custom.features, each a Product feature entry with a photo, heading and text. Features show their
   photos only when every feature has one; otherwise they all show as text, so the row stays even. It shows on phones
   too, above the other parts' rows. Renders nothing when the product has neither a description nor features.
@@ -43,7 +43,6 @@
   {%- render 'product-details-part',
     id: 'product-overview',
     label: label,
-    heading: product.title,
     content: content,
     intro: true,
     block: block

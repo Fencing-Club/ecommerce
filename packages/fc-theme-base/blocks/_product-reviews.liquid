@@ -1,6 +1,6 @@
 {% doc %}
   The product details section's Reviews, drawn by the theme from the review data Judge.me keeps on the product, in
-  its judgeme.review_widget_data field. Under the part's eyebrow and heading, as on the other parts, the summary sits
+  its judgeme.review_widget_data field. Under the part's heading, as on the other parts, the summary sits
   on the left, then filter chips, sort, a strip of review photos, the first page of reviews and Show all. Under three reviews the star bars, chips, sort and strip drop out. Review
   photos open in the photo viewer with the review under them. product-reviews.js loads other filters, sorts and pages
   from Judge.me and sends Helpful votes. The reviews app's own block stays on the page, hidden, for its Write a review
@@ -19,7 +19,6 @@
 {%- if has_reviews or app != blank -%}
   {%- liquid
     assign label = 'products.details.reviews.label' | t
-    assign heading = 'products.details.reviews.heading' | t
     assign part_label = label
     if has_reviews
       assign part_label = 'products.details.reviews.label_count' | t: count: count
@@ -216,7 +215,6 @@
     id: 'product-reviews',
     label: label,
     link_label: part_label,
-    heading: heading,
     row_detail: row_detail,
     content: content,
     block: block

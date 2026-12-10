@@ -61,9 +61,10 @@ viewed.
 ## Product details
 
 `sections/product-details.liquid` holds the parts under the buy box, each a private block that renders only when the
-product has its data: Overview, Specs, Care, Reviews (once the product has a review, see [Reviews](shopify-reviews.md)),
+product has its data: Overview, Specifications, Care, Reviews (once the product has a review, see [Reviews](shopify-reviews.md)),
 Questions and Related guides. With none of them, the section renders nothing. `snippets/product-details-part.liquid`
-draws each one: its label as the eyebrow over its heading, then its content.
+draws each one: its name as its heading, then its content. The heading matches the part's link and its phone
+row, so Overview doesn't repeat the product title, and no part has an eyebrow.
 
 - From 750px the parts stack, one under another with space between, under a row of links to each part but Related
   guides. On phones Overview shows, and the others are rows under it, each with its name and a chevron (Reviews adds
@@ -71,7 +72,7 @@ draws each one: its label as the eyebrow over its heading, then its content.
   part, such as the rating's review count, open its sheet on phones.
 - Overview is the description, then the features. Features show their photos only when every feature has one;
   otherwise they're all text.
-- Specs is a table with every other row shaded, and What the ratings mean beside Protection. It opens the protection ratings popover the
+- Specifications is a table with every other row shaded, and What the ratings mean beside Protection. It opens the protection ratings popover the
   collection page uses (`snippets/protection-levels-help.liquid`). Pairs with comes last: a card for each product,
   with its photo, name and price.
 - Questions ends with an Ask box: its title and text are block settings, and Ask a question goes to the contact page.

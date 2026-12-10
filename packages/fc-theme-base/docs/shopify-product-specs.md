@@ -41,7 +41,7 @@ full list.
 | Blade size | `shopify.weapon-size`, `shopify.blade-size-number`, `shopify.epee-blade-size`, `shopify.blade-size-category` | Foils, foil blades, épées, sabres. |
 | Connectors | `shopify.fencing-connector-type`, `shopify.body-cord-connector-style` | Scoring equipment, body cords. |
 
-The Specs table shows protection and FIE approval first, then the product's filled category fields in this order
+The Specifications table shows protection and FIE approval first, then the product's filled category fields in this order
 (color is left to the swatches), then weight, closure and Pairs with. Shopify has no fencing category field for
 protection rating, closure or care, so those are custom fields below. Weapon, gender and FIE status also
 have custom fields because the filters and protection badge already use their reviewed values.
@@ -85,12 +85,12 @@ and isn't used.
 
 ## Parked
 
-The protection explainer, a What 350N means panel beside Specs with a link to the product's higher-rated version, is
+The protection explainer, a What 350N means panel beside Specifications with a link to the product's higher-rated version, is
 parked as **Component/Protection Explainer** in the Pen's product component library. Building it would need a
 Protection level entry per rating and a `custom.upgrade_product` product reference.
 
 ## Adding a spec
 
 Use a product or category field when Shopify has one. Otherwise add a `custom` definition with storefront read
-access to the content pack's builder (`content/build-migration.mjs`), add its row here, and render it in the Specs
+access to the content pack's builder (`content/build-migration.mjs`), add its row here, and render it in the Specifications
 table only when set.

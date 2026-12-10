@@ -45,7 +45,7 @@ const inSection = (html) => `<div class="shopify-section">${html}</div>`;
 
 /**
  * The product page as `templates/product.json` stacks it, between the header and footer: the buy box with Complete
- * the kit, then Overview, Specs, Care, Reviews, Questions and Related guides, then You might also like and Recently
+ * the kit, then Overview, Specifications, Care, Reviews, Questions and Related guides, then You might also like and Recently
  * viewed on one muted band. You might also like renders Shopify's recommendations as the server would; its script's
  * fetch for fresh ones fails here and leaves them.
  */
@@ -96,7 +96,7 @@ export const BuyBarMarksSection = {
     await waitFor(() => expect(bar).toBeVisible());
     // Its own name, apart from the details section's On this page.
     await expect(within(bar).getByRole('navigation', { name: 'Jump to a section' })).toBeVisible();
-    await waitFor(() => expect(within(bar).getByRole('link', { name: 'Specs' })).toHaveAttribute('aria-current', 'true'));
+    await waitFor(() => expect(within(bar).getByRole('link', { name: 'Specifications' })).toHaveAttribute('aria-current', 'true'));
     await expect(within(bar).getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
     window.scrollTo(0, 0);
   },

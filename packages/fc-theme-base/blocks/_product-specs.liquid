@@ -1,5 +1,5 @@
 {% doc %}
-  The product details section's Specs: a table with a row for each filled field, in the order docs/shopify-product-specs.md gives.
+  The product details section's Specifications: a table with a row for each filled field, in the order docs/shopify-product-specs.md gives.
   Protection and FIE approval come first, then Shopify's category fields, then the variants' weight and
   closure. Protection has What the ratings mean, which opens what each protection rating means. Weight is a range when
   the variants differ. A field that isn't set has no row. Under the rows, Pairs with shows a card for each product
@@ -115,11 +115,9 @@
     {%- endif -%}
   {%- endcapture -%}
   {%- assign label = 'products.details.specs.label' | t -%}
-  {%- assign heading = 'products.details.specs.heading' | t -%}
   {%- render 'product-details-part',
     id: 'product-specs',
     label: label,
-    heading: heading,
     content: content,
     block: block
   -%}

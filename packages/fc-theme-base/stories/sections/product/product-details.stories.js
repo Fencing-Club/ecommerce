@@ -14,7 +14,8 @@ const nav = (canvas) => within(canvas.getByRole('navigation', { name: 'On this p
 const part = (canvas, heading) => within(canvas.getByRole('heading', { level: 2, name: heading }).closest('section'));
 
 /**
- * `sections/product-details.liquid`: the product page's Overview, Specs, Care, Reviews, Questions and Related guides,
+ * `sections/product-details.liquid`: the product page's Overview, Specifications, Care, Reviews, Questions and Related
+ * guides,
  * under links to each but Related guides. Each part shows only when the product has its data, so a product with less
  * data gets a shorter page. From 750px, where these stories run, they all show, one under another. On phones the
  * parts but Overview are rows that open in a sheet, as Phone shows.
@@ -39,13 +40,13 @@ export default {
 export const EveryPart = {
   play: async ({ canvas, userEvent }) => {
     const links = nav(canvas).getAllByRole('link');
-    await expect(links.map((link) => link.textContent)).toEqual(['Overview', 'Specs', 'Care', 'Reviews (126)', 'Questions']);
+    await expect(links.map((link) => link.textContent)).toEqual(['Overview', 'Specifications', 'Care', 'Reviews (126)', 'Questions']);
     await expect(nav(canvas).getByRole('link', { name: 'Care' })).toHaveAttribute('href', '#product-care');
 
-    await expect(canvas.getByRole('heading', { level: 2, name: "Novus Men's Jacket 350N" })).toBeVisible();
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Overview' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 3, name: 'Back zip' })).toBeVisible();
 
-    // Specs: a table of the safety rows, then the category fields, then the rest, then a card for each product it pairs
+    // Specifications: a table of the safety rows, then the category fields, then the rest, then a card for each product it pairs
     // with.
     const specs = part(canvas, 'Specifications');
     await expect(specs.getAllByRole('rowheader').map((label) => label.textContent)).toEqual(['Protection', 'FIE approved', 'Material', 'Hand', 'Weight', 'Closure']);
@@ -56,11 +57,11 @@ export const EveryPart = {
     await expect(specs.getByRole('link', { name: "Novus Men's Knickers 350N $69.00" })).toHaveAttribute('href', knickers.url);
     await expect(specs.getByRole('link', { name: 'Novus Underarm Protector 800N $39.00' })).toHaveAttribute('href', protector.url);
 
-    const care = part(canvas, 'How to care for it');
+    const care = part(canvas, 'Care');
     await expect(care.getByText('Machine wash cold')).toBeVisible();
     await expect(care.getByText('No dry cleaning')).toBeVisible();
     // Reviews: the theme draws them from Judge.me's data. The app's block stays on the page, hidden, for its form.
-    const reviews = part(canvas, 'What athletes say');
+    const reviews = part(canvas, 'Reviews');
     await expect(reviews.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
     await expect(reviews.getAllByRole('article')).toHaveLength(3);
     // Six review photos, then a tile for the other three.
@@ -79,7 +80,7 @@ export const EveryPart = {
     await expect(reviews.getByRole('button', { name: 'With photos (3)' })).toBeVisible();
     await expect(reviews.getByRole('button', { name: 'Show all 126 reviews' })).toBeVisible();
     await expect(canvas.getByText('Reviews from the reviews app')).not.toBeVisible();
-    const questions = part(canvas, 'Common questions');
+    const questions = part(canvas, 'Questions');
     await expect(questions.getByText('Can’t find your answer?')).toBeVisible();
     await expect(questions.getByRole('link', { name: 'Ask a question' })).toHaveAttribute('href', '/pages/contact');
 
@@ -114,7 +115,7 @@ export const FeaturesWithoutPhotos = {
     return render({ ...jacket, metafields: { ...jacket.metafields, custom: { ...jacket.metafields.custom, features } } });
   },
   play: async ({ canvas }) => {
-    const overview = part(canvas, "Novus Men's Jacket 350N");
+    const overview = part(canvas, 'Overview');
     const features = within(overview.getByRole('heading', { level: 3, name: 'Back zip' }).closest('ul'));
     await expect(features.getAllByRole('heading', { level: 3 })).toHaveLength(4);
     await expect(features.queryAllByRole('presentation')).toHaveLength(0);
@@ -129,9 +130,9 @@ export const FeaturesWithoutPhotos = {
 export const Phone = {
   globals: { viewport: { value: 'mobile2' } },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByRole('heading', { level: 2, name: "Novus Men's Jacket 350N" })).toBeVisible();
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Overview' })).toBeVisible();
     await expect(canvas.getByText('Back zip')).toBeVisible();
-    const rows = ['Specs', 'Care', /^Reviews/, 'Questions', 'Related guides'].map((name) => canvas.getByRole('button', { name }));
+    const rows = ['Specifications', 'Care', /^Reviews/, 'Questions', 'Related guides'].map((name) => canvas.getByRole('button', { name }));
     for (const row of rows) await expect(row).toBeVisible();
     await expect(rows[2]).toHaveAccessibleName('Reviews Rated 4.8 out of 5 126 reviews');
     await expect(canvas.queryByRole('heading', { name: 'Specifications' })).toBeNull();
@@ -148,13 +149,13 @@ export const Phone = {
     const api = stubReviewApi([reviewData.reviews[2]]);
     try {
       await userEvent.click(rows[2]);
-      let reviews = within(canvas.getByRole('dialog', { name: 'What athletes say' }));
+      let reviews = within(canvas.getByRole('dialog', { name: 'Reviews' }));
       await userEvent.click(reviews.getByRole('button', { name: '4 stars' }));
       await waitFor(() => expect(reviews.getAllByRole('article')).toHaveLength(1));
       await userEvent.click(reviews.getByRole('button', { name: 'Close' }));
       await expect(canvas.queryByRole('dialog')).toBeNull();
       await userEvent.click(rows[2]);
-      reviews = within(canvas.getByRole('dialog', { name: 'What athletes say' }));
+      reviews = within(canvas.getByRole('dialog', { name: 'Reviews' }));
       await expect(reviews.getByRole('button', { name: '4 stars' })).toHaveAttribute('aria-pressed', 'true');
       await expect(reviews.getAllByRole('article')).toHaveLength(1);
     } finally {
@@ -170,7 +171,7 @@ export const NoReviewsYet = {
   render: () => render(noReviews),
   play: async ({ canvas }) => {
     await expect(nav(canvas).getByRole('link', { name: 'Reviews' })).toHaveAttribute('href', '#product-reviews');
-    const reviews = part(canvas, 'What athletes say');
+    const reviews = part(canvas, 'Reviews');
     await expect(reviews.getByText('No reviews yet. Tell other athletes how it fits and holds up.')).toBeVisible();
     await expect(reviews.getByRole('button', { name: 'Write a review' })).toBeVisible();
     await expect(reviews.queryByRole('article')).toBeNull();
@@ -182,7 +183,7 @@ export const NoReviewsApp = {
   render: () => render(noReviews, withoutReviewsApp),
   play: async ({ canvas }) => {
     await expect(nav(canvas).queryByRole('link', { name: /Reviews/ })).toBeNull();
-    await expect(canvas.queryByRole('heading', { name: 'What athletes say' })).toBeNull();
+    await expect(canvas.queryByRole('heading', { name: 'Reviews' })).toBeNull();
   },
 };
 
@@ -194,7 +195,7 @@ export const FewReviews = {
     return render({ ...jacket, metafields: { ...jacket.metafields, reviews: { rating_count: { value: 2 } }, judgeme: { review_widget_data: { value: data } } } });
   },
   play: async ({ canvas }) => {
-    const reviews = part(canvas, 'What athletes say');
+    const reviews = part(canvas, 'Reviews');
     await expect(reviews.getAllByRole('article')).toHaveLength(2);
     // The phone row's button holds the count as hidden text too.
     await expect(reviews.getByText('2 reviews', { ignore: 'button *, script, style' })).toBeVisible();
@@ -288,7 +289,7 @@ export const ReviewsFilter = {
   play: async ({ canvas, userEvent }) => {
     const api = stubReviewApi([reviewData.reviews[2]]);
     try {
-      const reviews = part(canvas, 'What athletes say');
+      const reviews = part(canvas, 'Reviews');
       await userEvent.click(reviews.getByRole('button', { name: '4 stars' }));
       await waitFor(() => expect(reviews.getAllByRole('article')).toHaveLength(1));
       await expect(reviews.getByRole('button', { name: '4 stars' })).toHaveAttribute('aria-pressed', 'true');

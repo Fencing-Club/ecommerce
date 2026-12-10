@@ -248,8 +248,7 @@
         "label": "Overview"
       },
       "specs": {
-        "label": "Specs",
-        "heading": "Specifications",
+        "label": "Specifications",
         "protection": "Protection",
         "fie": "FIE approved",
         "yes": "Yes",
@@ -297,21 +296,17 @@
           "no_tumble_dry": "No tumble dry",
           "no_iron": "No ironing",
           "no_dry_clean": "No dry cleaning"
-        },
-        "heading": "How to care for it"
+        }
       },
       "reviews": {
         "label_count": "Reviews ({{ count }})",
-        "heading": "What athletes say",
         "label": "Reviews"
       },
       "questions": {
-        "label": "Questions",
-        "heading": "Common questions"
+        "label": "Questions"
       },
       "guides": {
-        "label": "Related guides",
-        "eyebrow": "Journal"
+        "label": "Related guides"
       }
     },
     "restock": {

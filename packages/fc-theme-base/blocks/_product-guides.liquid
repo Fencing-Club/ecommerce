@@ -29,12 +29,9 @@
     </ul>
   {%- endcapture -%}
   {%- assign label = 'products.details.guides.label' | t -%}
-  {%- assign eyebrow = 'products.details.guides.eyebrow' | t -%}
   {%- render 'product-details-part',
     id: 'product-guides',
     label: label,
-    heading: label,
-    eyebrow: eyebrow,
     content: content,
     unlisted: true,
     block: block
