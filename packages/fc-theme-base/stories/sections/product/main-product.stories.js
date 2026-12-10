@@ -72,7 +72,9 @@ export default {
     loadStylesheet('section-main-product.css'),
     loadScript('product-form.js'),
     loadScript('ui-drawer.js'),
+    loadStylesheet('component-photo-viewer.css'),
     loadModule('photo-gallery.js'),
+    loadModule('photo-viewer.js'),
     loadModule('product-options.js'),
     loadModule('product-page.js'),
     loadModule('product-restock.js'),
@@ -94,7 +96,8 @@ export const PickASize = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: 'Novus Underarm Protector 350N' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Shop all FWF' })).toBeVisible();
-    await expect(canvas.getByRole('img', { name: 'Rated 4.7 out of 5' })).toBeVisible();
+    await expect(canvas.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: '126 reviews' })).toHaveAttribute('href', '#product-reviews');
 
     // Adding before a size asks for one, and Buy it now waits for it too.
     await expect(canvas.getByRole('group', { name: 'Size Choose a size' })).toBeVisible();

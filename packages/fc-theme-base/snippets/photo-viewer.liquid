@@ -1,0 +1,59 @@
+{% doc %}
+  The photo viewer: photos full size on a dark dialog, with the count, arrows and thumbnails, and an optional caption
+  under the photo. `<photo-viewer>` (`assets/photo-viewer.js`) opens it at a photo, moves between photos with the arrow
+  keys, swipes, the arrows and the thumbnails, closes it with Escape or Close and puts focus back on what opened it.
+  The product page passes its photos; Reviews passes none and fills in the photos and caption each time it opens.
+
+  @param {string} id - The dialog's id, which openers point at with aria-controls.
+  @param {string} label - The dialog's accessible name.
+  @param {number} [count] - How many photos the slides hold.
+  @param {string} [slides] - The slides' markup, each a `.photo-viewer__slide`.
+  @param {string} [thumbs] - The thumbnails' markup, each a `.photo-viewer__thumb` button.
+  @param {boolean} [caption] - Leaves room under the photo for a caption the script fills in.
+
+  @example
+  {% render 'photo-viewer', id: 'ReviewPhotos', label: label, caption: true %}
+{% enddoc %}
+{%- liquid
+  assign total = count | default: 0
+  # Without slides the script fills in the count with the photos.
+  assign count_text = '[count]'
+  if total > 0
+    assign count_text = total
+  endif
+-%}
+{{ 'component-photo-viewer.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'photo-gallery.js' | asset_url }}" type="module"></script>
+<script src="{{ 'photo-viewer.js' | asset_url }}" type="module"></script>
+<photo-viewer data-thumb-label="{{ 'products.gallery.show_photo' | t: index: '[index]' | escape }}">
+  <dialog class="photo-viewer" id="{{ id }}" aria-label="{{ label | escape }}" data-photo-viewer>
+    <photo-gallery class="photo-viewer__gallery">
+      <div class="photo-viewer__top">
+        <p class="photo-viewer__counter" data-photo-counter data-template="{{ 'products.gallery.photo_count' | t: index: '[index]', count: count_text | escape }}">
+          {%- if total > 0 -%}{{ 'products.gallery.photo_count' | t: index: 1, count: total }}{%- endif -%}
+        </p>
+        <button type="button" class="photo-viewer__close" data-photo-viewer-close aria-label="{{ 'products.gallery.close' | t }}">
+          {%- render 'ui-icon', icon: 'x', size: 18 -%}
+        </button>
+      </div>
+      <div class="photo-viewer__stage">
+        {%- comment -%} Focusable, so arrow keys can scroll the photos too. {%- endcomment -%}
+        <div class="photo-viewer__track" data-photo-track role="group" aria-label="{{ 'products.gallery.photos' | t }}" tabindex="0">
+          {{- slides -}}
+        </div>
+        <button type="button" class="photo-viewer__arrow photo-viewer__arrow--previous" data-photo-step="-1" aria-label="{{ 'products.gallery.previous' | t }}">
+          {%- render 'ui-icon', icon: 'chevron-left', size: 20 -%}
+        </button>
+        <button type="button" class="photo-viewer__arrow photo-viewer__arrow--next" data-photo-step="1" aria-label="{{ 'products.gallery.next' | t }}">
+          {%- render 'ui-icon', icon: 'chevron-right', size: 20 -%}
+        </button>
+      </div>
+      {%- if caption -%}
+        <div class="photo-viewer__caption" data-photo-caption></div>
+      {%- endif -%}
+      <div class="photo-viewer__thumbs" data-photo-thumbs>
+        {{- thumbs -}}
+      </div>
+    </photo-gallery>
+  </dialog>
+</photo-viewer>

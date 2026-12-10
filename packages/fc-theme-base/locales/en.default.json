@@ -191,7 +191,8 @@
       "shop_all": "Shop all {{ brand }}",
       "selected_size": "size {{ size }}",
       "choose_size": "Choose a size",
-      "on_this_page": "On this page"
+      "on_this_page": "On this page",
+      "jump_to_section": "Jump to a section"
     },
     "facets": {
       "filter_and_operator_subtitle": "Match all",
@@ -298,7 +299,8 @@
       },
       "reviews": {
         "label_count": "Reviews ({{ count }})",
-        "heading": "What fencers say"
+        "heading": "What athletes say",
+        "label": "Reviews"
       },
       "questions": {
         "label": "Questions",
@@ -327,6 +329,46 @@
       "heading": "Add to your order",
       "price": "+{{ price }}",
       "add": "Add to cart, {{ total }}"
+    },
+    "rewards": {
+      "shipping_remaining_html": "Add {{ amount }} more for free US shipping",
+      "gift_remaining_html": "Add {{ amount }} more for free {{ gift }}",
+      "any_gift_remaining_html": "Add {{ amount }} more for a free gift"
+    },
+    "reviews": {
+      "write": "Write a review",
+      "filters": "Filter reviews",
+      "all": "All",
+      "with_photos": "With photos ({{ count }})",
+      "stars": {
+        "one": "{{ count }} star",
+        "other": "{{ count }} stars"
+      },
+      "low": "3 stars or less",
+      "sort": "Sort reviews",
+      "sort_prefix": "Sort:",
+      "sort_options": {
+        "most_helpful": "Most helpful",
+        "created_at": "Most recent",
+        "highest_rating": "Highest rating",
+        "lowest_rating": "Lowest rating"
+      },
+      "verified": "Verified purchase",
+      "helpful": "Helpful ({{ count }})",
+      "bought": "Bought",
+      "read_more": "Read more",
+      "more_photos": "+{{ count }} more photos from {{ name }}",
+      "photos_heading": "Photos from athletes",
+      "more_gallery_photos": "+{{ count }} more review photos",
+      "photos_label": "Review photos",
+      "reply_from": "Reply from {{ name }}",
+      "empty": "No reviews yet. Tell other athletes how it fits and holds up.",
+      "photo": "Photo from {{ name }}",
+      "show_all": "Show all {{ count }} reviews",
+      "show_more": "Show all reviews",
+      "distribution_row": "{{ stars }}: {{ count }}",
+      "none": "No reviews match this filter.",
+      "error": "We couldn't load reviews."
     }
   },
   "templates": {

@@ -1,4 +1,4 @@
-import { expect, waitFor } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import { articles, cardProducts, detailsJacket, detailsParts, kitPieces, productPageProduct, sectionHeader } from '../fixtures.js';
 import { assetUrl, loadModule, section } from '../liquid.js';
 import footer from '../sections/footer/footer.stories.js';
@@ -80,6 +80,60 @@ export const EveryPart = {
     await expect(canvas.getByRole('heading', { level: 2, name: 'From the Journal' })).toBeVisible();
     await waitFor(() => expect(canvas.getByRole('heading', { level: 2, name: 'Recently viewed' })).toBeVisible());
     await expect(canvas.getByRole('contentinfo')).toBeVisible();
+  },
+};
+
+/** Once the buy bar shows, its link to the section under it is marked as the current one. */
+export const BuyBarMarksSection = {
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector('[data-product-sticky]');
+    const specs = canvasElement.querySelector('#product-specs');
+    window.scrollTo(0, specs.getBoundingClientRect().top + window.scrollY - 40);
+    await waitFor(() => expect(bar).toBeVisible());
+    // Its own name, apart from the details section's On this page.
+    await expect(within(bar).getByRole('navigation', { name: 'Jump to a section' })).toBeVisible();
+    await waitFor(() => expect(within(bar).getByRole('link', { name: 'Specs' })).toHaveAttribute('aria-current', 'true'));
+    await expect(within(bar).getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
+    window.scrollTo(0, 0);
+  },
+};
+
+/** The buy bar covers whatever scrolls under it, including positioned content further down the page. */
+export const BuyBarAbovePage = {
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector('[data-product-sticky]');
+    const specs = canvasElement.querySelector('#product-specs');
+    // Positioned content after the buy box, as review apps and sticky parts add.
+    specs.style.position = 'relative';
+    window.scrollTo(0, specs.getBoundingClientRect().top + window.scrollY - 30);
+    await waitFor(() => expect(bar).toBeVisible());
+    const box = bar.getBoundingClientRect();
+    for (const x of [0.25, 0.5, 0.75].map((share) => box.left + box.width * share)) {
+      await expect(bar.contains(document.elementFromPoint(x, box.top + box.height / 2))).toBe(true);
+    }
+    specs.style.position = '';
+    window.scrollTo(0, 0);
+  },
+};
+
+/**
+ * On desktop the header and the buy bar take turns at the top. Scrolling back up brings the header back, which marks
+ * itself shopify-section-header-sticky, and the bar slides away until the header hides again. The header's scroll script
+ * is inline in its section and doesn't run here, so the story sets the classes the script sets.
+ */
+export const HeaderAndBuyBarTakeTurns = {
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector('[data-product-sticky]');
+    const header = canvasElement.querySelector('.section-header');
+    const specs = canvasElement.querySelector('#product-specs');
+    window.scrollTo(0, specs.getBoundingClientRect().top + window.scrollY);
+    await waitFor(() => expect(bar).toBeVisible());
+    header.classList.add('shopify-section-header-sticky');
+    await waitFor(() => expect(bar).not.toBeVisible());
+    header.classList.add('shopify-section-header-hidden');
+    await waitFor(() => expect(bar).toBeVisible());
+    header.classList.remove('shopify-section-header-sticky', 'shopify-section-header-hidden');
+    window.scrollTo(0, 0);
   },
 };
 

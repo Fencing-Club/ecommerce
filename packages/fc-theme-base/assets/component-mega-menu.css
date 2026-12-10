@@ -197,7 +197,6 @@
 .fc-mega__title:hover,
 .fc-mega__title:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .fc-mega__shop-all,
@@ -229,7 +228,6 @@
 .fc-mega-feature:hover .fc-mega-feature__view,
 .fc-mega-card:hover .fc-mega-card__view {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .fc-mega__shop-all .icon {
@@ -299,7 +297,6 @@
 .fc-mega__column-heading:hover,
 .fc-mega__link:hover {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 /* Cards ------------------------------------------------------------------- */
@@ -544,7 +541,6 @@
 
 .fc-mega-panel__option:hover {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 :is(.fc-mega-tool__button, .fc-mega-card, .fc-mega-panel__option) {

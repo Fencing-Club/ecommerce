@@ -1,5 +1,5 @@
 import { expect } from 'storybook/test';
-import { settings, snippet } from '../liquid.js';
+import { assetUrl, settings, snippet } from '../liquid.js';
 
 // The store's rewards: a gift at $175 and at $275, and free US shipping at $375.
 const gift = (name, minimum) => ({ name: { value: name }, minimum_total: { value: minimum }, available: { value: true } });
@@ -12,7 +12,7 @@ const shop = {
  * `snippets/cart-reward-progress.liquid`: progress towards the cart's free gifts and free shipping, above the cart
  * lines. `total` is the cart total in cents.
  */
-export default {
+const meta = {
   title: 'Components/Reward progress',
   render: snippet('cart-reward-progress', {
     stylesheets: ['cart-experience.css'],
@@ -25,6 +25,7 @@ export default {
   decorators: [(story) => `<div style="max-width: 56rem">${story()}</div>`],
   args: { total: 4000 },
 };
+export default meta;
 
 export const Start = {
   play: async ({ canvas }) => {
@@ -53,5 +54,17 @@ export const AllUnlocked = {
   args: { total: 40000 },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Every reward unlocked')).toBeVisible();
+  },
+};
+
+/** The product page's meter: the message names the next reward, and each stop's amount sits over its reward. */
+export const Named = {
+  args: { total: 8900, named: true },
+  render: (args) =>
+    `<link rel="stylesheet" href="${assetUrl('section-main-product.css')}"><div class="product-page__rewards">${meta.render(args)}</div>`,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/more for free/)).toHaveTextContent('Add $86.00 more for free harut point protectors');
+    await expect(canvas.getByText('The Fencing Journal')).toBeVisible();
+    await expect(canvas.getByText('Free US shipping')).toBeVisible();
   },
 };

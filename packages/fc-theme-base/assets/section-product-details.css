@@ -9,6 +9,7 @@
 
 .product-details__part > .ui-accordion__summary { padding-block: var(--spacing-4); }
 .product-details__label { font-size: 1.7rem; font-weight: var(--font-weight-semibold); line-height: 1.3; }
+.product-details__label--wide { display: none; }
 
 /* On phones the row's label names the part, so the heading is there for the outline. */
 .product-details__heading {
@@ -51,7 +52,7 @@
 .product-specs__row dt { font-weight: var(--font-weight-semibold); }
 .product-specs__row dd { margin: 0; color: var(--muted-foreground); }
 .product-specs__links { display: flex; flex-wrap: wrap; gap: var(--spacing-1) var(--spacing-4); }
-.product-specs__link { color: var(--foreground); text-underline-offset: 0.3rem; }
+.product-specs__link { color: var(--foreground); }
 
 /* Care */
 .product-care { display: flex; flex-direction: column; gap: var(--spacing-4); max-width: 72rem; }
@@ -60,6 +61,148 @@
 .product-care__note { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.6; }
 
 /* Questions */
+/* Reviews, drawn to the Pen's Reviews redesign: the summary, then filter chips, sort and a strip of review photos over
+   the reviews. On phones they stack; from 990px the summary is a 34rem column beside the list. */
+.product-reviews { display: flex; flex-direction: column; gap: var(--spacing-8); color: var(--foreground); letter-spacing: 0; }
+.product-reviews[aria-busy='true'] .product-reviews__list { opacity: 0.5; }
+.review-summary { display: flex; flex-direction: column; gap: 1.8rem; }
+.review-summary__distribution { display: flex; flex-direction: column; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
+.review-summary__row { display: grid; grid-template-columns: 2.8rem minmax(0, 1fr) 2.8rem; gap: 1rem; align-items: center; font-size: 1.3rem; line-height: 1.3; }
+.review-summary__stars { display: inline-flex; gap: 0.3rem; align-items: center; }
+.review-summary__stars .ui-icon { fill: currentColor; stroke: none; }
+.review-summary__track { height: 0.8rem; overflow: hidden; border-radius: 99rem; background: var(--muted); }
+.review-summary__fill { display: block; width: var(--share); height: 100%; border-radius: 99rem; background: var(--foreground); }
+.review-summary__fill[data-some] { min-width: 0.4rem; }
+.review-summary__count { color: var(--muted-foreground); }
+.review-summary .ui-button { border-color: var(--foreground); }
+
+.product-reviews__body { display: flex; flex-direction: column; gap: var(--spacing-6); min-width: 0; }
+.review-toolbar { display: flex; flex-wrap: wrap; gap: var(--spacing-3); align-items: center; justify-content: space-between; }
+.review-toolbar__filters { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+.review-toolbar__sort { width: auto; }
+.product-reviews__status:empty { display: none; }
+/* No matches or a failed load takes the list's place, under the same rule as a review. */
+.product-reviews__status { margin: 0; padding-block: 2.8rem; border-top: 0.1rem solid var(--border); color: var(--muted-foreground); font-size: 1.5rem; }
+.product-reviews__list { display: flex; flex-direction: column; gap: var(--spacing-6); }
+.product-reviews__more { align-self: flex-start; padding-inline: 2rem; border-color: var(--foreground); }
+.product-reviews__more[hidden] { display: none; }
+
+.product-reviews__empty { display: flex; flex-direction: column; gap: 1.4rem; align-items: flex-start; }
+.product-reviews__empty-text { margin: 0; color: var(--muted-foreground); font-size: 1.5rem; line-height: 1.6; }
+.product-reviews__empty .ui-button { min-width: 24rem; margin-top: 1rem; border-color: var(--foreground); }
+
+/* Photos from athletes: six review photos, then a tile for the rest. Phones show three and a tile, across the width. */
+.review-photos { display: flex; flex-direction: column; gap: 1.2rem; padding-block: 0.8rem 1.2rem; }
+.review-photos__heading { margin: 0; font-family: inherit; font-size: 1.4rem; font-weight: 600; line-height: 1.4; letter-spacing: 0; }
+.review-photos__strip { display: flex; gap: 1rem; }
+.review-photos__strip > [hidden],
+.review-photos__strip > .review-photos__photo--phone { display: none; }
+
+.review-photos__photo,
+.review-card__photo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--muted);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.review-photos__photo { width: 9.6rem; height: 9.6rem; }
+.review-card__photo { width: 8.8rem; height: 8.8rem; }
+:is(.review-photos__photo, .review-card__photo) img { display: block; width: 100%; height: 100%; object-fit: cover; }
+:is(.review-photos__photo, .review-card__photo, .review-card__more):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* A review: the reviewer on the left (name, Verified purchase, the options bought) and the review on the right, under
+   a rule. */
+.review-card {
+  display: grid;
+  grid-template-columns: 16.8rem minmax(0, 1fr);
+  gap: 3.2rem;
+  padding-block: 2.8rem 0.4rem;
+  border-top: 0.1rem solid var(--border);
+}
+.review-card [hidden] { display: none; }
+.review-card__reviewer { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; min-width: 0; }
+.review-card__name { font-size: 1.4rem; font-weight: 600; overflow-wrap: anywhere; }
+.review-card__verified { display: inline-flex; gap: 0.6rem; align-items: center; color: #008236; /* green-700 */ font-size: 1.2rem; font-weight: 500; }
+.review-card__bought { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding-top: 0.6rem; font-size: 1.2rem; }
+.review-card__option { display: flex; gap: 0.8rem; }
+.review-card__option dt { flex: none; min-width: 3.6rem; color: var(--muted-foreground); }
+.review-card__option dd { margin: 0; font-weight: 600; }
+
+.review-card__review { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; min-width: 0; }
+.review-card__top { display: flex; gap: 1.2rem; align-items: center; justify-content: space-between; align-self: stretch; }
+.review-card__stars { display: flex; }
+.review-card__date { flex: none; color: var(--muted-foreground); font-size: 1.2rem; }
+.review-card__title { margin: 0; font-family: var(--font-heading-family); font-size: 1.7rem; font-weight: 600; line-height: 1.35; letter-spacing: 0; }
+.review-card__body { align-self: stretch; margin: 0; font-size: 1.5rem; line-height: 1.6; white-space: pre-line; }
+.review-card__body:not([data-expanded]) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.review-card__body:focus { outline: none; }
+.review-card__more { padding: 0; border: 0; background: none; color: var(--foreground); font: inherit; font-size: 1.4rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.review-card__photos { display: flex; flex-wrap: wrap; gap: 0.8rem; padding-top: 0.4rem; }
+.review-card__helpful { gap: 0.6rem; margin-top: 0.6rem; }
+.review-card__helpful:disabled { cursor: default; }
+.review-card__reply { display: flex; flex-direction: column; gap: 0.6rem; align-self: stretch; padding: 1.6rem; border-radius: 1rem; background: var(--muted); }
+.review-card__reply-from { margin: 0; font-size: 1.3rem; font-weight: 600; }
+.review-card__reply-body { margin: 0; font-size: 1.4rem; line-height: 1.6; white-space: pre-line; }
+
+/* The photo viewer's caption: the review's stars, name and Verified purchase over its title, or its text without one,
+   cut to two lines. */
+.review-caption { display: flex; flex-direction: column; gap: 0.6rem; align-items: center; max-width: 64rem; color: #fff; text-align: center; }
+.review-caption__who { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; justify-content: center; }
+.review-caption .ui-rating__row { color: rgb(255 255 255 / 0.3); }
+.review-caption .ui-rating__row--full { color: #fff; }
+.review-caption__name { font-size: 1.4rem; font-weight: 600; }
+.review-caption__verified { display: inline-flex; gap: 0.4rem; align-items: center; color: #05df72; /* green-400 */ font-size: 1.2rem; font-weight: 500; }
+.review-caption__text {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: rgb(255 255 255 / 0.9);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.review-caption__text[data-body] { font-weight: 400; }
+
+/* On phones the name and Verified purchase share the top line with the date, and the options bought sit inline under
+   the text. */
+@media screen and (max-width: 749px) {
+  .review-card { display: flex; flex-wrap: wrap; gap: 1rem 0.8rem; align-items: center; padding-top: 2.4rem; }
+  .review-card__reviewer,
+  .review-card__review,
+  .review-card__top { display: contents; }
+  .review-card__date { order: 1; margin-inline-start: auto; }
+  .review-card__verified { flex-basis: 100%; order: 2; margin-top: -0.4rem; }
+  .review-card__stars { order: 3; flex-basis: 100%; }
+  .review-card__title { order: 4; flex-basis: 100%; }
+  .review-card__body { order: 5; flex-basis: 100%; }
+  .review-card__more { order: 6; }
+  .review-card__bought { flex-direction: row; flex-wrap: wrap; flex-basis: 100%; gap: 0.4rem 1.6rem; order: 7; padding-top: 0; }
+  .review-card__option dt { min-width: 0; }
+  .review-card__photos { flex-basis: 100%; order: 8; }
+  .review-card__photo { width: 7.2rem; height: 7.2rem; }
+  .review-card__helpful { order: 9; margin-top: 0.2rem; }
+  .review-card__reply { flex-basis: 100%; order: 10; }
+
+  .review-photos__strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
+  .review-photos__photo { width: auto; height: auto; aspect-ratio: 1; }
+  .review-photos__strip > .review-photos__photo--wide { display: none; }
+  .review-photos__strip > .review-photos__photo--phone:not([hidden]) { display: inline-flex; }
+  .review-caption { align-items: flex-start; text-align: start; }
+  .review-caption__who { justify-content: flex-start; }
+}
+
 .product-questions { display: flex; flex-direction: column; gap: var(--spacing-6); }
 .product-questions__intro { display: flex; flex-direction: column; gap: var(--spacing-4); align-items: flex-start; }
 .product-questions__text { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.6; }
@@ -122,6 +265,8 @@
   }
   .product-details__part > .ui-accordion__content { padding: var(--spacing-8) 0 0; }
 
+  .product-details__label--phone { display: none; }
+  .product-details__label--wide { display: inline; }
   .product-details__part--intro > .ui-accordion__summary { display: none; }
   .product-details__part--intro > .ui-accordion__content { padding-top: 0; }
   .product-overview { gap: var(--spacing-16); }
@@ -156,4 +301,8 @@
   .product-overview__story--photo { gap: var(--spacing-8); }
   .product-overview__features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .product-questions { grid-template-columns: minmax(0, 1fr); gap: var(--spacing-8); }
+}
+
+@media screen and (min-width: 990px) {
+  .product-reviews { display: grid; grid-template-columns: 34rem minmax(0, 1fr); gap: var(--spacing-16); align-items: start; }
 }

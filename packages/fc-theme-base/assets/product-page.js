@@ -18,33 +18,21 @@ const addBusinessDays = (date, days) => {
   return result;
 };
 
-const pauseMedia = (root) => {
-  for (const video of root.querySelectorAll('video')) video.pause();
-  for (const frame of root.querySelectorAll('iframe')) {
-    // YouTube and Vimeo both listen for a pause message; other players ignore it.
-    frame.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
-    frame.contentWindow?.postMessage('{"method":"pause"}', '*');
-  }
-};
-
 /**
- * `<product-page>`: the product page's top section (`sections/main-product.liquid`). It opens the photo viewer from the
- * gallery, brings a picked variant's photo to the front, opens Size guide's drawer, shows the buy bar once Add to cart
- * scrolls away and works out the ships line's countdown and dates. `product-options` swaps in fresh markup for each
- * variant, so whatever sits inside it is looked up again after each `product-options:render`.
+ * `<product-page>`: the product page's top section (`sections/main-product.liquid`). It opens the photo viewer
+ * (`<photo-viewer>`) from the gallery, brings a picked variant's photo to the front, opens Size guide's drawer, shows
+ * the buy bar once Add to cart scrolls away and works out the ships line's countdown and dates. `product-options`
+ * swaps in fresh markup for each variant, so whatever sits inside it is looked up again after each
+ * `product-options:render`. The buy bar sits outside the sticky buy box, so the fixed bar stacks above the rest of the
+ * page; its fresh markup comes from the event.
  */
 class ProductPage extends HTMLElement {
   connectedCallback() {
     window.addEventListener('scroll', this.onScroll, { passive: true });
     window.addEventListener('resize', this.onScroll, { passive: true });
     this.addEventListener('click', this.onClick);
-    this.addEventListener('keydown', this.onKeyDown);
     this.addEventListener('product-options:variant', this.onVariant);
     this.addEventListener('product-options:render', this.onRender);
-    for (const viewer of this.querySelectorAll('[data-photo-viewer]')) {
-      viewer.addEventListener('photo-gallery:change', this.onViewerChange);
-      viewer.addEventListener('close', this.onViewerClose);
-    }
     this.refresh();
     this.timer = setInterval(() => this.updateDispatch(), 60 * 1000);
   }
@@ -55,22 +43,21 @@ class ProductPage extends HTMLElement {
     cancelAnimationFrame(this.frame);
     clearInterval(this.timer);
     this.removeEventListener('click', this.onClick);
-    this.removeEventListener('keydown', this.onKeyDown);
     this.removeEventListener('product-options:variant', this.onVariant);
     this.removeEventListener('product-options:render', this.onRender);
-    for (const viewer of this.querySelectorAll('[data-photo-viewer]')) {
-      viewer.removeEventListener('photo-gallery:change', this.onViewerChange);
-      viewer.removeEventListener('close', this.onViewerClose);
-    }
   }
 
   refresh() {
-    this.showBar();
     this.buildNav();
+    this.showBar();
     this.updateDispatch();
   }
 
-  onRender = () => {
+  onRender = (event) => {
+    // The buy bar sits outside product-options, so its fresh markup comes from the fetched section.
+    const fresh = event.detail?.page?.querySelector('[data-product-sticky]');
+    const bar = this.querySelector('[data-product-sticky]');
+    if (fresh && bar) bar.replaceWith(document.importNode(fresh, true));
     this.refresh();
     // Shopify draws the express checkout button on load; fresh markup needs it drawn again.
     window.Shopify?.PaymentButton?.init?.();
@@ -79,40 +66,13 @@ class ProductPage extends HTMLElement {
   onClick = (event) => {
     if (!(event.target instanceof Element)) return;
     const photo = event.target.closest('[data-photo-open]');
-    if (photo) return this.openViewer(photo);
-    if (event.target.closest('[data-photo-viewer-close]')) return event.target.closest('dialog')?.close();
+    if (photo) return document.getElementById(photo.getAttribute('aria-controls') ?? '')?.closest('photo-viewer')?.show(Number(photo.dataset.photoOpen ?? 0), photo);
     if (event.target.closest('[data-product-sticky-choose]')) return this.chooseSize();
     const guide = event.target.closest('a[aria-haspopup="dialog"][aria-controls]');
     if (!guide || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     // The size chart's dialog sits in a ui-drawer, which opens it and puts focus back on the link when it closes.
     const drawer = document.getElementById(guide.getAttribute('aria-controls'))?.closest('ui-drawer');
     if (drawer?.show(guide)) event.preventDefault();
-  };
-
-  onKeyDown = (event) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    const viewer = event.target.closest('[data-photo-viewer]');
-    // Video controls and embedded players use the arrow keys themselves.
-    if (!viewer || event.target.closest('video, iframe')) return;
-    const gallery = viewer.querySelector('photo-gallery');
-    event.preventDefault();
-    gallery?.show(gallery.current + (event.key === 'ArrowRight' ? 1 : -1));
-  };
-
-  openViewer(opener) {
-    const viewer = document.getElementById(opener.getAttribute('aria-controls') ?? '');
-    if (!(viewer instanceof HTMLDialogElement) || viewer.open) return;
-    this.viewerOpener = opener;
-    viewer.showModal();
-    viewer.querySelector('photo-gallery')?.show(Number(opener.dataset.photoOpen ?? 0), 'instant');
-    viewer.querySelector('[data-photo-viewer-close]')?.focus();
-  }
-
-  onViewerChange = (event) => pauseMedia(event.currentTarget);
-
-  onViewerClose = (event) => {
-    pauseMedia(event.currentTarget);
-    this.viewerOpener?.focus();
   };
 
   // The buy bar's Choose a size goes back to the size picker.
@@ -148,6 +108,18 @@ class ProductPage extends HTMLElement {
     const visible = Boolean(row) && row.getBoundingClientRect().bottom < 0;
     bar.inert = !visible;
     bar.toggleAttribute('data-visible', visible);
+    if (visible) this.markCurrentSection(bar);
+  }
+
+  // Marks the link to the section under the bar: the last one whose top has scrolled up to the bar's bottom edge.
+  markCurrentSection(bar) {
+    const links = [...bar.querySelectorAll('.product-sticky__link')];
+    const edge = bar.getBoundingClientRect().bottom + 1;
+    const current = links.findLast((link) => document.querySelector(link.hash)?.getBoundingClientRect().top <= edge);
+    for (const link of links) {
+      if (link === current) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
   }
 
   // Links to the page's sections, such as Overview and Reviews, named by each one's data-product-section.

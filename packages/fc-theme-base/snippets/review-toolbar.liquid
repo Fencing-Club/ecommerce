@@ -1,0 +1,55 @@
+{% doc %}
+  The filter chips and sort over the product page's review list. Chips filter by stars, or to reviews with photos,
+  and only show when some reviews match. product-reviews.js applies them in place.
+
+  @param {object[]} histogram - One row per star rating, each with rating and frequency.
+  @param {number} [photos] - How many reviews have photos. With photos shows with the count when there are any.
+  @param {string} [sort] - The current sort: most_helpful, created_at, highest_rating or lowest_rating.
+
+  @example
+  {% render 'review-toolbar', histogram: data.histogram, photos: data.photo_gallery.size, sort: 'created_at' %}
+{% enddoc %}
+{%- liquid
+  assign low_count = 0
+  for row in histogram
+    if row.rating <= 3
+      assign low_count = low_count | plus: row.frequency
+    endif
+  endfor
+  assign current_sort = sort | default: 'created_at'
+-%}
+<div class="review-toolbar">
+  <div class="review-toolbar__filters" role="group" aria-label="{{ 'products.reviews.filters' | t | escape }}">
+    {%- assign chip_label = 'products.reviews.all' | t -%}
+    {%- render 'ui-pill', label: chip_label, pressed: true, size: 'sm', attributes: 'data-review-filter="all"' -%}
+    {%- if photos > 0 -%}
+      {%- assign chip_label = 'products.reviews.with_photos' | t: count: photos -%}
+      {%- capture chip_attributes %}data-review-filter="photos" data-review-count="{{ photos }}"{% endcapture -%}
+      {%- render 'ui-pill', label: chip_label, pressed: false, size: 'sm', attributes: chip_attributes -%}
+    {%- endif -%}
+    {%- for row in histogram -%}
+      {%- if row.rating >= 4 and row.frequency > 0 -%}
+        {%- assign chip_label = 'products.reviews.stars' | t: count: row.rating -%}
+        {%- capture chip_attributes %}data-review-filter="{{ row.rating }}" data-review-count="{{ row.frequency }}"{% endcapture -%}
+        {%- render 'ui-pill', label: chip_label, pressed: false, size: 'sm', attributes: chip_attributes -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {%- if low_count > 0 -%}
+      {%- assign chip_label = 'products.reviews.low' | t -%}
+      {%- capture chip_attributes %}data-review-filter="low" data-review-count="{{ low_count }}"{% endcapture -%}
+      {%- render 'ui-pill', label: chip_label, pressed: false, size: 'sm', attributes: chip_attributes -%}
+    {%- endif -%}
+  </div>
+  {%- assign sort_values = 'most_helpful,created_at,highest_rating,lowest_rating' | split: ',' -%}
+  {%- capture sort_options -%}
+    {%- for value in sort_values -%}
+      {%- assign key = 'products.reviews.sort_options.' | append: value -%}
+      <option value="{{ value }}"{% if value == current_sort %} selected{% endif %}>{{ key | t }}</option>
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- liquid
+    assign sort_label = 'products.reviews.sort' | t
+    assign sort_prefix = 'products.reviews.sort_prefix' | t
+    render 'ui-sort-dropdown', id: 'ReviewSort', sort_label: sort_prefix, label: sort_label, options: sort_options, class: 'review-toolbar__sort'
+  -%}
+</div>

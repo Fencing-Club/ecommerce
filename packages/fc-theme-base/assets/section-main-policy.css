@@ -98,7 +98,6 @@
 .policy-page__contents a:hover {
   color: rgb(var(--color-foreground));
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .policy-page__article {
@@ -146,7 +145,6 @@
 .policy-page__article a,
 .policy-page__support a {
   color: inherit;
-  text-underline-offset: 0.3rem;
 }
 
 .policy-page__article a:hover,

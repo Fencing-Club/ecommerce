@@ -34,3 +34,18 @@ export const WithIcon = {
     await expect(canvas.getByRole('link', { name: 'Jackets' })).toHaveClass('ui-pill--with-icon');
   },
 };
+
+/** A small toggle chip, as the review filters use, that a script applies in place. */
+export const Toggle = {
+  args: { label: '5 stars', size: 'sm', pressed: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: '5 stars' })).toHaveAttribute('aria-pressed', 'false');
+  },
+};
+
+export const TogglePressed = {
+  args: { label: 'All', size: 'sm', pressed: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+  },
+};

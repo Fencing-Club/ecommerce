@@ -65,7 +65,6 @@
 
 .ui-button--ghost:hover:not(:disabled):not([aria-disabled='true']) {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-button--icon {
@@ -153,7 +152,6 @@
   color: var(--muted-foreground);
   font-family: inherit;
   font-size: var(--text-sm);
-  text-underline-offset: 0.3rem;
 }
 
 .ui-breadcrumbs {
@@ -176,7 +174,6 @@
 .ui-breadcrumbs a:focus-visible {
   color: var(--foreground);
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-breadcrumbs span[aria-current='page'] {
@@ -205,6 +202,22 @@
 .ui-pill--active {
   border-color: var(--foreground);
   background: var(--foreground);
+  color: var(--primary-foreground);
+}
+
+/* The compact chip, as in the reviews filters. A pressed chip looks active. */
+.ui-pill--sm {
+  height: auto;
+  padding: 0.8rem 1.4rem;
+  border-color: var(--input);
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+button.ui-pill { background-color: transparent; cursor: pointer; }
+.ui-pill[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary);
   color: var(--primary-foreground);
 }
 
@@ -594,7 +607,6 @@
 .ui-product-card__link:hover,
 .ui-product-card__link:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-product-card__price-row {
@@ -808,7 +820,6 @@ button.ui-product-card__swatch:focus-visible {
 .ui-article-card__title a:hover,
 .ui-article-card__title a:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-article-card__excerpt {
@@ -937,13 +948,11 @@ button.ui-product-card__swatch:focus-visible {
 .shop-contact-details a:hover,
 .shop-contact-details a:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-product-card__link:hover,
 .ui-product-card__link:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-product-card--search {
@@ -1493,7 +1502,6 @@ button.ui-product-card__swatch:focus-visible {
 .ui-link:hover,
 .ui-link:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 /* Keeps the label and its arrow on one line when the link sits inside running text. */
@@ -1538,6 +1546,8 @@ button.ui-product-card__swatch:focus-visible {
   letter-spacing: 0;
   color: var(--secondary-foreground);
 }
+.ui-badge--dark { display: inline-flex; gap: 0.4rem; align-items: center; padding: 0.3rem 0.8rem; border-radius: var(--radius-lg); background-color: var(--primary); color: var(--primary-foreground); font-size: 1.1rem; font-weight: 400; }
+.ui-badge--dark .ui-icon { flex: none; }
 
 .ui-checkbox-field {
   position: relative;
@@ -1707,6 +1717,18 @@ input:disabled + .ui-checkbox-field__copy {
   display: block;
   width: 100%;
 }
+/* The compact sort, as on collection pages and over reviews: 36px, the input border, 13px semibold. */
+.ui-sort-dropdown .ui-field__label { margin: 0; }
+.ui-sort-dropdown .ui-select__trigger,
+.ui-sort-dropdown .ui-select__input {
+  min-height: 3.6rem;
+  padding-block: 0;
+  border-color: var(--input);
+  border-radius: 0.8rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.ui-sort-dropdown .ui-select__prefix { font-weight: 600; }
 
 .ui-select [hidden] { display: none !important; }
 .ui-select[data-enhanced] .ui-select__input {
@@ -1923,8 +1945,14 @@ input:disabled + .ui-checkbox-field__copy {
 .ui-rating__row--full { position: absolute; inset: 0; overflow: hidden; color: var(--foreground); clip-path: inset(0 calc(100% - var(--rating)) 0 0); }
 .ui-rating__value { color: var(--foreground); font-weight: 600; }
 .ui-rating__count { color: var(--muted-foreground); }
-a.ui-rating__count { text-decoration: underline; text-underline-offset: 0.3rem; }
+a.ui-rating__count { text-decoration: underline; }
 .ui-rating--md { gap: 0.8rem; font-size: 1.4rem; }
+/* The reviews summary: the rating large on the left, the stars over the review count beside it. */
+.ui-rating--lg { display: inline-grid; grid-template-columns: auto auto; grid-template-areas: 'value stars' 'value count'; gap: 0.4rem 1.4rem; align-items: center; justify-content: start; font-size: 1.4rem; }
+/* The stars keep their own width, or the filled row's clip would be measured against a wider box. */
+.ui-rating--lg .ui-rating__stars { grid-area: stars; align-self: end; justify-self: start; }
+.ui-rating--lg .ui-rating__value { grid-area: value; font-size: 5.6rem; font-weight: 700; line-height: 1; letter-spacing: -0.15rem; }
+.ui-rating--lg .ui-rating__count { grid-area: count; align-self: start; }
 
 /* Product stock line: where the chosen variant ships from, in quick view, quick add and on the product page. */
 .product-stock-line { display: flex; gap: 0.8rem; align-items: center; margin: 0; color: var(--muted-foreground); font-size: 1.3rem; line-height: 1.4; }
@@ -2087,7 +2115,6 @@ a.ui-rating__count { text-decoration: underline; text-underline-offset: 0.3rem; 
   font-weight: 400;
   line-height: 1.4;
   text-decoration: none;
-  text-underline-offset: 0.3rem;
 }
 .ui-variant-picker__guide:is(:hover, :focus-visible) { text-decoration: underline; }
 /* Choices such as sizes fill the row in equal columns, so the row ends where Size guide does. Hand and color choices

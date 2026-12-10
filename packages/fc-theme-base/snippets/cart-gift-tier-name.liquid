@@ -1,0 +1,23 @@
+{% doc %}
+  Prints the name of the one available gift at a tier, or nothing when the tier has several gifts or none, so callers
+  can fall back to a generic Free gift.
+
+  @param {number} amount - The tier's minimum total, in cents.
+
+  @example
+  {% capture name %}{% render 'cart-gift-tier-name', amount: 17500 %}{% endcapture %}
+{% enddoc %}
+{%- liquid
+  assign name = ''
+  assign count = 0
+  for gift in shop.metaobjects.cart_gift.values
+    assign minimum = gift.minimum_total.value | times: 100 | round
+    if minimum == amount and gift.available.value != false
+      assign count = count | plus: 1
+      assign name = gift.name.value
+    endif
+  endfor
+  if count == 1
+    echo name | strip
+  endif
+-%}

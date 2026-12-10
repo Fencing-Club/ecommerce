@@ -101,7 +101,7 @@
           <p class="product-page__subtitle">{{ subtitle | escape }}</p>
         {%- endif -%}
         {%- if rating != blank -%}
-          {%- render 'ui-rating', rating: rating.rating, max: rating.scale_max, count: rating_count, size: 'md' -%}
+          {%- render 'ui-rating', rating: rating.rating, max: rating.scale_max, count: rating_count, url: '#product-reviews', size: 'md' -%}
         {%- endif -%}
       </div>
 
@@ -217,7 +217,7 @@
             assign reward_total = reward_total | plus: current.price
           endunless
           capture rewards
-            render 'cart-reward-progress', total: reward_total
+            render 'cart-reward-progress', total: reward_total, named: true
           endcapture
         -%}
         <ul class="product-page__trust list-unstyled">
@@ -250,8 +250,6 @@
           {%- endif -%}
         {%- endfor -%}
 
-        {%- render 'product-sticky-bar', product: product, variant: current, form_id: form_id, selection: selection, unpicked: size_unpicked -%}
-
         <script type="application/json" data-product-variants>
           [
             {%- for variant in product.variants -%}
@@ -264,6 +262,11 @@
     </div>
   </div>
 
+  {%- comment -%}
+    Outside the buy box: sticky makes the buy box a stacking context, and the fixed bar inside it would paint under
+    whatever comes later on the page.
+  {%- endcomment -%}
+  {%- render 'product-sticky-bar', product: product, variant: current, form_id: form_id, selection: selection, unpicked: size_unpicked -%}
   {%- render 'product-photo-viewer', product: product, id: viewer_id -%}
   {%- render 'size-chart-flyout', product: product, id: size_chart_id -%}
 </product-page>

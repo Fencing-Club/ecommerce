@@ -6,6 +6,8 @@
   @param {string} id - The part's anchor, such as product-specs.
   @param {string} label - Its short name, such as Specs.
   @param {string} heading - Its heading from 750px, such as Specifications.
+  @param {string} [eyebrow] - The eyebrow from 750px when it differs from the label, as Reviews' label carries the
+    review count.
   @param {string} content - Its content, as HTML.
   @param {boolean} [open] - Starts open on phones.
   @param {boolean} [muted] - Sets it on the muted band from 750px.
@@ -17,7 +19,12 @@
   {% render 'product-details-part', id: 'product-care', label: 'Care', heading: 'Care', content: content, block: block %}
 {% enddoc %}
 {%- capture summary -%}
-  <span class="product-details__label">{{ label | escape }}</span>
+  {%- if eyebrow != blank -%}
+    <span class="product-details__label product-details__label--phone">{{ label | escape }}</span>
+    <span class="product-details__label product-details__label--wide">{{ eyebrow | escape }}</span>
+  {%- else -%}
+    <span class="product-details__label">{{ label | escape }}</span>
+  {%- endif -%}
   <h2 class="product-details__heading">{{ heading | escape }}</h2>
 {%- endcapture -%}
 {%- liquid

@@ -1,21 +1,213 @@
 {% doc %}
-  The product details section's Reviews: the reviews app's block, under a heading, with the review count from the
-  app's rating_count field in its label. Renders nothing until the product has a review and an app block is added.
+  The product details section's Reviews, drawn by the theme from the review data Judge.me keeps on the product, in
+  its judgeme.review_widget_data field. Under the part's eyebrow and heading, as on the other parts, the summary sits
+  on the left, then filter chips, sort, a strip of review photos, the first page of reviews and Show all. Under three reviews the star bars, chips, sort and strip drop out. Review
+  photos open in the photo viewer with the review under them. product-reviews.js loads other filters, sorts and pages
+  from Judge.me and sends Helpful votes. The reviews app's own block stays on the page, hidden, for its Write a review
+  form and its review markup for search engines. The review count from the app's rating_count field goes in the
+  part's label, for the section's links and the row on phones; the eyebrow stays Reviews. With no reviews yet it asks for the first one, or renders nothing without the app.
 {% enddoc %}
-{%- assign count = product.metafields.reviews.rating_count.value | default: 0 -%}
-{%- capture reviews -%}
-  {%- if count > 0 -%}{%- content_for 'blocks' -%}{%- endif -%}
-{%- endcapture -%}
-{%- if reviews != blank -%}
+{%- liquid
+  assign count = product.metafields.reviews.rating_count.value | default: 0
+  assign data = product.metafields.judgeme.review_widget_data.value
+  assign has_reviews = false
+  if count > 0 and data.reviews != blank
+    assign has_reviews = true
+  endif
+-%}
+{%- capture app -%}{%- content_for 'blocks' -%}{%- endcapture -%}
+{%- if has_reviews or app != blank -%}
   {%- liquid
-    assign label = 'products.details.reviews.label_count' | t: count: count
+    assign label = 'products.details.reviews.label' | t
     assign heading = 'products.details.reviews.heading' | t
+    assign part_label = label
+    if has_reviews
+      assign part_label = 'products.details.reviews.label_count' | t: count: count
+    endif
+    assign rating = data.average_rating | times: 1.0
+    assign total = data.number_of_reviews | default: count
+    assign few = false
+    if total < 3
+      assign few = true
+    endif
+    assign bars = data.histogram
+    if few
+      assign bars = ''
+    endif
+    assign can_write = false
+    if app != blank
+      assign can_write = true
+    endif
+    assign gallery_count = 0
+    for entry in data.photo_gallery
+      assign gallery_count = gallery_count | plus: entry.pictures_urls.size
+    endfor
+    assign has_photos = false
+    if gallery_count > 0
+      assign has_photos = true
+    endif
+    assign viewer_id = 'ReviewPhotos-' | append: block.id
   -%}
+  {%- capture content -%}
+    <script src="{{ 'product-reviews.js' | asset_url }}" defer="defer"></script>
+    <product-reviews
+      class="product-reviews"
+      data-api="https://api.judge.me"
+      data-shop="{{ shop.permanent_domain }}"
+      data-product-id="{{ product.id }}"
+      data-options="{{ product.options_with_values | map: 'name' | json | escape }}"
+      data-bought-label="{{ 'products.reviews.bought' | t | escape }}"
+      data-helpful-label="{{ 'products.reviews.helpful' | t: count: '[count]' | escape }}"
+      data-rating-label="{{ 'products.rating.label' | t: rating: '[rating]', max: 5 | escape }}"
+      data-photo-label="{{ 'products.reviews.photo' | t: name: '[name]' | escape }}"
+      data-more-photos-label="{{ 'products.reviews.more_photos' | t: count: '[count]', name: '[name]' | escape }}"
+      data-reply-label="{{ 'products.reviews.reply_from' | t: name: '[name]' | escape }}"
+      data-show-all-label="{{ 'products.reviews.show_all' | t: count: '[count]' | escape }}"
+      data-show-more-label="{{ 'products.reviews.show_more' | t | escape }}"
+      data-none-label="{{ 'products.reviews.none' | t | escape }}"
+      data-error-label="{{ 'products.reviews.error' | t | escape }}"
+      data-total="{{ total }}"
+      data-per-page="{{ data.pagination.per_page | default: 5 }}"
+      data-viewer="{{ viewer_id }}"
+    >
+      {%- if has_reviews -%}
+        {%- render 'review-summary',
+          rating: rating,
+          count: total,
+          histogram: bars,
+          can_write: can_write
+        -%}
+        <div class="product-reviews__body">
+          {%- unless few -%}
+            {%- render 'review-toolbar', histogram: data.histogram, photos: data.photo_gallery.size, sort: data.sort_key -%}
+          {%- endunless -%}
+          {%- if has_photos and few == false -%}
+            {%- comment -%}
+              Every review photo, each carrying its review for the viewer's caption. Six show, then a tile for the rest;
+              phones show three and their own tile.
+            {%- endcomment -%}
+            <div class="review-photos">
+              <h3 class="review-photos__heading">{{ 'products.reviews.photos_heading' | t }}</h3>
+              <div class="review-photos__strip">
+                {%- assign index = 0 -%}
+                {%- for entry in data.photo_gallery -%}
+                  {%- liquid
+                    assign plain_body = entry.body_html | strip_html | strip
+                    assign caption_text = entry.title | default: plain_body
+                  -%}
+                  {%- for picture in entry.pictures_urls -%}
+                    {%- liquid
+                      assign thumb = picture.compact
+                      assign full = picture.huge | default: picture.original
+                    -%}
+                    <button
+                      type="button"
+                      class="review-photos__photo{% if index >= 3 %} review-photos__photo--wide{% endif %}"
+                      data-gallery-photo="{{ index }}"
+                      data-src="{{ full | escape }}"
+                      data-thumb="{{ thumb | escape }}"
+                      data-name="{{ entry.reviewer_name | escape }}"
+                      data-rating="{{ entry.rating }}"
+                      data-text="{{ caption_text | escape }}"
+                      {% if entry.title == blank %}
+                        data-body
+                      {% endif %}
+                      {% if entry.verified_buyer %}
+                        data-verified
+                      {% endif %}
+                      {% if index >= 6 %}
+                        hidden
+                      {% endif %}
+                    >
+                      <img src="{{ thumb | escape }}" alt="{{ 'products.reviews.photo' | t: name: entry.reviewer_name | escape }}" width="96" height="96" loading="lazy">
+                    </button>
+                    {%- assign index = index | plus: 1 -%}
+                  {%- endfor -%}
+                {%- endfor -%}
+                {%- if gallery_count > 3 -%}
+                  {%- assign more = gallery_count | minus: 3 -%}
+                  <button type="button" class="review-photos__photo review-photos__photo--more review-photos__photo--phone" data-gallery-photo="3" aria-label="{{ 'products.reviews.more_gallery_photos' | t: count: more | escape }}">
+                    +{{ more }}
+                  </button>
+                {%- endif -%}
+                {%- if gallery_count > 6 -%}
+                  {%- assign more = gallery_count | minus: 6 -%}
+                  <button type="button" class="review-photos__photo review-photos__photo--more review-photos__photo--wide" data-gallery-photo="6" aria-label="{{ 'products.reviews.more_gallery_photos' | t: count: more | escape }}">
+                    +{{ more }}
+                  </button>
+                {%- endif -%}
+              </div>
+            </div>
+          {%- endif -%}
+          <p class="product-reviews__status" role="status" data-review-status></p>
+          <div class="product-reviews__list" data-review-list>
+            {%- for review in data.reviews -%}
+              {%- assign reply = review.reply_content | strip_html | strip -%}
+              {%- render 'review-card',
+                id: review.uuid,
+                name: review.reviewer_name,
+                rating: review.rating,
+                title: review.title,
+                body: review.body,
+                date: review.created_at,
+                verified: review.verified_buyer,
+                product: product,
+                variant: review.product_variant_title,
+                pictures: review.pictures_urls,
+                helpful: review.thumb_up,
+                reply: reply,
+                reply_from: review.shop_reply_name
+              -%}
+            {%- endfor -%}
+          </div>
+          <template data-review-template>{%- render 'review-card' -%}</template>
+          {%- liquid
+            assign show_all = 'products.reviews.show_all' | t: count: total
+            assign more_props = 'data-review-more'
+            if total <= data.reviews.size
+              assign more_props = 'data-review-more hidden'
+            endif
+          -%}
+          {%- render 'ui-button',
+            label: show_all,
+            variant: 'outline',
+            size: 'md',
+            action: 'show-all-reviews',
+            class: 'product-reviews__more',
+            additional_props: more_props
+          -%}
+        </div>
+        <template data-review-caption>
+          <div class="review-caption">
+            <div class="review-caption__who">
+              {%- render 'ui-rating', rating: 5, stars_only: true -%}
+              <span class="review-caption__name" data-caption-name></span>
+              <span class="review-caption__verified" data-caption-verified>
+                {%- render 'ui-icon', icon: 'circle-check', size: 14 -%}
+                {{- 'products.reviews.verified' | t -}}
+              </span>
+            </div>
+            <p class="review-caption__text" data-caption-text></p>
+          </div>
+        </template>
+        {%- assign viewer_label = 'products.reviews.photos_label' | t -%}
+        {%- render 'photo-viewer', id: viewer_id, label: viewer_label, caption: true -%}
+      {%- else -%}
+        <div class="product-reviews__empty">
+          <p class="product-reviews__empty-text">{{ 'products.reviews.empty' | t }}</p>
+          {%- assign write_label = 'products.reviews.write' | t -%}
+          {%- render 'ui-button', label: write_label, variant: 'outline', size: 'md', action: 'write-review' -%}
+        </div>
+      {%- endif -%}
+      <div class="product-reviews__app" hidden>{{ app }}</div>
+    </product-reviews>
+  {%- endcapture -%}
   {%- render 'product-details-part',
     id: 'product-reviews',
-    label: label,
+    label: part_label,
+    eyebrow: label,
     heading: heading,
-    content: reviews,
+    content: content,
     block: block
   -%}
 {%- endif -%}

@@ -140,8 +140,8 @@
   align-self: flex-start;
   color: var(--muted-foreground);
   font-size: 1.3rem;
+  line-height: normal;
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 .product-page__brand:hover { color: var(--foreground); }
 .product-page__title { margin: 0; font-size: 2.6rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.06rem; }
@@ -231,7 +231,7 @@
 .product-sticky__photo,
 .product-sticky__title,
 .product-sticky__nav { display: none; }
-.product-sticky__selection { grid-area: selection; margin: 0; overflow: hidden; color: var(--muted-foreground); font-size: 1.2rem; text-overflow: ellipsis; white-space: nowrap; }
+.product-sticky__selection { grid-area: selection; margin: 0; overflow: hidden; color: var(--muted-foreground); font-size: 1.2rem; line-height: 1.4; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
 .product-sticky__price { grid-area: price; align-self: end; }
 .product-sticky__price .ui-price__amount { font-size: 1.6rem; font-weight: 700; }
 .product-sticky__button { grid-area: button; min-width: 17rem; min-height: 4.8rem; border-radius: 1rem; font-size: 1.5rem; font-weight: 600; }
@@ -254,149 +254,84 @@
   .product-sticky__photo { display: block; flex: none; width: 4.4rem; height: 4.4rem; overflow: hidden; border-radius: 0.8rem; background: var(--muted); }
   .product-sticky__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .product-sticky__text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-  .product-sticky__title { display: block; margin: 0; overflow: hidden; font-size: 1.4rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .product-sticky__title { display: block; margin: 0; overflow: hidden; color: var(--foreground); font-size: 1.4rem; font-weight: 600; line-height: 1.4; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
   .product-sticky__nav:not([hidden]) { display: flex; flex: 1 1 auto; gap: 2.8rem; justify-content: center; }
   .product-sticky__nav[hidden] + .product-sticky__buy { margin-left: auto; }
   .product-sticky__buy { display: flex; flex: none; gap: 1.6rem; align-items: center; }
+  .product-sticky__price { align-self: center; }
   .product-sticky__price .ui-price__amount { font-size: 1.8rem; }
   .product-sticky__button { min-width: 16rem; min-height: 4.4rem; }
+  /* The header and the buy bar take turns at the top. Scrolling back up brings the header back, so the bar slides away
+     until the header hides again. The header marks itself shopify-section-header-sticky while it's back on screen. */
+  html:has(.section-header.shopify-section-header-sticky:not(.shopify-section-header-hidden)) .product-sticky[data-visible] {
+    transform: translateY(-100%);
+    visibility: hidden;
+    transition-delay: 0s, var(--duration-enter);
+  }
 }
 
 .product-sticky__link { color: var(--muted-foreground); font-size: 1.4rem; font-weight: 500; text-decoration: none; }
 .product-sticky__link:hover,
 .product-sticky__link[aria-current='true'] { color: var(--foreground); }
+.product-sticky__link[aria-current='true'] { font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
   .product-sticky { transition: none; }
 }
 
-/* Photo viewer: every photo full size on a dark screen. */
-html:has(.photo-viewer[open]) { overflow: hidden; }
-.photo-viewer {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: #0b0b0c;
-  color: #fff;
-}
-.photo-viewer::backdrop { background: #0b0b0c; }
-.photo-viewer[open] { display: flex; }
-.photo-viewer__gallery { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-
-.photo-viewer__top { display: flex; align-items: center; justify-content: space-between; padding: 1.6rem 2rem; }
-.photo-viewer__counter { margin: 0; font-size: 1.4rem; font-weight: 600; }
-
-.photo-viewer__close,
-.photo-viewer__arrow {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.12);
-  color: #fff;
-  cursor: pointer;
-}
-.photo-viewer__close { width: 4rem; height: 4rem; }
-.photo-viewer__arrow { width: 4.4rem; height: 4.4rem; }
-.photo-viewer__close:hover,
-.photo-viewer__arrow:hover { background: rgb(255 255 255 / 0.2); }
-.photo-viewer__close:focus-visible,
-.photo-viewer__arrow:focus-visible,
-.photo-viewer__thumb:focus-visible,
-.photo-viewer__track:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-
-.photo-viewer__stage { position: relative; display: flex; flex: 1; gap: 2.4rem; align-items: center; min-height: 0; padding: 0 2rem; }
-.photo-viewer__arrow--previous { order: -1; }
-.photo-viewer__track {
-  display: flex;
-  flex: 1;
-  height: 100%;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-.photo-viewer__track::-webkit-scrollbar { display: none; }
-.photo-viewer__slide { display: flex; flex: 0 0 100%; align-items: center; justify-content: center; scroll-snap-align: center; }
-.photo-viewer__slide img,
-.photo-viewer__slide video {
-  display: block;
-  max-width: 100%;
-  max-height: 100%;
-  border-radius: 1.2rem;
-  object-fit: contain;
-}
-.photo-viewer__embed,
-.photo-viewer__slide iframe { width: min(100%, 96rem); aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: 1.2rem; }
-
-.photo-viewer__thumbs {
-  display: flex;
-  gap: 0.8rem;
-  justify-content: center;
-  padding: 1.2rem 2rem 2rem;
-  overflow-x: auto;
-}
-.photo-viewer__thumb {
-  flex: none;
-  width: 5.2rem;
-  height: 5.2rem;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.2);
-  border-radius: 0.8rem;
-  background: rgb(255 255 255 / 0.08);
-  cursor: pointer;
-}
-.photo-viewer__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.photo-viewer__thumb[aria-current='true'] { border: 2px solid #fff; }
-
-@media screen and (max-width: 749px) {
-  .photo-viewer__stage { padding: 0; }
-  .photo-viewer__arrow { display: none; }
-  .photo-viewer__slide img,
-  .photo-viewer__slide video { border-radius: 0; }
-  .photo-viewer__thumbs { justify-content: flex-start; }
-}
-
-/* Rewards: the cart's reward progress, counting this product, as the Pen's compact meter on a green box: a thin
-   track with small dots for the stops and their amounts under them. */
+/* Rewards: the cart's reward progress, counting this product, as the Pen's compact meter on a green box: a 6px track
+   with small dots for the stops, then a row of amounts over reward names, each box as wide as its stretch of the
+   track and right-aligned to its dot. */
 .product-page__rewards .fc-progress {
+  gap: 1rem;
   padding: 1.6rem;
   border-radius: 1.2rem;
   background: var(--cart-benefit-surface);
+  letter-spacing: 0;
 }
 .product-page__rewards .fc-progress__message {
+  margin: 0;
+  gap: 0.8rem;
+  color: var(--foreground);
   font-weight: 600;
 }
-.product-page__rewards .fc-progress__track {
-  height: 3.2rem;
-}
+.product-page__rewards .fc-progress__message strong { font-weight: inherit; }
+.product-page__rewards .fc-progress__track { height: 1rem; }
 .product-page__rewards .fc-progress__track::before,
 .product-page__rewards .fc-progress__fill {
   top: 0.2rem;
   height: 0.6rem;
   border-radius: 99rem;
 }
-.product-page__rewards .fc-progress__track::before {
-  background: rgb(0 130 54 / 0.15);
-}
+.product-page__rewards .fc-progress__track::before { background: rgb(0 130 54 / 0.15); }
+.product-page__rewards .fc-progress__stop { transform: translateX(-50%); }
+.product-page__rewards .fc-progress__stop:last-child { transform: none; }
 .product-page__rewards .fc-progress__marker {
   width: 1rem;
   height: 1rem;
   border-color: var(--cart-benefit);
 }
-.product-page__rewards .fc-progress__marker svg {
-  display: none;
+.product-page__rewards .fc-progress__marker svg { display: none; }
+.product-page__rewards .fc-progress__names { display: flex; }
+.product-page__rewards .fc-progress__named {
+  display: flex;
+  flex: 0 0 var(--span);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  min-width: 0;
+  padding-left: 0.8rem;
+  text-align: right;
 }
 .product-page__rewards .fc-progress__label {
   color: var(--foreground);
   font-weight: 600;
+  line-height: 1.25;
+}
+.product-page__rewards .fc-progress__reward {
+  color: var(--muted-foreground);
+  font-size: 1.2rem;
+  line-height: 1.25;
 }
 
 /* Back in stock: the Pen's Restock Notify panel under a sold-out variant's buttons. */

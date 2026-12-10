@@ -3,7 +3,7 @@
  * Picking a value names it in the option's label. Once every option has a value, it finds the variant and swaps in
  * the section's fresh markup for it, so price, stock and the button come from Liquid. Add to cart before a value is
  * picked asks for it instead. It announces the variant with a `product-options:variant` event, and the fresh markup
- * with `product-options:render`. With `data-update-url`, as on the product page, the address follows the variant.
+ * with `product-options:render`, whose `detail.page` is the whole fetched section for what sits outside it. With `data-update-url`, as on the product page, the address follows the variant.
  */
 class ProductOptions extends HTMLElement {
   connectedCallback() {
@@ -81,7 +81,7 @@ class ProductOptions extends HTMLElement {
         pageUrl.searchParams.set('variant', variantId);
         history.replaceState(history.state, '', pageUrl);
       }
-      this.dispatchEvent(new CustomEvent('product-options:render', { bubbles: true }));
+      this.dispatchEvent(new CustomEvent('product-options:render', { bubbles: true, detail: { page } }));
       if (focusId) document.getElementById(focusId)?.focus();
     } catch {
       // The pickers still show the choice; the shopper can try again or open the product page.

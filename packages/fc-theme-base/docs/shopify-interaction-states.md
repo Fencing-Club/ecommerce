@@ -58,8 +58,8 @@ the full-bleed header's 96px desktop gutters are scoped to the header rather tha
   `count`, `required`, `described_by` and `invalid` preserve field semantics. Collection inputs retain native disabled
   states and Shopify add/remove URLs, while the lab uses its local catalog adapter.
 - `ui-select` and `ui-select.js` own the dropdown trigger, popup, checkmark, 6px row gaps and inset 16px chevron for
-  product variants, Topic/Size, the drawer example and sorting. `ui-sort-dropdown` only supplies sort options and its
-  form wrapper. A native select remains the form-value/option-metadata source and the no-JavaScript control; enhancement
+  product variants, Topic/Size, the drawer example and sorting. `ui-sort-dropdown` adds the compact sort look, the sort
+  options and, on collection and search pages, the filters form; review lists pass their own options. A native select remains the form-value/option-metadata source and the no-JavaScript control; enhancement
   replaces its visible popup with the shared listbox. Arrow/Home/End keys and typeahead highlight options, Enter/Space
   commit, and Escape/outside click cancel. Disabled options are skipped. Input/change events update existing consumers,
   reset restores the default selection, and required errors focus the visible trigger. The optional leading slot
