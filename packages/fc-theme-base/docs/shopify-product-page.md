@@ -52,6 +52,10 @@ and is left out without them. Recently viewed leaves out the product being viewe
 product has its data: Overview (the description, the second photo and feature cards), Specs, Care, Reviews (the
 reviews app's block, which goes inside it, once the product has a review) and Questions. With none of them, the section renders nothing.
 
+The theme ships with Judge.me, the reviews app, turned on: `templates/product.json` puts its review widget inside
+Reviews, and `config/settings_data.json` turns on its app embed, which loads its script and styles on every page. The
+store's admin can't change either for a development theme, because theme dev uploads these files on every sync.
+
 - On phones each part is a row that opens in place, with Overview open. From 750px they all show open, each with its
   label as the eyebrow over its heading, under a row of links to each part. Overview's eyebrow and heading sit over the
   description, beside the photo. `snippets/product-details-part.liquid` draws each one.
