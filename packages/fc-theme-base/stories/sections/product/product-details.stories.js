@@ -65,6 +65,11 @@ export const EveryPart = {
     const reviews = within(canvas.getByRole('heading', { level: 2, name: 'What athletes say' }).closest('product-reviews'));
     await expect(reviews.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
     await expect(reviews.getAllByRole('article')).toHaveLength(3);
+    // Daniel's review has three photos and Priya's none; With photos shows because some reviews have them.
+    const [daniel, priya] = reviews.getAllByRole('article');
+    await expect(within(daniel).getAllByRole('img', { name: /Daniel K\./ })).toHaveLength(3);
+    await expect(within(priya).queryAllByRole('img', { name: /Priya S\./ })).toHaveLength(0);
+    await expect(reviews.getByRole('button', { name: 'With photos' })).toBeVisible();
     await expect(reviews.getByRole('button', { name: 'Show all 126 reviews' })).toBeVisible();
     await expect(canvas.getByText('Reviews from the reviews app')).not.toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Ask a question' })).toHaveAttribute('href', '/pages/contact');
