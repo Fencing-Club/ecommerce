@@ -19,6 +19,17 @@ built on, with Tailwind's values. Storybook's Foundations stories show each scal
 - Size text with `--text-xs` to `--text-5xl` and their `--text-*--line-height` pairs, and weight it with
   `--font-weight-*`. One family, `--font-sans`, the device's own font: SF Pro on Apple devices, Segoe UI Variable on Windows 11,
   Roboto on Android. Nothing downloads. `--font-body-family` and `--font-heading-family` point at it.
+- Give text a size by its role:
+  - Page title: `--text-3xl` on phones, `--text-4xl` from 750px.
+  - Section heading: `--text-2xl` on phones, `--text-3xl` from 750px.
+  - Lead paragraph: `--text-lg` on phones, `--text-xl` from 750px.
+  - Item heading, such as a feature, review or guide title: `--text-lg`.
+  - Body text, labels and controls: `--text-base`.
+  - Secondary text, such as dates, notes and small prices: `--text-sm`.
+  - Captions and badges: `--text-xs`.
+
+  Sheet and dialog titles use `--text-xl`. Headings track at -0.02em. Body text is `--foreground`; only secondary text
+  is `--muted-foreground`. The product page follows these roles; other sections move to them as they're restyled.
 - Printables use Inter Regular and SemiBold, embedded in the PDF, because a PDF can't use the device's font. Their
   colors are the same tokens, copied into the generator ([printables](../printables/README.md)).
 - Raise with the shadow scale: `--shadow-lg` for menus and popovers, `--shadow-xl` for panels and banners,
