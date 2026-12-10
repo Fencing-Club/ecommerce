@@ -231,7 +231,7 @@
 .product-sticky__photo,
 .product-sticky__title,
 .product-sticky__nav { display: none; }
-.product-sticky__selection { grid-area: selection; margin: 0; overflow: hidden; color: var(--muted-foreground); font-size: 1.2rem; text-overflow: ellipsis; white-space: nowrap; }
+.product-sticky__selection { grid-area: selection; margin: 0; overflow: hidden; color: var(--muted-foreground); font-size: 1.2rem; line-height: 1.4; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
 .product-sticky__price { grid-area: price; align-self: end; }
 .product-sticky__price .ui-price__amount { font-size: 1.6rem; font-weight: 700; }
 .product-sticky__button { grid-area: button; min-width: 17rem; min-height: 4.8rem; border-radius: 1rem; font-size: 1.5rem; font-weight: 600; }
@@ -254,7 +254,7 @@
   .product-sticky__photo { display: block; flex: none; width: 4.4rem; height: 4.4rem; overflow: hidden; border-radius: 0.8rem; background: var(--muted); }
   .product-sticky__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .product-sticky__text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-  .product-sticky__title { display: block; margin: 0; overflow: hidden; color: var(--foreground); font-size: 1.4rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .product-sticky__title { display: block; margin: 0; overflow: hidden; color: var(--foreground); font-size: 1.4rem; font-weight: 600; line-height: 1.4; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
   .product-sticky__nav:not([hidden]) { display: flex; flex: 1 1 auto; gap: 2.8rem; justify-content: center; }
   .product-sticky__nav[hidden] + .product-sticky__buy { margin-left: auto; }
   .product-sticky__buy { display: flex; flex: none; gap: 1.6rem; align-items: center; }

@@ -250,8 +250,6 @@
           {%- endif -%}
         {%- endfor -%}
 
-        {%- render 'product-sticky-bar', product: product, variant: current, form_id: form_id, selection: selection, unpicked: size_unpicked -%}
-
         <script type="application/json" data-product-variants>
           [
             {%- for variant in product.variants -%}
@@ -264,6 +262,11 @@
     </div>
   </div>
 
+  {%- comment -%}
+    Outside the buy box: sticky makes the buy box a stacking context, and the fixed bar inside it would paint under
+    whatever comes later on the page.
+  {%- endcomment -%}
+  {%- render 'product-sticky-bar', product: product, variant: current, form_id: form_id, selection: selection, unpicked: size_unpicked -%}
   {%- render 'product-photo-viewer', product: product, id: viewer_id -%}
   {%- render 'size-chart-flyout', product: product, id: size_chart_id -%}
 </product-page>

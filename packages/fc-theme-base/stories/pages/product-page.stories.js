@@ -96,6 +96,24 @@ export const BuyBarMarksSection = {
   },
 };
 
+/** The buy bar covers whatever scrolls under it, including positioned content further down the page. */
+export const BuyBarAbovePage = {
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector('[data-product-sticky]');
+    const specs = canvasElement.querySelector('#product-specs');
+    // Positioned content after the buy box, as review apps and sticky parts add.
+    specs.style.position = 'relative';
+    window.scrollTo(0, specs.getBoundingClientRect().top + window.scrollY - 30);
+    await waitFor(() => expect(bar).toBeVisible());
+    const box = bar.getBoundingClientRect();
+    for (const x of [0.25, 0.5, 0.75].map((share) => box.left + box.width * share)) {
+      await expect(bar.contains(document.elementFromPoint(x, box.top + box.height / 2))).toBe(true);
+    }
+    specs.style.position = '';
+    window.scrollTo(0, 0);
+  },
+};
+
 /** An open mega menu covers the buy box and photos under it, rather than sliding beneath them. */
 export const MenuOverPage = {
   play: async ({ canvas, canvasElement, userEvent }) => {
