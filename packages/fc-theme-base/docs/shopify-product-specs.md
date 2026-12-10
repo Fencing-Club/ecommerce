@@ -18,7 +18,7 @@ no field for.
 | Category | Category | Picks which category fields the product has. |
 | Size, color, hand | Variant options | Option pickers and the Size, Color and Hand filters. |
 | Price and sale price | Variant price and compare-at price | `ui-price` everywhere. |
-| Weight | Variant shipping weight | The Weight spec row, as a range when sizes differ. |
+| Weight | Variant weight: the product alone, without packaging | The Weight spec row, as a range when sizes differ. |
 
 ## Category fields
 

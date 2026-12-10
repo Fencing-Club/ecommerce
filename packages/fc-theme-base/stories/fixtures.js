@@ -607,7 +607,7 @@ export const detailsJacket = {
   title: "Novus Men's Jacket 350N",
   description: detailsDescription,
   options_with_values: [{ name: 'Size' }, { name: 'Hand' }],
-  // Shipping weights in grams, which differ by size.
+  // Weights in grams, which differ by size.
   variants: [{ weight: 600 }, { weight: 625 }, { weight: 650 }, { weight: 0 }],
   media: [detailsPhoto('collection-fie-800n-jacket.jpg', 'Novus jacket, front'), detailsPhoto('collection-aero-competition-jacket.jpg', 'A fencer wearing the Novus jacket')],
   metafields: {
