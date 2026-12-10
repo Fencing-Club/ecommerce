@@ -103,7 +103,7 @@ jobs:
       - name: Verify deployed commit
         working-directory: apps/copacker
         run: node --import tsx scripts/check-release.ts
-      - run: pnpm --filter copacker exec playwright install --with-deps chromium
+      - run: pnpm --filter copacker exec playwright install --with-deps chromium-headless-shell
       - name: Signed-out release smoke tests
         run: pnpm --filter copacker test:e2e --grep @smoke
         env:
