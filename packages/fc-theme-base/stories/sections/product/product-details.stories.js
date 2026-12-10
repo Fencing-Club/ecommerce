@@ -82,13 +82,9 @@ export const EveryPart = {
     await expect(questions.getByText('Can’t find your answer?')).toBeVisible();
     await expect(questions.getByRole('link', { name: 'Ask a question' })).toHaveAttribute('href', '/pages/contact');
 
-    // The first five questions show; Show more questions reveals the rest and moves focus to the first of them.
+    // Every question shows.
     await expect(canvas.getByText('When will my order ship?')).toBeVisible();
-    await expect(canvas.getByText('Does it come in kids sizes?')).not.toBeVisible();
-    await userEvent.click(canvas.getByRole('button', { name: 'Show more questions' }));
     await expect(canvas.getByText('Does it come in kids sizes?')).toBeVisible();
-    await expect(canvas.getByText('Does it come in kids sizes?').closest('summary')).toHaveFocus();
-    await expect(canvas.queryByRole('button', { name: 'Show more questions' })).toBeNull();
 
     // Related guides: a row for each linked article, left out of the links.
     const guides = part(canvas, 'Related guides');

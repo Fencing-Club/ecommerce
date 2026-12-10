@@ -5,13 +5,11 @@ const WIDE = window.matchMedia('(min-width: 750px)');
  * shows on the page. On phones every part but Overview is a row, and tapping it opens the part's content in the
  * section's sheet: the content moves into the sheet while it's open and back when it closes, so a part keeps its state,
  * such as a Reviews filter. A link on the page to a part, such as the rating's link to Reviews, opens it the same way.
- * Show more questions reveals the questions after the first five, which a find in page reveals too.
  */
 class ProductDetails extends HTMLElement {
   connectedCallback() {
     this.sheet = this.querySelector(':scope > [data-part-sheet]');
     this.addEventListener('click', this.onClick);
-    this.addEventListener('beforematch', this.onBeforeMatch, true);
     this.sheet?.addEventListener('click', this.onSheetClick);
     this.sheet?.addEventListener('close', this.onSheetClose);
     document.addEventListener('click', this.onLink);
@@ -20,7 +18,6 @@ class ProductDetails extends HTMLElement {
 
   disconnectedCallback() {
     this.removeEventListener('click', this.onClick);
-    this.removeEventListener('beforematch', this.onBeforeMatch, true);
     this.sheet?.removeEventListener('click', this.onSheetClick);
     this.sheet?.removeEventListener('close', this.onSheetClose);
     document.removeEventListener('click', this.onLink);
@@ -36,9 +33,7 @@ class ProductDetails extends HTMLElement {
     if (!(event.target instanceof Element)) return;
     const row = event.target.closest('[data-part-open]');
     if (row) return this.open(row.closest('.product-details__part'));
-    if (event.target.closest('[data-part-close]')) return this.sheet?.close();
-    const more = event.target.closest('[data-action="show-more-questions"]');
-    if (more) this.showMoreQuestions(more);
+    if (event.target.closest('[data-part-close]')) this.sheet?.close();
   };
 
   // A click on the backdrop, outside the sheet's box, closes it.
@@ -64,14 +59,6 @@ class ProductDetails extends HTMLElement {
     if (!this.sheet.open) this.giveBack();
   };
 
-  onBeforeMatch = (event) => {
-    // The browser shows the questions itself and scrolls to the match, so only the button goes.
-    if (event.target instanceof Element && event.target.matches('[data-questions-more]')) {
-      const button = event.target.nextElementSibling;
-      if (button) button.hidden = true;
-    }
-  };
-
   /** Opens a part in the sheet, under the part's heading. Closing it sends focus back to what opened it. */
   open(part) {
     const content = part?.querySelector('[data-part-content]');
@@ -91,15 +78,6 @@ class ProductDetails extends HTMLElement {
     if (!this.current) return;
     this.current.part.querySelector('[data-part-body]')?.append(this.current.content);
     this.current = null;
-  }
-
-  // Moves focus to the first question it reveals, so a keyboard user carries on from there.
-  showMoreQuestions(button) {
-    const more = button.previousElementSibling;
-    if (!more?.matches('[data-questions-more]')) return;
-    more.hidden = false;
-    button.hidden = true;
-    more.querySelector('summary')?.focus();
   }
 }
 

@@ -1,5 +1,5 @@
 /* Recently viewed, built to the Pen's C/Recently viewed. On a product page it shares the muted band of You might also
-   like (the Keep shopping band), under a rule. */
+   like (the Keep shopping band). */
 
 .recently-viewed { display: block; padding-block: 0 6.4rem; }
 .recently-viewed[hidden] { display: none; }
@@ -11,7 +11,6 @@
 .shopify-section:has(.related-products__content) + .shopify-section .recently-viewed-section--band .recently-viewed__inner {
   gap: 2rem;
   padding-top: 4rem;
-  border-top: 0.1rem solid var(--border);
 }
 .recently-viewed-section--band .recently-viewed__item { background: var(--background); }
 

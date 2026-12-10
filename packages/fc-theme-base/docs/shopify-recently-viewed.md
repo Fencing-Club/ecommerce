@@ -10,5 +10,5 @@ there's something to show, leaves out the product being viewed, and Clear emptie
 
 Products to show is a section setting. The section can go on collection, product and search pages. **Muted
 background** puts it on a muted band with white items. Right after You might also like, which has the same band, it
-joins that band under a rule. Names wrap to three lines, two on phones, before they're cut off. On phones the prices
+joins that band. Names wrap to three lines, two on phones, before they're cut off. On phones the prices
 line up under names of either length.

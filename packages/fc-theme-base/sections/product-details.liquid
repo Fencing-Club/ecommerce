@@ -4,7 +4,7 @@
   they all show, one under another, under a row of links to each. On phones Overview shows and the rest are rows in
   one list, each opening its part in a sheet from the bottom. A section can't read its blocks, so the links come from
   the rendered parts: each carries its name and anchor in `data-product-section` and `id`, which the buy bar's links
-  read too. `<product-details>` (`assets/product-details.js`) opens the sheet and runs Show more questions.
+  read too. `<product-details>` (`assets/product-details.js`) opens the sheet.
 {%- endcomment -%}
 {{ 'section-product-details.css' | asset_url | stylesheet_tag }}
 <script src="{{ 'product-details.js' | asset_url }}" type="module"></script>

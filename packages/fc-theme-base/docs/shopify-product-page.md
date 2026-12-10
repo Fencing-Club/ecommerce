@@ -3,7 +3,7 @@
 The product page's top is `sections/main-product.liquid`: the photos beside the buy box from tablets up, stacked with a
 photo carousel on phones. `templates/product.json` puts **Page breadcrumbs** above it and **Product details**, the
 disclosures, related products (**You might also like**) and **Recently viewed** below. You might also like and Recently
-viewed share one muted band, the Keep shopping band, with a rule between them: Recently viewed's **Muted background**
+viewed share one muted band, the Keep shopping band: Recently viewed's **Muted background**
 setting joins it to the band when it follows You might also like. The cards in You might also like share rows, so a
 name that wraps to two lines moves every price in the row down with it. Recently viewed leaves out the product being
 viewed.
@@ -65,7 +65,7 @@ product has its data: Overview, Specs, Care, Reviews (once the product has a rev
 Questions and Related guides. With none of them, the section renders nothing. `snippets/product-details-part.liquid`
 draws each one: its label as the eyebrow over its heading, then its content.
 
-- From 750px the parts stack, one under another with a rule between, under a row of links to each part but Related
+- From 750px the parts stack, one under another with space between, under a row of links to each part but Related
   guides. On phones Overview shows, and the others are rows under it, each with its name and a chevron (Reviews adds
   its stars, rating and count). A row opens the part's content in a bottom sheet under the part's heading. Links to a
   part, such as the rating's review count, open its sheet on phones.
@@ -79,8 +79,7 @@ draws each one: its label as the eyebrow over its heading, then its content.
   date.
 - A part carries its label and anchor in `data-product-section` and `id`, so the section's links and the buy bar's
   find it. Related guides has neither.
-- Questions shows the first five, with the first open, and Show more questions reveals the rest. The rest are on the
-  page from the start, hidden until found, so search engines and find in page reach them.
+- Questions shows every question, with the first open.
 - Care symbols are `snippets/ui-care-symbol.liquid`, matching the Pen's Icon/Care set.
 
 ## Scripts
@@ -93,7 +92,7 @@ draws each one: its label as the eyebrow over its heading, then its content.
   drawn again after each variant loads.
 - `assets/product-details.js` defines `<product-details>`. On phones a part's row moves the part's content into the
   section's one sheet (a modal `<dialog>`) and moves it back on close, so what was picked inside, such as a Reviews
-  filter, stays. Widening past 750px closes the sheet. It runs Show more questions.
+  filter, stays. Widening past 750px closes the sheet.
 - `assets/recently-viewed.js` defines `<recently-viewed-product>`, which the main product section renders to put the
   product at the front of this browser's Recently viewed list.
 - `assets/photo-gallery.js` scrolls the gallery and the viewer. `assets/photo-viewer.js` opens and closes the viewer,
