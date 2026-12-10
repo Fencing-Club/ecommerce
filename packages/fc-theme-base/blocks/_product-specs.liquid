@@ -1,5 +1,5 @@
 {% doc %}
-  The product details section's Specs: a row for each filled field, in the order docs/shopify-product-specs.md gives.
+  The product details section's Specs: a table with a row for each filled field, in the order docs/shopify-product-specs.md gives.
   Protection and FIE approval come first, then Shopify's category fields, then the variants' weight and
   closure. Protection has What the ratings mean, which opens what each protection rating means. Weight is a range when
   the variants differ. A field that isn't set has no row. Under the rows, Pairs with shows a card for each product
@@ -27,22 +27,24 @@
 -%}
 {%- capture rows -%}
   {%- if rating != blank -%}
-    <div class="product-specs__row">
-      <dt>{{ 'products.details.specs.protection' | t }}</dt>
-      <dd class="product-specs__value">
-        <span>{{ rating | escape }}</span>
-        {%- assign help_id = 'specs-' | append: block.id -%}
-        {%- assign help_label = 'products.details.specs.ratings_button' | t -%}
-        {%- assign help_title = 'products.details.specs.ratings_title' | t -%}
-        {%- render 'protection-levels-help', id: help_id, label: help_label, title: help_title -%}
-      </dd>
-    </div>
+    <tr class="product-specs__row">
+      <th scope="row">{{ 'products.details.specs.protection' | t }}</th>
+      <td>
+        <div class="product-specs__value">
+          <span>{{ rating | escape }}</span>
+          {%- assign help_id = 'specs-' | append: block.id -%}
+          {%- assign help_label = 'products.details.specs.ratings_button' | t -%}
+          {%- assign help_title = 'products.details.specs.ratings_title' | t -%}
+          {%- render 'protection-levels-help', id: help_id, label: help_label, title: help_title -%}
+        </div>
+      </td>
+    </tr>
   {%- endif -%}
   {%- if fie == 'FIE' or fie == 'Non-FIE' -%}
-    <div class="product-specs__row">
-      <dt>{{ 'products.details.specs.fie' | t }}</dt>
-      <dd>{% if fie == 'FIE' %}{{ 'products.details.specs.yes' | t }}{% else %}{{ 'products.details.specs.no' | t }}{% endif %}</dd>
-    </div>
+    <tr class="product-specs__row">
+      <th scope="row">{{ 'products.details.specs.fie' | t }}</th>
+      <td>{% if fie == 'FIE' %}{{ 'products.details.specs.yes' | t }}{% else %}{{ 'products.details.specs.no' | t }}{% endif %}</td>
+    </tr>
   {%- endif -%}
   {%- for handle in category_fields -%}
     {%- assign values = product.metafields.shopify[handle].value -%}
@@ -52,10 +54,10 @@
       {%- endcapture -%}
       {%- if value != blank -%}
         {%- assign label_key = handle | replace: '-', '_' | prepend: 'products.details.specs.category.' -%}
-        <div class="product-specs__row">
-          <dt>{{ label_key | t }}</dt>
-          <dd>{{ value }}</dd>
-        </div>
+        <tr class="product-specs__row">
+          <th scope="row">{{ label_key | t }}</th>
+          <td>{{ value }}</td>
+        </tr>
       {%- endif -%}
     {%- endif -%}
   {%- endfor -%}
@@ -69,22 +71,24 @@
         assign weight = 'products.details.specs.weight_range' | t: min: lightest, max: heaviest
       endif
     -%}
-    <div class="product-specs__row">
-      <dt>{{ 'products.details.specs.weight' | t }}</dt>
-      <dd>{{ weight }}</dd>
-    </div>
+    <tr class="product-specs__row">
+      <th scope="row">{{ 'products.details.specs.weight' | t }}</th>
+      <td>{{ weight }}</td>
+    </tr>
   {%- endif -%}
   {%- if closure != blank -%}
-    <div class="product-specs__row">
-      <dt>{{ 'products.details.specs.closure' | t }}</dt>
-      <dd>{{ closure | escape }}</dd>
-    </div>
+    <tr class="product-specs__row">
+      <th scope="row">{{ 'products.details.specs.closure' | t }}</th>
+      <td>{{ closure | escape }}</td>
+    </tr>
   {%- endif -%}
 {%- endcapture -%}
 {%- if rows != blank or pairs != blank -%}
   {%- capture content -%}
     {%- if rows != blank -%}
-      <dl class="product-specs">{{ rows }}</dl>
+      <table class="product-specs">
+        <tbody>{{ rows }}</tbody>
+      </table>
     {%- endif -%}
     {%- if pairs != blank -%}
       <div class="product-pairs">

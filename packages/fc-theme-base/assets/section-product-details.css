@@ -111,20 +111,15 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
 .product-overview__feature-heading { margin: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.4; letter-spacing: 0; }
 .product-overview__feature-detail { margin: 0; color: var(--muted-foreground); font-size: 1.4rem; line-height: 1.45; }
 
-/* Specs: a label and value per row, then Pairs with as cards. */
-.product-specs { margin: 0; }
-.product-specs__row {
-  display: flex;
-  gap: 1.6rem;
-  align-items: baseline;
-  padding-block: 1.4rem;
-  border-bottom: 0.1rem solid var(--border);
-  font-size: 1.5rem;
-  line-height: 1.5;
-}
-.product-specs__row:last-child { border-bottom: 0; }
-.product-specs__row dt { flex: 0 0 11.2rem; color: var(--foreground); font-weight: 600; }
-.product-specs__row dd { flex: 1; min-width: 0; margin: 0; color: var(--muted-foreground); }
+/* Specs: a table, a label and value per row with every other row shaded, then Pairs with as cards. */
+.product-specs { width: 100%; border-collapse: collapse; font-size: 1.5rem; line-height: 1.5; }
+.product-specs th,
+.product-specs td { box-sizing: border-box; padding: 1.2rem; text-align: start; vertical-align: baseline; }
+.product-specs th { width: 12.8rem; color: var(--foreground); font-weight: 600; }
+.product-specs td { color: var(--foreground); }
+.product-specs__row:nth-child(odd) > * { background: var(--muted); }
+.product-specs__row > :first-child { border-radius: 0.8rem 0 0 0.8rem; }
+.product-specs__row > :last-child { border-radius: 0 0.8rem 0.8rem 0; }
 .product-specs__value { display: flex; flex-wrap: wrap; gap: 0.8rem 1.6rem; align-items: center; justify-content: space-between; }
 
 .product-pairs { display: flex; flex-direction: column; gap: 1.6rem; }
@@ -323,12 +318,14 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
   text-decoration: none;
 }
 .product-guides > li:first-child .product-guides__guide { padding-top: 0; }
-.product-guides__guide:hover .product-guides__title { text-decoration: underline; }
+/* Like the product and article cards, the title underlines only under the pointer, though the whole row is the link.
+   The title box hugs its text, so the space beside it doesn't count. */
+.product-guides__title:hover { text-decoration: underline; }
 .product-guides__guide:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .product-guides__photo { flex: none; width: 9.6rem; height: 7.2rem; overflow: hidden; border-radius: 1rem; background: var(--muted); }
 .product-guides__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .product-guides__text { display: flex; flex: 1; flex-direction: column; gap: 0.6rem; min-width: 0; }
-.product-guides__title { font-size: 1.6rem; font-weight: 600; line-height: 1.35; }
+.product-guides__title { align-self: flex-start; font-size: 1.6rem; font-weight: 600; line-height: 1.35; }
 .product-guides__excerpt { display: none; }
 .product-guides__date { color: var(--muted-foreground); font-size: 1.3rem; }
 .product-guides__guide > .ui-icon { display: none; flex: none; color: var(--muted-foreground); }
@@ -370,8 +367,9 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
   /* Without a photo for every feature, they're all text. */
   .product-overview__features--text .product-overview__feature-text { gap: 0.8rem; }
 
-  .product-specs__row { gap: 2.4rem; padding-block: 1.6rem; }
-  .product-specs__row dt { flex-basis: 20rem; }
+  .product-specs th,
+  .product-specs td { padding: 1.4rem 1.6rem; }
+  .product-specs th { width: 22.4rem; }
   .product-pairs__list { flex-direction: row; gap: 1.6rem; }
   .product-pairs__list > li { flex: 1 1 0; min-width: 0; }
 
@@ -410,7 +408,7 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
   .product-details__heading { font-size: 3.4rem; }
   .product-overview__features { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .product-overview__feature-photo { height: 22rem; }
-  .product-specs__row dt { flex-basis: 28rem; }
+  .product-specs th { width: 30.4rem; }
   .product-pairs__list > li { flex: 0 1 40rem; }
   .product-care__symbol { width: 13.2rem; }
   .product-guides__photo { width: 20rem; height: 12.5rem; }

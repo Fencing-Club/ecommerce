@@ -45,10 +45,11 @@ export const EveryPart = {
     await expect(canvas.getByRole('heading', { level: 2, name: "Novus Men's Jacket 350N" })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 3, name: 'Back zip' })).toBeVisible();
 
-    // Specs: the safety rows, then the category fields, then the rest, then a card for each product it pairs with.
+    // Specs: a table of the safety rows, then the category fields, then the rest, then a card for each product it pairs
+    // with.
     const specs = part(canvas, 'Specifications');
-    await expect(specs.getAllByRole('term').map((term) => term.textContent)).toEqual(['Protection', 'FIE approved', 'Material', 'Hand', 'Weight', 'Closure']);
-    const [protection, ...values] = specs.getAllByRole('definition');
+    await expect(specs.getAllByRole('rowheader').map((label) => label.textContent)).toEqual(['Protection', 'FIE approved', 'Material', 'Hand', 'Weight', 'Closure']);
+    const [protection, ...values] = specs.getAllByRole('cell');
     await expect(protection).toHaveTextContent(/^\s*350N/);
     await expect(values.map((value) => value.textContent.trim())).toEqual(['No', 'Polyester, Elastane', 'Right, Left', '600 g to 650 g', 'Back zip with collar strap']);
     await expect(specs.getByRole('heading', { level: 3, name: 'Pairs with' })).toBeVisible();
@@ -137,7 +138,7 @@ export const Phone = {
 
     await userEvent.click(rows[0]);
     const sheet = within(canvas.getByRole('dialog', { name: 'Specifications' }));
-    await expect(sheet.getAllByRole('term')[0]).toHaveTextContent('Protection');
+    await expect(sheet.getAllByRole('rowheader')[0]).toHaveTextContent('Protection');
     await expect(sheet.getByText('Back zip with collar strap')).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Close' })).toHaveFocus();
     await userEvent.click(sheet.getByRole('button', { name: 'Close' }));

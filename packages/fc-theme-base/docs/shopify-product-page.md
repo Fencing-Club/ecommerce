@@ -71,7 +71,7 @@ draws each one: its label as the eyebrow over its heading, then its content.
   part, such as the rating's review count, open its sheet on phones.
 - Overview is the description, then the features. Features show their photos only when every feature has one;
   otherwise they're all text.
-- Specs lists the rows, with What the ratings mean beside Protection. It opens the protection ratings popover the
+- Specs is a table with every other row shaded, and What the ratings mean beside Protection. It opens the protection ratings popover the
   collection page uses (`snippets/protection-levels-help.liquid`). Pairs with comes last: a card for each product,
   with its photo, name and price.
 - Questions ends with an Ask box: its title and text are block settings, and Ask a question goes to the contact page.
