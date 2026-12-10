@@ -31,7 +31,8 @@ nothing until the product has a review. Its parts are snippets:
 
 - A chip or sort replaces the list with matching reviews from Judge.me's public review API, at
   `https://api.judge.me/reviews/reviews_for_widget`. Star chips send `filter_rating`, and With photos sends Judge.me's
-  `with_pictures` sort.
+  `with_pictures` sort. The API sends each review's text as HTML in `body_html`, where the product's data has plain text
+  in `body`, so the script shows it as plain text.
 - Show all loads every matching review. Its count comes from the star rows, so With photos says Show all reviews.
 - Helpful sends one vote to Judge.me and remembers it in `judgeme_voted_reviews` in local storage, as Judge.me's
   widget does.

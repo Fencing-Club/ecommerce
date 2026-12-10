@@ -10,6 +10,13 @@ if (!customElements.get('product-reviews')) {
   const VOTES_KEY = 'judgeme_voted_reviews';
   const PAGE_SIZE = 50;
 
+  /** The API sends a review's text as HTML paragraphs; the card shows it as plain text. */
+  const plainText = (html) =>
+    [...new DOMParser().parseFromString(html ?? '', 'text/html').body.childNodes]
+      .map((node) => node.textContent.trim())
+      .filter(Boolean)
+      .join(' ');
+
   /** Judge.me's sort and filter parameters for a chip and a sort choice. */
   function queryFor(filter, sort) {
     const query = new URLSearchParams();
@@ -169,7 +176,7 @@ if (!customElements.get('product-reviews')) {
       stars.setAttribute('aria-label', this.dataset.ratingLabel.replace('[rating]', String(rating)));
       field('title').textContent = review.title ?? '';
       field('title').hidden = !review.title;
-      field('body').textContent = review.body ?? '';
+      field('body').textContent = plainText(review.body_html);
       const meta = this.optionsText(review.product_variant_title);
       field('meta').textContent = meta;
       field('meta').hidden = !meta;

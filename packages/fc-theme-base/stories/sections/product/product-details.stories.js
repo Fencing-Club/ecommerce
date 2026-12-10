@@ -124,9 +124,11 @@ export const NoDetails = {
 const stubReviewApi = (reviews) => {
   const sent = [];
   const original = window.fetch;
+  // The API sends the text as HTML in body_html, where the product's data has plain text in body.
+  const fromApi = reviews.map(({ body, ...review }) => ({ ...review, body_html: `<p>${body}</p>` }));
   window.fetch = async (url, options = {}) => {
     sent.push({ url: String(url), method: options.method ?? 'GET' });
-    return new Response(JSON.stringify({ reviews, pagination: { total_pages: 1 } }), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ reviews: fromApi, pagination: { total_pages: 1 } }), { headers: { 'Content-Type': 'application/json' } });
   };
   return { sent, restore: () => (window.fetch = original) };
 };
@@ -142,6 +144,7 @@ export const ReviewsFilter = {
       await expect(reviews.getByRole('button', { name: '4 stars' })).toHaveAttribute('aria-pressed', 'true');
       await expect(reviews.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
       await expect(reviews.getByRole('heading', { level: 3, name: 'Sleeves run a little long' })).toBeVisible();
+      await expect(reviews.getByText(/^Comfortable and well made\./)).toBeVisible();
       await expect(api.sent[0].url).toContain('filter_rating=4');
       await expect(reviews.getByRole('button', { name: 'Show all 15 reviews' })).toBeVisible();
     } finally {
