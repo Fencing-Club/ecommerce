@@ -1,7 +1,7 @@
 {% doc %}
   The product details section's Overview: the description and the product's second photo, then its feature cards from
-  custom.features, each a Product feature entry with a photo, heading and text. Its heading from 990px is the product's
-  name. Renders nothing when the product has neither a description nor features. Starts open on phones.
+  custom.features, each a Product feature entry with a photo, heading and text. From 750px its eyebrow and heading,
+  the product's name, sit over the description beside the photo. Renders nothing when the product has neither a description nor features. Starts open on phones.
 {% enddoc %}
 {%- liquid
   assign features = product.metafields.custom.features.value
@@ -14,15 +14,22 @@
   endfor
 -%}
 {%- if product.description != blank or features != blank -%}
+  {%- assign label = 'products.details.overview.label' | t -%}
   {%- capture content -%}
     <div class="product-overview">
       <div class="product-overview__story{% if photo %} product-overview__story--photo{% endif %}">
-        {%- if product.description != blank -%}
-          <div class="product-overview__text rte">{{ product.description }}</div>
-        {%- endif -%}
+        <div class="product-overview__copy">
+          <div class="product-overview__intro">
+            <span class="product-details__label">{{ label | escape }}</span>
+            <h2 class="product-details__heading">{{ product.title | escape }}</h2>
+          </div>
+          {%- if product.description != blank -%}
+            <div class="product-overview__text rte">{{ product.description }}</div>
+          {%- endif -%}
+        </div>
         {%- if photo -%}
           <div class="product-overview__photo">
-            {{- photo | image_url: width: 1200 | image_tag: loading: 'lazy', sizes: '(min-width: 990px) 50vw, 100vw' -}}
+            {{- photo | image_url: width: 1200 | image_tag: loading: 'lazy', sizes: '(min-width: 750px) 50vw, 100vw' -}}
           </div>
         {%- endif -%}
       </div>
@@ -32,7 +39,7 @@
             <li class="product-overview__feature">
               {%- if feature.image.value != blank -%}
                 <div class="product-overview__feature-photo">
-                  {{- feature.image.value | image_url: width: 600 | image_tag: loading: 'lazy', alt: '', sizes: '(min-width: 990px) 25vw, 48px' -}}
+                  {{- feature.image.value | image_url: width: 600 | image_tag: loading: 'lazy', alt: '', sizes: '(min-width: 750px) 25vw, 48px' -}}
                 </div>
               {%- endif -%}
               <div class="product-overview__feature-text">
@@ -47,13 +54,13 @@
       {%- endif -%}
     </div>
   {%- endcapture -%}
-  {%- assign label = 'products.details.overview.label' | t -%}
   {%- render 'product-details-part',
     id: 'product-overview',
     label: label,
     heading: product.title,
     content: content,
     open: true,
+    intro: true,
     block: block
   -%}
 {%- endif -%}

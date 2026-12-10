@@ -55,8 +55,8 @@ export const Hand = {
     option: { name: 'Hand Orientation', position: 2, values: [value('Right', { selected: true }), value('Left')] },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('group', { name: 'Hand Right-handed' })).toBeVisible();
-    await expect(canvas.getByRole('radio', { name: 'Left-handed' })).not.toBeChecked();
+    await expect(canvas.getByRole('group', { name: 'Hand Right' })).toBeVisible();
+    await expect(canvas.getByRole('radio', { name: 'Left' })).not.toBeChecked();
   },
 };
 

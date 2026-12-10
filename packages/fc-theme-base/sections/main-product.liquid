@@ -198,19 +198,9 @@
           </p>
         </product-form>
 
-        {%- if sellable -%}
-          {%- render 'product-kit', product: product, variant: current, form_id: form_id, size: chosen_size -%}
-        {%- endif -%}
-
         {%- if section.settings.restock_form and current.available == false and size_unpicked == false -%}
           {%- render 'product-restock', product: product, variant: current, size: chosen_size -%}
         {%- endif -%}
-
-        {%- for block in section.blocks -%}
-          {%- if block.type == '@app' -%}
-            <div class="product-page__app">{% render block %}</div>
-          {%- endif -%}
-        {%- endfor -%}
 
         {%- liquid
           comment
@@ -249,6 +239,16 @@
           {{ 'cart-experience.css' | asset_url | stylesheet_tag }}
           <div class="product-page__rewards">{{ rewards }}</div>
         {%- endif -%}
+
+        {%- if sellable -%}
+          {%- render 'product-kit', product: product, variant: current, form_id: form_id, size: chosen_size -%}
+        {%- endif -%}
+
+        {%- for block in section.blocks -%}
+          {%- if block.type == '@app' -%}
+            <div class="product-page__app">{% render block %}</div>
+          {%- endif -%}
+        {%- endfor -%}
 
         {%- render 'product-sticky-bar', product: product, variant: current, form_id: form_id, selection: selection, unpicked: size_unpicked -%}
 

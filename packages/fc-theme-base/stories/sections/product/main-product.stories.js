@@ -80,10 +80,12 @@ export default {
     loadScript('ui-select.js'),
     serveVariants,
   ],
-  // The theme hides empty divs, so the space holds a non-breaking space.
-  render: ({ variant, kit, add_ons }) => {
+  // Room below the section lets the buy bar's story scroll past the buy row; the theme hides empty divs, so the
+  // space holds a non-breaking space. The product page story renders the section without it.
+  render: ({ variant, kit, add_ons, spacer = true }) => {
     moduleFields = { ...(kit && { kit: { value: kit } }), ...(add_ons && { add_ons: { value: add_ons } }) };
-    return `${renderSection(variant)}<div style="height: 150vh" aria-hidden="true">&nbsp;</div>`;
+    const room = spacer ? '<div style="height: 150vh" aria-hidden="true">&nbsp;</div>' : '';
+    return `${renderSection(variant)}${room}`;
   },
   args: { variant: undefined, kit: undefined, add_ons: undefined },
 };
@@ -171,7 +173,10 @@ export const CompleteTheKit = {
   args: { variant: 9204, kit: kitPieces },
   play: async ({ canvas, userEvent }) => {
     const kit = within(canvas.getByRole('list', { name: 'Complete the kit' }));
-    // Both pieces start ticked in the size picked here, and the button counts this product with them.
+    // This product leads the list, always in; both pieces start ticked in the size picked here, and the button counts
+    // this product with them.
+    await expect(kit.getAllByRole('listitem')[0]).toHaveTextContent('This item');
+    await expect(kit.getByRole('checkbox', { name: 'Novus Underarm Protector 350N' })).toBeDisabled();
     await expect(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' })).toBeChecked();
     await expect(kit.getByRole('combobox', { name: /Knicker Pants 350N/ })).toHaveTextContent('Size M');
     await expect(canvas.getByRole('button', { name: 'Add 3 to cart, $179.95' })).toBeVisible();

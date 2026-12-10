@@ -1,14 +1,16 @@
 {% doc %}
   One part of the product details section, such as Specs or Care. On phones it's a row that opens in place, with its
-  label beside a plus. From 990px every part shows open, with its label as the eyebrow over its heading. The label
+  label beside a plus. From 750px every part shows open, with its label as the eyebrow over its heading. The label
   also names the part in the section's links and the buy bar's, which find it by `data-product-section` and `id`.
 
   @param {string} id - The part's anchor, such as product-specs.
   @param {string} label - Its short name, such as Specs.
-  @param {string} heading - Its heading from 990px, such as Specifications.
+  @param {string} heading - Its heading from 750px, such as Specifications.
   @param {string} content - Its content, as HTML.
   @param {boolean} [open] - Starts open on phones.
-  @param {boolean} [muted] - Sets it on the muted band from 990px.
+  @param {boolean} [muted] - Sets it on the muted band from 750px.
+  @param {boolean} [intro] - From 750px, hides the row because the content shows its own eyebrow and heading, in a
+    `.product-overview__intro`.
   @param {object} [block] - The Theme Editor block it renders.
 
   @example
@@ -27,6 +29,9 @@
   assign part_class = 'product-details__part'
   if muted
     assign part_class = part_class | append: ' product-details__part--muted'
+  endif
+  if intro
+    assign part_class = part_class | append: ' product-details__part--intro'
   endif
   render 'ui-accordion', summary: summary, content: content, indicator: 'plus', indicator_size: 20, open: open, class: part_class, attributes: attributes, block: block
 -%}

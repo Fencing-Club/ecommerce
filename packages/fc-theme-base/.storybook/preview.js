@@ -17,8 +17,22 @@ body {
 }`;
 document.head.prepend(tokens);
 
+/**
+ * With `globals=pen:capture` in the URL, a story renders inside the capture marker storybook-to-pen reads, at the Pen's
+ * 1440px desktop width, so the compiler can draw it as native Pen layers. Images load at once, since the compiler waits
+ * for every image and lazy ones below its viewport never would.
+ */
+const penCapture = (story, { globals, id, title, name }) => {
+  if (globals.pen !== 'capture') return story();
+  const meta = { id, title, name, args: {}, pen: { include: true, family: title.split('/').pop() } };
+  const attribute = JSON.stringify(meta).replaceAll('&', '&amp;').replaceAll("'", '&#39;');
+  return `<div data-pen-capture data-pen-meta='${attribute}' style="display: contents"><div style="width: 1440px">${story().replaceAll('loading="lazy"', 'loading="eager"')}</div></div>`;
+};
+
 /** @type {import('@storybook/html-vite').Preview} */
 export default {
+  globalTypes: { pen: { description: 'Renders the story for storybook-to-pen when set to capture.' } },
+  decorators: [penCapture],
   parameters: {
     layout: 'padded',
     a11y: { test: 'error' },

@@ -28,7 +28,7 @@ export default {
 export const ProductPage = {
   play: async ({ canvas }) => {
     const names = canvas.getAllByRole('group').map((group) => group.querySelector('legend').textContent.replace(/\s+/g, ' ').trim());
-    await expect(names).toEqual(['Color White', 'Hand Right-handed', 'Size M']);
+    await expect(names).toEqual(['Color White', 'Hand Right', 'Size M']);
     await expect(canvas.getByRole('link', { name: 'Size guide' })).toHaveAttribute('href', '#size-guide');
   },
 };
