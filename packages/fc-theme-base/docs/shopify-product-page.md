@@ -21,7 +21,7 @@ viewed.
   left and, while the chosen variant is on sale and in stock, its percent off is top right. Videos show a play icon.
 - `snippets/product-photo-viewer.liquid`: the product's photos and videos in the shared photo viewer
   (`snippets/photo-viewer.liquid`), full size on a dark dialog with the count, arrows and thumbnails. Arrow keys,
-  swipes, arrows and thumbnails move between photos. Close or Escape returns focus to the photo that opened it.
+  swipes and arrows move between photos, and a thumbnail shows its photo straight away. Close or Escape returns focus to the photo that opened it.
   Reviews opens the same viewer for review photos.
 - `snippets/product-option-pickers.liquid`: the same pickers quick view uses, in the order the product lists its
   options in Shopify, as Dawn does. List Hand before Size in Shopify admin, as the Pen shows them. As in Dawn, every

@@ -76,8 +76,8 @@ export const PickASize = {
 };
 
 /**
- * The thumbnails under the photo mark the one shown, Next photo goes from the last round to the first, and two quick
- * clicks go on two photos even before the first slide ends.
+ * A thumbnail under the photo shows its photo straight away and is marked, Next photo goes from the last round to the
+ * first, and two quick clicks go on two photos even before the first slide ends.
  */
 export const Photos = {
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -85,8 +85,7 @@ export const Photos = {
     const view = dialog(canvasElement);
     await waitFor(() => expect(view.getByRole('button', { name: 'Show photo 1' })).toHaveAttribute('aria-current', 'true'));
     await userEvent.click(view.getByRole('button', { name: 'Show photo 3' }));
-    // The thumbnail is marked once the smooth scroll ends, which a slow machine can take more than a second to finish.
-    await waitFor(() => expect(view.getByRole('button', { name: 'Show photo 3' })).toHaveAttribute('aria-current', 'true'), { timeout: 5000 });
+    await expect(view.getByRole('button', { name: 'Show photo 3' })).toHaveAttribute('aria-current', 'true');
     await userEvent.click(view.getByRole('button', { name: 'Next photo' }));
     await waitFor(() => expect(view.getByRole('button', { name: 'Show photo 1' })).toHaveAttribute('aria-current', 'true'), { timeout: 5000 });
     await userEvent.dblClick(view.getByRole('button', { name: 'Next photo' }));

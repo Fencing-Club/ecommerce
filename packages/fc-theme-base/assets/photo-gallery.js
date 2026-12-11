@@ -1,7 +1,7 @@
 /**
  * `<photo-gallery>`: photos in a sideways track (`[data-photo-track]`) that snaps to each one. Arrows
- * (`[data-photo-step]`), thumbnails and dots (`[data-photo-index]`) move between them. `step()` and the arrows go
- * round: past the last photo the first slides in from the right as if it came next, and before the first the last
+ * (`[data-photo-step]`) slide to the next one, and thumbnails and dots (`[data-photo-index]`) show theirs straight
+ * away, without scrolling past the photos between. `step()` and the arrows go round: past the last photo the first slides in from the right as if it came next, and before the first the last
  * slides in from the left. The counter
  * (`[data-photo-counter]`, its `data-template` holding `[index]`) and the current thumbnail or dot follow the track as
  * it scrolls, swipes included. `show(index)` moves to a photo and `showMedia(id)` to the photo with that
@@ -132,7 +132,7 @@ class PhotoGallery extends HTMLElement {
 
   onClick = (event) => {
     const item = event.target.closest('[data-photo-index]');
-    if (item && this.contains(item)) this.show(Number(item.dataset.photoIndex));
+    if (item && this.contains(item)) this.show(Number(item.dataset.photoIndex), 'instant');
     const arrow = event.target.closest('[data-photo-step]');
     if (arrow && this.contains(arrow)) this.step(Number(arrow.dataset.photoStep));
   };
