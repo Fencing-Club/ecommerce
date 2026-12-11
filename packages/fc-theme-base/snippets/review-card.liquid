@@ -1,10 +1,10 @@
 {% doc %}
-  One review in the product page's Reviews. On the left are the reviewer's name, Verified purchase and the options they
-  bought; on the right are the stars and date, the title, the text, photos and Helpful, then the store's reply. Text
-  past four lines is cut off with Read more. Three photos show, then a tile for the rest, and each opens the review's
-  photos in the photo viewer. On phones the name and Verified purchase share the top line with the date, and the options
-  sit under the text. With no review it renders an empty card that product-reviews.js fills in, so every card comes
-  from this markup. The script also turns the date into a relative one, such as 2 weeks ago, and shows Read more.
+  One review in the product page's Reviews, in one column: the reviewer's name, Verified purchase and the date, then
+  the stars, the title, the text, the options they bought, photos and Helpful, then the store's reply. Text past four
+  lines is cut off with Read more. Three photos show, then a tile for the rest, and each opens the review's photos in
+  the photo viewer. On phones Verified purchase sits under the name. With no review it renders an empty card that
+  product-reviews.js fills in, so every card comes from this markup. The script also turns the date into a relative
+  one, such as 2 weeks ago, and shows Read more.
 
   @param {string} [id] - The review's ID, sent with a Helpful vote.
   @param {string} [name] - The reviewer's name, such as Daniel K.
@@ -31,65 +31,63 @@
   assign option_names = product.options_with_values | map: 'name'
 -%}
 <article class="review-card" data-review data-review-id="{{ id | escape }}" data-review-rating="{{ rating }}">
-  <div class="review-card__reviewer">
-    <span class="review-card__name" data-review-name>{{ name | escape }}</span>
-    <span class="review-card__verified" data-review-verified{% unless verified %} hidden{% endunless %}>
-      {%- render 'ui-icon', icon: 'circle-check', size: 14 -%}
-      {{- 'products.reviews.verified' | t -}}
-    </span>
-    <dl class="review-card__bought" data-review-bought{% if variant == blank %} hidden{% endif %}>
-      {%- if values.size == option_names.size -%}
-        {%- for option_name in option_names -%}
-          <div class="review-card__option">
-            <dt>{{ option_name | escape }}</dt>
-            <dd>{{ values[forloop.index0] | escape }}</dd>
-          </div>
-        {%- endfor -%}
-      {%- elsif variant != blank -%}
-        <div class="review-card__option">
-          <dt>{{ 'products.reviews.bought' | t }}</dt>
-          <dd>{{ variant | escape }}</dd>
-        </div>
-      {%- endif -%}
-    </dl>
+  <div class="review-card__head">
+    <div class="review-card__reviewer">
+      <span class="review-card__name" data-review-name>{{ name | escape }}</span>
+      <span class="review-card__verified" data-review-verified{% unless verified %} hidden{% endunless %}>
+        {%- render 'ui-icon', icon: 'circle-check', size: 14 -%}
+        {{- 'products.reviews.verified' | t -}}
+      </span>
+    </div>
+    <time class="review-card__date" datetime="{{ date | escape }}" data-review-date>
+      {%- if date != blank -%}{{ date | date: '%b %-d, %Y' }}{%- endif -%}
+    </time>
   </div>
-  <div class="review-card__review">
-    <div class="review-card__top">
-      <div class="review-card__stars" data-review-stars>{%- render 'ui-rating', rating: rating, stars_only: true, size: 'md' -%}</div>
-      <time class="review-card__date" datetime="{{ date | escape }}" data-review-date>
-        {%- if date != blank -%}{{ date | date: '%b %-d, %Y' }}{%- endif -%}
-      </time>
-    </div>
-    <h3 class="review-card__title" data-review-title{% if title == blank %} hidden{% endif %}>{{ title | escape }}</h3>
-    <p class="review-card__body" data-review-body>{{ body | escape }}</p>
-    <button type="button" class="review-card__more" data-action="read-more" hidden>{{ 'products.reviews.read_more' | t }}</button>
-    <div class="review-card__photos" data-review-photos{% if photo_count == 0 %} hidden{% endif %}>
-      {%- for picture in pictures -%}
-        {%- liquid
-          assign thumb = picture.compact
-          assign full = picture.huge | default: picture.original
-        -%}
-        <button type="button" class="review-card__photo" data-review-photo="{{ forloop.index0 }}" data-src="{{ full | escape }}" data-thumb="{{ thumb | escape }}"{% if forloop.index > 3 %} hidden{% endif %}>
-          <img src="{{ thumb | escape }}" alt="{{ 'products.reviews.photo' | t: name: name | escape }}" width="88" height="88" loading="lazy">
-        </button>
+  <div class="review-card__stars" data-review-stars>{%- render 'ui-rating', rating: rating, stars_only: true, size: 'md' -%}</div>
+  <h3 class="review-card__title" data-review-title{% if title == blank %} hidden{% endif %}>{{ title | escape }}</h3>
+  <p class="review-card__body" data-review-body>{{ body | escape }}</p>
+  <button type="button" class="review-card__more" data-action="read-more" hidden>{{ 'products.reviews.read_more' | t }}</button>
+  <dl class="review-card__bought" data-review-bought{% if variant == blank %} hidden{% endif %}>
+    {%- if values.size == option_names.size -%}
+      {%- for option_name in option_names -%}
+        <div class="review-card__option">
+          <dt>{{ option_name | escape }}</dt>
+          <dd>{{ values[forloop.index0] | escape }}</dd>
+        </div>
       {%- endfor -%}
-      {%- if photo_count > 3 -%}
-        {%- assign more = photo_count | minus: 3 -%}
-        <button type="button" class="review-card__photo review-card__photo--more" data-review-photo="3" aria-label="{{ 'products.reviews.more_photos' | t: count: more, name: name | escape }}">
-          +{{ more }}
-        </button>
-      {%- endif -%}
-    </div>
-    {%- comment -%} The filter chips' pill, as a toggle that stays pressed once voted. {%- endcomment -%}
-    <button type="button" class="ui-pill ui-pill--sm review-card__helpful" data-action="helpful" aria-pressed="false">
-      {%- render 'ui-icon', icon: 'thumbs-up', size: 14 -%}
-      <span data-review-helpful>{{ 'products.reviews.helpful' | t: count: votes }}</span>
-    </button>
-    <div class="review-card__reply" data-review-reply{% if reply == blank %} hidden{% endif %}>
-      <p class="review-card__reply-from" data-review-reply-from>
-        {%- if reply != blank -%}{{ 'products.reviews.reply_from' | t: name: reply_from }}{%- endif -%}
-      </p>
-      <p class="review-card__reply-body" data-review-reply-body>{{ reply | escape }}</p>
-    </div>
+    {%- elsif variant != blank -%}
+      <div class="review-card__option">
+        <dt>{{ 'products.reviews.bought' | t }}</dt>
+        <dd>{{ variant | escape }}</dd>
+      </div>
+    {%- endif -%}
+  </dl>
+  <div class="review-card__photos" data-review-photos{% if photo_count == 0 %} hidden{% endif %}>
+    {%- for picture in pictures -%}
+      {%- liquid
+        assign thumb = picture.compact
+        assign full = picture.huge | default: picture.original
+      -%}
+      <button type="button" class="review-card__photo" data-review-photo="{{ forloop.index0 }}" data-src="{{ full | escape }}" data-thumb="{{ thumb | escape }}"{% if forloop.index > 3 %} hidden{% endif %}>
+        <img src="{{ thumb | escape }}" alt="{{ 'products.reviews.photo' | t: name: name | escape }}" width="88" height="88" loading="lazy">
+      </button>
+    {%- endfor -%}
+    {%- if photo_count > 3 -%}
+      {%- assign more = photo_count | minus: 3 -%}
+      <button type="button" class="review-card__photo review-card__photo--more" data-review-photo="3" aria-label="{{ 'products.reviews.more_photos' | t: count: more, name: name | escape }}">
+        +{{ more }}
+      </button>
+    {%- endif -%}
+  </div>
+  {%- comment -%} The filter chips' pill, as a toggle that stays pressed once voted. {%- endcomment -%}
+  <button type="button" class="ui-pill ui-pill--sm review-card__helpful" data-action="helpful" aria-pressed="false">
+    {%- render 'ui-icon', icon: 'thumbs-up', size: 14 -%}
+    <span data-review-helpful>{{ 'products.reviews.helpful' | t: count: votes }}</span>
+  </button>
+  <div class="review-card__reply" data-review-reply{% if reply == blank %} hidden{% endif %}>
+    <p class="review-card__reply-from" data-review-reply-from>
+      {%- if reply != blank -%}{{ 'products.reviews.reply_from' | t: name: reply_from }}{%- endif -%}
+    </p>
+    <p class="review-card__reply-body" data-review-reply-body>{{ reply | escape }}</p>
   </div>
 </article>
