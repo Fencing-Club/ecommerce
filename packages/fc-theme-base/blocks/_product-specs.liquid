@@ -3,8 +3,8 @@
   docs/shopify-product-specs.md gives. Protection, FIE approval and weapon come first, then any option with only one
   value, then Shopify's category fields, then the custom spec fields, the variants' weight and the product's own label
   and value specs. A spec named like one of the product's options has no row, since the option already shows it.
-  Protection has What the ratings mean, which opens what each protection rating means. Weight is a range when the
-  variants differ. A field that isn't set has no row, and with no rows the part renders nothing.
+  Protection has What the ratings mean, which opens what each protection rating means. Weight is in grams, and a range
+  when the variants differ. A field that isn't set has no row, and with no rows the part renders nothing.
 {% enddoc %}
 {%- liquid
   assign custom = product.metafields.custom
@@ -124,11 +124,11 @@
   {%- endif -%}
   {%- if weight_max > 0 -%}
     {%- liquid
-      assign heaviest = weight_max | weight_with_unit
+      assign heaviest = weight_max | weight_with_unit: 'g'
       if weight_min == weight_max
         assign weight = heaviest
       else
-        assign lightest = weight_min | weight_with_unit
+        assign lightest = weight_min | weight_with_unit: 'g'
         assign weight = 'products.details.specs.weight_range' | t: min: lightest, max: heaviest
       endif
     -%}

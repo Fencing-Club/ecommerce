@@ -18,7 +18,7 @@ no field for.
 | Category | Category | Picks which category fields the product has. |
 | Size, color, hand | Variant options | Option pickers and the Size, Color and Hand filters. An option with only one value, such as Blade size on a blade sold in one size, has nothing to pick: its picker is hidden and it shows as a spec row. |
 | Price and sale price | Variant price and compare-at price | `ui-price` everywhere. |
-| Weight | Variant weight: the product alone, without packaging | The Weight spec row, as a range when sizes differ. |
+| Weight | Variant weight: the product alone, without packaging | The Weight spec row, in grams whatever the store's weight unit, as a range when sizes differ. |
 
 ## Category fields
 
