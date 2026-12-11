@@ -573,6 +573,12 @@ details > * {
   box-sizing: border-box;
 }
 
+/* Two quick clicks on a button count as a double-click, which would select the nearest text and everything between,
+   such as a photo's arrows selecting the brand and the photos. */
+button {
+  user-select: none;
+}
+
 .break {
   word-break: break-word;
 }

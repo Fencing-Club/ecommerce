@@ -75,7 +75,10 @@ export const PickASize = {
   },
 };
 
-/** The thumbnails under the photo mark the one shown, and Next photo goes from the last round to the first. */
+/**
+ * The thumbnails under the photo mark the one shown, Next photo goes from the last round to the first, and two quick
+ * clicks go on two photos even before the first slide ends.
+ */
 export const Photos = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Quick view' }));
@@ -86,6 +89,8 @@ export const Photos = {
     await waitFor(() => expect(view.getByRole('button', { name: 'Show photo 3' })).toHaveAttribute('aria-current', 'true'), { timeout: 5000 });
     await userEvent.click(view.getByRole('button', { name: 'Next photo' }));
     await waitFor(() => expect(view.getByRole('button', { name: 'Show photo 1' })).toHaveAttribute('aria-current', 'true'), { timeout: 5000 });
+    await userEvent.dblClick(view.getByRole('button', { name: 'Next photo' }));
+    await waitFor(() => expect(view.getByRole('button', { name: 'Show photo 3' })).toHaveAttribute('aria-current', 'true'), { timeout: 5000 });
   },
 };
 

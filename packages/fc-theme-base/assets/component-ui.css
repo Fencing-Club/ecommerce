@@ -1960,7 +1960,15 @@ input:disabled + .ui-checkbox-field__copy {
 .ui-rating__row--full { position: absolute; inset: 0; overflow: hidden; color: var(--foreground); clip-path: inset(0 calc(100% - var(--rating)) 0 0); }
 .ui-rating__value { color: var(--foreground); font-weight: 600; }
 .ui-rating__count { color: var(--muted-foreground); }
-a.ui-rating__count { text-decoration: underline; }
+/* Secondary links, such as the brand and the review count: muted, with the font's own underline. The Pen can't
+   underline text, so it draws a line under the text box instead. */
+.product-brand,
+a.ui-rating__count {
+  color: var(--muted-foreground);
+  text-decoration: underline;
+}
+.product-brand:hover,
+a.ui-rating__count:hover { color: var(--foreground); }
 .ui-rating--md { gap: 0.8rem; font-size: var(--text-sm); }
 /* The reviews summary: the rating large on the left, the stars over the review count beside it. */
 .ui-rating--lg { display: inline-grid; grid-template-columns: auto auto; grid-template-areas: 'value stars' 'value count'; gap: 0.4rem 1.4rem; align-items: center; justify-content: start; font-size: var(--text-sm); }
@@ -1984,12 +1992,9 @@ a.ui-rating__count { text-decoration: underline; }
 /* The brand above a product's name, linking to everything from it: the product page and quick view. */
 .product-brand {
   align-self: flex-start;
-  color: var(--muted-foreground);
   font-size: var(--text-sm);
   line-height: normal;
-  text-decoration: underline;
 }
-.product-brand:hover { color: var(--foreground); }
 
 .product-buy-row { display: flex; gap: 1rem; }
 .product-buy-row .ui-quantity-stepper { flex: 0 0 12.4rem; height: 5.2rem; border-radius: 1rem; }

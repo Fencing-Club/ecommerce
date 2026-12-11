@@ -12,11 +12,13 @@ class PhotoGallery extends HTMLElement {
     this.track = this.querySelector('[data-photo-track]');
     this.addEventListener('click', this.onClick);
     this.track?.addEventListener('scroll', this.onScroll, { passive: true });
+    this.track?.addEventListener('scrollend', this.onScrollEnd);
   }
 
   disconnectedCallback() {
     this.removeEventListener('click', this.onClick);
     this.track?.removeEventListener('scroll', this.onScroll);
+    this.track?.removeEventListener('scrollend', this.onScrollEnd);
   }
 
   get slides() {
@@ -37,8 +39,10 @@ class PhotoGallery extends HTMLElement {
     if (!this.track || slides.length === 0) return;
     // A slide still going round ends where it was headed.
     for (const animation of this.slideAnimations ?? []) animation.finish();
-    const target = slides[Math.max(0, Math.min(slides.length - 1, index))];
-    this.track.scrollTo({ left: this.offsetOf(target), behavior });
+    const position = Math.max(0, Math.min(slides.length - 1, index));
+    // Where a smooth scroll is headed, so a quick second click on an arrow goes on from there.
+    this.heading = behavior === 'smooth' ? position : null;
+    this.track.scrollTo({ left: this.offsetOf(slides[position]), behavior });
     // A jump doesn't always fire a scroll event, so mark the photo straight away too.
     if (behavior === 'instant') this.mark();
   }
@@ -47,7 +51,7 @@ class PhotoGallery extends HTMLElement {
   step(delta) {
     const count = this.slides.length;
     if (count === 0) return;
-    const target = this.current + delta;
+    const target = (this.heading ?? this.current) + delta;
     if (target >= 0 && target < count) this.show(target);
     else if (count > 1) this.wrap(target < 0 ? count - 1 : 0, Math.sign(delta));
   }
@@ -59,7 +63,7 @@ class PhotoGallery extends HTMLElement {
    */
   wrap(index, direction) {
     const slides = this.slides;
-    const leaving = slides[this.current];
+    const leaving = slides[this.heading ?? this.current];
     const arriving = slides[index];
     const distance = this.offsetOf(leaving) - this.offsetOf(arriving);
     const pitch = slides[1].offsetLeft - slides[0].offsetLeft;
@@ -94,6 +98,7 @@ class PhotoGallery extends HTMLElement {
         index = position;
       }
     });
+    if (index === this.heading) this.heading = null;
     if (String(index) === this.dataset.currentPhoto) return;
     this.dataset.currentPhoto = String(index);
     const counter = this.querySelector('[data-photo-counter]');
@@ -114,6 +119,11 @@ class PhotoGallery extends HTMLElement {
     const offset = item.getBoundingClientRect().left - row.getBoundingClientRect().left;
     row.scrollTo({ left: row.scrollLeft + offset - (row.clientWidth - item.offsetWidth) / 2, behavior: 'smooth' });
   }
+
+  // A scroll that stopped short, as when a swipe cuts in, no longer has a photo it's headed to.
+  onScrollEnd = () => {
+    this.heading = null;
+  };
 
   onScroll = () => {
     cancelAnimationFrame(this.frame);
