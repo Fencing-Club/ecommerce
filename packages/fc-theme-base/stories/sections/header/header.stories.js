@@ -1,50 +1,21 @@
 import { expect, within } from 'storybook/test';
-import navigation from '../../../content/navigation-source.json';
-import { assetUrl, section, settings } from '../../liquid.js';
-
-const menuLink = (item) => ({
-  title: item.title,
-  handle: item.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
-  url: item.url,
-  links: (item.items ?? []).map(menuLink),
-});
-
-const utilityLink = (id, label, link) => ({ id, type: '_utility-link', settings: { label, link } });
-
-const blocks = [
-  utilityLink('home', 'Home', '/'),
-  utilityLink('about', 'About us', '/pages/about-us'),
-  utilityLink('contact', 'Contact', '/pages/contact'),
-  utilityLink('order-tracking', 'Order tracking', '/account/orders'),
-  utilityLink('returns', 'Returns', '/pages/refund-policy'),
-];
-
-const variables = {
-  settings: { ...settings, logo: null },
-  request: { page_type: 'collection' },
-  cart: { item_count: 2 },
-  pages: {},
-};
+import { loadStylesheet } from '../../liquid.js';
+import { templateSection } from '../../templates.js';
 
 /**
- * `sections/header.liquid`: the utility row's links are `_utility-link` blocks beside the language and currency
- * selectors, over the logo, the main menu and the search, account and cart icons.
+ * `sections/header.liquid` as `sections/header-group.json` sets it up: the utility row's links are `_utility-link`
+ * blocks beside the language and currency selectors, over the logo, the main menu and the search, account and cart
+ * icons. Shown on a collection page with two items in the cart.
  */
 export default {
   title: 'Sections/Header/Header',
   parameters: { layout: 'fullscreen' },
-  args: { menu: { links: navigation.menus[0].items.map(menuLink) } },
   // The layout loads the localization and search styles. The header loads its drawer and mega menu styles with a
   // print-media swap on load, which never fires for markup a story inserts.
-  render: (args) =>
-    [
-      'component-localization-form.css',
-      'component-predictive-search.css',
-      'component-menu-drawer.css',
-      'component-mega-menu.css',
-    ]
-      .map((file) => `<link rel="stylesheet" href="${assetUrl(file)}">`)
-      .join('') + section('header', { blocks, variables, group: 'header-group' })(args),
+  loaders: ['component-localization-form.css', 'component-predictive-search.css', 'component-menu-drawer.css', 'component-mega-menu.css'].map(
+    loadStylesheet,
+  ),
+  render: templateSection('header-group', 'header', { globals: { request: { page_type: 'collection' }, cart: { item_count: 2 } } }),
 };
 
 export const Default = {

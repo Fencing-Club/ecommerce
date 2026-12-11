@@ -1,5 +1,6 @@
 import { expect, waitFor } from 'storybook/test';
-import { assetUrl, loadModule, section } from '../../liquid.js';
+import { assetUrl, loadModule } from '../../liquid.js';
+import { templateSection } from '../../templates.js';
 
 const storageKey = 'fc:recently-viewed';
 const products = {
@@ -29,7 +30,8 @@ const history = (handles) => () => {
 };
 
 /**
- * `sections/recently-viewed.liquid` with `assets/recently-viewed.js`: the products this shopper looked at last, kept
+ * `sections/recently-viewed.liquid` as `templates/collection.json` sets it up, with `assets/recently-viewed.js`: up to six
+ * of the products this shopper looked at last, kept
  * in their browser and read from Shopify's product JSON so prices stay current. Hidden until there's one to show. A
  * long name wraps to two lines, then cuts off.
  */
@@ -37,7 +39,7 @@ export default {
   title: 'Sections/Collection/Recently viewed',
   parameters: { layout: 'fullscreen' },
   loaders: [loadModule('recently-viewed.js')],
-  render: section('recently-viewed'),
+  render: templateSection('collection', 'recently-viewed'),
 };
 
 export const Products = {

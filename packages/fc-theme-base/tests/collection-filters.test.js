@@ -54,3 +54,20 @@ describe('desktop filters', () => {
     expect(assign).toHaveBeenCalledWith('/collections/clothing?filter.p.vendor=ASICS');
   });
 });
+
+describe('sort', () => {
+  it('loads the sorted page and keeps the filters, from the first page', () => {
+    document.body.innerHTML = `
+      <div class="ui-sort-dropdown"><form><select aria-label="Sort by" name="sort_by">
+        <option value="price-ascending" selected>Price, low to high</option>
+        <option value="best-selling">Best selling</option>
+      </select></form></div>`;
+    const select = document.querySelector('[aria-label="Sort by"]');
+    select.value = 'best-selling';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    const destination = new URL(assign.mock.calls[0][0], window.location.origin);
+    expect(destination.searchParams.get('sort_by')).toBe('best-selling');
+    expect(destination.searchParams.get('filter.p.vendor')).toBe('FWF');
+    expect(destination.searchParams.has('page')).toBe(false);
+  });
+});

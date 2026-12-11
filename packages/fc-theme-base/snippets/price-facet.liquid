@@ -1,6 +1,7 @@
 {% doc %}
   A price filter: a slider with a handle for each end over the lowest and highest price fields. The fields carry
-  Shopify's filter parameters; `assets/facets.js` keeps the slider and fields in step. Wrap it in `price-range`.
+  Shopify's filter parameters; `assets/price-range.js`, which this snippet loads, keeps the slider and fields in step.
+  Wrap it in `price-range`.
 
   @param {object} filter - Shopify's price range filter.
   @param {string} id_prefix - Starts the fields' ids, so each copy of the filter on a page is unique.
@@ -8,6 +9,7 @@
   @example
   <price-range>{% render 'price-facet', filter: filter, id_prefix: 'Filter-' %}</price-range>
 {% enddoc %}
+<script src="{{ 'price-range.js' | asset_url }}" defer="defer"></script>
 {%- liquid
   assign from_id = id_prefix | append: filter.label | append: '-GTE'
   assign to_id = id_prefix | append: filter.label | append: '-LTE'

@@ -1,9 +1,12 @@
 import { expect } from 'storybook/test';
+import { productPageProduct } from '../../fixtures.js';
 import { section } from '../../liquid.js';
+import { metaobjects } from '../../store.js';
+import { templateSection } from '../../templates.js';
 
 /**
- * `sections/page-breadcrumbs.liquid`: the breadcrumb band under the header, on the page gutter, with an optional
- * parent page between Home and the current page.
+ * `sections/page-breadcrumbs.liquid`: the breadcrumb band under the header, on the page gutter. A page's trail has an
+ * optional parent page between Home and the page; a product's follows the main menu down to its collection.
  */
 export default {
   title: 'Sections/Page/Breadcrumbs',
@@ -11,7 +14,29 @@ export default {
   render: (args) => section('page-breadcrumbs', { variables: { page: { title: 'FAQ' }, routes: { root_url: '/' } } })(args),
 };
 
-export const Default = {
+/** As `templates/product.json` sets it up: the trail follows the main menu down to a collection holding the product. */
+export const Product = {
+  render: templateSection('product', 'page-breadcrumbs', { variables: { product: productPageProduct(9204) } }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
+    // The protector is in Clothing and Underarm Protectors, so the trail skips the Uniforms heading, which repeats Clothing.
+    await expect(canvas.getByRole('link', { name: 'Clothing' })).toHaveAttribute('href', '/collections/clothing');
+    await expect(canvas.getByRole('link', { name: 'Underarm Protectors' })).toHaveAttribute('href', '/collections/fencing-underarm-protectors');
+    await expect(canvas.queryByRole('link', { name: 'Uniforms' })).toBeNull();
+    await expect(canvas.getByText('Novus Underarm Protector 350N')).toHaveAttribute('aria-current', 'page');
+  },
+};
+
+/** As `templates/metaobject/size_chart.json` sets it up: a chart's page leads back to the Size charts page. */
+export const SizeChart = {
+  render: templateSection('metaobject/size_chart', 'page-breadcrumbs', { variables: { metaobject: metaobjects.size_chart.masks } }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Size charts' })).toHaveAttribute('href', '/pages/size-charts');
+    await expect(canvas.getByText('Masks')).toHaveAttribute('aria-current', 'page');
+  },
+};
+
+export const Page = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');

@@ -20,7 +20,7 @@ It runs at `http://localhost:6107`.
   `section(name, { blocks, staticBlocks, variables })` makes them a section's settings, with its theme blocks, the
   static blocks its `{% content_for 'block' %}` tags render, and extra globals such as `blogs`. As on a store, the
   snippets a section renders can read `section`, and `section.blocks` gives each theme block's id but not its
-  settings. A section renders inside the wrapper Shopify adds, with its schema's tag and class, and `group` adds a
+  settings. `id` sets `section.id`, so a page of sections gives each its own. A section renders inside the wrapper Shopify adds, with its schema's tag and class, and `group` adds a
   section group's class (`header-group` for the header), so position and stacking set on the wrapper work as on the
   store. Every render gets the theme settings from `config/settings_data.json`, a sample `shop` with the store's
   address, email, phone and payment methods, and a `localization` with two markets and two languages.
@@ -42,6 +42,28 @@ It runs at `http://localhost:6107`.
   `shopify-block` wrapper Shopify adds. `{% content_for 'block', type: 'x', id: 'y' %}` renders one static block from
   the section's `static_blocks`. As on a store, `section.blocks` leaves the static blocks out.
 
+## Stories from the store's templates
+
+A section's first story shows it as the store has it, so Storybook can't drift from what the theme editor saved.
+`stories/templates.js` reads `templates/*.json`, `templates/metaobject/*.json` and the `sections/*-group.json` section
+groups:
+
+- `templateSection(template, key)` renders one section of a template or group with every block, static block and
+  setting saved there, in order. `key` is the section's key in the file, or its type when only one section has it.
+  Its args replace settings, so a state story can start from the store's setup. `variables` adds the page's objects,
+  such as `product` or `collection`.
+- `templatePage(template)` renders a whole page as its layout does: the header group, the template's sections in
+  `<main>`, then the footer group, or the password layout's own header and footer. Every template has a page story in
+  `stories/pages/`.
+- Settings that point at store resources read as the store's resources. `stories/store.js` builds the menus, pages,
+  collections and Journal from the content pack in `content/`, and `shopify://` links become paths. The store's
+  photos aren't in the repo, so a theme image with the same name shows, or else a sample photo. Products named by
+  handle get their title from the handle, with a stand-in price and photo.
+- App blocks, such as Judge.me's, render from the app's own code on the store, so stories leave them out.
+
+`tests/stories.test.js` fails when a section has no story, when a section a template uses has no story set up from a
+template, or when a template has no page story.
+
 The stand-ins only approximate Shopify. `{% form %}` renders nothing, images ignore their sizes, and there are no
 section rendering or store requests. Check sections on the contosocamp store before release.
 
@@ -53,12 +75,17 @@ section rendering or store requests. Check sections on the contosocamp store bef
   the Liquid, because Shopify only accepts Liquid and JSON in the theme's folders.
 - Name the story file after the component (`button.stories.js` for `ui-button.liquid`) and title it by group
   (`Elements/Button`). Give each state its own story.
+- A section a template uses opens with a story from that template (`templateSection`). Further stories show states
+  the template doesn't, such as no results or a sold-out product, and start from the template's setup where they can.
 - Every story has a `play` function that checks behavior, text, roles and attributes, never colors. Each story's
   accessibility check runs too, and a violation fails the test.
 - Shared fixtures (products, articles) live in `stories/fixtures.js` and use the theme's own sample images.
-- A snippet that needs its section's script gets it from a `loaders: [loadScript('file.js')]` entry, because markup
-  a story renders can't run its own `<script>` tags. A script the theme loads as a module uses `loadModule` instead.
-  Loaders run together, so a script that needs another one first loads both in one loader.
+- Storybook runs the `<script>` tags in a story's markup, but without waiting for them, so a play test can start
+  first. A story whose test needs a script loads it before rendering with `loaders: [loadScript('file.js')]`, or
+  `loadModule` for a script the theme loads as a module. A snippet rendered alone, without the section that adds its
+  script tag, gets its script the same way. A classic script that declares top-level names fails when it runs twice,
+  so don't also load one the story's markup already loads, such as `policy-page.js` or `disclosures.js`. Loaders
+  run together, so a script that needs another one first loads both in one loader.
 - Stories find snippets and sections by name in one list, so a snippet can't share a section's name. That's why
   quick view's dialog is `quick-view-dialog` and its product is `product-quick-view`.
 - A component that talks to Shopify gets a stand-in from a loader: the cookie banner a fake Customer Privacy API, and
@@ -74,5 +101,5 @@ Vitest runs every story's play function and accessibility check in Chromium:
 pnpm --filter @repo/fc-theme-base exec vitest run --project storybook
 ```
 
-`pnpm test` and `pnpm verify` run only the unit tests. CI's `theme-stories` job runs the stories whenever the theme
+`pnpm test` and `pnpm verify` run only the unit tests, which include the story coverage check. CI's `theme-stories` job runs the stories whenever the theme
 changes.

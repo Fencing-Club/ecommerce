@@ -305,20 +305,18 @@ describe('component accessibility contracts', () => {
     const isolated = new Window({ url: 'https://example.test/collections/masks?filter.v.availability=1&sort_by=price-ascending&page=2' });
     isolated.document.body.innerHTML = '<a class="collection-active-filters__clear" href="/collections/masks" data-clear-collection-filters>Clear all</a>';
     isolated.eval(readFileSync(resolve('assets/collection-filters.js'), 'utf8'));
-    expect(isolated.document.querySelector('facet-remove')).toBeNull();
     expect(isolated.document.querySelector('a').getAttribute('href')).toBe('/collections/masks?sort_by=price-ascending');
     await isolated.happyDOM.close();
   });
   it('applies collection price changes and sorting without losing active filters', async () => {
     const isolated = new Window({ url: 'https://example.test/collections/masks?filter.v.availability=1&sort_by=price-ascending&page=2' });
-    isolated.document.body.innerHTML = '<nav class="collection-curated-filters"><price-range><input name="filter.v.price.gte" value="20" data-min="0" data-max="200"><input name="filter.v.price.lte" data-min="0" data-max="200"></price-range></nav><form><select name="sort_by"><option value="price-descending">High to low</option></select></form>';
+    isolated.document.body.innerHTML = '<nav class="collection-curated-filters"><price-range><input name="filter.v.price.gte" value="20" data-min="0" data-max="200"><input name="filter.v.price.lte" data-min="0" data-max="200"></price-range></nav><div class="ui-sort-dropdown"><form><select name="sort_by"><option value="price-descending">High to low</option></select></form></div>';
     const navigate = vi.spyOn(isolated.location, 'assign').mockImplementation(() => {});
     isolated.eval(readFileSync(resolve('assets/collection-filters.js'), 'utf8'));
     isolated.document.querySelector('input').dispatchEvent(new isolated.Event('change', { bubbles: true }));
     expect(navigate).toHaveBeenLastCalledWith('/collections/masks?filter.v.availability=1&sort_by=price-ascending&filter.v.price.gte=20');
     isolated.document.querySelector('price-range').remove();
-    isolated.eval(readFileSync(resolve('assets/facets.js'), 'utf8'));
-    isolated.customElements.get('facet-filters-form').prototype.onSubmitHandler.call({}, { preventDefault() {}, target: isolated.document.querySelector('select') });
+    isolated.document.querySelector('select').dispatchEvent(new isolated.Event('change', { bubbles: true }));
     expect(navigate).toHaveBeenLastCalledWith('/collections/masks?filter.v.availability=1&sort_by=price-descending');
     await isolated.happyDOM.close();
   });
@@ -351,7 +349,7 @@ describe('component accessibility contracts', () => {
     const filter = { label: 'Price', range_max: 25000, min_value: { param_name: 'filter.v.price.gte', value: 0 }, max_value: { param_name: 'filter.v.price.lte', value: 15000 } };
     const isolated = new Window();
     isolated.document.body.innerHTML = `<form><price-range>${engine.renderFileSync('price-facet', { filter, id_prefix: 'Filter-' }, { globals: { cart: { currency: { symbol: '$' } } } })}</price-range></form>`;
-    isolated.eval(readFileSync(resolve('assets/facets.js'), 'utf8'));
+    isolated.eval(readFileSync(resolve('assets/price-range.js'), 'utf8'));
     const field = name => isolated.document.querySelector(`input[name="${name}"]`);
     const thumb = name => isolated.document.querySelector(`input[aria-label="${name}"]`);
     const [minimum, maximum] = [field('filter.v.price.gte'), field('filter.v.price.lte')];

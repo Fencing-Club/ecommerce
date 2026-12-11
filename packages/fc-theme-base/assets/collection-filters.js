@@ -1,6 +1,7 @@
 /**
- * Collection filter navigation without Dawn's AJAX: a filter input goes to its Shopify URL, a price change sets the
- * range, Clear all keeps the sort, and the phone filter drawer collects choices and applies them together.
+ * Filter and sort navigation for the collection and search pages: a filter input goes to its Shopify URL, a price
+ * change sets the range, a sort choice loads the sorted page, Clear all keeps the sort, and the filter drawer collects
+ * choices and applies them together.
  */
 for (const link of document.querySelectorAll('[data-clear-collection-filters]')) {
   const destination = new URL(link.href, window.location.origin);
@@ -37,6 +38,13 @@ document.addEventListener('click', event => {
 
 document.addEventListener('change', event => {
   const input = event.target;
+  if (input.matches('.ui-sort-dropdown select[name="sort_by"]')) {
+    const destination = new URL(window.location.href);
+    destination.searchParams.set('sort_by', input.value);
+    destination.searchParams.delete('page');
+    window.location.assign(`${destination.pathname}${destination.search}`);
+    return;
+  }
   if (input.closest(deferredFilters)) return;
   if (input.matches('.collection-curated-filters price-range input[name]')) {
     const destination = new URL(window.location.href);

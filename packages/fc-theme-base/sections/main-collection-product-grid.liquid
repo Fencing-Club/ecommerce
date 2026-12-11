@@ -1,6 +1,5 @@
-{{ 'component-facets.css' | asset_url | stylesheet_tag }}
 {{ 'section-main-collection.css' | asset_url | stylesheet_tag }}
-<script src="{{ 'facets.js' | asset_url }}" type="module"></script>
+<script src="{{ 'collection-filters.js' | asset_url }}" type="module"></script>
 <script src="{{ 'collection-load-more.js' | asset_url }}" type="module"></script>
 <script src="{{ 'collection-page.js' | asset_url }}" type="module"></script>
 {%- unless section.settings.quick_add == 'none' -%}
@@ -128,7 +127,7 @@
           </aside>
         {%- endif -%}
 
-        <div class="collection-grid-column product-grid-container" id="ProductGridContainer">
+        <div class="collection-grid-column product-grid-container">
           {%- render 'collection-active-filters', results: collection, clear_url: collection.url -%}
 
           {%- if collection.products.size == 0 -%}
@@ -139,7 +138,6 @@
               contact_url: section.settings.contact_url
             -%}
           {%- else -%}
-            <div class="loading-overlay gradient"></div>
             {%- comment -%} The cards' h3 names sit under this heading, not straight under the page's h1. {%- endcomment -%}
             <h2 class="visually-hidden">{{ 'collections.grid_heading' | t }}</h2>
             <ul id="product-grid" data-id="{{ section.id }}" class="collection-product-grid list-unstyled">

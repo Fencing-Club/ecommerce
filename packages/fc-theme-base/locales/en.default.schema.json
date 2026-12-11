@@ -189,27 +189,6 @@
     "drawers": {
       "name": "Drawers"
     },
-    "animations": {
-      "name": "Animations",
-      "settings": {
-        "animations_reveal_on_scroll": {
-          "label": "Reveal sections on scroll"
-        },
-        "animations_hover_elements": {
-          "options__1": {
-            "label": "None"
-          },
-          "options__2": {
-            "label": "Vertical lift"
-          },
-          "options__3": {
-            "label": "3D lift"
-          },
-          "label": "Hover effect",
-          "info": "Affects cards and buttons"
-        }
-      }
-    },
     "social-media": {
       "name": "Social media",
       "settings": {
@@ -536,18 +515,6 @@
         "enable_filtering": {
           "label": "Filters",
           "info": "Customize filters with the [Search & Discovery app](https://help.shopify.com/manual/online-store/search-and-discovery/filters)"
-        },
-        "filter_type": {
-          "label": "Filter layout",
-          "options__1": {
-            "label": "Horizontal"
-          },
-          "options__2": {
-            "label": "Vertical"
-          },
-          "options__3": {
-            "label": "Drawer"
-          }
         },
         "enable_sorting": {
           "label": "Sorting"

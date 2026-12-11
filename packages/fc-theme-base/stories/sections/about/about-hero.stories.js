@@ -1,54 +1,26 @@
 import { expect, within } from 'storybook/test';
-import { image, phaseHeading } from '../../fixtures.js';
-import { loadStylesheet, section } from '../../liquid.js';
-
-const button = (id, label, link, style) => ({ id, type: 'button', settings: { label, link, style, size: 'lg' } });
-const chapter = (id, call, topic, link) => ({ id, type: '_bout-link', settings: { call, topic, link } });
+import { loadStylesheet } from '../../liquid.js';
+import { pages } from '../../store.js';
+import { templateSection } from '../../templates.js';
 
 /**
- * `sections/about-hero.liquid`: the About page's opening chapter, on a full-bleed photo. Breadcrumbs sit at the top;
- * the eyebrow call, the copy blocks and the row of chapter links (a static `_bout-nav` of `_bout-link` blocks) sit at
- * the bottom.
+ * `sections/about-hero.liquid` as `templates/page.about.json` sets it up: the About page's opening chapter, on a
+ * full-bleed photo. Breadcrumbs sit at the top; the eyebrow call, the copy blocks and the row of chapter links (a static
+ * `_bout-nav` of `_bout-link` blocks) sit at the bottom.
  */
 export default {
   title: 'Sections/About/Hero',
   loaders: [loadStylesheet('section-about.css')],
   parameters: { layout: 'fullscreen' },
-  args: { image: image('collection-fie-800n-jacket.jpg', 'A fencer lunging in a white jacket') },
-  render: section('about-hero', {
-    variables: { page: { title: 'About us' } },
-    staticBlocks: [
-      phaseHeading('On guard', 'En garde', 'p', 'eyebrow'),
-      {
-        id: 'nav',
-        type: '_bout-nav',
-        blocks: [
-          chapter('en-garde', 'En garde', 'Who we are', '#our-story'),
-          chapter('prets', 'Prêts', 'What we stand for', '#what-we-stand-for'),
-          chapter('allez', 'Allez', 'How far we’ve come', '#how-far-weve-come'),
-          chapter('touche', 'Touché', 'The numbers', '#the-numbers'),
-          chapter('la-belle', 'La belle', 'Work with us', '#work-with-us'),
-        ],
-      },
-    ],
-    blocks: [
-      { id: 'heading', type: 'heading', settings: { heading: 'From first lesson to the final touch.', tag: 'h1', size: 'xl' } },
-      { id: 'mission', type: 'text', settings: { text: '<p>We’re a team of fencers in Woodinville, Washington.</p>', style: 'lead' } },
-      {
-        id: 'actions',
-        type: 'group',
-        settings: { direction: 'row', gap: 'sm', align: 'center' },
-        blocks: [button('shop', 'Shop all gear', '/collections/all', 'primary'), button('story', 'Read our story', '#our-story', 'outline')],
-      },
-    ],
-  }),
+  render: templateSection('page.about', 'about-hero', { variables: { page: pages['about-us'] } }),
 };
 
 export const Hero = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: 'From first lesson to the final touch.' })).toBeVisible();
-    await expect(canvas.getByRole('img', { name: 'A fencer lunging in a white jacket' })).toBeInTheDocument();
+    await expect(canvasElement.querySelector('img')).toBeInTheDocument();
     await expect(within(canvas.getByRole('navigation', { name: 'Breadcrumb' })).getByText('About us')).toHaveAttribute('aria-current', 'page');
+    await expect(canvas.getByText(/We're a team of fencers in Woodinville/)).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Shop all gear' })).toHaveAttribute('href', '/collections/all');
     await expect(canvas.getByRole('link', { name: 'Read our story' })).toHaveAttribute('href', '#our-story');
   },
@@ -60,7 +32,7 @@ export const ChapterLinks = {
     await expect(chapters.map((link) => link.textContent.replace(/\s+/g, ' ').trim())).toEqual([
       'En garde Who we are',
       'Prêts What we stand for',
-      'Allez How far we’ve come',
+      "Allez How far we've come",
       'Touché The numbers',
       'La belle Work with us',
     ]);
@@ -71,8 +43,8 @@ export const ChapterLinks = {
 /** Without a photo the hero stays on its dark fill. */
 export const NoPhoto = {
   args: { image: null },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: 'From first lesson to the final touch.' })).toBeVisible();
-    await expect(canvas.queryByRole('img')).toBeNull();
+    await expect(canvasElement.querySelector('img')).toBeNull();
   },
 };

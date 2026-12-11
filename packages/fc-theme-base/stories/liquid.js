@@ -1,6 +1,7 @@
 import { Liquid } from 'liquidjs';
 import { colorSchemeCss, registerShopifyLiquid, schemaDefaults, themeSettings } from '../tests/helpers/shopify-liquid.mjs';
 import locale from '../locales/en.default.json';
+import schemaLocale from '../locales/en.default.schema.json';
 import data from '../config/settings_data.json';
 import schema from '../config/settings_schema.json';
 
@@ -15,8 +16,13 @@ const icons = byName(import.meta.glob('../assets/*.svg', { query: '?raw', import
 // Theme blocks, which `content_for` renders by type.
 const blocks = byName(import.meta.glob('../blocks/*.liquid', { query: '?raw', import: 'default', eager: true }));
 
+/** A section's source from `sections/`, by file name without `.liquid`. */
+export const sectionSource = (name) => templates[`${name}.liquid`];
+/** A theme block's source from `blocks/`, by type, or undefined for a type the section's own schema declares. */
+export const blockSource = (type) => blocks[`${type}.liquid`];
+
 const engine = new Liquid({ templates, extname: '.liquid' });
-registerShopifyLiquid(engine, { locale, readAsset: (name) => icons[name], readBlock: (type) => blocks[`${type}.liquid`] });
+registerShopifyLiquid(engine, { locale, schemaLocale, readAsset: (name) => icons[name], readBlock: (type) => blocks[`${type}.liquid`] });
 // Where .storybook/main.js serves the theme's assets.
 engine.registerFilter('asset_url', (name) => `/theme-assets/${name}`);
 // Shopify's CDN resizes asset images; stories serve the original file.
@@ -106,19 +112,19 @@ export const block =
  * each `{ id, type, settings }`. `variables` adds page objects such as `blogs` or `collection`, and `globals` replaces
  * defaults such as `routes`. It renders inside the wrapper Shopify adds, with the schema's tag and class and, for a
  * section in a `group` such as `header-group`, that group's class, so styles and stacking that hang on the wrapper
- * show here as on the store.
+ * show here as on the store. `id` is the section's `section.id`; a page of several sections gives each its own.
  *
  * @param {string} name The section's file name in `sections/`, without `.liquid`.
- * @param {{ blocks?: object[], staticBlocks?: object[], sectionBlocks?: object[], variables?: Record<string, unknown>, globals?: Record<string, unknown>, group?: string }} [options]
+ * @param {{ id?: string, blocks?: object[], staticBlocks?: object[], sectionBlocks?: object[], variables?: Record<string, unknown>, globals?: Record<string, unknown>, group?: string }} [options]
  */
 export const section =
-  (name, { blocks = [], staticBlocks = [], sectionBlocks, variables = {}, globals: extra = {}, group } = {}) =>
+  (name, { id = 'story', blocks = [], staticBlocks = [], sectionBlocks, variables = {}, globals: extra = {}, group } = {}) =>
   (settings) => {
     // As on a store, the section sees each theme block's id but not its type or settings; `content_for` renders them.
     // A section with its own blocks in its schema sees them whole, so `sectionBlocks` pass straight through.
     const current = {
-      id: 'story',
-      settings: { ...schemaDefaults(templates[`${name}.liquid`]), ...settings },
+      id,
+      settings: { ...schemaDefaults(templates[`${name}.liquid`], schemaLocale), ...settings },
       blocks: sectionBlocks ? sectionBlocks.map((own) => ({ shopify_attributes: '', ...own })) : blocks.map(({ id }) => ({ id, type: '@theme', settings: {} })),
       theme_blocks: blocks,
       static_blocks: staticBlocks,
@@ -126,20 +132,20 @@ export const section =
     // On a store the snippets a section renders can read `section` and page objects such as `collection` too, so
     // they are globals for the render.
     const html = engine.renderFileSync(name, { ...variables, section: current }, { globals: { ...globals, ...variables, ...extra, section: current } });
-    const { tag = 'div', class: schemaClass } = sectionSchema(templates[`${name}.liquid`]);
+    const { tag = 'div', class: schemaClass } = schemaOf(templates[`${name}.liquid`]);
     const classes = ['shopify-section', group && `shopify-section-group-${group}`, schemaClass].filter(Boolean).join(' ');
     return `<${tag} id="shopify-section-${name}" class="${classes}">${html}</${tag}>`;
   };
 
-/** A section's `{% schema %}`, or an empty one. */
-const sectionSchema = (source) => {
+/** A section's or block's `{% schema %}`, or an empty one. */
+export const schemaOf = (source) => {
   const schema = source.match(/{%-?\s*schema\s*-?%}([\s\S]*?){%-?\s*endschema\s*-?%}/)?.[1];
   return schema ? JSON.parse(schema) : {};
 };
 
 /**
- * A story loader that runs a theme script once, as the section that renders a snippet would load it. Markup a story
- * renders can't run its own script tags.
+ * A story loader that runs a theme script once, before the story renders, so its play test doesn't start before the
+ * script has run. Storybook runs the story markup's own script tags without waiting for them.
  *
  * @param {string} file A file in the theme's assets.
  */

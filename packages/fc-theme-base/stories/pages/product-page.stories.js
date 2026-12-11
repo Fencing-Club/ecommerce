@@ -1,10 +1,13 @@
 import { expect, waitFor, within } from 'storybook/test';
-import { cardProducts, detailsJacket, detailsParts, kitPieces, productPageProduct } from '../fixtures.js';
-import { loadModule, section } from '../liquid.js';
+import { cardProducts, detailsJacket, kitPieces, productPageProduct } from '../fixtures.js';
+import { loadModule } from '../liquid.js';
 import footer from '../sections/footer/footer.stories.js';
 import header from '../sections/header/header.stories.js';
+import disclosures from '../sections/product/disclosures.stories.js';
 import mainProduct from '../sections/product/main-product.stories.js';
 import productDetails from '../sections/product/product-details.stories.js';
+import relatedProducts from '../sections/product/related-products.stories.js';
+import { templatePage } from '../templates.js';
 
 // The product with every part's data: the main product story's options and stock with the details story's specs,
 // care, questions, reviews and linked Journal articles, plus a kit.
@@ -29,34 +32,32 @@ const viewedBefore = () => {
 };
 
 /**
- * The product page as `templates/product.json` stacks it, between the header and footer: the buy box with Complete
- * the kit, then Overview, Specifications, Care, Reviews, Questions and Related guides, then You might also like.
- * Recently viewed isn't on the page, but the visit still joins its history. You might also like renders Shopify's
- * recommendations as the server would; its script's fetch for fresh ones fails here and leaves them.
+ * The product page as `templates/product.json` stacks it, between the header and footer groups: the breadcrumbs, the
+ * buy box with Complete the kit, then Overview, Specifications, Care, Reviews, Questions and Related guides, then You
+ * might also like. The product has no disclosures, so that section shows nothing. Recently viewed isn't on the page,
+ * but the visit still joins its history. You might also like renders Shopify's recommendations as the server would;
+ * its script's fetch for fresh ones fails here and leaves them.
  */
 export default {
   title: 'Pages/Product page',
   parameters: { layout: 'fullscreen' },
-  loaders: [...(mainProduct.loaders ?? []), ...(productDetails.loaders ?? []), loadModule('recently-viewed.js')],
+  loaders: [...[header, mainProduct, productDetails, disclosures, relatedProducts, footer].flatMap((story) => story.loaders ?? []), loadModule('recently-viewed.js')],
   beforeEach: viewedBefore,
-  render: () =>
-    [
-      header.render(header.args),
-      mainProduct.render({ variant: 9204, kit: kitPieces, spacer: false }),
-      section('product-details', { blocks: detailsParts, variables: { product: product(), pages: { contact: { url: '/pages/contact' } } } })({}),
-      section('related-products', {
-        variables: {
-          product: product(),
-          recommendations: { performed: true, products_count: 4, products: [cardProducts.ownBrand, cardProducts.sale, cardProducts.single, cardProducts.soldOut] },
-        },
-      })({ heading: 'You might also like', products_to_show: 4 }),
-      footer.render({}),
-    ].join(''),
+  render: templatePage('product', {
+    variables: {
+      product: product(),
+      recommendations: { performed: true, products_count: 4, products: [cardProducts.ownBrand, cardProducts.sale, cardProducts.single, cardProducts.soldOut] },
+    },
+    // A US shopper paying in dollars, so the ships line gives arrival dates.
+    globals: { cart: { currency: { iso_code: 'USD', symbol: '$' } } },
+  }),
 };
 
 export const EveryPart = {
   play: async ({ canvas }) => {
+    await expect(canvas.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 1, name: 'Novus Underarm Protector 350N' })).toBeVisible();
+    await expect(canvas.getByText('Free returns')).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Add 3 to cart, $179.95' })).toBeVisible();
     await expect(canvas.getByRole('navigation', { name: 'On this page' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 2, name: 'You might also like' })).toBeVisible();
@@ -128,10 +129,14 @@ export const MenuOverPage = {
     await userEvent.click(canvas.getByText('Club Gear', { selector: 'summary span' }));
     const panel = canvasElement.querySelector('details[open] .mega-menu__content');
     await waitFor(() => expect(panel).toBeVisible());
-    const box = panel.getBoundingClientRect();
-    // Points over the photos and over the buy box, both under the panel.
-    for (const x of [box.left + box.width * 0.2, box.left + box.width * 0.7]) {
-      await expect(panel.contains(document.elementFromPoint(x, box.top + box.height * 0.6))).toBe(true);
-    }
+    // The panel slides in, so it's measured once it has, and again while the page around it settles.
+    await Promise.all(panel.getAnimations().map((animation) => animation.finished));
+    await waitFor(() => {
+      const box = panel.getBoundingClientRect();
+      // Points over the photos and over the buy box, both under the panel.
+      for (const x of [box.left + box.width * 0.2, box.left + box.width * 0.7]) {
+        expect(panel.contains(document.elementFromPoint(x, box.top + box.height * 0.6))).toBe(true);
+      }
+    });
   },
 };

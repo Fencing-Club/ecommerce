@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { Liquid } from 'liquidjs';
+import { metaobjectRecords } from './metaobject-records.mjs';
 import { registerShopifyLiquid } from './shopify-liquid.mjs';
 
 export const themeRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -10,26 +11,7 @@ export const source = JSON.parse(await readFile(resolve(themeRoot, 'content/sizi
 const manifest = JSON.parse(await readFile(resolve(themeRoot, 'content/manifest.json'), 'utf8'));
 
 export function chartFixtures() {
-  const records = new Map();
-  const resources = manifest.resources.filter((resource) => resource.kind === 'metaobject');
-  for (const resource of resources) {
-    records.set(resource.key, { system: {
-      type: resource.data.type, handle: resource.data.handle,
-      url: resource.data.type === 'size_chart' ? `/pages/size-charts/${resource.data.handle}` : undefined,
-    } });
-  }
-  function resolve(value) {
-    if (Array.isArray(value)) return value.map(resolve);
-    if (value && typeof value === 'object' && value.$ref) {
-      if (value.$ref.startsWith('image.')) return { src: `/content/media/${value.$ref.slice(6)}.png` };
-      return records.get(value.$ref);
-    }
-    return value;
-  }
-  for (const resource of resources) {
-    const record = records.get(resource.key);
-    for (const [key, value] of Object.entries(resource.data.fields)) record[key] = { value: resolve(value) };
-  }
+  const records = metaobjectRecords(manifest, (name) => ({ src: `/content/media/${name}.png` }));
   return source.charts.map((chart) => records.get(`chart.${chart.handle}`));
 }
 

@@ -31,7 +31,7 @@ export const Event = {
 };
 
 export const Vacation = {
-  args: { tone: 'vacation', title: 'Traveling to our factories', message: 'Orders ship from July 20', link_label: 'Learn more' },
+  args: { tone: 'vacation', title: 'Traveling to our factories', message: 'Orders ship from July 20', link_label: 'Shipping policy' },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Orders ship from July 20')).toBeVisible();
   },

@@ -1,34 +1,24 @@
 import { expect } from 'storybook/test';
-import { image, sectionHeader } from '../../fixtures.js';
-import { loadStylesheet, section } from '../../liquid.js';
+import { loadStylesheet } from '../../liquid.js';
+import { templateSection } from '../../templates.js';
 
-const category = (id, title, file, count) => ({
-  id,
-  type: '_category-card',
-  settings: { collection: { title, url: `#${id}`, all_products_count: count, featured_image: image(file, title) }, link_label: 'Shop' },
-});
-
-/** `sections/category-grid.liquid`: collections to shop by. Each card is a `_category-card` block. */
+/**
+ * `sections/category-grid.liquid` as `templates/index.json` sets it up: the collections to shop by, each a
+ * `_category-card` block with its product count.
+ */
 export default {
   title: 'Sections/Home/Category grid',
   loaders: [loadStylesheet('section-home.css')],
   parameters: { layout: 'fullscreen' },
-  render: section('category-grid', {
-    staticBlocks: [sectionHeader('Browse the range', 'Shop by category')],
-    blocks: [
-      category('jackets', 'Jackets', 'collection-fie-800n-jacket.jpg', 24),
-      category('gloves', 'Gloves', 'collection-grip-fencing-glove.jpg', 1),
-      category('pants', 'Pants', 'collection-knicker-pants-350n.jpg', 9),
-    ],
-  }),
+  render: templateSection('index', 'category-grid'),
 };
 
 export const Categories = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 2, name: 'Shop by category' })).toBeVisible();
-    await expect(canvas.getByRole('link', { name: 'Jackets' })).toHaveAttribute('href', '#jackets');
-    await expect(canvas.getByText('24 items')).toBeVisible();
-    await expect(canvas.getByText('1 item')).toBeVisible();
-    await expect(canvas.getByRole('link', { name: 'Shop Gloves' })).toHaveAttribute('href', '#gloves');
+    for (const name of ['Masks', 'Jackets', 'Weapons', 'Blades', 'Gloves', 'Footwear']) {
+      await expect(canvas.getByRole('link', { name: `Shop ${name}` })).toHaveAttribute('href', `/collections/${name.toLowerCase()}`);
+    }
+    await expect(canvas.getByText('9 items')).toBeVisible();
   },
 };
