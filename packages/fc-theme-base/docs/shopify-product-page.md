@@ -23,9 +23,8 @@ viewed.
   (`snippets/photo-viewer.liquid`), full size on a dark dialog with the count, arrows and thumbnails. Arrow keys,
   swipes, arrows and thumbnails move between photos. Close or Escape returns focus to the photo that opened it.
   Reviews opens the same viewer for review photos.
-- `snippets/product-option-pickers.liquid`: the same pickers quick view uses, in the order
-  `snippets/product-option-order.liquid` sets whatever the order in Shopify: color, then hand, then the rest, such as
-  size. Size starts unpicked
+- `snippets/product-option-pickers.liquid`: the same pickers quick view uses, in the order the product lists its
+  options in Shopify, as Dawn does. List Hand before Size in Shopify admin, as the Pen shows them. Size starts unpicked
   (`snippets/product-size-unpicked.liquid`), so Add to cart asks for a size first: the sizes ring red, "Choose a size
   first" shows under them with an alert icon, and focus moves to the first size. Screen readers hear each size as
   invalid, with the message as its description. Picking a size clears it. Size guide opens the size chart
@@ -52,7 +51,7 @@ viewed.
   back-in-stock form** setting turns it on. Keep STOQ's own app embed off on this theme, or its button shows as well.
 - One module with the buttons, chosen by the product's fields. Complete the kit (`snippets/product-kit.liquid`, from
   `custom.kit`) is a card under the rewards: this product, then the matching pieces, ticked, in the size picked here
-  when they have it. A piece has a dropdown for each option, in the product pickers' order, such as Hand then Size; a
+  when they have it. A piece has a dropdown for each option, in the order the piece lists them, such as Hand then Size; a
   value sold out with the options before it can't be picked. An outline button adds this product and the ticked pieces, showing how many and the
   total. Without a kit, Add to
   your order (`snippets/product-add-ons.liquid`, from `custom.add_ons`) sits above Add to cart: extras to tick, each

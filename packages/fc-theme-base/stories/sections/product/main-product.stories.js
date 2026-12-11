@@ -22,12 +22,12 @@ let mOnSale = false;
 
 /** The protector in right hand only: its Hand option has one value. */
 const inRightHandOnly = (product) => {
-  const variants = product.variants.filter((variant) => variant.options[1] === 'Right');
+  const variants = product.variants.filter((variant) => variant.options[0] === 'Right');
   const find = (variant) => variant && variants.find((candidate) => candidate.id === variant.id);
   return {
     ...product,
     variants,
-    options_with_values: product.options_with_values.map((option) => (option.position === 2 ? { ...option, values: option.values.filter((value) => value.name === 'Right') } : option)),
+    options_with_values: product.options_with_values.map((option) => (option.position === 1 ? { ...option, values: option.values.filter((value) => value.name === 'Right') } : option)),
     selected_variant: find(product.selected_variant) ?? null,
     selected_or_first_available_variant: find(product.selected_or_first_available_variant) ?? variants[0],
   };
@@ -35,7 +35,7 @@ const inRightHandOnly = (product) => {
 
 /** The protector with size M on sale, $21.95 down from $24.95. */
 const withMOnSale = (product) => {
-  const variants = product.variants.map((variant) => (variant.options[0] === 'M' ? { ...variant, compare_at_price: 2495 } : variant));
+  const variants = product.variants.map((variant) => (variant.options[1] === 'M' ? { ...variant, compare_at_price: 2495 } : variant));
   const find = (variant) => variant && variants.find((candidate) => candidate.id === variant.id);
   return { ...product, variants, selected_variant: find(product.selected_variant) ?? null, selected_or_first_available_variant: find(product.selected_or_first_available_variant) };
 };
@@ -247,8 +247,8 @@ export const CompleteTheKit = {
     await expect(canvas.getByRole('button', { name: 'Add 2 to cart, $110.95' })).toBeVisible();
     await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' }));
 
-    // Hand comes before Size, as on the product page. XS is sold out left-handed, so with XS picked, picking Left moves
-    // the jacket to S, and XS can't be picked while Left is.
+    // The pickers follow the store's option order, Hand then Size. XS is sold out left-handed, so with XS picked,
+    // picking Left moves the jacket to S, and XS can't be picked while Left is.
     const jacket = within(kit.getAllByRole('listitem')[1]);
     await expect(jacket.getAllByRole('combobox')[0]).toHaveAccessibleName(/^Hand for Novus Jacket 350N/);
     await userEvent.click(jacket.getByRole('combobox', { name: /^Size for/ }));

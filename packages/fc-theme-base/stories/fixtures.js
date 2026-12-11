@@ -339,8 +339,8 @@ const quickViewPhotos = ['collection-underarm-plastron-800n.jpg', 'collection-fi
 const quickViewVariants = quickViewSizes.flatMap((size, sizeIndex) =>
   quickViewHands.map((hand, handIndex) => ({
     id: 9200 + sizeIndex * 2 + handIndex,
-    title: `${size} / ${hand}`,
-    options: [size, hand],
+    title: `${hand} / ${size}`,
+    options: [hand, size],
     available: size !== 'XL',
     price: 2195,
     compare_at_price: null,
@@ -384,8 +384,8 @@ export const quickViewProduct = (variantId) => {
     media: quickViewPhotos,
     has_only_default_variant: false,
     options_with_values: [
-      { name: 'Size', position: 1, values: values(quickViewSizes, 1) },
-      { name: 'Hand Orientation', position: 2, values: values(quickViewHands, 2) },
+      { name: 'Hand Orientation', position: 1, values: values(quickViewHands, 1) },
+      { name: 'Size', position: 2, values: values(quickViewSizes, 2) },
     ],
     variants: quickViewVariants,
     selected_variant: chosen,
@@ -418,11 +418,12 @@ const productPagePhotos = [
  */
 /**
  * A product the buy box's modules offer with the main one: a variant for each size, or each size and hand, or a single
- * default variant. `soldOut` lists variant titles that are out of stock, such as XS / Left.
+ * default variant, with Hand before Size as the store lists them. `soldOut` lists variant titles that are out of stock,
+ * such as Left / XS.
  */
 const buyBoxProduct = ({ id, title, photo, price, sizes, hands, soldOut = [] }) => {
-  const names = sizes ? (hands ? ['Size', 'Hand'] : ['Size']) : ['Title'];
-  const combos = (sizes ?? ['Default Title']).flatMap((size) => (hands ? hands.map((hand) => [size, hand]) : [[size]]));
+  const names = sizes ? (hands ? ['Hand', 'Size'] : ['Size']) : ['Title'];
+  const combos = (sizes ?? ['Default Title']).flatMap((size) => (hands ? hands.map((hand) => [hand, size]) : [[size]]));
   const variants = combos.map((options, index) => ({
     id: id * 10 + index,
     title: options.join(' / '),
@@ -430,7 +431,7 @@ const buyBoxProduct = ({ id, title, photo, price, sizes, hands, soldOut = [] }) 
     available: !soldOut.includes(options.join(' / ')),
     price,
   }));
-  const options_with_values = sizes ? [sizes, hands].filter(Boolean).map((values, index) => ({ name: names[index], position: index + 1, values: values.map((name) => ({ name })) })) : [];
+  const options_with_values = sizes ? [hands, sizes].filter(Boolean).map((values, index) => ({ name: names[index], position: index + 1, values: values.map((name) => ({ name })) })) : [];
   return {
     id,
     title,
@@ -447,7 +448,7 @@ const buyBoxProduct = ({ id, title, photo, price, sizes, hands, soldOut = [] }) 
 
 /** Complete the kit's pieces for the product page story, in the main product's sizes. */
 export const kitPieces = [
-  buyBoxProduct({ id: 9401, title: 'Novus Jacket 350N', photo: 'collection-fie-800n-jacket.jpg', price: 6900, sizes: quickViewSizes, hands: quickViewHands, soldOut: ['XS / Left'] }),
+  buyBoxProduct({ id: 9401, title: 'Novus Jacket 350N', photo: 'collection-fie-800n-jacket.jpg', price: 6900, sizes: quickViewSizes, hands: quickViewHands, soldOut: ['Left / XS'] }),
   buyBoxProduct({ id: 9402, title: 'Knicker Pants 350N', photo: 'collection-knicker-pants-350n.jpg', price: 8900, sizes: quickViewSizes }),
 ];
 

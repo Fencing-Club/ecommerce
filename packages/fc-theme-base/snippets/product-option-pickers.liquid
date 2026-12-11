@@ -1,6 +1,6 @@
 {% doc %}
-  A product's option pickers in the order `snippets/product-option-order.liquid` sets: color first, then hand, then
-  the rest, such as size. Color options are swatches. The size option gets the size guide link. An option with
+  A product's option pickers in the order the store lists the options in Shopify, as Dawn shows them. Color options
+  are swatches. The size option gets the size guide link. An option with
   only one value has nothing to choose, so its picker is hidden and Specifications shows the value instead.
 
   @param {object} product - The product.
@@ -14,12 +14,8 @@
   @example
   {% render 'product-option-pickers', product: product, id_prefix: 'Product', form_id: form_id %}
 {% enddoc %}
-{%- capture option_order -%}{% render 'product-option-order', product: product %}{%- endcapture -%}
-{%- assign option_order = option_order | split: ',' -%}
-{%- for position in option_order -%}
+{%- for option in product.options_with_values -%}
   {%- liquid
-    assign option_index = position | minus: 1
-    assign option = product.options_with_values[option_index]
     assign option_handle = option.name | handle
     assign style = 'choice'
     if option_handle contains 'color' or option_handle contains 'colour'

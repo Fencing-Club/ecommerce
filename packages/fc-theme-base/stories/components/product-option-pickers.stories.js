@@ -14,8 +14,8 @@ const product = {
 };
 
 /**
- * `snippets/product-option-pickers.liquid`: a product's option pickers in the order the Pen shows them, whatever
- * Shopify's order: color as swatches, then hand, then the rest. Size gets the size guide link and can start unpicked.
+ * `snippets/product-option-pickers.liquid`: a product's option pickers in Shopify's order, with color as swatches. Size
+ * gets the size guide link and can start unpicked.
  * Quick view and quick add use the compact size; the product page uses the full one.
  */
 export default {
@@ -28,7 +28,7 @@ export default {
 export const ProductPage = {
   play: async ({ canvas }) => {
     const names = canvas.getAllByRole('group').map((group) => group.querySelector('legend').textContent.replace(/\s+/g, ' ').trim());
-    await expect(names).toEqual(['Color White', 'Hand Right', 'Size M']);
+    await expect(names).toEqual(['Size M', 'Hand Right', 'Color White']);
     await expect(canvas.getByRole('link', { name: 'Size guide' })).toHaveAttribute('href', '#size-guide');
   },
 };
