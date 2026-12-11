@@ -248,8 +248,7 @@
         "label": "Overview"
       },
       "specs": {
-        "label": "Specs",
-        "heading": "Specifications",
+        "label": "Specifications",
         "protection": "Protection",
         "fie": "FIE approved",
         "yes": "Yes",
@@ -284,7 +283,9 @@
           "blade_size_category": "Blade size",
           "fencing_connector_type": "Connector",
           "body_cord_connector_style": "Connector"
-        }
+        },
+        "ratings_button": "What the ratings mean",
+        "ratings_title": "Protection ratings"
       },
       "care": {
         "label": "Care",
@@ -299,12 +300,13 @@
       },
       "reviews": {
         "label_count": "Reviews ({{ count }})",
-        "heading": "What athletes say",
         "label": "Reviews"
       },
       "questions": {
-        "label": "Questions",
-        "show_more": "Show more questions"
+        "label": "Questions"
+      },
+      "guides": {
+        "label": "Related guides"
       }
     },
     "restock": {

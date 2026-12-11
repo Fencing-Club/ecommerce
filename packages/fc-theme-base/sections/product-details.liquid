@@ -1,27 +1,41 @@
 {%- comment -%}
-  The product page's details under the photos and buy box: Overview, Specs, Care, Reviews and Questions, each a block
-  that renders only when the product has its data (docs/shopify-product-specs.md). On phones they're rows that open in
-  place; from 750px they all show open, under a row of links to each. A section can't read its blocks, so the links
-  come from the rendered parts: each carries its label and anchor in `data-product-section` and `id`, which the buy
-  bar's links read too. `<product-details>` (`assets/product-details.js`) keeps the parts open from 750px and runs Show
-  more questions.
+  The product page's details under the photos and buy box: Overview, Specifications, Care, Reviews, Questions and
+  Related
+  guides, each a block that renders only when the product has its data (docs/shopify-product-specs.md). From 750px
+  they all show, one under another, under a row of links to each. On phones Overview shows and the rest are rows in
+  one list, each opening its part in a sheet from the bottom. A section can't read its blocks, so the links come from
+  the rendered parts: each carries its name and anchor in `data-product-section` and `id`, which the buy bar's links
+  read too. `<product-details>` (`assets/product-details.js`) opens the sheet.
 {%- endcomment -%}
 {{ 'section-product-details.css' | asset_url | stylesheet_tag }}
 <script src="{{ 'product-details.js' | asset_url }}" type="module"></script>
 
 {%- capture parts -%}{%- content_for 'blocks' -%}{%- endcapture -%}
-{%- assign part_links = parts | split: 'data-product-section="' -%}
-{%- if part_links.size > 1 -%}
+{%- comment -%} The store wraps each block in a div, even one that renders nothing, so the parts are found by class. {%- endcomment -%}
+{%- if parts contains 'product-details__part' -%}
+  {%- assign part_links = parts | split: 'data-product-section="' -%}
+  {%- assign sheet_title_id = 'ProductDetailsSheet-' | append: section.id -%}
   <product-details class="product-details">
-    <nav class="product-details__nav page-width" aria-label="{{ 'products.product.on_this_page' | t }}">
-      <ul class="product-details__links list-unstyled">
-        {%- for part_link in part_links offset: 1 -%}
-          {%- assign part_link_parts = part_link | split: '"' -%}
-          <li><a class="product-details__link" href="#{{ part_link_parts[2] }}">{{ part_link_parts[0] }}</a></li>
-        {%- endfor -%}
-      </ul>
-    </nav>
+    {%- if part_links.size > 1 -%}
+      <nav class="product-details__nav page-width" aria-label="{{ 'products.product.on_this_page' | t }}">
+        <ul class="product-details__links list-unstyled">
+          {%- for part_link in part_links offset: 1 -%}
+            {%- assign part_link_parts = part_link | split: '"' -%}
+            <li><a class="product-details__link" href="#{{ part_link_parts[2] }}">{{ part_link_parts[0] }}</a></li>
+          {%- endfor -%}
+        </ul>
+      </nav>
+    {%- endif -%}
     <div class="product-details__parts">{{ parts }}</div>
+    <dialog class="product-details__sheet" data-part-sheet aria-labelledby="{{ sheet_title_id }}">
+      <div class="product-details__sheet-header">
+        <h2 class="product-details__sheet-title" id="{{ sheet_title_id }}" data-part-sheet-title></h2>
+        <button type="button" class="product-details__sheet-close" data-part-close aria-label="{{ 'accessibility.close' | t }}">
+          {%- render 'ui-icon', icon: 'x', size: 16 -%}
+        </button>
+      </div>
+      <div class="product-details__sheet-body" data-part-sheet-body></div>
+    </dialog>
   </product-details>
 {%- endif -%}
 
@@ -36,7 +50,8 @@
     { "type": "_product-specs" },
     { "type": "_product-care" },
     { "type": "_product-reviews" },
-    { "type": "_product-questions" }
+    { "type": "_product-questions" },
+    { "type": "_product-guides" }
   ],
   "settings": [],
   "presets": [
@@ -47,7 +62,8 @@
         { "type": "_product-specs" },
         { "type": "_product-care" },
         { "type": "_product-reviews" },
-        { "type": "_product-questions" }
+        { "type": "_product-questions" },
+        { "type": "_product-guides" }
       ]
     }
   ]

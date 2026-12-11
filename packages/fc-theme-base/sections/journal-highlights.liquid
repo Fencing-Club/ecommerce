@@ -1,16 +1,10 @@
 {%- comment -%}
-  Three Journal posts under a heading: the chosen blog's latest, or on a product page the articles the product links in
-  `custom.articles`. With no posts to show, the section is left out.
+  The chosen blog's three latest Journal posts under a heading. With no posts to show, the section is left out. A
+  product's linked articles show in the product details section's Related guides instead.
 {%- endcomment -%}
 {{ 'section-home.css' | asset_url | stylesheet_tag }}
 
-{%- liquid
-  if section.settings.source == 'product'
-    assign posts = product.metafields.custom.articles.value
-  else
-    assign posts = blogs[section.settings.blog].articles
-  endif
--%}
+{%- assign posts = blogs[section.settings.blog].articles -%}
 {%- if posts.size > 0 -%}
   <div class="home-section">
     {%- content_for 'block', type: 'group', id: 'header' -%}
@@ -27,16 +21,6 @@
   "name": "t:sections.journal_highlights.name",
   "tag": "section",
   "settings": [
-    {
-      "type": "select",
-      "id": "source",
-      "label": "t:sections.journal_highlights.settings.source.label",
-      "options": [
-        { "value": "latest", "label": "t:sections.journal_highlights.settings.source.options__latest" },
-        { "value": "product", "label": "t:sections.journal_highlights.settings.source.options__product" }
-      ],
-      "default": "latest"
-    },
     {
       "type": "blog",
       "id": "blog",

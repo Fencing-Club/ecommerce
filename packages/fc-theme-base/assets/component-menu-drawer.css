@@ -103,7 +103,7 @@ details[open].menu-opening > .menu-drawer__submenu {
 .menu-drawer__menu-item {
   padding: 1.1rem 3rem;
   text-decoration: none;
-  font-size: 1.8rem;
+  font-size: var(--text-lg);
 }
 
 .menu-drawer summary.menu-drawer__menu-item {
@@ -241,7 +241,7 @@ details[open].menu-opening > .menu-drawer__submenu {
   justify-content: space-between;
   padding: 0 3.2rem;
   font-family: var(--font-body-family);
-  font-size: 1.5rem;
+  font-size: var(--text-base);
   font-weight: 400;
   color: var(--foreground);
   line-height: normal;
@@ -257,7 +257,7 @@ details[open].menu-opening > .menu-drawer__submenu {
 .menu-drawer__navigation > .menu-drawer__menu > li > .menu-drawer__menu-item {
   min-height: 5.8rem;
   font-family: var(--font-heading-family);
-  font-size: 2.2rem;
+  font-size: var(--text-2xl);
   font-weight: 500;
 }
 
@@ -339,7 +339,7 @@ details[open].menu-opening > .menu-drawer__submenu {
   gap: 0.6rem;
   align-items: center;
   padding: 0.6rem 0;
-  font-size: 1.2rem;
+  font-size: var(--text-xs);
   line-height: 1.25;
   color: var(--foreground);
   text-decoration: none;

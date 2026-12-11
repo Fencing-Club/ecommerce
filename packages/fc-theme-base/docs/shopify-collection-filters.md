@@ -50,7 +50,7 @@ comes from its Shopify source, not its label:
 - **Protection level** lists each Safety Level value, then the FIE value of FIE Rating, each as the protection badge
   products carry. The FIE Rating group itself is hidden, and Non-FIE is never offered. The toolbar shows the same
   values as chips, from `snippets/collection-protection-filter.liquid`, with a What the levels mean popover
-  (`snippets/collection-levels-help.liquid`) that links to the [buying guide](shopify-buying-guide.md).
+  (`snippets/protection-levels-help.liquid`) that links to the [buying guide](shopify-buying-guide.md).
 - **Size** and **Hand** are pill grids. Size adds a Size guide link when the store has a `size-charts` page.
 - **Color** is swatches, and **Availability** is one In stock only switch.
 - **Price** is a slider with a handle for each end over the lowest and highest price fields

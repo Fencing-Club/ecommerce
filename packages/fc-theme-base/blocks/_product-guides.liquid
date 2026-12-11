@@ -1,0 +1,47 @@
+{% doc %}
+  The product details section's Related guides: the Journal articles the product links in custom.articles, each a row
+  with its photo, title, excerpt and date that links to the article. It isn't in the section's links or the buy
+  bar's. Renders nothing when the product links no articles.
+{% enddoc %}
+{%- assign articles = product.metafields.custom.articles.value -%}
+{%- if articles != blank -%}
+  {%- capture content -%}
+    <ul class="product-guides list-unstyled">
+      {%- for article in articles -%}
+        <li>
+          <a class="product-guides__guide" href="{{ article.url }}">
+            <span class="product-guides__photo">
+              {%- if article.image -%}
+                {{- article.image | image_url: width: 400 | image_tag: loading: 'lazy', alt: '', widths: '192, 320, 400', sizes: '(min-width: 990px) 200px, (min-width: 750px) 160px, 96px' -}}
+              {%- endif -%}
+            </span>
+            <span class="product-guides__text">
+              <span class="product-guides__title">{{ article.title | escape }}</span>
+              {%- if article.excerpt != blank -%}
+                <span class="product-guides__excerpt">{{ article.excerpt | strip_html | escape }}</span>
+              {%- endif -%}
+              <span class="product-guides__date">{{ article.published_at | time_tag: '%b %Y' }}</span>
+            </span>
+            {%- render 'ui-icon', icon: 'chevron-right', size: 18 -%}
+          </a>
+        </li>
+      {%- endfor -%}
+    </ul>
+  {%- endcapture -%}
+  {%- assign label = 'products.details.guides.label' | t -%}
+  {%- render 'product-details-part',
+    id: 'product-guides',
+    label: label,
+    content: content,
+    unlisted: true,
+    block: block
+  -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.product_guides.name",
+  "settings": [],
+  "presets": [{ "name": "t:blocks.product_guides.name" }]
+}
+{% endschema %}

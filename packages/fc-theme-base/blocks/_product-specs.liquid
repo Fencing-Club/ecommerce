@@ -1,9 +1,9 @@
 {% doc %}
-  The product details section's Specs: a row for each filled field, in the order docs/shopify-product-specs.md gives.
-  Protection and FIE approval come first, then Shopify's category fields, then the variants' shipping weight, closure
-  and the products it pairs with from the Search & Discovery app's complementary products. Weight is a range when the
-  variants differ. A field that isn't set has no row, and with no
-  rows the part renders nothing.
+  The product details section's Specifications: a table with a row for each filled field, in the order docs/shopify-product-specs.md gives.
+  Protection and FIE approval come first, then Shopify's category fields, then the variants' weight and
+  closure. Protection has What the ratings mean, which opens what each protection rating means. Weight is a range when
+  the variants differ. A field that isn't set has no row. Under the rows, Pairs with shows a card for each product
+  from the Search & Discovery app's complementary products. With no rows and no pairs the part renders nothing.
 {% enddoc %}
 {%- liquid
   assign rating = product.metafields.custom.protection_rating.value | strip
@@ -27,16 +27,24 @@
 -%}
 {%- capture rows -%}
   {%- if rating != blank -%}
-    <div class="product-specs__row">
-      <dt>{{ 'products.details.specs.protection' | t }}</dt>
-      <dd>{{ rating | escape }}</dd>
-    </div>
+    <tr class="product-specs__row">
+      <th scope="row">{{ 'products.details.specs.protection' | t }}</th>
+      <td>
+        <div class="product-specs__value">
+          <span>{{ rating | escape }}</span>
+          {%- assign help_id = 'specs-' | append: block.id -%}
+          {%- assign help_label = 'products.details.specs.ratings_button' | t -%}
+          {%- assign help_title = 'products.details.specs.ratings_title' | t -%}
+          {%- render 'protection-levels-help', id: help_id, label: help_label, title: help_title -%}
+        </div>
+      </td>
+    </tr>
   {%- endif -%}
   {%- if fie == 'FIE' or fie == 'Non-FIE' -%}
-    <div class="product-specs__row">
-      <dt>{{ 'products.details.specs.fie' | t }}</dt>
-      <dd>{% if fie == 'FIE' %}{{ 'products.details.specs.yes' | t }}{% else %}{{ 'products.details.specs.no' | t }}{% endif %}</dd>
-    </div>
+    <tr class="product-specs__row">
+      <th scope="row">{{ 'products.details.specs.fie' | t }}</th>
+      <td>{% if fie == 'FIE' %}{{ 'products.details.specs.yes' | t }}{% else %}{{ 'products.details.specs.no' | t }}{% endif %}</td>
+    </tr>
   {%- endif -%}
   {%- for handle in category_fields -%}
     {%- assign values = product.metafields.shopify[handle].value -%}
@@ -46,10 +54,10 @@
       {%- endcapture -%}
       {%- if value != blank -%}
         {%- assign label_key = handle | replace: '-', '_' | prepend: 'products.details.specs.category.' -%}
-        <div class="product-specs__row">
-          <dt>{{ label_key | t }}</dt>
-          <dd>{{ value }}</dd>
-        </div>
+        <tr class="product-specs__row">
+          <th scope="row">{{ label_key | t }}</th>
+          <td>{{ value }}</td>
+        </tr>
       {%- endif -%}
     {%- endif -%}
   {%- endfor -%}
@@ -63,40 +71,54 @@
         assign weight = 'products.details.specs.weight_range' | t: min: lightest, max: heaviest
       endif
     -%}
-    <div class="product-specs__row">
-      <dt>{{ 'products.details.specs.weight' | t }}</dt>
-      <dd>{{ weight }}</dd>
-    </div>
+    <tr class="product-specs__row">
+      <th scope="row">{{ 'products.details.specs.weight' | t }}</th>
+      <td>{{ weight }}</td>
+    </tr>
   {%- endif -%}
   {%- if closure != blank -%}
-    <div class="product-specs__row">
-      <dt>{{ 'products.details.specs.closure' | t }}</dt>
-      <dd>{{ closure | escape }}</dd>
-    </div>
-  {%- endif -%}
-  {%- if pairs != blank -%}
-    <div class="product-specs__row">
-      <dt>{{ 'products.details.specs.pairs_with' | t }}</dt>
-      <dd>
-        <ul class="product-specs__links list-unstyled">
-          {%- for pair in pairs -%}
-            <li><a class="product-specs__link" href="{{ pair.url }}">{{ pair.title | escape }}</a></li>
-          {%- endfor -%}
-        </ul>
-      </dd>
-    </div>
+    <tr class="product-specs__row">
+      <th scope="row">{{ 'products.details.specs.closure' | t }}</th>
+      <td>{{ closure | escape }}</td>
+    </tr>
   {%- endif -%}
 {%- endcapture -%}
-{%- if rows != blank -%}
-  {%- capture content -%}<dl class="product-specs">{{ rows }}</dl>{%- endcapture -%}
+{%- if rows != blank or pairs != blank -%}
+  {%- capture content -%}
+    {%- if rows != blank -%}
+      <table class="product-specs">
+        <tbody>{{ rows }}</tbody>
+      </table>
+    {%- endif -%}
+    {%- if pairs != blank -%}
+      <div class="product-pairs">
+        <h3 class="product-pairs__heading">{{ 'products.details.specs.pairs_with' | t }}</h3>
+        <ul class="product-pairs__list list-unstyled">
+          {%- for pair in pairs -%}
+            <li>
+              <a class="product-pairs__pair" href="{{ pair.url }}">
+                <span class="product-pairs__photo">
+                  {%- if pair.featured_image -%}
+                    {{- pair.featured_image | image_url: width: 128, height: 128, crop: 'center' | image_tag: loading: 'lazy', alt: '', width: 64, height: 64 -}}
+                  {%- endif -%}
+                </span>
+                <span class="product-pairs__text">
+                  <span class="product-pairs__name">{{ pair.title | escape }}</span>
+                  <span class="product-pairs__price">{{ pair.price | money }}</span>
+                </span>
+                {%- render 'ui-icon', icon: 'chevron-right', size: 18 -%}
+              </a>
+            </li>
+          {%- endfor -%}
+        </ul>
+      </div>
+    {%- endif -%}
+  {%- endcapture -%}
   {%- assign label = 'products.details.specs.label' | t -%}
-  {%- assign heading = 'products.details.specs.heading' | t -%}
   {%- render 'product-details-part',
     id: 'product-specs',
     label: label,
-    heading: heading,
     content: content,
-    muted: true,
     block: block
   -%}
 {%- endif -%}

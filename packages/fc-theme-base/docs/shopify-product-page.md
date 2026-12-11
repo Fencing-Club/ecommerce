@@ -1,10 +1,12 @@
 # Product page
 
 The product page's top is `sections/main-product.liquid`: the photos beside the buy box from tablets up, stacked with a
-photo carousel on phones. `templates/product.json` puts **Page breadcrumbs** above it and the disclosures, related
-products (**You might also like**), **From the Journal** and **Recently viewed** below, with **Product details** between them. From the
-Journal is the Journal highlights section set to show the first three articles the product links in `custom.articles`,
-and is left out without them. Recently viewed leaves out the product being viewed.
+photo carousel on phones. `templates/product.json` puts **Page breadcrumbs** above it and **Product details**, the
+disclosures, related products (**You might also like**) and **Recently viewed** below. You might also like and Recently
+viewed share one muted band, the Keep shopping band: Recently viewed's **Muted background**
+setting joins it to the band when it follows You might also like. The cards in You might also like share rows, so a
+name that wraps to two lines moves every price in the row down with it. Recently viewed leaves out the product being
+viewed.
 [Product specs](shopify-product-specs.md) lists where each part's data lives.
 
 ## Parts
@@ -59,16 +61,26 @@ and is left out without them. Recently viewed leaves out the product being viewe
 ## Product details
 
 `sections/product-details.liquid` holds the parts under the buy box, each a private block that renders only when the
-product has its data: Overview (the description, the second photo and feature cards), Specs, Care, Reviews (once the
-product has a review, see [Reviews](shopify-reviews.md)) and Questions. With none of them, the section renders nothing.
+product has its data: Overview, Specifications, Care, Reviews (once the product has a review, see [Reviews](shopify-reviews.md)),
+Questions and Related guides. With none of them, the section renders nothing. `snippets/product-details-part.liquid`
+draws each one: its name as its heading, then its content. The heading matches the part's link and its phone
+row, so Overview doesn't repeat the product title, and no part has an eyebrow.
 
-- On phones each part is a row that opens in place, with Overview open. From 750px they all show open, each with its
-  label as the eyebrow over its heading, under a row of links to each part. Overview's eyebrow and heading sit over the
-  description, beside the photo. `snippets/product-details-part.liquid` draws each one.
+- From 750px the parts stack, one under another with space between, under a row of links to each part but Related
+  guides. On phones Overview shows, and the others are rows under it, each with its name and a chevron (Reviews adds
+  its stars, rating and count). A row opens the part's content in a bottom sheet under the part's heading. Links to a
+  part, such as the rating's review count, open its sheet on phones.
+- Overview is the description, then the features. Features show their photos only when every feature has one;
+  otherwise they're all text.
+- Specifications is a table with every other row shaded, and What the ratings mean beside Protection. It opens the protection ratings popover the
+  collection page uses (`snippets/protection-levels-help.liquid`). Pairs with comes last: a card for each product,
+  with its photo, name and price.
+- Questions ends with an Ask box: its title and text are block settings, and Ask a question goes to the contact page.
+- Related guides is a row for each Journal article the product links in `custom.articles`: photo, title, excerpt and
+  date.
 - A part carries its label and anchor in `data-product-section` and `id`, so the section's links and the buy bar's
-  find it.
-- Questions shows the first five, with the first open, and Show more questions reveals the rest. The rest are on the
-  page from the start, hidden until found, so search engines and find in page reach them.
+  find it. Related guides has neither.
+- Questions shows every question, with the first open.
 - Care symbols are `snippets/ui-care-symbol.liquid`, matching the Pen's Icon/Care set.
 
 ## Scripts
@@ -79,13 +91,17 @@ product has a review, see [Reviews](shopify-reviews.md)) and Questions. With non
   (`assets/photo-viewer.js`), and Size guide's drawer, brings a picked
   variant's photo to the front, shows the buy bar and works out the ships line. Shopify's express checkout button is
   drawn again after each variant loads.
-- `assets/product-details.js` defines `<product-details>`. From 750px it keeps every part open and takes the parts'
-  headings out of the tab order. It runs Show more questions.
+- `assets/product-details.js` defines `<product-details>`. On phones a part's row moves the part's content into the
+  section's one sheet (a modal `<dialog>`) and moves it back on close, so what was picked inside, such as a Reviews
+  filter, stays. Widening past 750px closes the sheet.
+- `assets/recently-viewed.js` defines `<recently-viewed-product>`, which the main product section renders to put the
+  product at the front of this browser's Recently viewed list.
 - `assets/photo-gallery.js` scrolls the gallery and the viewer. `assets/photo-viewer.js` opens and closes the viewer,
   moves between photos with the arrow keys and pauses videos.
 
 ## Stories
 
 `stories/sections/product/main-product.stories.js` covers picking a size, low stock, partner stock, sold out, the
-photo viewer, Size guide and the buy bar. `product-details.stories.js` covers every part, a product with only a
-description, one with nothing to show, Show more questions and the Reviews states.
+photo viewer, Size guide and the buy bar. `product-details.stories.js` covers every part, What the ratings mean,
+features without photos, the phone rows and sheet, a product with only a description, one with nothing to show, Show
+more questions and the Reviews states. `stories/pages/product-page.stories.js` stacks the whole page.

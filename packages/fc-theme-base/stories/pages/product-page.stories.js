@@ -1,5 +1,5 @@
 import { expect, waitFor, within } from 'storybook/test';
-import { articles, cardProducts, detailsJacket, detailsParts, kitPieces, productPageProduct, sectionHeader } from '../fixtures.js';
+import { cardProducts, detailsJacket, detailsParts, kitPieces, productPageProduct } from '../fixtures.js';
 import { assetUrl, loadModule, section } from '../liquid.js';
 import footer from '../sections/footer/footer.stories.js';
 import header from '../sections/header/header.stories.js';
@@ -7,14 +7,14 @@ import mainProduct from '../sections/product/main-product.stories.js';
 import productDetails from '../sections/product/product-details.stories.js';
 
 // The product with every part's data: the main product story's options and stock with the details story's specs,
-// care, questions and reviews, plus a kit and linked Journal articles.
+// care, questions, reviews and linked Journal articles, plus a kit.
 const product = () => {
   const main = productPageProduct(9204);
   return {
     ...main,
     metafields: {
       ...detailsJacket.metafields,
-      custom: { ...detailsJacket.metafields.custom, ...main.metafields.custom, kit: { value: kitPieces }, articles: { value: articles } },
+      custom: { ...detailsJacket.metafields.custom, ...main.metafields.custom, kit: { value: kitPieces } },
       reviews: main.metafields.reviews,
     },
   };
@@ -40,11 +40,14 @@ const recentlyViewed = () => {
   };
 };
 
+// The store wraps each section in a div, which Recently viewed's band reads to join You might also like's.
+const inSection = (html) => `<div class="shopify-section">${html}</div>`;
+
 /**
  * The product page as `templates/product.json` stacks it, between the header and footer: the buy box with Complete
- * the kit, then Overview, Specs, Care, Reviews and Questions, You might also like, From the Journal and Recently
- * viewed. You might also like renders Shopify's recommendations as the server would; its script's fetch for fresh ones
- * fails here and leaves them.
+ * the kit, then Overview, Specifications, Care, Reviews, Questions and Related guides, then You might also like and Recently
+ * viewed on one muted band. You might also like renders Shopify's recommendations as the server would; its script's
+ * fetch for fresh ones fails here and leaves them.
  */
 export default {
   title: 'Pages/Product page',
@@ -56,17 +59,15 @@ export default {
       header.render(header.args),
       mainProduct.render({ variant: 9204, kit: kitPieces, spacer: false }),
       section('product-details', { blocks: detailsParts, variables: { product: product(), pages: { contact: { url: '/pages/contact' } } } })({}),
-      section('related-products', {
-        variables: {
-          product: product(),
-          recommendations: { performed: true, products_count: 4, products: [cardProducts.ownBrand, cardProducts.sale, cardProducts.single, cardProducts.soldOut] },
-        },
-      })({ heading: 'You might also like', products_to_show: 4, columns_desktop: 4, columns_mobile: '2', padding_top: 36, padding_bottom: 28 }),
-      section('journal-highlights', {
-        staticBlocks: [sectionHeader(null, 'From the Journal', { label: 'View all', link: '#journal' }, 'md')],
-        variables: { product: product() },
-      })({ source: 'product', read_label: 'Read more' }),
-      section('recently-viewed')({ limit: 6 }),
+      inSection(
+        section('related-products', {
+          variables: {
+            product: product(),
+            recommendations: { performed: true, products_count: 4, products: [cardProducts.ownBrand, cardProducts.sale, cardProducts.single, cardProducts.soldOut] },
+          },
+        })({ heading: 'You might also like', products_to_show: 4 }),
+      ),
+      inSection(section('recently-viewed', { variables: { product: product() } })({ limit: 6, muted_background: true })),
       footer.render({}),
     ].join(''),
 };
@@ -77,8 +78,11 @@ export const EveryPart = {
     await expect(canvas.getByRole('button', { name: 'Add 3 to cart, $179.95' })).toBeVisible();
     await expect(canvas.getByRole('navigation', { name: 'On this page' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 2, name: 'You might also like' })).toBeVisible();
-    await expect(canvas.getByRole('heading', { level: 2, name: 'From the Journal' })).toBeVisible();
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Related guides' })).toBeVisible();
     await waitFor(() => expect(canvas.getByRole('heading', { level: 2, name: 'Recently viewed' })).toBeVisible());
+    // The visit puts this product at the front of the history, and Recently viewed leaves it out.
+    await expect(JSON.parse(localStorage.getItem(storageKey))).toEqual(['novus-underarm-protector', 'grip-glove']);
+    await expect(canvas.getByRole('link', { name: /Grip Fencing Glove/ })).toBeVisible();
     await expect(canvas.getByRole('contentinfo')).toBeVisible();
   },
 };
@@ -92,7 +96,7 @@ export const BuyBarMarksSection = {
     await waitFor(() => expect(bar).toBeVisible());
     // Its own name, apart from the details section's On this page.
     await expect(within(bar).getByRole('navigation', { name: 'Jump to a section' })).toBeVisible();
-    await waitFor(() => expect(within(bar).getByRole('link', { name: 'Specs' })).toHaveAttribute('aria-current', 'true'));
+    await waitFor(() => expect(within(bar).getByRole('link', { name: 'Specifications' })).toHaveAttribute('aria-current', 'true'));
     await expect(within(bar).getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
     window.scrollTo(0, 0);
   },

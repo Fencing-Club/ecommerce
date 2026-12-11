@@ -63,7 +63,21 @@ if (!customElements.get('product-reviews')) {
   }
 
   class ProductReviews extends HTMLElement {
+    // The details sheet on phones moves the reviews into it and back, so they're set up once and keep their filter,
+    // sort and list across the moves.
     connectedCallback() {
+      if (!this.ready) this.setUp();
+      this.addEventListener('click', this.onClick);
+      this.select?.addEventListener('change', this.onSort);
+    }
+
+    disconnectedCallback() {
+      this.removeEventListener('click', this.onClick);
+      this.select?.removeEventListener('change', this.onSort);
+    }
+
+    setUp() {
+      this.ready = true;
       this.list = this.querySelector('[data-review-list]');
       this.template = this.querySelector('[data-review-template]');
       this.captionTemplate = this.querySelector('[data-review-caption]');
@@ -77,18 +91,10 @@ if (!customElements.get('product-reviews')) {
       this.resizer = new ResizeObserver((entries) => {
         for (const entry of entries) this.updateReadMore(entry.target);
       });
-      this.addEventListener('click', this.onClick);
-      this.select?.addEventListener('change', this.onSort);
       // With no reviews yet the block has only Write a review.
       if (!this.list) return;
       for (const card of this.list.querySelectorAll('[data-review]')) this.finishCard(card);
       this.updateMore(this.list.children.length);
-    }
-
-    disconnectedCallback() {
-      this.removeEventListener('click', this.onClick);
-      this.select?.removeEventListener('change', this.onSort);
-      this.resizer.disconnect();
     }
 
     onClick = (event) => {

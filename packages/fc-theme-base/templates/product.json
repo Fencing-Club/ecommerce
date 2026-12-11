@@ -64,6 +64,10 @@
         "questions": {
           "type": "_product-questions",
           "settings": {}
+        },
+        "guides": {
+          "type": "_product-guides",
+          "settings": {}
         }
       },
       "block_order": [
@@ -71,7 +75,8 @@
         "specs",
         "care",
         "reviews",
-        "questions"
+        "questions",
+        "guides"
       ],
       "settings": {}
     },
@@ -86,60 +91,14 @@
       "type": "related-products",
       "settings": {
         "heading": "You might also like",
-        "heading_size": "h2",
-        "products_to_show": 4,
-        "columns_desktop": 4,
-        "color_scheme": "scheme-1",
-        "columns_mobile": "2",
-        "padding_top": 36,
-        "padding_bottom": 28
-      }
-    },
-    "journal": {
-      "type": "journal-highlights",
-      "blocks": {
-        "header": {
-          "type": "group",
-          "static": true,
-          "settings": {
-            "direction": "row",
-            "gap": "lg",
-            "align": "end",
-            "justify": "between"
-          },
-          "blocks": {
-            "header-heading": {
-              "type": "heading",
-              "settings": {
-                "heading": "From the Journal",
-                "tag": "h2",
-                "size": "md"
-              }
-            },
-            "header-link": {
-              "type": "link",
-              "settings": {
-                "label": "View all",
-                "link": "shopify://blogs/journal"
-              }
-            }
-          },
-          "block_order": [
-            "header-heading",
-            "header-link"
-          ]
-        }
-      },
-      "block_order": [],
-      "settings": {
-        "source": "product",
-        "read_label": "Read more"
+        "products_to_show": 4
       }
     },
     "recently-viewed": {
       "type": "recently-viewed",
       "settings": {
-        "limit": 6
+        "limit": 5,
+        "muted_background": true
       }
     }
   },
@@ -149,7 +108,6 @@
     "details",
     "disclosures",
     "related-products",
-    "journal",
     "recently-viewed"
   ]
 }

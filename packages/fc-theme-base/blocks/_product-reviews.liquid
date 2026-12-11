@@ -1,11 +1,11 @@
 {% doc %}
   The product details section's Reviews, drawn by the theme from the review data Judge.me keeps on the product, in
-  its judgeme.review_widget_data field. Under the part's eyebrow and heading, as on the other parts, the summary sits
+  its judgeme.review_widget_data field. Under the part's heading, as on the other parts, the summary sits
   on the left, then filter chips, sort, a strip of review photos, the first page of reviews and Show all. Under three reviews the star bars, chips, sort and strip drop out. Review
   photos open in the photo viewer with the review under them. product-reviews.js loads other filters, sorts and pages
   from Judge.me and sends Helpful votes. The reviews app's own block stays on the page, hidden, for its Write a review
   form and its review markup for search engines. The review count from the app's rating_count field goes in the
-  part's label, for the section's links and the row on phones; the eyebrow stays Reviews. With no reviews yet it asks for the first one, or renders nothing without the app.
+  part's name in the section's links; the phone row shows the stars, the rating and the count. With no reviews yet it asks for the first one, or renders nothing without the app.
 {% enddoc %}
 {%- liquid
   assign count = product.metafields.reviews.rating_count.value | default: 0
@@ -19,7 +19,6 @@
 {%- if has_reviews or app != blank -%}
   {%- liquid
     assign label = 'products.details.reviews.label' | t
-    assign heading = 'products.details.reviews.heading' | t
     assign part_label = label
     if has_reviews
       assign part_label = 'products.details.reviews.label_count' | t: count: count
@@ -202,11 +201,21 @@
       <div class="product-reviews__app" hidden>{{ app }}</div>
     </product-reviews>
   {%- endcapture -%}
+  {%- capture row_detail -%}
+    {%- if has_reviews -%}
+      {%- assign rating_text = rating | times: 10 | round | divided_by: 10.0 -%}
+      <span class="product-details__row-rating">
+        {%- render 'ui-rating', rating: rating, stars_only: true -%}
+        <span aria-hidden="true">{{ rating_text }} ({{ total }})</span>
+        <span class="visually-hidden">{{ 'products.rating.reviews' | t: count: total }}</span>
+      </span>
+    {%- endif -%}
+  {%- endcapture -%}
   {%- render 'product-details-part',
     id: 'product-reviews',
-    label: part_label,
-    eyebrow: label,
-    heading: heading,
+    label: label,
+    link_label: part_label,
+    row_detail: row_detail,
     content: content,
     block: block
   -%}

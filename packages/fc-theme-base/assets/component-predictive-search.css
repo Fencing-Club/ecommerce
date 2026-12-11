@@ -140,7 +140,7 @@ details-modal.header__search > details[open]::details-content { content-visibili
   background: none;
   box-shadow: none;
   font-family: var(--font-body-family);
-  font-size: 1.6rem;
+  font-size: var(--text-base);
   font-weight: 500;
   line-height: normal;
   color: var(--ps-ink);
@@ -378,7 +378,7 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
   }
 
   .search-panel__input {
-    font-size: 2rem;
+    font-size: var(--text-xl);
   }
 
   .predictive-search__rail {
@@ -395,7 +395,7 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
 .predictive-search__heading {
   margin: 0;
   font-family: var(--font-body-family);
-  font-size: 1.1rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.14rem;
   line-height: 1.2;
@@ -424,7 +424,7 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
   border: none;
   background: none;
   font-family: var(--font-body-family);
-  font-size: 1.1rem;
+  font-size: var(--text-xs);
   font-weight: 500;
   letter-spacing: 0.02rem;
   line-height: 1.2;
@@ -473,7 +473,7 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
   padding: 0.7rem 1rem;
   border-radius: var(--radius-md);
   color: var(--ps-ink);
-  font-size: 1.4rem;
+  font-size: var(--text-sm);
   text-align: left;
   text-decoration: none;
 }
@@ -510,13 +510,13 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
 
 .predictive-search__item-count {
   flex-shrink: 0;
-  font-size: 1.2rem;
+  font-size: var(--text-xs);
   color: var(--ps-ink-soft);
 }
 
 .predictive-search__item-tag {
   flex-shrink: 0;
-  font-size: 1.1rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.08rem;
   text-transform: uppercase;
@@ -584,14 +584,14 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
 
 .predictive-search__empty-heading {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
 .predictive-search__empty-hint {
   max-width: 44rem;
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   color: var(--ps-ink-soft);
 }
 
@@ -643,7 +643,7 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
   align-items: center;
   gap: 0.6rem;
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   color: var(--ps-ink-soft);
 }
 
@@ -652,7 +652,7 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
   flex-wrap: wrap;
   gap: 1.6rem;
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--text-xs);
   color: var(--ps-ink-soft);
 }
 
@@ -683,7 +683,7 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
   border-radius: 0;
   background: none;
   font-family: inherit;
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--ps-ink);
   cursor: pointer;

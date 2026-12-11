@@ -5,7 +5,7 @@ import { loadScript, snippet } from '../liquid.js';
 /**
  * `snippets/collection-toolbar.liquid`: the bar over a collection's grid. Hide filters, the protection level chips
  * with Shopify's counts and what the levels mean, then the count, sorting and products per row. The chips come from
- * `snippets/collection-protection-filter.liquid` and the help from `snippets/collection-levels-help.liquid`.
+ * `snippets/collection-protection-filter.liquid` and the help from `snippets/protection-levels-help.liquid`.
  */
 export default {
   title: 'Components/Collection toolbar',

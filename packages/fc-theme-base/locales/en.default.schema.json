@@ -774,21 +774,20 @@
         "products_to_show": {
           "label": "Product count"
         },
-        "columns_desktop": {
-          "label": "Columns"
-        },
         "paragraph__1": {
           "content": "Related products can be managed in the [Search & Discovery app](https://help.shopify.com/manual/online-store/search-and-discovery/product-recommendations)",
           "default": "You may also like"
+        }
+      }
+    },
+    "recently_viewed": {
+      "name": "Recently viewed",
+      "settings": {
+        "limit": {
+          "label": "Products to show"
         },
-        "columns_mobile": {
-          "label": "Mobile columns",
-          "options__1": {
-            "label": "1"
-          },
-          "options__2": {
-            "label": "2"
-          }
+        "muted_background": {
+          "label": "Muted background"
         }
       }
     },
@@ -835,11 +834,6 @@
     "journal_highlights": {
       "name": "Journal highlights",
       "settings": {
-        "source": {
-          "label": "Posts",
-          "options__latest": "Latest from a blog",
-          "options__product": "The product's linked articles"
-        },
         "blog": {
           "label": "Blog"
         },
@@ -1562,7 +1556,7 @@
       "name": "Overview"
     },
     "product_specs": {
-      "name": "Specs"
+      "name": "Specifications"
     },
     "product_care": {
       "name": "Care"
@@ -1573,13 +1567,19 @@
     "product_questions": {
       "name": "Questions",
       "settings": {
-        "intro": {
-          "label": "Intro"
+        "ask_title": {
+          "label": "Title"
+        },
+        "ask_text": {
+          "label": "Text"
         },
         "button_label": {
           "label": "Button label"
         }
       }
+    },
+    "product_guides": {
+      "name": "Related guides"
     }
   }
 }
