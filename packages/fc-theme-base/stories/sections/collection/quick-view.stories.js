@@ -85,7 +85,7 @@ export const Photos = {
     const view = dialog(canvasElement);
     await waitFor(() => expect(view.getByRole('button', { name: 'Show photo 1' })).toHaveAttribute('aria-current', 'true'));
     await userEvent.click(view.getByRole('button', { name: 'Show photo 3' }));
-    await expect(view.getByRole('button', { name: 'Show photo 3' })).toHaveAttribute('aria-current', 'true');
+    await waitFor(() => expect(view.getByRole('button', { name: 'Show photo 3' })).toHaveAttribute('aria-current', 'true'));
     await userEvent.click(view.getByRole('button', { name: 'Next photo' }));
     await waitFor(() => expect(view.getByRole('button', { name: 'Show photo 1' })).toHaveAttribute('aria-current', 'true'), { timeout: 5000 });
     await userEvent.dblClick(view.getByRole('button', { name: 'Next photo' }));

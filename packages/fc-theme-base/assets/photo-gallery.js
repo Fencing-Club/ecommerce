@@ -43,8 +43,8 @@ class PhotoGallery extends HTMLElement {
     // Where a smooth scroll is headed, so a quick second click on an arrow goes on from there.
     this.heading = behavior === 'smooth' ? position : null;
     this.track.scrollTo({ left: this.offsetOf(slides[position]), behavior });
-    // A jump doesn't always fire a scroll event, so mark the photo straight away too.
-    if (behavior === 'instant') this.mark();
+    // A jump doesn't always fire a scroll event, and the track may not have settled yet, so mark the photo itself.
+    if (behavior === 'instant') this.select(position);
   }
 
   /** Moves by `delta` photos, going round from the last to the first and back. */
@@ -99,6 +99,11 @@ class PhotoGallery extends HTMLElement {
       }
     });
     if (index === this.heading) this.heading = null;
+    this.select(index);
+  }
+
+  /** Marks a photo as the one shown: the counter, the thumbnail or dot, and a change event. */
+  select(index) {
     if (String(index) === this.dataset.currentPhoto) return;
     this.dataset.currentPhoto = String(index);
     const counter = this.querySelector('[data-photo-counter]');
