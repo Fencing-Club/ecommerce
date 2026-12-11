@@ -1,25 +1,17 @@
 import { expect, within } from 'storybook/test';
-import { aboutHeader } from '../../fixtures.js';
-import { loadStylesheet, section } from '../../liquid.js';
-
-const program = (id, settings) => ({ id, type: '_program', settings });
+import { loadStylesheet } from '../../liquid.js';
+import { templateSection } from '../../templates.js';
 
 /**
- * `sections/about-programs.liquid`: pricing for clubs, schools and teams. Each card is a `_program` block that leads
- * with its offer; a card with a badge, such as Coming soon, leads with its title instead.
+ * `sections/about-programs.liquid` as `templates/page.about.json` sets it up: pricing for clubs, schools and teams. Each
+ * card is a `_program` block that leads with its offer; a card with a badge, such as Coming soon, leads with its title
+ * instead.
  */
 export default {
   title: 'Sections/About/Programs',
   loaders: [loadStylesheet('section-about.css')],
   parameters: { layout: 'fullscreen' },
-  render: section('about-programs', {
-    staticBlocks: [aboutHeader('Programs', 'Pricing built for clubs, schools, and teams', 'We help clubs, schools and nonprofits equip their athletes for less.')],
-    blocks: [
-      program('club-pricing', { icon: 'badge-percent', figure_prefix: 'Up to', figure: '15%', figure_caption: 'off house-brand gear', title: 'Club member pricing', text: 'Club members save on house-brand gear every day.' }),
-      program('bulk', { icon: 'boxes', figure_prefix: 'Up to', figure: '10%', figure_caption: 'off orders of $1,500 or more', title: 'Bulk and team kitting', text: 'Orders of $1,500 or more unlock bulk pricing.' }),
-      program('partnerships', { icon: 'plug', title: 'Club partnerships', text: 'Feature our gear on your club’s website.', badge: 'Coming soon', figure_caption: 'Partner clubs only' }),
-    ],
-  }),
+  render: templateSection('page.about', 'about-programs'),
 };
 
 export const Programs = {

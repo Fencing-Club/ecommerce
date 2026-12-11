@@ -3,7 +3,7 @@ import { collectionFilters as f, collectionMenu, collectionPage } from '../fixtu
 import { loadModule, loadScript, snippet } from '../liquid.js';
 
 const render = snippet('collection-facet-filters', {
-  stylesheets: ['component-facets.css', 'section-main-collection.css'],
+  stylesheets: ['component-collection-filters.css', 'section-main-collection.css'],
   globals: { linklists: collectionMenu.linklists, collections: collectionMenu.collections, routes: collectionMenu.routes },
 });
 
@@ -23,7 +23,7 @@ const allFilters = (on = {}) => [
  * The collection page's filter panel, `snippets/collection-facet-filters.liquid`: the category tree, then each filter
  * Shopify supplies. Protection rating and FIE status share one Protection level group, size and hand are pills,
  * colors are swatches, long lists show four with Show more, and availability is an In stock only switch. The price
- * slider and fields stay in step through `price-range` in `assets/facets.js`. Each group is a `ui-accordion`, so it
+ * slider and fields stay in step through `price-range` in `assets/price-range.js`. Each group is a `ui-accordion`, so it
  * opens and closes with the shared motion.
  */
 export default {
@@ -91,7 +91,7 @@ export const InUse = {
 };
 
 export const PriceSlider = {
-  loaders: [loadModule('facets.js')],
+  loaders: [loadScript('price-range.js')],
   args: { filters: [f.price(20000)] },
   play: async ({ canvas, userEvent }) => {
     const lowest = canvas.getByRole('slider', { name: 'Lowest price' });

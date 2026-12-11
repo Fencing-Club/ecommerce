@@ -1,6 +1,7 @@
 import { expect, waitFor, within } from 'storybook/test';
 import { addOnProducts, kitPieces, productPageProduct } from '../../fixtures.js';
 import { loadModule, loadScript, loadStylesheet, section } from '../../liquid.js';
+import { templateSection } from '../../templates.js';
 
 // A US shopper paying in dollars, so the ships line gives arrival dates.
 const store = {
@@ -117,6 +118,18 @@ export default {
     return `${renderSection(variant)}${room}`;
   },
   args: { variant: undefined, kit: undefined, add_ons: undefined, right_hand_only: false, m_on_sale: false },
+};
+
+/** As `templates/product.json` sets it up, on size M: the free returns line under the buy box and back-in-stock signups. */
+export const Default = {
+  render: templateSection('product', 'main-product', { variables: { product: productPageProduct(9204) }, globals: store }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 1, name: 'Novus Underarm Protector 350N' })).toBeVisible();
+    await expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: /^Add to cart/ })).toBeVisible();
+    await expect(canvas.getByText('Free returns')).toBeVisible();
+    await expect(canvas.getByText('30 days in the US')).toBeVisible();
+  },
 };
 
 export const PickASize = {

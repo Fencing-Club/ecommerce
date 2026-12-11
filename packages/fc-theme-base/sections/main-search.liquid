@@ -2,9 +2,8 @@
 {{ 'component-card.css' | asset_url | stylesheet_tag }}
 {{ 'component-price.css' | asset_url | stylesheet_tag }}
 
-{%- if section.settings.enable_filtering or section.settings.enable_sorting -%}
-  {{ 'component-facets.css' | asset_url | stylesheet_tag }}
-  <script src="{{ 'facets.js' | asset_url }}" type="module"></script>
+{%- if section.settings.enable_filtering -%}
+  <script src="{{ 'collection-filters.js' | asset_url }}" type="module"></script>
 {%- endif -%}
 
 {%- liquid
@@ -80,56 +79,95 @@
     </div>
 
     {%- if search.performed -%}
-      <div id="ProductGridContainer">
-        {%- comment -%}
-          facets.js requires .collection and #ProductCount to exist on every render, including
-          when a filter leaves no products. Without them it throws before issuing the fetch.
-        {%- endcomment -%}
-        <div class="collection">
-          <span
-            id="ProductCount"
-            class="visually-hidden"
-            role="status"
-            data-product-count="{{ product_count }}"
-            data-total-count="{{ search.results_count }}"
-          >
-            {{- 'templates.search.matching_products_with_count' | t: count: product_count -}}
-          </span>
         {%- if product_count > 0 -%}
           <section class="search-results__section" aria-labelledby="SearchProducts-{{ section.id }}">
             <div class="search-results__section-header">
               <p class="search-results__eyebrow">{{ section.settings.products_eyebrow | escape }}</p>
               <h2 class="search-results__heading" id="SearchProducts-{{ section.id }}">
-                <span class="search-results__heading-count">
-                  {{- 'templates.search.matching_products_with_count' | t: count: product_count -}}
-                </span>
-                <span class="search-results__heading-loading">{{ section.settings.loading_label | escape }}</span>
+                {{- 'templates.search.matching_products_with_count' | t: count: product_count -}}
               </h2>
             </div>
 
-            {%- if search.filters != empty -%}
-              {%- if section.settings.enable_filtering or section.settings.enable_sorting -%}
-                <div class="search-results__controls" id="main-search-filters" data-id="{{ section.id }}">
+            {%- liquid
+              assign show_filters = false
+              if section.settings.enable_filtering and search.filters != empty
+                assign show_filters = true
+              endif
+            -%}
+            {%- if show_filters or section.settings.enable_sorting -%}
+              <div class="search-results__controls">
+                {%- if show_filters -%}
                   {%- comment -%}
-                    Sorting is rendered from our own component, so Dawn's native select stays off.
+                    The filters open in a drawer and apply together on Apply, like the collection page's phone drawer;
+                    collection-filters.js builds the URL.
                   {%- endcomment -%}
-                  {% render 'facets',
-                    results: search,
-                    enable_filtering: section.settings.enable_filtering,
-                    enable_sorting: false,
-                    filter_type: 'horizontal',
-                    paginate: paginate
-                  %}
-
-                  {%- if section.settings.enable_sorting -%}
-                    {%- render 'ui-sort-dropdown',
-                      results: search,
-                      sort_label: section.settings.sort_label,
-                      class: 'search-results__sort'
+                  {%- liquid
+                    assign filter_drawer_id = 'SearchFilterDrawer-' | append: section.id
+                    assign filter_section_id = section.id | append: '-filters'
+                    assign filter_title = 'collections.toolbar.filters' | t
+                    assign filter_close_label = 'accessibility.close' | t
+                    assign filter_remove_label = 'products.facets.clear_all' | t
+                    assign filter_apply_label = 'products.facets.apply' | t
+                    assign filter_count_label = 'products.facets.product_count_simple' | t: count: product_count
+                  -%}
+                  {%- capture filter_trigger -%}
+                    <button
+                      type="button"
+                      class="search-results__filters-trigger"
+                      data-drawer-open
+                      aria-controls="{{ filter_drawer_id }}"
+                      aria-expanded="false"
+                      aria-haspopup="dialog"
+                    >
+                      {%- render 'ui-icon', icon: 'sliders-horizontal', size: 16 -%}
+                      <span>{{ filter_title }}</span>
+                    </button>
+                  {%- endcapture -%}
+                  {%- capture filter_content -%}
+                    {%- render 'collection-facet-filters', results: search, section_id: filter_section_id -%}
+                  {%- endcapture -%}
+                  {%- capture filter_footer -%}
+                    {%- render 'ui-button',
+                      label: filter_remove_label,
+                      url: clear_filters_url,
+                      variant: 'outline',
+                      size: 'md',
+                      additional_props: 'data-clear-collection-filters'
                     -%}
-                  {%- endif -%}
-                </div>
-              {%- endif -%}
+                    {%- render 'ui-button',
+                      label: filter_apply_label,
+                      variant: 'primary',
+                      size: 'md',
+                      additional_props: 'data-apply-collection-filters'
+                    -%}
+                  {%- endcapture -%}
+                  <div class="search-results__filters collection-curated-filters-mobile">
+                    {%- render 'ui-drawer',
+                      id: filter_drawer_id,
+                      title: filter_title,
+                      description: filter_count_label,
+                      close_label: filter_close_label,
+                      content: filter_content,
+                      footer: filter_footer,
+                      trigger: filter_trigger
+                    -%}
+                  </div>
+                {%- endif -%}
+
+                {%- if section.settings.enable_sorting -%}
+                  {%- render 'ui-sort-dropdown',
+                    results: search,
+                    sort_label: section.settings.sort_label,
+                    class: 'search-results__sort'
+                  -%}
+                {%- endif -%}
+              </div>
+            {%- endif -%}
+
+            {%- if show_filters -%}
+              <div class="search-results__active-filters">
+                {%- render 'collection-active-filters', results: search, clear_url: clear_filters_url -%}
+              </div>
             {%- endif -%}
 
             <ul
@@ -168,7 +206,6 @@
               {%- endfor -%}
             </ul>
 
-            {%- render 'ui-product-card-skeleton', count: 4 -%}
           </section>
         {%- endif -%}
 
@@ -257,8 +294,6 @@
             {% render 'pagination', paginate: paginate %}
           </div>
         {%- endif -%}
-        </div>
-      </div>
     {%- endif -%}
   </div>
 {% endpaginate %}
@@ -389,26 +424,6 @@
       "info": "t:sections.main-collection-product-grid.settings.enable_filtering.info"
     },
     {
-      "type": "select",
-      "id": "filter_type",
-      "options": [
-        {
-          "value": "horizontal",
-          "label": "t:sections.main-collection-product-grid.settings.filter_type.options__1.label"
-        },
-        {
-          "value": "vertical",
-          "label": "t:sections.main-collection-product-grid.settings.filter_type.options__2.label"
-        },
-        {
-          "value": "drawer",
-          "label": "t:sections.main-collection-product-grid.settings.filter_type.options__3.label"
-        }
-      ],
-      "default": "horizontal",
-      "label": "t:sections.main-collection-product-grid.settings.filter_type.label"
-    },
-    {
       "type": "checkbox",
       "id": "enable_sorting",
       "default": true,
@@ -419,12 +434,6 @@
       "id": "sort_label",
       "default": "Sort by",
       "label": "Sort label"
-    },
-    {
-      "type": "text",
-      "id": "loading_label",
-      "default": "Updating results…",
-      "label": "Loading heading"
     },
     {
       "type": "header",

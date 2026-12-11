@@ -1,4 +1,6 @@
+import { Drop } from 'liquidjs';
 import { assetUrl } from './liquid.js';
+import { collections } from './store.js';
 
 // Shopify image and resource objects for stories, using the theme's own sample images.
 
@@ -6,9 +8,6 @@ export const image = (file, alt) => ({ src: assetUrl(file), alt, width: 800, hei
 
 /** A Question entry as Liquid reads it. The answer is the HTML `metafield_tag` renders from its rich text. */
 export const question = (text, answer) => ({ question: { value: text }, answer: { value: `<p>${answer}</p>` } });
-
-/** An FAQ topic entry: a title over Question entries. */
-export const faqTopic = (title, questions) => ({ title: { value: title }, questions: { value: questions } });
 
 const product = (id, title, type, file, price) => ({
   id,
@@ -119,58 +118,6 @@ export const articles = [
 ];
 
 export const brandLogos = ['fwf', 'favero', 'blaise', 'asics'].map((name) => image(`${name}.png`, name.toUpperCase()));
-
-/**
- * The static phase heading an About page chapter opens with: a referee's call and what it means in English.
- *
- * @param {string} meaning
- * @param {string} word
- * @param {string} [tag]
- * @param {'call' | 'eyebrow'} [style]
- */
-export const phaseHeading = (meaning, word, tag = 'h2', style = 'call') => ({ id: 'phase', type: 'phase-heading', settings: { meaning, word, tag, style } });
-
-/**
- * The static header group an About page section opens with: an eyebrow, a heading and an optional lead paragraph.
- *
- * @param {string | null} eyebrow
- * @param {string} heading
- * @param {string} [lead]
- */
-export function aboutHeader(eyebrow, heading, lead) {
-  const blocks = [
-    { id: 'eyebrow', type: 'text', settings: { text: `<p>${eyebrow}</p>`, style: 'eyebrow' } },
-    { id: 'heading', type: 'heading', settings: { heading, size: 'lg' } },
-  ];
-  if (lead) blocks.push({ id: 'lead', type: 'text', settings: { text: `<p>${lead}</p>`, style: 'lead' } });
-  return { id: 'header', type: 'group', settings: { direction: 'column', gap: 'md' }, blocks };
-}
-
-/**
- * The static header group a homepage section opens with: a heading under an optional eyebrow, and a link beside them
- * when given.
- *
- * @param {string | null} eyebrow
- * @param {string} heading
- * @param {{ label: string, link: string }} [link]
- * @param {string} [size] - The heading's size setting.
- */
-export function sectionHeader(eyebrow, heading, link, size = 'xl') {
-  const title = [
-    eyebrow && { id: 'eyebrow', type: 'text', settings: { text: `<p>${eyebrow}</p>`, style: 'eyebrow' } },
-    { id: 'heading', type: 'heading', settings: { heading, size } },
-  ].filter(Boolean);
-  if (!link) return { id: 'header', type: 'group', settings: { direction: 'column', gap: 'md', align: 'start' }, blocks: title };
-  return {
-    id: 'header',
-    type: 'group',
-    settings: { direction: 'row', gap: 'lg', align: 'end', justify: 'between' },
-    blocks: [
-      { id: 'title', type: 'group', settings: { direction: 'column', gap: 'sm', align: 'start' }, blocks: title },
-      { id: 'link', type: 'link', settings: link },
-    ],
-  };
-}
 
 /**
  * One value of a Shopify collection filter, with the URLs that add or remove it.
@@ -458,6 +405,12 @@ export const addOnProducts = [
   buyBoxProduct({ id: 9412, title: 'Fencing socks', photo: 'collection-fencing-socks-2-pack.jpg', price: 1800 }),
 ];
 
+/**
+ * The product page's product: the quick view's, with every photo and a low-stock variant. It's in the same collections
+ * as the store's own Novus underarm protector, which its breadcrumbs follow down the main menu.
+ *
+ * @param {number} [variantId]
+ */
 export const productPageProduct = (variantId) => {
   const product = quickViewProduct(variantId);
   const variants = product.variants.map((variant) => {
@@ -468,6 +421,7 @@ export const productPageProduct = (variantId) => {
   const find = (variant) => variant && variants.find((candidate) => candidate.id === variant.id);
   return {
     ...product,
+    collections: ['clothing', 'unisex-clothing', 'fencing-underarm-protectors'].map((handle) => collections[handle]),
     featured_image: productPagePhotos[0],
     media: productPagePhotos,
     variants,
@@ -641,3 +595,107 @@ export const detailsParts = [
   { id: 'questions', type: '_product-questions', settings: {} },
   { id: 'guides', type: '_product-guides', settings: {} },
 ];
+
+/** Shopify's cart, which equals `empty` in Liquid when it holds no items, as the store's does. */
+class CartDrop extends Drop {
+  constructor(fields) {
+    super();
+    Object.assign(this, fields);
+  }
+
+  valueOf() {
+    return this.items;
+  }
+}
+
+const cartLine = (index, { title, options = [], price, compareAt = null, quantity = 1, picture, components = [] }) => ({
+  index,
+  key: `${8010 + index}:line`,
+  quantity,
+  url: `#product-${801 + index}`,
+  url_to_remove: `#remove-${index + 1}`,
+  properties: {},
+  product: { id: 801 + index, title, has_only_default_variant: options.length === 0 },
+  variant: {
+    id: 8010 + index,
+    available: true,
+    price,
+    compare_at_price: compareAt,
+    quantity_price_breaks: [],
+    quantity_rule: { min: 1, increment: 1, max: null },
+    inventory_management: null,
+    inventory_policy: 'deny',
+    inventory_quantity: null,
+  },
+  image: image(picture, ''),
+  options_with_values: options.map(([name, value]) => ({ name, value })),
+  original_line_price: price * quantity,
+  final_line_price: price * quantity,
+  item_components: components,
+  instructions: { can_update_quantity: true, can_remove: true },
+});
+
+const kitPart = (title, variant, quantity = 1) => ({ quantity, product: { title, has_only_default_variant: false }, variant: { title: variant } });
+
+/** A jacket on sale, a starter kit and two gloves: $588.85, under the free shipping minimum. */
+export const cartLines = [
+  cartLine(0, { title: 'Competition jacket 350N', options: [['Cut', 'Mens'], ['Size', '44']], price: 18995, compareAt: 21995, picture: 'collection-fie-800n-jacket.jpg' }),
+  cartLine(1, {
+    title: 'Club starter kit',
+    price: 32900,
+    picture: 'mega-club-kids.jpg',
+    components: [kitPart('Foil', 'French grip, size 5'), kitPart('Mask', 'M'), kitPart('Glove', 'M'), kitPart('Fencing socks', 'M', 2)],
+  }),
+  cartLine(2, { title: 'Grip fencing glove', options: [['Size', 'M']], price: 3495, quantity: 2, picture: 'collection-grip-fencing-glove.jpg' }),
+];
+
+/**
+ * A cart as Liquid reads it, in dollars.
+ *
+ * @param {object[]} [items] Lines from `cartLines`; none for an empty cart.
+ */
+export const storeCart = (items = cartLines) => {
+  const total = items.reduce((sum, item) => sum + item.final_line_price, 0);
+  return new CartDrop({
+    items,
+    note: '',
+    attributes: {},
+    item_count: items.reduce((sum, item) => sum + item.quantity, 0),
+    items_subtotal_price: total,
+    total_price: total,
+    cart_level_discount_applications: [],
+    discount_applications: [],
+    requires_shipping: items.length > 0,
+    taxes_included: false,
+    currency: { iso_code: 'USD', symbol: '$' },
+  });
+};
+
+/**
+ * A search as its results page sees it: the products, then any pages and articles, which Shopify mixes in one list, and
+ * the filters for the products.
+ *
+ * @param {{ terms?: string, products?: object[], pages?: object[], articles?: object[], filters?: object[] }} [details]
+ */
+export const searchPage = ({ terms = 'jacket', products: items = [cardProducts.sale, cardProducts.ownBrand, cardProducts.soldOut], pages = [], articles: reads = [], filters = [] } = {}) => {
+  const results = [
+    ...items.map((item) => ({ ...item, object_type: 'product' })),
+    ...pages.map((page) => ({ ...page, object_type: 'page' })),
+    ...reads.map((article) => ({ ...article, object_type: 'article' })),
+  ];
+  return {
+    performed: true,
+    terms,
+    results,
+    results_count: results.length,
+    filters,
+    types: ['product', 'page', 'article'],
+    sort_by: '',
+    default_sort_by: 'relevance',
+    sort_options: [
+      { name: 'Relevance', value: 'relevance' },
+      { name: 'Price, low to high', value: 'price-ascending' },
+      { name: 'Price, high to low', value: 'price-descending' },
+    ],
+  };
+};

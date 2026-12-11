@@ -1,10 +1,5 @@
 import { expect } from 'storybook/test';
-import { section } from '../../liquid.js';
-
-const copy = (heading, text, tag = 'h2', size = 'lg') => [
-  { id: 'heading', type: 'heading', settings: { heading, tag, size } },
-  { id: 'text', type: 'text', settings: { text: `<p>${text}</p>`, style: 'subtle' } },
-];
+import { templateSection } from '../../templates.js';
 
 /**
  * `sections/newsletter.liquid`: the dark signup band above the footer, also the password page. Heading and text blocks
@@ -15,30 +10,24 @@ export default {
   parameters: { layout: 'fullscreen' },
 };
 
+/** As `sections/footer-group.json` sets it up above the footer. */
 export const SideBySide = {
-  render: section('newsletter', {
-    blocks: copy(
-      'Get first access to new gear & restocks',
-      'Join the list for early drops, limited restocks, and fitting guides. No noise, just the essentials.',
-    ),
-    staticBlocks: [{ id: 'signup', type: 'email-signup', settings: {} }],
-  }),
+  render: templateSection('footer-group', 'newsletter'),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 2, name: 'Get first access to new gear & restocks' })).toBeVisible();
+    await expect(canvas.getByText(/Join the list for early drops/)).toBeVisible();
     await expect(canvas.getByRole('textbox', { name: 'Enter your email' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Subscribe' })).toBeVisible();
+    await expect(canvas.getByText('We respect your privacy. Unsubscribe anytime.')).toBeVisible();
   },
 };
 
-/** The password page's layout. */
+/** As `templates/password.json` sets it up, stacked on the password page. */
 export const Stacked = {
-  args: { layout: 'stacked' },
-  render: section('newsletter', {
-    blocks: copy('Opening soon', 'Be the first to know when we launch.', 'h1', 'xl'),
-    staticBlocks: [{ id: 'signup', type: 'email-signup', settings: { button_label: 'Notify me', disclaimer: '' } }],
-  }),
+  render: templateSection('password', 'newsletter'),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: 'Opening soon' })).toBeVisible();
+    await expect(canvas.getByText('Be the first to know when we launch.')).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Notify me' })).toBeVisible();
   },
 };

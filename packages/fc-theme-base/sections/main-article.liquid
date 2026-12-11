@@ -16,7 +16,7 @@
       {%- when 'featured_image' -%}
         {%- if article.image -%}
           <div
-            class="article-template__hero-container{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--fade-in{% endif %}"
+            class="article-template__hero-container"
             {{ block.shopify_attributes }}
           >
             <div
@@ -46,7 +46,7 @@
 
       {%- when 'title' -%}
         <header
-          class="article-template__header{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--fade-in{% endif %}"
+          class="article-template__header"
           {{ block.shopify_attributes }}
         >
           {%- assign home_label = 'general.breadcrumb_home' | t -%}
@@ -79,7 +79,7 @@
 
       {%- when 'content' -%}
         <div
-          class="article-template__content page-width page-width--narrow rte{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}"
+          class="article-template__content page-width page-width--narrow rte"
           {{ block.shopify_attributes }}
         >
           {{ article.content }}
@@ -87,7 +87,7 @@
 
       {%- when 'share' -%}
         <div
-          class="article-template__social-sharing page-width page-width--narrow{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}"
+          class="article-template__social-sharing page-width page-width--narrow"
           {{ block.shopify_attributes }}
         >
           {% assign share_url = request.origin | append: article.url %}
@@ -96,7 +96,7 @@
     {%- endcase -%}
   {%- endfor -%}
 
-  <div class="article-template__back page-width element-margin-top center{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}">
+  <div class="article-template__back page-width element-margin-top center">
     <a href="{{ blog.url }}" class="article-template__link link animate-arrow">
       <span class="icon-wrap">
         <span class="svg-wrapper">
@@ -121,10 +121,12 @@
           description: 'Get help choosing the right gear.',
           url: pages.contact.url
         -%}
+        {%- comment -%} The store's shipping page, or Shopify's shipping policy when there is none. {%- endcomment -%}
+        {%- assign shipping_url = pages['shipping-policy'].url | default: shop.shipping_policy.url -%}
         {%- render 'ui-page-link-card',
           title: 'How we operate',
           description: 'Direct from the makers, shipped by us.',
-          url: shop.shipping_policy.url
+          url: shipping_url
         -%}
         {%- render 'ui-page-link-card',
           title: 'Shop all gear',
@@ -176,7 +178,7 @@
     <div class="article-template__comment-wrapper background-secondary">
       <div
         id="comments"
-        class="page-width page-width--narrow{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}"
+        class="page-width page-width--narrow"
       >
         {%- if article.comments_count > 0 -%}
           {%- assign anchorId = '#Comments-' | append: article.id -%}
@@ -189,8 +191,8 @@
               {%- if comment.status == 'pending' and comment.content -%}
                 <article id="{{ comment.id }}" class="article-template__comments-comment">
                   {{ comment.content }}
-                  <footer class="right">
-                    <span class="circle-divider caption-with-letter-spacing">{{ comment.author }}</span>
+                  <footer class="article-template__comment-byline">
+                    <span class="caption-with-letter-spacing">{{ comment.author }}</span>
                   </footer>
                 </article>
               {%- endif -%}
@@ -198,9 +200,9 @@
               {%- for comment in article.comments -%}
                 <article id="{{ comment.id }}" class="article-template__comments-comment">
                   {{ comment.content }}
-                  <footer class="right">
-                    <span class="circle-divider caption-with-letter-spacing">{{ comment.author }}</span
-                    ><span class="caption-with-letter-spacing">
+                  <footer class="article-template__comment-byline">
+                    <span class="caption-with-letter-spacing">{{ comment.author }}</span>
+                    <span class="caption-with-letter-spacing">
                       {{- comment.created_at | time_tag: format: 'date' -}}
                     </span>
                   </footer>

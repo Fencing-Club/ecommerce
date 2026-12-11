@@ -1,20 +1,22 @@
 import { expect, waitFor } from 'storybook/test';
 import { collectionFilters as f, collectionMenu, collectionPage } from '../../fixtures.js';
-import { loadModule, loadScript, section } from '../../liquid.js';
+import { loadModule, loadScript } from '../../liquid.js';
+import { templateSection } from '../../templates.js';
 
 const filters = (on = {}) => [f.weapon(), f.protection(on.protection), f.fie(on.fie), f.hand(on.hand), f.size(on.size), f.color(), f.brand(), f.price(), f.availability()];
-const globals = { linklists: collectionMenu.linklists, collections: collectionMenu.collections, routes: collectionMenu.routes };
 
 /**
- * `sections/main-collection-product-grid.liquid`: the sticky toolbar, the filter panel, the filters in use, the grid
- * of product cards and Load more. When nothing matches it shows `snippets/collection-no-results.liquid`. Phones move
- * the filters into a drawer opened from the toolbar.
+ * `sections/main-collection-product-grid.liquid` as `templates/collection.json` sets it up: the sticky toolbar, the
+ * filter panel, the filters in use, the grid of product cards and Load more. The Category filter comes from the
+ * store's main menu. When nothing matches it shows `snippets/collection-no-results.liquid`. Phones move the filters
+ * into a drawer opened from the toolbar.
  */
 export default {
   title: 'Sections/Collection/Product grid',
   parameters: { layout: 'fullscreen' },
   loaders: [loadModule('collection-page.js'), loadScript('ui-select.js')],
-  render: (args) => section('main-collection-product-grid', { variables: { collection: args.collection }, globals })(args),
+  render: ({ collection, ...args }) =>
+    templateSection('collection', 'main-collection-product-grid', { variables: { collection }, globals: { routes: collectionMenu.routes } })(args),
   args: { collection: collectionPage({ filters: filters(), count: 137 }) },
 };
 
@@ -23,6 +25,7 @@ export const Default = {
     await expect(canvas.getByRole('complementary', { name: 'Filters' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 3, name: 'FIE 800N Competition Jacket' })).toBeVisible();
     await expect(canvas.getAllByRole('heading', { level: 3, name: 'Category' })[0]).toBeVisible();
+    await expect(canvas.getByRole('combobox', { name: /Sort/ })).toBeInTheDocument();
     // The filter groups and cards sit under their own level 2 headings, not straight under the page's h1.
     await expect(canvas.getByRole('heading', { level: 2, name: 'Filters' })).toBeInTheDocument();
     await expect(canvas.getByRole('heading', { level: 2, name: 'Products' })).toBeInTheDocument();

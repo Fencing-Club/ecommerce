@@ -62,12 +62,15 @@ function registerRenderedBlockTag(engine, name, { open = '', close = '', scope }
 }
 
 // The defaults a section's or block's {% schema %} declares, so its settings read as they would on a store before a
-// merchant edits them.
-export function schemaDefaults(source) {
+// merchant edits them. A default written as a `t:` key reads as its text in `schemaLocale`
+// (locales/en.default.schema.json), as Shopify fills it in.
+export function schemaDefaults(source, schemaLocale = {}) {
   const schema = source.match(/{%-?\s*schema\s*-?%}([\s\S]*?){%-?\s*endschema\s*-?%}/)?.[1];
   if (!schema) return {};
   const settings = JSON.parse(schema).settings ?? [];
-  return Object.fromEntries(settings.filter((setting) => setting.id && setting.default !== undefined).map((setting) => [setting.id, setting.default]));
+  const translate = (value) =>
+    typeof value === 'string' && value.startsWith('t:') ? (value.slice(2).split('.').reduce((node, key) => node?.[key], schemaLocale) ?? value) : value;
+  return Object.fromEntries(settings.filter((setting) => setting.id && setting.default !== undefined).map((setting) => [setting.id, translate(setting.default)]));
 }
 
 // `{% content_for 'blocks' %}` renders the theme blocks of the section or block it sits in, each from
@@ -76,13 +79,13 @@ export function schemaDefaults(source) {
 // `static_blocks` when one has that id; other arguments become variables of the block. As on a store, a section's
 // `blocks` leaves its static blocks out. Blocks are arrays of `{ id, type, settings, blocks, static_blocks }`. A
 // parent's `theme_blocks`, when set, are the blocks to render, so its `blocks` can hide their settings as a store does.
-function registerContentFor(engine, readBlock) {
+function registerContentFor(engine, readBlock, schemaLocale) {
   const parsed = new Map();
   const load = (type) => {
     if (!parsed.has(type)) {
       const source = readBlock?.(type);
       if (source === undefined) throw new Error(`No block file blocks/${type}.liquid`);
-      parsed.set(type, { templates: engine.parse(source), defaults: schemaDefaults(source) });
+      parsed.set(type, { templates: engine.parse(source), defaults: schemaDefaults(source, schemaLocale) });
     }
     return parsed.get(type);
   };
@@ -164,11 +167,12 @@ function registerForm(engine) {
  * @param {import('liquidjs').Liquid} engine
  * @param {object} options
  * @param {object} [options.locale] The parsed `locales/en.default.json`, for the `t` filter.
+ * @param {object} [options.schemaLocale] The parsed `locales/en.default.schema.json`, for blocks' `t:` defaults.
  * @param {(name: string) => string} [options.readAsset] Returns an asset's text, for `inline_asset_content`.
  * @param {(type: string) => string | undefined} [options.readBlock] Returns `blocks/<type>.liquid`, for `content_for`.
  */
-export function registerShopifyLiquid(engine, { locale = {}, readAsset, readBlock } = {}) {
-  registerContentFor(engine, readBlock);
+export function registerShopifyLiquid(engine, { locale = {}, schemaLocale = {}, readAsset, readBlock } = {}) {
+  registerContentFor(engine, readBlock, schemaLocale);
   for (const name of ['doc', 'schema', 'javascript']) registerBlockTag(engine, name, () => '');
   registerForm(engine);
   registerBlockTag(engine, 'stylesheet', (content) => `<style>${content}</style>`);

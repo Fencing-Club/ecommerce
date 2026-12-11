@@ -100,6 +100,19 @@ describe('breadcrumb structured data', () => {
     ]);
   });
 
+  it('puts a product under its specific collection, not a heading that repeats the level above', () => {
+    // Uniforms is a heading that links to Clothing again; the protector is in Clothing and Underarm Protectors.
+    const clothing = { 'main-menu': { links: [link('Clothing', 'clothing', [link('Uniforms', 'clothing', [link('Mens', 'mens-clothing')]), link('Underarm Protectors', 'underarm-protectors')])] } };
+    const protector = { title: 'Novus Underarm Protector 350N', collections: [{ url: '/collections/clothing' }, { url: '/collections/underarm-protectors' }] };
+    const { documentFragment } = jsonLdNodes(
+      'collection-category-tree',
+      { product: protector, style: 'breadcrumbs', home_label: 'Home' },
+      { linklists: clothing, canonical_url: `${origin}/products/novus-underarm-protector` },
+    );
+    const visible = [...documentFragment.querySelectorAll('nav a, nav [aria-current]')].map((item) => item.textContent.trim());
+    expect(visible).toEqual(['Home', 'Clothing', 'Underarm Protectors', 'Novus Underarm Protector 350N']);
+  });
+
   it('writes nothing when structured data is off', () => {
     const { nodes } = jsonLdNodes('ui-breadcrumbs', { root_label: 'Home', root_url: '/', current_label: 'FAQ' }, { settings: {} });
     expect(nodes).toEqual([]);

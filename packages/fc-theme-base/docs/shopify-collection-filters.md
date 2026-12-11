@@ -55,7 +55,7 @@ comes from its Shopify source, not its label:
 - **Size** and **Hand** are pill grids. Size adds a Size guide link when the store has a `size-charts` page.
 - **Color** is swatches, and **Availability** is one In stock only switch.
 - **Price** is a slider with a handle for each end over the lowest and highest price fields
-  (`snippets/price-facet.liquid`, kept in step by `price-range` in `assets/facets.js`). Letting go of a handle applies
+  (`snippets/price-facet.liquid`, kept in step by `price-range` in `assets/price-range.js`). Letting go of a handle applies
   the price, as finishing with a field does. Search's filters share it.
 - Every other group is checkboxes with counts. A group with more than five values shows four and a Show more button.
 
@@ -69,6 +69,14 @@ panel uses the same chip.
 On desktop each choice applies straight away. On phones the filters open in the shared [drawer](shopify-drawers.md)
 with the result count, and choices wait until Apply, which builds one URL from every checked value and the price
 fields while keeping the sort order and breadcrumb context. Remove all returns to the unfiltered collection.
+
+Choosing a sort order loads the sorted page from its first page, keeping the filters. Every filter, price and sort
+change is a page load through `assets/collection-filters.js`; nothing swaps the grid in place.
+
+The search page uses the same filter panel and chips, `snippets/collection-facet-filters.liquid` and
+`snippets/collection-active-filters.liquid`. Its filters open in the drawer on every screen size and apply together
+on Apply, keeping the search terms. Their styles are in `assets/component-collection-filters.css`, which both
+snippets load.
 
 ## Classification
 

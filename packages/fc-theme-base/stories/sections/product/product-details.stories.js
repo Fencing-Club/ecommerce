@@ -1,6 +1,7 @@
 import { expect, waitFor, within } from 'storybook/test';
 import { articles, detailsJacket, detailsParts, reviewData } from '../../fixtures.js';
 import { loadModule, loadScript, loadStylesheet, section } from '../../liquid.js';
+import { templateSection } from '../../templates.js';
 
 const jacket = detailsJacket;
 const allParts = detailsParts;
@@ -392,5 +393,20 @@ export const ReviewsHelpful = {
       api.restore();
       localStorage.removeItem('judgeme_voted_reviews');
     }
+  },
+};
+
+/**
+ * As `templates/product.json` sets it up: every part in its order. The Judge.me block the template puts in Reviews
+ * renders from the app on the store, so it's left out here and the part shows the theme's own reviews.
+ */
+export const FromTemplate = {
+  render: templateSection('product', 'product-details', { variables: { product: jacket } }),
+  play: async ({ canvas }) => {
+    const links = nav(canvas).getAllByRole('link');
+    await expect(links.map((link) => link.textContent)).toEqual(['Overview', 'Specifications', 'Care', 'Reviews (126)', 'Questions']);
+    await expect(part(canvas, 'Reviews').getAllByRole('article')).toHaveLength(3);
+    await expect(part(canvas, 'Questions').getByRole('link', { name: 'Ask a question' })).toHaveAttribute('href', '/pages/contact');
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Related guides' })).toBeVisible();
   },
 };

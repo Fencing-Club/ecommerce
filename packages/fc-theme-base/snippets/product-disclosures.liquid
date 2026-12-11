@@ -14,9 +14,6 @@
       {%- assign content = disclosure.content -%}
 
       {%- capture summary_item -%}
-        {%- if rendered_disclosures_count > 0 -%}
-          <span class="disclosures-separator">&bull;</span>
-        {%- endif -%}
         <span class="disclosures-summary-item">
           {%- if img != blank -%}
             <img

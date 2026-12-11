@@ -55,7 +55,7 @@
             "message": "Orders ship from July 20",
             "tone": "vacation",
             "link": "shopify://pages/shipping-policy",
-            "link_label": "Learn more"
+            "link_label": "Shipping policy"
           }
         }
       },

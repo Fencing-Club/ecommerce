@@ -7,10 +7,12 @@
   - section_id: {String} Owning section id, for unique ids (required)
   - show_categories: {Boolean} Shows the category tree first
 
-  Native inputs carry Shopify add/remove URLs, which collection-filters.js navigates to. Links remain available
+  Native inputs carry Shopify add/remove URLs, which collection-filters.js navigates to. The collection and search
+  pages both use it. Links remain available
   without JavaScript.
 {%- endcomment -%}
 {{ 'component-swatch-input.css' | asset_url | stylesheet_tag }}
+{{ 'component-collection-filters.css' | asset_url | stylesheet_tag }}
 {%- assign more_after = 4 -%}
 <nav class="collection-curated-filters" aria-label="{{ 'products.facets.filter_by_label' | t }}">
   {%- if show_categories -%}

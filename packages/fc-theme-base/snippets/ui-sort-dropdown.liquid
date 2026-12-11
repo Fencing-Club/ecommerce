@@ -1,7 +1,7 @@
 {% doc %}
   The sort control on collection, search and review lists: a compact Select reading, for example, Sort: Featured.
-  Collection and search pages pass their results, whose sort options it lists and whose filters form it joins. Other
-  lists pass their own options and apply the choice with a script.
+  Collection and search pages pass their results, whose sort options it lists; choosing one loads the sorted page
+  (`assets/collection-filters.js`). Other lists pass their own options and apply the choice with a script.
 
   @param {string} sort_label - The visible prefix, such as Sort by.
   @param {object} [results] - The collection or search object, with its sort_options.
@@ -22,7 +22,8 @@
 -%}
 {%- if results -%}
   {%- assign sort_by = results.sort_by | default: results.default_sort_by -%}
-  <facet-filters-form class="ui-sort-dropdown{% if class %} {{ class }}{% endif %}">
+  <script src="{{ 'collection-filters.js' | asset_url }}" type="module"></script>
+  <div class="ui-sort-dropdown{% if class %} {{ class }}{% endif %}">
     <form class="collection-toolbar__sort-form sorting" id="FacetSortForm">
       {%- capture sort_options -%}
         {%- for option in results.sort_options -%}
@@ -42,7 +43,7 @@
       {%- endcapture -%}
       {% render 'ui-select', id: 'SortBy', name: 'sort_by', label: sort_name, prefix: sort_label, hide_label: true, options: sort_options, leading: leading %}
     </form>
-  </facet-filters-form>
+  </div>
 {%- else -%}
   <div class="ui-sort-dropdown{% if class %} {{ class }}{% endif %}">
     {% render 'ui-select', id: sort_id, name: 'sort_by', label: sort_name, prefix: sort_label, hide_label: true, options: options, leading: leading %}

@@ -1,0 +1,58 @@
+import { expect, within } from 'storybook/test';
+import { cartLines, collectionMenu, storeCart } from '../../fixtures.js';
+import { loadStylesheet } from '../../liquid.js';
+import { templateSection } from '../../templates.js';
+
+/**
+ * The cart scripts need Shopify's standard events, which the store loads from its CDN, so stories leave them out and
+ * show the page as the server renders it.
+ */
+export const withoutScripts = (html) => html.replace(/<script\b[^>]*><\/script>/g, '');
+
+const cartPage = (cart) => (args) => withoutScripts(templateSection('cart', 'main-cart-items', { globals: { cart, routes: collectionMenu.routes } })(args));
+
+/**
+ * `sections/main-cart-items.liquid` as `templates/cart.json` sets it up: the cart page, with the reward progress, the
+ * lines and the order summary beside them. An empty cart shows the popular collections the theme settings name. On the
+ * store `assets/cart.js` keeps the page current as quantities change.
+ */
+export default {
+  title: 'Sections/Cart/Cart page',
+  // The cart page story shares this; it isn't a story.
+  excludeStories: ['withoutScripts'],
+  parameters: { layout: 'fullscreen' },
+  loaders: [loadStylesheet('cart-experience.css'), loadStylesheet('component-cart-items.css')],
+};
+
+export const Items = {
+  render: cartPage(storeCart()),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 1, name: /Your cart/ })).toHaveTextContent('4 items');
+    await expect(canvas.getByRole('link', { name: 'Continue shopping' })).toHaveAttribute('href', '/collections/all');
+    await expect(canvas.getByRole('link', { name: 'Competition jacket 350N' })).toBeVisible();
+    await expect(canvas.getByRole('spinbutton', { name: 'Quantity for Grip fencing glove' })).toHaveValue(2);
+    const summary = canvas.getByRole('region', { name: 'Order summary' });
+    await expect(within(summary).getByText('$588.85')).toBeVisible();
+    await expect(within(summary).getByRole('button', { name: /Check out/ })).toBeVisible();
+    await expect(canvas.queryByRole('heading', { name: 'Your cart is empty' })).toBeNull();
+  },
+};
+
+/** An empty cart points to the popular collections the theme settings name. */
+export const Empty = {
+  render: cartPage(storeCart([])),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Starter Kits' })).toHaveAttribute('href', '/collections/starter-kits');
+    await expect(canvas.queryByRole('region', { name: 'Order summary' })).toBeNull();
+  },
+};
+
+/** One line is enough for the page; the summary totals it. */
+export const OneLine = {
+  render: cartPage(storeCart(cartLines.slice(0, 1))),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 1, name: /Your cart/ })).toHaveTextContent('1 item');
+    await expect(within(canvas.getByRole('region', { name: 'Order summary' })).getByText('$189.95')).toBeVisible();
+  },
+};

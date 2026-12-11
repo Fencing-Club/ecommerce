@@ -1,23 +1,25 @@
 import { expect } from 'storybook/test';
-import { products, sectionHeader } from '../../fixtures.js';
-import { loadScript, section } from '../../liquid.js';
+import { loadScript } from '../../liquid.js';
+import { templateSection } from '../../templates.js';
 
-/** `sections/best-sellers.liquid`: chosen products in a row of four. Each card is a `product-card` block. */
+/**
+ * `sections/best-sellers.liquid` as `templates/index.json` sets it up: the chosen products in a row of four, each a
+ * `product-card` block. The products' prices and photos are stand-ins.
+ */
 export default {
   title: 'Sections/Home/Best sellers',
   parameters: { layout: 'fullscreen' },
   loaders: [loadScript('product-form.js')],
-  render: section('best-sellers', {
-    staticBlocks: [sectionHeader('Featured products', 'Best sellers', { label: 'View all', link: '#all' })],
-    blocks: products.map((product) => ({ id: `card-${product.id}`, type: 'product-card', settings: { product, show_add: true } })),
-  }),
+  render: templateSection('index', 'best-sellers'),
 };
 
 export const Products = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 2, name: 'Best sellers' })).toBeVisible();
-    await expect(canvas.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '#all');
-    await expect(canvas.getByRole('heading', { level: 3, name: 'Competition jacket' })).toBeVisible();
-    for (const link of canvas.getAllByRole('link', { name: 'Fencing glove' })) await expect(link).toHaveAttribute('href', '#product-802');
+    await expect(canvas.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/collections/all');
+    await expect(canvas.getAllByRole('heading', { level: 3 })).toHaveLength(4);
+    for (const link of canvas.getAllByRole('link', { name: 'Standard Electric Foil French' })) {
+      await expect(link).toHaveAttribute('href', '/products/standard-electric-foil-french');
+    }
   },
 };
