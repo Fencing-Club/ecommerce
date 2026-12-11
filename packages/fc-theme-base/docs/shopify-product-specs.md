@@ -16,7 +16,7 @@ no field for.
 | Photos and videos | Media | Gallery, photo viewer, Overview photo. |
 | Brand | Vendor | Brand link above the title, cards, Brand filter. |
 | Category | Category | Picks which category fields the product has. |
-| Size, color, hand | Variant options | Option pickers and the Size, Color and Hand filters. |
+| Size, color, hand | Variant options | Option pickers and the Size, Color and Hand filters. An option with only one value, such as Blade size on a blade sold in one size, has nothing to pick: its picker is hidden and it shows as a spec row. |
 | Price and sale price | Variant price and compare-at price | `ui-price` everywhere. |
 | Weight | Variant weight: the product alone, without packaging | The Weight spec row, as a range when sizes differ. |
 
@@ -27,24 +27,24 @@ Shopify's taxonomy. The fencing categories sit under Sporting Goods > Athletics 
 taxonomy handle with hyphens. Shopify adds fields over time, so the product's **Category metafields** in admin are the
 full list.
 
-| Spec | Field | Fencing categories |
+| Spec | Field | Categories |
 | --- | --- | --- |
-| Material | `shopify.gear-material`, `shopify.handwear-material`, `shopify.material` | Jackets and lamés, gloves and cuffs, other protective gear. |
-| Hand | `shopify.handedness`, `shopify.hand`, `shopify.hand-side` | Jackets, gloves, weapons. |
-| Gender | `shopify.target-gender` | Jackets, gloves, chest protectors. |
-| Age group | `shopify.age-group` | Protective gear, training aids, practice swords. |
-| Color | `shopify.color-pattern` | All. |
-| Weapon | `shopify.fencing-discipline`, `shopify.compatible-fencing-weapon`, `shopify.fencing-weapon-type` | All; jackets, lamés and gloves; training aids. |
-| Certification | `shopify.sports-governing-body-certification`, `shopify.fencing-certification` | All; weapons. |
-| Mask build | `shopify.lining-type`, `shopify.mask-bib-type` | Masks. |
-| Weapon build | `shopify.grip-type`, `shopify.point-type`, `shopify.epee-point-type`, `shopify.wiring-configuration` | Weapons and blades. |
-| Blade size | `shopify.weapon-size`, `shopify.blade-size-number`, `shopify.epee-blade-size`, `shopify.blade-size-category` | Foils, foil blades, épées, sabres. |
-| Connectors | `shopify.fencing-connector-type`, `shopify.body-cord-connector-style` | Scoring equipment, body cords. |
+| Material | `shopify.gear-material`, `shopify.handwear-material`, `shopify.bag-case-material` | Jackets and lamés, gloves and cuffs, bags. |
+| Fabric | `shopify.fabric` | Athletic socks. |
+| Lining, Bib | `shopify.lining-type`, `shopify.mask-bib-type` | Masks. |
+| Grip, Hand | `shopify.grip-type`, `shopify.hand-side` | Fencing weapons. |
+| Point, Wiring | `shopify.epee-point-type`, `shopify.wiring-configuration` | Épées. |
+| Blade size | `shopify.blade-size-number`, `shopify.blade-size-category` | Foils, foil blades, sabres. |
+| Connector | `shopify.fencing-connector-type`, `shopify.body-cord-connector-style` | Scoring equipment, body cords. |
+| Upper, Outsole, Closure, Support, Features | `shopify.footwear-material`, `shopify.outsole-material`, `shopify.closure-type`, `shopify.footwear-support-type`, `shopify.shoe-features` | Athletic shoes. |
+| Cushioning | `shopify.cushioning-level`, `shopify.sock-cushioning-level` | Athletic socks. |
+| Style | `shopify.carry-options` | Bags. |
 
-The Specifications table shows protection and FIE approval first, then the product's filled category fields in this order
-(color is left to the swatches), then weight, closure and Pairs with. Shopify has no fencing category field for
-protection rating, closure or care, so those are custom fields below. Weapon, gender and FIE status also
-have custom fields because the filters and protection badge already use their reviewed values.
+The Specifications table shows protection, FIE approval and weapon first, then any option with only one value, then
+the product's filled category fields in this order, then the custom spec fields, weight, the product's own specs, In
+the box and Pairs with. Weapon and FIE approval come from custom fields, which the filters and protection badge
+already use, so the category's discipline, weapon and certification fields aren't shown. Color is left to the
+swatches. Gender and age group are in the title and filters, not the table.
 
 ## Custom fields
 
@@ -58,12 +58,23 @@ Question is written once, so any page that asks it links to the same entry.
 | `custom.subtitle` | Single line text | The line under the title on the product page and in quick view. | Built |
 | `custom.protection_rating` | Single line text: 350N, 800N or 1600N | Protection badge, Safety Level filter, Protection spec row. | Built |
 | `custom.fie_status` | Single line text: FIE or Non-FIE | Protection badge, FIE filter, FIE approved spec row. | Built |
-| `custom.weapon` | List of single line text: Foil, Epee, Saber | Weapon filter. | Built |
+| `custom.weapon` | List of single line text: Foil, Epee, Saber | Weapon filter, Weapon spec row. | Built |
 | `custom.gender` | Single line text: Mens, Womens, Kids, Unisex | Gender filter. | Built |
 | `custom.skill_level` | Single line text: Beginner, Intermediate, Advanced | Skill Level filter. | Built |
 | `custom.size_chart` | Size chart entry | Size guide panel, with how to measure and fit tips. | Built |
-| `custom.closure` | Single line text, such as Back zip with collar strap | Closure spec row. | Built |
 | `custom.features` | List of Product feature entries: photo, heading, text | Overview feature cards. | Built |
+| `custom.material` | Single line text, such as Maraging steel | Material spec row, for products whose category has no material field. | Built |
+| `custom.insulated` | True or false | Insulated spec row: Yes or No. | Built |
+| `custom.thread` | Single line text, such as M5 | Thread spec row. | Built |
+| `custom.fits` | Single line text, such as French grips | Fits spec row. | Built |
+| `custom.connector` | Single line text: Bayonet, 2-prong or 3-prong | Connector spec row, for foil and sabre parts without a connector category field. | Built |
+| `custom.length` | Dimension | Length spec row, such as 16 m. | Built |
+| `custom.power` | Single line text, such as 12 V adapter | Power spec row. | Built |
+| `custom.capacity` | Single line text, such as 3 weapons | Holds spec row. | Built |
+| `custom.dimensions` | Single line text | Size spec row. | Built |
+| `custom.pack_quantity` | Integer, 2 or more | Pack of spec row. | Built |
+| `custom.specs` | List of Spec entries, each a label and a value | A row for each, for one-off facts such as Closure. Use the label shoppers expect, and the same label for the same fact on every product. | Built |
+| `custom.includes` | List of products | In the box spec row, a link to each product, for kits. | Built |
 | `custom.care_symbols` | List of single line text: wash-cold, line-dry, no-bleach, no-tumble-dry, no-iron, no-dry-clean | Care symbols, each with what it means. | Built |
 | `custom.care_note` | Multi-line text | Note under the care symbols. | Built |
 | `custom.questions` | List of [Question entries](shopify-questions.md) | Questions. A list set per product type for products without their own is designed, not built. | Built |

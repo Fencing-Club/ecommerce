@@ -1,6 +1,7 @@
 {% doc %}
   A product's option pickers in the order the Pen shows them, whatever the order in Shopify: color first, then hand,
-  then the rest, such as size. Color options are swatches. The size option gets the size guide link.
+  then the rest, such as size. Color options are swatches. The size option gets the size guide link. An option with
+  only one value has nothing to choose, so its picker is hidden and Specifications shows the value instead.
 
   @param {object} product - The product.
   @param {string} id_prefix - Makes the input ids unique on the page.
@@ -32,6 +33,10 @@
       if option_handle contains 'size'
         assign is_size = true
       endif
+      assign hidden = false
+      if option.values.size == 1
+        assign hidden = true
+      endif
       assign unpicked = false
       assign guide = ''
       assign guide_dialog = ''
@@ -49,7 +54,8 @@
       unpicked: unpicked,
       size_guide_url: guide,
       size_guide_dialog: guide_dialog,
-      compact: compact
+      compact: compact,
+      hidden: hidden
     -%}
   {%- endfor -%}
 {%- endfor -%}

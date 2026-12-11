@@ -15,9 +15,24 @@ const trust = [
 
 // The product's buy box module fields, which the story being shown sets, so a variant it loads keeps them.
 let moduleFields = {};
+// Whether the story being shown sells the protector in right hand only, so a variant it loads keeps that.
+let rightHandOnly = false;
+
+/** The protector in right hand only: its Hand option has one value. */
+const inRightHandOnly = (product) => {
+  const variants = product.variants.filter((variant) => variant.options[1] === 'Right');
+  const find = (variant) => variant && variants.find((candidate) => candidate.id === variant.id);
+  return {
+    ...product,
+    variants,
+    options_with_values: product.options_with_values.map((option) => (option.position === 2 ? { ...option, values: option.values.filter((value) => value.name === 'Right') } : option)),
+    selected_variant: find(product.selected_variant) ?? null,
+    selected_or_first_available_variant: find(product.selected_or_first_available_variant) ?? variants[0],
+  };
+};
 
 const renderSection = (variantId) => {
-  const product = productPageProduct(variantId);
+  const product = rightHandOnly ? inRightHandOnly(productPageProduct(variantId)) : productPageProduct(variantId);
   const custom = { ...product.metafields.custom, ...moduleFields };
   return section('main-product', {
     sectionBlocks: trust,
@@ -84,12 +99,13 @@ export default {
   ],
   // Room below the section lets the buy bar's story scroll past the buy row; the theme hides empty divs, so the
   // space holds a non-breaking space. The product page story renders the section without it.
-  render: ({ variant, kit, add_ons, spacer = true }) => {
+  render: ({ variant, kit, add_ons, right_hand_only = false, spacer = true }) => {
+    rightHandOnly = right_hand_only;
     moduleFields = { ...(kit && { kit: { value: kit } }), ...(add_ons && { add_ons: { value: add_ons } }) };
     const room = spacer ? '<div style="height: 150vh" aria-hidden="true">&nbsp;</div>' : '';
     return `${renderSection(variant)}${room}`;
   },
-  args: { variant: undefined, kit: undefined, add_ons: undefined },
+  args: { variant: undefined, kit: undefined, add_ons: undefined, right_hand_only: false },
 };
 
 export const PickASize = {
@@ -113,6 +129,17 @@ export const PickASize = {
     await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
     const photos = within(canvas.getByRole('list', { name: 'Photos' }));
     await expect(photos.getAllByRole('button')[0]).toHaveAccessibleName('Open photo 3 of 6');
+  },
+};
+
+/** An option with only one value, such as a protector sold in right hand only, has no picker; picking a size still finds its variant. */
+export const OneValueOption = {
+  args: { right_hand_only: true },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.queryByRole('group', { name: /^Hand/ })).toBeNull();
+    await userEvent.click(canvas.getByRole('radio', { name: 'M' }));
+    await waitFor(() => expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible());
+    await expect(canvas.getByText('In stock in Woodinville, WA')).toBeVisible();
   },
 };
 

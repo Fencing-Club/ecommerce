@@ -3481,14 +3481,215 @@
       }
     },
     {
-      "key": "definition.closure",
+      "key": "definition.spec",
+      "kind": "metaobject-definition",
+      "data": {
+        "type": "spec",
+        "name": "Spec",
+        "displayNameKey": "label",
+        "access": {
+          "storefront": "PUBLIC_READ"
+        },
+        "fieldDefinitions": [
+          {
+            "key": "label",
+            "name": "Label",
+            "type": "single_line_text_field",
+            "required": true
+          },
+          {
+            "key": "value",
+            "name": "Value",
+            "type": "single_line_text_field",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "definition.material",
       "kind": "metafield-definition",
       "data": {
         "namespace": "custom",
-        "key": "closure",
-        "name": "Closure",
+        "key": "material",
+        "name": "Material",
         "type": "single_line_text_field",
         "ownerType": "PRODUCT",
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.insulated",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "insulated",
+        "name": "Insulated",
+        "type": "boolean",
+        "ownerType": "PRODUCT",
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.thread",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "thread",
+        "name": "Thread",
+        "type": "single_line_text_field",
+        "ownerType": "PRODUCT",
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.fits",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "fits",
+        "name": "Fits",
+        "type": "single_line_text_field",
+        "ownerType": "PRODUCT",
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.connector",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "connector",
+        "name": "Connector",
+        "type": "single_line_text_field",
+        "ownerType": "PRODUCT",
+        "validations": [
+          {
+            "name": "choices",
+            "value": "[\"Bayonet\",\"2-prong\",\"3-prong\"]"
+          }
+        ],
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.length",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "length",
+        "name": "Length",
+        "type": "dimension",
+        "ownerType": "PRODUCT",
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.power",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "power",
+        "name": "Power",
+        "type": "single_line_text_field",
+        "ownerType": "PRODUCT",
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.capacity",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "capacity",
+        "name": "Capacity",
+        "type": "single_line_text_field",
+        "ownerType": "PRODUCT",
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.dimensions",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "dimensions",
+        "name": "Dimensions",
+        "type": "single_line_text_field",
+        "ownerType": "PRODUCT",
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.pack_quantity",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "pack_quantity",
+        "name": "Pack quantity",
+        "type": "number_integer",
+        "ownerType": "PRODUCT",
+        "validations": [
+          {
+            "name": "min",
+            "value": "2"
+          }
+        ],
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.includes",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "includes",
+        "name": "In the box",
+        "type": "list.product_reference",
+        "ownerType": "PRODUCT",
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.specs",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "specs",
+        "name": "Specs",
+        "type": "list.metaobject_reference",
+        "ownerType": "PRODUCT",
+        "validations": [
+          {
+            "name": "metaobject_definition_id",
+            "value": {
+              "$ref": "definition.spec",
+              "field": "id"
+            }
+          }
+        ],
         "access": {
           "storefront": "PUBLIC_READ"
         }

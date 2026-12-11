@@ -70,10 +70,29 @@ export function buildMigrationManifest(sizing, navigation, assignments, pages, c
       { key: 'text', name: 'Text', type: 'multi_line_text_field' },
     ],
   } });
+  // A one-off spec, such as Closure, as a label and a value. Products list theirs in custom.specs.
+  resources.push({ key: 'definition.spec', kind: 'metaobject-definition', data: {
+    type: 'spec', name: 'Spec', displayNameKey: 'label', access: { storefront: 'PUBLIC_READ' },
+    fieldDefinitions: [
+      { key: 'label', name: 'Label', type: 'single_line_text_field', required: true },
+      { key: 'value', name: 'Value', type: 'single_line_text_field', required: true },
+    ],
+  } });
   // The product page's specs, care and questions (docs/shopify-product-specs.md). Care symbols are the names
   // snippets/ui-care-symbol.liquid draws.
   for (const [key, name, type, validations] of [
-    ['closure', 'Closure', 'single_line_text_field'],
+    ['material', 'Material', 'single_line_text_field'],
+    ['insulated', 'Insulated', 'boolean'],
+    ['thread', 'Thread', 'single_line_text_field'],
+    ['fits', 'Fits', 'single_line_text_field'],
+    ['connector', 'Connector', 'single_line_text_field', [{ name: 'choices', value: JSON.stringify(['Bayonet', '2-prong', '3-prong']) }]],
+    ['length', 'Length', 'dimension'],
+    ['power', 'Power', 'single_line_text_field'],
+    ['capacity', 'Capacity', 'single_line_text_field'],
+    ['dimensions', 'Dimensions', 'single_line_text_field'],
+    ['pack_quantity', 'Pack quantity', 'number_integer', [{ name: 'min', value: '2' }]],
+    ['includes', 'In the box', 'list.product_reference'],
+    ['specs', 'Specs', 'list.metaobject_reference', entries('definition.spec')],
     ['care_symbols', 'Care symbols', 'list.single_line_text_field', [{ name: 'choices', value: JSON.stringify(['wash-cold', 'line-dry', 'no-bleach', 'no-tumble-dry', 'no-iron', 'no-dry-clean']) }]],
     ['care_note', 'Care note', 'multi_line_text_field'],
     ['features', 'Features', 'list.metaobject_reference', entries('definition.product_feature')],

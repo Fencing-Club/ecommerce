@@ -614,7 +614,8 @@ export const detailsJacket = {
     custom: {
       protection_rating: { value: '350N' },
       fie_status: { value: 'Non-FIE' },
-      closure: { value: 'Back zip with collar strap' },
+      weapon: { value: ['Foil', 'Epee', 'Saber'] },
+      specs: { value: [{ label: { value: 'Closure' }, value: { value: 'Back zip with collar strap' } }] },
       features: {
         value: [
           feature('collection-stretch-fencing-pants.jpg', 'Four-way stretch', 'Moves with every lunge and recovery, so the jacket never pulls.'),
@@ -628,7 +629,7 @@ export const detailsJacket = {
       questions: { value: detailsQuestions },
       articles: { value: articles },
     },
-    shopify: { 'gear-material': labelValues('Polyester', 'Elastane'), handedness: labelValues('Right', 'Left') },
+    shopify: { 'gear-material': labelValues('Polyester', 'Elastane') },
     'shopify--discovery--product_recommendation': { complementary_products: { value: [knickers, protector] } },
     reviews: { rating_count: { value: 126 } },
     judgeme: { review_widget_data: { value: reviewData } },

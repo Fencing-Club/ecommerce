@@ -1,0 +1,13 @@
+{% doc %}
+  One row of the product details' Specifications table: a spec's name and its value.
+
+  @param {string} label - The spec's name, such as Weight.
+  @param {string} value - The value as HTML, already escaped, such as 600 g.
+
+  @example
+  {% render 'product-spec-row', label: 'Weight', value: '600 g' %}
+{% enddoc %}
+<tr class="product-specs__row">
+  <th scope="row">{{ label }}</th>
+  <td>{{ value }}</td>
+</tr>

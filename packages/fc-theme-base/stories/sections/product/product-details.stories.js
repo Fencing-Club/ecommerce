@@ -46,13 +46,13 @@ export const EveryPart = {
     await expect(canvas.getByRole('heading', { level: 2, name: 'Overview' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 3, name: 'Back zip' })).toBeVisible();
 
-    // Specifications: a table of the safety rows, then the category fields, then the rest, then a card for each product it pairs
-    // with.
+    // Specifications: a table of the safety and weapon rows, then the category fields, then the rest, then a card for each
+    // product it pairs with.
     const specs = part(canvas, 'Specifications');
-    await expect(specs.getAllByRole('rowheader').map((label) => label.textContent)).toEqual(['Protection', 'FIE approved', 'Material', 'Hand', 'Weight', 'Closure']);
+    await expect(specs.getAllByRole('rowheader').map((label) => label.textContent)).toEqual(['Protection', 'FIE approved', 'Weapon', 'Material', 'Weight', 'Closure']);
     const [protection, ...values] = specs.getAllByRole('cell');
     await expect(protection).toHaveTextContent(/^\s*350N/);
-    await expect(values.map((value) => value.textContent.trim())).toEqual(['No', 'Polyester, Elastane', 'Right, Left', '600 g to 650 g', 'Back zip with collar strap']);
+    await expect(values.map((value) => value.textContent.trim())).toEqual(['No', 'Foil, Epee, Saber', 'Polyester, Elastane', '600 g to 650 g', 'Back zip with collar strap']);
     await expect(specs.getByRole('heading', { level: 3, name: 'Pairs with' })).toBeVisible();
     await expect(specs.getByRole('link', { name: "Novus Men's Knickers 350N $69.00" })).toHaveAttribute('href', knickers.url);
     await expect(specs.getByRole('link', { name: 'Novus Underarm Protector 800N $39.00' })).toHaveAttribute('href', protector.url);
@@ -252,6 +252,97 @@ export const ReviewPhotos = {
     await expect(viewer.queryByText('Verified purchase')).not.toBeVisible();
     await userEvent.click(viewer.getByRole('button', { name: 'Close photos' }));
     await expect(tile).toHaveFocus();
+  },
+};
+
+const labelValues = (...labels) => ({ value: labels.map((label) => ({ label })) });
+const specRows = (canvas) => {
+  const specs = part(canvas, 'Specifications');
+  const labels = specs.getAllByRole('rowheader').map((label) => label.textContent);
+  return Object.fromEntries(specs.getAllByRole('cell').map((cell, index) => [labels[index], cell.textContent.trim()]));
+};
+
+/** A blade: an option with only one value shows as a row, and the épée category fields follow the weapon. */
+export const WeaponSpecs = {
+  render: () =>
+    render(
+      {
+        title: 'BF Epee Blade (FIE Maraging)',
+        description: '',
+        media: [],
+        options_with_values: [{ name: 'Blade size', values: [{ name: '5' }] }],
+        variants: [{ weight: 95 }],
+        metafields: {
+          custom: { fie_status: { value: 'FIE' }, weapon: { value: ['Epee'] }, material: { value: 'Maraging steel' } },
+          shopify: { 'epee-point-type': labelValues('FWF'), 'wiring-configuration': labelValues('Pre-wired') },
+        },
+      },
+      withoutReviewsApp,
+    ),
+  play: async ({ canvas }) => {
+    await expect(specRows(canvas)).toEqual({
+      'FIE approved': 'Yes',
+      Weapon: 'Epee',
+      'Blade size': '5',
+      Point: 'FWF',
+      Wiring: 'Pre-wired',
+      Material: 'Maraging steel',
+      Weight: '95 g',
+    });
+    await expect(part(canvas, 'Specifications').getAllByRole('rowheader').map((label) => label.textContent)).toEqual(['FIE approved', 'Weapon', 'Blade size', 'Point', 'Wiring', 'Material', 'Weight']);
+  },
+};
+
+/** A weapon part: a set Insulated of false reads No, a pack shows its count, and the product's own specs come last. */
+export const PartSpecs = {
+  render: () =>
+    render(
+      {
+        title: 'Epee point screws (10 pack)',
+        description: '',
+        media: [],
+        metafields: {
+          custom: {
+            weapon: { value: ['Epee'] },
+            material: { value: 'Steel' },
+            insulated: { value: false },
+            thread: { value: 'M2' },
+            fits: { value: 'Standard epee points' },
+            pack_quantity: { value: 10 },
+            specs: { value: [{ label: { value: 'Finish' }, value: { value: 'Black oxide' } }] },
+          },
+        },
+      },
+      withoutReviewsApp,
+    ),
+  play: async ({ canvas }) => {
+    await expect(part(canvas, 'Specifications').getAllByRole('rowheader').map((label) => label.textContent)).toEqual(['Weapon', 'Material', 'Insulated', 'Thread', 'Fits', 'Pack of', 'Finish']);
+    await expect(specRows(canvas)).toMatchObject({ Insulated: 'No', 'Pack of': '10', Finish: 'Black oxide' });
+  },
+};
+
+/** A reel cable: a length reads in its unit, and In the box links to each product in it. */
+export const CordSpecs = {
+  render: () =>
+    render(
+      {
+        title: 'Reel cable (16m)',
+        description: '',
+        media: [],
+        metafields: {
+          custom: {
+            weapon: { value: ['Foil', 'Epee', 'Saber'] },
+            connector: { value: '3-prong' },
+            length: { value: { value: 16, unit: 'm' } },
+            includes: { value: [{ title: 'Cable clips', url: '/products/cable-clips' }] },
+          },
+        },
+      },
+      withoutReviewsApp,
+    ),
+  play: async ({ canvas }) => {
+    await expect(specRows(canvas)).toEqual({ Weapon: 'Foil, Epee, Saber', Connector: '3-prong', Length: '16 m', 'In the box': 'Cable clips' });
+    await expect(part(canvas, 'Specifications').getByRole('link', { name: 'Cable clips' })).toHaveAttribute('href', '/products/cable-clips');
   },
 };
 

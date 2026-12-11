@@ -25,6 +25,7 @@ viewed.
 - `snippets/product-option-pickers.liquid`: the same pickers quick view uses. Size starts unpicked
   (`snippets/product-size-unpicked.liquid`), so Add to cart asks for a size first. Size guide opens the size chart
   drawer (`snippets/size-chart-flyout.liquid`) and is a link to the chart page without JavaScript.
+  An option with only one value has no picker; Specifications shows it instead.
 - `snippets/product-stock-line.liquid`, detailed: a dot and the stock, with how many are left at five or fewer, above
   Add to cart.
 - `snippets/product-ships-line.liquid`: the ships row, first among the trust notes under the buttons. Woodinville stock
@@ -72,7 +73,7 @@ row, so Overview doesn't repeat the product title, and no part has an eyebrow.
   part, such as the rating's review count, open its sheet on phones.
 - Overview is the description, then the features. Features show their photos only when every feature has one;
   otherwise they're all text.
-- Specifications is a table with every other row shaded, and What the ratings mean beside Protection. It opens the protection ratings popover the
+- Specifications is a table with every other row shaded, in the order [product specs](shopify-product-specs.md) gives, and What the ratings mean beside Protection. It opens the protection ratings popover the
   collection page uses (`snippets/protection-levels-help.liquid`). Pairs with comes last: a card for each product,
   with its photo, name and price.
 - Questions ends with an Ask box: its title and text are block settings, and Ask a question goes to the contact page.

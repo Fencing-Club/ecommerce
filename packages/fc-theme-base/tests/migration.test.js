@@ -29,6 +29,9 @@ describe('Fencing Club migration package', () => {
     expect(manifest.resources.find((resource) => resource.key === 'definition.questions').data.validations).toEqual([
       { name: 'metaobject_definition_id', value: { $ref: 'definition.question', field: 'id' } },
     ]);
+    expect(manifest.resources.find((resource) => resource.key === 'definition.specs').data.validations).toEqual([
+      { name: 'metaobject_definition_id', value: { $ref: 'definition.spec', field: 'id' } },
+    ]);
     expect(JSON.parse(manifest.resources.find((resource) => resource.key === 'definition.care_symbols').data.validations[0].value)).toEqual([
       'wash-cold', 'line-dry', 'no-bleach', 'no-tumble-dry', 'no-iron', 'no-dry-clean',
     ]);

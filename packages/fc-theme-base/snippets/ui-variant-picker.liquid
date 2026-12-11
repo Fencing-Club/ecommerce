@@ -17,6 +17,8 @@
   @param {string} [size_guide_dialog] - The id of a dialog on the page, such as the size chart drawer, that Size guide
     opens instead of following its link.
   @param {boolean} [compact] - The smaller choices quick view and quick add use.
+  @param {boolean} [hidden] - Hides the picker but keeps its chosen value, for an option with one value, which shows
+    as a spec row instead.
 
   @example
   {% render 'ui-variant-picker', option: option, form_id: 'ProductForm' %}
@@ -65,6 +67,7 @@
   class="ui-variant-picker{% if style == 'swatch' %} ui-variant-picker--swatch{% endif %}{% if is_hand %} ui-variant-picker--hand{% endif %}{% if compact %} ui-variant-picker--compact{% endif %}{% if has_long_value %} ui-variant-picker--long{% endif %}"
   data-option-position="{{ option.position }}"
   style="--choice-chars: {{ longest_value }};"
+  {% if hidden %}hidden{% endif %}
 >
   <legend class="ui-variant-picker__legend">
     <span class="ui-variant-picker__name">{{ option_label | escape }}</span>

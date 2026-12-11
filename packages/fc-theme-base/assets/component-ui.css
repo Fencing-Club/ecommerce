@@ -2096,6 +2096,7 @@ a.ui-rating__count { text-decoration: underline; }
 
 /* UI/Variant picker and UI/Swatch */
 .ui-variant-picker { display: block; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ui-variant-picker[hidden] { display: none; }
 .ui-variant-picker__legend {
   float: left;
   display: flex;
