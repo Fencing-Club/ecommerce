@@ -12,11 +12,11 @@
   @param {string} [name] - The radio group's name. Default: options[option name].
   @param {string} [style] - choice (default) or swatch.
   @param {string} [form_id] - The product form the inputs belong to.
-  @param {boolean} [unpicked] - Shows no value chosen yet, with a prompt such as Choose a size in the label.
   @param {string} [size_guide_url] - Adds a Size guide link at the end of the label row.
   @param {string} [size_guide_dialog] - The id of a dialog on the page, such as the size chart drawer, that Size guide
     opens instead of following its link.
-  @param {boolean} [compact] - The smaller choices quick view and quick add use.
+  @param {boolean} [hidden] - Hides the picker but keeps its chosen value, for an option with one value, which shows
+    as a spec row instead.
 
   @example
   {% render 'ui-variant-picker', option: option, form_id: 'ProductForm' %}
@@ -36,18 +36,14 @@
   if is_hand
     assign option_label = 'products.option.hand' | t
   endif
-  assign prompt_name = option_label | downcase
-  assign prompt = 'products.option.choose' | t: option: prompt_name
   assign selected_name = ''
-  unless unpicked
-    for value in option.values
-      if value.selected
-        assign selected_name = value.name
-      endif
-    endfor
-  endunless
+  for value in option.values
+    if value.selected
+      assign selected_name = value.name
+    endif
+  endfor
   assign sold_out_note = 'products.option.sold_out' | t
-  # The longest value sets how narrow the compact grid's columns can get, so no value breaks inside a word.
+  # The longest value sets how narrow the grid's columns can get, so no value breaks inside a word.
   assign has_long_value = false
   assign longest_value = 2
   unless style == 'swatch'
@@ -62,15 +58,14 @@
   endunless
 -%}
 <fieldset
-  class="ui-variant-picker{% if style == 'swatch' %} ui-variant-picker--swatch{% endif %}{% if is_hand %} ui-variant-picker--hand{% endif %}{% if compact %} ui-variant-picker--compact{% endif %}{% if has_long_value %} ui-variant-picker--long{% endif %}"
+  class="ui-variant-picker{% if style == 'swatch' %} ui-variant-picker--swatch{% endif %}{% if is_hand %} ui-variant-picker--hand{% endif %}{% if has_long_value %} ui-variant-picker--long{% endif %}"
   data-option-position="{{ option.position }}"
   style="--choice-chars: {{ longest_value }};"
+  {% if hidden %}hidden{% endif %}
 >
   <legend class="ui-variant-picker__legend">
     <span class="ui-variant-picker__name">{{ option_label | escape }}</span>
-    <span class="ui-variant-picker__selected" data-option-selected data-prompt="{{ prompt | escape }}">
-      {{- selected_name | default: prompt | escape -}}
-    </span>
+    <span class="ui-variant-picker__selected" data-option-selected>{{ selected_name | escape }}</span>
   </legend>
   {%- if size_guide_url != blank -%}
     <a
@@ -91,7 +86,7 @@
           echo prefix | append: '-' | append: option.position | append: '-' | append: forloop.index0
         endcapture
         assign checked = false
-        if value.selected and unpicked != true
+        if value.selected
           assign checked = true
         endif
         assign value_label = value.name

@@ -2,11 +2,10 @@
 
 The product page's top is `sections/main-product.liquid`: the photos beside the buy box from tablets up, stacked with a
 photo carousel on phones. `templates/product.json` puts **Page breadcrumbs** above it and **Product details**, the
-disclosures, related products (**You might also like**) and **Recently viewed** below. You might also like and Recently
-viewed share one muted band, the Keep shopping band: Recently viewed's **Muted background**
-setting joins it to the band when it follows You might also like. The cards in You might also like share rows, so a
-name that wraps to two lines moves every price in the row down with it. Recently viewed leaves out the product being
-viewed.
+disclosures and related products (**You might also like**) below, all on the page's white. The cards in You might also
+like share rows, so a name that wraps to two lines moves every price in the row down with it. Recently viewed isn't on
+the product page, which keeps the page to this product and one row of alternatives; collection pages show it, and
+the product page still adds the product to it.
 [Product specs](shopify-product-specs.md) lists where each part's data lives.
 
 ## Parts
@@ -16,16 +15,20 @@ viewed.
   installment price and the Shop Pay logo, only on stores that offer Shop Pay Installments. Elsewhere it draws
   nothing.
 - `snippets/product-gallery.liquid`: the first photo large over a grid of two on desktop, showing five, with
-  View all photos when there are more. Phones get a carousel that peeks at the next photo, with dots. The protection
-  badge sits over the gallery and the zoom icon on whichever photo is first. Videos show a play icon.
+  View all photos when there are more. Phones get a carousel that peeks at the next photo, with dots. The badges sit
+  over the gallery and the zoom icon on whichever photo is first. As on product cards, the protection badge is top
+  left and, while the chosen variant is on sale and in stock, its percent off is top right. Videos show a play icon.
 - `snippets/product-photo-viewer.liquid`: the product's photos and videos in the shared photo viewer
   (`snippets/photo-viewer.liquid`), full size on a dark dialog with the count, arrows and thumbnails. Arrow keys,
-  swipes, arrows and thumbnails move between photos. Close or Escape returns focus to the photo that opened it.
+  swipes and arrows move between photos, and a thumbnail shows its photo straight away. Close or Escape returns focus to the photo that opened it.
   Reviews opens the same viewer for review photos.
-- `snippets/product-option-pickers.liquid`: the same pickers quick view uses. Size starts unpicked
-  (`snippets/product-size-unpicked.liquid`), so Add to cart asks for a size first. Size guide opens the size chart
+- `snippets/product-option-pickers.liquid`: the same pickers quick view uses, in the order the product lists its
+  options in Shopify, as Dawn does. List Hand before Size in Shopify admin, as the Pen shows them. As in Dawn, every
+  option starts on the first variant in stock, so Add to cart always has a variant. Size guide opens the size chart
   drawer (`snippets/size-chart-flyout.liquid`) and is a link to the chart page without JavaScript.
-- `snippets/product-stock-line.liquid`, detailed: a dot and the stock, with how many are left at five or fewer, above
+  Color swatches name their color in a [tooltip](shopify-tooltip.md). An option with only one value has no picker;
+  Specifications shows it instead.
+- `snippets/product-stock-line.liquid`: a dot and the stock, with how many are left at five or fewer, above
   Add to cart.
 - `snippets/product-ships-line.liquid`: the ships row, first among the trust notes under the buttons. Woodinville stock
   counts down to the day's cutoff and ships that business day. Partner warehouse stock ships a set number of business
@@ -34,9 +37,10 @@ viewed.
 - `snippets/product-sticky-bar.liquid`: the buy bar, shown once the page's Add to cart scrolls away. Desktop has it
   across the top with the photo, name, choice, price and Add to cart, taking turns with the header there: scrolling
   back up brings the header back and the bar slides away until the header hides again. Phones have it along the
-  bottom with the price, choice and Add to cart. Before a size is picked its button reads Choose a size and goes back to the sizes.
+  bottom with the price, choice and Add to cart.
   Sections further down join its links by carrying `data-product-section` with their name and an `id`.
-- The buy row: quantity, Add to cart and, once a size is picked and in stock, Shopify's express checkout button.
+- The buy row, `snippets/product-buy-row.liquid`, which quick view shares: quantity and Add to cart. While the chosen
+  variant is in stock, Shopify's express checkout button follows.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look
   (UI/Express checkout in `assets/component-ui.css`). App blocks sit under it, then the trust notes, one line each:
   the ships row, then the section's **Trust note** blocks (Free returns by default).
@@ -46,7 +50,9 @@ viewed.
   back-in-stock form** setting turns it on. Keep STOQ's own app embed off on this theme, or its button shows as well.
 - One module with the buttons, chosen by the product's fields. Complete the kit (`snippets/product-kit.liquid`, from
   `custom.kit`) is a card under the rewards: this product, then the matching pieces, ticked, in the size picked here
-  when they have it, with an outline button that adds this product and the ticked pieces, showing how many and the total. Without a kit, Add to
+  when they have it. A piece has a dropdown for each option, in the order the piece lists them, such as Hand then Size; a
+  value sold out with the options before it can't be picked. An outline button adds this product and the ticked pieces, showing how many and the
+  total. Without a kit, Add to
   your order (`snippets/product-add-ons.liquid`, from `custom.add_ons`) sits above Add to cart: extras to tick, each
   adding its first available variant, and Add to cart shows the total once one is ticked. Both hide while the chosen
   variant is sold out. `assets/product-modules.js` keeps the totals current, and `assets/product-form.js` sends the
@@ -72,9 +78,9 @@ row, so Overview doesn't repeat the product title, and no part has an eyebrow.
   part, such as the rating's review count, open its sheet on phones.
 - Overview is the description, then the features. Features show their photos only when every feature has one;
   otherwise they're all text.
-- Specifications is a table with every other row shaded, and What the ratings mean beside Protection. It opens the protection ratings popover the
-  collection page uses (`snippets/protection-levels-help.liquid`). Pairs with comes last: a card for each product,
-  with its photo, name and price.
+- Specifications is a table with every other row shaded, in the order [product specs](shopify-product-specs.md)
+  gives, and What the ratings mean beside Protection. It opens the protection ratings popover the collection page
+  uses (`snippets/protection-levels-help.liquid`).
 - Questions ends with an Ask box: its title and text are block settings, and Ask a question goes to the contact page.
 - Related guides is a row for each Journal article the product links in `custom.articles`: photo, title, excerpt and
   date.
@@ -96,8 +102,9 @@ row, so Overview doesn't repeat the product title, and no part has an eyebrow.
   filter, stays. Widening past 750px closes the sheet.
 - `assets/recently-viewed.js` defines `<recently-viewed-product>`, which the main product section renders to put the
   product at the front of this browser's Recently viewed list.
-- `assets/photo-gallery.js` scrolls the gallery and the viewer. `assets/photo-viewer.js` opens and closes the viewer,
-  moves between photos with the arrow keys and pauses videos.
+- `assets/photo-gallery.js` scrolls the gallery, the viewer and quick view's photos; its arrows go round, sliding the
+  first photo in after the last as if it came next. `assets/photo-viewer.js` opens and closes the viewer, moves between photos with the
+  arrow keys and pauses videos.
 
 ## Stories
 

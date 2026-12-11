@@ -1,20 +1,18 @@
 /**
  * `<product-options>` wraps a product's option pickers, its add to cart form and what depends on the chosen variant.
- * Picking a value names it in the option's label. Once every option has a value, it finds the variant and swaps in
- * the section's fresh markup for it, so price, stock and the button come from Liquid. Add to cart before a value is
- * picked asks for it instead. It announces the variant with a `product-options:variant` event, and the fresh markup
- * with `product-options:render`, whose `detail.page` is the whole fetched section for what sits outside it. With `data-update-url`, as on the product page, the address follows the variant.
+ * Every option starts with a value. Picking another names it in the option's label, finds the variant and swaps in the
+ * section's fresh markup for it, so price, stock and the button come from Liquid. It announces the variant with a
+ * `product-options:variant` event, and the fresh markup with `product-options:render`, whose `detail.page` is the
+ * whole fetched section for what sits outside it. With `data-update-url`, as on the product page, the address follows
+ * the variant.
  */
 class ProductOptions extends HTMLElement {
   connectedCallback() {
     this.addEventListener('change', this.onChange);
-    // Capture runs before the product form's own submit handler.
-    this.addEventListener('submit', this.onSubmit, true);
   }
 
   disconnectedCallback() {
     this.removeEventListener('change', this.onChange);
-    this.removeEventListener('submit', this.onSubmit, true);
   }
 
   get variants() {
@@ -35,9 +33,8 @@ class ProductOptions extends HTMLElement {
     const picker = input.closest('fieldset');
     const label = picker?.querySelector('[data-option-selected]');
     if (label) label.textContent = input.dataset.optionLabel ?? input.value;
-    this.querySelector('[data-option-error]')?.setAttribute('hidden', '');
 
-    // Pickers can sit in a different order from Shopify's options, so each one fills its option's position.
+    // Each picker fills its option's position, which a hidden one-value picker keeps too.
     const chosen = [];
     for (const fieldset of this.pickers) {
       chosen[Number(fieldset.dataset.optionPosition) - 1] = fieldset.querySelector('input:checked')?.value;
@@ -47,21 +44,6 @@ class ProductOptions extends HTMLElement {
     if (!variant) return;
     this.dispatchEvent(new CustomEvent('product-options:variant', { bubbles: true, detail: { variant } }));
     this.load(variant.id, input.id);
-  };
-
-  onSubmit = (event) => {
-    // The product page has a second product form, for the installments line, so read the one being sent.
-    const variantInput = event.target.querySelector('input[name="id"]');
-    if (!variantInput || variantInput.value) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    const unpicked = this.pickers.find((fieldset) => !fieldset.querySelector('input:checked'));
-    const error = this.querySelector('[data-option-error]');
-    if (error) {
-      error.textContent = variantInput.dataset.chooseMessage ?? '';
-      error.removeAttribute('hidden');
-    }
-    unpicked?.querySelector('input')?.focus();
   };
 
   async load(variantId, focusId) {

@@ -112,30 +112,6 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
 .product-specs__row > :last-child { border-radius: 0 0.8rem 0.8rem 0; }
 .product-specs__value { display: flex; flex-wrap: wrap; gap: 0.8rem 1.6rem; align-items: center; justify-content: space-between; }
 
-.product-pairs { display: flex; flex-direction: column; gap: 1.6rem; }
-.product-pairs__heading { margin: 0; font-size: var(--text-lg); font-weight: 600; line-height: 1.35; letter-spacing: 0; }
-.product-pairs__list { display: flex; flex-direction: column; gap: 1.2rem; margin: 0; }
-.product-pairs__pair {
-  display: flex;
-  gap: 1.4rem;
-  align-items: center;
-  height: 100%;
-  padding: 1.2rem 1.6rem 1.2rem 1.2rem;
-  border: 0.1rem solid var(--border);
-  border-radius: 1.2rem;
-  background: var(--background);
-  color: var(--foreground);
-  text-decoration: none;
-}
-.product-pairs__pair:hover { border-color: var(--input); }
-.product-pairs__pair:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.product-pairs__photo { flex: none; width: 6.4rem; height: 6.4rem; overflow: hidden; border-radius: 0.8rem; background: var(--muted); }
-.product-pairs__photo img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
-.product-pairs__text { display: flex; flex: 1; flex-direction: column; gap: 0.4rem; min-width: 0; }
-.product-pairs__name { font-size: var(--text-base); font-weight: 600; line-height: 1.35; }
-.product-pairs__price { color: var(--muted-foreground); font-size: var(--text-sm); }
-.product-pairs__pair > .ui-icon { flex: none; color: var(--muted-foreground); }
-
 /* Care: the symbols three to a row on phones, then the note. */
 .product-care { display: flex; flex-direction: column; gap: 1.6rem; }
 .product-care__symbols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; margin: 0; }
@@ -357,8 +333,6 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
   .product-specs th,
   .product-specs td { padding: 1.4rem 1.6rem; }
   .product-specs th { width: 22.4rem; }
-  .product-pairs__list { flex-direction: row; gap: 1.6rem; }
-  .product-pairs__list > li { flex: 1 1 0; min-width: 0; }
 
   .product-care { gap: 4rem; }
   .product-care__symbols { display: flex; flex-wrap: wrap; gap: 1.2rem; }
@@ -395,7 +369,6 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
   .product-overview__features { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .product-overview__feature-photo { height: 22rem; }
   .product-specs th { width: 30.4rem; }
-  .product-pairs__list > li { flex: 0 1 40rem; }
   .product-care__symbol { width: 13.2rem; }
   .product-guides__photo { width: 20rem; height: 12.5rem; }
   .product-reviews { display: grid; grid-template-columns: 34rem minmax(0, 1fr); gap: var(--spacing-16); align-items: start; }

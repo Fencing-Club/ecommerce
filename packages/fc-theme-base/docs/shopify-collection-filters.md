@@ -28,7 +28,8 @@ be reviewed before exposing them. Fields remain absent on products where no reli
 
 Size filters render the shared `ui-choice` pills as native checkboxes, preserving multi-select behavior and literal
 Shopify values. Routing uses `filter.v.option.size`, not the editable filter heading. Long shoe-size labels wrap.
-Color/Colour option filters use the shared `swatch-input` and `swatch` components. Native swatch images and RGB data
+Color/Colour option filters use the shared `swatch-input` and `swatch` components, which name each color in a
+[tooltip](shopify-tooltip.md). Native swatch images and RGB data
 take priority; a limited allowlist of standard color names and two-color slash pairs provides representative colors
 when Shopify supplies only a name. Clear uses a transparency pattern. These are not manufacturer color matches.
 Unrecognized colors without native swatch data are omitted, and Color groups with no displayable options are hidden.

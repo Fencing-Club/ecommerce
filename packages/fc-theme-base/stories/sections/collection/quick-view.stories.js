@@ -34,7 +34,8 @@ const dialog = (canvasElement) => within(canvasElement.querySelector('[data-quic
 /**
  * `sections/product-quick-view.liquid` in `snippets/quick-view-dialog.liquid`: the product a card's Quick view button
  * opens, fetched into the page's dialog. Desktop shows the photos beside the buy box; phones get a sheet from the
- * bottom. Size starts unpicked, Size guide goes to the size chart page, and a request that fails offers Try again and
+ * bottom. Every option starts on the first variant in stock, Size guide goes to the size chart page, and a request
+ * that fails offers Try again and
  * the product page.
  */
 export default {
@@ -55,13 +56,16 @@ export const PickASize = {
     const view = dialog(canvasElement);
     await waitFor(() => expect(view.getByRole('heading', { level: 2, name: 'Novus Underarm Protector 350N' })).toBeVisible());
     await expect(canvas.getByRole('dialog', { name: 'Novus Underarm Protector 350N' })).toBeVisible();
+    // The head is the product page's: the brand links to its products and the review count to the reviews.
+    await expect(view.getByRole('link', { name: 'Shop all FWF' })).toBeVisible();
     await expect(view.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
+    await expect(view.getByRole('link', { name: '126 reviews' })).toHaveAttribute('href', '/products/novus-underarm-protector#product-reviews');
     await expect(view.getByText('Free US shipping over $375')).toBeVisible();
 
-    // Adding before a size asks for one.
-    await expect(view.getByRole('group', { name: 'Size Choose a size' })).toBeVisible();
-    await userEvent.click(view.getByRole('button', { name: 'Add to cart' }));
-    await expect(view.getByText('Choose a size first')).toBeVisible();
+    // Every option starts on the first variant in stock, as in Dawn.
+    await expect(view.getByRole('group', { name: 'Hand Right' })).toBeVisible();
+    await expect(view.getByRole('group', { name: 'Size XS' })).toBeVisible();
+    await expect(view.getByRole('button', { name: 'Add to cart' })).toBeVisible();
 
     // Picking a size loads that variant and keeps the choice.
     await userEvent.click(view.getByRole('radio', { name: 'M' }));
@@ -71,14 +75,21 @@ export const PickASize = {
   },
 };
 
+/**
+ * A thumbnail under the photo shows its photo straight away and is marked, Next photo goes from the last round to the
+ * first, and two quick clicks go on two photos even before the first slide ends.
+ */
 export const Photos = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Quick view' }));
     const view = dialog(canvasElement);
-    await waitFor(() => expect(view.getByText('1 of 3')).toBeVisible());
+    await waitFor(() => expect(view.getByRole('button', { name: 'Show photo 1' })).toHaveAttribute('aria-current', 'true'));
     await userEvent.click(view.getByRole('button', { name: 'Show photo 3' }));
-    await waitFor(() => expect(view.getByText('3 of 3')).toBeVisible());
-    await expect(view.getByRole('button', { name: 'Show photo 3' })).toHaveAttribute('aria-current', 'true');
+    await waitFor(() => expect(view.getByRole('button', { name: 'Show photo 3' })).toHaveAttribute('aria-current', 'true'));
+    await userEvent.click(view.getByRole('button', { name: 'Next photo' }));
+    await waitFor(() => expect(view.getByRole('button', { name: 'Show photo 1' })).toHaveAttribute('aria-current', 'true'), { timeout: 5000 });
+    await userEvent.dblClick(view.getByRole('button', { name: 'Next photo' }));
+    await waitFor(() => expect(view.getByRole('button', { name: 'Show photo 3' })).toHaveAttribute('aria-current', 'true'), { timeout: 5000 });
   },
 };
 

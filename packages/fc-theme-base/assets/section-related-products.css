@@ -1,6 +1,5 @@
-/* You might also like, drawn to the Pen's Keep shopping band: the heading over four products on a muted band. Smaller
-   screens scroll the products sideways, the next one peeking in. */
-.related-products-band { background: var(--muted); }
+/* You might also like, drawn to the Pen's Keep shopping band: the heading over four products, on the page's white so
+   its photo tiles match the collection grid. Smaller screens scroll the products sideways, the next one peeking in. */
 .related-products { display: block; }
 .related-products__content { display: flex; flex-direction: column; gap: 2.8rem; padding-block: 8rem 6.4rem; }
 .related-products__heading {
@@ -21,8 +20,6 @@
 .related-products__list .ui-product-card { grid-row: span 3; }
 .related-products__list > li { row-gap: 1rem; }
 .related-products__list .ui-product-card__info { grid-row: span 2; }
-/* The cards' muted photo tiles would vanish into the band, so here they're white, like Recently viewed's items. */
-.related-products-band .ui-product-card__media { background: var(--background); }
 
 @media screen and (max-width: 989px) {
   .related-products__content { padding-block: 6.4rem 4.8rem; }

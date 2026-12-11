@@ -49,7 +49,7 @@
 >
 <label
   for="{{ id | escape }}"
-  title="{{ label | default: value | escape }}"
+  data-tooltip="{{ label | default: value | escape }}"
   class="swatch-input__label{% if shape == 'square' %} swatch-input__label--square{% endif %}"
 >
   {% render 'swatch', swatch: swatch, shape: shape, color_name: color_name %}

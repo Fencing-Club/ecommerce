@@ -10,15 +10,20 @@ button opens it for products with options.
   loading skeleton and the error message.
 - `sections/product-quick-view.liquid` is the product inside it. `assets/quick-view.js` fetches it through the section
   rendering API (`?section_id=product-quick-view`) when a card's button is pressed.
-- The options are `snippets/product-option-pickers.liquid` on `ui-variant-picker`, and `assets/product-options.js`
-  loads the chosen variant. The [product page](shopify-product-page.md) uses the same pickers and script.
+- The options, stock line and buy row are the [product page](shopify-product-page.md)'s, drawn the same way:
+  `snippets/product-option-pickers.liquid` on `ui-variant-picker`, `snippets/product-stock-line.liquid` and
+  `snippets/product-buy-row.liquid`. `assets/product-options.js` loads the chosen variant in both.
 
 ## What it shows
 
-- Photos with thumbnails and arrows on desktop; phones get a sheet from the bottom with one swipeable photo.
-- Brand, name, rating (when the product has `reviews.rating`), price and a short summary.
-- Size starts unpicked. Add to cart before a size asks for one. Other options start on the first available variant.
-- The stock line and, for US shoppers, free shipping from the cart's minimum (see [cart](shopify-cart.md)).
+- On desktop and tablets, the square photo with arrows, and five square thumbnails across under it; more scroll
+  sideways. A thumbnail shows its photo straight away. Past the last photo, Next slides the first in from the right as if it came next, and Previous does the
+  same the other way. Quick clicks count from the photo a slide is headed to, so two clicks go on two photos. Phones get a sheet from the bottom with a small photo instead.
+- The product page's head: Shop all for the brand, the name and the rating (when the product has `reviews.rating`),
+  whose review count links to the reviews on the product page. Then the price and a short summary.
+- Every option starts on the first variant in stock, as on the [product page](shopify-product-page.md).
+- The stock line above Add to cart and, for US shoppers, free shipping from the cart's minimum under it (see
+  [cart](shopify-cart.md)). Phones hide the quantity.
 - Size guide goes to the product's size chart page. A product with no ready chart shows no Size guide.
 - View full details links to the product page.
 

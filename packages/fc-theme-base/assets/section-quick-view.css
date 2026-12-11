@@ -54,36 +54,46 @@ html:has(.quick-view[open]) { overflow: hidden; }
 .quick-view__content { display: flex; gap: 3.2rem; align-items: flex-start; }
 
 /* Photos */
-.quick-view__gallery { display: flex; flex: 0 0 auto; gap: 1.2rem; }
+/* The photo, square as on the product page, with five thumbnails across under it. */
+.quick-view__gallery { display: flex; flex: 0 0 42rem; flex-direction: column; gap: 1.2rem; min-width: 0; }
 
+/* The row scrolls sideways, which clips what's outside it, so its padding leaves room for the focus ring. */
 .quick-view__thumbs {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-auto-columns: calc((100% - 3.2rem) / 5);
+  grid-auto-flow: column;
   gap: 0.8rem;
-  max-height: 52.5rem;
-  overflow-y: auto;
+  margin: -0.4rem;
+  padding: 0.4rem;
+  overflow-x: auto;
   scrollbar-width: none;
 }
 
+/* Each photo fills its tile. The one shown gets a ring drawn over its edge, as in the Pen. */
 .quick-view__thumb {
-  flex: 0 0 auto;
-  width: 6.4rem;
-  height: 8rem;
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
   padding: 0;
   overflow: hidden;
-  border: 2px solid transparent;
+  border: 0;
   border-radius: 0.8rem;
   background: var(--muted);
   cursor: pointer;
 }
 
 .quick-view__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.quick-view__thumb[aria-current='true'] { border-color: var(--foreground); }
+.quick-view__thumb[aria-current='true']::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--foreground);
+  border-radius: inherit;
+  content: '';
+}
 
 .quick-view__photo {
   position: relative;
-  width: 42rem;
-  aspect-ratio: 420 / 525;
+  aspect-ratio: 1;
   overflow: hidden;
   border-radius: 1.2rem;
   background: var(--muted);
@@ -134,18 +144,6 @@ html:has(.quick-view[open]) { overflow: hidden; }
   .quick-view__arrow:hover { background: #101012; color: #fff; }
 }
 
-.quick-view__counter {
-  position: absolute;
-  bottom: 1.4rem;
-  left: 50%;
-  margin: 0;
-  padding: 0.4rem 1rem;
-  border-radius: 99.9rem;
-  background: rgb(255 255 255 / 0.9);
-  font-size: 1.2rem;
-  font-weight: 600;
-  translate: -50% 0;
-}
 
 /* Buy box */
 .quick-view__details { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1.8rem; min-width: 0; }
@@ -153,7 +151,6 @@ html:has(.quick-view[open]) { overflow: hidden; }
 .quick-view__head-photo,
 .quick-view__head-badge { display: none; }
 .quick-view__title-block { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
-.quick-view__brand { margin: 0; color: var(--muted-foreground); font-size: 1.3rem; }
 .quick-view__title { margin: 0; font-size: 2.6rem; font-weight: 700; line-height: 1.2; }
 .quick-view__price { margin-top: 1rem; }
 .quick-view__price .ui-price__amount { font-size: 2.2rem; font-weight: 700; }
@@ -167,16 +164,11 @@ html:has(.quick-view[open]) { overflow: hidden; }
   line-height: 1.55;
 }
 
+/* Spaced as on the product page. */
 .quick-view__buy,
-.quick-view__options { display: flex; flex-direction: column; gap: 1.8rem; }
+.quick-view__options { display: flex; flex-direction: column; gap: 2rem; }
+.quick-view__buy > .product-stock-line { margin-block: -0.8rem 0.8rem; }
 .quick-view__buy[aria-busy='true'] { opacity: 0.6; }
-.quick-view__option-error { margin: 0; color: var(--destructive); font-size: 1.3rem; }
-.quick-view__option-error[hidden] { display: none; }
-.quick-view__actions form { display: flex; gap: 1rem; padding-top: 0.6rem; }
-.quick-view__actions .ui-quantity-stepper { flex: 0 0 11.2rem; height: 4.8rem; border-radius: 0.8rem; }
-.quick-view__actions .ui-quantity-stepper__button { width: 3.6rem; }
-.quick-view__actions .ui-quantity-stepper__input { flex: 1; }
-.quick-view__add.ui-button { flex: 1 1 auto; min-height: 4.8rem; gap: 0.8rem; border-radius: 0.8rem; font-size: 1.5rem; }
 
 .quick-view__error {
   display: flex;
@@ -188,8 +180,8 @@ html:has(.quick-view[open]) { overflow: hidden; }
 }
 
 .quick-view__error[hidden] { display: none; }
-.quick-view__delivery { display: flex; flex-direction: column; gap: 0.8rem; }
-.quick-view__delivery:empty { display: none; }
+.quick-view__shipping { display: flex; gap: 1rem; align-items: center; margin: 0; font-size: var(--text-sm); line-height: 1.45; }
+.quick-view__shipping .ui-icon { flex: none; }
 
 .quick-view__full {
   display: inline-flex;
@@ -216,20 +208,19 @@ html:has(.quick-view[open]) { overflow: hidden; }
 .quick-view__bone--line-end { width: 70%; }
 .quick-view__bone-options { display: flex; flex-direction: column; gap: 1.2rem; }
 .quick-view__bone--label { width: 12rem; height: 1.3rem; }
-.quick-view__bone-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.8rem; }
-.quick-view__bone-choices--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.quick-view__bone--choice { height: 4rem; border-radius: 0.8rem; }
-.quick-view__bone-actions { display: flex; gap: 1rem; padding-top: 0.6rem; }
-.quick-view__bone--stepper { flex: 0 0 11.2rem; height: 4.8rem; border-radius: 0.8rem; }
-.quick-view__bone--button { flex: 1; height: 4.8rem; border-radius: 0.8rem; }
-.quick-view__bone-delivery { display: flex; flex-direction: column; gap: 1.2rem; padding-block: 0.2rem; }
-.quick-view__bone--delivery { width: 22rem; }
+.quick-view__bone-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: var(--spacing-1-5); }
+.quick-view__bone-choices--two { grid-template-columns: repeat(2, 8.6rem); }
+.quick-view__bone--choice { height: 4.4rem; border-radius: 1rem; }
+.quick-view__bone-actions { display: flex; gap: 1rem; }
+.quick-view__bone--stepper { flex: 0 0 12.4rem; height: 5.2rem; border-radius: 1rem; }
+.quick-view__bone--button { flex: 1; height: 5.2rem; border-radius: 1rem; }
+/* The stock line above the buy row and the shipping line under it. */
+.quick-view__bone--line-item { width: 22rem; margin-block: 0.2rem; }
 .quick-view__bone--link { width: 14rem; margin-block: 0.5rem; }
 
-/* Tablets: the photo shrinks and the thumbnails go. */
+/* Tablets: the photo shrinks. */
 @media screen and (max-width: 989px) {
-  .quick-view__thumbs { display: none; }
-  .quick-view__photo { width: 32rem; }
+  .quick-view__gallery { flex-basis: 32rem; }
 }
 
 /* Phones: the quick add sheet. A small photo and the price head it, then the options and a full-width button. */
@@ -258,7 +249,7 @@ html:has(.quick-view[open]) { overflow: hidden; }
   .quick-view__content { display: block; }
 
   .quick-view__gallery,
-  .quick-view__brand,
+  .quick-view__title-block > .product-brand,
   .quick-view__rating,
   .quick-view__summary,
   .quick-view__actions .ui-quantity-stepper { display: none; }
@@ -280,19 +271,13 @@ html:has(.quick-view[open]) { overflow: hidden; }
   .quick-view__title { font-size: 1.7rem; line-height: 1.3; }
   .quick-view__price { margin-top: 0; }
   .quick-view__price .ui-price__amount { font-size: 1.6rem; }
-  .quick-view .ui-variant-picker--compact .ui-choice { min-height: 4.4rem; font-size: 1.4rem; }
-  .quick-view__actions form { padding-top: 0; }
   .quick-view__bone--title { height: 1.7rem; }
   .quick-view__bone--title-end { height: 1.7rem; }
   .quick-view__bone--price { height: 1.8rem; margin-top: 0; }
   .quick-view__bone--brand,
   .quick-view__bone--rating,
   .quick-view__bone--stepper { display: none; }
-  .quick-view__bone--choice { height: 4.4rem; }
-  .quick-view__bone-actions { padding-top: 0; }
-  .quick-view__bone--button { height: 5rem; }
   .quick-view__bone--link { align-self: center; }
-  .quick-view__add.ui-button { min-height: 5rem; font-size: 1.6rem; }
   .quick-view__full { align-self: center; }
   .quick-view__failed { min-height: 0; padding: 2.4rem 0 0.8rem; }
 }

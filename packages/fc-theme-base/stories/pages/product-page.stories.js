@@ -1,6 +1,6 @@
 import { expect, waitFor, within } from 'storybook/test';
 import { cardProducts, detailsJacket, detailsParts, kitPieces, productPageProduct } from '../fixtures.js';
-import { assetUrl, loadModule, section } from '../liquid.js';
+import { loadModule, section } from '../liquid.js';
 import footer from '../sections/footer/footer.stories.js';
 import header from '../sections/header/header.stories.js';
 import mainProduct from '../sections/product/main-product.stories.js';
@@ -21,53 +21,35 @@ const product = () => {
 };
 
 const storageKey = 'fc:recently-viewed';
-const viewed = {
-  'grip-glove': { handle: 'grip-glove', title: 'Grip Fencing Glove', url: '#grip-glove', price: 3450, featured_image: assetUrl('collection-grip-fencing-glove.jpg') },
-};
 
-/** Puts a product in this browser's history and answers Shopify's product JSON for it while the story runs. */
-const recentlyViewed = () => {
-  const storeFetch = window.fetch;
-  window.fetch = async (input, init) => {
-    const handle = String(input instanceof Request ? input.url : input).match(/products\/([^.?]+)\.js/)?.[1];
-    if (handle) return viewed[handle] ? new Response(JSON.stringify(viewed[handle])) : new Response('', { status: 404 });
-    return storeFetch(input, init);
-  };
-  localStorage.setItem(storageKey, JSON.stringify(Object.keys(viewed)));
-  return () => {
-    window.fetch = storeFetch;
-    localStorage.removeItem(storageKey);
-  };
+/** Starts this browser's Recently viewed history with another product, and clears it after the story. */
+const viewedBefore = () => {
+  localStorage.setItem(storageKey, JSON.stringify(['grip-glove']));
+  return () => localStorage.removeItem(storageKey);
 };
-
-// The store wraps each section in a div, which Recently viewed's band reads to join You might also like's.
-const inSection = (html) => `<div class="shopify-section">${html}</div>`;
 
 /**
  * The product page as `templates/product.json` stacks it, between the header and footer: the buy box with Complete
- * the kit, then Overview, Specifications, Care, Reviews, Questions and Related guides, then You might also like and Recently
- * viewed on one muted band. You might also like renders Shopify's recommendations as the server would; its script's
- * fetch for fresh ones fails here and leaves them.
+ * the kit, then Overview, Specifications, Care, Reviews, Questions and Related guides, then You might also like.
+ * Recently viewed isn't on the page, but the visit still joins its history. You might also like renders Shopify's
+ * recommendations as the server would; its script's fetch for fresh ones fails here and leaves them.
  */
 export default {
   title: 'Pages/Product page',
   parameters: { layout: 'fullscreen' },
   loaders: [...(mainProduct.loaders ?? []), ...(productDetails.loaders ?? []), loadModule('recently-viewed.js')],
-  beforeEach: recentlyViewed,
+  beforeEach: viewedBefore,
   render: () =>
     [
       header.render(header.args),
       mainProduct.render({ variant: 9204, kit: kitPieces, spacer: false }),
       section('product-details', { blocks: detailsParts, variables: { product: product(), pages: { contact: { url: '/pages/contact' } } } })({}),
-      inSection(
-        section('related-products', {
-          variables: {
-            product: product(),
-            recommendations: { performed: true, products_count: 4, products: [cardProducts.ownBrand, cardProducts.sale, cardProducts.single, cardProducts.soldOut] },
-          },
-        })({ heading: 'You might also like', products_to_show: 4 }),
-      ),
-      inSection(section('recently-viewed', { variables: { product: product() } })({ limit: 6, muted_background: true })),
+      section('related-products', {
+        variables: {
+          product: product(),
+          recommendations: { performed: true, products_count: 4, products: [cardProducts.ownBrand, cardProducts.sale, cardProducts.single, cardProducts.soldOut] },
+        },
+      })({ heading: 'You might also like', products_to_show: 4 }),
       footer.render({}),
     ].join(''),
 };
@@ -79,10 +61,9 @@ export const EveryPart = {
     await expect(canvas.getByRole('navigation', { name: 'On this page' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 2, name: 'You might also like' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 2, name: 'Related guides' })).toBeVisible();
-    await waitFor(() => expect(canvas.getByRole('heading', { level: 2, name: 'Recently viewed' })).toBeVisible());
-    // The visit puts this product at the front of the history, and Recently viewed leaves it out.
-    await expect(JSON.parse(localStorage.getItem(storageKey))).toEqual(['novus-underarm-protector', 'grip-glove']);
-    await expect(canvas.getByRole('link', { name: /Grip Fencing Glove/ })).toBeVisible();
+    await expect(canvas.queryByRole('heading', { level: 2, name: 'Recently viewed' })).toBeNull();
+    // The visit still puts this product at the front of the history that collection pages show.
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(storageKey))).toEqual(['novus-underarm-protector', 'grip-glove']));
     await expect(canvas.getByRole('contentinfo')).toBeVisible();
   },
 };

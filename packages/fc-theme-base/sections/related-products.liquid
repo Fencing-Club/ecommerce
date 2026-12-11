@@ -1,33 +1,31 @@
 {%- comment -%}
-  You might also like: Shopify's related products for the product, loaded once the section nears the screen, on a
-  muted band. From 990px they're four to a row; smaller screens scroll them sideways. Recently viewed shares the band
-  when it follows with its Muted background setting on.
+  You might also like: Shopify's related products for the product, loaded once the section nears the screen, on the
+  page's own white like the rest of the product page. From 990px they're four to a row; smaller screens scroll them
+  sideways.
 {%- endcomment -%}
 {{ 'section-related-products.css' | asset_url | stylesheet_tag }}
 <script src="{{ 'product-recommendations.js' | asset_url }}" defer="defer"></script>
 
-<div class="related-products-band">
-  <product-recommendations
-    class="related-products page-width"
-    data-url="{{ routes.product_recommendations_url }}?limit={{ section.settings.products_to_show }}"
-    data-section-id="{{ section.id }}"
-    data-product-id="{{ product.id }}"
-  >
-    {%- if recommendations.performed and recommendations.products_count > 0 -%}
-      <div class="related-products__content">
-        <h2 class="related-products__heading">{{ section.settings.heading }}</h2>
-        <ul class="related-products__list list-unstyled">
-          {%- for recommendation in recommendations.products -%}
-            <li>
-              {%- assign card_id = 'RelatedProductTitle-' | append: section.id | append: '-' | append: recommendation.id -%}
-              {%- render 'ui-product-card', product: recommendation, card_id: card_id, show_price: true -%}
-            </li>
-          {%- endfor -%}
-        </ul>
-      </div>
-    {%- endif -%}
-  </product-recommendations>
-</div>
+<product-recommendations
+  class="related-products page-width"
+  data-url="{{ routes.product_recommendations_url }}?limit={{ section.settings.products_to_show }}"
+  data-section-id="{{ section.id }}"
+  data-product-id="{{ product.id }}"
+>
+  {%- if recommendations.performed and recommendations.products_count > 0 -%}
+    <div class="related-products__content">
+      <h2 class="related-products__heading">{{ section.settings.heading }}</h2>
+      <ul class="related-products__list list-unstyled">
+        {%- for recommendation in recommendations.products -%}
+          <li>
+            {%- assign card_id = 'RelatedProductTitle-' | append: section.id | append: '-' | append: recommendation.id -%}
+            {%- render 'ui-product-card', product: recommendation, card_id: card_id, show_price: true -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+    </div>
+  {%- endif -%}
+</product-recommendations>
 
 {% schema %}
 {

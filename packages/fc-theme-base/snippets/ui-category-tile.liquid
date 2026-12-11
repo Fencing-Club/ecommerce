@@ -13,7 +13,7 @@
 <a class="ui-category-tile" href="{{ url }}">
   <span class="ui-category-tile__thumb">
     {%- if image != blank -%}
-      {{ image | image_url: width: 120 | image_tag: loading: 'lazy', alt: '', width: 48, height: 48 }}
+      {{ image | image_url: width: 144 | image_tag: loading: 'lazy', alt: '', widths: '48, 96, 144', sizes: '48px' }}
     {%- endif -%}
   </span>
   <span class="ui-category-tile__text">

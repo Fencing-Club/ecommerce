@@ -339,8 +339,8 @@ const quickViewPhotos = ['collection-underarm-plastron-800n.jpg', 'collection-fi
 const quickViewVariants = quickViewSizes.flatMap((size, sizeIndex) =>
   quickViewHands.map((hand, handIndex) => ({
     id: 9200 + sizeIndex * 2 + handIndex,
-    title: `${size} / ${hand}`,
-    options: [size, hand],
+    title: `${hand} / ${size}`,
+    options: [hand, size],
     available: size !== 'XL',
     price: 2195,
     compare_at_price: null,
@@ -384,8 +384,8 @@ export const quickViewProduct = (variantId) => {
     media: quickViewPhotos,
     has_only_default_variant: false,
     options_with_values: [
-      { name: 'Size', position: 1, values: values(quickViewSizes, 1) },
-      { name: 'Hand Orientation', position: 2, values: values(quickViewHands, 2) },
+      { name: 'Hand Orientation', position: 1, values: values(quickViewHands, 1) },
+      { name: 'Size', position: 2, values: values(quickViewSizes, 2) },
     ],
     variants: quickViewVariants,
     selected_variant: chosen,
@@ -416,15 +416,22 @@ const productPagePhotos = [
  *
  * @param {number} [variantId]
  */
-/** A product the buy box's modules offer with the main one: one variant per size, or a single default variant. */
-const buyBoxProduct = ({ id, title, photo, price, sizes }) => {
-  const variants = (sizes ?? ['Default Title']).map((size, index) => ({
+/**
+ * A product the buy box's modules offer with the main one: a variant for each size, or each size and hand, or a single
+ * default variant, with Hand before Size as the store lists them. `soldOut` lists variant titles that are out of stock,
+ * such as Left / XS.
+ */
+const buyBoxProduct = ({ id, title, photo, price, sizes, hands, soldOut = [] }) => {
+  const names = sizes ? (hands ? ['Hand', 'Size'] : ['Size']) : ['Title'];
+  const combos = (sizes ?? ['Default Title']).flatMap((size) => (hands ? hands.map((hand) => [hand, size]) : [[size]]));
+  const variants = combos.map((options, index) => ({
     id: id * 10 + index,
-    title: size,
-    options: [size],
-    available: true,
+    title: options.join(' / '),
+    options,
+    available: !soldOut.includes(options.join(' / ')),
     price,
   }));
+  const options_with_values = sizes ? [hands, sizes].filter(Boolean).map((values, index) => ({ name: names[index], position: index + 1, values: values.map((name) => ({ name })) })) : [];
   return {
     id,
     title,
@@ -432,7 +439,8 @@ const buyBoxProduct = ({ id, title, photo, price, sizes }) => {
     available: true,
     featured_image: image(photo, title),
     has_only_default_variant: !sizes,
-    options: sizes ? ['Size'] : ['Title'],
+    options: names,
+    options_with_values,
     variants,
     selected_or_first_available_variant: variants[0],
   };
@@ -440,7 +448,7 @@ const buyBoxProduct = ({ id, title, photo, price, sizes }) => {
 
 /** Complete the kit's pieces for the product page story, in the main product's sizes. */
 export const kitPieces = [
-  buyBoxProduct({ id: 9401, title: 'Novus Jacket 350N', photo: 'collection-fie-800n-jacket.jpg', price: 6900, sizes: quickViewSizes }),
+  buyBoxProduct({ id: 9401, title: 'Novus Jacket 350N', photo: 'collection-fie-800n-jacket.jpg', price: 6900, sizes: quickViewSizes, hands: quickViewHands, soldOut: ['Left / XS'] }),
   buyBoxProduct({ id: 9402, title: 'Knicker Pants 350N', photo: 'collection-knicker-pants-350n.jpg', price: 8900, sizes: quickViewSizes }),
 ];
 
@@ -484,19 +492,6 @@ const detailsQuestions = [
   question('Does it come in kids sizes?', 'Yes. The kids Novus jacket is a separate listing.'),
   question('Is it machine washable at 40°C?', 'Wash it cold to keep the stretch fabric in shape.'),
 ];
-
-const knickers = {
-  title: "Novus Men's Knickers 350N",
-  url: '/products/novus-mens-knickers-350n',
-  price: 6900,
-  featured_image: image('collection-stretch-fencing-pants.jpg', "Novus Men's Knickers 350N"),
-};
-const protector = {
-  title: 'Novus Underarm Protector 800N',
-  url: '/products/novus-underarm-protector-800n',
-  price: 3900,
-  featured_image: image('collection-underarm-plastron-800n.jpg', 'Novus Underarm Protector 800N'),
-};
 
 // Review photos come in Judge.me's sizes; the theme shows the compact one and opens the huge one.
 const picture = (file) => ({ compact: assetUrl(file), huge: assetUrl(file), original: assetUrl(file) });
@@ -602,7 +597,7 @@ export const reviewData = {
   reviews: firstPage,
 };
 
-/** The product details stories' product: every part's data, a reviews count, paired products and linked articles. */
+/** The product details stories' product: every part's data, a reviews count and linked articles. */
 export const detailsJacket = {
   title: "Novus Men's Jacket 350N",
   description: detailsDescription,
@@ -614,7 +609,8 @@ export const detailsJacket = {
     custom: {
       protection_rating: { value: '350N' },
       fie_status: { value: 'Non-FIE' },
-      closure: { value: 'Back zip with collar strap' },
+      weapon: { value: ['Foil', 'Epee', 'Saber'] },
+      specs: { value: [{ label: { value: 'Closure' }, value: { value: 'Back zip with collar strap' } }] },
       features: {
         value: [
           feature('collection-stretch-fencing-pants.jpg', 'Four-way stretch', 'Moves with every lunge and recovery, so the jacket never pulls.'),
@@ -628,8 +624,7 @@ export const detailsJacket = {
       questions: { value: detailsQuestions },
       articles: { value: articles },
     },
-    shopify: { 'gear-material': labelValues('Polyester', 'Elastane'), handedness: labelValues('Right', 'Left') },
-    'shopify--discovery--product_recommendation': { complementary_products: { value: [knickers, protector] } },
+    shopify: { 'gear-material': labelValues('Polyester', 'Elastane') },
     reviews: { rating_count: { value: 126 } },
     judgeme: { review_widget_data: { value: reviewData } },
   },

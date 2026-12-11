@@ -100,7 +100,6 @@
     "option": {
       "hand": "Hand",
       "handed": "{{ side }}-handed",
-      "choose": "Choose a {{ option }}",
       "sold_out": "sold out",
       "size_guide": "Size guide"
     },
@@ -112,14 +111,11 @@
       "error_body": "Your connection or our store didn't respond.",
       "try_again": "Try again",
       "photos": "Photos",
-      "photo_count": "{{ index }} of {{ count }}",
       "show_photo": "Show photo {{ index }}",
-      "full_details": "View full details",
-      "choose_first": "Choose a {{ option }} first"
+      "full_details": "View full details"
     },
     "stock": {
       "local": "In stock in {{ place }}",
-      "partner": "Ships from our partner warehouse",
       "partner_stock": "In stock at our partner warehouse",
       "sold_out": "Sold out",
       "sold_out_size": "Sold out in size {{ size }}",
@@ -190,7 +186,6 @@
       "shipping_policy_html": "<a href=\"{{ link }}\">Shipping</a> calculated at checkout.",
       "shop_all": "Shop all {{ brand }}",
       "selected_size": "size {{ size }}",
-      "choose_size": "Choose a size",
       "on_this_page": "On this page",
       "jump_to_section": "Jump to a section"
     },
@@ -255,34 +250,35 @@
         "no": "No",
         "weight": "Weight",
         "weight_range": "{{ min }} to {{ max }}",
-        "closure": "Closure",
-        "pairs_with": "Pairs with",
+        "weapon": "Weapon",
         "category": {
           "gear_material": "Material",
           "handwear_material": "Material",
-          "material": "Material",
-          "handedness": "Hand",
-          "hand": "Hand",
-          "hand_side": "Hand",
-          "target_gender": "Gender",
-          "age_group": "Age group",
-          "fencing_discipline": "Discipline",
-          "compatible_fencing_weapon": "Weapon",
-          "fencing_weapon_type": "Weapon",
-          "sports_governing_body_certification": "Certification",
-          "fencing_certification": "Certification",
-          "lining_type": "Lining",
-          "mask_bib_type": "Bib",
-          "grip_type": "Grip",
-          "point_type": "Point",
-          "epee_point_type": "Point",
-          "wiring_configuration": "Wiring",
-          "weapon_size": "Blade size",
+          "fabric": "Fabric",
           "blade_size_number": "Blade size",
-          "epee_blade_size": "Blade size",
           "blade_size_category": "Blade size",
           "fencing_connector_type": "Connector",
-          "body_cord_connector_style": "Connector"
+          "bag_case_material": "Material"
+        },
+        "material": "Material",
+        "insulated": "Insulated",
+        "thread": "Thread",
+        "connector": "Connector",
+        "length": "Length",
+        "power": "Power",
+        "dimensions": "Size",
+        "pack_quantity": "Pack of",
+        "units": {
+          "g": "{{ count }}g",
+          "mm": "{{ count }}mm",
+          "cm": "{{ count }}cm",
+          "m": "{{ count }}m",
+          "in": {
+            "one": "{{ count }} inch",
+            "other": "{{ count }} inches"
+          },
+          "ft": "{{ count }}ft",
+          "yd": "{{ count }}yd"
         },
         "ratings_button": "What the ratings mean",
         "ratings_title": "Protection ratings"
@@ -324,7 +320,7 @@
       "heading": "Complete the kit",
       "note": "Often bought together",
       "current": "This item",
-      "option": "Option for {{ product }}",
+      "option": "{{ option }} for {{ product }}",
       "add": "Add {{ count }} to cart, {{ total }}"
     },
     "add_ons": {

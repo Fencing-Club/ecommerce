@@ -69,6 +69,7 @@
     <script src="{{ 'constants.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'pubsub.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'global.js' | asset_url }}" defer="defer"></script>
+    <script src="{{ 'ui-tooltip.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'product-card-gallery.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'motion.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'details-disclosure.js' | asset_url }}" defer="defer"></script>
@@ -150,9 +151,6 @@
         margin: 0;
         font-size: 1.5rem;
         line-height: calc(1 + 0.8 / var(--font-body-scale));
-        /* Every underline sits just under the descenders, as in the Pen, whatever letters the link has. */
-        text-underline-position: under;
-        text-underline-offset: 0.1rem;
         font-family: var(--font-body-family);
         font-style: var(--font-body-style);
         font-weight: var(--font-body-weight);

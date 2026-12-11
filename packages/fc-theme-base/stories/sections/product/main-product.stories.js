@@ -15,9 +15,34 @@ const trust = [
 
 // The product's buy box module fields, which the story being shown sets, so a variant it loads keeps them.
 let moduleFields = {};
+// Whether the story being shown sells the protector in right hand only, so a variant it loads keeps that.
+let rightHandOnly = false;
+// Whether the story being shown has size M on sale, so a variant it loads keeps that.
+let mOnSale = false;
+
+/** The protector in right hand only: its Hand option has one value. */
+const inRightHandOnly = (product) => {
+  const variants = product.variants.filter((variant) => variant.options[0] === 'Right');
+  const find = (variant) => variant && variants.find((candidate) => candidate.id === variant.id);
+  return {
+    ...product,
+    variants,
+    options_with_values: product.options_with_values.map((option) => (option.position === 1 ? { ...option, values: option.values.filter((value) => value.name === 'Right') } : option)),
+    selected_variant: find(product.selected_variant) ?? null,
+    selected_or_first_available_variant: find(product.selected_or_first_available_variant) ?? variants[0],
+  };
+};
+
+/** The protector with size M on sale, $21.95 down from $24.95. */
+const withMOnSale = (product) => {
+  const variants = product.variants.map((variant) => (variant.options[1] === 'M' ? { ...variant, compare_at_price: 2495 } : variant));
+  const find = (variant) => variant && variants.find((candidate) => candidate.id === variant.id);
+  return { ...product, variants, selected_variant: find(product.selected_variant) ?? null, selected_or_first_available_variant: find(product.selected_or_first_available_variant) };
+};
 
 const renderSection = (variantId) => {
-  const product = productPageProduct(variantId);
+  let product = rightHandOnly ? inRightHandOnly(productPageProduct(variantId)) : productPageProduct(variantId);
+  if (mOnSale) product = withMOnSale(product);
   const custom = { ...product.metafields.custom, ...moduleFields };
   return section('main-product', {
     sectionBlocks: trust,
@@ -59,8 +84,8 @@ const serveVariants = () => {
 const buyBar = (canvasElement) => canvasElement.querySelector('[data-product-sticky]');
 
 /**
- * `sections/main-product.liquid`: the product page's photos beside the buy box. Size starts unpicked; picking one
- * loads that variant's price, stock and buttons, and brings its photo to the front. The ships line counts down to the
+ * `sections/main-product.liquid`: the product page's photos beside the buy box. Every option starts on the first
+ * variant in stock, as in Dawn; picking another loads that variant's price, stock and buttons, and brings its photo to the front. The ships line counts down to the
  * day's cutoff. Photos open the photo viewer, Size guide opens the size chart drawer, and the buy bar takes over once
  * Add to cart scrolls away. The tall space after the section is there to scroll into.
  */
@@ -84,12 +109,14 @@ export default {
   ],
   // Room below the section lets the buy bar's story scroll past the buy row; the theme hides empty divs, so the
   // space holds a non-breaking space. The product page story renders the section without it.
-  render: ({ variant, kit, add_ons, spacer = true }) => {
+  render: ({ variant, kit, add_ons, right_hand_only = false, m_on_sale = false, spacer = true }) => {
+    rightHandOnly = right_hand_only;
+    mOnSale = m_on_sale;
     moduleFields = { ...(kit && { kit: { value: kit } }), ...(add_ons && { add_ons: { value: add_ons } }) };
     const room = spacer ? '<div style="height: 150vh" aria-hidden="true">&nbsp;</div>' : '';
     return `${renderSection(variant)}${room}`;
   },
-  args: { variant: undefined, kit: undefined, add_ons: undefined },
+  args: { variant: undefined, kit: undefined, add_ons: undefined, right_hand_only: false, m_on_sale: false },
 };
 
 export const PickASize = {
@@ -99,11 +126,10 @@ export const PickASize = {
     await expect(canvas.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: '126 reviews' })).toHaveAttribute('href', '#product-reviews');
 
-    // Adding before a size asks for one, and Buy it now waits for it too.
-    await expect(canvas.getByRole('group', { name: 'Size Choose a size' })).toBeVisible();
-    await expect(canvas.queryByRole('button', { name: 'Buy it now' })).toBeNull();
-    await userEvent.click(canvas.getAllByRole('button', { name: 'Add to cart' })[0]);
-    await expect(canvas.getByText('Choose a size first')).toBeVisible();
+    // Every option starts on the first variant in stock, as in Dawn, so Buy it now is there from the start.
+    await expect(canvas.getByRole('group', { name: 'Hand Right' })).toBeVisible();
+    await expect(canvas.getByRole('group', { name: 'Size XS' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
 
     // Picking a size loads that variant, keeps the choice and brings its photo to the front.
     await userEvent.click(canvas.getByRole('radio', { name: 'M' }));
@@ -113,6 +139,28 @@ export const PickASize = {
     await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
     const photos = within(canvas.getByRole('list', { name: 'Photos' }));
     await expect(photos.getAllByRole('button')[0]).toHaveAccessibleName('Open photo 3 of 6');
+  },
+};
+
+/** An option with only one value, such as a protector sold in right hand only, has no picker; picking a size still finds its variant. */
+export const OneValueOption = {
+  args: { right_hand_only: true },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.queryByRole('group', { name: /^Hand/ })).toBeNull();
+    await userEvent.click(canvas.getByRole('radio', { name: 'M' }));
+    await waitFor(() => expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible());
+    await expect(canvas.getByText('In stock in Woodinville, WA')).toBeVisible();
+  },
+};
+
+/** On sale, the photos show how much the chosen variant saves, as product cards do. A size not on sale shows none. */
+export const OnSale = {
+  args: { variant: 9204, m_on_sale: true },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText('12% off')).toBeVisible();
+    await userEvent.click(canvas.getByRole('radio', { name: 'S' }));
+    await waitFor(() => expect(canvas.getByRole('group', { name: 'Size S' })).toBeVisible());
+    await expect(canvas.queryByText('12% off')).toBeNull();
   },
 };
 
@@ -172,6 +220,7 @@ export const BackInStockSignup = {
   },
 };
 
+/** A piece has a picker for each option, and picking a size that's sold out in the chosen hand moves to a hand in stock. */
 export const CompleteTheKit = {
   args: { variant: 9204, kit: kitPieces },
   play: async ({ canvas, userEvent }) => {
@@ -181,19 +230,40 @@ export const CompleteTheKit = {
     await expect(kit.getAllByRole('listitem')[0]).toHaveTextContent('This item');
     await expect(kit.getByRole('checkbox', { name: 'Novus Underarm Protector 350N' })).toBeDisabled();
     await expect(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' })).toBeChecked();
-    await expect(kit.getByRole('combobox', { name: /Knicker Pants 350N/ })).toHaveTextContent('Size M');
+    await expect(kit.getByRole('combobox', { name: /^Size for Knicker Pants 350N/ })).toHaveTextContent('Size M');
+    await expect(kit.getByRole('combobox', { name: /^Size for Novus Jacket 350N/ })).toHaveTextContent('Size M');
+    await expect(kit.getByRole('combobox', { name: /^Hand for Novus Jacket 350N/ })).toHaveTextContent('Hand Right');
     await expect(canvas.getByRole('button', { name: 'Add 3 to cart, $179.95' })).toBeVisible();
 
     await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' }));
     await expect(canvas.getByRole('button', { name: 'Add 2 to cart, $110.95' })).toBeVisible();
+    await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' }));
 
-    await userEvent.click(kit.getByRole('combobox', { name: /Knicker Pants 350N/ }));
+    // The pickers follow the store's option order, Hand then Size. XS is sold out left-handed, so with XS picked,
+    // picking Left moves the jacket to S, and XS can't be picked while Left is.
+    const jacket = within(kit.getAllByRole('listitem')[1]);
+    await expect(jacket.getAllByRole('combobox')[0]).toHaveAccessibleName(/^Hand for Novus Jacket 350N/);
+    await userEvent.click(jacket.getByRole('combobox', { name: /^Size for/ }));
+    await userEvent.click(canvas.getByRole('option', { name: 'XS' }));
+    await userEvent.click(jacket.getByRole('combobox', { name: /^Hand for/ }));
+    await userEvent.click(canvas.getByRole('option', { name: 'Left' }));
+    await expect(jacket.getByRole('combobox', { name: /^Size for/ })).toHaveTextContent('Size S');
+    await userEvent.click(jacket.getByRole('combobox', { name: /^Size for/ }));
+    await expect(canvas.getByRole('option', { name: 'XS' })).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(jacket.getByRole('combobox', { name: /^Hand for/ }));
+    await userEvent.click(canvas.getByRole('option', { name: 'Right' }));
+    await userEvent.click(jacket.getByRole('combobox', { name: /^Size for/ }));
+    await userEvent.click(canvas.getByRole('option', { name: 'XS' }));
+    await expect(jacket.getByRole('combobox', { name: /^Hand for/ })).toHaveTextContent('Hand Right');
+
+    await userEvent.click(kit.getByRole('combobox', { name: /^Size for Knicker Pants 350N/ }));
     await userEvent.click(canvas.getByRole('option', { name: 'L' }));
 
-    // The kit's button adds this product and the ticked piece in the size chosen, in one go, and shows its progress.
-    const add = canvas.getByRole('button', { name: 'Add 2 to cart, $110.95' });
+    // The kit's button adds this product and the ticked pieces in the options chosen, in one go, and shows its progress.
+    const add = canvas.getByRole('button', { name: 'Add 3 to cart, $179.95' });
     await userEvent.click(add);
-    await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 1], [94023, 1]]));
+    await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 1], [94010, 1], [94023, 1]]));
     await expect(add).toHaveAttribute('aria-disabled', 'true');
     await expect(canvas.getAllByRole('button', { name: 'Add to cart' })[0]).not.toHaveAttribute('aria-disabled');
   },
@@ -253,13 +323,3 @@ export const BuyBar = {
   },
 };
 
-export const BuyBarBeforeASize = {
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const bar = buyBar(canvasElement);
-    window.scrollTo(0, document.documentElement.scrollHeight);
-    await waitFor(() => expect(bar).toBeVisible());
-    await userEvent.click(within(bar).getByRole('button', { name: 'Choose a size' }));
-    await waitFor(() => expect(canvas.getByRole('radio', { name: 'XS' })).toHaveFocus());
-    window.scrollTo(0, 0);
-  },
-};

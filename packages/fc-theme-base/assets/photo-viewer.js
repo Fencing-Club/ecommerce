@@ -95,7 +95,7 @@ class PhotoViewer extends HTMLElement {
     // Video controls and embedded players use the arrow keys themselves.
     if (!(event.target instanceof Element) || event.target.closest('video, iframe')) return;
     event.preventDefault();
-    this.gallery?.show(this.gallery.current + (event.key === 'ArrowRight' ? 1 : -1));
+    this.gallery?.step(event.key === 'ArrowRight' ? 1 : -1);
   };
 
   onChange = (event) => {
