@@ -109,7 +109,7 @@
           </div>
         {%- endunless -%}
 
-        {%- render 'product-stock-line', variant: current, detailed: true, size: chosen_size -%}
+        {%- render 'product-stock-line', variant: current, size: chosen_size -%}
 
         {%- liquid
           comment
@@ -129,39 +129,14 @@
             {%- if sellable and kit_pieces.size == 0 -%}
               {%- render 'product-add-ons', product: product, variant: current -%}
             {%- endif -%}
-            <div class="product-page__add-row" data-product-add-row>
-              {%- liquid
-                assign quantity_id = 'Quantity-' | append: section.id
-                assign sold_out = false
-                unless current.available
-                  assign sold_out = true
-                endunless
-              -%}
-              {%- render 'ui-quantity-stepper',
-                id: quantity_id,
-                name: 'quantity',
-                product_title: product.title,
-                form_id: form_id,
-                disabled: sold_out
-              -%}
-              {%- liquid
-                assign add_label = 'products.product.add_to_cart' | t
-                assign add_props = 'name="add"'
-                unless current.available
-                  assign add_label = 'products.product.sold_out' | t
-                  assign add_props = 'name="add" aria-disabled="true"'
-                endunless
-              -%}
-              {%- render 'ui-button',
-                label: add_label,
-                type: 'submit',
-                variant: 'primary',
-                size: 'lg',
-                spinner: true,
-                class: 'product-page__add',
-                additional_props: add_props
-              -%}
-            </div>
+            {%- assign quantity_id = 'Quantity-' | append: section.id -%}
+            {%- render 'product-buy-row',
+              product: product,
+              variant: current,
+              form_id: form_id,
+              quantity_id: quantity_id,
+              watched: true
+            -%}
             {%- if current.available -%}
               <div class="product-page__express">{{ form | payment_button }}</div>
             {%- endif -%}

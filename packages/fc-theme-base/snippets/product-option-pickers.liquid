@@ -8,7 +8,6 @@
   @param {string} form_id - The product form the inputs belong to.
   @param {string} [size_guide_url] - Where Size guide goes.
   @param {string} [size_guide_dialog] - The id of a dialog on the page that Size guide opens instead.
-  @param {boolean} [compact] - The smaller choices quick view and quick add use.
 
   @example
   {% render 'product-option-pickers', product: product, id_prefix: 'Product', form_id: form_id %}
@@ -42,7 +41,6 @@
     form_id: form_id,
     size_guide_url: guide,
     size_guide_dialog: guide_dialog,
-    compact: compact,
     hidden: hidden
   -%}
 {%- endfor -%}

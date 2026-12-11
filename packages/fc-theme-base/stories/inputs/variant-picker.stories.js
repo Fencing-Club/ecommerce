@@ -20,7 +20,7 @@ const sizes = () => ({
 /**
  * `snippets/ui-variant-picker.liquid`: one product option as a group of choices under a legend that names the chosen
  * value, taking a Shopify product_option. Text options render choices and color options swatches. A sold-out value
- * stays selectable, muted and struck through. Quick view and quick add use the compact size.
+ * stays selectable, muted and struck through.
  */
 export default {
   title: 'Inputs/Variant picker',
@@ -51,8 +51,8 @@ export const Hand = {
   },
 };
 
-export const Compact = {
-  args: { compact: true, size_guide_url: '#size-guide' },
+export const SizeGuide = {
+  args: { size_guide_url: '#size-guide' },
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Size guide' })).toHaveAttribute('href', '#size-guide');
@@ -64,7 +64,6 @@ export const Compact = {
 /** Long values, such as shoe sizes in US and cm, sit in rows that fill the width. */
 export const LongValues = {
   args: {
-    compact: true,
     option: {
       name: 'Size',
       position: 1,

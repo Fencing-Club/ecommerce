@@ -117,7 +117,6 @@
     },
     "stock": {
       "local": "In stock in {{ place }}",
-      "partner": "Ships from our partner warehouse",
       "partner_stock": "In stock at our partner warehouse",
       "sold_out": "Sold out",
       "sold_out_size": "Sold out in size {{ size }}",

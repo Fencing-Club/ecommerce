@@ -21,6 +21,14 @@
   endif
   assign rating = product.metafields.reviews.rating.value
   assign rating_count = product.metafields.reviews.rating_count.value
+  # The chosen size, which the stock line names when few are left.
+  assign chosen_size = ''
+  for option in product.options_with_values
+    assign option_handle = option.name | handle
+    if option_handle contains 'size'
+      assign chosen_size = current.options[forloop.index0]
+    endif
+  endfor
 
   assign summary = product.metafields.custom.subtitle.value
   if summary == blank
@@ -128,11 +136,12 @@
             product: product,
             id_prefix: 'QuickView',
             form_id: form_id,
-            size_guide_url: size_guide_url,
-            compact: true
+            size_guide_url: size_guide_url
           -%}
         </div>
       {%- endunless -%}
+
+      {%- render 'product-stock-line', variant: current, size: chosen_size -%}
 
       <product-form class="quick-view__actions" data-section-id="product-quick-view">
         {%- form 'product', product, id: form_id, novalidate: 'novalidate', data-type: 'add-to-cart-form' -%}
@@ -142,30 +151,7 @@
             value="{{ current.id }}"
             class="product-variant-id"
           >
-          {%- render 'ui-quantity-stepper',
-            id: 'QuickViewQuantity',
-            name: 'quantity',
-            product_title: product.title,
-            form_id: form_id
-          -%}
-          {%- liquid
-            assign add_label = 'products.product.add_to_cart' | t
-            assign add_props = 'name="add"'
-            unless current.available
-              assign add_label = 'products.product.sold_out' | t
-              assign add_props = 'name="add" aria-disabled="true"'
-            endunless
-          -%}
-          {%- render 'ui-button',
-            label: add_label,
-            type: 'submit',
-            variant: 'primary',
-            size: 'lg',
-            icon: 'shopping-bag',
-            spinner: true,
-            class: 'quick-view__add',
-            additional_props: add_props
-          -%}
+          {%- render 'product-buy-row', product: product, variant: current, form_id: form_id, quantity_id: 'QuickViewQuantity' -%}
         {%- endform -%}
         <p class="quick-view__error product-form__error-message-wrapper" role="alert" hidden>
           {%- render 'ui-icon', icon: 'circle-alert', size: 16 -%}
@@ -173,16 +159,13 @@
         </p>
       </product-form>
 
-      <div class="quick-view__delivery">
-        {%- render 'product-stock-line', variant: current -%}
-        {%- if shipping > 0 -%}
-          {%- assign shipping_amount = shipping | money_without_trailing_zeros -%}
-          <p class="product-stock-line">
-            {%- render 'ui-icon', icon: 'truck', size: 16 -%}
-            <span>{{ 'general.free_shipping' | t: amount: shipping_amount }}</span>
-          </p>
-        {%- endif -%}
-      </div>
+      {%- if shipping > 0 -%}
+        {%- assign shipping_amount = shipping | money_without_trailing_zeros -%}
+        <p class="quick-view__shipping">
+          {%- render 'ui-icon', icon: 'truck', size: 16 -%}
+          <span>{{ 'general.free_shipping' | t: amount: shipping_amount }}</span>
+        </p>
+      {%- endif -%}
 
       <script type="application/json" data-product-variants>
         [

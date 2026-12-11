@@ -15,7 +15,6 @@
   @param {string} [size_guide_url] - Adds a Size guide link at the end of the label row.
   @param {string} [size_guide_dialog] - The id of a dialog on the page, such as the size chart drawer, that Size guide
     opens instead of following its link.
-  @param {boolean} [compact] - The smaller choices quick view and quick add use.
   @param {boolean} [hidden] - Hides the picker but keeps its chosen value, for an option with one value, which shows
     as a spec row instead.
 
@@ -44,7 +43,7 @@
     endif
   endfor
   assign sold_out_note = 'products.option.sold_out' | t
-  # The longest value sets how narrow the compact grid's columns can get, so no value breaks inside a word.
+  # The longest value sets how narrow the grid's columns can get, so no value breaks inside a word.
   assign has_long_value = false
   assign longest_value = 2
   unless style == 'swatch'
@@ -59,7 +58,7 @@
   endunless
 -%}
 <fieldset
-  class="ui-variant-picker{% if style == 'swatch' %} ui-variant-picker--swatch{% endif %}{% if is_hand %} ui-variant-picker--hand{% endif %}{% if compact %} ui-variant-picker--compact{% endif %}{% if has_long_value %} ui-variant-picker--long{% endif %}"
+  class="ui-variant-picker{% if style == 'swatch' %} ui-variant-picker--swatch{% endif %}{% if is_hand %} ui-variant-picker--hand{% endif %}{% if has_long_value %} ui-variant-picker--long{% endif %}"
   data-option-position="{{ option.position }}"
   style="--choice-chars: {{ longest_value }};"
   {% if hidden %}hidden{% endif %}

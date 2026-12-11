@@ -60,7 +60,7 @@ export const PickASize = {
     await expect(view.getByText('Free US shipping over $375')).toBeVisible();
 
     // Every option starts on the first variant in stock, as in Dawn.
-    await expect(view.getByRole('radio', { name: 'Right' })).toBeChecked();
+    await expect(view.getByRole('group', { name: 'Hand Right' })).toBeVisible();
     await expect(view.getByRole('group', { name: 'Size XS' })).toBeVisible();
     await expect(view.getByRole('button', { name: 'Add to cart' })).toBeVisible();
 

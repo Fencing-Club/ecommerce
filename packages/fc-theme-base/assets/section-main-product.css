@@ -173,20 +173,12 @@
 .product-page__rule { width: 100%; height: 1px; margin: 0; border: 0; background: var(--border); }
 
 .product-page__pickers { display: flex; flex-direction: column; gap: 2rem; }
-.product-page__pickers .ui-variant-picker__legend,
-.product-page__pickers .ui-variant-picker__guide { font-size: var(--text-sm); }
 
 @media screen and (min-width: 750px) {
   .product-page__pickers { gap: 2.4rem; }
 }
 
 .product-page__actions form { display: flex; flex-direction: column; gap: 1rem; }
-.product-page__add-row { display: flex; gap: 1rem; }
-.product-page__add-row .ui-quantity-stepper { flex: 0 0 12.4rem; height: 5.2rem; border-radius: 1rem; }
-.product-page__add-row .ui-quantity-stepper__button { width: 4rem; }
-.product-page__add-row .ui-quantity-stepper__input { flex: 1; min-width: 0; font-size: var(--text-base); font-weight: 600; }
-.product-page__add { flex: 1; min-width: 0; border-radius: 1rem; font-size: var(--text-base); font-weight: 600; }
-.product-page__add[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 
 /* UI/Express checkout styles Shopify's button; these match its size to Add to cart. */
 .product-page__express .shopify-payment-button {

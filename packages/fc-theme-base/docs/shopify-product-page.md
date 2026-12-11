@@ -28,7 +28,7 @@ viewed.
   option starts on the first variant in stock, so Add to cart always has a variant. Size guide opens the size chart
   drawer (`snippets/size-chart-flyout.liquid`) and is a link to the chart page without JavaScript.
   An option with only one value has no picker; Specifications shows it instead.
-- `snippets/product-stock-line.liquid`, detailed: a dot and the stock, with how many are left at five or fewer, above
+- `snippets/product-stock-line.liquid`: a dot and the stock, with how many are left at five or fewer, above
   Add to cart.
 - `snippets/product-ships-line.liquid`: the ships row, first among the trust notes under the buttons. Woodinville stock
   counts down to the day's cutoff and ships that business day. Partner warehouse stock ships a set number of business
@@ -39,7 +39,8 @@ viewed.
   back up brings the header back and the bar slides away until the header hides again. Phones have it along the
   bottom with the price, choice and Add to cart.
   Sections further down join its links by carrying `data-product-section` with their name and an `id`.
-- The buy row: quantity, Add to cart and, once a size is picked and in stock, Shopify's express checkout button.
+- The buy row, `snippets/product-buy-row.liquid`, which quick view shares: quantity and Add to cart. While the chosen
+  variant is in stock, Shopify's express checkout button follows.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look
   (UI/Express checkout in `assets/component-ui.css`). App blocks sit under it, then the trust notes, one line each:
   the ships row, then the section's **Trust note** blocks (Free returns by default).
