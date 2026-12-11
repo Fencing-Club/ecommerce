@@ -1,0 +1,13 @@
+{% doc %}
+  The product's brand as a link to everything from it, such as Shop all FWF. The product page and quick view head
+  with it.
+
+  @param {string} vendor - The product's brand, as its vendor field has it.
+
+  @example
+  {% render 'product-brand', vendor: product.vendor %}
+{% enddoc %}
+{%- capture brand_url -%}{%- render 'brand-url', vendor: vendor -%}{%- endcapture -%}
+<a class="product-brand" href="{{ brand_url | strip }}">
+  {{- 'products.product.shop_all' | t: brand: vendor -}}
+</a>

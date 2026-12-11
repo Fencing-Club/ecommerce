@@ -109,11 +109,12 @@
         </span>
       {%- endif -%}
       <div class="quick-view__title-block">
-        <p class="quick-view__brand">{{ product.vendor | escape }}</p>
+        {%- render 'product-brand', vendor: product.vendor -%}
         <h2 class="quick-view__title" id="{{ title_id }}">{{ product.title | escape }}</h2>
         {%- if rating != blank -%}
           <div class="quick-view__rating">
-            {%- render 'ui-rating', rating: rating.rating, max: rating.scale_max, count: rating_count -%}
+            {%- assign reviews_url = product.url | append: '#product-reviews' -%}
+            {%- render 'ui-rating', rating: rating.rating, max: rating.scale_max, count: rating_count, url: reviews_url, size: 'md' -%}
           </div>
         {%- endif -%}
         <div class="quick-view__price">

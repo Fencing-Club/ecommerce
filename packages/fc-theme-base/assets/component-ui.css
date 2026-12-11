@@ -1981,6 +1981,16 @@ a.ui-rating__count { text-decoration: underline; }
 .product-stock-line--out .product-stock-line__dot { background: var(--destructive); }
 
 /* The buy row the product page and quick view share: the quantity beside Add to cart. */
+/* The brand above a product's name, linking to everything from it: the product page and quick view. */
+.product-brand {
+  align-self: flex-start;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  line-height: normal;
+  text-decoration: underline;
+}
+.product-brand:hover { color: var(--foreground); }
+
 .product-buy-row { display: flex; gap: 1rem; }
 .product-buy-row .ui-quantity-stepper { flex: 0 0 12.4rem; height: 5.2rem; border-radius: 1rem; }
 .product-buy-row .ui-quantity-stepper__button { width: 4rem; }

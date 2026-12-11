@@ -102,8 +102,8 @@ row, so Overview doesn't repeat the product title, and no part has an eyebrow.
   filter, stays. Widening past 750px closes the sheet.
 - `assets/recently-viewed.js` defines `<recently-viewed-product>`, which the main product section renders to put the
   product at the front of this browser's Recently viewed list.
-- `assets/photo-gallery.js` scrolls the gallery, the viewer and quick view's photos; its arrows go from the last photo
-  straight to the first and back. `assets/photo-viewer.js` opens and closes the viewer, moves between photos with the
+- `assets/photo-gallery.js` scrolls the gallery, the viewer and quick view's photos; its arrows go round, sliding the
+  first photo in after the last as if it came next. `assets/photo-viewer.js` opens and closes the viewer, moves between photos with the
   arrow keys and pauses videos.
 
 ## Stories

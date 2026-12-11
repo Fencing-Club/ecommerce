@@ -1,7 +1,8 @@
 /**
  * `<photo-gallery>`: photos in a sideways track (`[data-photo-track]`) that snaps to each one. Arrows
- * (`[data-photo-step]`), thumbnails and dots (`[data-photo-index]`) move between them; `step()` and the arrows jump
- * from the last photo straight to the first and back. The counter
+ * (`[data-photo-step]`), thumbnails and dots (`[data-photo-index]`) move between them. `step()` and the arrows go
+ * round: past the last photo the first slides in from the right as if it came next, and before the first the last
+ * slides in from the left. The counter
  * (`[data-photo-counter]`, its `data-template` holding `[index]`) and the current thumbnail or dot follow the track as
  * it scrolls, swipes included. `show(index)` moves to a photo and `showMedia(id)` to the photo with that
  * `data-media-id`, as when a variant is picked. Quick view, the product page's gallery and its photo viewer use it.
@@ -34,19 +35,46 @@ class PhotoGallery extends HTMLElement {
   show(index, behavior = 'smooth') {
     const slides = this.slides;
     if (!this.track || slides.length === 0) return;
+    // A slide still going round ends where it was headed.
+    for (const animation of this.slideAnimations ?? []) animation.finish();
     const target = slides[Math.max(0, Math.min(slides.length - 1, index))];
     this.track.scrollTo({ left: this.offsetOf(target), behavior });
     // A jump doesn't always fire a scroll event, so mark the photo straight away too.
     if (behavior === 'instant') this.mark();
   }
 
-  /** Moves by `delta` photos. Going round from the last to the first, or back, jumps straight there. */
+  /** Moves by `delta` photos, going round from the last to the first and back. */
   step(delta) {
     const count = this.slides.length;
     if (count === 0) return;
     const target = this.current + delta;
-    const index = ((target % count) + count) % count;
-    this.show(index, index === target ? 'smooth' : 'instant');
+    if (target >= 0 && target < count) this.show(target);
+    else if (count > 1) this.wrap(target < 0 ? count - 1 : 0, Math.sign(delta));
+  }
+
+  /**
+   * Goes round to the photo at the other end as if it came next: jumps to it, then slides the photo that was shown out
+   * one way and the new one in from the other, so the track never scrolls back past the photos between. Snapping is
+   * off meanwhile, since it follows the moving photos and would pull the track along with them.
+   */
+  wrap(index, direction) {
+    const slides = this.slides;
+    const leaving = slides[this.current];
+    const arriving = slides[index];
+    const distance = this.offsetOf(leaving) - this.offsetOf(arriving);
+    const pitch = slides[1].offsetLeft - slides[0].offsetLeft;
+    this.show(index, 'instant');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timing = { duration: 350, easing: 'ease-out' };
+    const animations = [
+      leaving.animate({ transform: [`translateX(${-distance}px)`, `translateX(${-distance - direction * pitch}px)`] }, timing),
+      arriving.animate({ transform: [`translateX(${direction * pitch}px)`, 'translateX(0)'] }, timing),
+    ];
+    this.slideAnimations = animations;
+    this.track.style.scrollSnapType = 'none';
+    animations[1].finished.then(() => {
+      if (this.slideAnimations === animations) this.track.style.scrollSnapType = '';
+    });
   }
 
   showMedia(mediaId, behavior) {

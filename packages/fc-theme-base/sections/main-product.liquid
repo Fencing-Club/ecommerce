@@ -72,10 +72,7 @@
 
     <div class="product-page__buy">
       <div class="product-page__head">
-        {%- capture brand_url -%}{%- render 'brand-url', vendor: product.vendor -%}{%- endcapture -%}
-        <a class="product-page__brand" href="{{ brand_url | strip }}">
-          {{- 'products.product.shop_all' | t: brand: product.vendor -}}
-        </a>
+        {%- render 'product-brand', vendor: product.vendor -%}
         <h1 class="product-page__title">{{ product.title | escape }}</h1>
         {%- if subtitle != blank -%}
           <p class="product-page__subtitle">{{ subtitle | escape }}</p>

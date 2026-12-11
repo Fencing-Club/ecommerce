@@ -147,14 +147,6 @@
 }
 
 .product-page__head { display: flex; flex-direction: column; gap: 0.8rem; }
-.product-page__brand {
-  align-self: flex-start;
-  color: var(--muted-foreground);
-  font-size: var(--text-sm);
-  line-height: normal;
-  text-decoration: underline;
-}
-.product-page__brand:hover { color: var(--foreground); }
 .product-page__title { margin: 0; font-size: var(--text-3xl); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
 .product-page__subtitle { margin: 0; color: var(--muted-foreground); font-size: var(--text-base); line-height: 1.5; }
 

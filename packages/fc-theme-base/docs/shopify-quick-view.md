@@ -17,9 +17,10 @@ button opens it for products with options.
 ## What it shows
 
 - On desktop and tablets, the square photo with arrows, and five square thumbnails across under it; more scroll
-  sideways. The arrows go from the last photo straight to the first and back. Phones get a sheet from the bottom with a
-  small photo instead.
-- Brand, name, rating (when the product has `reviews.rating`), price and a short summary.
+  sideways. Past the last photo, Next slides the first in from the right as if it came next, and Previous does the
+  same the other way. Phones get a sheet from the bottom with a small photo instead.
+- The product page's head: Shop all for the brand, the name and the rating (when the product has `reviews.rating`),
+  whose review count links to the reviews on the product page. Then the price and a short summary.
 - Every option starts on the first variant in stock, as on the [product page](shopify-product-page.md).
 - The stock line above Add to cart and, for US shoppers, free shipping from the cart's minimum under it (see
   [cart](shopify-cart.md)). Phones hide the quantity.

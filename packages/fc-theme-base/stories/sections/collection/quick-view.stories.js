@@ -56,7 +56,10 @@ export const PickASize = {
     const view = dialog(canvasElement);
     await waitFor(() => expect(view.getByRole('heading', { level: 2, name: 'Novus Underarm Protector 350N' })).toBeVisible());
     await expect(canvas.getByRole('dialog', { name: 'Novus Underarm Protector 350N' })).toBeVisible();
+    // The head is the product page's: the brand links to its products and the review count to the reviews.
+    await expect(view.getByRole('link', { name: 'Shop all FWF' })).toBeVisible();
     await expect(view.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
+    await expect(view.getByRole('link', { name: '126 reviews' })).toHaveAttribute('href', '/products/novus-underarm-protector#product-reviews');
     await expect(view.getByText('Free US shipping over $375')).toBeVisible();
 
     // Every option starts on the first variant in stock, as in Dawn.
