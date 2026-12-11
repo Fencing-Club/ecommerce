@@ -24,7 +24,7 @@ const addBusinessDays = (date, days) => {
  * the buy bar once Add to cart scrolls away and works out the ships line's countdown and dates. `product-options`
  * swaps in fresh markup for each variant, so whatever sits inside it is looked up again after each
  * `product-options:render`. The buy bar sits outside the sticky buy box, so the fixed bar stacks above the rest of the
- * page; its fresh markup comes from the event.
+ * page. It and the photos' badges, which show the chosen variant's saving, take their fresh markup from the event.
  */
 class ProductPage extends HTMLElement {
   connectedCallback() {
@@ -54,10 +54,13 @@ class ProductPage extends HTMLElement {
   }
 
   onRender = (event) => {
-    // The buy bar sits outside product-options, so its fresh markup comes from the fetched section.
-    const fresh = event.detail?.page?.querySelector('[data-product-sticky]');
-    const bar = this.querySelector('[data-product-sticky]');
-    if (fresh && bar) bar.replaceWith(document.importNode(fresh, true));
+    // The buy bar and the photos' badges sit outside product-options, so their fresh markup comes from the fetched
+    // section.
+    for (const selector of ['[data-product-sticky]', '[data-product-badges]']) {
+      const fresh = event.detail?.page?.querySelector(selector);
+      const current = this.querySelector(selector);
+      if (fresh && current) current.replaceWith(document.importNode(fresh, true));
+    }
     this.refresh();
     // Shopify draws the express checkout button on load; fresh markup needs it drawn again.
     window.Shopify?.PaymentButton?.init?.();

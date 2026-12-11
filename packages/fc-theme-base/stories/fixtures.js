@@ -485,19 +485,6 @@ const detailsQuestions = [
   question('Is it machine washable at 40°C?', 'Wash it cold to keep the stretch fabric in shape.'),
 ];
 
-const knickers = {
-  title: "Novus Men's Knickers 350N",
-  url: '/products/novus-mens-knickers-350n',
-  price: 6900,
-  featured_image: image('collection-stretch-fencing-pants.jpg', "Novus Men's Knickers 350N"),
-};
-const protector = {
-  title: 'Novus Underarm Protector 800N',
-  url: '/products/novus-underarm-protector-800n',
-  price: 3900,
-  featured_image: image('collection-underarm-plastron-800n.jpg', 'Novus Underarm Protector 800N'),
-};
-
 // Review photos come in Judge.me's sizes; the theme shows the compact one and opens the huge one.
 const picture = (file) => ({ compact: assetUrl(file), huge: assetUrl(file), original: assetUrl(file) });
 /**
@@ -602,7 +589,7 @@ export const reviewData = {
   reviews: firstPage,
 };
 
-/** The product details stories' product: every part's data, a reviews count, paired products and linked articles. */
+/** The product details stories' product: every part's data, a reviews count and linked articles. */
 export const detailsJacket = {
   title: "Novus Men's Jacket 350N",
   description: detailsDescription,
@@ -630,7 +617,6 @@ export const detailsJacket = {
       articles: { value: articles },
     },
     shopify: { 'gear-material': labelValues('Polyester', 'Elastane') },
-    'shopify--discovery--product_recommendation': { complementary_products: { value: [knickers, protector] } },
     reviews: { rating_count: { value: 126 } },
     judgeme: { review_widget_data: { value: reviewData } },
   },

@@ -16,8 +16,9 @@ viewed.
   installment price and the Shop Pay logo, only on stores that offer Shop Pay Installments. Elsewhere it draws
   nothing.
 - `snippets/product-gallery.liquid`: the first photo large over a grid of two on desktop, showing five, with
-  View all photos when there are more. Phones get a carousel that peeks at the next photo, with dots. The protection
-  badge sits over the gallery and the zoom icon on whichever photo is first. Videos show a play icon.
+  View all photos when there are more. Phones get a carousel that peeks at the next photo, with dots. The badges sit
+  over the gallery and the zoom icon on whichever photo is first. As on product cards, the protection badge is top
+  left and, while the chosen variant is on sale and in stock, its percent off is top right. Videos show a play icon.
 - `snippets/product-photo-viewer.liquid`: the product's photos and videos in the shared photo viewer
   (`snippets/photo-viewer.liquid`), full size on a dark dialog with the count, arrows and thumbnails. Arrow keys,
   swipes, arrows and thumbnails move between photos. Close or Escape returns focus to the photo that opened it.
@@ -73,9 +74,9 @@ row, so Overview doesn't repeat the product title, and no part has an eyebrow.
   part, such as the rating's review count, open its sheet on phones.
 - Overview is the description, then the features. Features show their photos only when every feature has one;
   otherwise they're all text.
-- Specifications is a table with every other row shaded, in the order [product specs](shopify-product-specs.md) gives, and What the ratings mean beside Protection. It opens the protection ratings popover the
-  collection page uses (`snippets/protection-levels-help.liquid`). Pairs with comes last: a card for each product,
-  with its photo, name and price.
+- Specifications is a table with every other row shaded, in the order [product specs](shopify-product-specs.md)
+  gives, and What the ratings mean beside Protection. It opens the protection ratings popover the collection page
+  uses (`snippets/protection-levels-help.liquid`).
 - Questions ends with an Ask box: its title and text are block settings, and Ask a question goes to the contact page.
 - Related guides is a row for each Journal article the product links in `custom.articles`: photo, title, excerpt and
   date.

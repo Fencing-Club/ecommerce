@@ -89,7 +89,7 @@
   <recently-viewed-product data-handle="{{ product.handle | escape }}" hidden></recently-viewed-product>
   <div class="product-page__grid">
     <div class="product-page__gallery">
-      {%- render 'product-gallery', product: product, viewer_id: viewer_id -%}
+      {%- render 'product-gallery', product: product, variant: current, viewer_id: viewer_id -%}
     </div>
 
     <div class="product-page__buy">

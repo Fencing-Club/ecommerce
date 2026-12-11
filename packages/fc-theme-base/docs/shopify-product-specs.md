@@ -31,20 +31,16 @@ full list.
 | --- | --- | --- |
 | Material | `shopify.gear-material`, `shopify.handwear-material`, `shopify.bag-case-material` | Jackets and lamés, gloves and cuffs, bags. |
 | Fabric | `shopify.fabric` | Athletic socks. |
-| Lining, Bib | `shopify.lining-type`, `shopify.mask-bib-type` | Masks. |
-| Grip, Hand | `shopify.grip-type`, `shopify.hand-side` | Fencing weapons. |
-| Point, Wiring | `shopify.epee-point-type`, `shopify.wiring-configuration` | Épées. |
 | Blade size | `shopify.blade-size-number`, `shopify.blade-size-category` | Foils, foil blades, sabres. |
-| Connector | `shopify.fencing-connector-type`, `shopify.body-cord-connector-style` | Scoring equipment, body cords. |
-| Upper, Outsole, Closure, Support, Features | `shopify.footwear-material`, `shopify.outsole-material`, `shopify.closure-type`, `shopify.footwear-support-type`, `shopify.shoe-features` | Athletic shoes. |
-| Cushioning | `shopify.cushioning-level`, `shopify.sock-cushioning-level` | Athletic socks. |
-| Style | `shopify.carry-options` | Bags. |
+| Connector | `shopify.fencing-connector-type` | Scoring equipment. |
 
 The Specifications table shows protection, FIE approval and weapon first, then any option with only one value, then
-the product's filled category fields in this order, then the custom spec fields, weight, the product's own specs, In
-the box and Pairs with. Weapon and FIE approval come from custom fields, which the filters and protection badge
-already use, so the category's discipline, weapon and certification fields aren't shown. Color is left to the
-swatches. Gender and age group are in the title and filters, not the table.
+the product's filled category fields in this order, then the custom spec fields, weight and the product's own specs.
+A spec named like one of the product's options, such as Blade size, has no row: the option's picker, or its one-value
+row, already shows it. Weapon and FIE approval come from custom fields, which the filters and protection badge already
+use, so the category's discipline, weapon and certification fields aren't shown. The category's other fields, such as
+a mask's lining or a shoe's outsole, aren't shown either. Color is left to the swatches. Gender and age group are in
+the title and filters, not the table.
 
 ## Custom fields
 
@@ -66,15 +62,12 @@ Question is written once, so any page that asks it links to the same entry.
 | `custom.material` | Single line text, such as Maraging steel | Material spec row, for products whose category has no material field. | Built |
 | `custom.insulated` | True or false | Insulated spec row: Yes or No. | Built |
 | `custom.thread` | Single line text, such as M5 | Thread spec row. | Built |
-| `custom.fits` | Single line text, such as French grips | Fits spec row. | Built |
 | `custom.connector` | Single line text: Bayonet, 2-prong or 3-prong | Connector spec row, for foil and sabre parts without a connector category field. | Built |
 | `custom.length` | Dimension | Length spec row, such as 16 m. | Built |
 | `custom.power` | Single line text, such as 12 V adapter | Power spec row. | Built |
-| `custom.capacity` | Single line text, such as 3 weapons | Holds spec row. | Built |
 | `custom.dimensions` | Single line text | Size spec row. | Built |
 | `custom.pack_quantity` | Integer, 2 or more | Pack of spec row. | Built |
 | `custom.specs` | List of Spec entries, each a label and a value | A row for each, for one-off facts such as Closure. Use the label shoppers expect, and the same label for the same fact on every product. | Built |
-| `custom.includes` | List of products | In the box spec row, a link to each product, for kits. | Built |
 | `custom.care_symbols` | List of single line text: wash-cold, line-dry, no-bleach, no-tumble-dry, no-iron, no-dry-clean | Care symbols, each with what it means. | Built |
 | `custom.care_note` | Multi-line text | Note under the care symbols. | Built |
 | `custom.questions` | List of [Question entries](shopify-questions.md) | Questions. A list set per product type for products without their own is designed, not built. | Built |
@@ -88,8 +81,6 @@ and isn't used.
 
 ## Other sources
 
-- **Pairs with** uses the complementary products set in the Search & Discovery app, which also feed Shopify's
-  complementary recommendations.
 - **Disclosures** come from `shopify.disclosure`; see [product page](shopify-product-page.md).
 - **Reviews** and the star rating come from the reviews app.
 - **You might also like** is Shopify's related product recommendations.

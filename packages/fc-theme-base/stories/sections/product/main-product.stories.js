@@ -17,6 +17,8 @@ const trust = [
 let moduleFields = {};
 // Whether the story being shown sells the protector in right hand only, so a variant it loads keeps that.
 let rightHandOnly = false;
+// Whether the story being shown has size M on sale, so a variant it loads keeps that.
+let mOnSale = false;
 
 /** The protector in right hand only: its Hand option has one value. */
 const inRightHandOnly = (product) => {
@@ -31,8 +33,16 @@ const inRightHandOnly = (product) => {
   };
 };
 
+/** The protector with size M on sale, $21.95 down from $24.95. */
+const withMOnSale = (product) => {
+  const variants = product.variants.map((variant) => (variant.options[0] === 'M' ? { ...variant, compare_at_price: 2495 } : variant));
+  const find = (variant) => variant && variants.find((candidate) => candidate.id === variant.id);
+  return { ...product, variants, selected_variant: find(product.selected_variant) ?? null, selected_or_first_available_variant: find(product.selected_or_first_available_variant) };
+};
+
 const renderSection = (variantId) => {
-  const product = rightHandOnly ? inRightHandOnly(productPageProduct(variantId)) : productPageProduct(variantId);
+  let product = rightHandOnly ? inRightHandOnly(productPageProduct(variantId)) : productPageProduct(variantId);
+  if (mOnSale) product = withMOnSale(product);
   const custom = { ...product.metafields.custom, ...moduleFields };
   return section('main-product', {
     sectionBlocks: trust,
@@ -99,13 +109,14 @@ export default {
   ],
   // Room below the section lets the buy bar's story scroll past the buy row; the theme hides empty divs, so the
   // space holds a non-breaking space. The product page story renders the section without it.
-  render: ({ variant, kit, add_ons, right_hand_only = false, spacer = true }) => {
+  render: ({ variant, kit, add_ons, right_hand_only = false, m_on_sale = false, spacer = true }) => {
     rightHandOnly = right_hand_only;
+    mOnSale = m_on_sale;
     moduleFields = { ...(kit && { kit: { value: kit } }), ...(add_ons && { add_ons: { value: add_ons } }) };
     const room = spacer ? '<div style="height: 150vh" aria-hidden="true">&nbsp;</div>' : '';
     return `${renderSection(variant)}${room}`;
   },
-  args: { variant: undefined, kit: undefined, add_ons: undefined, right_hand_only: false },
+  args: { variant: undefined, kit: undefined, add_ons: undefined, right_hand_only: false, m_on_sale: false },
 };
 
 export const PickASize = {
@@ -140,6 +151,17 @@ export const OneValueOption = {
     await userEvent.click(canvas.getByRole('radio', { name: 'M' }));
     await waitFor(() => expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible());
     await expect(canvas.getByText('In stock in Woodinville, WA')).toBeVisible();
+  },
+};
+
+/** On sale, the photos show how much the chosen variant saves, as product cards do. A size not on sale shows none. */
+export const OnSale = {
+  args: { variant: 9204, m_on_sale: true },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText('12% off')).toBeVisible();
+    await userEvent.click(canvas.getByRole('radio', { name: 'S' }));
+    await waitFor(() => expect(canvas.getByRole('group', { name: 'Size S' })).toBeVisible());
+    await expect(canvas.queryByText('12% off')).toBeNull();
   },
 };
 

@@ -85,7 +85,18 @@
   color: var(--foreground);
 }
 
-.product-gallery__badge { position: absolute; top: 1.2rem; left: 1.2rem; pointer-events: none; }
+/* The badges sit over the first photo, which on phones stops short of the edge to show the next one. */
+.product-gallery__badges {
+  position: absolute;
+  top: 1.2rem;
+  inset-inline: 1.2rem 2.1rem;
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.product-gallery:has(.product-gallery__item:only-child) .product-gallery__badges { inset-inline-end: 1.2rem; }
+.product-gallery__badges > .ui-savings-badge { margin-inline-start: auto; }
 .product-gallery__all { align-self: flex-start; }
 
 .product-gallery__dots { display: flex; gap: 0.6rem; align-items: center; justify-content: center; }
@@ -119,7 +130,7 @@
   .product-gallery__item:nth-child(n + 6) { display: none; }
   .product-gallery__open { border-radius: 1.6rem; }
   .product-gallery__item:first-child .product-gallery__zoom { display: inline-flex; }
-  .product-gallery__badge { top: 1.6rem; left: 1.6rem; }
+  .product-gallery__badges { top: 1.6rem; inset-inline: 1.6rem; }
   .product-gallery__dots { display: none; }
 }
 

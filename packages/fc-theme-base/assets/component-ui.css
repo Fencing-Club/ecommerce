@@ -422,10 +422,10 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   display: none;
 }
 
-.ui-product-card__promo {
+.ui-savings-badge,
+.ui-product-card__sold-out {
   display: inline-flex;
   align-items: center;
-  margin-inline-start: auto;
   padding: 0.3rem 0.8rem;
   border-radius: 99.9rem;
   background: var(--destructive);
@@ -437,8 +437,14 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   white-space: nowrap;
 }
 
-.ui-product-card__promo--sold-out {
+.ui-product-card__sold-out {
   background: #101012;
+}
+
+/* The sale or sold-out badge sits in the photo's top right, with or without a protection badge beside it. */
+.ui-product-card__top > .ui-savings-badge,
+.ui-product-card__top > .ui-product-card__sold-out {
+  margin-inline-start: auto;
 }
 
 .ui-product-card__brand {

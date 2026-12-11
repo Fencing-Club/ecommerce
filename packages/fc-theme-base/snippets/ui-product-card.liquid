@@ -61,11 +61,6 @@
   if product.available == false
     assign sold_out = true
   endif
-  assign percent_off = 0
-  if sold_out == false and product.compare_at_price > product.price
-    assign saving = product.compare_at_price | minus: product.price | times: 100.0
-    assign percent_off = saving | divided_by: product.compare_at_price | round
-  endif
 
   assign vendor_handle = product.vendor | handle
   assign brand_logo = shop.metaobjects.brand[vendor_handle].logo.value
@@ -147,15 +142,18 @@
 
     {%- unless variant == 'search' -%}
       {%- capture protection_badge -%}{%- render 'ui-protection-badge', product: product -%}{%- endcapture -%}
-      {%- if protection_badge != blank or sold_out or percent_off > 0 -%}
+      {%- capture savings_badge -%}
+        {%- unless sold_out -%}
+          {%- render 'ui-savings-badge', price: product.price, compare_at_price: product.compare_at_price -%}
+        {%- endunless -%}
+      {%- endcapture -%}
+      {%- if protection_badge != blank or sold_out or savings_badge != blank -%}
         <div class="ui-product-card__top">
           {{- protection_badge -}}
           {%- if sold_out -%}
-            <span class="ui-product-card__promo ui-product-card__promo--sold-out">
-              {{- 'products.product.sold_out' | t -}}
-            </span>
-          {%- elsif percent_off > 0 -%}
-            <span class="ui-product-card__promo">{{ 'products.product.percent_off' | t: percent: percent_off }}</span>
+            <span class="ui-product-card__sold-out">{{ 'products.product.sold_out' | t }}</span>
+          {%- else -%}
+            {{- savings_badge -}}
           {%- endif -%}
         </div>
       {%- endif -%}

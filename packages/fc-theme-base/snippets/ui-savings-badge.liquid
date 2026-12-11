@@ -1,0 +1,16 @@
+{% doc %}
+  The red badge on a product photo that says how much a sale takes off, such as 20% off. Renders nothing unless
+  compare_at_price is higher than price by at least half a percent.
+
+  @param {number} price - The price in cents.
+  @param {number} [compare_at_price] - The regular price in cents.
+
+  @example
+  {% render 'ui-savings-badge', price: variant.price, compare_at_price: variant.compare_at_price %}
+{% enddoc %}
+{%- if compare_at_price > price -%}
+  {%- assign percent = compare_at_price | minus: price | times: 100.0 | divided_by: compare_at_price | round -%}
+  {%- if percent > 0 -%}
+    <span class="ui-savings-badge">{{ 'products.product.percent_off' | t: percent: percent }}</span>
+  {%- endif -%}
+{%- endif -%}

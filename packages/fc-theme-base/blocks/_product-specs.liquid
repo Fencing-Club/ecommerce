@@ -1,11 +1,10 @@
 {% doc %}
   The product details section's Specifications: a table with a row for each filled field, in the order
   docs/shopify-product-specs.md gives. Protection, FIE approval and weapon come first, then any option with only one
-  value, then Shopify's category fields, then the custom spec fields, the variants' weight, the product's own label and
-  value specs and what's in the box. Protection has What the ratings mean, which opens what each protection rating
-  means. Weight is a range when the variants differ. A field that isn't set has no row. Under the rows, Pairs with
-  shows a card for each product from the Search & Discovery app's complementary products. With no rows and no pairs
-  the part renders nothing.
+  value, then Shopify's category fields, then the custom spec fields, the variants' weight and the product's own label
+  and value specs. A spec named like one of the product's options has no row, since the option already shows it.
+  Protection has What the ratings mean, which opens what each protection rating means. Weight is a range when the
+  variants differ. A field that isn't set has no row, and with no rows the part renders nothing.
 {% enddoc %}
 {%- liquid
   assign custom = product.metafields.custom
@@ -23,17 +22,20 @@
       endif
     endif
   endfor
-  assign pairs = product.metafields['shopify--discovery--product_recommendation'].complementary_products.value
-  # The Shopify category fields a fencing product, shoe, sock or bag can have, in table order. A category has only
-  # some of them, so each shows only where it's filled. Weapon and FIE approval come from custom fields instead.
-  assign category_fields = 'gear-material,handwear-material,fabric,lining-type,mask-bib-type,grip-type,hand-side,epee-point-type,wiring-configuration,blade-size-number,blade-size-category,fencing-connector-type,body-cord-connector-style,footwear-material,outsole-material,closure-type,footwear-support-type,shoe-features,cushioning-level,sock-cushioning-level,carry-options,bag-case-material' | split: ','
+  # The product's option names, to leave out a spec an option already shows, such as Blade size.
+  assign options = product.options | join: '|' | downcase | escape | prepend: '|' | append: '|'
+  # The Shopify category fields the table shows, in table order. A category has only some of them, so each shows only
+  # where it's filled. Weapon and FIE approval come from custom fields instead.
+  assign category_fields = 'gear-material,handwear-material,fabric,blade-size-number,blade-size-category,fencing-connector-type,bag-case-material' | split: ','
   # Custom text fields, in table order. Each key's label is products.details.specs.<key>.
-  assign text_fields = 'material,thread,fits,connector,power,capacity,dimensions' | split: ','
+  assign text_fields = 'material,thread,connector,power,dimensions' | split: ','
+  assign protection_label = 'products.details.specs.protection' | t
+  assign protection_key = protection_label | downcase | prepend: '|' | append: '|'
 -%}
 {%- capture rows -%}
-  {%- if rating != blank -%}
+  {%- if rating != blank -%}{%- unless options contains protection_key -%}
     <tr class="product-specs__row">
-      <th scope="row">{{ 'products.details.specs.protection' | t }}</th>
+      <th scope="row">{{ protection_label }}</th>
       <td>
         <div class="product-specs__value">
           <span>{{ rating | escape }}</span>
@@ -44,7 +46,7 @@
         </div>
       </td>
     </tr>
-  {%- endif -%}
+  {%- endunless -%}{%- endif -%}
   {%- if fie == 'FIE' or fie == 'Non-FIE' -%}
     {%- liquid
       if fie == 'FIE'
@@ -54,13 +56,13 @@
       endif
     -%}
     {%- assign spec_label = 'products.details.specs.fie' | t -%}
-    {%- render 'product-spec-row', label: spec_label, value: value -%}
+    {%- render 'product-spec-row', label: spec_label, value: value, options: options -%}
   {%- endif -%}
   {%- assign weapons = custom.weapon.value -%}
   {%- if weapons != blank -%}
     {%- assign value = weapons | join: ', ' | escape -%}
     {%- assign spec_label = 'products.details.specs.weapon' | t -%}
-    {%- render 'product-spec-row', label: spec_label, value: value -%}
+    {%- render 'product-spec-row', label: spec_label, value: value, options: options -%}
   {%- endif -%}
   {%- unless product.has_only_default_variant -%}
     {%- for option in product.options_with_values -%}
@@ -80,7 +82,7 @@
       {%- if value != blank -%}
         {%- assign label_key = handle | replace: '-', '_' | prepend: 'products.details.specs.category.' -%}
         {%- assign spec_label = label_key | t -%}
-        {%- render 'product-spec-row', label: spec_label, value: value -%}
+        {%- render 'product-spec-row', label: spec_label, value: value, options: options -%}
       {%- endif -%}
     {%- endif -%}
   {%- endfor -%}
@@ -89,7 +91,7 @@
     {%- if value != blank -%}
       {%- assign label_key = 'products.details.specs.' | append: key -%}
       {%- assign spec_label = label_key | t -%}
-      {%- render 'product-spec-row', label: spec_label, value: value -%}
+      {%- render 'product-spec-row', label: spec_label, value: value, options: options -%}
     {%- endif -%}
     {%- if key == 'material' and custom.insulated -%}
       {%- liquid
@@ -100,7 +102,7 @@
         endif
       -%}
       {%- assign spec_label = 'products.details.specs.insulated' | t -%}
-      {%- render 'product-spec-row', label: spec_label, value: value -%}
+      {%- render 'product-spec-row', label: spec_label, value: value, options: options -%}
     {%- endif -%}
     {%- if key == 'connector' and custom.length.value -%}
       {%- liquid
@@ -113,12 +115,12 @@
         assign value = unit_key | t: count: amount
       -%}
       {%- assign spec_label = 'products.details.specs.length' | t -%}
-      {%- render 'product-spec-row', label: spec_label, value: value -%}
+      {%- render 'product-spec-row', label: spec_label, value: value, options: options -%}
     {%- endif -%}
   {%- endfor -%}
   {%- if custom.pack_quantity.value > 0 -%}
     {%- assign spec_label = 'products.details.specs.pack_quantity' | t -%}
-    {%- render 'product-spec-row', label: spec_label, value: custom.pack_quantity.value -%}
+    {%- render 'product-spec-row', label: spec_label, value: custom.pack_quantity.value, options: options -%}
   {%- endif -%}
   {%- if weight_max > 0 -%}
     {%- liquid
@@ -131,58 +133,21 @@
       endif
     -%}
     {%- assign spec_label = 'products.details.specs.weight' | t -%}
-    {%- render 'product-spec-row', label: spec_label, value: weight -%}
+    {%- render 'product-spec-row', label: spec_label, value: weight, options: options -%}
   {%- endif -%}
   {%- for spec in custom.specs.value -%}
     {%- assign label = spec.label.value | strip | escape -%}
     {%- assign value = spec.value.value | strip | escape -%}
     {%- if label != blank and value != blank -%}
-      {%- render 'product-spec-row', label: label, value: value -%}
+      {%- render 'product-spec-row', label: label, value: value, options: options -%}
     {%- endif -%}
   {%- endfor -%}
-  {%- assign includes = custom.includes.value -%}
-  {%- if includes != blank -%}
-    {%- capture value -%}
-      <ul class="product-specs__list list-unstyled">
-        {%- for item in includes -%}
-          <li>{%- render 'ui-link', label: item.title, url: item.url -%}</li>
-        {%- endfor -%}
-      </ul>
-    {%- endcapture -%}
-    {%- assign spec_label = 'products.details.specs.includes' | t -%}
-    {%- render 'product-spec-row', label: spec_label, value: value -%}
-  {%- endif -%}
 {%- endcapture -%}
-{%- if rows != blank or pairs != blank -%}
+{%- if rows != blank -%}
   {%- capture content -%}
-    {%- if rows != blank -%}
-      <table class="product-specs">
-        <tbody>{{ rows }}</tbody>
-      </table>
-    {%- endif -%}
-    {%- if pairs != blank -%}
-      <div class="product-pairs">
-        <h3 class="product-pairs__heading">{{ 'products.details.specs.pairs_with' | t }}</h3>
-        <ul class="product-pairs__list list-unstyled">
-          {%- for pair in pairs -%}
-            <li>
-              <a class="product-pairs__pair" href="{{ pair.url }}">
-                <span class="product-pairs__photo">
-                  {%- if pair.featured_image -%}
-                    {{- pair.featured_image | image_url: width: 128, height: 128, crop: 'center' | image_tag: loading: 'lazy', alt: '', width: 64, height: 64 -}}
-                  {%- endif -%}
-                </span>
-                <span class="product-pairs__text">
-                  <span class="product-pairs__name">{{ pair.title | escape }}</span>
-                  <span class="product-pairs__price">{{ pair.price | money }}</span>
-                </span>
-                {%- render 'ui-icon', icon: 'chevron-right', size: 18 -%}
-              </a>
-            </li>
-          {%- endfor -%}
-        </ul>
-      </div>
-    {%- endif -%}
+    <table class="product-specs">
+      <tbody>{{ rows }}</tbody>
+    </table>
   {%- endcapture -%}
   {%- assign label = 'products.details.specs.label' | t -%}
   {%- render 'product-details-part',

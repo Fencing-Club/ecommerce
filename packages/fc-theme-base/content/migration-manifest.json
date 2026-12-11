@@ -3549,20 +3549,6 @@
       }
     },
     {
-      "key": "definition.fits",
-      "kind": "metafield-definition",
-      "data": {
-        "namespace": "custom",
-        "key": "fits",
-        "name": "Fits",
-        "type": "single_line_text_field",
-        "ownerType": "PRODUCT",
-        "access": {
-          "storefront": "PUBLIC_READ"
-        }
-      }
-    },
-    {
       "key": "definition.connector",
       "kind": "metafield-definition",
       "data": {
@@ -3611,20 +3597,6 @@
       }
     },
     {
-      "key": "definition.capacity",
-      "kind": "metafield-definition",
-      "data": {
-        "namespace": "custom",
-        "key": "capacity",
-        "name": "Capacity",
-        "type": "single_line_text_field",
-        "ownerType": "PRODUCT",
-        "access": {
-          "storefront": "PUBLIC_READ"
-        }
-      }
-    },
-    {
       "key": "definition.dimensions",
       "kind": "metafield-definition",
       "data": {
@@ -3653,20 +3625,6 @@
             "value": "2"
           }
         ],
-        "access": {
-          "storefront": "PUBLIC_READ"
-        }
-      }
-    },
-    {
-      "key": "definition.includes",
-      "kind": "metafield-definition",
-      "data": {
-        "namespace": "custom",
-        "key": "includes",
-        "name": "In the box",
-        "type": "list.product_reference",
-        "ownerType": "PRODUCT",
         "access": {
           "storefront": "PUBLIC_READ"
         }

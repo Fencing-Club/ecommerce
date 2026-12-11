@@ -1,13 +1,19 @@
 {% doc %}
-  One row of the product details' Specifications table: a spec's name and its value.
+  One row of the product details' Specifications table: a spec's name and its value. With options, a spec named like
+  one of the product's options renders nothing, since the option already shows it.
 
   @param {string} label - The spec's name, such as Weight.
   @param {string} value - The value as HTML, already escaped, such as 600 g.
+  @param {string} [options] - The product's option names, escaped and in lower case, each between pipes, such as
+    |size|blade size|.
 
   @example
   {% render 'product-spec-row', label: 'Weight', value: '600 g' %}
 {% enddoc %}
-<tr class="product-specs__row">
-  <th scope="row">{{ label }}</th>
-  <td>{{ value }}</td>
-</tr>
+{%- assign key = label | downcase | prepend: '|' | append: '|' -%}
+{%- unless options contains key -%}
+  <tr class="product-specs__row">
+    <th scope="row">{{ label }}</th>
+    <td>{{ value }}</td>
+  </tr>
+{%- endunless -%}
