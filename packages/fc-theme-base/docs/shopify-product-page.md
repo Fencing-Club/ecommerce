@@ -2,11 +2,10 @@
 
 The product page's top is `sections/main-product.liquid`: the photos beside the buy box from tablets up, stacked with a
 photo carousel on phones. `templates/product.json` puts **Page breadcrumbs** above it and **Product details**, the
-disclosures, related products (**You might also like**) and **Recently viewed** below. You might also like and Recently
-viewed share one muted band, the Keep shopping band: Recently viewed's **Muted background**
-setting joins it to the band when it follows You might also like. The cards in You might also like share rows, so a
-name that wraps to two lines moves every price in the row down with it. Recently viewed leaves out the product being
-viewed.
+disclosures and related products (**You might also like**) below, all on the page's white. The cards in You might also
+like share rows, so a name that wraps to two lines moves every price in the row down with it. Recently viewed isn't on
+the product page, which keeps the page to this product and one row of alternatives; collection pages show it, and
+the product page still adds the product to it.
 [Product specs](shopify-product-specs.md) lists where each part's data lives.
 
 ## Parts
