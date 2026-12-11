@@ -17,8 +17,7 @@ button opens it for products with options.
 
 - Photos with thumbnails and arrows on desktop; phones get a sheet from the bottom with one swipeable photo.
 - Brand, name, rating (when the product has `reviews.rating`), price and a short summary.
-- Size starts unpicked. Add to cart before a size asks for one, as on the [product page](shopify-product-page.md): the
-  sizes ring red and "Choose a size first" shows under them. Other options start on the first available variant.
+- Every option starts on the first variant in stock, as on the [product page](shopify-product-page.md).
 - The stock line and, for US shoppers, free shipping from the cart's minimum (see [cart](shopify-cart.md)).
 - Size guide goes to the product's size chart page. A product with no ready chart shows no Size guide.
 - View full details links to the product page.

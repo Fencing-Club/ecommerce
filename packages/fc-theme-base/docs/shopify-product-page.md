@@ -24,10 +24,8 @@ viewed.
   swipes, arrows and thumbnails move between photos. Close or Escape returns focus to the photo that opened it.
   Reviews opens the same viewer for review photos.
 - `snippets/product-option-pickers.liquid`: the same pickers quick view uses, in the order the product lists its
-  options in Shopify, as Dawn does. List Hand before Size in Shopify admin, as the Pen shows them. Size starts unpicked
-  (`snippets/product-size-unpicked.liquid`), so Add to cart asks for a size first: the sizes ring red, "Choose a size
-  first" shows under them with an alert icon, and focus moves to the first size. Screen readers hear each size as
-  invalid, with the message as its description. Picking a size clears it. Size guide opens the size chart
+  options in Shopify, as Dawn does. List Hand before Size in Shopify admin, as the Pen shows them. As in Dawn, every
+  option starts on the first variant in stock, so Add to cart always has a variant. Size guide opens the size chart
   drawer (`snippets/size-chart-flyout.liquid`) and is a link to the chart page without JavaScript.
   An option with only one value has no picker; Specifications shows it instead.
 - `snippets/product-stock-line.liquid`, detailed: a dot and the stock, with how many are left at five or fewer, above
@@ -39,7 +37,7 @@ viewed.
 - `snippets/product-sticky-bar.liquid`: the buy bar, shown once the page's Add to cart scrolls away. Desktop has it
   across the top with the photo, name, choice, price and Add to cart, taking turns with the header there: scrolling
   back up brings the header back and the bar slides away until the header hides again. Phones have it along the
-  bottom with the price, choice and Add to cart. Before a size is picked its button reads Choose a size and goes back to the sizes.
+  bottom with the price, choice and Add to cart.
   Sections further down join its links by carrying `data-product-section` with their name and an `id`.
 - The buy row: quantity, Add to cart and, once a size is picked and in stock, Shopify's express checkout button.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look

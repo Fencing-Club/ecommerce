@@ -70,22 +70,12 @@ class ProductPage extends HTMLElement {
     if (!(event.target instanceof Element)) return;
     const photo = event.target.closest('[data-photo-open]');
     if (photo) return document.getElementById(photo.getAttribute('aria-controls') ?? '')?.closest('photo-viewer')?.show(Number(photo.dataset.photoOpen ?? 0), photo);
-    if (event.target.closest('[data-product-sticky-choose]')) return this.chooseSize();
     const guide = event.target.closest('a[aria-haspopup="dialog"][aria-controls]');
     if (!guide || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     // The size chart's dialog sits in a ui-drawer, which opens it and puts focus back on the link when it closes.
     const drawer = document.getElementById(guide.getAttribute('aria-controls'))?.closest('ui-drawer');
     if (drawer?.show(guide)) event.preventDefault();
   };
-
-  // The buy bar's Choose a size goes back to the size picker.
-  chooseSize() {
-    const pickers = [...this.querySelectorAll('fieldset[data-option-position]')];
-    const unpicked = pickers.find((fieldset) => !fieldset.querySelector('input:checked')) ?? pickers.at(-1);
-    if (!unpicked) return;
-    unpicked.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    unpicked.querySelector('input')?.focus({ preventScroll: true });
-  }
 
   onVariant = (event) => {
     const gallery = this.querySelector('[data-product-gallery]');

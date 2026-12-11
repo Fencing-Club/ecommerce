@@ -41,15 +41,6 @@ export const TextOptions = {
   },
 };
 
-export const Unpicked = {
-  args: { unpicked: true, size_guide_url: '#size-guide' },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole('group', { name: 'Size Choose a size' })).toBeVisible();
-    for (const radio of canvas.getAllByRole('radio')) await expect(radio).not.toBeChecked();
-    await expect(canvas.getByRole('link', { name: 'Size guide' })).toHaveAttribute('href', '#size-guide');
-  },
-};
-
 export const Hand = {
   args: {
     option: { name: 'Hand Orientation', position: 2, values: [value('Right', { selected: true }), value('Left')] },
@@ -61,9 +52,10 @@ export const Hand = {
 };
 
 export const Compact = {
-  args: { compact: true, unpicked: true, size_guide_url: '#size-guide' },
+  args: { compact: true, size_guide_url: '#size-guide' },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByRole('group', { name: 'Size Choose a size' })).toBeVisible();
+    await expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Size guide' })).toHaveAttribute('href', '#size-guide');
     await userEvent.click(canvas.getByRole('radio', { name: 'S' }));
     await expect(canvas.getByRole('radio', { name: 'S' })).toBeChecked();
   },

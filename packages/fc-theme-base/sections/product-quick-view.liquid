@@ -2,7 +2,7 @@
   Quick view's content for one product, fetched into the quick view dialog through the section rendering API
   (`/products/<handle>?section_id=product-quick-view`). Pages never show this section on their own. On desktop it's
   the photos beside the buy box; on phones it's the quick add sheet: a small photo, the options and Add to cart.
-  Size starts unpicked until the shopper chooses one, so nobody adds a size they didn't pick.
+  Every option starts on the first variant in stock, as in Dawn.
 {%- endcomment -%}
 {%- liquid
   assign current = product.selected_or_first_available_variant
@@ -21,14 +21,6 @@
   endif
   assign rating = product.metafields.reviews.rating.value
   assign rating_count = product.metafields.reviews.rating_count.value
-
-  capture size_unpicked_text
-    render 'product-size-unpicked', product: product
-  endcapture
-  assign size_unpicked = false
-  if size_unpicked_text contains 'true'
-    assign size_unpicked = true
-  endif
 
   assign summary = product.metafields.custom.subtitle.value
   if summary == blank
@@ -136,14 +128,9 @@
             product: product,
             id_prefix: 'QuickView',
             form_id: form_id,
-            size_unpicked: size_unpicked,
             size_guide_url: size_guide_url,
             compact: true
           -%}
-          <p class="quick-view__option-error" id="{{ form_id }}-option-error" data-option-error hidden>
-            {%- render 'ui-icon', icon: 'circle-alert', size: 14 -%}
-            <span data-option-error-text></span>
-          </p>
         </div>
       {%- endunless -%}
 
@@ -152,9 +139,8 @@
           <input
             type="hidden"
             name="id"
-            value="{% unless size_unpicked %}{{ current.id }}{% endunless %}"
+            value="{{ current.id }}"
             class="product-variant-id"
-            data-choose-message="{{ 'products.quick_view.choose_first' | t: option: 'size' | escape }}"
           >
           {%- render 'ui-quantity-stepper',
             id: 'QuickViewQuantity',
@@ -165,7 +151,7 @@
           {%- liquid
             assign add_label = 'products.product.add_to_cart' | t
             assign add_props = 'name="add"'
-            unless current.available or size_unpicked
+            unless current.available
               assign add_label = 'products.product.sold_out' | t
               assign add_props = 'name="add" aria-disabled="true"'
             endunless

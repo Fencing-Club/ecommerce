@@ -100,7 +100,6 @@
     "option": {
       "hand": "Hand",
       "handed": "{{ side }}-handed",
-      "choose": "Choose a {{ option }}",
       "sold_out": "sold out",
       "size_guide": "Size guide"
     },
@@ -114,8 +113,7 @@
       "photos": "Photos",
       "photo_count": "{{ index }} of {{ count }}",
       "show_photo": "Show photo {{ index }}",
-      "full_details": "View full details",
-      "choose_first": "Choose a {{ option }} first"
+      "full_details": "View full details"
     },
     "stock": {
       "local": "In stock in {{ place }}",
@@ -190,7 +188,6 @@
       "shipping_policy_html": "<a href=\"{{ link }}\">Shipping</a> calculated at checkout.",
       "shop_all": "Shop all {{ brand }}",
       "selected_size": "size {{ size }}",
-      "choose_size": "Choose a size",
       "on_this_page": "On this page",
       "jump_to_section": "Jump to a section"
     },

@@ -175,9 +175,6 @@
 .product-page__pickers { display: flex; flex-direction: column; gap: 2rem; }
 .product-page__pickers .ui-variant-picker__legend,
 .product-page__pickers .ui-variant-picker__guide { font-size: var(--text-sm); }
-.product-page__option-error { display: flex; align-items: center; gap: var(--spacing-1); margin: 0; color: var(--destructive); font-size: var(--text-sm); }
-.product-page__option-error svg { flex: none; }
-.product-page__option-error[hidden] { display: none; }
 
 @media screen and (min-width: 750px) {
   .product-page__pickers { gap: 2.4rem; }

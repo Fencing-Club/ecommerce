@@ -6,7 +6,6 @@
   @param {object} product - The product.
   @param {string} id_prefix - Makes the input ids unique on the page.
   @param {string} form_id - The product form the inputs belong to.
-  @param {boolean} [size_unpicked] - Shows size with no value chosen yet.
   @param {string} [size_guide_url] - Where Size guide goes.
   @param {string} [size_guide_dialog] - The id of a dialog on the page that Size guide opens instead.
   @param {boolean} [compact] - The smaller choices quick view and quick add use.
@@ -29,11 +28,9 @@
     if option.values.size == 1
       assign hidden = true
     endif
-    assign unpicked = false
     assign guide = ''
     assign guide_dialog = ''
     if is_size
-      assign unpicked = size_unpicked
       assign guide = size_guide_url
       assign guide_dialog = size_guide_dialog
     endif
@@ -43,7 +40,6 @@
     id_prefix: id_prefix,
     style: style,
     form_id: form_id,
-    unpicked: unpicked,
     size_guide_url: guide,
     size_guide_dialog: guide_dialog,
     compact: compact,

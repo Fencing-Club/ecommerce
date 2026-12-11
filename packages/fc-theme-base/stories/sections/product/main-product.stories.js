@@ -84,8 +84,8 @@ const serveVariants = () => {
 const buyBar = (canvasElement) => canvasElement.querySelector('[data-product-sticky]');
 
 /**
- * `sections/main-product.liquid`: the product page's photos beside the buy box. Size starts unpicked; picking one
- * loads that variant's price, stock and buttons, and brings its photo to the front. The ships line counts down to the
+ * `sections/main-product.liquid`: the product page's photos beside the buy box. Every option starts on the first
+ * variant in stock, as in Dawn; picking another loads that variant's price, stock and buttons, and brings its photo to the front. The ships line counts down to the
  * day's cutoff. Photos open the photo viewer, Size guide opens the size chart drawer, and the buy bar takes over once
  * Add to cart scrolls away. The tall space after the section is there to scroll into.
  */
@@ -126,23 +126,15 @@ export const PickASize = {
     await expect(canvas.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: '126 reviews' })).toHaveAttribute('href', '#product-reviews');
 
-    // Adding before a size asks for one: every size turns invalid and focus moves to the first. Buy it now waits too.
-    const sizes = within(canvas.getByRole('group', { name: 'Size Choose a size' }));
-    await expect(canvas.queryByRole('button', { name: 'Buy it now' })).toBeNull();
-    await userEvent.click(canvas.getAllByRole('button', { name: 'Add to cart' })[0]);
-    await expect(canvas.getByText('Choose a size first')).toBeVisible();
-    for (const size of sizes.getAllByRole('radio')) {
-      await expect(size).toBeInvalid();
-      await expect(size).toHaveAccessibleDescription('Choose a size first');
-    }
-    await expect(sizes.getAllByRole('radio')[0]).toHaveFocus();
+    // Every option starts on the first variant in stock, as in Dawn, so Buy it now is there from the start.
+    await expect(canvas.getByRole('group', { name: 'Hand Right' })).toBeVisible();
+    await expect(canvas.getByRole('group', { name: 'Size XS' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
 
     // Picking a size loads that variant, keeps the choice and brings its photo to the front.
     await userEvent.click(canvas.getByRole('radio', { name: 'M' }));
     await waitFor(() => expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible());
     await expect(canvas.getByRole('radio', { name: 'M' })).toBeChecked();
-    await expect(canvas.getByRole('radio', { name: 'M' })).toBeValid();
-    await expect(canvas.queryByText('Choose a size first')).toBeNull();
     await expect(canvas.getByText('In stock in Woodinville, WA')).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
     const photos = within(canvas.getByRole('list', { name: 'Photos' }));
@@ -331,13 +323,3 @@ export const BuyBar = {
   },
 };
 
-export const BuyBarBeforeASize = {
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const bar = buyBar(canvasElement);
-    window.scrollTo(0, document.documentElement.scrollHeight);
-    await waitFor(() => expect(bar).toBeVisible());
-    await userEvent.click(within(bar).getByRole('button', { name: 'Choose a size' }));
-    await waitFor(() => expect(canvas.getByRole('radio', { name: 'XS' })).toHaveFocus());
-    window.scrollTo(0, 0);
-  },
-};

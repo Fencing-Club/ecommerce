@@ -15,7 +15,7 @@ const product = {
 
 /**
  * `snippets/product-option-pickers.liquid`: a product's option pickers in Shopify's order, with color as swatches. Size
- * gets the size guide link and can start unpicked.
+ * gets the size guide link.
  * Quick view and quick add use the compact size; the product page uses the full one.
  */
 export default {
@@ -34,9 +34,9 @@ export const ProductPage = {
 };
 
 export const QuickView = {
-  args: { compact: true, size_unpicked: true },
+  args: { compact: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('group', { name: 'Size Choose a size' })).toBeVisible();
+    await expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Size guide' })).toHaveAttribute('href', '#size-guide');
   },
 };
