@@ -44,23 +44,6 @@
 <div class="quick-view__content" data-quick-view-content data-title-id="{{ title_id }}">
   {%- if image_count > 0 -%}
     <photo-gallery class="quick-view__gallery" data-quick-view-gallery>
-      {%- if image_count > 1 -%}
-        <div class="quick-view__thumbs">
-          {%- for image in images -%}
-            <button
-              type="button"
-              class="quick-view__thumb"
-              data-photo-index="{{ forloop.index0 }}"
-              aria-label="{{ 'products.quick_view.show_photo' | t: index: forloop.index }}"
-              {% if forloop.first %}
-                aria-current="true"
-              {% endif %}
-            >
-              {{ image | image_url: width: 160 | image_tag: loading: 'lazy', alt: '', width: 64, height: 80 }}
-            </button>
-          {%- endfor -%}
-        </div>
-      {%- endif -%}
       <div class="quick-view__photo">
         {%- comment -%} Focusable, so keyboards can scroll the photos too. {%- endcomment -%}
         <div
@@ -96,11 +79,25 @@
               {%- render 'ui-icon', icon: 'chevron-right', size: 18 -%}
             </button>
           </div>
-          <p class="quick-view__counter" data-photo-counter data-template="{{ 'products.quick_view.photo_count' | t: index: '[index]', count: image_count | escape }}">
-            {{- 'products.quick_view.photo_count' | t: index: 1, count: image_count -}}
-          </p>
         {%- endif -%}
       </div>
+      {%- if image_count > 1 -%}
+        <div class="quick-view__thumbs">
+          {%- for image in images -%}
+            <button
+              type="button"
+              class="quick-view__thumb"
+              data-photo-index="{{ forloop.index0 }}"
+              aria-label="{{ 'products.quick_view.show_photo' | t: index: forloop.index }}"
+              {% if forloop.first %}
+                aria-current="true"
+              {% endif %}
+            >
+              {{ image | image_url: width: 160 | image_tag: loading: 'lazy', alt: '', width: 64, height: 80 }}
+            </button>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
     </photo-gallery>
   {%- endif -%}
 

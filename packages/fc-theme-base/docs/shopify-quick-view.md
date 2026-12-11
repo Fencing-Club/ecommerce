@@ -16,7 +16,8 @@ button opens it for products with options.
 
 ## What it shows
 
-- Photos with thumbnails and arrows on desktop; phones get a sheet from the bottom with one swipeable photo.
+- On desktop and tablets, the photo with arrows and a row of thumbnails under it. The arrows go from the last photo
+  round to the first and back. Phones get a sheet from the bottom with a small photo instead.
 - Brand, name, rating (when the product has `reviews.rating`), price and a short summary.
 - Every option starts on the first variant in stock, as on the [product page](shopify-product-page.md).
 - The stock line above Add to cart and, for US shoppers, free shipping from the cart's minimum under it (see

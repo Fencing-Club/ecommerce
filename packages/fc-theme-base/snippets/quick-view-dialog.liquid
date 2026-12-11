@@ -21,10 +21,10 @@
     <div class="quick-view__content quick-view__content--loading" role="status">
       <span class="visually-hidden">{{ 'products.quick_view.loading' | t }}</span>
       <span class="quick-view__gallery" aria-hidden="true">
+        <span class="ui-skeleton quick-view__photo"></span>
         <span class="quick-view__thumbs">
           {%- for i in (1..3) -%}<span class="ui-skeleton quick-view__thumb"></span>{%- endfor -%}
         </span>
-        <span class="ui-skeleton quick-view__photo"></span>
       </span>
       <span class="quick-view__details" aria-hidden="true">
         <span class="quick-view__head">

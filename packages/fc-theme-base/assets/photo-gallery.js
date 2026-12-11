@@ -1,6 +1,7 @@
 /**
  * `<photo-gallery>`: photos in a sideways track (`[data-photo-track]`) that snaps to each one. Arrows
- * (`[data-photo-step]`), thumbnails and dots (`[data-photo-index]`) move between them. The counter
+ * (`[data-photo-step]`), thumbnails and dots (`[data-photo-index]`) move between them; `step()` and the arrows go
+ * from the last photo round to the first and back. The counter
  * (`[data-photo-counter]`, its `data-template` holding `[index]`) and the current thumbnail or dot follow the track as
  * it scrolls, swipes included. `show(index)` moves to a photo and `showMedia(id)` to the photo with that
  * `data-media-id`, as when a variant is picked. Quick view, the product page's gallery and its photo viewer use it.
@@ -39,6 +40,12 @@ class PhotoGallery extends HTMLElement {
     if (behavior === 'instant') this.mark();
   }
 
+  /** Moves by `delta` photos, from the last round to the first and back. */
+  step(delta) {
+    const count = this.slides.length;
+    if (count > 0) this.show((((this.current + delta) % count) + count) % count);
+  }
+
   showMedia(mediaId, behavior) {
     const index = this.slides.findIndex((slide) => slide.dataset.mediaId === String(mediaId));
     if (index >= 0) this.show(index, behavior);
@@ -61,10 +68,20 @@ class PhotoGallery extends HTMLElement {
     const counter = this.querySelector('[data-photo-counter]');
     if (counter) counter.textContent = counter.dataset.template.replace('[index]', String(index + 1));
     for (const item of this.querySelectorAll('[data-photo-index]')) {
-      if (Number(item.dataset.photoIndex) === index) item.setAttribute('aria-current', 'true');
-      else item.removeAttribute('aria-current');
+      if (Number(item.dataset.photoIndex) === index) {
+        item.setAttribute('aria-current', 'true');
+        this.reveal(item);
+      } else item.removeAttribute('aria-current');
     }
     this.dispatchEvent(new CustomEvent('photo-gallery:change', { bubbles: true, detail: { index } }));
+  }
+
+  /** Scrolls a row of thumbnails sideways, when it's wider than its box, to center the current one. */
+  reveal(item) {
+    const row = item.parentElement;
+    if (!row || row.scrollWidth <= row.clientWidth) return;
+    const offset = item.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    row.scrollTo({ left: row.scrollLeft + offset - (row.clientWidth - item.offsetWidth) / 2, behavior: 'smooth' });
   }
 
   onScroll = () => {
@@ -76,7 +93,7 @@ class PhotoGallery extends HTMLElement {
     const item = event.target.closest('[data-photo-index]');
     if (item && this.contains(item)) this.show(Number(item.dataset.photoIndex));
     const arrow = event.target.closest('[data-photo-step]');
-    if (arrow && this.contains(arrow)) this.show(this.current + Number(arrow.dataset.photoStep));
+    if (arrow && this.contains(arrow)) this.step(Number(arrow.dataset.photoStep));
   };
 }
 

@@ -54,14 +54,13 @@ html:has(.quick-view[open]) { overflow: hidden; }
 .quick-view__content { display: flex; gap: 3.2rem; align-items: flex-start; }
 
 /* Photos */
-.quick-view__gallery { display: flex; flex: 0 0 auto; gap: 1.2rem; }
+/* The photo, with the thumbnails in a row under it. */
+.quick-view__gallery { display: flex; flex: 0 0 42rem; flex-direction: column; gap: 1.2rem; min-width: 0; }
 
 .quick-view__thumbs {
   display: flex;
-  flex-direction: column;
   gap: 0.8rem;
-  max-height: 52.5rem;
-  overflow-y: auto;
+  overflow-x: auto;
   scrollbar-width: none;
 }
 
@@ -82,7 +81,6 @@ html:has(.quick-view[open]) { overflow: hidden; }
 
 .quick-view__photo {
   position: relative;
-  width: 42rem;
   aspect-ratio: 420 / 525;
   overflow: hidden;
   border-radius: 1.2rem;
@@ -134,18 +132,6 @@ html:has(.quick-view[open]) { overflow: hidden; }
   .quick-view__arrow:hover { background: #101012; color: #fff; }
 }
 
-.quick-view__counter {
-  position: absolute;
-  bottom: 1.4rem;
-  left: 50%;
-  margin: 0;
-  padding: 0.4rem 1rem;
-  border-radius: 99.9rem;
-  background: rgb(255 255 255 / 0.9);
-  font-size: 1.2rem;
-  font-weight: 600;
-  translate: -50% 0;
-}
 
 /* Buy box */
 .quick-view__details { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1.8rem; min-width: 0; }
@@ -221,10 +207,9 @@ html:has(.quick-view[open]) { overflow: hidden; }
 .quick-view__bone--line-item { width: 22rem; margin-block: 0.2rem; }
 .quick-view__bone--link { width: 14rem; margin-block: 0.5rem; }
 
-/* Tablets: the photo shrinks and the thumbnails go. */
+/* Tablets: the photo shrinks. */
 @media screen and (max-width: 989px) {
-  .quick-view__thumbs { display: none; }
-  .quick-view__photo { width: 32rem; }
+  .quick-view__gallery { flex-basis: 32rem; }
 }
 
 /* Phones: the quick add sheet. A small photo and the price head it, then the options and a full-width button. */

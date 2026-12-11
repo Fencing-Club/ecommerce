@@ -111,7 +111,6 @@
       "error_body": "Your connection or our store didn't respond.",
       "try_again": "Try again",
       "photos": "Photos",
-      "photo_count": "{{ index }} of {{ count }}",
       "show_photo": "Show photo {{ index }}",
       "full_details": "View full details"
     },
