@@ -2,7 +2,8 @@
  * `<product-options>` wraps a product's option pickers, its add to cart form and what depends on the chosen variant.
  * Picking a value names it in the option's label. Once every option has a value, it finds the variant and swaps in
  * the section's fresh markup for it, so price, stock and the button come from Liquid. Add to cart before a value is
- * picked asks for it instead. It announces the variant with a `product-options:variant` event, and the fresh markup
+ * picked asks for it instead: the option's choices turn invalid, the message under them says what to pick and focus
+ * moves to the first choice. Picking a value clears both. It announces the variant with a `product-options:variant` event, and the fresh markup
  * with `product-options:render`, whose `detail.page` is the whole fetched section for what sits outside it. With `data-update-url`, as on the product page, the address follows the variant.
  */
 class ProductOptions extends HTMLElement {
@@ -35,7 +36,7 @@ class ProductOptions extends HTMLElement {
     const picker = input.closest('fieldset');
     const label = picker?.querySelector('[data-option-selected]');
     if (label) label.textContent = input.dataset.optionLabel ?? input.value;
-    this.querySelector('[data-option-error]')?.setAttribute('hidden', '');
+    this.clearError();
 
     // Pickers can sit in a different order from Shopify's options, so each one fills its option's position.
     const chosen = [];
@@ -57,12 +58,25 @@ class ProductOptions extends HTMLElement {
     event.stopImmediatePropagation();
     const unpicked = this.pickers.find((fieldset) => !fieldset.querySelector('input:checked'));
     const error = this.querySelector('[data-option-error]');
-    if (error) {
-      error.textContent = variantInput.dataset.chooseMessage ?? '';
+    const text = error?.querySelector('[data-option-error-text]');
+    if (error && text) {
+      text.textContent = variantInput.dataset.chooseMessage ?? '';
       error.removeAttribute('hidden');
+    }
+    for (const input of unpicked?.querySelectorAll('input') ?? []) {
+      input.setAttribute('aria-invalid', 'true');
+      if (error?.id) input.setAttribute('aria-describedby', error.id);
     }
     unpicked?.querySelector('input')?.focus();
   };
+
+  clearError() {
+    this.querySelector('[data-option-error]')?.setAttribute('hidden', '');
+    for (const input of this.querySelectorAll('input[aria-invalid]')) {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    }
+  }
 
   async load(variantId, focusId) {
     const address = new URL(this.dataset.url, window.location.origin);

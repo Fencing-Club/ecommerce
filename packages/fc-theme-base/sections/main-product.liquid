@@ -129,7 +129,10 @@
               size_guide_url: size_guide_url,
               size_guide_dialog: size_guide_dialog
             -%}
-            <p class="product-page__option-error" data-option-error hidden></p>
+            <p class="product-page__option-error" id="{{ form_id }}-option-error" data-option-error hidden>
+              {%- render 'ui-icon', icon: 'circle-alert', size: 14 -%}
+              <span data-option-error-text></span>
+            </p>
           </div>
         {%- endunless -%}
 

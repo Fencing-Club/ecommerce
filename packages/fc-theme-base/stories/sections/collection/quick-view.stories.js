@@ -58,15 +58,22 @@ export const PickASize = {
     await expect(view.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
     await expect(view.getByText('Free US shipping over $375')).toBeVisible();
 
-    // Adding before a size asks for one.
-    await expect(view.getByRole('group', { name: 'Size Choose a size' })).toBeVisible();
+    // Adding before a size asks for one: every size turns invalid and focus moves to the first.
+    const sizes = within(view.getByRole('group', { name: 'Size Choose a size' }));
     await userEvent.click(view.getByRole('button', { name: 'Add to cart' }));
     await expect(view.getByText('Choose a size first')).toBeVisible();
+    for (const size of sizes.getAllByRole('radio')) {
+      await expect(size).toBeInvalid();
+      await expect(size).toHaveAccessibleDescription('Choose a size first');
+    }
+    await expect(sizes.getAllByRole('radio')[0]).toHaveFocus();
 
     // Picking a size loads that variant and keeps the choice.
     await userEvent.click(view.getByRole('radio', { name: 'M' }));
     await waitFor(() => expect(view.getByRole('group', { name: 'Size M' })).toBeVisible());
     await expect(view.getByRole('radio', { name: 'M' })).toBeChecked();
+    await expect(view.getByRole('radio', { name: 'M' })).toBeValid();
+    await expect(view.queryByText('Choose a size first')).toBeNull();
     await expect(view.getByText('In stock in Woodinville, WA')).toBeVisible();
   },
 };

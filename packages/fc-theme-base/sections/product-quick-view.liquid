@@ -140,7 +140,10 @@
             size_guide_url: size_guide_url,
             compact: true
           -%}
-          <p class="quick-view__option-error" data-option-error hidden></p>
+          <p class="quick-view__option-error" id="{{ form_id }}-option-error" data-option-error hidden>
+            {%- render 'ui-icon', icon: 'circle-alert', size: 14 -%}
+            <span data-option-error-text></span>
+          </p>
         </div>
       {%- endunless -%}
 

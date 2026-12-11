@@ -1,7 +1,7 @@
 {% doc %}
   Complete the kit, in a card under the rewards: this product, then the matching pieces from custom.kit, each ticked,
-  with a picker for each of a piece's options, such as Size and Hand. A piece starts in the size already picked here
-  when it has one. Its button sends the
+  with a picker for each of a piece's options, such as Hand and Size, in the order the product page shows them
+  (`snippets/product-option-order.liquid`). A piece starts in the size already picked here when it has one. Its button sends the
   buy row's form with the ticked pieces, so this product and the pieces go to the cart together, and it shows how many
   and the total. `<product-kit>` (`assets/product-modules.js`) keeps the count and total current. Renders nothing
   without pieces that can be bought.
@@ -91,9 +91,15 @@
           <span class="product-kit__info">
             <a class="product-kit__name" href="{{ piece.url }}">{{ piece.title | escape }}</a>
             {%- unless piece.has_only_default_variant -%}
+              {%- capture option_order -%}{% render 'product-option-order', product: piece %}{%- endcapture -%}
+              {%- assign option_order = option_order | split: ',' -%}
               <span class="product-kit__options">
-                {%- for option in piece.options_with_values -%}
-                  {%- assign chosen_value = start.options[forloop.index0] -%}
+                {%- for position in option_order -%}
+                  {%- liquid
+                    assign option_index = position | minus: 1
+                    assign option = piece.options_with_values[option_index]
+                    assign chosen_value = start.options[option_index]
+                  -%}
                   {%- capture choices -%}
                     {%- for value in option.values -%}
                       <option value="{{ value.name | escape }}" {% if value.name == chosen_value %}selected{% endif %}>
@@ -120,10 +126,17 @@
                   -%}
                 {%- endfor -%}
               </span>
+              {%- comment -%} Each variant's values follow the pickers' order, as `<product-kit>` reads them. {%- endcomment -%}
               <script type="application/json" data-kit-variants>
                 [
                   {%- for option_variant in piece.variants -%}
-                    {"id":{{ option_variant.id }},"price":{{ option_variant.price }},"available":{{ option_variant.available }},"options":{{ option_variant.options | json }}}
+                    {"id":{{ option_variant.id }},"price":{{ option_variant.price }},"available":{{ option_variant.available }},"options":[
+                    {%- for position in option_order -%}
+                      {%- assign option_index = position | minus: 1 -%}
+                      {{- option_variant.options[option_index] | json -}}
+                      {%- unless forloop.last %},{% endunless -%}
+                    {%- endfor -%}
+                    ]}
                     {%- unless forloop.last %},{% endunless -%}
                   {%- endfor -%}
                 ]

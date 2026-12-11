@@ -126,16 +126,23 @@ export const PickASize = {
     await expect(canvas.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: '126 reviews' })).toHaveAttribute('href', '#product-reviews');
 
-    // Adding before a size asks for one, and Buy it now waits for it too.
-    await expect(canvas.getByRole('group', { name: 'Size Choose a size' })).toBeVisible();
+    // Adding before a size asks for one: every size turns invalid and focus moves to the first. Buy it now waits too.
+    const sizes = within(canvas.getByRole('group', { name: 'Size Choose a size' }));
     await expect(canvas.queryByRole('button', { name: 'Buy it now' })).toBeNull();
     await userEvent.click(canvas.getAllByRole('button', { name: 'Add to cart' })[0]);
     await expect(canvas.getByText('Choose a size first')).toBeVisible();
+    for (const size of sizes.getAllByRole('radio')) {
+      await expect(size).toBeInvalid();
+      await expect(size).toHaveAccessibleDescription('Choose a size first');
+    }
+    await expect(sizes.getAllByRole('radio')[0]).toHaveFocus();
 
     // Picking a size loads that variant, keeps the choice and brings its photo to the front.
     await userEvent.click(canvas.getByRole('radio', { name: 'M' }));
     await waitFor(() => expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible());
     await expect(canvas.getByRole('radio', { name: 'M' })).toBeChecked();
+    await expect(canvas.getByRole('radio', { name: 'M' })).toBeValid();
+    await expect(canvas.queryByText('Choose a size first')).toBeNull();
     await expect(canvas.getByText('In stock in Woodinville, WA')).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
     const photos = within(canvas.getByRole('list', { name: 'Photos' }));
@@ -240,15 +247,23 @@ export const CompleteTheKit = {
     await expect(canvas.getByRole('button', { name: 'Add 2 to cart, $110.95' })).toBeVisible();
     await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' }));
 
-    // XS is sold out left-handed, so picking XS moves the jacket back to right-handed.
-    await userEvent.click(kit.getByRole('combobox', { name: /^Hand for Novus Jacket 350N/ }));
-    await userEvent.click(canvas.getByRole('option', { name: 'Left' }));
-    await userEvent.click(kit.getByRole('combobox', { name: /^Size for Novus Jacket 350N/ }));
+    // Hand comes before Size, as on the product page. XS is sold out left-handed, so with XS picked, picking Left moves
+    // the jacket to S, and XS can't be picked while Left is.
+    const jacket = within(kit.getAllByRole('listitem')[1]);
+    await expect(jacket.getAllByRole('combobox')[0]).toHaveAccessibleName(/^Hand for Novus Jacket 350N/);
+    await userEvent.click(jacket.getByRole('combobox', { name: /^Size for/ }));
     await userEvent.click(canvas.getByRole('option', { name: 'XS' }));
-    await expect(kit.getByRole('combobox', { name: /^Hand for Novus Jacket 350N/ })).toHaveTextContent('Hand Right');
-    await userEvent.click(kit.getByRole('combobox', { name: /^Hand for Novus Jacket 350N/ }));
-    await expect(canvas.getByRole('option', { name: 'Left' })).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(jacket.getByRole('combobox', { name: /^Hand for/ }));
+    await userEvent.click(canvas.getByRole('option', { name: 'Left' }));
+    await expect(jacket.getByRole('combobox', { name: /^Size for/ })).toHaveTextContent('Size S');
+    await userEvent.click(jacket.getByRole('combobox', { name: /^Size for/ }));
+    await expect(canvas.getByRole('option', { name: 'XS' })).toHaveAttribute('aria-disabled', 'true');
     await userEvent.keyboard('{Escape}');
+    await userEvent.click(jacket.getByRole('combobox', { name: /^Hand for/ }));
+    await userEvent.click(canvas.getByRole('option', { name: 'Right' }));
+    await userEvent.click(jacket.getByRole('combobox', { name: /^Size for/ }));
+    await userEvent.click(canvas.getByRole('option', { name: 'XS' }));
+    await expect(jacket.getByRole('combobox', { name: /^Hand for/ })).toHaveTextContent('Hand Right');
 
     await userEvent.click(kit.getByRole('combobox', { name: /^Size for Knicker Pants 350N/ }));
     await userEvent.click(canvas.getByRole('option', { name: 'L' }));

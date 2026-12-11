@@ -37,7 +37,7 @@ class ProductKit extends HTMLElement {
     this.update();
   };
 
-  /** A row's option pickers and its variants: `{ id, price, available, options }`. */
+  /** A row's option pickers and its variants: `{ id, price, available, options }`, options in the pickers' order. */
   pieceOf(row) {
     const selects = [...row.querySelectorAll('.product-kit__options select')];
     const data = row.querySelector('[data-kit-variants]');

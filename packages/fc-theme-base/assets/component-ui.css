@@ -2147,6 +2147,8 @@ a.ui-rating__count { text-decoration: underline; }
 .ui-variant-picker .ui-choice__input[data-unavailable] + .ui-choice { border-color: var(--border); background: var(--muted); color: var(--muted-foreground); text-decoration: line-through; }
 .ui-variant-picker .ui-choice__input:checked + .ui-choice { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
 .ui-variant-picker .ui-choice__input[data-unavailable]:checked + .ui-choice { border-color: var(--foreground); background: var(--muted); color: var(--muted-foreground); }
+/* Add to cart before a value is picked rings every choice in red until one is picked. */
+.ui-variant-picker .ui-choice__input[aria-invalid='true'] + .ui-choice { border-color: var(--destructive); }
 .ui-swatch__input[data-unavailable] + .ui-swatch { opacity: 0.5; }
 
 /* Quick view and quick add: the name in bold with no colon, smaller choices that fill the row, outlined when chosen. */
