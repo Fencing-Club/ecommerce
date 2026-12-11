@@ -1,10 +1,11 @@
 {% doc %}
-  A round colour option: a radio input with a colour or image circle. A disabled swatch, for an unavailable value, shows a strike.
+  A round colour option: a radio input with a colour or image circle. Its name shows in a tooltip on hover or keyboard
+  focus. A disabled swatch, for an unavailable value, shows a strike.
 
   @param {string} id - The input's id.
   @param {string} name - The radio group's name.
   @param {string} value - The option value.
-  @param {string} label - The option's name, such as Black. It names the swatch for screen readers.
+  @param {string} label - The option's name, such as Black. It names the swatch for screen readers and fills its tooltip.
   @param {string} [background] - The circle's CSS background, from `snippets/swatch-background.liquid`: a color, a
     two-color split or the swatch's image.
   @param {boolean} [checked] - Selects the option.
@@ -29,7 +30,7 @@
   {% endif %}
   {{ additional_props }}
 >
-<label class="ui-swatch" for="{{ id | escape }}" title="{{ label | escape }}">
+<label class="ui-swatch" for="{{ id | escape }}" data-tooltip="{{ label | escape }}">
   <span
     class="ui-swatch__color"
     {% if background != blank %}

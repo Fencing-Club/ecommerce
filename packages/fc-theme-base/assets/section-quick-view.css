@@ -208,7 +208,7 @@ html:has(.quick-view[open]) { overflow: hidden; }
 .quick-view__bone--line-end { width: 70%; }
 .quick-view__bone-options { display: flex; flex-direction: column; gap: 1.2rem; }
 .quick-view__bone--label { width: 12rem; height: 1.3rem; }
-.quick-view__bone-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 0.8rem; }
+.quick-view__bone-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: var(--spacing-1-5); }
 .quick-view__bone-choices--two { grid-template-columns: repeat(2, 8.6rem); }
 .quick-view__bone--choice { height: 4.4rem; border-radius: 1rem; }
 .quick-view__bone-actions { display: flex; gap: 1rem; }

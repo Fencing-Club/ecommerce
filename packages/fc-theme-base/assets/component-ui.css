@@ -2162,7 +2162,7 @@ a.ui-rating__count:hover { color: var(--foreground); }
   clear: both;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(max(8.6rem, calc(var(--choice-chars, 2) * 1.2ch + 4rem)), 1fr));
-  gap: 0.8rem;
+  gap: var(--spacing-1-5);
 }
 .ui-variant-picker--hand .ui-variant-picker__options,
 .ui-variant-picker--swatch .ui-variant-picker__options { display: flex; flex-wrap: wrap; }
@@ -2178,6 +2178,9 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-variant-picker--long .ui-choice { justify-content: flex-start; width: 100%; min-width: 0; padding: 1rem 1.4rem; line-height: 1.35; text-align: start; }
 
 .ui-swatch__input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A 44px tap target around the color. A 1.5px ring, 2px out from the color, marks the chosen swatch, and a lighter one
+   a hovered swatch. A faint inset edge keeps white and pale colors apart from the page without outlining strong ones.
+   Its name shows in a tooltip (UI/Tooltip). */
 .ui-swatch {
   position: relative;
   display: inline-flex;
@@ -2185,18 +2188,19 @@ a.ui-rating__count:hover { color: var(--foreground); }
   justify-content: center;
   width: var(--spacing-11);
   height: var(--spacing-11);
-  border: 1px solid transparent;
+  padding: var(--spacing-0-5);
+  border: 1.5px solid transparent;
   border-radius: 999px;
   cursor: pointer;
 }
 .ui-swatch__color {
-  width: calc(var(--spacing) * 8.5);
-  height: calc(var(--spacing) * 8.5);
-  border: 1px solid var(--border);
+  flex: 1;
+  align-self: stretch;
   border-radius: 999px;
   background: var(--swatch--background, var(--muted));
   background-position: center;
   background-size: cover;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent);
 }
 .ui-swatch__input:checked + .ui-swatch { border-color: var(--foreground); }
 .ui-swatch__input:disabled + .ui-swatch { cursor: not-allowed; }
@@ -2204,7 +2208,7 @@ a.ui-rating__count:hover { color: var(--foreground); }
   content: '';
   position: absolute;
   width: 2px;
-  height: calc(var(--spacing) * 8.5);
+  height: calc(100% - var(--spacing-1));
   border-radius: 999px;
   background: var(--foreground);
   box-shadow: 0 0 0 1px var(--background);
@@ -2213,6 +2217,57 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-swatch__input:focus-visible + .ui-swatch { outline: 2px solid var(--ring); outline-offset: 2px; }
 @media (hover: hover) {
   .ui-swatch__input:not(:checked):not(:disabled) + .ui-swatch:hover { border-color: var(--input); }
+}
+
+/* UI/Tooltip: shadcn's tooltip, a dark label naming what's under the pointer or keyboard focus. assets/ui-tooltip.js
+   shows it for any element with data-tooltip and sets its place, its side and where its arrow points. */
+.ui-tooltip {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  max-width: 20rem;
+  margin: 0;
+  padding: var(--spacing-1-5) var(--spacing-3);
+  overflow: visible;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--foreground);
+  color: var(--background);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  pointer-events: none;
+  transform-origin: var(--ui-tooltip-arrow, 50%) 100%;
+  transition:
+    opacity var(--default-transition-duration) var(--ease-out),
+    transform var(--default-transition-duration) var(--ease-out),
+    overlay var(--default-transition-duration) allow-discrete,
+    display var(--default-transition-duration) allow-discrete;
+}
+.ui-tooltip:not(:popover-open) { opacity: 0; transform: translateY(var(--spacing-2)) scale(0.95); }
+@starting-style {
+  .ui-tooltip:popover-open { opacity: 0; transform: translateY(var(--spacing-2)) scale(0.95); }
+}
+/* The arrow: a small rounded square turned on its corner, behind the text. */
+.ui-tooltip::before {
+  position: absolute;
+  z-index: -1;
+  top: 100%;
+  left: var(--ui-tooltip-arrow, 50%);
+  width: var(--spacing-2-5);
+  height: var(--spacing-2-5);
+  border-radius: 2px;
+  background: inherit;
+  content: '';
+  transform: translate(-50%, calc(-50% - 2px)) rotate(45deg);
+}
+.ui-tooltip[data-side='bottom'] { transform-origin: var(--ui-tooltip-arrow, 50%) 0; }
+.ui-tooltip[data-side='bottom']:not(:popover-open) { transform: translateY(calc(var(--spacing-2) * -1)) scale(0.95); }
+@starting-style {
+  .ui-tooltip[data-side='bottom']:popover-open { opacity: 0; transform: translateY(calc(var(--spacing-2) * -1)) scale(0.95); }
+}
+.ui-tooltip[data-side='bottom']::before { top: 0; transform: translate(-50%, calc(-50% + 2px)) rotate(45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .ui-tooltip { transition-property: opacity, overlay, display; }
 }
 
 /* UI/Dialog */

@@ -27,7 +27,8 @@ viewed.
   options in Shopify, as Dawn does. List Hand before Size in Shopify admin, as the Pen shows them. As in Dawn, every
   option starts on the first variant in stock, so Add to cart always has a variant. Size guide opens the size chart
   drawer (`snippets/size-chart-flyout.liquid`) and is a link to the chart page without JavaScript.
-  An option with only one value has no picker; Specifications shows it instead.
+  Color swatches name their color in a [tooltip](shopify-tooltip.md). An option with only one value has no picker;
+  Specifications shows it instead.
 - `snippets/product-stock-line.liquid`: a dot and the stock, with how many are left at five or fewer, above
   Add to cart.
 - `snippets/product-ships-line.liquid`: the ships row, first among the trust notes under the buttons. Woodinville stock
