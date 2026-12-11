@@ -34,7 +34,8 @@ const dialog = (canvasElement) => within(canvasElement.querySelector('[data-quic
 /**
  * `sections/product-quick-view.liquid` in `snippets/quick-view-dialog.liquid`: the product a card's Quick view button
  * opens, fetched into the page's dialog. Desktop shows the photos beside the buy box; phones get a sheet from the
- * bottom. Size starts unpicked, Size guide goes to the size chart page, and a request that fails offers Try again and
+ * bottom. Every option starts on the first variant in stock, Size guide goes to the size chart page, and a request
+ * that fails offers Try again and
  * the product page.
  */
 export default {
@@ -58,22 +59,15 @@ export const PickASize = {
     await expect(view.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
     await expect(view.getByText('Free US shipping over $375')).toBeVisible();
 
-    // Adding before a size asks for one: every size turns invalid and focus moves to the first.
-    const sizes = within(view.getByRole('group', { name: 'Size Choose a size' }));
-    await userEvent.click(view.getByRole('button', { name: 'Add to cart' }));
-    await expect(view.getByText('Choose a size first')).toBeVisible();
-    for (const size of sizes.getAllByRole('radio')) {
-      await expect(size).toBeInvalid();
-      await expect(size).toHaveAccessibleDescription('Choose a size first');
-    }
-    await expect(sizes.getAllByRole('radio')[0]).toHaveFocus();
+    // Every option starts on the first variant in stock, as in Dawn.
+    await expect(view.getByRole('radio', { name: 'Right' })).toBeChecked();
+    await expect(view.getByRole('group', { name: 'Size XS' })).toBeVisible();
+    await expect(view.getByRole('button', { name: 'Add to cart' })).toBeVisible();
 
     // Picking a size loads that variant and keeps the choice.
     await userEvent.click(view.getByRole('radio', { name: 'M' }));
     await waitFor(() => expect(view.getByRole('group', { name: 'Size M' })).toBeVisible());
     await expect(view.getByRole('radio', { name: 'M' })).toBeChecked();
-    await expect(view.getByRole('radio', { name: 'M' })).toBeValid();
-    await expect(view.queryByText('Choose a size first')).toBeNull();
     await expect(view.getByText('In stock in Woodinville, WA')).toBeVisible();
   },
 };
@@ -84,7 +78,8 @@ export const Photos = {
     const view = dialog(canvasElement);
     await waitFor(() => expect(view.getByText('1 of 3')).toBeVisible());
     await userEvent.click(view.getByRole('button', { name: 'Show photo 3' }));
-    await waitFor(() => expect(view.getByText('3 of 3')).toBeVisible());
+    // The count changes once the smooth scroll ends, which a slow machine can take more than a second to finish.
+    await waitFor(() => expect(view.getByText('3 of 3')).toBeVisible(), { timeout: 5000 });
     await expect(view.getByRole('button', { name: 'Show photo 3' })).toHaveAttribute('aria-current', 'true');
   },
 };
