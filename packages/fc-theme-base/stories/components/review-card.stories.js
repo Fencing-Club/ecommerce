@@ -4,9 +4,9 @@ import { assetUrl, snippet } from '../liquid.js';
 const picture = (file) => ({ compact: assetUrl(file), huge: assetUrl(file) });
 
 /**
- * `snippets/review-card.liquid`: one review in the product page's Reviews. The reviewer's name, Verified purchase and
- * the options bought sit on the left; the stars and date, title, text, photos, Helpful and the store's reply on the
- * right. Three photos show, then a tile for the rest. The Reviews block's script turns the date into a relative one,
+ * `snippets/review-card.liquid`: one review in the product page's Reviews, in one column: the reviewer's name,
+ * Verified purchase and the date, then the stars, title, text, the options bought, photos, Helpful and the store's
+ * reply. Three photos show, then a tile for the rest. The Reviews block's script turns the date into a relative one,
  * shows Read more for long text and opens the photos.
  */
 export default {

@@ -356,8 +356,6 @@
       "bought": "Bought",
       "read_more": "Read more",
       "more_photos": "+{{ count }} more photos from {{ name }}",
-      "photos_heading": "Photos from athletes",
-      "more_gallery_photos": "+{{ count }} more review photos",
       "photos_label": "Review photos",
       "reply_from": "Reply from {{ name }}",
       "empty": "No reviews yet. Tell other athletes how it fits and holds up.",

@@ -1,6 +1,7 @@
 {% doc %}
-  The left side of the product page's Reviews, under the part's heading: the average rating with its stars and review
-  count, a bar for each star rating with how many reviews gave it, and Write a review.
+  The top of the product page's Reviews, under the part's heading: the average rating with its stars and review count,
+  Write a review under it, and beside them a bar for each star rating with how many reviews gave it. Phones leave out
+  the bars.
 
   @param {number} rating - The average rating, such as 4.8.
   @param {number} count - How many reviews there are.
@@ -12,7 +13,13 @@
   {% render 'review-summary', rating: 4.8, count: 126, histogram: data.histogram, can_write: true %}
 {% enddoc %}
 <div class="review-summary">
-  {%- render 'ui-rating', rating: rating, count: count, size: 'lg' -%}
+  <div class="review-summary__score">
+    {%- render 'ui-rating', rating: rating, count: count, size: 'lg' -%}
+    {%- if can_write -%}
+      {%- assign write_label = 'products.reviews.write' | t -%}
+      {%- render 'ui-button', label: write_label, variant: 'outline', size: 'md', full_width: true, action: 'write-review' -%}
+    {%- endif -%}
+  </div>
   {%- if histogram != blank -%}
     <ul class="review-summary__distribution" role="list">
       {%- for row in histogram -%}
@@ -27,9 +34,5 @@
         </li>
       {%- endfor -%}
     </ul>
-  {%- endif -%}
-  {%- if can_write -%}
-    {%- assign write_label = 'products.reviews.write' | t -%}
-    {%- render 'ui-button', label: write_label, variant: 'outline', size: 'md', full_width: true, action: 'write-review' -%}
   {%- endif -%}
 </div>

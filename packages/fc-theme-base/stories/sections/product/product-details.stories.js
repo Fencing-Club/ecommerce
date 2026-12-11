@@ -59,10 +59,6 @@ export const EveryPart = {
     const reviews = part(canvas, 'Reviews');
     await expect(reviews.getByRole('img', { name: 'Rated 4.8 out of 5' })).toBeVisible();
     await expect(reviews.getAllByRole('article')).toHaveLength(3);
-    // Six review photos, then a tile for the other three.
-    const strip = within(reviews.getByRole('heading', { level: 3, name: 'Photos from athletes' }).parentElement);
-    await expect(strip.getAllByRole('button', { name: /^Photo from/ })).toHaveLength(6);
-    await expect(strip.getAllByRole('button', { name: /more review photos/ }).map((tile) => tile.textContent.trim())).toEqual(['+3']);
     // Daniel's review shows three of its five photos and the options bought; Priya's has no photos and isn't verified;
     // Tom's has the store's reply.
     const [daniel, priya, tom] = reviews.getAllByRole('article');
@@ -182,7 +178,7 @@ export const NoReviewsApp = {
   },
 };
 
-/** With only a review or two there's nothing to filter or sort, so the star bars, chips, sort and photos drop out. */
+/** With only a review or two there's nothing to filter or sort, so the star bars, chips and sort drop out. */
 export const FewReviews = {
   render: () => {
     const reviews = reviewData.reviews.slice(0, 2);
@@ -195,7 +191,6 @@ export const FewReviews = {
     // The phone row's button holds the count as hidden text too.
     await expect(reviews.getByText('2 reviews', { ignore: 'button *, script, style' })).toBeVisible();
     await expect(reviews.queryByRole('button', { name: 'All' })).toBeNull();
-    await expect(reviews.queryByRole('heading', { name: 'Photos from athletes' })).toBeNull();
     await expect(reviews.queryByText(/^\d stars?: \d+$/)).toBeNull();
     await expect(reviews.getByRole('button', { name: 'Write a review' })).toBeVisible();
   },
@@ -237,16 +232,6 @@ export const ReviewPhotos = {
     await userEvent.click(viewer.getByRole('button', { name: 'Close photos' }));
     await expect(second).toHaveFocus();
 
-    // The strip's tile opens every review photo at the seventh, under its own review: Maya's has no title, so its text
-    // shows, and isn't verified.
-    const tile = canvas.getByRole('button', { name: '+3 more review photos' });
-    await userEvent.click(tile);
-    await waitFor(() => expect(viewer.getByText('7 of 9')).toBeVisible());
-    await expect(viewer.getByText('Maya R.')).toBeVisible();
-    await expect(viewer.getByText('Wore it for a full regional weekend on the piste. Still looks new.')).toBeVisible();
-    await expect(viewer.queryByText('Verified purchase')).not.toBeVisible();
-    await userEvent.click(viewer.getByRole('button', { name: 'Close photos' }));
-    await expect(tile).toHaveFocus();
   },
 };
 

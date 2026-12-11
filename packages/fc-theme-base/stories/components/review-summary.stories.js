@@ -4,13 +4,14 @@ import { snippet } from '../liquid.js';
 const row = (rating, frequency) => ({ rating, frequency, percentage: Math.round((frequency / 126) * 100) });
 
 /**
- * `snippets/review-summary.liquid`: the left side of the product page's Reviews, under the part's heading. The average
- * rating, a bar for each star rating with how many reviews gave it, and Write a review.
+ * `snippets/review-summary.liquid`: the top of the product page's Reviews, under the part's heading. The average rating
+ * with Write a review under it, and beside them a bar for each star rating with how many reviews gave it. Phones leave
+ * out the bars.
  */
 export default {
   title: 'Components/Review summary',
   render: snippet('review-summary', { stylesheets: ['section-product-details.css'] }),
-  decorators: [(story) => `<div style="max-width: 34rem">${story()}</div>`],
+  decorators: [(story) => `<div style="max-width: 72rem">${story()}</div>`],
   args: {
     rating: 4.8,
     count: 126,

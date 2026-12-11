@@ -109,8 +109,6 @@ if (!customElements.get('product-reviews')) {
       if (more) return this.readMore(more);
       const reviewPhoto = target?.closest('[data-review-photo]');
       if (reviewPhoto) return this.openReviewPhotos(reviewPhoto);
-      const galleryPhoto = target?.closest('[data-gallery-photo]');
-      if (galleryPhoto) return this.openGalleryPhotos(galleryPhoto);
     };
 
     onSort = () => {
@@ -301,23 +299,6 @@ if (!customElements.get('product-reviews')) {
         caption,
       }));
       this.openViewer(photos, Number(button.dataset.reviewPhoto), button);
-    }
-
-    /** Every review photo from the strip, from the one tapped, each with its own review under it. */
-    openGalleryPhotos(button) {
-      const photos = [...this.querySelectorAll('.review-photos__photo[data-src]')].map((photo) => ({
-        src: photo.dataset.src,
-        thumb: photo.dataset.thumb,
-        alt: photo.querySelector('img').alt,
-        caption: this.caption({
-          name: photo.dataset.name,
-          rating: Number(photo.dataset.rating),
-          verified: 'verified' in photo.dataset,
-          text: photo.dataset.text,
-          body: 'body' in photo.dataset,
-        }),
-      }));
-      this.openViewer(photos, Number(button.dataset.galleryPhoto), button);
     }
 
     async openViewer(photos, index, opener) {

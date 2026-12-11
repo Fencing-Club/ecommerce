@@ -1,11 +1,12 @@
 {% doc %}
   The product details section's Reviews, drawn by the theme from the review data Judge.me keeps on the product, in
-  its judgeme.review_widget_data field. Under the part's heading, as on the other parts, the summary sits
-  on the left, then filter chips, sort, a strip of review photos, the first page of reviews and Show all. Under three reviews the star bars, chips, sort and strip drop out. Review
-  photos open in the photo viewer with the review under them. product-reviews.js loads other filters, sorts and pages
-  from Judge.me and sends Helpful votes. The reviews app's own block stays on the page, hidden, for its Write a review
-  form and its review markup for search engines. The review count from the app's rating_count field goes in the
-  part's name in the section's links; the phone row shows the stars, the rating and the count. With no reviews yet it asks for the first one, or renders nothing without the app.
+  its judgeme.review_widget_data field. Under the part's heading, as on the other parts, everything sits in one column
+  at the text's width: the summary, then filter chips, sort, the first page of reviews and Show all. Under three
+  reviews the star bars, chips and sort drop out. Review photos open in the photo viewer with the review under them.
+  product-reviews.js loads other filters, sorts and pages from Judge.me and sends Helpful votes. The reviews app's own
+  block stays on the page, hidden, for its Write a review form and its review markup for search engines. The review
+  count from the app's rating_count field goes in the part's name in the section's links; the phone row shows the
+  stars, the rating and the count. With no reviews yet it asks for the first one, or renders nothing without the app.
 {% enddoc %}
 {%- liquid
   assign count = product.metafields.reviews.rating_count.value | default: 0
@@ -36,14 +37,6 @@
     assign can_write = false
     if app != blank
       assign can_write = true
-    endif
-    assign gallery_count = 0
-    for entry in data.photo_gallery
-      assign gallery_count = gallery_count | plus: entry.pictures_urls.size
-    endfor
-    assign has_photos = false
-    if gallery_count > 0
-      assign has_photos = true
     endif
     assign viewer_id = 'ReviewPhotos-' | append: block.id
   -%}
@@ -80,64 +73,6 @@
           {%- unless few -%}
             {%- render 'review-toolbar', histogram: data.histogram, photos: data.photo_gallery.size, sort: data.sort_key -%}
           {%- endunless -%}
-          {%- if has_photos and few == false -%}
-            {%- comment -%}
-              Every review photo, each carrying its review for the viewer's caption. Six show, then a tile for the rest;
-              phones show three and their own tile.
-            {%- endcomment -%}
-            <div class="review-photos">
-              <h3 class="review-photos__heading">{{ 'products.reviews.photos_heading' | t }}</h3>
-              <div class="review-photos__strip">
-                {%- assign index = 0 -%}
-                {%- for entry in data.photo_gallery -%}
-                  {%- liquid
-                    assign plain_body = entry.body_html | strip_html | strip
-                    assign caption_text = entry.title | default: plain_body
-                  -%}
-                  {%- for picture in entry.pictures_urls -%}
-                    {%- liquid
-                      assign thumb = picture.compact
-                      assign full = picture.huge | default: picture.original
-                    -%}
-                    <button
-                      type="button"
-                      class="review-photos__photo{% if index >= 3 %} review-photos__photo--wide{% endif %}"
-                      data-gallery-photo="{{ index }}"
-                      data-src="{{ full | escape }}"
-                      data-thumb="{{ thumb | escape }}"
-                      data-name="{{ entry.reviewer_name | escape }}"
-                      data-rating="{{ entry.rating }}"
-                      data-text="{{ caption_text | escape }}"
-                      {% if entry.title == blank %}
-                        data-body
-                      {% endif %}
-                      {% if entry.verified_buyer %}
-                        data-verified
-                      {% endif %}
-                      {% if index >= 6 %}
-                        hidden
-                      {% endif %}
-                    >
-                      <img src="{{ thumb | escape }}" alt="{{ 'products.reviews.photo' | t: name: entry.reviewer_name | escape }}" width="96" height="96" loading="lazy">
-                    </button>
-                    {%- assign index = index | plus: 1 -%}
-                  {%- endfor -%}
-                {%- endfor -%}
-                {%- if gallery_count > 3 -%}
-                  {%- assign more = gallery_count | minus: 3 -%}
-                  <button type="button" class="review-photos__photo review-photos__photo--more review-photos__photo--phone" data-gallery-photo="3" aria-label="{{ 'products.reviews.more_gallery_photos' | t: count: more | escape }}">
-                    +{{ more }}
-                  </button>
-                {%- endif -%}
-                {%- if gallery_count > 6 -%}
-                  {%- assign more = gallery_count | minus: 6 -%}
-                  <button type="button" class="review-photos__photo review-photos__photo--more review-photos__photo--wide" data-gallery-photo="6" aria-label="{{ 'products.reviews.more_gallery_photos' | t: count: more | escape }}">
-                    +{{ more }}
-                  </button>
-                {%- endif -%}
-              </div>
-            </div>
-          {%- endif -%}
           <p class="product-reviews__status" role="status" data-review-status></p>
           <div class="product-reviews__list" data-review-list>
             {%- for review in data.reviews -%}

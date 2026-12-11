@@ -1,7 +1,7 @@
 # Reviews
 
-The product page's Reviews part, drawn by the theme to the Pen's Reviews redesign board. Judge.me, the reviews app, collects
-and stores the reviews; the theme draws them.
+The product page's Reviews part, drawn by the theme to the Pen's Product Page. Judge.me, the reviews app, collects and
+stores the reviews; the theme draws them.
 
 ## Judge.me in the theme
 
@@ -16,25 +16,25 @@ widget, and its review markup for search engines. Its look and its settings for 
 
 `blocks/_product-reviews.liquid` reads the data Judge.me keeps on the product, in its `judgeme.review_widget_data`
 field: the review count and average, a row per star rating, every review with photos, the first page of reviews and the
-default sort. Its parts are snippets:
+default sort. Everything sits in one column at the text's width, like Overview's text. Its parts are snippets:
 
 - The part's heading, Reviews, sits above the rest, as on Specifications, Care and Questions. The section's links and
   the row on phones add the count, such as Reviews (126).
-- `review-summary`: the average with `ui-rating` at its large size, a bar per star rating and Write a review.
+- `review-summary`: the average with `ui-rating` at its large size, Write a review under it, and a bar per star
+  rating beside them. Phones leave out the bars, and Write a review spans the sheet.
 - `review-toolbar`: filter chips, as small `ui-pill` toggles, and the sort, the shared `ui-sort-dropdown` with the
   reviews' own options. A chip only shows when some reviews match it. With photos shows how many reviews have photos.
-- Photos from athletes: every review photo, from `photo_gallery`. Six show, then a tile with how many more.
-- `review-card`: one review. The reviewer's name, Verified purchase and the options bought sit on the left. On the
-  right are the stars and date, the title, the text cut off at four lines, three photos and a tile for the rest,
-  Helpful, and the store's reply. On phones the name, Verified purchase and date share the top line, and the options
-  sit under the text. The options come from the variant's title, such as M / Right, paired with the product's option
-  names; when they don't line up, the title shows as Bought.
+- `review-card`: one review, in one column. The reviewer's name and Verified purchase sit on the top line with the
+  date at the right; on phones Verified purchase sits under the name. Then the stars, the title, the text cut off at
+  four lines, the options bought, three photos and a tile for the rest, Helpful, and the store's reply. The options
+  come from the variant's title, such as M / Right, paired with the product's option names; when they don't line up,
+  the title shows as Bought.
 
 Review photos open in the shared photo viewer (`snippets/photo-viewer.liquid`), the one the product's own photos use.
 Under each photo are the review's stars, name and Verified purchase, then its title, or its text when it has no title,
-cut to two lines. A card's photo opens that review's photos; the strip opens every review photo.
+cut to two lines. A card's photo opens that review's photos.
 
-Under three reviews there's nothing to filter or sort, so the star bars, chips, sort and strip drop out. With no
+Under three reviews there's nothing to filter or sort, so the star bars, chips and sort drop out. With no
 reviews yet the part asks for the first one, with Write a review. Without Judge.me's block there's no way to write
 one, so a product with no reviews has no Reviews part.
 
