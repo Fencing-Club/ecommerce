@@ -129,12 +129,14 @@ export const MenuOverPage = {
     await userEvent.click(canvas.getByText('Club Gear', { selector: 'summary span' }));
     const panel = canvasElement.querySelector('details[open] .mega-menu__content');
     await waitFor(() => expect(panel).toBeVisible());
-    // The panel slides in, so it's measured once it has.
+    // The panel slides in, so it's measured once it has, and again while the page around it settles.
     await Promise.all(panel.getAnimations().map((animation) => animation.finished));
-    const box = panel.getBoundingClientRect();
-    // Points over the photos and over the buy box, both under the panel.
-    for (const x of [box.left + box.width * 0.2, box.left + box.width * 0.7]) {
-      await expect(panel.contains(document.elementFromPoint(x, box.top + box.height * 0.6))).toBe(true);
-    }
+    await waitFor(() => {
+      const box = panel.getBoundingClientRect();
+      // Points over the photos and over the buy box, both under the panel.
+      for (const x of [box.left + box.width * 0.2, box.left + box.width * 0.7]) {
+        expect(panel.contains(document.elementFromPoint(x, box.top + box.height * 0.6))).toBe(true);
+      }
+    });
   },
 };
