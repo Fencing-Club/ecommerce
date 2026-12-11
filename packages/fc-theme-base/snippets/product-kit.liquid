@@ -48,7 +48,7 @@
         >
         <span class="product-kit__thumb">
           {%- if current_image -%}
-            {{ current_image | image_url: width: 120 | image_tag: loading: 'lazy', alt: '', width: 56, height: 56 }}
+            {{ current_image | image_url: width: 168 | image_tag: loading: 'lazy', alt: '', widths: '56, 112, 168', sizes: '56px' }}
           {%- endif -%}
         </span>
         <span class="product-kit__info">
@@ -85,7 +85,7 @@
           >
           <span class="product-kit__thumb">
             {%- if piece.featured_image -%}
-              {{ piece.featured_image | image_url: width: 120 | image_tag: loading: 'lazy', alt: '', width: 56, height: 56 }}
+              {{ piece.featured_image | image_url: width: 168 | image_tag: loading: 'lazy', alt: '', widths: '56, 112, 168', sizes: '56px' }}
             {%- endif -%}
           </span>
           <span class="product-kit__info">

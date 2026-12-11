@@ -43,7 +43,7 @@
         {% endif %}
       >
         {%- if media.preview_image -%}
-          {{ media.preview_image | image_url: width: 104 | image_tag: loading: 'lazy', alt: '', width: 52, height: 52 }}
+          {{ media.preview_image | image_url: width: 156 | image_tag: loading: 'lazy', alt: '', widths: '52, 104, 156', sizes: '52px' }}
         {%- endif -%}
       </button>
     {%- endfor -%}

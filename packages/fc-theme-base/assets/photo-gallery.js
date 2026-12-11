@@ -1,7 +1,7 @@
 /**
  * `<photo-gallery>`: photos in a sideways track (`[data-photo-track]`) that snaps to each one. Arrows
- * (`[data-photo-step]`), thumbnails and dots (`[data-photo-index]`) move between them; `step()` and the arrows go
- * from the last photo round to the first and back. The counter
+ * (`[data-photo-step]`), thumbnails and dots (`[data-photo-index]`) move between them; `step()` and the arrows jump
+ * from the last photo straight to the first and back. The counter
  * (`[data-photo-counter]`, its `data-template` holding `[index]`) and the current thumbnail or dot follow the track as
  * it scrolls, swipes included. `show(index)` moves to a photo and `showMedia(id)` to the photo with that
  * `data-media-id`, as when a variant is picked. Quick view, the product page's gallery and its photo viewer use it.
@@ -40,10 +40,13 @@ class PhotoGallery extends HTMLElement {
     if (behavior === 'instant') this.mark();
   }
 
-  /** Moves by `delta` photos, from the last round to the first and back. */
+  /** Moves by `delta` photos. Going round from the last to the first, or back, jumps straight there. */
   step(delta) {
     const count = this.slides.length;
-    if (count > 0) this.show((((this.current + delta) % count) + count) % count);
+    if (count === 0) return;
+    const target = this.current + delta;
+    const index = ((target % count) + count) % count;
+    this.show(index, index === target ? 'smooth' : 'instant');
   }
 
   showMedia(mediaId, behavior) {

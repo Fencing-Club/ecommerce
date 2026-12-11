@@ -17,7 +17,7 @@
     <div class="product-sticky__product">
       {%- if product.featured_image -%}
         <span class="product-sticky__photo">
-          {{ product.featured_image | image_url: width: 88 | image_tag: loading: 'lazy', alt: '', width: 44, height: 44 }}
+          {{ product.featured_image | image_url: width: 132 | image_tag: loading: 'lazy', alt: '', widths: '44, 88, 132', sizes: '44px' }}
         </span>
       {%- endif -%}
       <div class="product-sticky__text">

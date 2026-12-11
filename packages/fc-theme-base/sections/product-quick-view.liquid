@@ -64,7 +64,7 @@
               {{
                 image
                 | image_url: width: 900
-                | image_tag: loading: loading, widths: '420, 640, 900', sizes: '(min-width: 990px) 420px, 100vw'
+                | image_tag: loading: loading, widths: '420, 640, 900', sizes: '(min-width: 990px) 420px, 320px'
               }}
             </div>
           {%- endfor -%}
@@ -93,7 +93,7 @@
                 aria-current="true"
               {% endif %}
             >
-              {{ image | image_url: width: 160 | image_tag: loading: 'lazy', alt: '', width: 64, height: 80 }}
+              {{ image | image_url: width: 240 | image_tag: loading: 'lazy', alt: '', widths: '80, 160, 240', sizes: '80px' }}
             </button>
           {%- endfor -%}
         </div>
@@ -105,7 +105,7 @@
     <div class="quick-view__head">
       {%- if product.featured_image -%}
         <span class="quick-view__head-photo">
-          {{ product.featured_image | image_url: width: 160 | image_tag: loading: 'lazy', alt: '', width: 64, height: 64 }}
+          {{ product.featured_image | image_url: width: 192 | image_tag: loading: 'lazy', alt: '', widths: '64, 128, 192', sizes: '64px' }}
         </span>
       {%- endif -%}
       <div class="quick-view__title-block">
