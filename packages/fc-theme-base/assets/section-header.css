@@ -4,7 +4,7 @@
 .header-utility {
   --utility-select-min-height: 0;
   --utility-select-padding-block: 0.65rem;
-  --utility-select-font-size: 1.2rem;
+  --utility-select-font-size: var(--text-xs);
 
   display: none;
 }
@@ -19,7 +19,7 @@
   .header-utility {
     --utility-select-min-height: 2.8rem;
     --utility-select-padding-block: 0.4rem;
-    --utility-select-font-size: 1.3rem;
+    --utility-select-font-size: var(--text-sm);
   }
 }
 
@@ -48,7 +48,7 @@
   }
 
   .header-utility__link {
-    font-size: 1.3rem;
+    font-size: var(--text-sm);
     font-weight: 400;
     line-height: 1.15;
     letter-spacing: 0;
@@ -223,7 +223,7 @@
   .header__menu-item {
     gap: 0.4rem;
     padding: 1rem 0;
-    font-size: 1.7rem;
+    font-size: var(--text-lg);
     font-weight: 400;
     line-height: 1.2;
     letter-spacing: 0;

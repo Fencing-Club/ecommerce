@@ -51,7 +51,7 @@
 .cookie-consent__heading {
   margin: 0;
   font-family: var(--font-heading-family);
-  font-size: 1.9rem;
+  font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: 0;
@@ -61,7 +61,7 @@
 .cookie-consent__body {
   margin: 0;
   max-width: 66ch;
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
   letter-spacing: 0;
   color: rgba(var(--color-foreground), 0.72);
@@ -82,7 +82,7 @@
 
 .cookie-consent__error {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
   letter-spacing: 0;
   color: rgb(var(--color-foreground));
@@ -187,11 +187,11 @@
   }
 
   .cookie-consent__heading {
-    font-size: 2.4rem;
+    font-size: var(--text-2xl);
   }
 
   .cookie-consent__body {
-    font-size: 1.4rem;
+    font-size: var(--text-sm);
   }
 
   .cookie-consent__actions {
