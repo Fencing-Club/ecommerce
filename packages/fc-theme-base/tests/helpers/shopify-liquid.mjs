@@ -196,7 +196,12 @@ export function registerShopifyLiquid(engine, { locale = {}, schemaLocale = {}, 
     // Shopify escapes translations unless the key ends in _html.
     return key.endsWith('_html') ? value : escapeAttribute(value).replaceAll("'", '&#39;');
   });
-  engine.registerFilter('image_url', (image) => image.src);
+  // A photo on Shopify's CDN comes at the width asked for, as the store serves it; the theme's own images come as they are.
+  engine.registerFilter('image_url', (image, ...options) => {
+    const width = Object.fromEntries(options.filter(Array.isArray)).width;
+    const cdn = typeof image.src === 'string' && image.src.startsWith('https://cdn.shopify.com/');
+    return cdn && width ? `${image.src}${image.src.includes('?') ? '&' : '?'}width=${width}` : image.src;
+  });
   engine.registerFilter('image_tag', (url, ...attributes) => {
     const options = Object.fromEntries(attributes);
     const id = options.id ? ` id="${escapeAttribute(options.id)}"` : '';

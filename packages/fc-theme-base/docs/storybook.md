@@ -56,16 +56,18 @@ groups:
   `<main>`, then the footer group, or the password layout's own header and footer. Every template has a page story in
   `stories/pages/`.
 - Settings that point at store resources read as the store's resources. `stories/store.js` builds the menus, pages,
-  collections and Journal from the content pack in `content/`, and `shopify://` links become paths. The store's
-  photos aren't in the repo, so a theme image with the same name shows, or else a sample photo. Products named by
-  handle get their title from the handle, with a stand-in price and photo.
+  collections and Journal from the content pack in `content/`, and `shopify://` links become paths. Products and
+  photos come from `stories/store-catalog.json`, a snapshot of the contosocamp store: its products, its collections'
+  and articles' photos, and the images the templates and settings name. Photos load from Shopify's CDN at the width
+  the theme asks for, so stories need a network connection to show them. A collection without its own photo shows its
+  first product's, as on Shopify. Refresh the snapshot with `stories/capture-store.mjs`; its header has the commands.
 - App blocks, such as Judge.me's, render from the app's own code on the store, so stories leave them out.
 
 `tests/stories.test.js` fails when a section has no story, when a section a template uses has no story set up from a
 template, or when a template has no page story.
 
-The stand-ins only approximate Shopify. `{% form %}` renders nothing, images ignore their sizes, and there are no
-section rendering or store requests. Check sections on the contosocamp store before release.
+The stand-ins only approximate Shopify. `{% form %}` renders nothing, the theme's own images ignore their sizes, and
+there are no section rendering or store requests. Check sections on the contosocamp store before release.
 
 ## Writing stories
 

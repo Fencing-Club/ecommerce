@@ -14,7 +14,7 @@ const pages = handles.map((handle) => {
   if (!page) throw new Error(`Missing approved page: ${handle}`);
   return { handle, title: page.title, body: page.body, templateSuffix: page.templateSuffix, isPublished: page.isPublished };
 });
-pages.push({ handle: 'about-us', title: 'About us', body: await readFile(new URL('./about.html', import.meta.url), 'utf8'), templateSuffix: '', isPublished: true });
+pages.push({ handle: 'about-us', title: 'About us', body: await readFile(new URL('./about.html', import.meta.url), 'utf8'), templateSuffix: 'about', isPublished: true });
 await writeFile(new URL('./pages-source.json', import.meta.url), `${JSON.stringify(pages, null, 2)}\n`);
 const collections = source.collections.nodes.map(({ handle, title, descriptionHtml, sortOrder, image }) => ({
   handle, title, descriptionHtml, sortOrder, image,
