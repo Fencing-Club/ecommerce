@@ -269,15 +269,16 @@
         "dimensions": "Size",
         "pack_quantity": "Pack of",
         "units": {
-          "mm": "{{ count }} mm",
-          "cm": "{{ count }} cm",
-          "m": "{{ count }} m",
+          "g": "{{ count }}g",
+          "mm": "{{ count }}mm",
+          "cm": "{{ count }}cm",
+          "m": "{{ count }}m",
           "in": {
             "one": "{{ count }} inch",
             "other": "{{ count }} inches"
           },
-          "ft": "{{ count }} ft",
-          "yd": "{{ count }} yd"
+          "ft": "{{ count }}ft",
+          "yd": "{{ count }}yd"
         },
         "ratings_button": "What the ratings mean",
         "ratings_title": "Protection ratings"

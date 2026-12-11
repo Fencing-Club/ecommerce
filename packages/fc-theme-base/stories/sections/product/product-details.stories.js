@@ -50,7 +50,7 @@ export const EveryPart = {
     await expect(specs.getAllByRole('rowheader').map((label) => label.textContent)).toEqual(['Protection', 'FIE approved', 'Weapon', 'Material', 'Weight', 'Closure']);
     const [protection, ...values] = specs.getAllByRole('cell');
     await expect(protection).toHaveTextContent(/^\s*350N/);
-    await expect(values.map((value) => value.textContent.trim())).toEqual(['No', 'Foil, Epee, Saber', 'Polyester, Elastane', '600 g to 650 g', 'Back zip with collar strap']);
+    await expect(values.map((value) => value.textContent.trim())).toEqual(['No', 'Foil, Epee, Saber', 'Polyester, Elastane', '600g to 650g', 'Back zip with collar strap']);
 
     const care = part(canvas, 'Care');
     await expect(care.getByText('Machine wash cold')).toBeVisible();
@@ -288,7 +288,7 @@ export const WeaponSpecs = {
     ),
   play: async ({ canvas }) => {
     await expect(part(canvas, 'Specifications').getAllByRole('rowheader').map((label) => label.textContent)).toEqual(['FIE approved', 'Weapon', 'Blade size', 'Material', 'Weight']);
-    await expect(specRows(canvas)).toEqual({ 'FIE approved': 'Yes', Weapon: 'Epee', 'Blade size': '#5', Material: 'Maraging steel', Weight: '95 g' });
+    await expect(specRows(canvas)).toEqual({ 'FIE approved': 'Yes', Weapon: 'Epee', 'Blade size': '#5', Material: 'Maraging steel', Weight: '95g' });
   },
 };
 
@@ -338,7 +338,7 @@ export const CordSpecs = {
       withoutReviewsApp,
     ),
   play: async ({ canvas }) => {
-    await expect(specRows(canvas)).toEqual({ Weapon: 'Foil, Epee, Saber', Connector: '3-prong', Length: '16 m' });
+    await expect(specRows(canvas)).toEqual({ Weapon: 'Foil, Epee, Saber', Connector: '3-prong', Length: '16m' });
   },
 };
 

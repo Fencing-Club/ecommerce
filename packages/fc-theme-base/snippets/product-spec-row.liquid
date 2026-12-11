@@ -3,12 +3,12 @@
   one of the product's options renders nothing, since the option already shows it.
 
   @param {string} label - The spec's name, such as Weight.
-  @param {string} value - The value as HTML, already escaped, such as 600 g.
+  @param {string} value - The value as HTML, already escaped, such as 600g.
   @param {string} [options] - The product's option names, escaped and in lower case, each between pipes, such as
     |size|blade size|.
 
   @example
-  {% render 'product-spec-row', label: 'Weight', value: '600 g' %}
+  {% render 'product-spec-row', label: 'Weight', value: '600g' %}
 {% enddoc %}
 {%- assign key = label | downcase | prepend: '|' | append: '|' -%}
 {%- unless options contains key -%}

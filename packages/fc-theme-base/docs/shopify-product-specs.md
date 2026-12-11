@@ -18,7 +18,7 @@ no field for.
 | Category | Category | Picks which category fields the product has. |
 | Size, color, hand | Variant options | Option pickers and the Size, Color and Hand filters. An option with only one value, such as Blade size on a blade sold in one size, has nothing to pick: its picker is hidden and it shows as a spec row. |
 | Price and sale price | Variant price and compare-at price | `ui-price` everywhere. |
-| Weight | Variant weight: the product alone, without packaging | The Weight spec row, in grams whatever the store's weight unit, as a range when sizes differ. |
+| Weight | Variant weight: the product alone, without packaging | The Weight spec row, in grams whatever the store's weight unit, as a range when sizes differ: 600g to 650g, with no space before the unit. |
 
 ## Category fields
 
@@ -63,7 +63,7 @@ Question is written once, so any page that asks it links to the same entry.
 | `custom.insulated` | True or false | Insulated spec row: Yes or No. | Built |
 | `custom.thread` | Single line text, such as M5 | Thread spec row. | Built |
 | `custom.connector` | Single line text: Bayonet, 2-prong or 3-prong | Connector spec row, for foil and sabre parts without a connector category field. | Built |
-| `custom.length` | Dimension | Length spec row, such as 16 m. | Built |
+| `custom.length` | Dimension | Length spec row, such as 16m. One inch value is written out: 25 inches. | Built |
 | `custom.power` | Single line text, such as 12 V adapter | Power spec row. | Built |
 | `custom.dimensions` | Single line text | Size spec row. | Built |
 | `custom.pack_quantity` | Integer, 2 or more | Pack of spec row. | Built |

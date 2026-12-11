@@ -124,11 +124,12 @@
   {%- endif -%}
   {%- if weight_max > 0 -%}
     {%- liquid
-      assign heaviest = weight_max | weight_with_unit: 'g'
+      # Variant weights are in grams, written with no space before the unit: 600g.
+      assign heaviest = 'products.details.specs.units.g' | t: count: weight_max
       if weight_min == weight_max
         assign weight = heaviest
       else
-        assign lightest = weight_min | weight_with_unit: 'g'
+        assign lightest = 'products.details.specs.units.g' | t: count: weight_min
         assign weight = 'products.details.specs.weight_range' | t: min: lightest, max: heaviest
       endif
     -%}
