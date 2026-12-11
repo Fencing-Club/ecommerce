@@ -1791,8 +1791,11 @@ input:disabled + .ui-checkbox-field__copy {
   z-index: 4;
   top: calc(100% + 0.6rem);
   right: 0;
+  /* Scrolls only up and down: a fraction of a pixel of rounding mustn't add a sideways scrollbar. */
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
   /* As wide as the longest option, and never narrower than the field. */
   width: max-content;
   min-width: 100%;

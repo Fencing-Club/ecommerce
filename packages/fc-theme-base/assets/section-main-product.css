@@ -511,8 +511,14 @@
 .product-kit__options .ui-select__control > .ui-icon {
   right: 0.7rem;
 }
-/* The pickers sit at the row's left, so their menus open from there. */
+/* The pickers sit at the row's left, so their menus open from there, with rows sized to the small field. */
 .product-kit__options .ui-select__menu {
   right: auto;
   left: 0;
+  gap: var(--spacing-0-5);
+  padding: var(--spacing-1);
+}
+.product-kit__options .ui-select__option {
+  min-height: 3.2rem;
+  padding: var(--spacing-1-5) var(--spacing-2);
 }
