@@ -488,21 +488,31 @@
   color: var(--foreground);
 }
 /* The piece's picker is the Pen's small size chip, not a full field. */
-.product-kit__option .ui-select__input,
-.product-kit__option .ui-select__trigger {
+.product-kit__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.product-kit__options .ui-select__input,
+.product-kit__options .ui-select__trigger {
   min-height: 2.4rem;
   padding: 0.2rem 2.4rem 0.2rem 0.7rem;
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
 }
-.product-kit__option .ui-select__trigger {
+.product-kit__options .ui-select__trigger {
   gap: var(--spacing-1);
   padding-inline-end: 0.7rem;
 }
-.product-kit__option .ui-icon {
+.product-kit__options .ui-icon {
   width: 1.2rem;
   height: 1.2rem;
 }
-.product-kit__option .ui-select__control > .ui-icon {
+.product-kit__options .ui-select__control > .ui-icon {
   right: 0.7rem;
+}
+/* The pickers sit at the row's left, so their menus open from there. */
+.product-kit__options .ui-select__menu {
+  right: auto;
+  left: 0;
 }

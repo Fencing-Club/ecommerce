@@ -416,15 +416,21 @@ const productPagePhotos = [
  *
  * @param {number} [variantId]
  */
-/** A product the buy box's modules offer with the main one: one variant per size, or a single default variant. */
-const buyBoxProduct = ({ id, title, photo, price, sizes }) => {
-  const variants = (sizes ?? ['Default Title']).map((size, index) => ({
+/**
+ * A product the buy box's modules offer with the main one: a variant for each size, or each size and hand, or a single
+ * default variant. `soldOut` lists variant titles that are out of stock, such as XS / Left.
+ */
+const buyBoxProduct = ({ id, title, photo, price, sizes, hands, soldOut = [] }) => {
+  const names = sizes ? (hands ? ['Size', 'Hand'] : ['Size']) : ['Title'];
+  const combos = (sizes ?? ['Default Title']).flatMap((size) => (hands ? hands.map((hand) => [size, hand]) : [[size]]));
+  const variants = combos.map((options, index) => ({
     id: id * 10 + index,
-    title: size,
-    options: [size],
-    available: true,
+    title: options.join(' / '),
+    options,
+    available: !soldOut.includes(options.join(' / ')),
     price,
   }));
+  const options_with_values = sizes ? [sizes, hands].filter(Boolean).map((values, index) => ({ name: names[index], position: index + 1, values: values.map((name) => ({ name })) })) : [];
   return {
     id,
     title,
@@ -432,7 +438,8 @@ const buyBoxProduct = ({ id, title, photo, price, sizes }) => {
     available: true,
     featured_image: image(photo, title),
     has_only_default_variant: !sizes,
-    options: sizes ? ['Size'] : ['Title'],
+    options: names,
+    options_with_values,
     variants,
     selected_or_first_available_variant: variants[0],
   };
@@ -440,7 +447,7 @@ const buyBoxProduct = ({ id, title, photo, price, sizes }) => {
 
 /** Complete the kit's pieces for the product page story, in the main product's sizes. */
 export const kitPieces = [
-  buyBoxProduct({ id: 9401, title: 'Novus Jacket 350N', photo: 'collection-fie-800n-jacket.jpg', price: 6900, sizes: quickViewSizes }),
+  buyBoxProduct({ id: 9401, title: 'Novus Jacket 350N', photo: 'collection-fie-800n-jacket.jpg', price: 6900, sizes: quickViewSizes, hands: quickViewHands, soldOut: ['XS / Left'] }),
   buyBoxProduct({ id: 9402, title: 'Knicker Pants 350N', photo: 'collection-knicker-pants-350n.jpg', price: 8900, sizes: quickViewSizes }),
 ];
 

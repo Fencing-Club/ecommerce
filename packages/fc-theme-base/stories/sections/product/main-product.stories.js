@@ -221,6 +221,7 @@ export const BackInStockSignup = {
   },
 };
 
+/** A piece has a picker for each option, and picking a size that's sold out in the chosen hand moves to a hand in stock. */
 export const CompleteTheKit = {
   args: { variant: 9204, kit: kitPieces },
   play: async ({ canvas, userEvent }) => {
@@ -230,19 +231,32 @@ export const CompleteTheKit = {
     await expect(kit.getAllByRole('listitem')[0]).toHaveTextContent('This item');
     await expect(kit.getByRole('checkbox', { name: 'Novus Underarm Protector 350N' })).toBeDisabled();
     await expect(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' })).toBeChecked();
-    await expect(kit.getByRole('combobox', { name: /Knicker Pants 350N/ })).toHaveTextContent('Size M');
+    await expect(kit.getByRole('combobox', { name: /^Size for Knicker Pants 350N/ })).toHaveTextContent('Size M');
+    await expect(kit.getByRole('combobox', { name: /^Size for Novus Jacket 350N/ })).toHaveTextContent('Size M');
+    await expect(kit.getByRole('combobox', { name: /^Hand for Novus Jacket 350N/ })).toHaveTextContent('Hand Right');
     await expect(canvas.getByRole('button', { name: 'Add 3 to cart, $179.95' })).toBeVisible();
 
     await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' }));
     await expect(canvas.getByRole('button', { name: 'Add 2 to cart, $110.95' })).toBeVisible();
+    await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' }));
 
-    await userEvent.click(kit.getByRole('combobox', { name: /Knicker Pants 350N/ }));
+    // XS is sold out left-handed, so picking XS moves the jacket back to right-handed.
+    await userEvent.click(kit.getByRole('combobox', { name: /^Hand for Novus Jacket 350N/ }));
+    await userEvent.click(canvas.getByRole('option', { name: 'Left' }));
+    await userEvent.click(kit.getByRole('combobox', { name: /^Size for Novus Jacket 350N/ }));
+    await userEvent.click(canvas.getByRole('option', { name: 'XS' }));
+    await expect(kit.getByRole('combobox', { name: /^Hand for Novus Jacket 350N/ })).toHaveTextContent('Hand Right');
+    await userEvent.click(kit.getByRole('combobox', { name: /^Hand for Novus Jacket 350N/ }));
+    await expect(canvas.getByRole('option', { name: 'Left' })).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Escape}');
+
+    await userEvent.click(kit.getByRole('combobox', { name: /^Size for Knicker Pants 350N/ }));
     await userEvent.click(canvas.getByRole('option', { name: 'L' }));
 
-    // The kit's button adds this product and the ticked piece in the size chosen, in one go, and shows its progress.
-    const add = canvas.getByRole('button', { name: 'Add 2 to cart, $110.95' });
+    // The kit's button adds this product and the ticked pieces in the options chosen, in one go, and shows its progress.
+    const add = canvas.getByRole('button', { name: 'Add 3 to cart, $179.95' });
     await userEvent.click(add);
-    await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 1], [94023, 1]]));
+    await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 1], [94010, 1], [94023, 1]]));
     await expect(add).toHaveAttribute('aria-disabled', 'true');
     await expect(canvas.getAllByRole('button', { name: 'Add to cart' })[0]).not.toHaveAttribute('aria-disabled');
   },

@@ -48,7 +48,9 @@ viewed.
   back-in-stock form** setting turns it on. Keep STOQ's own app embed off on this theme, or its button shows as well.
 - One module with the buttons, chosen by the product's fields. Complete the kit (`snippets/product-kit.liquid`, from
   `custom.kit`) is a card under the rewards: this product, then the matching pieces, ticked, in the size picked here
-  when they have it, with an outline button that adds this product and the ticked pieces, showing how many and the total. Without a kit, Add to
+  when they have it. A piece has a dropdown for each option, such as Size and Hand; a value sold out with the options
+  before it can't be picked. An outline button adds this product and the ticked pieces, showing how many and the
+  total. Without a kit, Add to
   your order (`snippets/product-add-ons.liquid`, from `custom.add_ons`) sits above Add to cart: extras to tick, each
   adding its first available variant, and Add to cart shows the total once one is ticked. Both hide while the chosen
   variant is sold out. `assets/product-modules.js` keeps the totals current, and `assets/product-form.js` sends the

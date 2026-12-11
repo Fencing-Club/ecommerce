@@ -1793,7 +1793,10 @@ input:disabled + .ui-checkbox-field__copy {
   right: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  width: 100%;
+  /* As wide as the longest option, and never narrower than the field. */
+  width: max-content;
+  min-width: 100%;
+  max-width: calc(100vw - 3.2rem);
   max-height: 32rem;
   padding: var(--spacing-2);
   border: 0.1rem solid var(--border);
