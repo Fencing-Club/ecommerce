@@ -5,11 +5,12 @@
   Below a collection's grid, so products load first: what the protection levels mean, common questions marked up as
   an FAQPage, popular filtered pages and the brands the collection carries. The questions are the Question entries
   the collection links in `custom.questions`. Its id, `BuyingGuide`, is what the collection banner's How to choose link
-  and the filters' protection levels help link to, so the section appears once.
+  and the filters' protection levels help link to, so the section appears once. Each protection level is a
+  `_guide-level` block, a row of the levels table. Shopify wraps each block in its own element, which a `<table>`
+  can't hold, so the table is built from table roles and laid out as one.
 {%- endcomment -%}
 {%- liquid
   assign title = collection.title | downcase
-  assign levels = section.blocks | where: 'type', 'level'
   assign questions = collection.metafields.custom.questions.value
   assign popular = linklists[section.settings.popular_menu].links
 -%}
@@ -33,50 +34,20 @@
       {%- endif -%}
     </div>
 
-    {%- if levels.size > 0 -%}
-      <table class="collection-guide__levels">
-        <thead>
-          <tr>
-            <th scope="col">{{ 'collections.guide.level' | t }}</th>
-            <th scope="col">{{ 'collections.guide.meaning' | t }}</th>
-            <th scope="col">{{ 'collections.guide.where' | t }}</th>
-            <th scope="col"><span class="visually-hidden">{{ 'collections.guide.shop' | t }}</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {%- for block in levels -%}
-            <tr {{ block.shopify_attributes }}>
-              <th scope="row">{% render 'ui-protection-badge', label: block.settings.label %}</th>
-              <td class="collection-guide__meaning">{{ block.settings.meaning | escape }}</td>
-              <td class="collection-guide__where">{{ block.settings.where | escape }}</td>
-              <td class="collection-guide__shop">
-                {%- liquid
-                  assign level_url = block.settings.link
-                  if level_url == blank
-                    assign level_url = collection.url
-                    assign separator = '?'
-                    assign parts = block.settings.label | split: ' '
-                    for part in parts
-                      if part == 'FIE'
-                        assign level_url = level_url | append: separator | append: 'filter.p.m.custom.fie_status=FIE'
-                      else
-                        assign level_url = level_url | append: separator | append: 'filter.p.m.custom.protection_rating=' | append: part
-                      endif
-                      assign separator = '&'
-                    endfor
-                  endif
-                -%}
-                {%- if level_url != blank -%}
-                  <a href="{{ level_url }}">
-                    <span class="collection-guide__shop-label">{{ 'collections.guide.shop_level' | t: level: block.settings.label }}</span>
-                    {%- render 'ui-icon', icon: 'arrow-right', size: 14 -%}
-                  </a>
-                {%- endif -%}
-              </td>
-            </tr>
-          {%- endfor -%}
-        </tbody>
-      </table>
+    {%- if section.blocks.size > 0 -%}
+      <div class="collection-guide__levels" role="table">
+        <div class="collection-guide__levels-head" role="rowgroup">
+          <div class="collection-guide__level" role="row">
+            <span role="columnheader">{{ 'collections.guide.level' | t }}</span>
+            <span role="columnheader">{{ 'collections.guide.meaning' | t }}</span>
+            <span role="columnheader">{{ 'collections.guide.where' | t }}</span>
+            <span role="columnheader"><span class="visually-hidden">{{ 'collections.guide.shop' | t }}</span></span>
+          </div>
+        </div>
+        <div class="collection-guide__levels-body" role="rowgroup">
+          {%- content_for 'blocks' -%}
+        </div>
+      </div>
     {%- endif -%}
 
     {%- capture brands -%}
@@ -158,34 +129,62 @@
       "info": "t:sections.collection_buying_guide.settings.popular_menu.info"
     }
   ],
-  "blocks": [
+  "blocks": [{ "type": "_guide-level" }],
+  "presets": [
     {
-      "type": "level",
-      "name": "t:sections.collection_buying_guide.blocks.level.name",
-      "settings": [
-        { "type": "text", "id": "label", "label": "t:sections.collection_buying_guide.blocks.level.settings.label.label", "default": "350N" },
+      "name": "t:sections.collection_buying_guide.name",
+      "blocks": [
         {
-          "type": "text",
-          "id": "meaning",
-          "label": "t:sections.collection_buying_guide.blocks.level.settings.meaning.label",
-          "default": "Fabric resists 350 newtons."
+          "type": "_guide-level",
+          "settings": {
+            "label": "350N",
+            "meaning": "Fabric resists 350 newtons.",
+            "where": "Club training and most domestic events."
+          }
         },
         {
-          "type": "text",
-          "id": "where",
-          "label": "t:sections.collection_buying_guide.blocks.level.settings.where.label",
-          "default": "Club training and most domestic events."
+          "type": "_guide-level",
+          "settings": {
+            "label": "800N",
+            "meaning": "Fabric resists 800 newtons. Not FIE approved.",
+            "where": "Extra protection for training and club bouts."
+          }
         },
         {
-          "type": "url",
-          "id": "link",
-          "label": "t:sections.collection_buying_guide.blocks.level.settings.link.label",
-          "info": "t:sections.collection_buying_guide.blocks.level.settings.link.info"
+          "type": "_guide-level",
+          "settings": {
+            "label": "800N FIE",
+            "meaning": "800N fabric, approved by the FIE.",
+            "where": "FIE events, and any event that asks for FIE clothing."
+          }
+        },
+        {
+          "type": "_guide-level",
+          "settings": {
+            "label": "1600N",
+            "meaning": "Mask bibs that resist 1,600 newtons. Not FIE approved.",
+            "where": "Masks for training and club bouts."
+          }
+        },
+        {
+          "type": "_guide-level",
+          "settings": {
+            "label": "1600N FIE",
+            "meaning": "Mask bibs that resist 1,600 newtons, approved by the FIE.",
+            "where": "Masks for FIE events."
+          }
+        },
+        {
+          "type": "_guide-level",
+          "settings": {
+            "label": "FIE",
+            "meaning": "Approved by the FIE, with no newton rating.",
+            "where": "Gloves and chest protectors for FIE events."
+          }
         }
       ]
     }
   ],
-  "presets": [{ "name": "t:sections.collection_buying_guide.name" }],
   "enabled_on": { "templates": ["collection"] }
 }
 {% endschema %}
