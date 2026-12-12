@@ -188,7 +188,8 @@ cost, so the page says how many orders it couldn't price, and why.
 
 [The sync Worker](sync-worker.md) records each order that got a reward when it comes in (`orders/create`): its ID,
 date, sales, the rewards it got and their cost at the time, in [its own database](database.md). It keeps no customer
-details, and a cancelled order (`orders/cancelled`) drops out. Results start when Rewards does.
+details, and a cancelled order (`orders/cancelled`) drops out, as does one Shopify erases with its customer's data
+(`customers/redact`). Results start when Rewards does.
 
 ### How the Worker tells
 
@@ -408,8 +409,8 @@ Rewards adds:
   read where an order ships only by country and province;
 - `write_customers`, to tag customers who got a gift.
 
-The order events need Shopify's approval for protected customer data, even though the app keeps none. The product
-picker needs nothing new.
+The order events need Shopify's approval for protected customer data. The app keeps only what results need from an
+order, with nothing that names the customer. The product picker needs nothing new.
 
 ## Open questions
 
