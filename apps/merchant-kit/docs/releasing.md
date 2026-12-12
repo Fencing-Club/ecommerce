@@ -10,8 +10,9 @@ Worker, which serves the app's pages, deploys apart to Cloudflare; see [the sync
 2. From `apps/merchant-kit`, run `pnpm exec shopify app deploy`, which releases a new app version.
 3. Install the app from **Install app** on its row in the Dev Dashboard's app list. Until the App Store approves it, a
    public app installs only on development stores. It asks for `write_discounts`, to save and list every offer,
-   `read_products`, for the pickers, the price preview and back-in-stock emails, and `read_inventory`, for the stock
-   changes that send them.
+   `read_products`, for the pickers, the price preview and back-in-stock emails, `read_inventory`, for the stock
+   changes that send them, and `write_app_proxy`, which Shopify requires of an app with an app proxy. A release that
+   adds a scope asks each store that has the app to approve it.
 4. Check that the store has the `custom.bundle_offers` shop metafield definition from the theme's content pack.
 5. Open the Offers page, which connects the store to the sync Worker. Then create each offer there. See
    [offers](offers.md).

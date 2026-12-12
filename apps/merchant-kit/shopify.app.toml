@@ -46,7 +46,8 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 # read_products: the panel's product and collection pickers, and their titles, the Offers page's product check, and
 # each variant's price, stock and page for back-in-stock alerts.
 # read_inventory: the stock changes that send back-in-stock alerts.
-scopes = "read_inventory,read_products,write_discounts"
+# write_app_proxy: Shopify requires it of every app with an app proxy, and stores approve it.
+scopes = "read_inventory,read_products,write_app_proxy,write_discounts"
 
 # Shoppers ask for back-in-stock alerts, and unsubscribe from them, at /apps/merchant-kit on the shop's own storefront,
 # which Shopify passes to the Worker with a signature. See docs/back-in-stock.md.
@@ -54,6 +55,10 @@ scopes = "read_inventory,read_products,write_discounts"
 url = "https://merchant-kit-sync.hoa-preview.workers.dev/proxy"
 subpath = "merchant-kit"
 prefix = "apps"
+
+# What the app proxy's pages contact besides the store: nothing. They're plain markup in the store's own theme.
+[network_access]
+allowed_sources = []
 
 [auth]
 redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]
