@@ -39,16 +39,18 @@ export type BundleDiscount = {
   functionId: string
   /** Whether the discount applies together with shipping discounts, such as free shipping. */
   combinesWithShipping: boolean
+  /** Whether the discount applies together with order discounts, such as a code for 10% off the order. */
+  combinesWithOrderDiscounts: boolean
   config: unknown
 }
 
 type AutomaticAppDiscount = { __typename: "DiscountAutomaticApp" } & Omit<
   BundleDiscount,
-  "id" | "config" | "usageCount" | "functionId" | "combinesWithShipping"
+  "id" | "config" | "usageCount" | "functionId" | "combinesWithShipping" | "combinesWithOrderDiscounts"
 > & {
     asyncUsageCount: number
     appDiscountType: { functionId: string }
-    combinesWith: { shippingDiscounts: boolean }
+    combinesWith: { shippingDiscounts: boolean; orderDiscounts: boolean }
   }
 
 const isAutomaticAppDiscount = (discount: { __typename: string }): discount is AutomaticAppDiscount =>
@@ -89,6 +91,7 @@ const bundleDiscountsQuery = `#graphql
             }
             combinesWith {
               shippingDiscounts
+              orderDiscounts
             }
           }
         }
@@ -119,6 +122,7 @@ export async function fetchBundleDiscounts(query: AdminQuery): Promise<BundleDis
         usageCount: asyncUsageCount,
         functionId: appDiscountType.functionId,
         combinesWithShipping: combinesWith.shippingDiscounts,
+        combinesWithOrderDiscounts: combinesWith.orderDiscounts,
         config: configuration.jsonValue
       })
     }

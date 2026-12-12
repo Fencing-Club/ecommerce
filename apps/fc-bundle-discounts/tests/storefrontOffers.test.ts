@@ -14,6 +14,7 @@ const smallParts: BundleDiscount = {
   usageCount: 4,
   functionId: "01a268c8-a0ce-720a-a453-355d9327b3a7",
   combinesWithShipping: true,
+  combinesWithOrderDiscounts: false,
   config: {
     packs: [
       { quantity: 3, percent: 10 },
@@ -52,6 +53,7 @@ describe("toStorefrontOffers", () => {
         count: "product",
         defaultQuantity: 5,
         popularQuantity: 5,
+        combinesWithOrderDiscounts: false,
         include: { collections: ["123"], products: ["456"] },
         exclude: { collections: [], products: ["789"] }
       }

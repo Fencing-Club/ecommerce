@@ -32,6 +32,7 @@ const discount = (id: number, title: string, createdAt: string, offer: OfferConf
   usageCount: 0,
   functionId: "function",
   combinesWithShipping: true,
+  combinesWithOrderDiscounts: false,
   config: offer
 })
 
