@@ -19,6 +19,8 @@
 {% schema %}
 {
   "name": "t:sections.about_stats.name",
+  "limit": 1,
+  "disabled_on": { "groups": ["header", "footer"] },
   "tag": "section",
   "blocks": [{ "type": "_stat" }],
   "presets": [

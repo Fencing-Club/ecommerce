@@ -2,8 +2,9 @@
 
 The product page's top is `sections/main-product.liquid`: the photos beside the buy box from tablets up, stacked with a
 photo carousel on phones. `templates/product.json` puts **Page breadcrumbs** above it and **Product details**, the
-disclosures and related products (**You might also like**) below, all on the page's white. The cards in You might also
-like share rows, so a name that wraps to two lines moves every price in the row down with it. Where the row swipes
+disclosures and related products (**You might also like**) below, all on the page's white. You might also like shows
+Shopify's related products, or with Recommendation type set to Complementary, the ones paired with the product in the
+Search & Discovery app. The cards in You might also like share rows, so a name that wraps to two lines moves every price in the row down with it. Where the row swipes
 sideways on a touch screen, a swipe on a card's photo moves the row, so each card keeps its first photo and has no
 progress bar. Recently viewed isn't on
 the product page, which keeps the page to this product and one row of alternatives; collection pages show it, and

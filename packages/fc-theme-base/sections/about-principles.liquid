@@ -21,6 +21,8 @@
 {% schema %}
 {
   "name": "t:sections.about_principles.name",
+  "limit": 1,
+  "disabled_on": { "groups": ["header", "footer"] },
   "tag": "section",
   "blocks": [{ "type": "feature" }],
   "presets": [

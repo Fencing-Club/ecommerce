@@ -1,3 +1,6 @@
+{% doc %}
+  A heading at the level and size its settings choose, aligned as set.
+{% enddoc %}
 {%- liquid
   assign tag = block.settings.tag | default: 'h2'
   assign classes = 'block-heading block-heading--' | append: block.settings.size | append: ' block-heading--' | append: block.settings.alignment

@@ -1,6 +1,7 @@
 {%- comment -%}
-  You might also like: Shopify's related products for the product, loaded once the section nears the screen, on the
-  page's own white like the rest of the product page. From 990px they're four to a row; smaller screens scroll them
+  You might also like: Shopify's related products for the product, or the complementary ones paired with it in Search &
+  Discovery when Recommendation type says so, loaded once the section nears the screen, on the page's own white like
+  the rest of the product page. From 990px they're four to a row; smaller screens scroll them
   sideways.
 {%- endcomment -%}
 {{ 'section-related-products.css' | asset_url | stylesheet_tag }}
@@ -8,7 +9,7 @@
 
 <product-recommendations
   class="related-products page-width"
-  data-url="{{ routes.product_recommendations_url }}?limit={{ section.settings.products_to_show }}"
+  data-url="{{ routes.product_recommendations_url }}?limit={{ section.settings.products_to_show }}&intent={{ section.settings.intent }}"
   data-section-id="{{ section.id }}"
   data-product-id="{{ product.id }}"
 >
@@ -30,6 +31,8 @@
 {% schema %}
 {
   "name": "t:sections.related-products.name",
+  "limit": 1,
+  "enabled_on": { "templates": ["product"] },
   "tag": "section",
   "class": "section",
   "settings": [
@@ -51,7 +54,19 @@
       "step": 1,
       "default": 4,
       "label": "t:sections.related-products.settings.products_to_show.label"
+    },
+    {
+      "type": "select",
+      "id": "intent",
+      "label": "t:sections.related-products.settings.intent.label",
+      "info": "t:sections.related-products.settings.intent.info",
+      "default": "related",
+      "options": [
+        { "value": "related", "label": "t:sections.related-products.settings.intent.options__related.label" },
+        { "value": "complementary", "label": "t:sections.related-products.settings.intent.options__complementary.label" }
+      ]
     }
-  ]
+  ],
+  "presets": [{ "name": "t:sections.related-products.name" }]
 }
 {% endschema %}

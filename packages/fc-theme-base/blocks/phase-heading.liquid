@@ -1,8 +1,8 @@
-{%- comment -%}
+{% doc %}
   Opens a chapter of the About page with a referee's call. The call style puts what it means in English over the call
   itself in very large type and a rule. The eyebrow style, for the hero, is a short rule then the call in small capitals,
   with its meaning beside it on phones.
-{%- endcomment -%}
+{% enddoc %}
 {%- liquid
   assign tag = block.settings.tag | default: 'h2'
   assign style = block.settings.style | default: 'call'

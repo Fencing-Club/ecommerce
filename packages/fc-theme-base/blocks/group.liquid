@@ -1,6 +1,6 @@
-{%- comment -%}
+{% doc %}
   Lays out the blocks inside it in a column or a row. Rows wrap when they run out of room.
-{%- endcomment -%}
+{% enddoc %}
 {%- liquid
   assign classes = 'block-group block-group--' | append: block.settings.direction
   assign classes = classes | append: ' block-group--gap-' | append: block.settings.gap

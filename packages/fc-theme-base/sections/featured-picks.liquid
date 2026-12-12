@@ -8,6 +8,7 @@
 {% schema %}
 {
   "name": "t:sections.featured_picks.name",
+  "disabled_on": { "groups": ["header", "footer"] },
   "tag": "section",
   "max_blocks": 3,
   "blocks": [{ "type": "_pick-card" }],

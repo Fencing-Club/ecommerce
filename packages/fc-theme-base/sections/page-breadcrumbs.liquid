@@ -50,6 +50,8 @@
 {% schema %}
 {
   "name": "t:sections.page_breadcrumbs.name",
+  "limit": 1,
+  "disabled_on": { "groups": ["header", "footer"] },
   "tag": "section",
   "settings": [
     {

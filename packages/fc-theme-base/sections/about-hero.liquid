@@ -34,6 +34,8 @@
 {% schema %}
 {
   "name": "t:sections.about_hero.name",
+  "limit": 1,
+  "disabled_on": { "groups": ["header", "footer"] },
   "tag": "section",
   "blocks": [{ "type": "@theme" }],
   "settings": [

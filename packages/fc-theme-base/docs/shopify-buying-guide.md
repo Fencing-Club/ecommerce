@@ -1,7 +1,9 @@
 # Shopify Buying Guide
 
-`sections/collection-buying-guide.liquid` closes a collection page with how to choose, under the anchor the hero's
-How to choose link and the toolbar's level help point at.
+`sections/collection-buying-guide.liquid` closes a collection page with how to choose. Its id is always `BuyingGuide`:
+the hero's How to choose link and the toolbar's level help both point at `#BuyingGuide`, so there's no anchor to keep
+in step, and a page holds one buying guide. Removing the section from a collection template should come with turning
+off the hero's Link to the buying guide.
 
 - **Levels** are section blocks, one row per protection level: its badge, what it means, where it's worn, and a Shop
   link. The link defaults to this collection filtered to that level, built from the badge label, so 800N FIE adds

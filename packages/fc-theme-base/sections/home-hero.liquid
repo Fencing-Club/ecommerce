@@ -41,6 +41,8 @@
 {% schema %}
 {
   "name": "t:sections.home_hero.name",
+  "limit": 1,
+  "disabled_on": { "groups": ["header", "footer"] },
   "tag": "section",
   "blocks": [{ "type": "_hero-slide" }],
   "settings": [
@@ -58,7 +60,8 @@
       "max": 10,
       "step": 1,
       "unit": "s",
-      "default": 6
+      "default": 6,
+      "visible_if": "{{ section.settings.autoplay }}"
     }
   ],
   "presets": [

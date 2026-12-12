@@ -1,3 +1,6 @@
+{% doc %}
+  Rich text in one of the theme's text styles: body, lead, subtle, eyebrow or quote, aligned as set.
+{% enddoc %}
 {%- liquid
   assign classes = 'block-text block-text--' | append: block.settings.style | append: ' block-text--' | append: block.settings.alignment
 -%}

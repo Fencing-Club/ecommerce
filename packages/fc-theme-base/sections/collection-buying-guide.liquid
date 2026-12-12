@@ -4,7 +4,8 @@
 {%- comment -%}
   Below a collection's grid, so products load first: what the protection levels mean, common questions marked up as
   an FAQPage, popular filtered pages and the brands the collection carries. The questions are the Question entries
-  the collection links in `custom.questions`.
+  the collection links in `custom.questions`. Its id, `BuyingGuide`, is what the collection banner's How to choose link
+  and the filters' protection levels help link to, so the section appears once.
 {%- endcomment -%}
 {%- liquid
   assign title = collection.title | downcase
@@ -12,7 +13,7 @@
   assign questions = collection.metafields.custom.questions.value
   assign popular = linklists[section.settings.popular_menu].links
 -%}
-<section class="collection-guide" id="{{ section.settings.anchor | escape }}" aria-labelledby="CollectionGuide-{{ section.id }}">
+<section class="collection-guide" id="BuyingGuide" aria-labelledby="CollectionGuide-{{ section.id }}">
   <div class="collection-guide__inner page-width">
     <div class="collection-guide__header">
       <div class="collection-guide__intro">
@@ -133,33 +134,58 @@
 
 {% schema %}
 {
-  "name": "Buying guide",
+  "name": "t:sections.collection_buying_guide.name",
+  "limit": 1,
   "class": "section",
   "settings": [
-    { "type": "text", "id": "anchor", "label": "Anchor", "info": "The hero's guide link and the levels help link here.", "default": "BuyingGuide" },
-    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Buying guide" },
+    { "type": "text", "id": "eyebrow", "label": "t:sections.collection_buying_guide.settings.eyebrow.label", "default": "Buying guide" },
     {
       "type": "richtext",
       "id": "intro",
-      "label": "Introduction",
+      "label": "t:sections.collection_buying_guide.settings.intro.label",
       "default": "<p>Every piece of fencing clothing has a protection level. The number is the force, in newtons, the fabric resists before a blade gets through. FIE marks mean the International Fencing Federation has approved the item for its events.</p>"
     },
-    { "type": "text", "id": "note", "label": "Note", "default": "Rules vary by event. Check yours before you buy." },
-    { "type": "link_list", "id": "popular_menu", "label": "Popular links", "info": "A menu of curated filter pages." }
+    {
+      "type": "text",
+      "id": "note",
+      "label": "t:sections.collection_buying_guide.settings.note.label",
+      "default": "Rules vary by event. Check yours before you buy."
+    },
+    {
+      "type": "link_list",
+      "id": "popular_menu",
+      "label": "t:sections.collection_buying_guide.settings.popular_menu.label",
+      "info": "t:sections.collection_buying_guide.settings.popular_menu.info"
+    }
   ],
   "blocks": [
     {
       "type": "level",
-      "name": "Protection level",
+      "name": "t:sections.collection_buying_guide.blocks.level.name",
       "settings": [
-        { "type": "text", "id": "label", "label": "Level", "default": "350N" },
-        { "type": "text", "id": "meaning", "label": "What it means", "default": "Fabric resists 350 newtons." },
-        { "type": "text", "id": "where", "label": "Where you'll wear it", "default": "Club training and most domestic events." },
-        { "type": "url", "id": "link", "label": "Shop link", "info": "Leave empty to link to this collection filtered by the level." }
+        { "type": "text", "id": "label", "label": "t:sections.collection_buying_guide.blocks.level.settings.label.label", "default": "350N" },
+        {
+          "type": "text",
+          "id": "meaning",
+          "label": "t:sections.collection_buying_guide.blocks.level.settings.meaning.label",
+          "default": "Fabric resists 350 newtons."
+        },
+        {
+          "type": "text",
+          "id": "where",
+          "label": "t:sections.collection_buying_guide.blocks.level.settings.where.label",
+          "default": "Club training and most domestic events."
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "t:sections.collection_buying_guide.blocks.level.settings.link.label",
+          "info": "t:sections.collection_buying_guide.blocks.level.settings.link.info"
+        }
       ]
     }
   ],
-  "presets": [{ "name": "Buying guide" }],
+  "presets": [{ "name": "t:sections.collection_buying_guide.name" }],
   "enabled_on": { "templates": ["collection"] }
 }
 {% endschema %}

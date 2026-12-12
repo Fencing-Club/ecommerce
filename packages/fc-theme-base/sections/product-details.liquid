@@ -42,6 +42,7 @@
 {% schema %}
 {
   "name": "t:sections.product_details.name",
+  "limit": 1,
   "tag": "section",
   "class": "section",
   "enabled_on": { "templates": ["product"] },
@@ -53,7 +54,7 @@
     { "type": "_product-questions" },
     { "type": "_product-guides" }
   ],
-  "settings": [],
+  "settings": [{ "type": "paragraph", "content": "t:sections.product_details.settings.paragraph.content" }],
   "presets": [
     {
       "name": "t:sections.product_details.name",

@@ -41,6 +41,12 @@ only settings that belong to the whole section, such as a carousel's timing. Eve
 - The repeating items render with `{% content_for 'blocks' %}`. An item only that section uses is a private block,
   such as `_category-card` in Category grid or `_hero-slide` in Hero.
 - Every section has a preset whose blocks show the design, so a merchant who adds it starts from the real layout.
+- A section that belongs to one kind of page says so with `enabled_on` (`"templates": ["product"]`), so Add section
+  only offers it there. A page section that suits any template instead sets
+  `"disabled_on": { "groups": ["header", "footer"] }`, so it isn't offered in the header or footer. Apps is the only
+  section left open everywhere, since it's how app blocks reach the groups.
+- A section that makes sense once per page, such as a hero, the product details or the buying guide, sets
+  `"limit": 1`.
 - Shopify wraps each block in its own `<div class="shopify-block">`. Layout CSS targets the section's direct children
   (`.picks-grid > :nth-child(3)`), not the block's own root element.
 - In a section, `section.blocks` lists only its theme blocks, without the static ones. Each one's `type` reads as
@@ -58,7 +64,8 @@ Hero's first slide can hold the page's level 1 heading; a later slide's level 1 
 
 So are the announcement bar and header in the header group, and the newsletter band and footer in the footer group.
 The header's utility row links are `_utility-link` blocks; its logo, main menu, selectors and icons come from the
-theme's logo, the section's menu and the store. The footer's
+theme's logo, the section's menu and the store. Where it floats over a hero photo, on the homepage and About page, it
+shows Theme settings > Logo > Light logo instead, or the theme's own light mark when that's empty. The footer's
 brand and contact columns are the static `_footer-brand` and `_footer-contact` blocks, and its menu columns are
 `_footer-menu` blocks between them. Brand reads the logo and tagline from the theme's brand settings, and contact reads
 Shopify's store details.
@@ -101,6 +108,12 @@ settings, and its breadcrumbs are the Breadcrumbs section too.
 - The root element carries `{{ block.shopify_attributes }}`, so the theme editor can select the block.
 - The schema's name, labels, options and default text are `t:` keys in `locales/en.default.schema.json`, under
   `blocks`. Labels shared across blocks, like size and alignment, sit under `blocks.all`. Every block has a preset.
+  Sections and theme settings follow the same rule, under `sections` and `settings_schema`.
+- A setting that only matters when another is on, such as a carousel's speed under Autoplay, sets `visible_if`, so
+  the editor hides it until it applies.
+- A block or section whose content comes from the product or page in admin, not from its settings, says where in a
+  paragraph setting, so the editor doesn't look empty.
+- A block a section renders as a static block starts with a `{% doc %}` header, which Theme Check expects.
 - Blocks add no page gutter. The section around them puts its content on the gutter, as described in
   [page layout](shopify-page-layout.md).
 

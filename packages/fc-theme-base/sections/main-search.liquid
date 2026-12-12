@@ -305,114 +305,6 @@
   "class": "section",
   "settings": [
     {
-      "type": "range",
-      "id": "columns_desktop",
-      "min": 1,
-      "max": 6,
-      "step": 1,
-      "default": 4,
-      "label": "t:sections.main-search.settings.columns_desktop.label"
-    },
-    {
-      "type": "select",
-      "id": "columns_mobile",
-      "default": "2",
-      "label": "t:sections.main-search.settings.columns_mobile.label",
-      "options": [
-        {
-          "value": "1",
-          "label": "t:sections.main-search.settings.columns_mobile.options__1.label"
-        },
-        {
-          "value": "2",
-          "label": "t:sections.main-search.settings.columns_mobile.options__2.label"
-        }
-      ]
-    },    
-    {
-      "type": "header",
-      "content": "t:sections.main-search.settings.header__1.content"
-    },
-    {
-      "type": "select",
-      "id": "image_ratio",
-      "options": [
-        {
-          "value": "adapt",
-          "label": "t:sections.main-search.settings.image_ratio.options__1.label"
-        },
-        {
-          "value": "portrait",
-          "label": "t:sections.main-search.settings.image_ratio.options__2.label"
-        },
-        {
-          "value": "square",
-          "label": "t:sections.main-search.settings.image_ratio.options__3.label"
-        }
-      ],
-      "default": "adapt",
-      "label": "t:sections.main-search.settings.image_ratio.label"
-    },
-    {
-      "type": "select",
-      "id": "image_shape",
-      "options": [
-        {
-          "value": "default",
-          "label": "t:sections.all.image_shape.options__1.label"
-        },
-        {
-          "value": "arch",
-          "label": "t:sections.all.image_shape.options__2.label"
-        },
-        {
-          "value": "blob",
-          "label": "t:sections.all.image_shape.options__3.label"
-        },
-        {
-          "value": "chevronleft",
-          "label": "t:sections.all.image_shape.options__4.label"
-        },
-        {
-          "value": "chevronright",
-          "label": "t:sections.all.image_shape.options__5.label"
-        },
-        {
-          "value": "diamond",
-          "label": "t:sections.all.image_shape.options__6.label"
-        },
-        {
-          "value": "parallelogram",
-          "label": "t:sections.all.image_shape.options__7.label"
-        },
-        {
-          "value": "round",
-          "label": "t:sections.all.image_shape.options__8.label"
-        }
-      ],
-      "default": "default",
-      "label": "t:sections.all.image_shape.label"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_secondary_image",
-      "default": false,
-      "label": "t:sections.main-search.settings.show_secondary_image.label"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_vendor",
-      "default": false,
-      "label": "t:sections.main-search.settings.show_vendor.label"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_rating",
-      "default": false,
-      "label": "t:sections.main-search.settings.show_rating.label",
-      "info": "t:sections.main-search.settings.show_rating.info"
-    },
-    {
       "type": "header",
       "content": "t:sections.main-collection-product-grid.settings.header__1.content"
     },
@@ -433,84 +325,69 @@
       "type": "text",
       "id": "sort_label",
       "default": "Sort by",
-      "label": "Sort label"
+      "label": "t:sections.main-search.settings.sort_label.label",
+      "visible_if": "{{ section.settings.enable_sorting }}"
     },
     {
       "type": "header",
-      "content": "Empty state"
+      "content": "t:sections.main-search.settings.no_results.content"
     },
     {
       "type": "paragraph",
-      "content": "Category shortcuts come from the Popular categories menu in Theme settings > Search."
+      "content": "t:sections.main-search.settings.no_results_info.content"
     },
     {
       "type": "text",
       "id": "empty_categories_label",
-      "label": "Popular categories label",
+      "label": "t:sections.main-search.settings.empty_categories_label.label",
       "default": "Popular categories"
     },
     {
       "type": "text",
       "id": "empty_help_prompt",
-      "label": "Empty state help prompt",
+      "label": "t:sections.main-search.settings.empty_help_prompt.label",
       "default": "Not finding something?"
     },
     {
       "type": "header",
-      "content": "Result sections"
+      "content": "t:sections.main-search.settings.results.content"
     },
     {
       "type": "text",
       "id": "products_eyebrow",
-      "label": "Products section label",
+      "label": "t:sections.main-search.settings.products_eyebrow.label",
       "default": "Products"
     },
     {
       "type": "text",
       "id": "content_eyebrow",
-      "label": "Pages and articles section label",
+      "label": "t:sections.main-search.settings.content_eyebrow.label",
       "default": "Pages & articles"
     },
     {
       "type": "textarea",
       "id": "filters_notice",
-      "label": "Filtered results notice",
-      "info": "Shown when a product filter is active, because Shopify removes pages and articles from filtered search results.",
+      "label": "t:sections.main-search.settings.filters_notice.label",
+      "info": "t:sections.main-search.settings.filters_notice.info",
       "default": "Pages and articles are hidden while product filters are active."
     },
     {
       "type": "text",
       "id": "clear_filters_label",
-      "label": "Clear filters link label",
+      "label": "t:sections.main-search.settings.clear_filters_label.label",
       "default": "Clear filters"
     },
     {
       "type": "text",
       "id": "add_label",
-      "label": "Product add button label",
+      "label": "t:sections.main-search.settings.add_label.label",
       "default": "Add"
-    },
-    {
-      "type": "header",
-      "content": "t:sections.main-search.settings.header__2.content"
     },
     {
       "type": "text",
       "id": "article_link_label",
-      "label": "Article link label",
+      "label": "t:sections.main-search.settings.article_link_label.label",
       "default": "Read more"
-    },
-    {
-      "type": "checkbox",
-      "id": "article_show_date",
-      "default": true,
-      "label": "t:sections.main-search.settings.article_show_date.label"
-    },
-    {
-      "type": "checkbox",
-      "id": "article_show_author",
-      "default": false,
-      "label": "t:sections.main-search.settings.article_show_author.label"
     },
     {
       "type": "header",

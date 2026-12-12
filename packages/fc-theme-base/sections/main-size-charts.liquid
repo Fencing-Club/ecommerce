@@ -10,15 +10,28 @@
 
 {% schema %}
 {
-  "name": "Size charts directory",
+  "name": "t:sections.main_size_charts.name",
   "tag": "section",
   "enabled_on": { "templates": ["page"] },
   "settings": [
-    { "type": "text", "id": "heading", "label": "Heading", "info": "Leave empty to use the page title." },
-    { "type": "select", "id": "columns", "label": "Columns on larger screens", "default": "2", "options": [
-      { "value": "1", "label": "One" }, { "value": "2", "label": "Two" }, { "value": "3", "label": "Three" }
-    ] },
-    { "type": "paragraph", "content": "Manage group headings and chart membership in Content > Metaobjects > Size chart group. Select and order these groups in Theme settings > Size charts. Groups are shared with chart-page navigation." }
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:sections.main_size_charts.settings.heading.label",
+      "info": "t:sections.main_size_charts.settings.heading.info"
+    },
+    {
+      "type": "select",
+      "id": "columns",
+      "label": "t:sections.main_size_charts.settings.columns.label",
+      "default": "2",
+      "options": [
+        { "value": "1", "label": "t:sections.main_size_charts.settings.columns.options__1.label" },
+        { "value": "2", "label": "t:sections.main_size_charts.settings.columns.options__2.label" },
+        { "value": "3", "label": "t:sections.main_size_charts.settings.columns.options__3.label" }
+      ]
+    },
+    { "type": "paragraph", "content": "t:sections.main_size_charts.settings.paragraph.content" }
   ]
 }
 {% endschema %}

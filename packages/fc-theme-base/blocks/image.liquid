@@ -1,3 +1,6 @@
+{% doc %}
+  A photo from the image setting, cropped to its aspect ratio, or the photo's own shape with Fit image.
+{% enddoc %}
 {%- assign image = block.settings.image -%}
 <div class="block-image block-image--{{ block.settings.aspect_ratio }}" {{ block.shopify_attributes }}>
   {%- if image != blank -%}

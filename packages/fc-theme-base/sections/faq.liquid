@@ -60,9 +60,12 @@
 {% schema %}
 {
   "name": "t:sections.faq.name",
+  "limit": 1,
+  "disabled_on": { "groups": ["header", "footer"] },
   "tag": "section",
   "class": "section",
   "settings": [
+    { "type": "paragraph", "content": "t:sections.faq.settings.questions_info.content" },
     { "type": "text", "id": "kicker", "label": "t:sections.faq.settings.kicker.label", "default": "Help center" },
     {
       "type": "text",

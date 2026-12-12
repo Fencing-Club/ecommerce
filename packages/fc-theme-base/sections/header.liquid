@@ -164,12 +164,52 @@
     {%- comment -%}
       The logo PNGs are print size; the CDN resizes them for the mark's slot, about 82px wide. The fallback marks' width
       and height keep the PNGs' 200 by 243 shape.
+
+      Over the hero photo the header shows a light mark instead: Theme settings > Logo > Light logo, or the theme's own
+      light PNG when that's empty. It takes the logo's width, or the fallback mark's 80px when there's no logo. Only
+      one mark shows at a time, so the light one carries the store's name too, or the home link would have no name.
     {%- endcomment -%}
     {%- capture logo_srcset -%}
       {{- 'fencing-club-logo.png' | asset_img_url: '200x' }} 2x, {{ 'fencing-club-logo.png' | asset_img_url: '300x' }} 3x
     {%- endcapture -%}
-    {%- capture logo_light_srcset -%}
-      {{- 'fencing-club-logo-light.png' | asset_img_url: '200x' }} 2x, {{ 'fencing-club-logo-light.png' | asset_img_url: '300x' }} 3x
+    {%- capture light_logo -%}
+      {%- unless header_style == 'default' -%}
+        {%- liquid
+          assign light_width = 80
+          if settings.logo != blank
+            assign light_width = settings.logo_width
+          endif
+          assign light_alt = settings.logo_inverse.alt | default: settings.logo.alt | default: shop.name | escape
+        -%}
+        {%- if settings.logo_inverse != blank -%}
+          {%- assign light_height = light_width | divided_by: settings.logo_inverse.aspect_ratio | round -%}
+          {% capture light_sizes %}(max-width: {{ light_width | times: 2 }}px) 50vw, {{ light_width }}px{% endcapture %}
+          {% capture light_widths %}{{ light_width }}, {{ light_width | times: 1.5 | round }}, {{ light_width | times: 2 }}{% endcapture %}
+          {{
+            settings.logo_inverse
+            | image_url: width: 600
+            | image_tag:
+              class: 'header__heading-logo header__heading-logo--light motion-reduce',
+              widths: light_widths,
+              height: light_height,
+              width: light_width,
+              alt: light_alt,
+              sizes: light_sizes,
+              loading: 'eager'
+          }}
+        {%- else -%}
+          {%- assign light_height = light_width | times: 243 | divided_by: 200.0 | round -%}
+          <img
+            src="{{ 'fencing-club-logo-light.png' | asset_img_url: '100x' }}"
+            srcset="{{ 'fencing-club-logo-light.png' | asset_img_url: '200x' }} 2x, {{ 'fencing-club-logo-light.png' | asset_img_url: '300x' }} 3x"
+            class="header__heading-logo header__heading-logo--light motion-reduce"
+            width="{{ light_width }}"
+            height="{{ light_height }}"
+            alt="{{ light_alt }}"
+            loading="eager"
+          >
+        {%- endif -%}
+      {%- endunless -%}
     {%- endcapture -%}
 
     <div class="header__heading">
@@ -192,18 +232,7 @@
                 sizes: sizes,
                 preload: true
             }}
-            {%- unless header_style == 'default' -%}
-              {%- comment -%}Light mark for the transparent header over the hero.{%- endcomment -%}
-              <img
-                src="{{ 'fencing-club-logo-light.png' | asset_img_url: '100x' }}"
-                srcset="{{ logo_light_srcset }}"
-                class="header__heading-logo header__heading-logo--light motion-reduce"
-                width="{{ settings.logo_width }}"
-                height="{{ logo_height }}"
-                alt=""
-                loading="eager"
-              >
-            {%- endunless -%}
+            {{- light_logo -}}
           </div>
         {%- else -%}
           <img
@@ -215,18 +244,7 @@
             alt="{{ shop.name | escape }}"
             loading="eager"
           >
-          {%- unless header_style == 'default' -%}
-            {%- comment -%}Light mark for the transparent header over the hero.{%- endcomment -%}
-            <img
-              src="{{ 'fencing-club-logo-light.png' | asset_img_url: '100x' }}"
-              srcset="{{ logo_light_srcset }}"
-              class="header__heading-logo header__heading-logo--light motion-reduce"
-              width="80"
-              height="97"
-              alt=""
-              loading="eager"
-            >
-          {%- endunless -%}
+          {{- light_logo -}}
         {%- endif -%}
       </a>
     </div>
@@ -393,6 +411,7 @@
 {% schema %}
 {
   "name": "t:sections.header.name",
+  "limit": 1,
   "class": "section-header",
   "enabled_on": {
     "groups": ["header"]

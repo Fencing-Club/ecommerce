@@ -147,33 +147,80 @@
 
 {% schema %}
 {
-  "name": "Journal",
+  "name": "t:sections.main_blog.name",
   "tag": "section",
   "class": "section",
   "settings": [
-    { "type": "text", "id": "heading", "label": "Heading", "default": "The Journal" },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:sections.main_blog.settings.heading.label",
+      "default": "The Journal"
+    },
     {
       "type": "textarea",
       "id": "description",
-      "label": "Description",
+      "label": "t:sections.main_blog.settings.description.label",
       "default": "Technique, gear guides, and stories from the piste, from your first lesson to the finals."
     },
-    { "type": "text", "id": "filter_label", "label": "Filter label", "default": "Filter articles by tag" },
-    { "type": "text", "id": "all_label", "label": "All articles label", "default": "All" },
+    {
+      "type": "text",
+      "id": "filter_label",
+      "label": "t:sections.main_blog.settings.filter_label.label",
+      "default": "Filter articles by tag"
+    },
+    { "type": "text", "id": "all_label", "label": "t:sections.main_blog.settings.all_label.label", "default": "All" },
     {
       "type": "text",
       "id": "tag_order",
-      "label": "Preferred tag order",
+      "label": "t:sections.main_blog.settings.tag_order.label",
       "default": "Technique, Gear, Training, Competition, Club Life"
     },
-    { "type": "text", "id": "archive_label", "label": "Archive label", "default": "Past articles" },
-    { "type": "text", "id": "featured_link_label", "label": "Featured link label", "default": "Read article" },
-    { "type": "text", "id": "card_link_label", "label": "Card link label", "default": "Read more" },
-    { "type": "checkbox", "id": "show_author", "label": "Show author", "default": true },
-    { "type": "text", "id": "author_prefix", "label": "Author prefix", "default": "By" },
-    { "type": "checkbox", "id": "show_date", "label": "Show date", "default": true },
-    { "type": "checkbox", "id": "show_reading_time", "label": "Show reading time", "default": true },
-    { "type": "text", "id": "reading_time_suffix", "label": "Reading time suffix", "default": "min read" }
+    {
+      "type": "text",
+      "id": "archive_label",
+      "label": "t:sections.main_blog.settings.archive_label.label",
+      "default": "Past articles"
+    },
+    {
+      "type": "text",
+      "id": "featured_link_label",
+      "label": "t:sections.main_blog.settings.featured_link_label.label",
+      "default": "Read article"
+    },
+    {
+      "type": "text",
+      "id": "card_link_label",
+      "label": "t:sections.main_blog.settings.card_link_label.label",
+      "default": "Read more"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_author",
+      "label": "t:sections.main_blog.settings.show_author.label",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "author_prefix",
+      "label": "t:sections.main_blog.settings.author_prefix.label",
+      "default": "By",
+      "visible_if": "{{ section.settings.show_author }}"
+    },
+    { "type": "checkbox", "id": "show_date", "label": "t:sections.main_blog.settings.show_date.label", "default": true },
+    {
+      "type": "checkbox",
+      "id": "show_reading_time",
+      "label": "t:sections.main_blog.settings.show_reading_time.label",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "reading_time_suffix",
+      "label": "t:sections.main_blog.settings.reading_time_suffix.label",
+      "default": "min read",
+      "visible_if": "{{ section.settings.show_reading_time }}"
+    }
   ]
 }
 {% endschema %}

@@ -10,7 +10,6 @@
       "block_order": ["shipping", "stock", "clubs"],
       "settings": {
         "show_guide": true,
-        "guide_anchor": "BuyingGuide",
         "show_categories": true
       }
     },
@@ -25,7 +24,6 @@
         "enable_sorting": true,
         "sort_label": "Sort:",
         "load_more_label": "Load more",
-        "guide_anchor": "BuyingGuide",
         "contact_url": "shopify://pages/contact",
         "padding_top": 0,
         "padding_bottom": 80
@@ -102,7 +100,6 @@
         "level-fie"
       ],
       "settings": {
-        "anchor": "BuyingGuide",
         "eyebrow": "Buying guide",
         "intro": "<p>Every piece of fencing clothing has a protection level. The number is the force, in newtons, the fabric resists before a blade gets through. FIE marks mean the International Fencing Federation has approved the item for its events.</p>",
         "note": "Rules vary by event. Check yours before you buy.",

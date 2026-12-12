@@ -1,5 +1,6 @@
 {%- comment -%}
-  A short selling point: an icon, a label, a line of detail and an optional link.
+  A short selling point: an icon, a label, a line of detail and an optional link, which shows once it has both a link
+  and its label.
 {%- endcomment -%}
 <div class="block-feature" {{ block.shopify_attributes }}>
   {%- if block.settings.icon != blank -%}
@@ -12,7 +13,7 @@
     {%- if block.settings.detail != blank -%}
       <p class="block-feature__detail">{{ block.settings.detail | escape }}</p>
     {%- endif -%}
-    {%- if block.settings.link_label != blank -%}
+    {%- if block.settings.link != blank and block.settings.link_label != blank -%}
       {%- render 'ui-link', label: block.settings.link_label, url: block.settings.link, icon: 'arrow-right', class: 'block-feature__link' -%}
     {%- endif -%}
   </div>
@@ -85,14 +86,15 @@
       "default": "t:blocks.feature.settings.detail.default"
     },
     {
-      "type": "text",
-      "id": "link_label",
-      "label": "t:blocks.feature.settings.link_label.label"
-    },
-    {
       "type": "url",
       "id": "link",
       "label": "t:blocks.feature.settings.link.label"
+    },
+    {
+      "type": "text",
+      "id": "link_label",
+      "label": "t:blocks.feature.settings.link_label.label",
+      "visible_if": "{{ block.settings.link != blank }}"
     }
   ],
   "presets": [{ "name": "t:blocks.feature.name" }]

@@ -34,7 +34,7 @@
                   <div class="fc-mega__header">
                     <a class="fc-mega__title" href="{{ link.url }}">{{ link.title | escape }}</a>
                     <a class="fc-mega__shop-all" href="{{ link.url }}">
-                      Shop all {{ link.title | escape }}
+                      {{ 'sections.header.mega_menu.shop_all' | t: title: link.title }}
                       {{- 'icon-arrow.svg' | inline_asset_content -}}
                     </a>
                   </div>

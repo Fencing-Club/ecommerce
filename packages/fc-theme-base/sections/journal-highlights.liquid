@@ -19,12 +19,14 @@
 {% schema %}
 {
   "name": "t:sections.journal_highlights.name",
+  "disabled_on": { "groups": ["header", "footer"] },
   "tag": "section",
   "settings": [
     {
       "type": "blog",
       "id": "blog",
-      "label": "t:sections.journal_highlights.settings.blog.label"
+      "label": "t:sections.journal_highlights.settings.blog.label",
+      "info": "t:sections.journal_highlights.settings.blog.info"
     },
     {
       "type": "text",

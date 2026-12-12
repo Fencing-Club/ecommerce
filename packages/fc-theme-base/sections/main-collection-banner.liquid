@@ -29,9 +29,9 @@
               {{- 'collections.hero.read_more' | t -}}
             </button>
           {%- endif -%}
-          {%- if section.settings.show_guide and section.settings.guide_anchor != blank -%}
+          {%- if section.settings.show_guide -%}
             {%- assign guide_title = collection.title | downcase -%}
-            <a class="collection-hero__guide" href="#{{ section.settings.guide_anchor | escape }}">
+            <a class="collection-hero__guide" href="#BuyingGuide">
               {{- 'collections.hero.guide' | t: title: guide_title -}}
               {%- render 'ui-icon', icon: 'arrow-down', size: 14 -%}
             </a>
@@ -84,50 +84,57 @@
     {
       "type": "checkbox",
       "id": "show_guide",
-      "label": "Link to the buying guide",
-      "info": "Shows How to choose and the collection's name, linking down to the buying guide section.",
+      "label": "t:sections.main-collection-banner.settings.show_guide.label",
+      "info": "t:sections.main-collection-banner.settings.show_guide.info",
       "default": true
     },
-    { "type": "text", "id": "guide_anchor", "label": "Buying guide anchor", "default": "BuyingGuide" },
-    { "type": "checkbox", "id": "show_categories", "label": "Show categories", "default": true },
+    {
+      "type": "checkbox",
+      "id": "show_categories",
+      "label": "t:sections.main-collection-banner.settings.show_categories.label",
+      "default": true
+    },
     {
       "type": "paragraph",
-      "content": "Categories are the menu items under this collection in the main menu."
+      "content": "t:sections.main-collection-banner.settings.categories_info.content"
     }
   ],
   "blocks": [
     {
       "type": "trust",
-      "name": "Trust line",
+      "name": "t:sections.main-collection-banner.blocks.trust.name",
       "limit": 4,
       "settings": [
         {
           "type": "select",
           "id": "content",
-          "label": "Shows",
-          "info": "Free shipping uses the minimum in Theme settings > Cart and shows only to shoppers who get it.",
+          "label": "t:sections.main-collection-banner.blocks.trust.settings.content.label",
+          "info": "t:sections.main-collection-banner.blocks.trust.settings.content.info",
           "default": "custom",
           "options": [
-            { "value": "custom", "label": "Your own text" },
-            { "value": "free_shipping", "label": "Free shipping" }
+            { "value": "custom", "label": "t:sections.main-collection-banner.blocks.trust.settings.content.options__custom.label" },
+            {
+              "value": "free_shipping",
+              "label": "t:sections.main-collection-banner.blocks.trust.settings.content.options__free_shipping.label"
+            }
           ]
         },
         {
           "type": "select",
           "id": "icon",
-          "label": "Icon",
+          "label": "t:sections.main-collection-banner.blocks.trust.settings.icon.label",
           "default": "package-check",
           "options": [
-            { "value": "truck", "label": "Truck" },
-            { "value": "package-check", "label": "Package" },
-            { "value": "users", "label": "People" },
-            { "value": "shield-check", "label": "Shield" }
+            { "value": "truck", "label": "t:sections.main-collection-banner.blocks.trust.settings.icon.options__truck.label" },
+            { "value": "package-check", "label": "t:sections.main-collection-banner.blocks.trust.settings.icon.options__package.label" },
+            { "value": "users", "label": "t:sections.main-collection-banner.blocks.trust.settings.icon.options__people.label" },
+            { "value": "shield-check", "label": "t:sections.main-collection-banner.blocks.trust.settings.icon.options__shield.label" }
           ]
         },
         {
           "type": "text",
           "id": "text",
-          "label": "Text",
+          "label": "t:sections.main-collection-banner.blocks.trust.settings.text.label",
           "default": "In stock and packed by our team",
           "visible_if": "{{ block.settings.content == 'custom' }}"
         }
