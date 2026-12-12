@@ -47,7 +47,7 @@
         </header>
         <cart-drawer-items class="fc-flyout__content" view-event-payload="{{ cart | standard_event_data: 'view', context: 'dialog' | escape }}" view-event-trigger="manual">
           <form action="{{ routes.cart_url }}" id="CartDrawer-Form" class="fc-flyout__form" method="post" novalidate>
-            <div class="fc-flyout__progress" data-cart-region="progress">{% render 'cart-reward-progress' %}</div>
+            <div class="fc-flyout__progress" data-cart-region="progress">{% render 'ui-reward-progress', surface: 'band' %}</div>
             <div class="fc-flyout__scroll" id="CartDrawer-CartItems">
               <div class="fc-flyout__gifts" data-cart-region="gifts">{% render 'cart-gifts', context: 'drawer' %}</div>
               <div data-cart-region="lines">{% render 'cart-lines', context: 'drawer' %}</div>

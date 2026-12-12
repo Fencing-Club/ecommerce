@@ -198,9 +198,9 @@ describe('line changes', () => {
   it('starts a new reward fill at the old width so it moves to the new one', () => {
     const view = mount('flyout');
     const region = view.viewRoot.querySelector('[data-cart-region="progress"]');
-    region.querySelector('.fc-progress__fill').style.width = '10%';
+    region.querySelector('[data-reward-fill]').style.width = '10%';
     const html = new DOMParser().parseFromString(view.viewRoot.outerHTML, 'text/html');
-    html.querySelector('[data-cart-region="progress"] .fc-progress__fill').style.width = '60%';
+    html.querySelector('[data-cart-region="progress"] [data-reward-fill]').style.width = '60%';
     const widths = [];
     const measure = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
       widths.push(this.style.width);
@@ -209,7 +209,7 @@ describe('line changes', () => {
     CartItems.applyRegions(view.viewRoot, html);
     measure.mockRestore();
     expect(widths).toEqual(['10%']);
-    expect(region.querySelector('.fc-progress__fill').style.width).toBe('60%');
+    expect(region.querySelector('[data-reward-fill]').style.width).toBe('60%');
   });
 
 });

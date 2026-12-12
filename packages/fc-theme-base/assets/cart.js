@@ -179,10 +179,10 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
       const source = html.querySelector(`[data-cart-region="${region.dataset.cartRegion}"]`);
       if (!source) return;
       CartItems.preserveControls(region, source);
-      const fillFrom = region.querySelector('.fc-progress__fill')?.style.width;
+      const fillFrom = region.querySelector('[data-reward-fill]')?.style.width;
       const rowsBefore = RowMotion.currentRows(region, CartItems.lineRows);
       region.replaceChildren(...source.childNodes);
-      CartItems.animateFill(region.querySelector('.fc-progress__fill'), fillFrom);
+      CartItems.animateFill(region.querySelector('[data-reward-fill]'), fillFrom);
       RowMotion.animateListChanges(region, rowsBefore, CartItems.lineRows);
     });
     if (sourceRoot) root.dataset.cartState = sourceRoot.dataset.cartState;

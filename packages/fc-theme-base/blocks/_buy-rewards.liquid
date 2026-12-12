@@ -1,7 +1,7 @@
 {% doc %}
-  The buy box's rewards progress: the cart's rewards bar (`snippets/cart-reward-progress.liquid`) in the Pen's wording,
-  counting the cart as it would be with the chosen variant added, unless it's in the cart already. Renders nothing
-  when the store has no cart rewards.
+  The buy box's rewards progress: the cart's rewards bar (`snippets/ui-reward-progress.liquid`), counting the cart as it
+  would be with the chosen variant added, unless it's in the cart already. Renders nothing when the store has no cart
+  rewards.
 {% enddoc %}
 {%- liquid
   assign current = product.selected_or_first_available_variant
@@ -16,12 +16,11 @@
     assign reward_total = reward_total | plus: current.price
   endunless
   capture rewards
-    render 'cart-reward-progress', total: reward_total, named: true
+    render 'ui-reward-progress', total: reward_total
   endcapture
 -%}
 {%- if rewards != blank -%}
-  {{ 'cart-experience.css' | asset_url | stylesheet_tag }}
-  <div class="product-page__rewards" {{ block.shopify_attributes }}>{{ rewards }}</div>
+  <div {{ block.shopify_attributes }}>{{ rewards }}</div>
 {%- endif -%}
 
 {% schema %}

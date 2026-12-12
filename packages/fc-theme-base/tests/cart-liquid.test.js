@@ -129,23 +129,20 @@ describe('free shipping', () => {
   it('shows how far the cart total is from free shipping and keeps shipping for checkout', () => {
     for (const view of ['flyout', 'page']) {
       const page = render(view, 'below-free-shipping');
-      const progress = page.querySelector('[data-cart-region="progress"] .fc-progress');
-      expect(text(progress.querySelector('.fc-progress__message'))).toBe('$120.10 away from free US shipping');
+      const progress = page.querySelector('[data-cart-region="progress"] .ui-reward-progress');
+      expect(text(progress.querySelector('.ui-reward-progress__message'))).toBe('Add $120.10 to unlock free US shipping');
       // The track runs to the highest reward, the $500 gift.
-      expect(progress.querySelector('.fc-progress__fill').getAttribute('style')).toBe('width: 5.98%');
-      expect(progress.querySelector('.fc-progress__stop').hasAttribute('data-reached')).toBe(false);
-      expect([...progress.querySelectorAll('.fc-progress__label')].map(text)).toEqual(['$150', '$250', '$500']);
-      expect(progress.querySelector('.fc-progress__note')).toBeNull();
+      expect(progress.querySelector('[data-reward-fill]').getAttribute('style')).toBe('width: 5.98%');
+      expect(progress.querySelector('.ui-reward-progress__stop').hasAttribute('data-reached')).toBe(false);
+      expect([...progress.querySelectorAll('.ui-reward-progress__amount')].map(text)).toEqual(['$150', '$250', '$500']);
     }
   });
 
   it('marks free shipping reached once the total gets there', () => {
     const page = render('flyout', 'ready');
-    const progress = page.querySelector('.fc-progress');
-    expect(text(progress.querySelector('.fc-progress__message'))).toBe('$50.20 away from a free gift');
-    expect(text(progress.querySelector('.fc-progress__note-long'))).toBe('Free US shipping unlocked');
-    expect(text(progress.querySelector('.fc-progress__note-short'))).toBe('Free US shipping');
-    expect([...progress.querySelectorAll('.fc-progress__stop')].map(stop => stop.hasAttribute('data-reached'))).toEqual([true, false, false]);
+    const progress = page.querySelector('.ui-reward-progress');
+    expect(text(progress.querySelector('.ui-reward-progress__message'))).toBe('Add $50.20 to unlock a free gift');
+    expect([...progress.querySelectorAll('.ui-reward-progress__stop')].map(stop => stop.hasAttribute('data-reached'))).toEqual([true, false, false]);
   });
 
   it('shows no progress when the minimum is blank, the cart is in another currency or the shopper is outside the US', async () => {
@@ -153,10 +150,10 @@ describe('free shipping', () => {
     const shop = { currency: 'USD' };
     const us = { country: { iso_code: 'US' } };
     const settings = { cart_free_shipping_threshold: 250 };
-    expect((await engine.renderFile('cart-reward-progress', {}, { globals: { cart, shop, localization: us, settings: {} } })).trim()).toBe('');
-    expect((await engine.renderFile('cart-reward-progress', {}, { globals: { cart: { ...cart, currency: { iso_code: 'CAD' } }, shop, localization: us, settings } })).trim()).toBe('');
-    expect((await engine.renderFile('cart-reward-progress', {}, { globals: { cart, shop, localization: { country: { iso_code: 'CA' } }, settings } })).trim()).toBe('');
-    expect(await engine.renderFile('cart-reward-progress', {}, { globals: { cart, shop, localization: us, settings } })).toContain('sections.cart.free_shipping_remaining_html');
+    expect((await engine.renderFile('ui-reward-progress', {}, { globals: { cart, shop, localization: us, settings: {} } })).trim()).toBe('');
+    expect((await engine.renderFile('ui-reward-progress', {}, { globals: { cart: { ...cart, currency: { iso_code: 'CAD' } }, shop, localization: us, settings } })).trim()).toBe('');
+    expect((await engine.renderFile('ui-reward-progress', {}, { globals: { cart, shop, localization: { country: { iso_code: 'CA' } }, settings } })).trim()).toBe('');
+    expect(await engine.renderFile('ui-reward-progress', {}, { globals: { cart, shop, localization: us, settings } })).toContain('general.rewards.shipping_remaining_html');
   });
 });
 
@@ -180,7 +177,7 @@ describe('free gifts', () => {
       expect(text(options.querySelector('.fc-gift__price'))).toBe('Free$11.95');
       expect([...options.querySelectorAll('.fc-gift')].map(option => text(option.querySelector('.fc-gift__description')) || '')).toEqual(['Knee-high socks for training.', '']);
       expect(text(panel.querySelector('.fc-gift-choice__next'))).toBe("Another gift unlocks at $500. You're $224.25 away.");
-      expect(text(page.querySelector('.fc-progress__message'))).toBe('$224.25 away from another free gift');
+      expect(text(page.querySelector('.ui-reward-progress__message'))).toBe('Add $224.25 to unlock a free gift');
       expect(page.querySelector('[data-gift-line], cart-gift-sync')).toBeNull();
     }
   });
@@ -191,8 +188,8 @@ describe('free gifts', () => {
     expect(panels.map(panel => text(panel.querySelector('h3')))).toEqual(['Your $250 gift is ready', 'Your $500 gift is ready']);
     expect(values(panels[1])).toEqual(['Single Weapon Bag', 'Epee Rewire Kit (FIE)']);
     expect(page.querySelector('.fc-gift-choice__next')).toBeNull();
-    expect(text(page.querySelector('.fc-progress__message'))).toBe('Every reward unlocked');
-    expect([...page.querySelectorAll('.fc-progress__stop')].every(stop => stop.hasAttribute('data-reached'))).toBe(true);
+    expect(text(page.querySelector('.ui-reward-progress__message'))).toBe('Every reward unlocked');
+    expect([...page.querySelectorAll('.ui-reward-progress__stop')].every(stop => stop.hasAttribute('data-reached'))).toBe(true);
   });
 
   it('shows a chosen gift as a free line after the products, with no quantity or remove controls', () => {
@@ -242,8 +239,8 @@ describe('free gifts', () => {
       const sync = page.querySelector('cart-gift-sync');
       expect(JSON.parse(sync.dataset.set)).toEqual([['Free gift at $175', 'Harut point protectors'], ['Free gift at $375', 'The Fencing Journal']]);
       expect(sync.hasAttribute('data-clear')).toBe(false);
-      expect([...page.querySelectorAll('.fc-progress__label')].map(text)).toEqual(['$150', '$175', '$375']);
-      expect(text(page.querySelector('.fc-progress__message'))).toBe('Every reward unlocked');
+      expect([...page.querySelectorAll('.ui-reward-progress__amount')].map(text)).toEqual(['$150', '$175', '$375']);
+      expect(text(page.querySelector('.ui-reward-progress__message'))).toBe('Every reward unlocked');
     }
   });
 

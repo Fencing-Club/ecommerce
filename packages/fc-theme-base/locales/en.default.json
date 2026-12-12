@@ -49,8 +49,8 @@
       "unlocked": "Every reward unlocked",
       "free_gift": "Free gift",
       "free_shipping": "Free US shipping",
-      "free_gift_words": "a free gift",
-      "free_shipping_words": "free US shipping",
+      "stop_free_gift": "a free gift",
+      "stop_free_shipping": "free US shipping",
       "stop": "{{ reward }} at {{ amount }}",
       "summary": "{{ rewards }}."
     },

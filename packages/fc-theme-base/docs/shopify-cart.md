@@ -17,8 +17,8 @@ notification popup is gone too.
   lines.
 - `cart-item-contents`: a row's contents in a `ui-accordion` under its name: a kit's items (`item_components`) or a
   custom weapon's parts. The gift line's Change gift panel opens the same way.
-- `cart-reward-progress`: free shipping and gift tier progress above the lines. `cart-free-shipping` prints the
-  minimum the progress uses; `cart-gift-tiers` prints the gift tiers.
+- `ui-reward-progress`: free shipping and gift tier progress above the lines (see [Rewards](#rewards)).
+  `cart-free-shipping` prints the minimum it uses; `cart-gift-tiers` prints the gift tiers.
 - `cart-gifts`: a gift choice panel for each reached tier without a choice.
   `cart-gift-options` draws one tier's gift radios; `cart-gift-lines` draws chosen gifts as free lines after the
   products, with Change gift.
@@ -92,9 +92,18 @@ section when it ships (see [cookie banner](shopify-cookie-banner.md)).
 
 ## Rewards
 
-- The reward progress shows free shipping and the gift tiers on one track, each marker at its share of the highest
-  amount. The message names the next reward and the note names the last one reached. The fill moves to its new width
-  after each cart change.
+- One component, `snippets/ui-reward-progress.liquid`, shows the rewards wherever they appear: a band under the
+  flyout's header, a box above the cart page's lines and a box in the product page's buy box. It follows the Pen's
+  Reward progress states.
+- Free shipping and the gift tiers share one track, each marker at its share of the highest amount: a gift or a
+  truck, filled once the total reaches it. Under the track, each amount sits over its reward's name, the gift's own
+  name or Free gift when a tier has several to choose from. Each name is as wide as its stretch of the track, so a
+  long name wraps.
+- The message says what kind of reward is next, as in Add $86.00 to unlock a free gift, then Every reward unlocked.
+  It never names the gift, so a long gift name can't stretch it.
+- Under 400px wide, as on phones, the names hide and a sentence after the track lists every reward with its amount.
+  Screen readers always get that sentence, since the track and names are hidden from them.
+- The fill moves to its new width after each cart change.
 - Progress counts the cart total after discounts, as the Reward progress states in the Pen say. Amounts are in the
   store currency and aren't converted, so a cart in another currency shows no rewards.
 

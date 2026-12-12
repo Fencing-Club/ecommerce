@@ -90,13 +90,9 @@ with nothing to show, such as a module the product doesn't use or an empty subti
 - One module with the buttons at most, chosen by the product's `custom.buy_box_module`: Complete the kit for uniform
   pieces, Add to your order for weapons and masks, or else Bundle and save for small parts. See
   [Buy box modules](shopify-buy-box-modules.md).
-- Rewards progress: under the trust lines, on a green box, the cart's rewards bar (`snippets/cart-reward-progress.liquid`) counts the
-  cart as it would be with this variant added, unless it's in the cart already. It's left out without rewards. Here
-  it uses the Pen's wording, set by its `named` option: the message names the next reward, as in Add $86 more for free
-  point protectors, and under the track each stop's amount sits over its reward's name. Each name's box is as wide as
-  its stretch of the track, so a long name wraps instead of running into the next. Phones show only the amounts under
-  the track and name the rewards in a sentence after it, as in Point protectors at $175, journal at $275, free US
-  shipping at $375. Gift names come from the store's Cart gift entries.
+- Rewards progress: under the trust lines, the cart's rewards bar (`snippets/ui-reward-progress.liquid`, described
+  in [Cart rewards](shopify-cart.md#rewards)) counts the cart as it would be with this variant added, unless it's in
+  the cart already. It's left out without rewards.
 
 ## Product details
 
