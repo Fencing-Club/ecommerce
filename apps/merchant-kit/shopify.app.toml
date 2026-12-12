@@ -58,7 +58,8 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 # write_delivery_customizations: the Vacation page turns on the function that adds the ship date at checkout.
 # write_validations: the Vacation page turns on the checkout rule that pauses orders.
 # read_themes: the Vacation page's setup guide checks whether the live theme has the notice and the Ship date block.
-scopes = "read_inventory,read_orders,read_products,read_shipping,read_themes,write_delivery_customizations,write_discounts,write_validations"
+# write_app_proxy: Shopify requires it of every app with an app proxy, and stores approve it.
+scopes = "read_inventory,read_orders,read_products,read_shipping,read_themes,write_app_proxy,write_delivery_customizations,write_discounts,write_validations"
 
 # Shoppers ask for back-in-stock alerts, and unsubscribe from them, at /apps/merchant-kit on the shop's own storefront,
 # which Shopify passes to the Worker with a signature. See docs/back-in-stock.md.
@@ -66,6 +67,10 @@ scopes = "read_inventory,read_orders,read_products,read_shipping,read_themes,wri
 url = "https://merchant-kit-sync.hoa-preview.workers.dev/proxy"
 subpath = "merchant-kit"
 prefix = "apps"
+
+# What the app proxy's pages contact besides the store: nothing. They're plain markup in the store's own theme.
+[network_access]
+allowed_sources = []
 
 [auth]
 redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]

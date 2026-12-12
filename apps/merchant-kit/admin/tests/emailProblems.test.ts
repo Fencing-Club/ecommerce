@@ -20,7 +20,7 @@ describe("a template problem in the editor's words", () => {
 
   it("names what each email needs a required variable for", () => {
     expect(message({ part: "html", code: "required", name: "unsubscribe_url" })).toBe(
-      "Add {{ unsubscribe_url }} so customers can stop these emails."
+      "Add {{ unsubscribe_url }} so shoppers can stop these emails."
     )
   })
 

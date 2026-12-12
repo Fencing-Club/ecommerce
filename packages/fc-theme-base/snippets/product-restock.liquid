@@ -1,7 +1,7 @@
 {% doc %}
   The product page's back-in-stock form, shown under the buttons while the chosen variant is sold out. A shopper
-  leaves an email, and `<product-restock>` (`assets/product-restock.js`) signs it up with the store's STOQ app for
-  that variant. A signed-in shopper's email is filled in.
+  leaves an email, and `<product-restock>` (`assets/product-restock.js`) signs it up with Merchant Kit for that
+  variant. A signed-in shopper's email is filled in.
 
   @param {object} product - The product.
   @param {object} variant - The sold-out variant.
@@ -23,11 +23,7 @@
 -%}
 <product-restock
   class="product-restock"
-  data-shop="{{ shop.permanent_domain }}"
-  data-product-id="{{ product.id }}"
   data-variant-id="{{ variant.id }}"
-  data-product-title="{{ product.title | escape }}"
-  data-variant-title="{{ variant.title | escape }}"
   data-invalid-message="{{ 'products.restock.invalid' | t | escape }}"
   data-error-message="{{ 'products.restock.error' | t | escape }}"
   data-success-message="{{ 'products.restock.success' | t | escape }}"

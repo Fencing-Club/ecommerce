@@ -204,14 +204,14 @@
       "sendTest": "Send test email",
       "settings": "Email settings",
       "edit": "Edit email",
-      "noSender": "Emails send once you add a sending domain.",
+      "noSender": "Emails go out once you verify a sending domain.",
       "loadFailed": "Couldn't load the email"
     },
     "kinds": {
       "back-in-stock": {
         "name": "Back in stock email",
         "back": "Back in stock",
-        "sentFrom": "Sent from {{address}} when an item a customer asked about is back.",
+        "sentFrom": "Sent from {{address}} when an item a shopper asked about is back.",
         "variables": {
           "product": {
             "title": "The product's name"
@@ -223,14 +223,14 @@
             "image": "The variant's photo, or the product's",
             "inventory_quantity": "How many are in stock"
           },
-          "unsubscribe_url": "Stops back in stock emails for this customer",
+          "unsubscribe_url": "Stops back-in-stock emails for this shopper",
           "shop": {
             "name": "Your store's name",
             "url": "Your online store's address"
           }
         },
         "required": {
-          "unsubscribe_url": "Add {{tag}} so customers can stop these emails."
+          "unsubscribe_url": "Add {{tag}} so shoppers can stop these emails."
         },
         "samples": {
           "sample": "Sample request",
@@ -340,7 +340,7 @@
       "saveFailed": "Couldn't save the email",
       "changed": {
         "heading": "This email changed since you opened it",
-        "body": "Save again to replace their version with yours. Reloading shows theirs and drops your changes."
+        "body": "Someone else saved it. Save again to replace their version with yours. Reloading shows theirs and drops your changes."
       },
       "reset": {
         "button": "Reset to default",
@@ -361,7 +361,7 @@
   },
   "settings": {
     "heading": "Settings",
-    "loadFailed": "Settings didn't load",
+    "loadFailed": "Couldn't load settings",
     "failed": "Something went wrong. Try again.",
     "domain": {
       "heading": "Sending domain",
@@ -370,7 +370,7 @@
       "placeholder": "mail.yourstore.com",
       "details": "A subdomain keeps these emails apart from your other email.",
       "add": "Add domain",
-      "invalid": "Enter a domain, such as mail.yourstore.com",
+      "invalid": "Enter a domain, such as mail.yourstore.com.",
       "taken": "This domain is already in use. Try a subdomain, such as mail.yourstore.com.",
       "addRecords": "Add these records to your DNS for {{domain}}, then check them. New records can take a few hours to show up.",
       "check": "Check records",
@@ -405,17 +405,17 @@
       "heading": "Sender",
       "fromName": "From name",
       "fromNameDetails": "The name shoppers see. Leave it empty to use your store's name.",
-      "fromNameError": "Use 100 characters or fewer, without quotes or angle brackets",
+      "fromNameError": "Use 100 characters or fewer, without quotes or angle brackets.",
       "mailbox": "Email address",
       "mailboxDetails": "Replies go to your store's contact email.",
-      "mailboxError": "Use letters, numbers, dots, hyphens or underscores",
-      "fixErrors": "Fix the errors to save",
+      "mailboxError": "Use letters, numbers, dots, hyphens or underscores.",
+      "fixErrors": "Fix the errors to save.",
       "saved": "Sender saved"
     }
   },
   "restock": {
     "heading": "Back in stock",
-    "loadFailed": "Back in stock didn't load",
+    "loadFailed": "Couldn't load this page",
     "failed": "Something went wrong. Try again.",
     "export": "Export",
     "cancel": "Cancel",
@@ -445,7 +445,7 @@
         "one": "Email 1 shopper about {{item}}?",
         "other": "Email {{count}} shoppers about {{item}}?"
       },
-      "body": "Everyone waiting gets the email now, whatever the stock and pacing settings.",
+      "body": "Everyone waiting gets the email now, even if stock is under the minimum or you email in rounds.",
       "confirm": "Send emails",
       "sent": {
         "one": "Emailed 1 shopper",
@@ -472,9 +472,9 @@
       "roundsDetails": "Oldest requests first, a few shoppers per unit for sale, so stock lasts for the people you email.",
       "alertsPerUnit": "Shoppers per unit",
       "hoursBetweenRounds": "Hours between rounds",
-      "wholeNumber": "Enter a whole number from {{min}} to {{max}}",
-      "between": "Enter a number from {{min}} to {{max}}",
-      "fixErrors": "Fix the errors to save",
+      "wholeNumber": "Enter a whole number from {{min}} to {{max}}.",
+      "between": "Enter a number from {{min}} to {{max}}.",
+      "fixErrors": "Fix the errors to save.",
       "saved": "Settings saved"
     },
     "status": {
@@ -494,7 +494,7 @@
       "result": "Result",
       "actions": "Actions",
       "sentOn": "Emailed {{date}}",
-      "loadFailed": "Requests didn't load",
+      "loadFailed": "Couldn't load requests",
       "none": "No requests yet.",
       "noMatches": "No requests found. Try a different search or status.",
       "delete": "Delete the request from {{email}}",
@@ -511,7 +511,7 @@
   "vacation": {
     "heading": "Vacation",
     "loadFailed": {
-      "heading": "Vacation settings didn't load"
+      "heading": "Couldn't load your vacation settings"
     },
     "badge": {
       "scheduled": "Scheduled",
@@ -543,7 +543,7 @@
     },
     "keepVacation": "Keep vacation",
     "errors": {
-      "missing": "Choose a date",
+      "missing": "Choose a date.",
       "past": "Can't be before today.",
       "beforeStart": "Must be on or after {{date}}.",
       "notAfterEnd": "Must be after {{date}}.",

@@ -95,6 +95,8 @@ function engine(currency: string, outputEscape?: "escape") {
     renderLimit: 1000,
     memoryLimit: 10_000_000,
     parseLimit: 1e6,
+    // Dates print as they're written, such as 2026-12-24 as December 24, wherever the template renders.
+    timezoneOffset: 0,
     outputEscape
   })
   const format = new Intl.NumberFormat("en", { style: "currency", currency })
