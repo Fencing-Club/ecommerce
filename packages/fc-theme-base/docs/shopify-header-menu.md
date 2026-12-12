@@ -43,6 +43,9 @@ The Sections/Header/Header stories open each layout, and one with no Mega menu b
 The header renders one search panel, beside the account and cart icons. A second copy beside the menu button only
 renders without a menu or customer accounts, the layouts where the header CSS shows it.
 
+Opening the search puts focus in its field, and Escape or closing it returns focus to Search. The panel shows at once
+when it opens and only waits when it closes, so it can fade out: while it's still hidden, the field can't take focus.
+
 What the panel shows when a shopper opens it, before they type, is the header's static Search block
 (`blocks/_header-search.liquid`): recent searches beside the collections chosen in Theme settings > Popular
 collections, each of which can be turned off, with the collections' heading and how many show. The header renders the
