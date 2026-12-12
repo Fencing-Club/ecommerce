@@ -5,7 +5,7 @@
   {%- content_for 'block', type: 'phase-heading', id: 'phase' -%}
   <div class="about-timeline__body">
     <div class="about-timeline__intro">
-      <div class="about-lead">{%- content_for 'block', type: 'heading', id: 'lead' -%}</div>
+      <div class="about-lead">{%- content_for 'block', type: 'group', id: 'statement' -%}</div>
       {%- comment -%}
         The legend explains the dots, which are hidden from screen readers; each milestone's status pill says the same
         in words.
@@ -21,7 +21,7 @@
           {{- 'sections.about_timeline.planned' | t -}}
         </li>
       </ul>
-      {%- content_for 'block', type: 'text', id: 'note' -%}
+      {%- content_for 'block', type: 'group', id: 'footnote' -%}
     </div>
     <div class="about-timeline__list">{%- content_for 'blocks' -%}</div>
   </div>
@@ -76,16 +76,18 @@
           "settings": { "meaning": "Fence", "word": "Allez" }
         },
         {
-          "type": "heading",
-          "id": "lead",
+          "type": "group",
+          "id": "statement",
           "static": true,
-          "settings": { "heading": "We haven't stopped moving since our first allez.", "tag": "h3", "size": "sm" }
+          "blocks": [
+            { "type": "heading", "settings": { "heading": "We haven't stopped moving since our first allez.", "tag": "h3", "size": "sm" } }
+          ]
         },
         {
-          "type": "text",
-          "id": "note",
+          "type": "group",
+          "id": "footnote",
           "static": true,
-          "settings": { "text": "<p>Dates for planned work are targets and may move.</p>", "style": "subtle" }
+          "blocks": [{ "type": "text", "settings": { "text": "<p>Dates for planned work are targets and may move.</p>", "style": "subtle" } }]
         },
         { "type": "_milestone", "settings": { "date": "2023", "title": "Fencing Club is founded", "text": "We open in Woodinville, near Seattle." } },
         { "type": "_milestone", "settings": { "date": "2027", "title": "What comes next", "text": "A milestone still to come.", "status": "planned" } }

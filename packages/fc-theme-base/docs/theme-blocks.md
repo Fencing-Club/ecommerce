@@ -45,7 +45,9 @@ Shared blocks live in `blocks/`. A section lists the blocks it accepts in its sc
   shows its own breadcrumbs instead of the Breadcrumbs section. Products and collections follow the main menu
   (`collection-category-tree`), an article reads its blog and first tag, a blog the tag it's filtered by, and a page
   its optional parent page. The trail writes the page's BreadcrumbList structured data, so a page has one trail: this
-  block or the Breadcrumbs section.
+  block or the Breadcrumbs section. The collection banner renders it as a static block.
+- **Trust line** (`trust-line.liquid`): an icon and a short sentence with an optional detail, or the free shipping
+  line that reads the cart's minimum, through `ui-trust-line`. See [trust line](shopify-trust-line.md).
 
 ## Section shells
 
@@ -113,8 +115,10 @@ section's anchor. Each chapter's Anchor setting defaults to the id the page has 
 Clubs are `_club` blocks, with the static `_clubs-callout` band under them; program cards are `_program` blocks,
 timeline steps `_milestone` blocks and figures `_stat` blocks. A program card leads with its offer (prefix, figure and
 detail); one with a badge, such as Coming soon, leads with its title on the muted fill. Principles are Feature blocks,
-which the section stands icon over text, then the static warehouse photo beside how we operate. The story's photo is a
-section setting, so it can use the full width. The template sets Principles' and Brand logos' Background to muted and
+which the section stands icon over text, then how we operate: a static row group holding the warehouse photo and a
+column group of copy. The fixed parts of the other chapters are static groups too: Timeline's statement and footnote,
+Stats' summary and Closing's actions. A static group keeps its place in the layout, and merchants move, remove and add
+the ordinary blocks inside it. The story's photo is a section setting, so it can use the full width. The template sets Principles' and Brand logos' Background to muted and
 Stats' to dark; the hero, the clubs callout and the closing panel use the same dark surface in their markup. The
 page's shell in `assets/section-about.css` sets its larger heading scale (Large for chapter headings, Medium beside a
 photo or in a panel) and the `about-lead` statement under a phase heading.

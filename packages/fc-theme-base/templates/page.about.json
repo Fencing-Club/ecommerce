@@ -306,38 +306,79 @@
           },
           "static": true
         },
-        "operations_heading": {
-          "type": "heading",
+        "operations": {
+          "type": "group",
+          "static": true,
           "settings": {
-            "heading": "Our own stock, our own team",
-            "tag": "h3",
-            "size": "md"
+            "direction": "row",
+            "gap": "xl",
+            "align": "center"
           },
-          "static": true
-        },
-        "operations_start": {
-          "type": "text",
-          "settings": {
-            "text": "<p>We're a true direct retailer. We keep our own inventory at our own facility instead of dropshipping, and we work directly with manufacturing partners and established fencing brands around the world to keep quality consistent.</p>",
-            "style": "lead"
+          "blocks": {
+            "operations-image": {
+              "type": "image",
+              "settings": {
+                "image": "shopify://shop_images/604715797_17889916662401039_1634178802558249955_n_0b34b41a-445c-448a-9926-2ca2d7dc7ca3.jpg",
+                "aspect_ratio": "landscape"
+              }
+            },
+            "operations-copy": {
+              "type": "group",
+              "settings": {
+                "direction": "column",
+                "gap": "lg"
+              },
+              "blocks": {
+                "operations-eyebrow": {
+                  "type": "text",
+                  "settings": {
+                    "text": "<p>How we operate</p>",
+                    "style": "eyebrow"
+                  }
+                },
+                "operations-heading": {
+                  "type": "heading",
+                  "settings": {
+                    "heading": "Our own stock, our own team",
+                    "tag": "h3",
+                    "size": "md"
+                  }
+                },
+                "operations-start": {
+                  "type": "text",
+                  "settings": {
+                    "text": "<p>We're a true direct retailer. We keep our own inventory at our own facility instead of dropshipping, and we work directly with manufacturing partners and established fencing brands around the world to keep quality consistent.</p>",
+                    "style": "lead"
+                  }
+                },
+                "operations-end": {
+                  "type": "text",
+                  "settings": {
+                    "text": "<p>Orders ship from fulfillment locations in the U.S. Sometimes a logistics partner handles delivery, but they only move the boxes; they never resell. Every question, order, and return comes back to our own team.</p>",
+                    "style": "lead"
+                  }
+                },
+                "company": {
+                  "type": "text",
+                  "settings": {
+                    "text": "<p>Fencing Club is operated by Fencing Club LLC, a Washington limited liability company.</p>",
+                    "style": "subtle"
+                  }
+                }
+              },
+              "block_order": [
+                "operations-eyebrow",
+                "operations-heading",
+                "operations-start",
+                "operations-end",
+                "company"
+              ]
+            }
           },
-          "static": true
-        },
-        "operations_end": {
-          "type": "text",
-          "settings": {
-            "text": "<p>Orders ship from fulfillment locations in the U.S. Sometimes a logistics partner handles delivery, but they only move the boxes; they never resell. Every question, order, and return comes back to our own team.</p>",
-            "style": "lead"
-          },
-          "static": true
-        },
-        "company": {
-          "type": "text",
-          "settings": {
-            "text": "<p>Fencing Club is operated by Fencing Club LLC, a Washington limited liability company.</p>",
-            "style": "subtle"
-          },
-          "static": true
+          "block_order": [
+            "operations-image",
+            "operations-copy"
+          ]
         },
         "built-for-clubs": {
           "type": "feature",
@@ -369,22 +410,6 @@
             "icon": "life-buoy",
             "label": "Real support",
             "detail": "Ask us about sizing, blades, or your first tournament kit. The people who answer fence too."
-          }
-        },
-        "operations_image": {
-          "type": "image",
-          "static": true,
-          "settings": {
-            "image": "shopify://shop_images/604715797_17889916662401039_1634178802558249955_n_0b34b41a-445c-448a-9926-2ca2d7dc7ca3.jpg",
-            "aspect_ratio": "landscape"
-          }
-        },
-        "operations_eyebrow": {
-          "type": "text",
-          "static": true,
-          "settings": {
-            "text": "<p>How we operate</p>",
-            "style": "eyebrow"
           }
         }
       },
@@ -489,14 +514,26 @@
             "tag": "h2"
           }
         },
-        "lead": {
-          "type": "heading",
+        "statement": {
+          "type": "group",
+          "static": true,
           "settings": {
-            "heading": "We haven't stopped moving since our first allez.",
-            "tag": "h3",
-            "size": "sm"
+            "direction": "column",
+            "gap": "md"
           },
-          "static": true
+          "blocks": {
+            "statement-heading": {
+              "type": "heading",
+              "settings": {
+                "heading": "We haven't stopped moving since our first allez.",
+                "tag": "h3",
+                "size": "sm"
+              }
+            }
+          },
+          "block_order": [
+            "statement-heading"
+          ]
         },
         "founded": {
           "type": "_milestone",
@@ -575,13 +612,25 @@
             "status": "planned"
           }
         },
-        "note": {
-          "type": "text",
+        "footnote": {
+          "type": "group",
           "static": true,
           "settings": {
-            "text": "<p>Dates for planned work are targets and may move.</p>",
-            "style": "subtle"
-          }
+            "direction": "column",
+            "gap": "md"
+          },
+          "blocks": {
+            "footnote-text": {
+              "type": "text",
+              "settings": {
+                "text": "<p>Dates for planned work are targets and may move.</p>",
+                "style": "subtle"
+              }
+            }
+          },
+          "block_order": [
+            "footnote-text"
+          ]
         }
       },
       "block_order": [
@@ -734,13 +783,25 @@
           ],
           "static": true
         },
-        "caption": {
-          "type": "text",
+        "summary": {
+          "type": "group",
+          "static": true,
           "settings": {
-            "text": "<p>Most of what we sell is our own brand, ordered straight from the factories that make it. You pay for the gear, not a chain of markups.</p>",
-            "style": "lead"
+            "direction": "column",
+            "gap": "md"
           },
-          "static": true
+          "blocks": {
+            "summary-text": {
+              "type": "text",
+              "settings": {
+                "text": "<p>Most of what we sell is our own brand, ordered straight from the factories that make it. You pay for the gear, not a chain of markups.</p>",
+                "style": "lead"
+              }
+            }
+          },
+          "block_order": [
+            "summary-text"
+          ]
         },
         "orders": {
           "type": "_stat",
@@ -859,16 +920,29 @@
           ],
           "static": true
         },
-        "action": {
-          "type": "button",
+        "actions": {
+          "type": "group",
+          "static": true,
           "settings": {
-            "label": "Get in touch",
-            "link": "shopify://pages/contact",
-            "style": "primary",
-            "size": "lg",
-            "show_arrow": true
+            "direction": "row",
+            "gap": "sm",
+            "align": "center"
           },
-          "static": true
+          "blocks": {
+            "contact": {
+              "type": "button",
+              "settings": {
+                "label": "Get in touch",
+                "link": "shopify://pages/contact",
+                "style": "primary",
+                "size": "lg",
+                "show_arrow": true
+              }
+            }
+          },
+          "block_order": [
+            "contact"
+          ]
         }
       },
       "block_order": []

@@ -6,7 +6,7 @@
   <div class="about-closing__intro">{%- content_for 'block', type: 'group', id: 'intro' -%}</div>
   <div class="about-closing__panel surface-inverted">
     {%- content_for 'block', type: 'group', id: 'panel' -%}
-    {%- content_for 'block', type: 'button', id: 'action' -%}
+    {%- content_for 'block', type: 'group', id: 'actions' -%}
   </div>
 </div>
 
@@ -78,10 +78,13 @@
           ]
         },
         {
-          "type": "button",
-          "id": "action",
+          "type": "group",
+          "id": "actions",
           "static": true,
-          "settings": { "label": "Get in touch", "link": "/pages/contact", "style": "primary", "size": "lg", "show_arrow": true }
+          "settings": { "direction": "row", "gap": "sm", "align": "center" },
+          "blocks": [
+            { "type": "button", "settings": { "label": "Get in touch", "link": "/pages/contact", "style": "primary", "size": "lg", "show_arrow": true } }
+          ]
         }
       ]
     }

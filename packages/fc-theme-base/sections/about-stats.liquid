@@ -12,7 +12,7 @@
   </div>
   <div class="about-stats__intro">
     {%- content_for 'block', type: 'group', id: 'header' -%}
-    {%- content_for 'block', type: 'text', id: 'caption' -%}
+    {%- content_for 'block', type: 'group', id: 'summary' -%}
   </div>
   <div class="about-stats__grid">{%- content_for 'blocks' -%}</div>
 </div>
@@ -76,10 +76,10 @@
           ]
         },
         {
-          "type": "text",
-          "id": "caption",
+          "type": "group",
+          "id": "summary",
           "static": true,
-          "settings": { "text": "<p>Most of what we sell is our own brand.</p>", "style": "lead" }
+          "blocks": [{ "type": "text", "settings": { "text": "<p>Most of what we sell is our own brand.</p>", "style": "lead" } }]
         },
         { "type": "_stat", "settings": { "number": "9,700+", "label": "Orders shipped" } },
         { "type": "_stat", "settings": { "number": "0", "label": "Middlemen" } }
