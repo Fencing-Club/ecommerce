@@ -359,7 +359,8 @@ const buyBoxProduct = ({ id, title, photo, price, options = [], soldOut = [] }) 
 
 /**
  * The shop's bundle offers, as the bundle discount app copies them into custom.bundle_offers: one that covers the
- * product with this id, Buy 3 to save 10%, 5 to save 15% and 10 to save 20%, with Mix and match allowed, or as changed.
+ * product with this id, Buy 3 to save 10%, 5 to save 15% and 10 to save 20%, counting a product's variants together
+ * so Mix and match is allowed, or as changed.
  */
 export const bundleShop = (productId, changes = {}) => ({
   metafields: {
@@ -371,12 +372,13 @@ export const bundleShop = (productId, changes = {}) => ({
             title: 'Small parts',
             startsAt: '2026-01-01T00:00:00Z',
             endsAt: null,
+            count: 'product',
+            defaultQuantity: null,
             packs: [
-              { quantity: 3, percent: 10 },
-              { quantity: 5, percent: 15 },
-              { quantity: 10, percent: 20 },
+              { quantity: 3, percent: 10, label: '' },
+              { quantity: 5, percent: 15, label: '' },
+              { quantity: 10, percent: 20, label: '' },
             ],
-            mixAndMatch: true,
             include: { products: [String(productId)], collections: [] },
             exclude: { products: [], collections: [] },
             ...changes,

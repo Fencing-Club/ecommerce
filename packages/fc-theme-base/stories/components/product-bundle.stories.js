@@ -80,15 +80,18 @@ export const MixAndMatch = {
   },
 };
 
-/** An offer that doesn't allow Mix and match has no checkbox. Its packs show smallest first, in whatever order the offer lists them. */
+/**
+ * An offer that counts each variant on its own has no Mix and match. Its packs show smallest first, in whatever order
+ * the offer lists them.
+ */
 export const OneColorPerPack = {
   args: {
     shop: bundleShop(grip().id, {
+      count: 'variant',
       packs: [
-        { quantity: 10, percent: 20 },
-        { quantity: 3, percent: 10 },
+        { quantity: 10, percent: 20, label: '' },
+        { quantity: 3, percent: 10, label: '' },
       ],
-      mixAndMatch: false,
     }),
   },
   play: async ({ canvas }) => {
@@ -97,6 +100,26 @@ export const OneColorPerPack = {
       .getAllByRole('radio')
       .map((radio) => radio.value);
     await expect(counts).toEqual(['1', '3', '10']);
+  },
+};
+
+/** An offer can label a pack and pick one to start on: here Buy 5, Most popular. */
+export const DefaultPack = {
+  args: {
+    shop: bundleShop(grip().id, {
+      defaultQuantity: 5,
+      packs: [
+        { quantity: 3, percent: 10, label: '' },
+        { quantity: 5, percent: 15, label: 'Most popular' },
+        { quantity: 10, percent: 20, label: '' },
+      ],
+    }),
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const packs = within(canvas.getByRole('radiogroup', { name: 'Bundle and save' }));
+    await expect(packs.getByRole('radio', { name: /^Buy 5/ })).toBeChecked();
+    await expect(packs.getByRole('radio', { name: /^Buy 5/ })).toHaveAccessibleName('Buy 5 Save 15% Most popular $4.63 each $23.16');
+    await expect(quantity(canvasElement)).toHaveValue('5');
   },
 };
 

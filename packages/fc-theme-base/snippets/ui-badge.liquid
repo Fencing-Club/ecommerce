@@ -4,10 +4,11 @@
   Accepts:
   - label: {String} Visible text.
   - icon: {String} Optional icon before the label, such as circle-check.
-  - tone: {String} Optional dark tone, light text on the primary color, such as Verified purchase on a review.
+  - tone: {String} Optional tone: dark, light text on the primary color, such as Verified purchase on a review; or
+    outline, a bordered badge that reads on any surface, such as a bundle pack's label.
 {% endcomment %}
 
-<span class="ui-badge{% if tone == 'dark' %} ui-badge--dark{% endif %}">
+<span class="ui-badge{% if tone == 'dark' %} ui-badge--dark{% elsif tone == 'outline' %} ui-badge--outline{% endif %}">
   {%- if icon -%}{%- render 'ui-icon', icon: icon, size: 11 -%}{%- endif -%}
   {{- label | escape -}}
 </span>

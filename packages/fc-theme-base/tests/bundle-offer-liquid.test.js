@@ -27,21 +27,24 @@ const offer = (overrides = {}) => ({
   title: 'Small parts',
   startsAt: '2026-01-01T00:00:00Z',
   endsAt: null,
-  packs: [{ quantity: 3, percent: 10 }],
-  mixAndMatch: true,
+  count: 'product',
+  defaultQuantity: null,
+  packs: [{ quantity: 3, percent: 10, label: '' }],
   include: { products: [], collections: [] },
   exclude: { products: [], collections: [] },
   ...overrides,
 });
 
-/** The packs Bundle and save offers the grip under the offers given, as Buy counts, or none when it doesn't show. */
-const packs = (...offers) => {
+/** Bundle and save for the grip under the offers given. */
+const render = (...offers) => {
   const html = engine.renderFileSync('product-bundle', { product, variant, id_prefix: 'test' }, {
     globals: { shop: { metafields: { custom: { bundle_offers: { value: offers } } } }, cart: { currency: { iso_code: 'USD' } } },
   });
-  const radios = new DOMParser().parseFromString(html, 'text/html').querySelectorAll('input[type="radio"]');
-  return [...radios].map((radio) => Number(radio.value));
+  return new DOMParser().parseFromString(html, 'text/html');
 };
+
+/** The packs Bundle and save offers the grip under the offers given, as Buy counts, or none when it doesn't show. */
+const packs = (...offers) => [...render(...offers).querySelectorAll('input[type="radio"]')].map((radio) => Number(radio.value));
 
 describe('which bundle offer covers a product', () => {
   it('takes an offer that names one of its collections or the product itself', () => {
@@ -66,5 +69,31 @@ describe('which bundle offer covers a product', () => {
     const later = offer({ include: { collections: ['11'], products: [] }, packs: [{ quantity: 10, percent: 20 }, { quantity: 5, percent: 15 }] });
     const ended = offer({ include: { collections: ['11'], products: [] }, endsAt: '2001-01-01T00:00:00Z' });
     expect(packs(ended, later, offer({ include: { collections: ['11'], products: [] } }))).toEqual([1, 5, 10]);
+  });
+});
+
+describe('how a bundle offer shapes the packs', () => {
+  const covering = { include: { collections: ['11'], products: [] } };
+
+  it("starts on the offer's default pack, or Buy 1 without one", () => {
+    const picked = (...offers) => {
+      const page = render(...offers);
+      return [page.querySelector('input[type="radio"]:checked')?.value, page.querySelector('input[name="quantity"]').value];
+    };
+    expect(picked(offer({ ...covering }))).toEqual(['1', '1']);
+    expect(picked(offer({ ...covering, defaultQuantity: 3 }))).toEqual(['3', '3']);
+    expect(picked(offer({ ...covering, defaultQuantity: 4 }))).toEqual(['1', '1']);
+  });
+
+  it('allows Mix and match when the offer counts by product or by offer', () => {
+    const mix = (count) => Boolean(render(offer({ ...covering, count })).querySelector('[data-mix]'));
+    expect([mix('variant'), mix('product'), mix('offer')]).toEqual([false, true, true]);
+  });
+
+  it("labels a pack with the offer's label", () => {
+    const page = render(offer({ ...covering, packs: [{ quantity: 3, percent: 10, label: 'Most popular' }, { quantity: 5, percent: 15, label: '' }] }));
+    const names = [...page.querySelectorAll('[data-pack]')].map((pack) => pack.querySelector('.product-bundle__text').textContent.replace(/\s+/g, ' ').trim());
+    expect(names[1]).toContain('Most popular');
+    expect(names.filter((name) => name.includes('Most popular'))).toHaveLength(1);
   });
 });

@@ -44,22 +44,24 @@ its total and the saving on the bigger ones. The pack sets the quantity of the c
 its saving off each cart line's total, to the cent, as Shopify does; the price per item is that total shared out. A
 pack bigger than the chosen variant's stock can't be picked.
 
-Mix and match, for a product with options when its offer allows it, gives the chosen pack a row of dropdowns per item, each starting on the
+Mix and match, for a product with options when its offer counts the product's variants together, gives the chosen pack a row of dropdowns per item, each starting on the
 chosen variant, so one pack can hold several colors or lengths. A bigger pack adds rows copying the last, and a smaller
 one drops rows from the end. The rows then go to the cart in place of the product's own line, and the pack's total
 comes from their own prices. With Mix and match on, a pack can draw on every variant's stock.
 
 ### Bundle offers
 
-Each offer is an automatic discount from the bundle discount app, set up under Discounts: its packs, each a quantity
-and a percentage off, whether Mix and match is allowed, and the products it covers. It covers the products and
+Each offer is an automatic discount from the bundle discount app, set up under Discounts: its packs, each a quantity,
+a percentage off and an optional label such as Most popular, the pack to start on, how it counts, and the products it
+covers. It counts each variant on its own, a product's variants together, or everything in the offer together; the
+last two allow Mix and match. It covers the products and
 collections it includes, less the products and collections it excludes, so one offer can take a whole collection
 but one product, or one collection less another. The app's discount function applies it in the cart, taking the
-biggest pack a product's cart quantity reaches off all of it.
+biggest pack the cart quantity reaches off all of it, counted per variant, per product or across the offer.
 
 Liquid can't read a discount's settings, so the app also copies every offer into the shop's `custom.bundle_offers`,
-a JSON list the content pack defines. Each entry has its `packs` (`quantity`, `percent`), `mixAndMatch`, `startsAt`
-and `endsAt`, and `include` and `exclude`, each with `collections` and `products` as numeric ids in text. The product
+a JSON list the content pack defines. Each entry has its `packs` (`quantity`, `percent`, `label`, empty when unset),
+`count` (`variant`, `product` or `offer`), `defaultQuantity` (the pack to start on, or null), `startsAt` and `endsAt`, and `include` and `exclude`, each with `collections` and `products` as numeric ids in text. The product
 page takes the first entry that covers the product today and lists its packs smallest first. It reads the product's
 collections from `product.collections`, which holds only collections on the Online Store, so an offer's collections
 must be published there to show on the page; the cart discount works either way.
