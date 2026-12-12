@@ -22,6 +22,8 @@ follows the check until it's done. Once it's verified, the shop's email comes fr
 - Staff set the name shoppers see, which is the shop's name until they do, and the mailbox, `alerts` until they
   change it.
 - Removing the domain removes it from Resend, and the shop's email comes from the app's address again.
+- A domain Resend no longer has, as after it was removed there or the app moved to another Resend account, is
+  forgotten the next time the Settings page loads, so the shop can add it again.
 
 ## Templates
 

@@ -97,6 +97,13 @@ describe("a shop's sending domain", () => {
     expect((await addDomain("fencing.test", otherShop)).status).toBe(200)
   })
 
+  it("is forgotten once Resend no longer has it, so the shop can add it again", async () => {
+    await addDomain("fencing.test")
+    world.state.domains.clear()
+    expect(await status()).toBeNull()
+    expect((await addDomain("fencing.test")).status).toBe(200)
+  })
+
   it("can't be verified or named before it's added", async () => {
     expect(await (await adminCall(env, "/sender/verify", { method: "POST" })).json()).toEqual({ error: "no-domain" })
     const named = await adminCall(env, "/sender", { method: "PUT", body: { fromName: "Club", mailbox: "alerts" } })
