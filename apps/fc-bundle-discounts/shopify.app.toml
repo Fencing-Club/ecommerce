@@ -17,7 +17,7 @@ api_version = "2026-10"
 # uninstalled. See docs/sync-worker.md.
 [[webhooks.subscriptions]]
 topics = ["discounts/create", "discounts/update", "discounts/delete", "app/uninstalled"]
-uri = "https://fc-bundle-discounts-sync.TODO.workers.dev/webhooks"
+uri = "https://fc-bundle-discounts-sync.hoa-preview.workers.dev/webhooks"
 
 [access_scopes]
 # write_discounts: the admin needs it to create and edit the app's discounts, and the settings panel lists every

@@ -6,7 +6,7 @@
   "compatibility_date": "2026-09-01",
   "workers_dev": true,
   // Each connected shop's expiring offline token and refresh token.
-  "kv_namespaces": [{ "binding": "TOKENS", "id": "TODO-create-at-first-deploy" }],
+  "kv_namespaces": [{ "binding": "TOKENS", "id": "f424e9cb79fd4405ac4addca0f5dd575" }],
   // The daily rebuild of every connected shop's storefront copy, which also renews its tokens.
   "triggers": { "crons": ["17 9 * * *"] },
   // The app's client ID. Its secret is the SHOPIFY_CLIENT_SECRET Worker secret.
