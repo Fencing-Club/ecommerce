@@ -2,7 +2,8 @@
   You might also like: Shopify's related products for the product, or the complementary ones paired with it in Search &
   Discovery when Recommendation type says so, loaded once the section nears the screen, on the page's own white like
   the rest of the product page. From 990px they're four to a row; smaller screens scroll them
-  sideways.
+  sideways. In the theme editor, before they load and when there are none, a placeholder says what shows here, so the
+  merchant can see the section and select it.
 {%- endcomment -%}
 {{ 'section-related-products.css' | asset_url | stylesheet_tag }}
 <script src="{{ 'product-recommendations.js' | asset_url }}" defer="defer"></script>
@@ -24,6 +25,15 @@
           </li>
         {%- endfor -%}
       </ul>
+    </div>
+  {%- elsif request.design_mode -%}
+    {%- liquid
+      assign placeholder_title = 'products.related.placeholder_title' | t
+      assign placeholder_text = 'products.related.placeholder_text' | t
+    -%}
+    <div class="related-products__content">
+      <h2 class="related-products__heading">{{ section.settings.heading }}</h2>
+      {%- render 'ui-notice', title: placeholder_title, body: placeholder_text -%}
     </div>
   {%- endif -%}
 </product-recommendations>

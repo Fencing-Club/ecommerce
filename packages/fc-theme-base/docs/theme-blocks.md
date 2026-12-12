@@ -7,18 +7,28 @@ Shared blocks live in `blocks/`. A section lists the blocks it accepts in its sc
 ## The shared blocks
 
 - **Heading** (`heading.liquid`): the heading text, its level (`h1` to `h4`, `h2` by default), a size from small to
-  extra large, and its alignment. Level sets the document outline and size sets the look, so pick them separately.
+  extra large, its alignment and an optional link, which makes its text a link. Level sets the document outline and
+  size sets the look, so pick them separately.
 - **Text** (`text.liquid`): rich text in one of five styles: body, lead (larger and muted, for intros and story
   paragraphs), subtle (smaller, muted, for supporting detail), eyebrow (the small uppercase label above a heading) or
-  quote (a pull quote, larger with a rule beside it), and its alignment. Merchants type eyebrows in normal case; the
-  style makes them uppercase.
-- **Button** (`button.liquid`): a label, a link, a style (primary, secondary or outline), a size and an optional
-  trailing arrow. It renders through `ui-button`. Without a link it shows disabled, so it stays visible in the editor.
-- **Image** (`image.liquid`): an image, shown at its own shape or cropped to square, portrait, landscape or wide.
-  Its alt text comes from the image in Shopify's files. With no image, Shopify's placeholder illustration shows.
+  quote (a pull quote, larger with a rule beside it), its alignment and a width limit (narrow, medium or wide). Lead
+  text keeps the wide limit unless another is set; centered or right-aligned text with a limit sits in the middle or at
+  the end of the space. Merchants type eyebrows in normal case; the style makes them uppercase.
+- **Button** (`button.liquid`): a label, a link, a style (primary, secondary or outline), a size, an optional
+  trailing arrow and Open in a new tab. It renders through `ui-button`. Without a link it shows disabled, so it stays
+  visible in the editor. A button that opens a new tab says so to screen readers through the layout's new window
+  message.
+- **Image** (`image.liquid`): an image, shown at its own shape or cropped to square, portrait, landscape or wide, with
+  an optional phone image for screens narrower than 750px and an optional link. Its alt text comes from the image in
+  Shopify's files and names the link. Each image keeps its own focal point. With no image, Shopify's placeholder
+  illustration shows.
 - **Group** (`group.liquid`): a column or a row of any theme blocks, with a spacing step and alignment on both
   axes. Rows wrap when they run out of room. Groups nest, so a section header is a column group holding a text
-  eyebrow, a heading and a row group of buttons.
+  eyebrow, a heading and a row group of buttons. Width is fill (the space the parent gives it), fit (its blocks' width)
+  or narrow (a readable line length); the parent's alignment places a fit or narrow group. A background (muted, card
+  or dark), padding and corner radius from the tokens turn it into a panel. Dark swaps the color roles as the About
+  page's dark panels do, so blocks inside need no dark variants. A new group has none of these, so it only arranges its
+  blocks.
 
 - **Link** (`link.liquid`): a text link, such as "View all", with an optional trailing arrow. It renders through
   `ui-link`.
@@ -60,7 +70,10 @@ only settings that belong to the whole section, such as a carousel's timing. Eve
 
 The homepage sections are built this way: Hero, Featured picks, Category grid, Best sellers, Why us, Testimonials,
 Brand logos and Journal highlights. Their shared shell and carousel dots are in `assets/section-home.css`. Only the
-Hero's first slide can hold the page's level 1 heading; a later slide's level 1 heading renders as level 2.
+Hero's first slide can hold the page's level 1 heading; a later slide's level 1 heading renders as level 2. Category
+grid's `_category-card` blocks render through `ui-category-tile` in its card layout, and the testimonials' stars through
+`ui-rating`, as on the product page. In the theme editor, a category card without a collection and Journal highlights
+without posts show a placeholder, as the Product card block does without a product; on the store they're left out.
 
 So are the announcement bar and header in the header group, and the newsletter band and footer in the footer group.
 The header's utility row links are `_utility-link` blocks; its logo, main menu, selectors and icons come from the

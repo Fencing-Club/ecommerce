@@ -1,18 +1,23 @@
 {%- comment -%}
-  The chosen blog's three latest Journal posts under a heading. With no posts to show, the section is left out. A
-  product's linked articles show in the product details section's Related guides instead.
+  The chosen blog's three latest Journal posts under a heading. With no posts to show, the section is left out, except
+  in the theme editor, where a placeholder asks for a blog. A product's linked articles show in the product details
+  section's Related guides instead.
 {%- endcomment -%}
 {{ 'section-home.css' | asset_url | stylesheet_tag }}
 
 {%- assign posts = blogs[section.settings.blog].articles -%}
-{%- if posts.size > 0 -%}
+{%- if posts.size > 0 or request.design_mode -%}
   <div class="home-section">
     {%- content_for 'block', type: 'group', id: 'header' -%}
-    <div class="home-grid">
-      {%- for article in posts limit: 3 -%}
-        {%- render 'ui-article-card', article: article, read_label: section.settings.read_label, heading_level: 3 -%}
-      {%- endfor -%}
-    </div>
+    {%- if posts.size > 0 -%}
+      <div class="home-grid">
+        {%- for article in posts limit: 3 -%}
+          {%- render 'ui-article-card', article: article, read_label: section.settings.read_label, heading_level: 3 -%}
+        {%- endfor -%}
+      </div>
+    {%- else -%}
+      <p class="home-placeholder">{{ 'sections.journal_highlights.placeholder' | t }}</p>
+    {%- endif -%}
   </div>
 {%- endif -%}
 

@@ -1,41 +1,41 @@
 {%- comment -%}
-  One collection in Shop by category: its photo, name, product count and a shop link.
+  One collection in Shop by category, as a category card: its photo, name, product count and a shop link. Without a
+  collection it shows only in the theme editor, as a placeholder to choose one.
 {%- endcomment -%}
 {%- liquid
   assign category = block.settings.collection
-  assign category_name = block.settings.title | default: category.title
-  assign category_url = category.url | default: routes.collections_url
   assign category_image = block.settings.image | default: category.featured_image
-  assign category_count = category.all_products_count | default: 0
+  assign count_label = nil
+  if block.settings.show_count and category != blank
+    assign product_count = category.all_products_count | default: 0
+    assign count_label = 'blocks.category_card.count' | t: count: product_count
+  endif
 -%}
-<article class="category-card" {{ block.shopify_attributes }}>
-  <a class="category-card__media" href="{{ category_url }}" tabindex="-1" aria-hidden="true">
-    {%- if category_image -%}
-      {{
-        category_image
-        | image_url: width: 800
-        | image_tag:
-          class: 'category-card__image',
-          widths: '400, 600, 800',
-          sizes: '(min-width: 990px) 400px, (min-width: 750px) 50vw, 100vw',
-          alt: '',
-          loading: 'lazy'
-      }}
-    {%- endif -%}
-  </a>
-  <div class="category-card__info">
-    <div class="category-card__text">
-      <h3 class="category-card__name"><a href="{{ category_url }}">{{ category_name | escape }}</a></h3>
-      {%- if block.settings.show_count -%}
-        <p class="category-card__count">{{ 'blocks.category_card.count' | t: count: category_count }}</p>
-      {%- endif -%}
-    </div>
-    {%- if block.settings.link_label != blank -%}
-      {%- assign shop_name = block.settings.link_label | append: ' ' | append: category_name -%}
-      {%- render 'ui-link', label: block.settings.link_label, url: category_url, icon: 'arrow-right', aria_label: shop_name -%}
-    {%- endif -%}
-  </div>
-</article>
+{%- if category != blank -%}
+  {%- assign category_name = block.settings.title | default: category.title -%}
+  {%- render 'ui-category-tile',
+    layout: 'card',
+    url: category.url,
+    label: category_name,
+    image: category_image,
+    count_label: count_label,
+    link_label: block.settings.link_label,
+    attributes: block.shopify_attributes
+  -%}
+{%- elsif request.design_mode -%}
+  {%- assign placeholder_name = block.settings.title -%}
+  {%- if placeholder_name == blank -%}
+    {%- assign placeholder_name = 'blocks.category_card.placeholder' | t -%}
+  {%- endif -%}
+  {%- render 'ui-category-tile',
+    layout: 'card',
+    url: '#',
+    label: placeholder_name,
+    image: category_image,
+    link_label: block.settings.link_label,
+    attributes: block.shopify_attributes
+  -%}
+{%- endif -%}
 
 {% schema %}
 {
