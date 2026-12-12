@@ -60,7 +60,7 @@ groups:
   photos come from `stories/store-catalog.json`, a snapshot of the contosocamp store: its products, its collections'
   and articles' photos, and the images the templates and settings name. Photos load from Shopify's CDN at the width
   the theme asks for, so stories need a network connection to show them. A collection without its own photo shows its
-  first product's, as on Shopify. Refresh the snapshot with `stories/capture-store.mjs`; its header has the commands.
+  first product's, as on Shopify. A product the snapshot doesn't have shows the theme's placeholder instead of a photo. Refresh the snapshot with `stories/capture-store.mjs`; its header has the commands.
 - App blocks, such as Judge.me's, render from the app's own code on the store, so stories leave them out.
 
 `tests/stories.test.js` fails when a section has no story, when a section a template uses has no story set up from a
@@ -87,7 +87,11 @@ Check sections on the contosocamp store before release.
   the template doesn't, such as no results or a sold-out product, and start from the template's setup where they can.
 - Every story has a `play` function that checks behavior, text, roles and attributes, never colors. Each story's
   accessibility check runs too, and a violation fails the test.
-- Shared fixtures (products, articles) live in `stories/fixtures.js` and use the theme's own sample images.
+- Shared fixtures (products, carts, reviews, articles) live in `stories/fixtures.js`. Their products are the store's
+  own, from the snapshot, with names and prices to match. The theme shows product photos whole on square tiles, so
+  fixtures use only a product's square photos, which `squarePhotos(handle)` in `stories/store.js` gives. Other
+  pictures, such as an article's, use the theme's own sample images. The cart lab in `tests/component-library/` uses
+  the same store products.
 - Storybook runs the `<script>` tags in a story's markup, but without waiting for them, so a play test can start
   first. A story whose test needs a script loads it before rendering with `loaders: [loadScript('file.js')]`, or
   `loadModule` for a script the theme loads as a module. A snippet rendered alone, without the section that adds its

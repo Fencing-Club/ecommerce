@@ -14,21 +14,21 @@ export default {
 
 export const FitImage = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('img', { name: 'Competition jacket' })).toBeVisible();
+    await expect(canvas.getByRole('img', { name: 'Novus Mens Jacket 350N' })).toBeVisible();
   },
 };
 
 export const Portrait = {
   args: { aspect_ratio: 'portrait' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('img', { name: 'Competition jacket' })).toBeVisible();
+    await expect(canvas.getByRole('img', { name: 'Novus Mens Jacket 350N' })).toBeVisible();
   },
 };
 
 export const Wide = {
   args: { aspect_ratio: 'wide' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('img', { name: 'Competition jacket' })).toBeVisible();
+    await expect(canvas.getByRole('img', { name: 'Novus Mens Jacket 350N' })).toBeVisible();
   },
 };
 

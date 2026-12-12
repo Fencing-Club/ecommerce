@@ -1,7 +1,6 @@
 import { expect, within } from 'storybook/test';
-import { assetUrl, snippet } from '../liquid.js';
-
-const picture = (file) => ({ compact: assetUrl(file), huge: assetUrl(file) });
+import { jacketPictures } from '../fixtures.js';
+import { snippet } from '../liquid.js';
 
 /**
  * `snippets/review-card.liquid`: one review in the product page's Reviews, in one column: the reviewer's name,
@@ -22,13 +21,8 @@ export default {
     verified: true,
     product: { options_with_values: [{ name: 'Size' }, { name: 'Hand' }] },
     variant: 'M / Right',
-    pictures: [
-      'collection-fie-800n-jacket.jpg',
-      'collection-aero-competition-jacket.jpg',
-      'collection-stretch-fencing-pants.jpg',
-      'collection-knicker-pants-350n.jpg',
-      'collection-mens-chest-protector.jpg',
-    ].map(picture),
+    // The store's photos of the Novus jacket stand in for the reviewer's.
+    pictures: [2, 0, 1, 3, 5].map((index) => jacketPictures[index]),
     helpful: 24,
   },
 };
@@ -65,7 +59,7 @@ export const Unverified = {
 /** The store's reply sits under the review. */
 export const StoreReply = {
   args: {
-    pictures: [picture('collection-underarm-plastron-800n.jpg')],
+    pictures: [jacketPictures[5]],
     reply: 'Thanks, Daniel. Glad it moves with you.',
     reply_from: 'Fencing Club',
   },

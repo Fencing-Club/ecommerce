@@ -27,7 +27,7 @@ export const Results = {
     await expect(canvas.getByRole('combobox', { name: 'Search products, guides and help' })).toHaveValue('fencing');
     await expect(canvas.getByText('5 results found for “fencing”')).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 2, name: '3 matching products' })).toBeVisible();
-    await expect(canvas.getByRole('heading', { level: 3, name: 'FIE 800N Competition Jacket' })).toBeVisible();
+    await expect(canvas.getByRole('heading', { level: 3, name: 'Saber Electric Pro-Grip Glove 800N (FIE)' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Filters' })).toBeVisible();
     await expect(canvas.getByRole('combobox', { name: /Sort/ })).toBeInTheDocument();
     await expect(canvas.getByRole('heading', { level: 2, name: '2 related reads' })).toBeVisible();

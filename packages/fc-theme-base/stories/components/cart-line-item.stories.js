@@ -1,9 +1,14 @@
 import { expect } from 'storybook/test';
-import { image } from '../fixtures.js';
 import { snippet } from '../liquid.js';
+import { squarePhotos, product as storeProduct } from '../store.js';
 
-// A Shopify cart line item, with the fields cart-line-item.liquid reads.
-const line = ({ title, options = [], price, compareAt = null, quantity = 1, picture, available = true, stock = null, components = [] }) => ({
+// A Shopify cart line item for one of the store's products, at its lowest price and with its first square photo, with
+// the fields cart-line-item.liquid reads.
+const line = ({ handle, options = [], quantity = 1, available = true, stock = null, components = [] }) => {
+  const { title, price, compare_at_price: compareAt } = storeProduct(handle);
+  return lineItem({ title, options, price, compareAt, quantity, picture: { ...squarePhotos(handle)[0], alt: '' }, available, stock, components });
+};
+const lineItem = ({ title, options, price, compareAt, quantity, picture, available, stock, components }) => ({
   key: `${title}:key`,
   quantity,
   url: '#product',
@@ -21,7 +26,7 @@ const line = ({ title, options = [], price, compareAt = null, quantity = 1, pict
     inventory_policy: 'deny',
     inventory_quantity: stock,
   },
-  image: image(picture, ''),
+  image: picture,
   options_with_values: options.map(([name, value]) => ({ name, value })),
   original_line_price: price * quantity,
   final_line_price: price * quantity,
@@ -37,53 +42,53 @@ export default {
     `<ul class="fc-lines" role="list" style="max-width: 56rem">${snippet('cart-line-item', { stylesheets: ['cart-experience.css'] })(args)}</ul>`,
   args: {
     context: 'drawer',
-    item: line({ title: 'Competition jacket 350N', options: [['Cut', 'Mens'], ['Size', '44']], price: 18995, compareAt: 21995, picture: 'collection-fie-800n-jacket.jpg' }),
+    item: line({ handle: 'novus-mens-fencing-jacket-350n', options: [['Hand Orientation', 'Right'], ['Size', '48']] }),
   },
 };
 
 export const Default = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('link', { name: 'Competition jacket 350N' })).toHaveAttribute('href', '#product');
-    await expect(canvas.getByText('Mens, 44')).toBeVisible();
-    await expect(canvas.getByText('$219.95')).toBeVisible();
-    await expect(canvas.getByText('$189.95')).toBeVisible();
-    await expect(canvas.getByRole('spinbutton', { name: 'Quantity for Competition jacket 350N' })).toHaveValue(1);
-    await expect(canvas.getByRole('link', { name: 'Remove Competition jacket 350N' })).toHaveAttribute('href', '#remove');
+    await expect(canvas.getByRole('link', { name: 'Novus Mens Jacket 350N' })).toHaveAttribute('href', '#product');
+    await expect(canvas.getByText('Right, 48')).toBeVisible();
+    await expect(canvas.getByText('$74.00')).toBeVisible();
+    await expect(canvas.getByText('$69.95')).toBeVisible();
+    await expect(canvas.getByRole('spinbutton', { name: 'Quantity for Novus Mens Jacket 350N' })).toHaveValue(1);
+    await expect(canvas.getByRole('link', { name: 'Remove Novus Mens Jacket 350N' })).toHaveAttribute('href', '#remove');
   },
 };
 
+/** The store's kids training kit, with the epee, mask and vest it holds. */
 export const Kit = {
   args: {
     item: line({
-      title: 'Club starter kit',
-      price: 32900,
-      picture: 'mega-club-kids.jpg',
-      components: [component('Foil', 'French grip, size 5'), component('Mask', 'M'), component('Glove', 'M'), component('Fencing socks', 'M', 2)],
+      handle: 'kids-plastic-training-epee-kit',
+      options: [['Color', 'Red']],
+      components: [component('Kids Plastic Training Epee', 'Red'), component('Kids Plastic Training Mask', 'Red'), component('Kids Plastic Training Vest', 'Red')],
     }),
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByText('4 included items'));
-    await expect(canvas.getByText('2 × Fencing socks')).toBeVisible();
-    await expect(canvas.getByText('French grip, size 5')).toBeVisible();
+    await userEvent.click(canvas.getByText('3 included items'));
+    await expect(canvas.getByText('Kids Plastic Training Mask')).toBeVisible();
+    await expect(canvas.getAllByText('Red')).not.toHaveLength(0);
   },
 };
 
 export const StockLimit = {
-  args: { item: line({ title: 'Grip fencing glove', options: [['Size', 'M']], price: 3495, quantity: 2, stock: 2, picture: 'collection-grip-fencing-glove.jpg' }) },
+  args: { item: line({ handle: '3-weapon-washable-pro-grip-glove', options: [['Hand Orientation', 'Right'], ['Size', '8']], quantity: 2, stock: 2 }) },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('status')).toHaveTextContent('Only 2 in stock.');
-    await expect(canvas.getByRole('spinbutton', { name: 'Quantity for Grip fencing glove' })).toHaveAttribute('max', '2');
+    await expect(canvas.getByRole('spinbutton', { name: 'Quantity for 3-Weapon Washable Pro-Grip Glove' })).toHaveAttribute('max', '2');
   },
 };
 
 export const Unavailable = {
   args: {
-    item: line({ title: 'Underarm protector 800N', options: [['Side', 'Right'], ['Size', 'M']], price: 4995, available: false, picture: 'collection-underarm-plastron-800n.jpg' }),
+    item: line({ handle: 'novus-fencing-underarm-protector-350n', options: [['Hand Orientation', 'Right'], ['Size', 'M']], available: false }),
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('No longer available')).toBeVisible();
     await expect(canvas.getByText('Remove it to check out.')).toBeVisible();
-    await expect(canvas.getByRole('link', { name: 'Remove Underarm protector 800N' })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Remove Novus Underarm Protector 350N' })).toBeVisible();
     await expect(canvas.queryByRole('spinbutton')).toBeNull();
   },
 };

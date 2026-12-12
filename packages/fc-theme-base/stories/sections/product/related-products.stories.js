@@ -23,7 +23,7 @@ export const Default = {
   }),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 2, name: 'You might also like' })).toBeVisible();
-    for (const { title } of recommended) await expect(canvas.getAllByRole('link', { name: new RegExp(title) })[0]).toBeVisible();
+    for (const { title } of recommended) await expect(canvas.getAllByRole('link', { name: new RegExp(title.replace(/[()]/g, '\\$&')) })[0]).toBeVisible();
   },
 };
 

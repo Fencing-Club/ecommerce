@@ -39,7 +39,7 @@ export const Items = {
     const panel = canvas.getByRole('dialog', { name: /Your cart/ });
     await expect(panel).toBeVisible();
     await expect(within(panel).getByRole('link', { name: 'Your cart' })).toHaveAttribute('href', '/cart');
-    await expect(within(panel).getByRole('link', { name: 'Club starter kit' })).toBeVisible();
+    await expect(within(panel).getByRole('link', { name: 'Kids Plastic Training Kit (Epee)' })).toBeVisible();
     await expect(within(panel).getByRole('button', { name: /Check out/ })).toBeVisible();
     await expect(within(panel).getByRole('button', { name: 'Close cart' })).toBeVisible();
   },

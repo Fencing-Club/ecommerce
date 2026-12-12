@@ -1,6 +1,7 @@
 import { expect, waitFor, within } from 'storybook/test';
 import { addOnProducts, bundleShop, kitPieces, productPageProduct } from '../../fixtures.js';
 import { loadModule, loadScript, loadStylesheet, section } from '../../liquid.js';
+import { product as storeProduct } from '../../store.js';
 import { templateSection } from '../../templates.js';
 
 // A US shopper paying in dollars, so the ships line gives arrival dates.
@@ -22,6 +23,8 @@ let bundled = false;
 let rightHandOnly = false;
 // Whether the story being shown has size M on sale, so a variant it loads keeps that.
 let mOnSale = false;
+// The store product the story being shown puts on the page in the protector's place, by handle, if any.
+let storeHandle = null;
 
 /** The protector in right hand only: its Hand option has one value. */
 const inRightHandOnly = (product) => {
@@ -44,6 +47,7 @@ const withMOnSale = (product) => {
 };
 
 const renderSection = (variantId) => {
+  if (storeHandle) return section('main-product', { sectionBlocks: trust, variables: { product: storeProduct(storeHandle) }, globals: store })({});
   let product = rightHandOnly ? inRightHandOnly(productPageProduct(variantId)) : productPageProduct(variantId);
   if (mOnSale) product = withMOnSale(product);
   const custom = { ...product.metafields.custom, ...moduleFields };
@@ -112,7 +116,8 @@ export default {
   ],
   // Room below the section lets the buy bar's story scroll past the buy row; the theme hides empty divs, so the
   // space holds a non-breaking space. The product page story renders the section without it.
-  render: ({ variant, module, sold_with, bundle = false, right_hand_only = false, m_on_sale = false, spacer = true }) => {
+  render: ({ variant, module, sold_with, bundle = false, right_hand_only = false, m_on_sale = false, store_product = null, spacer = true }) => {
+    storeHandle = store_product;
     rightHandOnly = right_hand_only;
     mOnSale = m_on_sale;
     bundled = bundle;
@@ -123,7 +128,7 @@ export default {
     const room = spacer ? '<div style="height: 150vh" aria-hidden="true">&nbsp;</div>' : '';
     return `${renderSection(variant)}${room}`;
   },
-  args: { variant: undefined, module: undefined, sold_with: undefined, bundle: false, right_hand_only: false, m_on_sale: false },
+  args: { variant: undefined, module: undefined, sold_with: undefined, bundle: false, right_hand_only: false, m_on_sale: false, store_product: null },
 };
 
 /** As `templates/product.json` sets it up, on size M: the free returns line under the buy box and back-in-stock signups. */
@@ -157,7 +162,7 @@ export const PickASize = {
     await expect(canvas.getByText('In stock in Woodinville, WA')).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
     const photos = within(canvas.getByRole('list', { name: 'Photos' }));
-    await expect(photos.getAllByRole('button')[0]).toHaveAccessibleName('Open photo 3 of 6');
+    await expect(photos.getAllByRole('button')[0]).toHaveAccessibleName('Open photo 3 of 3');
   },
 };
 
@@ -240,10 +245,10 @@ export const BackInStockSignup = {
 };
 
 /** A piece has a picker for each option, and picking a size that's sold out in the chosen hand moves to a hand in stock. */
-/** The kit's knicker pants, on sale in L. */
+/** The kit's pants, on sale in L. */
 const kitOnSale = kitPieces.map((piece) =>
   piece.id === 9402
-    ? { ...piece, variants: piece.variants.map((variant) => (variant.options.includes('L') ? { ...variant, compare_at_price: 9900 } : variant)) }
+    ? { ...piece, variants: piece.variants.map((variant) => (variant.options.includes('L') ? { ...variant, compare_at_price: 6000 } : variant)) }
     : piece,
 );
 
@@ -256,20 +261,20 @@ export const CompleteTheKit = {
     await expect(kit.getAllByRole('listitem')[0]).toHaveTextContent('This item');
     await expect(within(kit.getAllByRole('listitem')[0]).getByText('$24.95')).toBeVisible();
     await expect(kit.getByRole('checkbox', { name: 'Novus Underarm Protector 350N' })).toBeDisabled();
-    await expect(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' })).toBeChecked();
-    await expect(kit.getByRole('combobox', { name: /^Size for Knicker Pants 350N/ })).toHaveTextContent('Size M');
-    await expect(kit.getByRole('combobox', { name: /^Size for Novus Jacket 350N/ })).toHaveTextContent('Size M');
-    await expect(kit.getByRole('combobox', { name: /^Hand for Novus Jacket 350N/ })).toHaveTextContent('Hand Right');
+    await expect(kit.getByRole('checkbox', { name: 'Novus Mens Jacket 350N' })).toBeChecked();
+    await expect(kit.getByRole('combobox', { name: /^Size for Novus Mens Pants 350N/ })).toHaveTextContent('Size M');
+    await expect(kit.getByRole('combobox', { name: /^Size for Novus Mens Jacket 350N/ })).toHaveTextContent('Size M');
+    await expect(kit.getByRole('combobox', { name: /^Hand for Novus Mens Jacket 350N/ })).toHaveTextContent('Hand Right');
     await expect(canvas.getByRole('button', { name: 'Add 3 to cart' })).toBeVisible();
 
-    await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' }));
+    await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Mens Jacket 350N' }));
     await expect(canvas.getByRole('button', { name: 'Add 2 to cart' })).toBeVisible();
-    await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' }));
+    await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Mens Jacket 350N' }));
 
     // The pickers follow the store's option order, Hand then Size. XS is sold out left-handed, so with XS picked,
     // picking Left moves the jacket to S, and XS can't be picked while Left is.
     const jacket = within(kit.getAllByRole('listitem')[1]);
-    await expect(jacket.getAllByRole('combobox')[0]).toHaveAccessibleName(/^Hand for Novus Jacket 350N/);
+    await expect(jacket.getAllByRole('combobox')[0]).toHaveAccessibleName(/^Hand for Novus Mens Jacket 350N/);
     await userEvent.click(jacket.getByRole('combobox', { name: /^Size for/ }));
     await userEvent.click(canvas.getByRole('option', { name: 'XS' }));
     await userEvent.click(jacket.getByRole('combobox', { name: /^Hand for/ }));
@@ -286,10 +291,10 @@ export const CompleteTheKit = {
 
     // A piece's price follows its size, sale price and all: the pants are on sale in L.
     const pants = within(kit.getAllByRole('listitem')[2]);
-    await expect(pants.queryByText('$99.00')).toBeNull();
-    await userEvent.click(kit.getByRole('combobox', { name: /^Size for Knicker Pants 350N/ }));
+    await expect(pants.queryByText('$60.00')).toBeNull();
+    await userEvent.click(kit.getByRole('combobox', { name: /^Size for Novus Mens Pants 350N/ }));
     await userEvent.click(canvas.getByRole('option', { name: 'L' }));
-    await expect(pants.getByText('$99.00')).toBeVisible();
+    await expect(pants.getByText('$60.00')).toBeVisible();
 
     // The kit's button adds this product and the ticked pieces in the options chosen, in one go, and shows its progress.
     const add = canvas.getByRole('button', { name: 'Add 3 to cart' });
@@ -304,36 +309,36 @@ export const AddOns = {
   args: { variant: 9204, module: 'Add to your order', sold_with: addOnProducts },
   play: async ({ canvas, userEvent }) => {
     const extras = within(canvas.getByRole('group', { name: 'Add to your order' }));
-    await expect(extras.getByRole('checkbox', { name: 'Chest protector +$39.00' })).not.toBeChecked();
+    await expect(extras.getByRole('checkbox', { name: 'Mens Chest Protector Straps +$8.95' })).not.toBeChecked();
 
     // Buy it now buys only this product, so it goes while an extra is ticked and comes back once none is.
-    await userEvent.click(extras.getByRole('checkbox', { name: 'Chest protector +$39.00' }));
+    await userEvent.click(extras.getByRole('checkbox', { name: 'Mens Chest Protector Straps +$8.95' }));
     await expect(canvas.queryByRole('button', { name: 'Buy it now' })).not.toBeInTheDocument();
-    await userEvent.click(extras.getByRole('checkbox', { name: 'Chest protector +$39.00' }));
+    await userEvent.click(extras.getByRole('checkbox', { name: 'Mens Chest Protector Straps +$8.95' }));
     await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
 
     // The glove follows the protector's hand, so its rows only ask for its own size.
-    await userEvent.click(extras.getByRole('checkbox', { name: 'Grip glove +$45.00' }));
+    await userEvent.click(extras.getByRole('checkbox', { name: '3-Weapon Washable Pro-Grip Glove +$14.95' }));
     await expect(canvas.queryByRole('button', { name: 'Buy it now' })).not.toBeInTheDocument();
-    await expect(extras.queryByRole('combobox', { name: /^Hand for Grip glove/ })).not.toBeInTheDocument();
-    await userEvent.click(extras.getByRole('button', { name: 'Add another Grip glove' }));
-    await userEvent.click(extras.getByRole('combobox', { name: /^Size for Grip glove, item 2/ }));
+    await expect(extras.queryByRole('combobox', { name: /^Hand Orientation for 3-Weapon Washable Pro-Grip Glove/ })).not.toBeInTheDocument();
+    await userEvent.click(extras.getByRole('button', { name: 'Add another 3-Weapon Washable Pro-Grip Glove' }));
+    await userEvent.click(extras.getByRole('combobox', { name: /^Size for 3-Weapon Washable Pro-Grip Glove, item 2/ }));
     await userEvent.click(canvas.getByRole('option', { name: '8' }));
-    await expect(extras.getByRole('checkbox', { name: 'Grip glove +$90.00' })).toBeChecked();
-    await userEvent.click(extras.getByRole('checkbox', { name: 'Chest protector +$39.00' }));
+    await expect(extras.getByRole('checkbox', { name: '3-Weapon Washable Pro-Grip Glove +$29.90' })).toBeChecked();
+    await userEvent.click(extras.getByRole('checkbox', { name: 'Mens Chest Protector Straps +$8.95' }));
 
     // Picking the left hand above keeps the ticks and rows, and the gloves follow it.
     await userEvent.click(canvas.getByRole('radio', { name: 'Left' }));
     await waitFor(() => expect(canvas.getByRole('group', { name: 'Hand Left' })).toBeVisible());
     const kept = within(canvas.getByRole('group', { name: 'Add to your order' }));
-    await expect(kept.getByRole('checkbox', { name: 'Chest protector +$39.00' })).toBeChecked();
-    await expect(kept.getByRole('combobox', { name: /^Size for Grip glove, item 2/ })).toHaveTextContent('Size 8');
+    await expect(kept.getByRole('checkbox', { name: 'Mens Chest Protector Straps +$8.95' })).toBeChecked();
+    await expect(kept.getByRole('combobox', { name: /^Size for 3-Weapon Washable Pro-Grip Glove, item 2/ })).toHaveTextContent('Size 8');
 
     // The extras go to the cart with the protector in one add, each glove row its own item, and Add to cart keeps
     // its plain label.
     const add = canvas.getAllByRole('button', { name: 'Add to cart' })[0];
     await userEvent.click(add);
-    await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9205, 1], [94110, 1], [94131, 1], [94135, 1]]));
+    await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9205, 1], [94110, 1], [94131, 1], [94139, 1]]));
     await expect(add).toHaveAttribute('aria-disabled', 'true');
   },
 };
@@ -364,14 +369,25 @@ export const BundleAndSave = {
 
 export const Photos = {
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByRole('button', { name: 'View all 6 photos' })).toBeVisible();
-    await userEvent.click(canvas.getByRole('button', { name: 'Open photo 2 of 6' }));
+    // Five photos fit the gallery, so the protector's three need no View all.
+    await expect(canvas.queryByRole('button', { name: /^View all/ })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Open photo 2 of 3' }));
     const viewer = within(canvas.getByRole('dialog', { name: 'Photos of Novus Underarm Protector 350N' }));
-    await waitFor(() => expect(viewer.getByText('2 of 6')).toBeVisible());
+    await waitFor(() => expect(viewer.getByText('2 of 3')).toBeVisible());
     await userEvent.keyboard('{ArrowRight}');
-    await waitFor(() => expect(viewer.getByText('3 of 6')).toBeVisible());
+    await waitFor(() => expect(viewer.getByText('3 of 3')).toBeVisible());
     await userEvent.click(viewer.getByRole('button', { name: 'Close photos' }));
-    await expect(canvas.getByRole('button', { name: 'Open photo 2 of 6' })).toHaveFocus();
+    await expect(canvas.getByRole('button', { name: 'Open photo 2 of 3' })).toHaveFocus();
+  },
+};
+
+/** More photos than the gallery fits, as the store's 800N saber glove has, add View all photos, which opens the first. */
+export const ManyPhotos = {
+  args: { store_product: 'saber-electric-800n-pro-grip-glove-fie' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'View all 6 photos' }));
+    const viewer = within(canvas.getByRole('dialog', { name: 'Photos of Saber Electric Pro-Grip Glove 800N (FIE)' }));
+    await waitFor(() => expect(viewer.getByText('1 of 6')).toBeVisible());
   },
 };
 

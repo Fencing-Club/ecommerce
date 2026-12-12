@@ -29,10 +29,10 @@ export const Items = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: /Your cart/ })).toHaveTextContent('4 items');
     await expect(canvas.getByRole('link', { name: 'Continue shopping' })).toHaveAttribute('href', '/collections/all');
-    await expect(canvas.getByRole('link', { name: 'Competition jacket 350N' })).toBeVisible();
-    await expect(canvas.getByRole('spinbutton', { name: 'Quantity for Grip fencing glove' })).toHaveValue(2);
+    await expect(canvas.getByRole('link', { name: 'Novus Mens Jacket 350N' })).toBeVisible();
+    await expect(canvas.getByRole('spinbutton', { name: 'Quantity for 3-Weapon Washable Pro-Grip Glove' })).toHaveValue(2);
     const summary = canvas.getByRole('region', { name: 'Order summary' });
-    await expect(within(summary).getByText('$588.85')).toBeVisible();
+    await expect(within(summary).getByText('$199.80')).toBeVisible();
     await expect(within(summary).getByRole('button', { name: /Check out/ })).toBeVisible();
     await expect(canvas.queryByRole('heading', { name: 'Your cart is empty' })).toBeNull();
   },
@@ -53,6 +53,6 @@ export const OneLine = {
   render: cartPage(storeCart(cartLines.slice(0, 1))),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: /Your cart/ })).toHaveTextContent('1 item');
-    await expect(within(canvas.getByRole('region', { name: 'Order summary' })).getByText('$189.95')).toBeVisible();
+    await expect(within(canvas.getByRole('region', { name: 'Order summary' })).getByText('$69.95')).toBeVisible();
   },
 };

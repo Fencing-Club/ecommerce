@@ -1,19 +1,19 @@
 import { expect, waitFor } from 'storybook/test';
-import { assetUrl, loadModule } from '../../liquid.js';
+import { loadModule } from '../../liquid.js';
+import { squarePhotos, product as storeProduct } from '../../store.js';
 import { templateSection } from '../../templates.js';
 
 const storageKey = 'fc:recently-viewed';
-const products = {
-  'aero-mask': { handle: 'aero-mask', title: 'Aero Mask 1600N FIE', url: '#aero-mask', price: 38900, featured_image: assetUrl('collection-aero-competition-jacket.jpg') },
-  'grip-glove': { handle: 'grip-glove', title: 'Grip Fencing Glove', url: '#grip-glove', price: 3450, featured_image: assetUrl('collection-grip-fencing-glove.jpg') },
-  'stretch-pants': {
-    handle: 'stretch-pants',
-    title: 'Premium Stretch Fencing Knickers 800N FIE with Suspenders (Left-Handed)',
-    url: '#stretch-pants',
-    price: 14900,
-    featured_image: assetUrl('collection-stretch-fencing-pants.jpg'),
-  },
+const mask = 'novus-epee-fencing-mask-350n';
+const glove = '3-weapon-washable-pro-grip-glove';
+const longName = 'saber-electric-800n-pro-grip-glove-fie';
+
+/** A store product as Shopify's product JSON gives it, with its first square photo. */
+const productJson = (handle) => {
+  const { title, url, price } = storeProduct(handle);
+  return { handle, title, url, price, featured_image: squarePhotos(handle)[0].src };
 };
+const products = Object.fromEntries([mask, glove, longName].map((handle) => [handle, productJson(handle)]));
 
 /** Stands in for Shopify's product JSON while a story runs, and puts the given handles in this browser's history. */
 const history = (handles) => () => {
@@ -43,16 +43,16 @@ export default {
 };
 
 export const Products = {
-  beforeEach: history(['aero-mask', 'gone', 'grip-glove', 'stretch-pants']),
+  beforeEach: history([mask, 'gone', glove, longName]),
   play: async ({ canvas, userEvent }) => {
     await waitFor(() => expect(canvas.getByRole('heading', { level: 2, name: 'Recently viewed' })).toBeVisible());
-    await expect(canvas.getByRole('link', { name: /Aero Mask 1600N FIE/ })).toHaveAttribute('href', '#aero-mask');
-    await expect(canvas.getByText('$389')).toBeVisible();
-    await expect(canvas.getByText('$34.50')).toBeVisible();
+    await expect(canvas.getByRole('link', { name: /Novus Epee Mask 350N/ })).toHaveAttribute('href', '/products/novus-epee-fencing-mask-350n');
+    await expect(canvas.getByText('$75.95')).toBeVisible();
+    await expect(canvas.getByText('$14.95')).toBeVisible();
     // A long name is cut off on screen, and its link still reads the whole name.
-    await expect(canvas.getByRole('link', { name: /^Premium Stretch Fencing Knickers 800N FIE with Suspenders \(Left-Handed\)/ })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: /^Saber Electric Pro-Grip Glove 800N \(FIE\)/ })).toBeVisible();
     // A product that no longer exists drops out of the history.
-    await expect(JSON.parse(localStorage.getItem(storageKey))).toEqual(['aero-mask', 'grip-glove', 'stretch-pants']);
+    await expect(JSON.parse(localStorage.getItem(storageKey))).toEqual([mask, glove, longName]);
     await userEvent.click(canvas.getByRole('button', { name: 'Clear' }));
     await expect(canvas.queryByRole('heading', { name: 'Recently viewed' })).toBeNull();
     await expect(localStorage.getItem(storageKey)).toBeNull();
