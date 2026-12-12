@@ -12,6 +12,8 @@ Worker named `fc-bundle-discounts-sync` (`worker/`), which rebuilds the copy wit
 - **Daily run:** a cron trigger rebuilds every connected shop's copy each morning, which catches a webhook Shopify
   gave up on.
 - **Uninstalling:** the `app/uninstalled` webhook drops the shop's tokens.
+- **Logs:** a failed rebuild logs the shop and the error. Workers Logs keeps them: open the Worker in the Cloudflare
+  dashboard, then its Observability tab.
 
 ## Tokens
 
