@@ -7,8 +7,10 @@ Dashboard, which owns the app.
 
 Each function's `generated/api.ts` holds its input query's TypeScript types, generated from its `schema.graphql` and
 the query. Both are committed, because CI can't sign in to Shopify. The functions are `bundle-discount` and the three
-for [Rewards](rewards.md): `rewards-discount`, `rewards-validation` and `rewards-delivery`. After changing a query or
-the API version, fetch the schema and generate the types again:
+for [Rewards](rewards.md): `rewards-discount`, `rewards-validation` and `rewards-delivery`, and the two for
+[vacation](vacation.md): `vacation-delivery`, which adds the ship date at checkout, and `vacation-checkout`, which
+closes checkout while orders are paused. After changing a query or the API version, fetch the schema and generate the
+types again, for the function you changed:
 
 ```sh
 pnpm exec shopify app function schema --path extensions/bundle-discount
@@ -19,23 +21,25 @@ Shopify CLI's own typegen needs a `package.json` in the extension folder, which 
 own without the codegen binary. So the extension's `typegen_command` runs codegen with its `codegen.json` instead, for
 `typegen` and `build` alike.
 
-## Building and running the function
+## Building and running a function
 
 ```sh
 pnpm exec shopify app function build --path extensions/bundle-discount
 pnpm exec shopify app function run --path extensions/bundle-discount --input tests/inputs/by-product.json --export cart-lines-discounts-generate-run
 ```
 
-`extensions/bundle-discount/tests/inputs` holds sample carts in the input query's shape. `--input` is relative to the
-extension folder.
+Each function's `tests/inputs` holds sample carts in its input query's shape, such as
+`extensions/vacation-delivery/tests/inputs/away.json`, a store away until Jan 4. `--input` is relative to the extension
+folder. `--export` is the target's `export` in the extension's `shopify.extension.toml`.
 
 ## Tests
 
-`pnpm test` runs the Vitest unit tests: the offer rules, the function against the sample carts, the panel's checks, the
+`pnpm test` runs the Vitest unit tests: the offer rules, the vacation dates, each function against its sample carts, the panel's checks, the
 embedded admin's translations, the Offers page's list and filters, the pack prices, the overlap check and how it takes
 products out of an offer, the storefront copy's shape, the store facts and their sync, the Structured data page's form
-and wording, the structured data embed's JSON-LD, the storefront check, and the sync Worker against a fake Shopify. They run the TypeScript source, not the WebAssembly build, so run
-a sample cart through `function run` after changing the build.
+and wording, the structured data embed's JSON-LD, the storefront check, the structured data checks' rules and reports
+and the Issues page's wording, and the sync Worker against a fake Shopify and a fake storefront. They run the
+TypeScript source, not the WebAssembly build, so run a sample cart through `function run` after changing the build.
 
 ## The settings panel and the embedded admin
 

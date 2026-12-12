@@ -1,6 +1,7 @@
 // The embedded admin's calls to the Worker, under /api. Each carries the admin's ID token, which names the shop, so a
 // shop only ever reaches its own data. See docs/embedded-admin.md.
 import { parseRestockSettings } from "../../shared/restockSettings"
+import { isResultPeriod } from "../../shared/rewardsResults"
 import { checkEmail, emailData, previewSource } from "./emails"
 import { ResendError, sendBatch } from "./resend"
 import {
@@ -14,6 +15,7 @@ import {
   shopRestockSettings,
   variantGid
 } from "./restock"
+import { rewardResults } from "./rewardResults"
 import {
   addSendingDomain,
   fromHeader,
@@ -26,6 +28,7 @@ import {
 } from "./sender"
 import { connectShop, type Env, requestShop } from "./shopify"
 import { checkStorefront } from "./storefront"
+import { structuredDataRoute } from "./structuredDataIssues"
 import {
   defaultTemplates,
   type EmailTemplate,
@@ -68,8 +71,7 @@ async function templateRoute(request: Request, env: Env, shop: string, kind: str
     return problem("unknown-template", 404)
   }
   if (!action && request.method === "GET") {
-    const [stored, sender] = await Promise.all([shopTemplate(env, shop, kind), shopSender(env, shop)])
-    return json({ ...stored, default: defaultTemplates[kind], canSend: sender?.verified ?? false })
+    return json({ ...(await shopTemplate(env, shop, kind)), default: defaultTemplates[kind] })
   }
   if (action === "recent" && request.method === "GET") {
     return json({ recent: await emailData[kind].recent(env, shop) })
@@ -95,7 +97,7 @@ async function templateRoute(request: Request, env: Env, shop: string, kind: str
     const rendered = await renderTemplate(template, source.values, context.currency)
     return json({
       ...rendered,
-      from: sender ? fromHeader(sender, context.shopName) : null,
+      from: fromHeader(env, sender, context.shopName),
       to: source.to,
       source: id,
       printed: await printedValues(kind, source.values, context.currency),
@@ -103,18 +105,17 @@ async function templateRoute(request: Request, env: Env, shop: string, kind: str
     })
   }
   if (action === "test" && request.method === "POST") {
-    const sender = await shopSender(env, shop)
-    if (!sender?.verified) {
-      return problem(sender ? "unverified" : "no-domain", 409)
-    }
     if (!(await env.SIGNUP_LIMIT.limit({ key: `test:${shop}` })).success) {
       return problem("too-many", 429)
     }
     await checkEmail(env, shop, kind, template)
-    const { context, source } = await previewSource(env, shop, kind, input.source)
+    const [{ context, source }, sender] = await Promise.all([
+      previewSource(env, shop, kind, input.source),
+      shopSender(env, shop)
+    ])
     const rendered = await renderTemplate(template, source.values, context.currency)
     const email = {
-      from: fromHeader(sender, context.shopName),
+      from: fromHeader(env, sender, context.shopName),
       to: context.ownerEmail,
       subject: `[Test] ${rendered.subject}`,
       html: rendered.html
@@ -148,12 +149,7 @@ async function senderRoute(request: Request, env: Env, shop: string, action: str
 async function restockRoute(request: Request, env: Env, shop: string, url: URL, rest: string[]) {
   const [section, id] = rest
   if (!section && request.method === "GET") {
-    const sender = await shopSender(env, shop)
-    return json({
-      settings: await shopRestockSettings(env, shop),
-      sender: sender && { domain: sender.domain, verified: sender.verified },
-      ...(await restockSummary(env, shop))
-    })
+    return json({ settings: await shopRestockSettings(env, shop), ...(await restockSummary(env, shop)) })
   }
   if (section === "settings" && request.method === "PUT") {
     const settings = parseRestockSettings(await body(request))
@@ -206,7 +202,7 @@ export async function handleApi(request: Request, env: Env, path: string) {
     return new Response(null, { status: 401 })
   }
   const { shop } = caller
-  // Any page keeps the shop connected, so back-in-stock alerts and webhooks have a token to act with.
+  // Any page keeps the shop connected, so back-in-stock alerts and events have a token to act with.
   await connectShop(env, shop, caller.idToken).catch((error: unknown) =>
     console.error(`Connecting ${shop} failed`, error)
   )
@@ -224,6 +220,13 @@ export async function handleApi(request: Request, env: Env, path: string) {
     }
     if (area === "storefront-check" && request.method === "POST") {
       return json(await checkStorefront(shop))
+    }
+    if (area === "structured-data") {
+      return await structuredDataRoute(request, env, shop, url, rest)
+    }
+    if (area === "rewards" && rest[0] === "results" && request.method === "GET") {
+      const days = Number(url.searchParams.get("days") ?? 30)
+      return isResultPeriod(days) ? json(await rewardResults(env, shop, days)) : problem("invalid-period", 400)
     }
   } catch (error) {
     if (error instanceof SenderError) {

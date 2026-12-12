@@ -13,8 +13,7 @@ import {
   factsFrom,
   newReturns,
   nextShipDay,
-  openingTimes,
-  parseVacation
+  openingTimes
 } from "../src/structured-data/factsForm"
 import type { ShopDetails } from "../src/structured-data/structuredDataApi"
 import { daysLabel, ratesLabel, summaryLines, timeLabel } from "../src/structured-data/summary"
@@ -61,7 +60,7 @@ const shop: ShopDetails = {
   currencyCode: "USD",
   address: { lines: ["1 Main St", "Springfield"], city: "Springfield", phone: "+15555550100", countryCode: "US" },
   policies: ["REFUND_POLICY"],
-  vacation: undefined
+  vacation: null
 }
 
 const i18n = createI18n("en-US")
@@ -173,13 +172,6 @@ describe("closures", () => {
       endsOn: "errors.endsOn",
       shipsOn: "errors.shipsOn"
     })
-  })
-
-  it("read vacation mode's dates, and nothing else", () => {
-    const vacation = { version: 1, startsOn: "2027-07-01", endsOn: "2027-07-14", shipsOn: "2027-07-15" }
-    expect(parseVacation(vacation)).toEqual({ startsOn: "2027-07-01", endsOn: "2027-07-14", shipsOn: "2027-07-15" })
-    expect(parseVacation({ ...vacation, version: 2 })).toBeUndefined()
-    expect(parseVacation(null)).toBeUndefined()
   })
 })
 

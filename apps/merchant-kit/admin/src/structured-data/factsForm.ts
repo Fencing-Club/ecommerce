@@ -22,6 +22,7 @@ import {
   weekdays,
   type Zone
 } from "../../../shared/storeFacts"
+import { addDays } from "../../../shared/vacation"
 
 const pad = (value: number) => String(value).padStart(2, "0")
 
@@ -312,13 +313,6 @@ export function factsFrom(draft: Draft, saved: StoreFacts, currencyCode: string)
   }
 }
 
-/** A `YYYY-MM-DD` date some days later. */
-export function addDays(date: string, days: number): string {
-  const moved = new Date(`${date}T00:00:00Z`)
-  moved.setUTCDate(moved.getUTCDate() + days)
-  return moved.toISOString().slice(0, 10)
-}
-
 export const weekdayOf = (date: string): Weekday => weekdays[(new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7]
 
 /** Today's date in a time zone, as `YYYY-MM-DD`. */
@@ -364,21 +358,6 @@ export function closureErrors(closure: Closure): FieldErrors {
     errors.shipsOn = "errors.shipsOn"
   }
   return errors
-}
-
-/** The vacation Vacation mode saves in `$app:vacation`, which the page shows as one more closure. */
-export type Vacation = { startsOn: string; endsOn: string; shipsOn: string }
-
-const isDateText = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
-
-export function parseVacation(value: unknown): Vacation | undefined {
-  if (typeof value !== "object" || value === null) {
-    return undefined
-  }
-  const { version, startsOn, endsOn, shipsOn } = value as Record<string, unknown>
-  return version === 1 && isDateText(startsOn) && isDateText(endsOn) && isDateText(shipsOn)
-    ? { startsOn, endsOn, shipsOn }
-    : undefined
 }
 
 /** Days written as a range when they run on, such as Monday to Friday, or listed when they don't. */

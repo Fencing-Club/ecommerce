@@ -3,9 +3,7 @@
  * describes the store or its return policy, which search engines might use instead. The sync Worker fetches the home
  * page and one product page, as any visitor would, and reads their JSON-LD here.
  */
-
-/** The `id` of the embed's script, which tells it apart from other JSON-LD on a page. */
-export const embedScriptId = "merchant-kit-structured-data"
+import { isNode, type JsonLdNode, liveTheme, list, nodeTypes, pageScripts } from "./pageMarkup"
 
 /**
  * Another description of the store or its policies: the return window it gives when it gives one, whether it describes
@@ -25,24 +23,9 @@ export type StorefrontCheck =
       product: OtherMarkup | null
     }
 
-type Node = Record<string, unknown>
+type Node = JsonLdNode
 
-const isNode = (value: unknown): value is Node => typeof value === "object" && value !== null && !Array.isArray(value)
-
-/** A schema.org value that may be one item or several. */
-function list(value: unknown): unknown[] {
-  if (value === undefined) {
-    return []
-  }
-  return Array.isArray(value) ? value : [value]
-}
-
-const types = (node: Node) => list(node["@type"]).filter((type): type is string => typeof type === "string")
-
-const jsonLdScripts = (html: string) =>
-  [...html.matchAll(/<script\b([^>]*)type=["']?application\/ld\+json["']?([^>]*)>([\s\S]*?)<\/script>/gi)].map(
-    ([, before, after, body]) => ({ isEmbed: `${before} ${after}`.includes(embedScriptId), body })
-  )
+const types = nodeTypes
 
 /** JSON, laid out to read, or undefined when it isn't valid. */
 function readable(json: string) {
@@ -55,40 +38,16 @@ function readable(json: string) {
 
 /** The embed's JSON-LD on a page, laid out to read, or undefined when the embed is off. */
 export function embedCode(html: string): string | undefined {
-  const script = jsonLdScripts(html).find(({ isEmbed }) => isEmbed)
-  return script ? (readable(script.body) ?? script.body.trim()) : undefined
+  const script = pageScripts(html).find(({ source }) => source.kind === "embed")
+  return script ? (readable(script.body) ?? script.body) : undefined
 }
 
 /** The live theme's name, from the `Shopify.theme` object Shopify adds to every storefront page. */
-export function themeName(html: string): string | undefined {
-  const theme = html.match(/Shopify\.theme\s*=\s*(\{[^\n;]*\})\s*;/)?.[1]
-  if (!theme) {
-    return undefined
-  }
-  try {
-    const { name } = JSON.parse(theme) as { name?: unknown }
-    return typeof name === "string" ? name : undefined
-  } catch {
-    return undefined
-  }
-}
+export const themeName = (html: string): string | undefined => liveTheme(html)?.name
 
 /** Every top-level node of a page's JSON-LD, outside the embed's own script. A script that isn't valid JSON is skipped. */
 export function jsonLdNodes(html: string): Node[] {
-  return jsonLdScripts(html)
-    .flatMap(({ isEmbed, body }) => {
-      if (isEmbed) {
-        return []
-      }
-      try {
-        return list(JSON.parse(body)).flatMap((item) =>
-          isNode(item) && Array.isArray(item["@graph"]) ? item["@graph"] : [item]
-        )
-      } catch {
-        return []
-      }
-    })
-    .filter(isNode)
+  return pageScripts(html).flatMap((script) => (script.source.kind === "embed" ? [] : (script.nodes ?? [])))
 }
 
 /** A node that describes something rather than only pointing at another by `@id`. */

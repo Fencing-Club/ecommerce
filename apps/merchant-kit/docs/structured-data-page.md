@@ -24,6 +24,9 @@ page of the Fencing Club Pen file (Structured data / Desktop / Set up).
   Google** opens Google's Rich Results Test on the home page and **View code** shows the markup the embed adds. When
   it's off, **Turn on app embed** opens the theme editor at the embed.
 - **What search engines see**: the saved facts in plain words, one line each, updated as staff type.
+- **Issues**: in the aside, the errors and warnings the latest [structured data check](structured-data-issues.md)
+  found, and on how many pages, with **View all** opening [the Issues page](structured-data-issues-page.md). The
+  first time it loads, it starts the shop's first check.
 
 Banners lead the page when the storefront check finds the embed off, or finds other markup that describes the store or
 gives products their own return policy or shipping (see [structured data](structured-data.md)). **View its code** shows

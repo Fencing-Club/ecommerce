@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 // Each shop's sending address: a domain the shop adds and verifies from the Settings page, and the name and mailbox
-// its email comes from. A domain belongs to the shop that added it, so one shop can never send as another. See
-// docs/emails.md.
+// its email comes from, or the app's own address until then. A domain belongs to the shop that added it, so one shop
+// can never send as another. See docs/emails.md.
 import { isValidFromName, isValidMailbox, normalizeMailbox } from "../../shared/sender"
 import { database } from "./db"
 import { senders } from "./db/schema"
@@ -85,13 +85,26 @@ export async function addSendingDomain(env: Env, shop: string, value: unknown, n
   return { sender: saved, status: created.status, records: created.records }
 }
 
-/** The shop's sending address with Resend's current word on its domain and DNS records, or null without one. */
+/**
+ * The shop's sending address with Resend's current word on its domain and DNS records, or null without one. A domain
+ * Resend no longer has, as after it was removed there or the app moved to another Resend account, is forgotten, so the
+ * shop can add it again.
+ */
 export async function sendingDomainStatus(env: Env, shop: string) {
   const sender = await shopSender(env, shop)
   if (!sender) {
     return null
   }
-  const domain = await getDomain(env, sender.resendDomainId)
+  const domain = await getDomain(env, sender.resendDomainId).catch((error: unknown) => {
+    if (error instanceof ResendError && error.status === 404) {
+      return null
+    }
+    throw error
+  })
+  if (!domain) {
+    await database(env).delete(senders).where(eq(senders.shop, shop))
+    return null
+  }
   const verified = domain.status === "verified"
   if (verified !== sender.verified) {
     await database(env).update(senders).set({ verified }).where(eq(senders.shop, shop))
@@ -141,9 +154,12 @@ export async function saveSenderIdentity(env: Env, shop: string, input: { fromNa
   return saved
 }
 
-/** The From header for the shop's email, with the shop's name when staff didn't set one. */
-export function fromHeader(sender: Sender, shopName: string) {
-  const name = (sender.fromName || shopName).replace(/["<>\r\n]/g, "")
-  const address = `${sender.mailbox}@${sender.domain}`
+/**
+ * The From header for the shop's email: its own domain once verified, else the app's address. The name is the one staff
+ * set, else the shop's.
+ */
+export function fromHeader(env: Env, sender: Sender | null, shopName: string) {
+  const name = (sender?.fromName || shopName).replace(/["<>\r\n]/g, "")
+  const address = sender?.verified ? `${sender.mailbox}@${sender.domain}` : env.DEFAULT_SENDER
   return name ? `"${name}" <${address}>` : address
 }

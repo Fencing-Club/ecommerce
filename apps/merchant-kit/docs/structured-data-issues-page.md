@@ -1,0 +1,41 @@
+# The Issues page
+
+The admin page where staff see what [structured data checks](structured-data-issues.md) found and fix it. It lives in
+`admin/src/structured-data/issues` at `/structured-data/issues`, reached from the Issues card on
+[the Structured data page](structured-data-page.md). Its design is on the Merchant Kit page of the Fencing Club Pen
+file (Structured data / Desktop / Issues, with its phone board and state cards).
+
+## What it shows
+
+- **Banners**: the embed is off in the live theme (or was turned off by a theme publish), with a link to the theme
+  editor at the embed; or the last check failed, with how old the results are.
+- **Store password**: for a store behind a password, a field to enter it and start checks.
+- **Summary**: when the last check ran and how many pages it read, a progress bar while one runs, and pages with
+  errors, with warnings and with no issues. The chart shows pages by result each day over 7, 30 or 90 days, with
+  theme publishes marked; **Show as table** gives the same numbers as a table. The chart's days are a slider for the
+  keyboard.
+- **Issues**: errors then warnings, worst first, each with its title, what it means, how many pages and when it was
+  first found, where it comes from, and the fix: a link to the product or the bulk editor for data, the code editor,
+  or View code. Opening one lists its pages, ten at first, each with its value, a Rich Results Test link and its own
+  fix. **Page type** narrows the list to one kind of page. **Fixed** and **Ignored** follow, closed.
+- **Alerts**: the daily email for new errors, and where it goes.
+- **What Merchant Kit adds**: what the embed covers that themes leave out.
+
+## Actions
+
+- **Check now** checks the whole store. **Check these pages**, in an issue's menu and under its pages, checks only
+  those. While a check runs the page updates every few seconds, and a toast says what changed when it ends.
+- **Ignore** an issue on its pages or everywhere, and **Stop ignoring** it in the Ignored list.
+- **View code** shows the scripts behind an issue on one page, with the problem lines marked, and copies a report to
+  send a theme developer or an app's support.
+
+## Where things are
+
+- `IssuesPage.tsx`: the page, its sections and the Alerts card.
+- `IssueList.tsx`: the issue groups, rows and menus.
+- `ResultsChart.tsx`: the chart, its table and legend.
+- `IssueDialogs.tsx`: the View code, alert email and How checks work dialogs.
+- `IssuesCard.tsx`: the Issues card on the Structured data page.
+- `issueWords.ts`: how issues are worded and linked. `issuesApi.ts`: the calls to the Worker.
+- Copy is under `structuredData.issues` and `structuredData.issuesCard` in `admin/locales`.
+- `admin/tests/issueWords.test.ts`: titles, counts, dates and fixes.

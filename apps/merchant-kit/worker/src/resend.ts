@@ -39,6 +39,13 @@ export class ResendError extends Error {
   }
 }
 
+/**
+ * Whether Resend refused a message for good, such as a malformed address. Anything else, such as an outage, a rate
+ * limit or a domain that lost its verification, can work later.
+ */
+export const isRefused = (error: unknown) =>
+  error instanceof ResendError && (error.status === 400 || error.status === 422)
+
 async function resend<Data>(env: Env, path: string, init: { method: string; body?: unknown; headers?: HeadersInit }) {
   const response = await fetch(`${resendApi}${path}`, {
     method: init.method,
@@ -80,7 +87,7 @@ export const batchSize = 100
 
 /**
  * Sends up to 100 messages in one request. The idempotency key makes a repeat of the same batch within a day, such as
- * a webhook Shopify sends twice, send nothing new.
+ * an event the queue delivers twice, send nothing new.
  */
 export async function sendBatch(env: Env, emails: readonly OutgoingEmail[], idempotencyKey: string) {
   await resend<unknown>(env, "/emails/batch", {

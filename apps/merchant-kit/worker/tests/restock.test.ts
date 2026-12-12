@@ -1,6 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import worker from "../src/index"
-import { adminCall, fakeWorld, hour, proxyCall, shop, testEnv, variant, webhookCall, workContext } from "./fakes"
+import {
+  adminCall,
+  defaultSender,
+  eventCall,
+  fakeWorld,
+  hour,
+  proxyCall,
+  shop,
+  testEnv,
+  variant,
+  workContext
+} from "./fakes"
 
 let env: Awaited<ReturnType<typeof testEnv>>
 let world: ReturnType<typeof fakeWorld>
@@ -44,15 +55,7 @@ const restock = (quantity: number, changes: Partial<typeof sword> = {}) =>
 /** Stock coming back for the sword, as Shopify reports it, and the alerts it sends. */
 async function stockComesBack(quantity = 4) {
   restock(quantity)
-  const context = workContext()
-  const response = await webhookCall(
-    env,
-    "inventory_levels/update",
-    { inventory_item_id: 11, location_id: 1, available: quantity },
-    context
-  )
-  await context.settled()
-  return response
+  await eventCall(env, "inventory_levels/update", { inventory_item_id: 11, location_id: 1, available: quantity })
 }
 
 const requests = async (query = "") => (await (await adminCall(env, `/restock/requests${query}`)).json()).requests
@@ -120,6 +123,20 @@ describe("asking for an alert on the storefront", () => {
     await ask("again@example.com")
     expect(await requests()).toEqual([expect.objectContaining({ status: "waiting", sentAt: null })])
   })
+
+  it("alerts a shopper again when stock comes back after they asked again", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-12-01T10:00:00Z"))
+    await addVerifiedDomain()
+    await ask("again@example.com")
+    await stockComesBack()
+    restock(0)
+    vi.setSystemTime(new Date("2026-12-01T11:00:00Z"))
+    await ask("again@example.com")
+    await stockComesBack(2)
+    expect(recipients()).toEqual(["again@example.com", "again@example.com"])
+    expect(await requests("?status=sent")).toHaveLength(1)
+  })
 })
 
 describe("sending alerts", () => {
@@ -130,7 +147,7 @@ describe("sending alerts", () => {
   it("emails everyone waiting, from the shop's domain, when the variant can be bought online again", async () => {
     await ask("first@example.com")
     await ask("second@example.com")
-    expect((await stockComesBack()).status).toBe(200)
+    await stockComesBack()
     expect(recipients()).toEqual(["first@example.com", "second@example.com"])
     const [email] = world.state.sent
     expect(email).toMatchObject({
@@ -171,9 +188,7 @@ describe("sending alerts", () => {
   ])("waits while %s", async (_, changes) => {
     await ask("first@example.com")
     restock(0, changes)
-    const context = workContext()
-    await webhookCall(env, "inventory_levels/update", { inventory_item_id: 11, available: 4 }, context)
-    await context.settled()
+    await eventCall(env, "inventory_levels/update", { inventory_item_id: 11, available: 4 })
     expect(world.state.sent).toEqual([])
     expect(await requests("?status=waiting")).toHaveLength(1)
   })
@@ -181,9 +196,7 @@ describe("sending alerts", () => {
   it("sends while the store has a password, with a link to the product on the store's own address", async () => {
     await ask("first@example.com")
     restock(4, { onlineStoreUrl: null })
-    const context = workContext()
-    await webhookCall(env, "inventory_levels/update", { inventory_item_id: 11, available: 4 }, context)
-    await context.settled()
+    await eventCall(env, "inventory_levels/update", { inventory_item_id: 11, available: 4 })
     expect(recipients()).toEqual(["first@example.com"])
     expect(world.state.sent[0]?.html).toContain("https://fencing-test.myshopify.com/products/item-11?variant=11")
   })
@@ -192,7 +205,7 @@ describe("sending alerts", () => {
     await ask("first@example.com")
     restock(0, { tracked: false })
     const context = workContext()
-    await worker.scheduled({ cron: "7 * * * *" }, env, context)
+    await worker.scheduled({ cron: "7 * * * *", scheduledTime: Date.now() }, env, context)
     await context.settled()
     expect(recipients()).toEqual(["first@example.com"])
     expect(world.state.sent[0]?.html).not.toContain("left.")
@@ -202,16 +215,6 @@ describe("sending alerts", () => {
     const before = world.state.adminQueries
     await stockComesBack()
     expect(world.state.adminQueries).toBe(before)
-  })
-
-  it("holds alerts until the shop's domain is verified", async () => {
-    for (const domain of world.state.domains.values()) {
-      domain.status = "pending"
-    }
-    await adminCall(env, "/sender")
-    await ask("first@example.com")
-    await stockComesBack()
-    expect(world.state.sent).toEqual([])
   })
 
   it("holds alerts while the shop has them turned off, but still takes requests", async () => {
@@ -257,11 +260,11 @@ describe("sending alerts", () => {
     expect(recipients()).toEqual(["a@example.com", "b@example.com", "c@example.com", "d@example.com", "e@example.com"])
   })
 
-  it("sends the alerts a missed webhook left waiting on the hourly sweep", async () => {
+  it("sends the alerts a failed run left waiting on the hourly sweep", async () => {
     await ask("first@example.com")
     restock(4)
     const context = workContext()
-    await worker.scheduled({ cron: "7 * * * *" }, env, context)
+    await worker.scheduled({ cron: "7 * * * *", scheduledTime: Date.now() }, env, context)
     await context.settled()
     expect(recipients()).toEqual(["first@example.com"])
   })
@@ -316,6 +319,22 @@ describe("sending alerts", () => {
         /^<p>Fencing Test<\/p><a href="https:\/\/fencing\.test\/apps\/merchant-kit\/unsubscribe\?request=\d+&amp;token=/
       )
     })
+  })
+})
+
+describe("sending before the shop has its own domain", () => {
+  it.each([
+    ["no domain", null],
+    ["a domain that isn't verified yet", false]
+  ])("emails from the app's address, with the shop's name, with %s", async (_, verified) => {
+    if (verified !== null) {
+      await addVerifiedDomain(verified)
+    }
+    await ask("first@example.com")
+    await stockComesBack()
+    expect(world.state.sent).toEqual([
+      expect.objectContaining({ from: `"Fencing Test" <${defaultSender}>`, reply_to: "help@fencing.test" })
+    ])
   })
 })
 
@@ -374,12 +393,11 @@ describe("privacy requests", () => {
   it("drops a customer's requests when Shopify redacts them", async () => {
     await ask("gone@example.com")
     await ask("stays@example.com")
-    const response = await webhookCall(env, "customers/redact", {
+    await eventCall(env, "customers/redact", {
       shop_domain: shop,
       customer: { id: 1, email: "Gone@Example.com", phone: null },
       orders_to_redact: []
     })
-    expect(response.status).toBe(200)
     expect((await requests()).map(({ email }: { email: string }) => email)).toEqual(["stays@example.com"])
   })
 
@@ -387,7 +405,7 @@ describe("privacy requests", () => {
     await addVerifiedDomain()
     await adminCall(env, "/templates/back-in-stock", { method: "PUT", body: { subject: "Back", html: "<p>Back</p>" } })
     await ask("first@example.com")
-    expect((await webhookCall(env, "shop/redact", { shop_domain: shop })).status).toBe(200)
+    await eventCall(env, "shop/redact", { shop_domain: shop })
     expect(world.state.domains.size).toBe(0)
     for (const table of ["senders", "email_templates", "restock_requests", "restock_settings"]) {
       expect(env.DATA.sqlite.prepare(`select count(*) as rows from ${table}`).get()).toEqual({ rows: 0 })
@@ -405,7 +423,6 @@ describe("the Back in stock page's data", () => {
     const summary = await (await adminCall(env, "/restock")).json()
     expect(summary).toMatchObject({
       settings: { enabled: true, minimumStock: 1, alertsPerUnit: null, hoursBetweenRounds: 24 },
-      sender: null,
       counts: { waiting: 3, sending: 0, sent: 0, failed: 0 },
       variants: [
         { variantId: sword.id, waiting: 2 },

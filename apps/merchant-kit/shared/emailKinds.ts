@@ -33,6 +33,22 @@ export const emailKinds = {
       { expression: "shop.url" }
     ],
     samples: ["sample", "sample-no-options"]
+  },
+  vacation: {
+    variables: [
+      { expression: "customer.first_name" },
+      { expression: "order.name" },
+      { expression: "order.item_count" },
+      { expression: "order.total_price | money" },
+      { expression: "order.order_status_url", required: "link" },
+      { expression: 'vacation.starts_on | date: "%B %-d"' },
+      { expression: 'vacation.ends_on | date: "%B %-d"' },
+      { expression: 'vacation.ships_on | date: "%B %-d"' },
+      { expression: "shop.name" },
+      { expression: "shop.url" },
+      { expression: "shop.email" }
+    ],
+    samples: ["sample", "sample-no-name"]
   }
 } as const satisfies Record<string, EmailKindDefinition>
 

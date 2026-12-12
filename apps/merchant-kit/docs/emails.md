@@ -1,21 +1,29 @@
 # Emails
 
-The app's emails go out through Resend, from each shop's own verified domain, and each is a Liquid template staff can
-edit in the [email editor](email-editor.md). The emails and their variables are listed in `shared/emailKinds.ts`; the
+The app's emails go out through Resend, from each shop's own verified domain or the app's address, and each is a
+Liquid template staff can edit in the [email editor](email-editor.md). The emails and their variables are listed in `shared/emailKinds.ts`; the
 code is in `worker/src/templates.ts`, `worker/src/emails.ts`, `worker/src/sender.ts` and `worker/src/resend.ts`.
+
+## Who email comes from
+
+A shop's email comes from the app's address, the `DEFAULT_SENDER` var in `worker/wrangler.jsonc`, with the shop's
+name, until the shop verifies a domain of its own. The app's address is on `mail.betterapps.io`, a domain in the app's
+Resend account whose DNS records are in the betterapps.io Cloudflare zone. Replies go to the shop's contact email
+either way.
 
 ## Sending domains
 
 Staff add a domain on the Settings page. The Worker adds it to the app's Resend account, with open and click tracking
 off, and the page shows the DNS records to add, each with a copy button. Staff ask Resend to check them, and the page
-follows the check until it's done. Only a verified domain sends.
+follows the check until it's done. Once it's verified, the shop's email comes from it.
 
 - A domain belongs to one shop, so no shop can send as another. A domain already in the Resend account that the app
-  didn't add is refused too.
+  didn't add is refused too, the app's own among them.
 - Staff set the name shoppers see, which is the shop's name until they do, and the mailbox, `alerts` until they
   change it.
-- Replies go to the shop's contact email.
-- Removing the domain removes it from Resend, and the shop's email stops until it adds one again.
+- Removing the domain removes it from Resend, and the shop's email comes from the app's address again.
+- A domain Resend no longer has, as after it was removed there or the app moved to another Resend account, is
+  forgotten the next time the Settings page loads, so the shop can add it again.
 
 ## Templates
 
@@ -56,6 +64,8 @@ next save replaces it. A save that matches the default goes back to following th
 Its samples are a variant low on stock and a product without options. Its recent data is the variants shoppers asked
 about last, each with its latest request's address. Previews and tests use an unsubscribe link that stops nothing.
 
+The vacation email's variables are in [the vacation email](vacation-email.md#the-template).
+
 ## Adding an email
 
 1. Add it to `emailKinds` in `shared/emailKinds.ts`: its variables, which are required, and its samples' ids.
@@ -67,4 +77,4 @@ about last, each with its latest request's address. Previews and tests use an un
    `admin/locales/en.default.json`: its name, its variables' descriptions, why each required one is needed, and its
    samples' names. Put an `EmailCard` for it on that page.
 5. Where it sends, render it with `renderTemplate` and send it with `sendBatch`, from `fromHeader` of the shop's
-   verified sender.
+   sender.

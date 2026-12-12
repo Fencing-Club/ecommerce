@@ -116,8 +116,8 @@ async function readOrder(query: AdminQuery, id: string) {
 
 /**
  * Adds each custom gift the order's shopper chose as a free, untaxed item that ships, in one order edit that doesn't
- * email the shopper. A gift the order already has as a custom item isn't added again, so a webhook Shopify sends twice
- * adds it once.
+ * email the shopper. A gift the order already has as a custom item isn't added again, so an event the queue delivers
+ * twice adds it once.
  */
 export async function addCustomGiftsToOrder(query: AdminQuery, orderId: string) {
   const found = await readOrder(query, orderId)

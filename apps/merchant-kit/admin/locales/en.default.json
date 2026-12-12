@@ -190,6 +190,7 @@
     "restock": "Back in stock",
     "rewards": "Rewards",
     "settings": "Settings",
+    "vacation": "Vacation",
     "structuredData": "Structured data",
     "trustSignals": "Trust signals"
   },
@@ -206,7 +207,6 @@
       "sendTest": "Send test email",
       "settings": "Email settings",
       "edit": "Edit email",
-      "noSender": "Emails go out once you verify a sending domain.",
       "loadFailed": "Couldn't load the email"
     },
     "kinds": {
@@ -239,6 +239,40 @@
           "sample-no-options": "Sample request, no options"
         },
         "recent": "Recent requests"
+      },
+      "vacation": {
+        "name": "Vacation email",
+        "back": "Vacation",
+        "sentFrom": "Sent from {{address}} to customers who order while you're away.",
+        "variables": {
+          "customer": {
+            "first_name": "The customer's first name, or blank"
+          },
+          "order": {
+            "name": "The order number, such as #1001",
+            "item_count": "How many items the order has",
+            "total_price": "The order's total",
+            "order_status_url": "The order's status page"
+          },
+          "vacation": {
+            "starts_on": "Your first day away",
+            "ends_on": "Your last day away",
+            "ships_on": "The day the order ships"
+          },
+          "shop": {
+            "name": "Your store's name",
+            "url": "Your online store's address",
+            "email": "Your store's contact email"
+          }
+        },
+        "required": {
+          "order_status_url": "Add {{tag}} so customers can check their order."
+        },
+        "samples": {
+          "sample": "Sample order",
+          "sample-no-name": "Sample order, no first name"
+        },
+        "recent": "Recent orders"
       }
     },
     "editor": {
@@ -284,7 +318,6 @@
         "from": "From",
         "to": "To",
         "subject": "Subject",
-        "noSender": "Add a sending domain",
         "frame": "Email preview",
         "paused": "Preview shows the last version without errors.",
         "failed": "Couldn't load the preview",
@@ -319,11 +352,6 @@
         "sent": "Test sent to {{email}}",
         "tooMany": "Too many tests. Try again in a minute.",
         "failed": "Couldn't send the test"
-      },
-      "noSender": {
-        "heading": "Verify a sending domain to send emails",
-        "body": "Emails go out from your own domain once it's verified.",
-        "action": "Go to Settings"
       }
     }
   },
@@ -669,7 +697,7 @@
     "failed": "Something went wrong. Try again.",
     "domain": {
       "heading": "Sending domain",
-      "intro": "Emails to shoppers go out from a domain you own, so they reach inboxes and show your name.",
+      "intro": "Emails to shoppers come from Merchant Kit's address, with your store's name. Add your own domain to send from it instead.",
       "label": "Domain",
       "placeholder": "mail.yourstore.com",
       "details": "A subdomain keeps these emails apart from your other email.",
@@ -682,7 +710,7 @@
       "verified": "Emails go out from {{address}}.",
       "remove": "Remove domain",
       "removeHeading": "Remove {{domain}}?",
-      "removeBody": "Emails to shoppers stop until you add a domain again.",
+      "removeBody": "Emails to shoppers come from Merchant Kit's address until you add a domain again.",
       "removeConfirm": "Remove domain",
       "cancel": "Cancel",
       "removed": "Domain removed"
@@ -759,8 +787,6 @@
       "none": "Nothing sent. The item isn't for sale online.",
       "held": {
         "disabled": "Turn on back-in-stock emails to send them",
-        "no-domain": "Add a sending domain in Settings first",
-        "unverified": "Verify your sending domain in Settings first",
         "not-connected": "Open Merchant Kit's Bundle and save page, then try again"
       }
     },
@@ -811,6 +837,173 @@
   "saveBar": {
     "save": "Save",
     "discard": "Discard"
+  },
+  "vacation": {
+    "heading": "Vacation",
+    "loadFailed": {
+      "heading": "Couldn't load your vacation settings"
+    },
+    "badge": {
+      "scheduled": "Scheduled",
+      "away": "Away",
+      "paused": "Orders paused"
+    },
+    "empty": {
+      "heading": "Plan time away",
+      "body": "Show customers when orders ship, or pause orders until you're back.",
+      "action": "Choose dates"
+    },
+    "saved": "Vacation saved",
+    "saveFailed": {
+      "heading": "Couldn't save your changes"
+    },
+    "actionFailed": "Couldn't update your store",
+    "cancel": {
+      "button": "Cancel vacation",
+      "heading": "Cancel vacation?",
+      "body": "This removes the storefront notice. Checkout stays as it is.",
+      "done": "Vacation canceled"
+    },
+    "end": {
+      "button": "End vacation",
+      "heading": "End vacation now?",
+      "keepBody": "This removes the storefront notice and stops adding ship dates at checkout. Orders placed while you were away keep their ship date.",
+      "pauseBody": "This removes the storefront notice and opens checkout.",
+      "done": "Vacation ended"
+    },
+    "keepVacation": "Keep vacation",
+    "errors": {
+      "missing": "Choose a date.",
+      "past": "Can't be before today.",
+      "beforeStart": "Must be on or after {{date}}.",
+      "notAfterEnd": "Must be after {{date}}.",
+      "days": "Enter a number from 0 to 30."
+    },
+    "dates": {
+      "heading": "Dates",
+      "startsOn": "First day away",
+      "endsOn": "Last day away",
+      "shipsOn": "Ship date",
+      "keepHelp": "Your vacation runs from the start of {{start}} to the start of {{back}}, {{zone}}.",
+      "pauseHelp": "Checkout closes at the start of {{start}} and opens again at the start of {{back}}, {{zone}}.",
+      "pickHelp": "Choose the first day you can't ship orders.",
+      "started": "The first day can't change once your vacation starts."
+    },
+    "away": {
+      "heading": "While you're away",
+      "orders": "Orders placed",
+      "viewOrders": "View orders",
+      "back": "Back on",
+      "paused": "Checkout opens again {{back}}. Gift card and digital orders still come in."
+    },
+    "orders": {
+      "heading": "Orders while you're away",
+      "keep": "Keep taking orders",
+      "keepDetails": "Customers see the ship date before they buy. Orders wait in Unfulfilled as usual.",
+      "pause": "Pause orders",
+      "pauseDetails": "Checkout shows a message until you're back. Carts with only gift cards or digital products still check out. Point of sale orders aren't paused."
+    },
+    "notice": {
+      "heading": "Storefront notice",
+      "off": "Off in {{theme}}, your live theme.",
+      "on": "On in {{theme}}, your live theme.",
+      "theme": "Your theme shows its own notice, with these dates.",
+      "useApp": "Use the app's notice instead",
+      "previewLabel": "Notice preview",
+      "from": "From {{date}}",
+      "during": "{{start}} to {{end}}",
+      "keepSoon": "Orders placed {{start}} to {{end}} ship {{ships}}.",
+      "keepAway": "Orders placed now ship {{ships}}.",
+      "pausedSoon": "Checkout closes {{start}} to {{end}}.",
+      "pausedAway": "We're away through {{end}}. Checkout opens again {{back}}.",
+      "learnMore": "Learn more",
+      "message": "Message",
+      "messageHelp": "Shows before the dates.",
+      "link": "Link",
+      "linkHelp": "Adds a Learn more link.",
+      "days": "Start showing",
+      "daysSuffix": "days before you leave",
+      "daysHelp": "The notice can't be closed, so every visitor sees it.",
+      "daysHelpTheme": "Your theme reads this too."
+    },
+    "checkout": {
+      "heading": "Checkout",
+      "keepIntro": "While you're away, checkout adds the ship date to each rate name.",
+      "rate": "{{rate}}, ships {{date}}",
+      "pickup": "{{rate}}, ready {{date}}",
+      "free": "Free",
+      "sampleGround": "USPS Ground Advantage",
+      "sampleUps": "UPS Ground",
+      "samplePickup": "Store pickup",
+      "rateHeader": "Rate",
+      "priceHeader": "Price",
+      "keepHelp": "Prices don't change.",
+      "pauseIntro": "What customers see when they try to check out",
+      "pauseMessage": "We're away through {{end}}, so checkout is closed. It opens again on {{back}}."
+    },
+    "email": {
+      "label": "Email customers who order while you're away",
+      "details": "Says when their order ships. Sent a few minutes after they order."
+    },
+    "shipDatesOff": {
+      "heading": "Checkout isn't showing ship dates",
+      "body": "The Vacation ship dates customization is off in Shipping and delivery.",
+      "action": "Turn on",
+      "done": "Ship dates turned on"
+    },
+    "ruleOff": {
+      "heading": "Orders aren't paused",
+      "body": "The Vacation checkout rule is off in Checkout settings.",
+      "action": "Turn on",
+      "done": "Checkout rule turned on"
+    },
+    "back": {
+      "heading": "Turn delivery dates back on",
+      "body": "Your vacation ended {{end}}. Set them back the way they were before you left.",
+      "action": "Open shipping settings"
+    },
+    "last": {
+      "heading": "Last vacation",
+      "dates": "{{start}} to {{end}}.",
+      "orders": {
+        "one": "{{count}} order came in while you were away.",
+        "other": "{{count}} orders came in while you were away."
+      },
+      "viewOrders": "View orders",
+      "plan": "Plan another vacation"
+    },
+    "guide": {
+      "heading": "Setup guide",
+      "progress": "{{done}} of {{total}} done",
+      "done": "Done",
+      "notDone": "Not done",
+      "dates": {
+        "title": "Choose your dates"
+      },
+      "notice": {
+        "title": "Turn on the storefront notice",
+        "body": "Customers see it at the top of every page.",
+        "action": "Turn on",
+        "theme": "Use your theme's notice"
+      },
+      "shipDate": {
+        "title": "Add the Ship date block to product pages",
+        "body": "Customers see when an order ships before they add to cart.",
+        "action": "Add block"
+      },
+      "deliveryDates": {
+        "title": "Turn off delivery dates before {{start}}",
+        "body": "Shopify's delivery dates don't skip your time away. This page reminds you on {{back}} to turn them back on.",
+        "action": "Open shipping settings",
+        "titleUndated": "Turn off delivery dates before you leave",
+        "bodyUndated": "Shopify's delivery dates don't skip your time away.",
+        "titleAway": "Turn off delivery dates"
+      }
+    },
+    "connect": {
+      "heading": "Vacation emails can't send",
+      "body": "Merchant Kit's server didn't respond, so customers who order while you're away won't get an email."
+    }
   },
   "structuredData": {
     "heading": "Structured data",
@@ -1145,6 +1338,489 @@
       "date": "Choose a date.",
       "endsOn": "Choose an end date on or after the start date.",
       "shipsOn": "Choose a ship date after the closure ends."
+    },
+    "issues": {
+      "heading": "Structured data issues",
+      "back": "Structured data",
+      "checkNow": "Check now",
+      "loadFailed": {
+        "heading": "Couldn't load the issues",
+        "body": "Merchant Kit couldn't reach its server. Try again in a moment."
+      },
+      "when": {
+        "today": "today at {{time}}",
+        "yesterday": "yesterday at {{time}}",
+        "tomorrow": "tomorrow at {{time}}",
+        "date": "on {{date}} at {{time}}",
+        "todayShort": "today",
+        "yesterdayShort": "yesterday",
+        "tomorrowShort": "tomorrow"
+      },
+      "status": {
+        "checked": "Checked {{count}} pages {{when}}.",
+        "checkedPart": "Checked {{done}} of {{count}} pages {{when}}.",
+        "everyDays": {
+          "one": "Every page is checked every day.",
+          "other": "Every page is checked every {{count}} days."
+        },
+        "unreachable": {
+          "one": "1 page didn't load",
+          "other": "{{count}} pages didn't load"
+        },
+        "unreachableNote": "Pages that didn't load keep their last result. A page that's gone (404) leaves the list.",
+        "checking": "Checking {{done}} of {{count}} pages",
+        "firstCheck": {
+          "one": "Running your first check. Results in about 1 minute.",
+          "other": "Running your first check. Results in about {{count}} minutes."
+        },
+        "progress": "Check progress"
+      },
+      "summary": {
+        "errors": "Errors",
+        "warnings": "Warnings",
+        "clean": "No issues",
+        "pages": {
+          "one": "1 page",
+          "other": "{{count}} pages"
+        },
+        "toFix": {
+          "one": "1 issue to fix",
+          "other": "{{count}} issues to fix"
+        },
+        "toReview": {
+          "one": "1 issue to review",
+          "other": "{{count}} issues to review"
+        }
+      },
+      "chart": {
+        "heading": "Pages by result",
+        "range": "Chart range",
+        "ranges": {
+          "7": "Last 7 days",
+          "30": "Last 30 days",
+          "90": "Last 90 days"
+        },
+        "showTable": "Show as table",
+        "label": "Pages by result each day, {{range}}",
+        "date": "Date",
+        "errors": {
+          "one": "1 page with errors",
+          "other": "{{count}} pages with errors"
+        },
+        "warnings": {
+          "one": "1 page with warnings",
+          "other": "{{count}} pages with warnings"
+        },
+        "clean": {
+          "one": "1 page with no issues",
+          "other": "{{count}} pages with no issues"
+        },
+        "published": "{{theme}} published.",
+        "publishedMark": "{{theme}} published",
+        "fixed": {
+          "one": "1 page fixed.",
+          "other": "{{count}} pages fixed."
+        },
+        "noResults": "No results"
+      },
+      "list": {
+        "heading": "Issues",
+        "pageType": "Page type",
+        "pageTypes": {
+          "all": "All pages",
+          "home": "Home page",
+          "product": "Products",
+          "collection": "Collections",
+          "page": "Pages",
+          "article": "Blog posts"
+        },
+        "errors": "Errors",
+        "warnings": "Warnings",
+        "count": {
+          "one": "1 issue",
+          "other": "{{count}} issues"
+        },
+        "noneOfType": "No issues on these pages."
+      },
+      "features": {
+        "merchantListings": "Merchant listings",
+        "productSnippets": "Product snippets",
+        "articles": "Articles",
+        "organization": "Organization",
+        "localBusiness": "Local business",
+        "breadcrumbs": "Breadcrumbs"
+      },
+      "rules": {
+        "unreadable-script": {
+          "title": "Google can't read this product data",
+          "titleOther": "Google can't read this data",
+          "body": "The script has a formatting mistake, so Google ignores everything in it, including price and stock.",
+          "bodyOther": "The script has a formatting mistake, so Google ignores everything in it."
+        },
+        "no-product-markup": {
+          "title": "No product markup",
+          "body": "Google can't show price, stock or ratings for these products from your pages."
+        },
+        "no-name": {
+          "title": "Product has no name",
+          "body": "Google needs a name to show a product. {{sources}} send product data without one."
+        },
+        "no-price": {
+          "title": "No price",
+          "body": "Google needs a price to show a product in Shopping results. {{sources}} send an offer without one."
+        },
+        "price-zero": {
+          "title": "Price is {{price}}",
+          "body": "Google won't show a product priced at {{price}} in Shopping results. Set a price, or ignore a product that's free on purpose."
+        },
+        "no-currency": {
+          "title": "Price has no currency",
+          "body": "Google needs the currency with each price. {{sources}} send a price without one."
+        },
+        "no-image": {
+          "title": "No product image",
+          "body": "Google needs an image to show a product in Shopping results. Add one to each of these products."
+        },
+        "invalid-rating": {
+          "title": "Rating can't be read",
+          "body": "A rating needs its score and how many reviews it's from. Without both, Google shows no stars."
+        },
+        "two-prices": {
+          "title": "Two different prices",
+          "body": "{{sources}} each send a price for these products, and they don't match, so Google may show the wrong one. Remove the price from one of them."
+        },
+        "no-barcode": {
+          "title": "No barcode",
+          "body": "Google matches products to its catalog by barcode (GTIN). Add the maker's barcode where there is one, and ignore this for products you make yourself."
+        },
+        "no-brand": {
+          "title": "No brand",
+          "body": "Themes usually send each product's vendor as its brand, and these products have no vendor."
+        },
+        "no-availability": {
+          "title": "No stock status",
+          "body": "Google shows whether a product is in stock. {{sources}} send an offer without it."
+        },
+        "product-return-policy": {
+          "title": "No return policy on products",
+          "body": "Google shows returns beside each product. Turn on the app embed so Merchant Kit adds your return policy."
+        },
+        "product-shipping": {
+          "title": "No shipping on products",
+          "body": "Google shows shipping cost and time beside each product. Turn on the app embed so Merchant Kit adds your shipping."
+        },
+        "article-no-image": {
+          "title": "Blog post has no image",
+          "body": "Add an image so Google can show it with this post."
+        },
+        "article-no-author": {
+          "title": "Blog post has no author",
+          "body": "Google shows who wrote a post. {{sources}} send the post without an author."
+        },
+        "article-no-date": {
+          "title": "Blog post has no date",
+          "body": "Google shows when a post was published. {{sources}} send the post without a date."
+        },
+        "store-two-names": {
+          "title": "Two names for your store",
+          "body": "{{sources}} give different names, so Google may show either. Use one name in both, or remove {{source}}'s version."
+        },
+        "store-two-emails": {
+          "title": "Two email addresses for your store",
+          "body": "{{sources}} give different addresses, so Google may show either. Use one address in both, or remove {{source}}'s version."
+        },
+        "store-two-phones": {
+          "title": "Two phone numbers for your store",
+          "body": "{{sources}} give different numbers, so Google may show either. Use one number in both, or remove {{source}}'s version."
+        },
+        "store-described-twice": {
+          "title": "Your store is described twice",
+          "body": "{{sources}} each describe your store. Google may merge them or pick one. Remove {{source}}'s version."
+        },
+        "local-business-no-address": {
+          "title": "Store has no address",
+          "body": "Google needs an address to show a local business. {{sources}} describe one without it."
+        },
+        "invalid-breadcrumbs": {
+          "title": "Breadcrumbs can't be read",
+          "body": "Each breadcrumb needs a name and a link, in order. Google skips a trail that's missing them."
+        }
+      },
+      "sources": {
+        "from": "From {{sources}}",
+        "theme": "your theme",
+        "app": "the {{app}} app",
+        "embed": "Merchant Kit",
+        "themeLabel": "Theme",
+        "embedLabel": "Merchant Kit",
+        "since": "Since {{theme}} was published {{when}}"
+      },
+      "meta": "{{pages}}, first found {{date}}",
+      "counts": {
+        "product": {
+          "one": "1 product",
+          "other": "{{count}} products"
+        },
+        "productOf": "{{count}} of {{total}} products",
+        "collection": {
+          "one": "1 collection",
+          "other": "{{count}} collections"
+        },
+        "collectionOf": "{{count}} of {{total}} collections",
+        "page": {
+          "one": "1 page",
+          "other": "{{count}} pages"
+        },
+        "pageOf": "{{count}} of {{total}} pages",
+        "article": {
+          "one": "1 blog post",
+          "other": "{{count}} blog posts"
+        },
+        "articleOf": "{{count}} of {{total}} blog posts",
+        "mixed": {
+          "one": "1 page",
+          "other": "{{count}} pages"
+        },
+        "mixedOf": "{{count}} of {{total}} pages",
+        "home": "Home page"
+      },
+      "actions": {
+        "editPrices": {
+          "one": "Edit price",
+          "other": "Edit prices"
+        },
+        "editPrice": "Edit price",
+        "addBarcodes": {
+          "one": "Add barcode",
+          "other": "Add barcodes"
+        },
+        "editVendors": {
+          "one": "Edit vendor",
+          "other": "Edit vendors"
+        },
+        "addImages": {
+          "one": "Add image",
+          "other": "Add images"
+        },
+        "editPosts": {
+          "one": "Edit blog post",
+          "other": "Edit blog posts"
+        },
+        "editPost": "Edit blog post",
+        "editProduct": "Edit product",
+        "editStoreDetails": "Edit store details",
+        "openCodeEditor": "Open code editor",
+        "viewCode": "View code",
+        "testWithGoogle": "Test with Google",
+        "issueMenu": "Actions for {{title}}",
+        "pageMenu": "Actions for {{page}}",
+        "checkPages": {
+          "one": "Check this page",
+          "other": "Check these pages"
+        },
+        "checkCount": {
+          "one": "Check 1 page",
+          "other": "Check {{count}} pages"
+        },
+        "ignoreFor": "Ignore for {{pages}}",
+        "ignoreForThese": {
+          "one": "Ignore for this {{noun}}",
+          "other": "Ignore for these {{count}} {{noun}}"
+        },
+        "ignore": "Ignore",
+        "ignoreThis": "Ignore for this {{noun}}",
+        "show": "Show {{pages}}",
+        "hide": "Hide {{pages}}",
+        "showAll": "Show all",
+        "bulkBarcodes": "Add barcodes in the bulk editor"
+      },
+      "nouns": {
+        "product": {
+          "one": "product",
+          "other": "products"
+        },
+        "collection": {
+          "one": "collection",
+          "other": "collections"
+        },
+        "page": {
+          "one": "page",
+          "other": "pages"
+        },
+        "article": {
+          "one": "blog post",
+          "other": "blog posts"
+        },
+        "home": {
+          "one": "page",
+          "other": "pages"
+        },
+        "mixed": {
+          "one": "page",
+          "other": "pages"
+        }
+      },
+      "recheck": {
+        "price-zero": "Changed the prices?",
+        "two-prices": "Removed a duplicate price?",
+        "no-barcode": "Added the barcodes?",
+        "no-brand": "Added the vendors?",
+        "no-image": "Added the images?",
+        "article-no-image": "Added an image?",
+        "default": "Fixed it?"
+      },
+      "showing": "Showing {{shown}} of {{count}} {{noun}}.",
+      "fixed": {
+        "heading": "Fixed in the last 30 days",
+        "today": "Fixed on {{pages}} today.",
+        "line": "Found {{found}} on {{pages}}. Fixed {{fixed}}.",
+        "lineWith": "Found {{found}} on {{pages}}. Fixed {{fixed}} with {{theme}}."
+      },
+      "ignored": {
+        "heading": "Ignored",
+        "titleOn": "{{title}} on {{page}}",
+        "titleAll": "{{title}} on every page",
+        "by": "Ignored by {{name}}, {{date}}. Alerts skip it.",
+        "byNoName": "Ignored {{date}}. Alerts skip it.",
+        "stop": "Stop ignoring"
+      },
+      "clean": {
+        "title": {
+          "one": "No issues on 1 page",
+          "other": "No issues on {{count}} pages"
+        },
+        "next": "Next check {{when}}.",
+        "ignored": "{{count}} ignored",
+        "fixed": "{{count}} fixed in the last 30 days"
+      },
+      "banners": {
+        "embedNew": {
+          "heading": "Turn on Merchant Kit in your theme",
+          "body": "Your store details, return policy and shipping go live once the app embed is on."
+        },
+        "embedOff": {
+          "heading": "The app embed is off in {{theme}}",
+          "headingNoTheme": "The app embed is off in your theme",
+          "body": "Since you published it, your store details, return policy and shipping are missing from every page.",
+          "bodyOff": "Your store details, return policy and shipping are missing from every page."
+        },
+        "turnOn": "Turn on in theme editor",
+        "failed": {
+          "heading": "Couldn't check your store today",
+          "body": "Merchant Kit couldn't reach your store. It tries again {{when}}. Your results are from {{date}}.",
+          "bodyNoResults": "Merchant Kit couldn't reach your store. It tries again {{when}}."
+        }
+      },
+      "password": {
+        "heading": "Your store is behind a password",
+        "body": "Enter it so Merchant Kit can check your pages before you open. Or checks start the morning after you remove it.",
+        "label": "Store password",
+        "start": "Start checks",
+        "help": "The password customers use on your storefront, not your Shopify login. Merchant Kit only uses it to load your pages.",
+        "find": "Find your store password",
+        "wrong": "That password didn't work.",
+        "required": "Enter your store password."
+      },
+      "toasts": {
+        "fixed": {
+          "one": "Check finished. 1 issue fixed.",
+          "other": "Check finished. {{count}} issues fixed."
+        },
+        "newErrors": {
+          "one": "Check finished. 1 new error.",
+          "other": "Check finished. {{count}} new errors."
+        },
+        "noChanges": "Check finished. No changes.",
+        "failed": "Couldn't check your store. Try again later.",
+        "running": "A check is already running.",
+        "ignored": "Ignored. Alerts skip it.",
+        "stopped": "No longer ignored.",
+        "actionFailed": "Couldn't save that. Try again.",
+        "copied": "Copied"
+      },
+      "alerts": {
+        "heading": "Alerts",
+        "label": "Email me when new errors appear",
+        "help": "At most 1 email a day. Sent to {{email}}.",
+        "change": "Change email",
+        "dialog": {
+          "heading": "Alert email",
+          "label": "Email",
+          "details": "Leave it empty to use your store's email, {{email}}.",
+          "invalid": "Enter an email address, like name@example.com.",
+          "save": "Save",
+          "cancel": "Cancel"
+        }
+      },
+      "adds": {
+        "heading": "What Merchant Kit adds",
+        "store": "Store details and contacts",
+        "returns": "Return policy",
+        "shipping": "Shipping and delivery times",
+        "hours": "Opening hours and closures",
+        "body": "Your theme's product markup leaves out returns and shipping. Google uses your Merchant Center or Search Console settings first, then the store-wide policies Merchant Kit adds.",
+        "edit": "Edit details"
+      },
+      "footer": {
+        "text": "Learn more about {{how}}, or test any page with {{test}}.",
+        "how": "how checks work",
+        "test": "Google's Rich Results Test"
+      },
+      "how": {
+        "heading": "How checks work",
+        "daily": "Each morning at about {{time}}, Merchant Kit loads up to 250 of your store's pages as a visitor would and reads the structured data on each. It starts with your home page and one page of each kind, then the pages read longest ago, so a large store is read in full every few days.",
+        "publish": "When you publish a theme, it checks one page of each kind right away, so a break shows the same morning.",
+        "results": "Errors stop Google from showing a rich result. Warnings leave out something Google can show. A page that didn't load keeps its last result.",
+        "close": "Close"
+      },
+      "code": {
+        "pageSent": "What the page sent for {{page}}",
+        "sourceSent": "What {{source}} sent",
+        "fromApp": "From the {{app}} app. Copy the report and send it to {{app}} support.",
+        "copyReport": "Copy report",
+        "copyCode": "Copy code",
+        "close": "Close",
+        "loading": "Loading the page's code",
+        "failed": "Couldn't load the code. Try again in a moment.",
+        "fixAll": {
+          "one": "Fixing the script fixes this page. Then check it again.",
+          "other": "Fixing the script fixes all {{count}} pages. Then check them again."
+        },
+        "problems": {
+          "trailing-comma": "Line {{line}} ends with a comma before }. Remove that comma.",
+          "missing-comma": "Line {{line}} is missing a comma before the next value. Add one at its end.",
+          "control-character": "Line {{line}} has a line break or tab inside quotes. Remove it, or write it as \\n.",
+          "unexpected-end": "The script ends before it's finished. Line {{line}} is missing a closing } or ].",
+          "unexpected": "Line {{line}} has something Google can't read here. Check the quotes and brackets around it."
+        },
+        "twoPrices": "{{first}} sends {{firstPrice}} and {{second}} sends {{secondPrice}} for {{page}}.",
+        "report": {
+          "page": "Page: {{url}}",
+          "problem": "Problem: {{problem}}",
+          "script": "Script from {{source}}:"
+        }
+      }
+    },
+    "issuesCard": {
+      "heading": "Issues",
+      "viewAll": "View all",
+      "errors": {
+        "one": "1 error on {{pages}}",
+        "other": "{{count}} errors on {{pages}}"
+      },
+      "warnings": {
+        "one": "1 warning on {{pages}}",
+        "other": "{{count}} warnings on {{pages}}"
+      },
+      "pages": {
+        "one": "1 page",
+        "other": "{{count}} pages"
+      },
+      "none": "No issues on {{pages}}",
+      "checked": "Checked {{pages}} {{when}}.",
+      "running": "Checking your pages now.",
+      "password": "Your store is behind a password. Enter it on the Issues page to start checks.",
+      "failed": "Couldn't load the issues."
     }
   },
   "rewards": {
@@ -1158,6 +1834,38 @@
     "discard": "Discard",
     "saved": "Rewards saved",
     "skeleton": "Loading rewards",
+    "results": {
+      "heading": "Results",
+      "period": "Results period",
+      "periods": {
+        "7": "Last 7 days",
+        "30": "Last 30 days",
+        "90": "Last 90 days"
+      },
+      "reward": "Reward",
+      "orders": "Orders",
+      "sales": "Sales",
+      "cost": "Cost",
+      "share": "% of sales",
+      "unknownValue": "Unknown",
+      "ordersAndSales": {
+        "one": "{{count}} order, {{sales}} in sales",
+        "other": "{{count}} orders, {{sales}} in sales"
+      },
+      "costAndShare": "Cost {{cost}}, {{share}} of sales",
+      "costOnly": "Cost {{cost}}",
+      "costUnknown": "Cost unknown",
+      "unknown": {
+        "one": "Cost unknown for {{count}} order: {{reasons}}.",
+        "other": "Cost unknown for {{count}} orders: {{reasons}}."
+      },
+      "reasons": {
+        "carrierShipping": "{{count}} used carrier-calculated shipping",
+        "noOtherRate": "{{count}} had no other shipping rate",
+        "giftWithoutCost": "{{count}} had a gift with no cost"
+      },
+      "empty": "No orders got a reward in the last {{days}} days."
+    },
     "freeShipping": {
       "heading": "Free shipping",
       "settingsLink": "Shipping and delivery",
@@ -1328,6 +2036,11 @@
       }
     },
     "banners": {
+      "themeHidden": {
+        "heading": "Your theme doesn't show rewards",
+        "body": "Shoppers can't see their progress or choose a gift until you turn on the Rewards app embed. Free shipping still works at checkout.",
+        "action": "Turn on app embed"
+      },
       "copyFailed": {
         "heading": "Storefront rewards couldn't be updated",
         "body": "Shoppers still see your previous rewards.",

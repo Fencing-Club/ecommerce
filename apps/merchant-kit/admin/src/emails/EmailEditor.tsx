@@ -55,7 +55,6 @@ type Loaded = {
   /** When the shop saved the version a save replaces: the one loaded, or a later one a save ran into. */
   updatedAt: number | null
   defaultTemplate: EmailTemplate
-  canSend: boolean
 }
 
 export function EmailEditor({ api, params }: { api: AdminApi; params: Params }) {
@@ -119,8 +118,7 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
             saved: answer.template,
             custom: answer.custom,
             updatedAt: answer.updatedAt,
-            defaultTemplate: answer.default,
-            canSend: answer.canSend
+            defaultTemplate: answer.default
           })
           setDraft(answer.template)
         }
@@ -283,8 +281,6 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
         showProblems(error.problems, { now: true, focus: true })
       } else if (error instanceof WorkerError && error.code === "too-many") {
         api.toast.show(t("emails.editor.test.tooMany"), { isError: true })
-      } else if (error instanceof WorkerError && (error.code === "no-domain" || error.code === "unverified")) {
-        setLoaded((current) => current && { ...current, canSend: false })
       } else {
         api.toast.show(t("emails.editor.test.failed"), { isError: true })
       }
@@ -433,12 +429,7 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
           {t("emails.editor.reset.button")}
         </s-button>
       ) : null}
-      <s-button
-        slot="secondary-actions"
-        onClick={() => void sendTest()}
-        disabled={!loaded.canSend}
-        loading={sendingTest}
-      >
+      <s-button slot="secondary-actions" onClick={() => void sendTest()} loading={sendingTest}>
         {t("emails.editor.test.button")}
       </s-button>
 
@@ -456,14 +447,6 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
       </div>
 
       <s-stack gap="base">
-        {loaded.canSend ? null : (
-          <s-banner tone="warning" heading={t("emails.editor.noSender.heading")}>
-            {t("emails.editor.noSender.body")}
-            <s-button slot="secondary-actions" href="/settings">
-              {t("emails.editor.noSender.action")}
-            </s-button>
-          </s-banner>
-        )}
         {saveError === "failed" ? <s-banner tone="critical" heading={t("emails.editor.saveFailed")} /> : null}
         {saveError === "changed" ? (
           <s-banner tone="warning" heading={t("emails.editor.changed.heading")}>

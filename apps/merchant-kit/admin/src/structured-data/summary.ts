@@ -2,8 +2,9 @@
 // search engines see.
 import type { ContactType, Rate, StoreFacts, Weekday, Zone } from "../../../shared/storeFacts"
 import { weekdays } from "../../../shared/storeFacts"
+import { type Vacation } from "../../../shared/vacation"
 import type { I18n } from "../adminApi"
-import { closureShipsOn, dayRuns, midnight, todayIn, type Vacation } from "./factsForm"
+import { closureShipsOn, dayRuns, midnight, todayIn } from "./factsForm"
 import type { ShopDetails } from "./structuredDataApi"
 
 const key = (name: string) => `structuredData.${name}`
@@ -152,7 +153,7 @@ function shippingLine(i18n: I18n, facts: StoreFacts, shop: ShopDetails) {
   return [when, then].filter(Boolean).join(" ") || undefined
 }
 
-function closureLine(i18n: I18n, facts: StoreFacts, vacation: Vacation | undefined, today: string) {
+function closureLine(i18n: I18n, facts: StoreFacts, vacation: Vacation | null, today: string) {
   const upcoming = [
     ...facts.closures.map(({ name, startsOn, endsOn }) => ({ name, startsOn, endsOn })),
     ...(vacation ? [{ name: i18n.translate(key("closures.vacation")), ...vacation }] : [])

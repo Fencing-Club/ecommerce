@@ -1,8 +1,19 @@
-import { createHmac } from "node:crypto"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import worker, { dailyCron, type Env, handle } from "../src/index"
+import worker, { dailyCron, type Env, everyMinute, handle, receiveEvent } from "../src/index"
+import { type QueueMessage, readQueue } from "../src/queue"
 import { testDatabase } from "./database"
-import { adminFiles, clientId, fakeRateLimit, hour, memoryStore, secret, shop, idToken as signedIdToken } from "./fakes"
+import {
+  adminFiles,
+  clientId,
+  eventMessage,
+  fakeRateLimit,
+  hour,
+  memoryChecks,
+  memoryStore,
+  secret,
+  shop,
+  idToken as signedIdToken
+} from "./fakes"
 
 let env: Env & { TOKENS: ReturnType<typeof memoryStore> }
 
@@ -228,6 +239,10 @@ function fakeShopify() {
         state.storeFacts = JSON.parse(variables.metafields[0].value)
         return Response.json({ data: { metafieldsSet: { userErrors: [] } } })
       }
+      if (query.includes("query VacationOrderCheck(")) {
+        // A store that isn't away, so its orders get no vacation email.
+        return Response.json({ data: { shop: { ianaTimezone: "UTC", vacation: null }, order: null } })
+      }
       if (query.includes("query OrderGifts") && variables.id === orderId) {
         const index = variables.after === null ? 0 : Number(variables.after) + 1
         const lineItems = {
@@ -238,6 +253,24 @@ function fakeShopify() {
           data: {
             shop: { currencyCode: "USD", rewardsSettings: { jsonValue: state.rewardsSettings } },
             order: { presentmentCurrencyCode: "USD", customAttributes: state.orderAttributes, lineItems }
+          }
+        })
+      }
+      if (query.includes("query RewardsOrder") && variables.id === orderId) {
+        const none = { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } }
+        return Response.json({
+          data: {
+            shop: { currencyCode: "USD", rewardsSettings: { jsonValue: state.rewardsSettings } },
+            order: {
+              createdAt: "2026-12-01T00:00:00Z",
+              cancelledAt: null,
+              subtotalPriceSet: { shopMoney: { amount: "180.00" } },
+              totalWeight: "0",
+              customAttributes: state.orderAttributes,
+              shippingAddress: null,
+              shippingLines: { nodes: [] },
+              lineItems: none
+            }
           }
         })
       }
@@ -312,9 +345,11 @@ beforeEach(async () => {
     TOKENS: memoryStore(),
     DATA: await testDatabase(),
     SIGNUP_LIMIT: fakeRateLimit(),
+    CHECKS: memoryChecks(),
     SHOPIFY_CLIENT_ID: clientId,
     SHOPIFY_CLIENT_SECRET: secret,
-    RESEND_API_KEY: "resend-key"
+    RESEND_API_KEY: "resend-key",
+    DEFAULT_SENDER: "noreply@mail.app.test"
   }
   shopify = fakeShopify()
   vi.stubGlobal("fetch", shopify.fetch)
@@ -334,22 +369,10 @@ const connect = (token: string | null) =>
     env
   )
 
-/** A webhook as Shopify sends it, about a discount unless it's about an order, signed with the app's secret unless another is given. */
-const webhook = (topic: string, signingSecret = secret) => {
+/** An event as the queue delivers it, about a discount unless it's about an order. */
+const event = (topic: string, eventShop = shop) => {
   const subject = topic.startsWith("orders/") ? orderId : "gid://shopify/DiscountAutomaticNode/1"
-  const body = JSON.stringify({ admin_graphql_api_id: subject })
-  return handle(
-    new Request("https://sync.example/webhooks", {
-      method: "POST",
-      body,
-      headers: {
-        "x-shopify-topic": topic,
-        "x-shopify-shop-domain": shop,
-        "x-shopify-hmac-sha256": createHmac("sha256", signingSecret).update(body).digest("base64")
-      }
-    }),
-    env
-  )
+  return receiveEvent(env, eventMessage(topic, { admin_graphql_api_id: subject }, eventShop))
 }
 
 const copiedTitles = () =>
@@ -373,7 +396,7 @@ describe("connecting a shop", () => {
     await connect(idToken())
     shopify.state.refreshTokens.clear()
     vi.useFakeTimers({ now: Date.now() + 2 * hour, toFake: ["Date"] })
-    expect((await webhook("discounts/update")).status).toBe(200)
+    await event("discounts/update")
     expect(env.TOKENS.values.size).toBe(0)
     const page = await handle(
       new Request("https://sync.example/api/sender", { headers: { authorization: `Bearer ${idToken()}` } }),
@@ -420,61 +443,111 @@ const freeShippingSettings = (startsAt: string | null = null, endsAt: string | n
 const copiedMinimums = () =>
   (shopify.state.rewardsCopy as { freeShipping: { minimums: unknown } | null } | undefined)?.freeShipping?.minimums
 
-describe("webhooks", () => {
+describe("events", () => {
   it("rebuilds the storefront copy when a discount changes", async () => {
     await connect(idToken())
-    expect((await webhook("discounts/update")).status).toBe(200)
+    await event("discounts/update")
     expect(copiedTitles()).toEqual(["Small parts"])
     shopify.state.discountTitle = "Small parts sale"
-    expect((await webhook("discounts/delete")).status).toBe(200)
+    await event("discounts/delete")
     expect(copiedTitles()).toEqual(["Small parts sale"])
   })
 
   it("renews an expired access token first", async () => {
     await connect(idToken())
     vi.useFakeTimers({ now: Date.now() + 2 * hour, toFake: ["Date"] })
-    expect((await webhook("discounts/create")).status).toBe(200)
+    await event("discounts/create")
     expect(shopify.state.tokenRequests.at(-1)).toBe("refresh_token")
     expect(copiedTitles()).toEqual(["Small parts"])
   })
 
-  it("refuses a webhook Shopify didn't sign", async () => {
-    await connect(idToken())
-    expect((await webhook("discounts/update", "other-secret")).status).toBe(401)
-    expect(shopify.state.storefrontCopy).toBeUndefined()
-  })
-
   it("leaves a shop that never connected alone", async () => {
-    expect((await webhook("discounts/update")).status).toBe(200)
+    await event("discounts/update")
     expect(shopify.fetch).not.toHaveBeenCalled()
   })
 
   it("rebuilds the rewards copy when a shipping profile changes", async () => {
     shopify.state.rewardsSettings = freeShippingSettings()
     await connect(idToken())
-    expect((await webhook("profiles/update")).status).toBe(200)
+    await event("profiles/update")
     expect(copiedMinimums()).toEqual([{ minimum: 375, countries: ["US"] }])
     shopify.state.freeRateMinimum = "300.00"
-    expect((await webhook("profiles/update")).status).toBe(200)
+    await event("profiles/update")
     expect(copiedMinimums()).toEqual([{ minimum: 300, countries: ["US"] }])
   })
 
-  it("asks Shopify to send the webhook again when the rebuild fails", async () => {
+  it("fails when the rebuild fails, so the event stays in the queue", async () => {
     await connect(idToken())
     shopify.state.accessTokens.clear()
-    expect((await webhook("discounts/update")).status).toBe(500)
+    await expect(event("discounts/update")).rejects.toThrow(`The discounts/update event for ${shop} failed`)
   })
 
   it.each(["app/uninstalled", "shop/redact"])("forgets the shop on %s", async (topic) => {
     await connect(idToken())
-    expect((await webhook(topic)).status).toBe(200)
-    expect((await webhook("discounts/update")).status).toBe(200)
+    await event(topic)
+    await event("discounts/update")
     expect(shopify.state.storefrontCopy).toBeUndefined()
   })
 
-  it.each(["customers/data_request", "customers/redact"])("answers %s, as it keeps no customer data", async (topic) => {
-    expect((await webhook(topic)).status).toBe(200)
+  it("only takes a customer's data request, as staff answer it from the Back in stock page", async () => {
+    await event("customers/data_request")
     expect(shopify.fetch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["a message that isn't JSON", "not json"],
+    ["an event without Shopify's metadata", JSON.stringify({ detail: { payload: {} } })],
+    ["an event for a domain that isn't a shop", eventMessage("discounts/update", {}, "example.com")]
+  ])("drops %s", async (_name, body) => {
+    await connect(idToken())
+    await expect(receiveEvent(env, body)).resolves.toBeUndefined()
+    expect(shopify.state.storefrontCopy).toBeUndefined()
+  })
+})
+
+/** A queue holding messages; each read takes up to 10 of them, as SQS does. */
+function memoryQueue(bodies: string[]) {
+  const waiting: QueueMessage[] = bodies.map((body, index) => ({ body, handle: `handle-${index}` }))
+  const removed: string[] = []
+  return {
+    removed,
+    waiting,
+    async receive() {
+      return waiting.splice(0, 10)
+    },
+    async remove(handle: string) {
+      removed.push(handle)
+    }
+  }
+}
+
+/** Handles a message by doing nothing with it, as a Worker that handled it would. */
+const handled = () => Promise.resolve()
+
+describe("reading the queue", () => {
+  it("removes each message once it's handled", async () => {
+    const queue = memoryQueue(["a", "b"])
+    expect(await readQueue(queue, handled)).toBe(2)
+    expect(queue.removed).toEqual(["handle-0", "handle-1"])
+  })
+
+  it("leaves a message that fails in the queue, logs why, and handles the rest", async () => {
+    const logged = vi.spyOn(console, "error").mockReturnValue()
+    const queue = memoryQueue(["a", "fails", "c"])
+    const cause = new Error("Shopify is down")
+    await readQueue(queue, async (body) => {
+      if (body === "fails") {
+        throw new Error("The event failed", { cause })
+      }
+    })
+    expect(queue.removed).toEqual(["handle-0", "handle-2"])
+    expect(logged).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.any(Error), cause)
+  })
+
+  it("reads a burst in batches, up to 100 messages a run", async () => {
+    const queue = memoryQueue(Array.from({ length: 105 }, (_, index) => String(index)))
+    expect(await readQueue(queue, handled)).toBe(100)
+    expect(queue.waiting).toHaveLength(5)
   })
 })
 
@@ -483,14 +556,14 @@ describe("new orders", () => {
 
   it("adds the custom gift the shopper chose to the order, free", async () => {
     await connect(idToken())
-    expect((await webhook("orders/create")).status).toBe(200)
+    await event("orders/create")
     expect(customLines()).toEqual([{ title: "Club Socks", variant: null, price: { amount: "0", currencyCode: "USD" } }])
   })
 
-  it("adds a gift once when Shopify sends the webhook again", async () => {
+  it("adds a gift once when the queue delivers the event again", async () => {
     await connect(idToken())
-    await webhook("orders/create")
-    expect((await webhook("orders/create")).status).toBe(200)
+    await event("orders/create")
+    await event("orders/create")
     expect(customLines().map((line) => line.title)).toEqual(["Club Socks"])
     expect(shopify.state.edits).toBe(1)
   })
@@ -498,14 +571,14 @@ describe("new orders", () => {
   it("leaves the order alone while the setting is off", async () => {
     await connect(idToken())
     shopify.state.rewardsSettings = rewardsSettings(false)
-    expect((await webhook("orders/create")).status).toBe(200)
+    await event("orders/create")
     expect(shopify.state.edits).toBe(0)
   })
 
-  it("asks Shopify to send the webhook again when the order can't be edited", async () => {
+  it("leaves the event in the queue when the order can't be edited", async () => {
     await connect(idToken())
     shopify.state.editErrors = [{ message: "The order can't be edited." }]
-    expect((await webhook("orders/create")).status).toBe(500)
+    await expect(event("orders/create")).rejects.toThrow(`The orders/create event for ${shop} failed`)
     expect(customLines()).toEqual([])
   })
 })
@@ -543,7 +616,9 @@ describe("the daily run", () => {
     await connect(idToken())
     vi.useFakeTimers({ now: Date.now() + 25 * hour, toFake: ["Date"] })
     const pending: Promise<unknown>[] = []
-    worker.scheduled({ cron: dailyCron }, env, { waitUntil: (promise) => pending.push(promise) })
+    worker.scheduled({ cron: dailyCron, scheduledTime: Date.now() }, env, {
+      waitUntil: (promise) => pending.push(promise)
+    })
     await Promise.all(pending)
     expect(shopify.state.tokenRequests.at(-1)).toBe("refresh_token")
     expect(copiedTitles()).toEqual(["Small parts"])
@@ -552,7 +627,9 @@ describe("the daily run", () => {
   it("refreshes every connected shop's store facts from its shipping settings", async () => {
     await connect(idToken())
     const pending: Promise<unknown>[] = []
-    worker.scheduled({ cron: dailyCron }, env, { waitUntil: (promise) => pending.push(promise) })
+    worker.scheduled({ cron: dailyCron, scheduledTime: Date.now() }, env, {
+      waitUntil: (promise) => pending.push(promise)
+    })
     await Promise.all(pending)
     expect(shopify.state.storeFacts).toMatchObject({ version: 1, shipping: { fulfillmentDays: 1, zones: [] } })
   })
@@ -609,10 +686,11 @@ describe("checking the storefront", () => {
   })
 })
 
-describe("the five-minute run", () => {
-  const run = async () => {
+describe("free shipping's dates", () => {
+  const run = async (minute = 5) => {
     const pending: Promise<unknown>[] = []
-    worker.scheduled({ cron: "*/5 * * * *" }, env, { waitUntil: (promise) => pending.push(promise) })
+    const scheduledTime = Date.UTC(2026, 11, 12, 10, minute)
+    worker.scheduled({ cron: everyMinute, scheduledTime }, env, { waitUntil: (promise) => pending.push(promise) })
     await Promise.all(pending)
   }
   const hourFromNow = (hours: number) => new Date(Date.now() + hours * hour).toISOString()
@@ -630,6 +708,13 @@ describe("the five-minute run", () => {
     shopify.state.freeRateActive = false
     await connect(idToken())
     await run()
+    expect(shopify.state.freeRateActive).toBe(true)
+  })
+
+  it("waits for every fifth minute", async () => {
+    shopify.state.rewardsSettings = freeShippingSettings(hourFromNow(-2), hourFromNow(-1))
+    await connect(idToken())
+    await run(6)
     expect(shopify.state.freeRateActive).toBe(true)
   })
 

@@ -12,7 +12,13 @@ const isSqlValue = (value: unknown): value is SQLInputValue =>
   typeof value === "string" ||
   value instanceof Uint8Array
 
+/** D1 binds at most this many values to one query. */
+const maxBound = 100
+
 function sqlValues(values: readonly unknown[]) {
+  if (values.length > maxBound) {
+    throw new RangeError(`D1 binds at most ${maxBound} values to a query, not ${values.length}`)
+  }
   return values.map((value) => {
     if (!isSqlValue(value)) {
       throw new TypeError(`D1 can't bind ${typeof value}`)
@@ -32,6 +38,8 @@ const currentSchema = () =>
 
 export async function testDatabase() {
   const sqlite = new DatabaseSync(":memory:")
+  // D1 enforces foreign keys, so deleting a row deletes the rows that belong to it.
+  sqlite.exec("PRAGMA foreign_keys = ON")
   sqlite.exec(await currentSchema())
 
   const statement = (sql: string, values: unknown[] = []): DatabaseStatement & { rows(): unknown[] } => ({

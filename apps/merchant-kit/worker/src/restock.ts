@@ -8,7 +8,7 @@ import { defaultRestockSettings, type RestockSettings } from "../../shared/resto
 import { database } from "./db"
 import { requestStatuses, restockRequests, restockSettings } from "./db/schema"
 import type { EmailContext, EmailKindData, EmailSource } from "./emails"
-import { batchSize, type OutgoingEmail, ResendError, sendBatch } from "./resend"
+import { batchSize, isRefused, type OutgoingEmail, sendBatch } from "./resend"
 import { fromHeader, shopSender } from "./sender"
 import { type Env, isSignedHex, shopAdmin, signHex } from "./shopify"
 import { renderTemplate, shopTemplate } from "./templates"
@@ -435,7 +435,7 @@ const sha256Hex = async (text: string) =>
 export type SendResult = {
   sent: number
   failed: number
-  held?: "disabled" | "no-domain" | "unverified" | "not-connected"
+  held?: "disabled" | "not-connected"
 }
 
 type Claimed = typeof restockRequests.$inferSelect
@@ -460,12 +460,6 @@ async function claim(env: Env, shop: string, variantId: string, limit: number | 
 }
 
 type Outcome = { sent: true } | { error: unknown }
-
-/**
- * Whether Resend refused a message for good, such as a malformed address. Anything else, such as an outage, a rate
- * limit or a domain that lost its verification, can work later.
- */
-const isRefused = (error: unknown) => error instanceof ResendError && (error.status === 400 || error.status === 422)
 
 /** Marks a batch sent, or failed with Resend's reason. A batch that can work later goes back in line. */
 async function settle(env: Env, run: string, batch: Claimed[], outcome: Outcome, now: number) {
@@ -532,13 +526,6 @@ export async function sendRestockAlerts(
   if (!settings.enabled && !options.manual) {
     return { sent: 0, failed: 0, held: "disabled" }
   }
-  const sender = await shopSender(env, shop)
-  if (!sender) {
-    return { sent: 0, failed: 0, held: "no-domain" }
-  }
-  if (!sender.verified) {
-    return { sent: 0, failed: 0, held: "unverified" }
-  }
   const filters: (SQL | undefined)[] = [eq(restockRequests.shop, shop), isUnclaimed(now)]
   if (options.inventoryItemIds) {
     filters.push(inArray(restockRequests.inventoryItemId, options.inventoryItemIds))
@@ -566,8 +553,8 @@ export async function sendRestockAlerts(
     }
     throw error
   }
-  const { template } = await shopTemplate(env, shop, "back-in-stock")
-  const from = fromHeader(sender, found.shop.name)
+  const [{ template }, sender] = await Promise.all([shopTemplate(env, shop, "back-in-stock"), shopSender(env, shop)])
+  const from = fromHeader(env, sender, found.shop.name)
   const run = crypto.randomUUID()
   const result: SendResult = { sent: 0, failed: 0 }
   for (const variant of found.variants.filter(isBuyableOnline)) {
@@ -624,12 +611,13 @@ async function sendAlerts(
       headers: { "List-Unsubscribe": `<${link}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
     })
   }
-  // The same requests sent again, after a run died before marking them, send nothing new.
-  const key = `restock-${await sha256Hex(batch.map(({ id }) => id).join(","))}`
+  // The same requests sent again, after a run died before marking them, send nothing new. A shopper who asks again
+  // after an alert is a new request, with a new time.
+  const key = `restock-${await sha256Hex(batch.map(({ id, requestedAt }) => `${id}:${requestedAt.getTime()}`).join(","))}`
   await sendBatch(env, emails, key)
 }
 
-/** Sends what's due at every shop with shoppers waiting, so a missed webhook never strands a request. */
+/** Sends what's due at every shop with shoppers waiting, so a missed event never strands a request. */
 export async function sweepRestock(env: Env, now = Date.now()) {
   const shops = await database(env)
     .selectDistinct({ shop: restockRequests.shop })

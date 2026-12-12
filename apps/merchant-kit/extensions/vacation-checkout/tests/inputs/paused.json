@@ -1,0 +1,23 @@
+{
+  "cart": {
+    "lines": [
+      { "merchandise": { "__typename": "ProductVariant", "requiresShipping": true } },
+      { "merchandise": { "__typename": "ProductVariant", "requiresShipping": false } }
+    ]
+  },
+  "shop": {
+    "localTime": { "date": "2026-12-28" },
+    "vacation": {
+      "jsonValue": {
+        "version": 1,
+        "startsOn": "2026-12-24",
+        "endsOn": "2027-01-04",
+        "shipsOn": "2027-01-06",
+        "timeZone": "America/Los_Angeles",
+        "orders": "pause",
+        "notice": { "daysBefore": 7, "message": "", "link": "" },
+        "email": true
+      }
+    }
+  }
+}

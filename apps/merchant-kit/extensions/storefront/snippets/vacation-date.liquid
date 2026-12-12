@@ -1,0 +1,12 @@
+{%- comment -%}
+  A vacation date, YYYY-MM-DD in the store's time zone, as its short form: "Jan 6". Counting from noon keeps a daylight
+  saving change from moving it to the day before.
+
+  Accepts:
+  - date: the date
+  - days: days to add, such as 1 for the day after (optional)
+{%- endcomment -%}
+{%- liquid
+  assign seconds = days | default: 0 | times: 86400 | plus: 43200
+  echo date | date: '%s' | plus: seconds | date: '%b %-d'
+-%}

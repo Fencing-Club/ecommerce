@@ -1,8 +1,8 @@
 // The world the Worker talks to, in memory: a connected shop's Admin API with its variants, Resend, Workers KV and the
-// rate limit, and helpers to call the Worker as the admin, the storefront and Shopify's webhooks do.
+// rate limit, and helpers to call the Worker as the admin and the storefront do, and to hand it Shopify's events.
 import { createHmac } from "node:crypto"
 import { vi } from "vitest"
-import { type Env, handle } from "../src/index"
+import { type Env, handle, receiveEvent } from "../src/index"
 import { testDatabase } from "./database"
 
 export const clientId = "client-id"
@@ -85,6 +85,20 @@ const adminNode = (found: FakeVariant) => ({
   }
 })
 
+/** An order as the Admin API answers it, with the fields the vacation email reads. */
+export type FakeOrder = {
+  id: string
+  name: string
+  createdAt: string
+  email: string | null
+  statusPageUrl: string
+  requiresShipping: boolean
+  subtotalLineItemsQuantity: number
+  billingAddress: { firstName: string | null } | null
+  shippingAddress: { firstName: string | null } | null
+  totalPriceSet: { presentmentMoney: { amount: string; currencyCode: string } }
+}
+
 /** An email Resend took, as the Worker sent it. */
 export type SentEmail = {
   from: string
@@ -104,7 +118,13 @@ export function fakeWorld() {
     batches: [] as { key: string | null; emails: SentEmail[] }[],
     /** Makes Resend answer every batch with this status, as when it's down. */
     resendStatus: null as number | null,
-    adminQueries: 0
+    adminQueries: 0,
+    /** The shop's `$app:vacation` metafield value, or null when it has none. */
+    vacation: null as unknown,
+    /** The shop's orders by ID, newest first, as the vacation email and its preview read them. */
+    orders: new Map<string, FakeOrder>(),
+    /** How often an order's customer details were read for the vacation email. */
+    orderReads: 0
   }
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
     const url = String(input)
@@ -120,6 +140,35 @@ export function fakeWorld() {
           inventoryItem: { id: found.inventoryItemId }
         }
         return Response.json({ data: { productVariant: productVariant ?? null } })
+      }
+      const vacationStore = {
+        name: "Fencing Test",
+        email: "owner@fencing.test",
+        contactEmail: "help@fencing.test",
+        currencyCode: "USD",
+        ianaTimezone: "America/Los_Angeles",
+        primaryDomain: { url: "https://fencing.test" },
+        vacation: state.vacation === null ? null : { jsonValue: state.vacation }
+      }
+      if (query.includes("query VacationEmailStore")) {
+        return Response.json({ data: { shop: vacationStore } })
+      }
+      if (query.includes("query VacationRecentOrders")) {
+        const nodes = [...state.orders.values()].map(({ id, name, createdAt }) => ({ id, name, createdAt }))
+        return Response.json({ data: { shop: { ianaTimezone: vacationStore.ianaTimezone }, orders: { nodes } } })
+      }
+      if (query.includes("query VacationOrderCheck(")) {
+        const order = state.orders.get(variables.id)
+        const shopCheck = { ianaTimezone: vacationStore.ianaTimezone, vacation: vacationStore.vacation }
+        return Response.json({ data: { shop: shopCheck, order: order ? { createdAt: order.createdAt } : null } })
+      }
+      if (query.includes("query VacationEmailOrder(")) {
+        state.orderReads += 1
+        return Response.json({ data: { shop: vacationStore, order: state.orders.get(variables.id) ?? null } })
+      }
+      if (query.includes("query OrderGifts(") || query.includes("query RewardsOrder(")) {
+        // A new order's gifts and rewards, which this Shopify knows nothing of.
+        return Response.json({ data: { shop: { currencyCode: "USD", rewardsSettings: null }, order: null } })
       }
       if (query.includes("query RestockVariants(")) {
         const nodes = variables.ids.map((id: string) => {
@@ -179,7 +228,15 @@ export function fakeWorld() {
       if (emails.some((email) => email.to.some((to) => to.includes("bounce")))) {
         return Response.json({ message: "Invalid `to` field." }, { status: 422 })
       }
-      state.batches.push({ key: new Headers(init?.headers).get("idempotency-key"), emails })
+      const key = new Headers(init?.headers).get("idempotency-key")
+      // Like Resend, a key used again sends nothing: with the same body it answers as before, with another it refuses.
+      const earlier = state.batches.find((batch) => key !== null && batch.key === key)
+      if (earlier) {
+        return JSON.stringify(earlier.emails) === JSON.stringify(emails)
+          ? Response.json({ data: emails.map((_, index) => ({ id: `email-${index}` })) })
+          : Response.json({ message: "This idempotency key has been used with another request body." }, { status: 409 })
+      }
+      state.batches.push({ key, emails })
       state.sent.push(...emails)
       return Response.json({ data: emails.map((_, index) => ({ id: `email-${index}` })) })
     }
@@ -187,6 +244,17 @@ export function fakeWorld() {
   }
 
   return { state, fetch }
+}
+
+/** The structured data checks' queue, keeping what was sent so a test can run it. */
+export function memoryChecks() {
+  const messages: { shop: string; checkId: number }[] = []
+  return {
+    messages,
+    async send(message: { shop: string; checkId: number }) {
+      messages.push(message)
+    }
+  }
 }
 
 /** The rate limit binding, letting through the first `limit` calls for each key. */
@@ -210,6 +278,9 @@ export const adminFiles = {
   }
 }
 
+/** The app's own address, which a shop's email comes from until it verifies a domain. */
+export const defaultSender = "noreply@mail.app.test"
+
 /** A Worker environment with a fresh database, and the shops given connected with tokens good for a day. */
 export async function testEnv(connected: string[] = [shop]) {
   const tokens = memoryStore()
@@ -230,9 +301,11 @@ export async function testEnv(connected: string[] = [shop]) {
     TOKENS: tokens,
     DATA: database,
     SIGNUP_LIMIT: fakeRateLimit(),
+    CHECKS: memoryChecks(),
     SHOPIFY_CLIENT_ID: clientId,
     SHOPIFY_CLIENT_SECRET: secret,
-    RESEND_API_KEY: "resend-key"
+    RESEND_API_KEY: "resend-key",
+    DEFAULT_SENDER: defaultSender
   } satisfies Env
   return env
 }
@@ -308,26 +381,25 @@ export function proxyCall(
   )
 }
 
-/** A webhook as Shopify sends it, signed with the app's secret. */
-export function webhookCall(
-  env: Env,
-  topic: string,
-  payload: unknown,
-  context?: ReturnType<typeof workContext>,
-  forShop = shop
-) {
-  const body = JSON.stringify(payload)
-  return handle(
-    new Request("https://worker.test/webhooks", {
-      method: "POST",
-      body,
-      headers: {
-        "x-shopify-topic": topic,
-        "x-shopify-shop-domain": forShop,
-        "x-shopify-hmac-sha256": createHmac("sha256", secret).update(body).digest("base64")
+/** A Shopify event as it arrives in the queue: the EventBridge event, with the webhook's headers as metadata. */
+export const eventMessage = (topic: string, payload: unknown, forShop = shop) =>
+  JSON.stringify({
+    version: "0",
+    id: "4fd0f0e8-0000-0000-0000-000000000000",
+    "detail-type": "shopifyWebhook",
+    source: "aws.partner/shopify.com/459324915713/merchant-kit",
+    detail: {
+      payload,
+      metadata: {
+        "Content-Type": "application/json",
+        "X-Shopify-Topic": topic,
+        "X-Shopify-Shop-Domain": forShop,
+        "X-Shopify-API-Version": "2026-10",
+        "X-Shopify-Webhook-Id": "b54557e4-0000-0000-0000-000000000000"
       }
-    }),
-    env,
-    context
-  )
-}
+    }
+  })
+
+/** Hands the Worker a Shopify event from the queue. */
+export const eventCall = (env: Env, topic: string, payload: unknown, forShop = shop) =>
+  receiveEvent(env, eventMessage(topic, payload, forShop))

@@ -1,18 +1,24 @@
 // Merchant Kit's server. It serves the embedded admin and answers its calls, takes shoppers' back-in-stock requests
 // through the app proxy and emails them when stock comes back, and keeps the storefront copy in step when offers and
 // rewards change outside the app, such as an offer paused on Shopify's Discounts list or the free shipping rate edited
-// in the shipping settings: Shopify reports each discount and shipping profile change by webhook, and the Worker
-// rebuilds the copy with the app's own code. It also adds the custom gifts a shopper chose to each new order. Once a
-// day it rebuilds every connected shop's copy and refreshes its store facts from Shopify's shipping settings, once an
-// hour it sends any alerts a missed webhook left waiting, and every five minutes it turns free shipping's rates on or
-// off at its dates. See docs/sync-worker.md and docs/app-home.md.
+// in the shipping settings. Shopify reports each change as an event, which waits in an SQS queue the Worker reads each
+// minute, and the Worker rebuilds the copy with the app's own code. It also adds the custom gifts a shopper chose to
+// each new order, records the rewards each order got for the Rewards page's results, and checks each shop's structured
+// data, through its own queue. Once a day it rebuilds every connected shop's copy and refreshes its store facts from
+// Shopify's shipping settings, once an hour it sends any alerts left waiting and starts the structured data checks due
+// at 6 AM in each shop's time zone, and every five minutes it turns free shipping's rates on or off at its dates. See
+// docs/sync-worker.md, docs/events.md, docs/app-home.md and docs/structured-data-issues.md.
 import { syncFreeShippingDates, syncStorefrontRewards } from "../../shared/rewardsAdmin"
+import { rewardedOrdersMeta } from "../../shared/rewardsResults"
 import { syncStoreFacts } from "../../shared/storeFactsSync"
 import { syncStorefrontOffers } from "../../shared/storefrontOffers"
 import { handleApi } from "./api"
 import { handleAppProxy } from "./appProxy"
+import { type ShopifyEvent, shopifyEvent } from "./events"
 import { addCustomGiftsToOrder } from "./orderGifts"
+import { readQueue, sqsQueue } from "./queue"
 import { forgetCustomer, forgetShopRestock, hasWaitingFor, sendRestockAlerts, sweepRestock } from "./restock"
+import { forgetRewardOrder, forgetShopResults, hasRewardedOrders, recordRewardOrder } from "./rewardResults"
 import { removeSendingDomain } from "./sender"
 import {
   accessToken,
@@ -22,11 +28,20 @@ import {
   type Env,
   forgetShop,
   idTokenShop,
-  isSignedWebhook,
   shopAdmin,
   shopDomain
 } from "./shopify"
+import {
+  type CheckMessage,
+  continueCheck,
+  forgetShopChecks,
+  pruneChecks,
+  refreshTimeZone,
+  scheduleChecks,
+  themePublished
+} from "./structuredDataChecks"
 import { forgetShopTemplates } from "./templates"
+import { sendVacationEmail } from "./vacation"
 
 export type { Env } from "./shopify"
 
@@ -65,17 +80,39 @@ async function connect(request: Request, env: Env) {
   return new Response(null, { status: 204, headers: corsHeaders })
 }
 
-/** Adds the custom gifts a new order's shopper chose to it. A shop that never connected has no token, so it's left alone. */
-async function addOrderGifts(env: Env, shop: string, body: ArrayBuffer) {
-  const order: unknown = JSON.parse(new TextDecoder().decode(body))
-  const orderId =
-    typeof order === "object" && order !== null && "admin_graphql_api_id" in order ? order.admin_graphql_api_id : null
+/** The fields of an event's payload, or of a value in it, or none when it isn't an object. */
+const fields = (value: unknown): Record<string, unknown> =>
+  typeof value === "object" && value !== null ? Object.fromEntries(Object.entries(value)) : {}
+
+/** The order an order event names: it carries only the order's ID. */
+function eventOrder(payload: unknown) {
+  const orderId = fields(payload).admin_graphql_api_id
   if (typeof orderId !== "string") {
-    throw new Error("The order webhook named no order")
+    throw new Error("The order event named no order")
   }
+  return orderId
+}
+
+/**
+ * Adds the custom gifts a new order's shopper chose to it, records the rewards it got, and sends the vacation email
+ * when the store was away. Each runs even when another fails, and then the first failure is thrown. A shop that never
+ * connected has no token, so it's left alone.
+ */
+async function orderCreated(env: Env, shop: string, payload: unknown) {
+  const orderId = eventOrder(payload)
   const token = await accessToken(env, shop)
-  if (token) {
-    await addCustomGiftsToOrder(adminQuery(shop, token), orderId)
+  if (!token) {
+    return
+  }
+  const query = adminQuery(shop, token)
+  const results = await Promise.allSettled([
+    addCustomGiftsToOrder(query, orderId),
+    recordRewardOrder(env, shop, query, orderId),
+    sendVacationEmail(env, shop, query, orderId)
+  ])
+  const failed = results.find((result) => result.status === "rejected")
+  if (failed) {
+    throw failed.reason
   }
 }
 
@@ -89,82 +126,107 @@ const syncTopics = new Set([
   "profiles/delete"
 ])
 
-/** What the Worker can hand work that outlasts its answer, so a webhook is answered within Shopify's few seconds. */
+/** What the Worker can hand work that outlasts the scheduled event. */
 type Context = { waitUntil(promise: Promise<unknown>): void }
 
-/** Erases everything the app holds for a shop: its sending domain, in Resend too, its email and its tokens. */
+/**
+ * Erases everything the app holds for a shop: its sending domain, in Resend too, its email, its rewarded orders and
+ * its tokens.
+ */
 async function eraseShop(env: Env, shop: string) {
   await removeSendingDomain(env, shop)
   await forgetShopRestock(env, shop)
   await forgetShopTemplates(env, shop)
+  await forgetShopResults(env, shop)
+  await forgetShopChecks(env, shop)
   await forgetShop(env, shop)
 }
 
-const jsonObject = (body: ArrayBuffer): Record<string, unknown> => {
-  try {
-    const parsed: unknown = JSON.parse(new TextDecoder().decode(body))
-    return typeof parsed === "object" && parsed !== null ? Object.fromEntries(Object.entries(parsed)) : {}
-  } catch {
-    return {}
-  }
-}
-
-/** Sends the alerts a stock change makes due, after answering Shopify, when anyone waits for the item. */
-async function stockChanged(env: Env, shop: string, payload: Record<string, unknown>, context: Context) {
+/**
+ * Sends the alerts a stock change makes due, when anyone waits for the item. A failed send is logged rather than
+ * tried again from the queue: the hourly sweep sends what's left waiting.
+ */
+async function stockChanged(env: Env, shop: string, payload: Record<string, unknown>) {
   const item = payload.inventory_item_id
   if (typeof item !== "number" && typeof item !== "string") {
     return
   }
   const inventoryItemId = `gid://shopify/InventoryItem/${item}`
   if (await hasWaitingFor(env, shop, inventoryItemId)) {
-    context.waitUntil(
-      sendRestockAlerts(env, shop, { inventoryItemIds: [inventoryItemId] }).catch((error: unknown) =>
-        console.error(`Back-in-stock alerts for ${shop} failed`, error)
-      )
+    await sendRestockAlerts(env, shop, { inventoryItemIds: [inventoryItemId] }).catch((error: unknown) =>
+      console.error(`Back-in-stock alerts for ${shop} failed`, error)
     )
   }
 }
 
 /**
- * A discount or shipping profile change rebuilds the shop's copy, a stock change sends the alerts it makes due, and a
- * new order gets its custom gifts. Uninstalling drops the shop's tokens. Of Shopify's privacy requests, a customer's
- * redaction drops their back-in-stock requests, and the shop's redaction, two days after it uninstalls, erases all it
- * had. A customer's data request needs only an answer: staff find what the app holds for an address on the Back in
- * stock page. A failed webhook answers 500, so Shopify sends it again.
+ * A discount or shipping profile change rebuilds the shop's copy, a stock change sends the alerts it makes due, a new
+ * order gets its custom gifts, its rewards recorded and, while the store is away, the vacation email, and a cancelled
+ * one leaves the results. Uninstalling drops the
+ * shop's tokens. Of Shopify's privacy requests, a customer's redaction drops their back-in-stock requests, and the
+ * shop's redaction, two days after it uninstalls, erases all it had. A customer's data request needs only an answer: staff find what the app holds for an address on the Back in
+ * stock page.
  */
-async function webhook(request: Request, env: Env, context: Context) {
-  const body = await request.arrayBuffer()
-  if (!(await isSignedWebhook(body, request.headers.get("x-shopify-hmac-sha256"), env.SHOPIFY_CLIENT_SECRET))) {
-    return new Response(null, { status: 401 })
+async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
+  if (topic === "app/uninstalled") {
+    await forgetShop(env, shop)
+  } else if (topic === "shop/redact") {
+    await eraseShop(env, shop)
+  } else if (topic === "customers/redact") {
+    const { email } = fields(fields(payload).customer)
+    if (typeof email === "string") {
+      await forgetCustomer(env, shop, email)
+    }
+  } else if (topic === "inventory_levels/update") {
+    await stockChanged(env, shop, fields(payload))
+  } else if (syncTopics.has(topic)) {
+    await syncShop(env, shop)
+  } else if (topic === "orders/create") {
+    await orderCreated(env, shop, payload)
+  } else if (topic === "orders/cancelled") {
+    await forgetRewardOrder(env, shop, eventOrder(payload))
+  } else if (topic === "themes/publish") {
+    const { id, name } = fields(payload)
+    await themePublished(env, shop, { id, name })
   }
-  const shop = request.headers.get("x-shopify-shop-domain") ?? ""
-  const topic = request.headers.get("x-shopify-topic") ?? ""
-  if (!shopDomain.test(shop)) {
-    return new Response(null, { status: 400 })
+}
+
+/**
+ * Handles one queue message. One that isn't a Shopify event is logged and dropped, as trying it again can't help. A
+ * failed event throws, so it stays queued and is tried again.
+ */
+export async function receiveEvent(env: Env, body: string) {
+  const event = shopifyEvent(body)
+  if (!event) {
+    console.warn("Dropped a queue message that isn't a Shopify event")
+    return
   }
   try {
-    if (topic === "app/uninstalled") {
-      await forgetShop(env, shop)
-    } else if (topic === "shop/redact") {
-      await eraseShop(env, shop)
-    } else if (topic === "customers/redact") {
-      const { customer } = jsonObject(body)
-      const email = typeof customer === "object" && customer !== null ? Reflect.get(customer, "email") : null
-      if (typeof email === "string") {
-        await forgetCustomer(env, shop, email)
-      }
-    } else if (topic === "inventory_levels/update") {
-      await stockChanged(env, shop, jsonObject(body), context)
-    } else if (syncTopics.has(topic)) {
-      await syncShop(env, shop)
-    } else if (topic === "orders/create") {
-      await addOrderGifts(env, shop, body)
-    }
+    await handleEvent(env, event)
   } catch (error) {
-    console.error(`The ${topic} webhook for ${shop} failed`, error)
-    return new Response(null, { status: 500 })
+    throw new Error(`The ${event.topic} event for ${event.shop} failed`, { cause: error })
   }
-  return new Response(null, { status: 200 })
+}
+
+/**
+ * The app's page, marked when the shop has had an order that got a reward, so the Rewards page's skeleton has a Results
+ * card. The admin opens the app with its ID token in the address, which names the shop.
+ */
+async function markRewardedOrders(response: Response, url: URL, env: Env) {
+  const idToken = url.searchParams.get("id_token")
+  const shop = idToken ? await idTokenShop(idToken, env) : null
+  if (!shop || !response.body || !(await hasRewardedOrders(env, shop))) {
+    return response
+  }
+  const html = await response.text()
+  const marked = new Response(
+    html.replace("</head>", `<meta name="${rewardedOrdersMeta}" content="true"></head>`),
+    response
+  )
+  // The page is no longer the file as stored, so its length and tag no longer describe it.
+  marked.headers.delete("content-length")
+  marked.headers.delete("etag")
+  return marked
 }
 
 /**
@@ -177,17 +239,16 @@ async function adminFile(request: Request, env: Env) {
   if (!response.headers.get("content-type")?.startsWith("text/html")) {
     return response
   }
-  const shop = new URL(request.url).searchParams.get("shop") ?? ""
+  const url = new URL(request.url)
+  const shop = url.searchParams.get("shop") ?? ""
   const ancestors = shopDomain.test(shop) ? `https://${shop} https://admin.shopify.com` : "https://admin.shopify.com"
-  const page = new Response(response.body, response)
+  const marked = await markRewardedOrders(response, url, env)
+  const page = new Response(marked.body, marked)
   page.headers.set("content-security-policy", `frame-ancestors ${ancestors};`)
   return page
 }
 
-/** Without the Worker's own context, work handed on still runs, with nothing waiting for it. */
-const inline: Context = { waitUntil: () => undefined }
-
-export async function handle(request: Request, env: Env, context: Context = inline): Promise<Response> {
+export async function handle(request: Request, env: Env): Promise<Response> {
   const { pathname } = new URL(request.url)
   if (pathname.startsWith("/api/")) {
     return handleApi(request, env, pathname.slice("/api".length))
@@ -200,9 +261,6 @@ export async function handle(request: Request, env: Env, context: Context = inli
   }
   if (pathname === "/connect" && request.method === "POST") {
     return connect(request, env)
-  }
-  if (pathname === "/webhooks" && request.method === "POST") {
-    return webhook(request, env, context)
   }
   if (request.method === "GET" || request.method === "HEAD") {
     return adminFile(request, env)
@@ -219,13 +277,24 @@ async function syncFacts(env: Env, shop: string) {
 }
 
 /**
- * Rebuilds every connected shop's copy and refreshes its store facts, which also renews each shop's tokens, so a shop
- * that goes 90 days without a discount change or an admin visit keeps its refresh token.
+ * Rebuilds every connected shop's copy and refreshes its store facts and time zone, which also renews each shop's
+ * tokens, so a shop that goes 90 days without a discount change or an admin visit keeps its refresh token. Then drops
+ * structured data checks older than 90 days.
  */
 async function syncEveryShop(env: Env) {
   for (const shop of await connectedShops(env)) {
     await syncShop(env, shop).catch((error: unknown) => console.error(`The daily sync for ${shop} failed`, error))
     await syncFacts(env, shop).catch((error: unknown) => console.error(`The store facts for ${shop} failed`, error))
+    await refreshTimeZone(env, shop).catch((error: unknown) => console.error(`The time zone for ${shop} failed`, error))
+  }
+  await pruneChecks(env)
+}
+
+/** Reads the events waiting in the queue, once it's set up. */
+async function readEvents(env: Env) {
+  const queue = sqsQueue(env)
+  if (queue) {
+    await readQueue(queue, (body) => receiveEvent(env, body))
   }
 }
 
@@ -249,22 +318,60 @@ async function syncEveryShopDates(env: Env) {
 /** The daily rebuild's schedule in wrangler.jsonc. */
 export const dailyCron = "17 9 * * *"
 
-/** The hourly back-in-stock sweep's schedule in wrangler.jsonc. Any other schedule is the five-minute dates check. */
+/** The hourly schedule in wrangler.jsonc: the back-in-stock sweep, and the structured data checks due. */
 export const sweepCron = "7 * * * *"
 
+/**
+ * The schedule that reads the queue each minute. Every fifth minute it also checks free shipping's dates, which keeps
+ * the Worker to three cron triggers.
+ */
+export const everyMinute = "* * * * *"
+
+/** What a cron trigger tells the Worker: which schedule fired, and the minute it was due. */
+type Controller = { cron: string; scheduledTime: number }
+
 /** The work a schedule starts, by its cron. */
-function scheduledWork(cron: string, env: Env) {
+async function scheduledWork({ cron, scheduledTime }: Controller, env: Env) {
   if (cron === dailyCron) {
     return syncEveryShop(env)
   }
   if (cron === sweepCron) {
-    return sweepRestock(env)
+    return Promise.all([sweepRestock(env), scheduleChecks(env)])
   }
-  return syncEveryShopDates(env)
+  await readEvents(env)
+  if (new Date(scheduledTime).getUTCMinutes() % 5 === 0) {
+    await syncEveryShopDates(env)
+  }
+}
+
+/** A queue message as the Worker gets it. */
+type QueueMessage = { body: unknown; ack(): void; retry(): void }
+
+const isCheckMessage = (body: unknown): body is CheckMessage =>
+  typeof body === "object" &&
+  body !== null &&
+  typeof Reflect.get(body, "shop") === "string" &&
+  typeof Reflect.get(body, "checkId") === "number"
+
+/** Carries each structured data check on by a few pages. A message that fails comes back, up to the retry limit. */
+export async function checkQueue(batch: { messages: readonly QueueMessage[] }, env: Env) {
+  for (const message of batch.messages) {
+    if (!isCheckMessage(message.body)) {
+      message.ack()
+      continue
+    }
+    try {
+      await continueCheck(env, message.body)
+      message.ack()
+    } catch (error) {
+      console.error(`The structured data check ${message.body.checkId} failed a step`, error)
+      message.retry()
+    }
+  }
 }
 
 export default {
   fetch: handle,
-  scheduled: (controller: { cron: string }, env: Env, context: Context) =>
-    context.waitUntil(scheduledWork(controller.cron, env))
+  scheduled: (controller: Controller, env: Env, context: Context) => context.waitUntil(scheduledWork(controller, env)),
+  queue: checkQueue
 }

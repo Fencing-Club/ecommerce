@@ -1,0 +1,84 @@
+{%- comment -%}
+  Vacation notice, an app embed: a bar at the top of every page from the notice's first day through the last day away,
+  saying when orders ship or when checkout opens again. It can't be closed. The message and link come from the Vacation
+  page; the colors are the embed's settings. A theme that draws its own notice from the vacation metafield leaves this
+  off. See docs/vacation.md.
+{%- endcomment -%}
+{%- liquid
+  assign vacation = shop.metafields['$app'].vacation.value
+  capture phase
+    render 'vacation-phase', vacation: vacation
+  endcapture
+  assign phase = phase | strip
+-%}
+{%- if phase == 'soon' or phase == 'away' -%}
+  {%- liquid
+    capture starts
+      render 'vacation-date', date: vacation.startsOn
+    endcapture
+    capture ends
+      render 'vacation-date', date: vacation.endsOn
+    endcapture
+    capture ships
+      render 'vacation-date', date: vacation.shipsOn
+    endcapture
+    capture opens
+      render 'vacation-date', date: vacation.endsOn, days: 1
+    endcapture
+    if vacation.orders == 'pause'
+      if phase == 'soon'
+        assign line = 'vacation.notice.paused_soon' | t: starts: starts, ends: ends
+      else
+        assign line = 'vacation.notice.paused_away' | t: ends: ends, opens: opens
+      endif
+    elsif phase == 'soon'
+      assign line = 'vacation.notice.keep_soon' | t: starts: starts, ends: ends, ships: ships
+    else
+      assign line = 'vacation.notice.keep_away' | t: ships: ships
+    endif
+  -%}
+  <div
+    id="mk-vacation-notice"
+    class="mk-vacation-notice"
+    role="region"
+    aria-label="{{ 'vacation.notice.label' | t }}"
+    style="--mk-vacation-background: {{ block.settings.background }}; --mk-vacation-text: {{ block.settings.text }};"
+  >
+    {%- if vacation.notice.message != blank -%}
+      <span class="mk-vacation-notice__message">{{ vacation.notice.message | escape }}</span>
+    {%- endif -%}
+    <span class="mk-vacation-notice__line">{{ line }}</span>
+    {%- if vacation.notice.link != blank -%}
+      <a class="mk-vacation-notice__link" href="{{ vacation.notice.link | escape }}">{{ 'vacation.notice.learn_more' | t }}</a>
+    {%- endif -%}
+  </div>
+  <script>
+    document.body.prepend(document.getElementById('mk-vacation-notice'));
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.vacation_notice.name",
+  "target": "body",
+  "stylesheet": "vacation.css",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:blocks.vacation_notice.settings.edit_note.content"
+    },
+    {
+      "type": "color",
+      "id": "background",
+      "label": "t:blocks.vacation_notice.settings.background.label",
+      "default": "#1F1F1F"
+    },
+    {
+      "type": "color",
+      "id": "text",
+      "label": "t:blocks.vacation_notice.settings.text.label",
+      "default": "#FFFFFF"
+    }
+  ]
+}
+{% endschema %}
