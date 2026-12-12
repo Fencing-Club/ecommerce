@@ -46,7 +46,9 @@ export type FakeVariant = {
   productId: string
   productTitle: string
   status: "ACTIVE" | "ARCHIVED" | "DRAFT"
+  publishedAt: string | null
   onlineStoreUrl: string | null
+  onlineStorePreviewUrl: string | null
 }
 
 export const variant = (number: number, changes: Partial<FakeVariant> = {}): FakeVariant => ({
@@ -59,7 +61,9 @@ export const variant = (number: number, changes: Partial<FakeVariant> = {}): Fak
   productId: `gid://shopify/Product/${number}`,
   productTitle: "Kids Sword",
   status: "ACTIVE",
+  publishedAt: "2026-01-05T10:00:00Z",
   onlineStoreUrl: `https://fencing.test/products/item-${number}`,
+  onlineStorePreviewUrl: `https://fencing-test.myshopify.com/products/item-${number}`,
   ...changes
 })
 
@@ -74,7 +78,9 @@ const adminNode = (found: FakeVariant) => ({
     id: found.productId,
     title: found.productTitle,
     status: found.status,
+    publishedAt: found.publishedAt,
     onlineStoreUrl: found.onlineStoreUrl,
+    onlineStorePreviewUrl: found.onlineStorePreviewUrl,
     featuredMedia: { preview: { image: { url: "https://cdn.test/sword.jpg" } } }
   }
 })

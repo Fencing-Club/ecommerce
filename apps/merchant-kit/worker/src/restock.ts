@@ -183,7 +183,9 @@ const variantsQuery = `#graphql
           id
           title
           status
+          publishedAt
           onlineStoreUrl
+          onlineStorePreviewUrl
           featuredMedia {
             preview {
               image {
@@ -218,7 +220,12 @@ export type VariantInfo = {
     id: string
     title: string
     status: "ACTIVE" | "ARCHIVED" | "DRAFT"
+    /** When the product went on the online store, or null while it isn't on it. */
+    publishedAt: string | null
+    /** Null while the product isn't on the online store, and also while the store has a password. */
     onlineStoreUrl: string | null
+    /** The product's page on the store's own address, which a store with a password still has. */
+    onlineStorePreviewUrl: string | null
     featuredMedia: MediaImage
   }
 }
@@ -250,15 +257,18 @@ export async function fetchVariants(env: Env, shop: string, ids: readonly string
 export const sellableStock = (variant: VariantInfo) =>
   variant.inventoryItem.tracked ? variant.sellableOnlineQuantity : Number.POSITIVE_INFINITY
 
-/** Whether shoppers can buy the variant on the online store now. */
+/**
+ * Whether shoppers can buy the variant on the online store now. A store with a password, such as every development
+ * store, still sells to the shoppers who have it, and they're the ones who asked.
+ */
 export const isBuyableOnline = (variant: VariantInfo) =>
-  variant.product.status === "ACTIVE" && variant.product.onlineStoreUrl !== null && sellableStock(variant) > 0
+  variant.product.status === "ACTIVE" && variant.product.publishedAt !== null && sellableStock(variant) > 0
 
 const imageUrl = (media: MediaImage | undefined) => media?.preview?.image?.url ?? null
 
 /** The values an alert's template reads, which shared/emailKinds.ts lists. See docs/emails.md for each. */
 export function alertValues(shop: ShopInfo, variant: VariantInfo, unsubscribeUrl: string) {
-  const productUrl = variant.product.onlineStoreUrl ?? shop.primaryDomain.url
+  const productUrl = variant.product.onlineStoreUrl ?? variant.product.onlineStorePreviewUrl ?? shop.primaryDomain.url
   const stock = sellableStock(variant)
   return {
     shop: { name: shop.name, url: shop.primaryDomain.url },

@@ -164,7 +164,10 @@ describe("sending alerts", () => {
   it.each([
     ["stock is still out", { sellableOnlineQuantity: 0 }],
     ["the product is a draft", { sellableOnlineQuantity: 4, status: "DRAFT" as const }],
-    ["the product isn't on the online store", { sellableOnlineQuantity: 4, onlineStoreUrl: null }]
+    [
+      "the product isn't on the online store",
+      { sellableOnlineQuantity: 4, publishedAt: null, onlineStoreUrl: null, onlineStorePreviewUrl: null }
+    ]
   ])("waits while %s", async (_, changes) => {
     await ask("first@example.com")
     restock(0, changes)
@@ -173,6 +176,16 @@ describe("sending alerts", () => {
     await context.settled()
     expect(world.state.sent).toEqual([])
     expect(await requests("?status=waiting")).toHaveLength(1)
+  })
+
+  it("sends while the store has a password, with a link to the product on the store's own address", async () => {
+    await ask("first@example.com")
+    restock(4, { onlineStoreUrl: null })
+    const context = workContext()
+    await webhookCall(env, "inventory_levels/update", { inventory_item_id: 11, available: 4 }, context)
+    await context.settled()
+    expect(recipients()).toEqual(["first@example.com"])
+    expect(world.state.sent[0]?.html).toContain("https://fencing-test.myshopify.com/products/item-11?variant=11")
   })
 
   it("sends for a variant whose stock isn't tracked", async () => {
