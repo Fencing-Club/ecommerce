@@ -393,7 +393,10 @@
         "fair-pricing",
         "direct-sourcing",
         "real-support"
-      ]
+      ],
+      "settings": {
+        "surface": "muted"
+      }
     },
     "programs": {
       "type": "about-programs",
@@ -694,7 +697,8 @@
         "logo-8"
       ],
       "settings": {
-        "layout": "boxed"
+        "layout": "boxed",
+        "surface": "muted"
       }
     },
     "stats": {
@@ -780,7 +784,10 @@
         "brands",
         "countries",
         "middlemen"
-      ]
+      ],
+      "settings": {
+        "surface": "inverted"
+      }
     },
     "closing": {
       "type": "about-closing",

@@ -106,7 +106,7 @@
   grid-template-columns: calc(var(--spacing) * 130) minmax(0, 1fr);
   gap: var(--spacing-14);
   align-items: start;
-  padding-block: var(--spacing-20);
+  padding-block: calc(var(--spacing-20) * var(--section-space, 1));
 }
 .why-us__content {
   display: flex;
@@ -123,7 +123,7 @@
   .home-section.why-us { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 749px) {
-  .home-section.why-us { padding-block: var(--spacing-14); }
+  .home-section.why-us { padding-block: calc(var(--spacing-14) * var(--section-space, 1)); }
 }
 
 /* snippets/ui-category-tile.liquid, card layout (blocks/_category-card.liquid) */
@@ -367,6 +367,7 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide__in
 .testimonial .ui-rating__stars {
   gap: var(--spacing-1);
 }
+/* The quote keeps the three-quarter tone Dawn gave quotes, from the foreground role, so it turns light with it. */
 .testimonial__quote {
   margin: 0;
   padding: 0;
@@ -374,6 +375,7 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide__in
   font-size: var(--text-lg);
   font-style: normal;
   line-height: var(--leading-normal);
+  color: color-mix(in srgb, var(--foreground) 75%, transparent);
 }
 .testimonial__by {
   display: flex;
@@ -392,14 +394,14 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide__in
   color: var(--muted-foreground);
 }
 
-/* Homepage section shells. Each section puts its blocks on the page gutter: a header group, then its items. */
+/* Homepage section shells. Each section puts its blocks on the page gutter: a header group, then its items. The
+   background and the space above and below come from the section's settings, through section-shell.css. */
 
 .home-section {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-12);
-  padding: var(--spacing-24) var(--page-gutter);
-  background: var(--background);
+  padding: calc(var(--spacing-24) * var(--section-space, 1)) var(--page-gutter);
   color: var(--foreground);
 }
 
@@ -422,7 +424,7 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide__in
 
 @media (max-width: 749px) {
   .home-section {
-    padding-block: var(--spacing-14);
+    padding-block: calc(var(--spacing-14) * var(--section-space, 1));
   }
 
   .home-grid {

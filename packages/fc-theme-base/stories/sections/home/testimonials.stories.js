@@ -9,7 +9,7 @@ import { templateSection } from '../../templates.js';
 export default {
   title: 'Sections/Home/Testimonials',
   parameters: { layout: 'fullscreen' },
-  loaders: [loadStylesheet('section-home.css'), loadScript('fc-carousel.js')],
+  loaders: [loadStylesheet('section-shell.css'), loadStylesheet('section-home.css'), loadScript('fc-carousel.js')],
 };
 
 export const Quotes = {
@@ -36,5 +36,15 @@ export const Ratings = {
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole('img')).toHaveLength(1);
     await expect(canvas.getByRole('img', { name: 'Rated 4.0 out of 5' })).toBeVisible();
+  },
+};
+
+/** On a dark background the quote cards and their stars turn light with it. */
+export const Dark = {
+  render: templateSection('index', 'testimonials'),
+  args: { surface: 'inverted' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Loved by the fencing community' })).toBeVisible();
+    await expect(canvas.getByText('Marguerite Lavoie')).toBeVisible();
   },
 };

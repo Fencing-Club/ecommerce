@@ -1,76 +1,5 @@
 {
   "settings_schema": {
-    "global": {
-      "settings": {
-        "header__border": {
-          "content": "Border"
-        },
-        "header__shadow": {
-          "content": "Shadow"
-        },
-        "blur": {
-          "label": "Blur"
-        },
-        "corner_radius": {
-          "label": "Corner radius"
-        },
-        "horizontal_offset": {
-          "label": "Horizontal offset"
-        },
-        "vertical_offset": {
-          "label": "Vertical offset"
-        },
-        "thickness": {
-          "label": "Thickness"
-        },
-        "opacity": {
-          "label": "Opacity"
-        },
-        "image_padding": {
-          "label": "Image padding"
-        },
-        "text_alignment": {
-          "options__1": {
-            "label": "Left"
-          },
-          "options__2": {
-            "label": "Center"
-          },
-          "options__3": {
-            "label": "Right"
-          },
-          "label": "Text alignment"
-        }
-      }
-    },
-    "cards": {
-      "name": "Product cards",
-      "settings": {
-        "style": {
-          "options__1": {
-            "label": "Standard"
-          },
-          "options__2": {
-            "label": "Card"
-          },
-          "label": "Style"
-        }
-      }
-    },
-    "collection_cards": {
-      "name": "Collection cards",
-      "settings": {
-        "style": {
-          "options__1": {
-            "label": "Standard"
-          },
-          "options__2": {
-            "label": "Card"
-          },
-          "label": "Style"
-        }
-      }
-    },
     "badges": {
       "name": "Badges",
       "settings": {
@@ -163,22 +92,6 @@
           "label": "Scale"
         }
       }
-    },
-    "buttons": {
-      "name": "Buttons"
-    },
-    "inputs": {
-      "name": "Inputs"
-    },
-    "popups": {
-      "name": "Dropdowns and pop-ups",
-      "paragraph": "Affects areas like navigation dropdowns, pop-up modals, and cart pop-ups"
-    },
-    "media": {
-      "name": "Media"
-    },
-    "drawers": {
-      "name": "Drawers"
     },
     "social-media": {
       "name": "Social media",
@@ -341,29 +254,6 @@
           "popular_collection_3": {
             "label": "Collection 3"
           }
-        }
-      }
-    },
-    "layout": {
-      "name": "Layout",
-      "settings": {
-        "page_width": {
-          "label": "Page width"
-        },
-        "spacing_sections": {
-          "label": "Space between template sections"
-        },
-        "header__grid": {
-          "content": "Grid"
-        },
-        "paragraph__grid": {
-          "content": "Affects areas with multiple columns or rows"
-        },
-        "spacing_grid_horizontal": {
-          "label": "Horizontal space"
-        },
-        "spacing_grid_vertical": {
-          "label": "Vertical space"
         }
       }
     },
@@ -552,6 +442,9 @@
         },
         "categories_info": {
           "content": "Categories are the menu items under this collection in the main menu."
+        },
+        "trust_info": {
+          "content": "Trust lines sit beside the title on tablets and computers. Phones leave them out."
         }
       },
       "blocks": {
@@ -1288,6 +1181,15 @@
         },
         "count": {
           "label": "Number of articles"
+        }
+      }
+    },
+    "category_links": {
+      "name": "Category links",
+      "settings": {
+        "nav_label": {
+          "label": "Screen reader label",
+          "info": "Names these links for screen readers. It doesn't show on the page."
         }
       }
     }
@@ -2031,6 +1933,51 @@
         "parent_page": {
           "label": "Parent page",
           "info": "Optional, for pages only. Shows between Home and the page."
+        }
+      }
+    },
+    "category_link": {
+      "name": "Category link",
+      "settings": {
+        "collection": {
+          "label": "Collection"
+        },
+        "label": {
+          "label": "Label",
+          "info": "Leave blank to use the collection's title."
+        }
+      }
+    },
+    "trust_line": {
+      "name": "Trust line",
+      "settings": {
+        "content": {
+          "label": "Shows",
+          "info": "Free shipping uses the minimum in Theme settings > Cart and shows only to shoppers who get it.",
+          "options": {
+            "custom": "Your own text",
+            "free_shipping": "Free shipping"
+          }
+        },
+        "icon": {
+          "label": "Icon",
+          "options": {
+            "truck": "Truck",
+            "package": "Package",
+            "people": "People",
+            "shield": "Shield",
+            "returns": "Returns",
+            "badge": "Badge",
+            "message": "Message"
+          }
+        },
+        "text": {
+          "label": "Text",
+          "default": "In stock and packed by our team"
+        },
+        "detail": {
+          "label": "Detail",
+          "info": "Optional. Follows the text, which then reads as a title."
         }
       }
     }

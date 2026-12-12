@@ -64,6 +64,13 @@ only settings that belong to the whole section, such as a carousel's timing. Eve
   section left open everywhere, since it's how app blocks reach the groups.
 - A section that makes sense once per page, such as a hero, the product details or the buying guide, sets
   `"limit": 1`.
+- Every homepage and About shell but the two heroes has three settings of its own: Background (none, muted or dark),
+  Space above and below (compact, default or loose) and Anchor. The `section-shell-attributes` snippet turns them
+  into the root's classes and id, and their rules are in `assets/section-shell.css`, which each shell links beside its
+  page's file, so a new general section can use them too. Dark swaps the color roles to light ones inside it, so blocks
+  need no dark variants. Space scales the shell's own block padding (`--section-space`): compact halves it, loose adds
+  half again. The anchor becomes a handle and the root's id, and a link ending in it stops below the header. The
+  heroes are photos at a fixed height, dark by design, so they have neither.
 - Shopify wraps each block in its own `<div class="shopify-block">`. Layout CSS targets the section's direct children
   (`.picks-grid > :nth-child(3)`), not the block's own root element.
 - In a section, `section.blocks` lists only its theme blocks, without the static ones. Each one's `type` reads as
@@ -100,16 +107,17 @@ chapters named after the calls of a bout, each opening with a static Phase headi
 Brand logos is the homepage section in its boxed layout. The hero is a full-bleed photo (a section setting) with the
 header floating over it on wide screens, as on the homepage. It renders the breadcrumbs itself, so the template has
 no Breadcrumbs section. Under its copy, the static `_bout-nav` holds a `_bout-link` per chapter; each links to its
-section's id (`#our-story`, `#what-we-stand-for`, `#how-far-weve-come`, `#the-numbers`, `#work-with-us`).
+section's anchor. Each chapter's Anchor setting defaults to the id the page has always used (`#our-story`,
+`#what-we-stand-for`, `#how-far-weve-come`, `#the-numbers`, `#work-with-us`).
 
 Clubs are `_club` blocks, with the static `_clubs-callout` band under them; program cards are `_program` blocks,
 timeline steps `_milestone` blocks and figures `_stat` blocks. A program card leads with its offer (prefix, figure and
 detail); one with a badge, such as Coming soon, leads with its title on the muted fill. Principles are Feature blocks,
 which the section stands icon over text, then the static warehouse photo beside how we operate. The story's photo is a
-section setting, so it can use the full width. Stats, the callout and the closing panel are dark: their shared shell in
-`assets/section-about.css` turns the roles light inside them, so the blocks need no dark variants. That shell also
-sets the page's larger heading scale (Large for chapter headings, Medium beside a photo or in a panel) and the
-`about-lead` statement under a phase heading.
+section setting, so it can use the full width. The template sets Principles' and Brand logos' Background to muted and
+Stats' to dark; the hero, the clubs callout and the closing panel use the same dark surface in their markup. The
+page's shell in `assets/section-about.css` sets its larger heading scale (Large for chapter headings, Medium beside a
+photo or in a panel) and the `about-lead` statement under a phase heading.
 
 The Contact page has two sets of blocks in different places, so each sits in a static block that renders its own
 children: `_contact-topics` holds the `_contact-topic` cards above the form, shown through `ui-contact-intent-card`,

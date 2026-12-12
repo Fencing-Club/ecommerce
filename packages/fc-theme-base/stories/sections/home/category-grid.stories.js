@@ -9,7 +9,7 @@ import { templateSection } from '../../templates.js';
  */
 export default {
   title: 'Sections/Home/Category grid',
-  loaders: [loadStylesheet('section-home.css')],
+  loaders: [loadStylesheet('section-shell.css'), loadStylesheet('section-home.css')],
   parameters: { layout: 'fullscreen' },
 };
 

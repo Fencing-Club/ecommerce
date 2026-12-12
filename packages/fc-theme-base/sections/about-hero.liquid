@@ -1,10 +1,11 @@
 {{ 'section-about.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
 {%- comment -%}
   The About page opens on a full-bleed photo, with the header floating over it on wide screens. Breadcrumbs sit at the
   top; the call, headline, mission and buttons sit at the bottom, over the row of chapter links.
 {%- endcomment -%}
-<div class="about-dark about-hero">
+<div class="surface-inverted about-hero">
   {%- if section.settings.image != blank -%}
     {{
       section.settings.image

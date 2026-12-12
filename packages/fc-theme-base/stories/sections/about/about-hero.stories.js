@@ -10,7 +10,7 @@ import { templateSection } from '../../templates.js';
  */
 export default {
   title: 'Sections/About/Hero',
-  loaders: [loadStylesheet('section-about.css')],
+  loaders: [loadStylesheet('section-shell.css'), loadStylesheet('section-about.css')],
   parameters: { layout: 'fullscreen' },
   render: templateSection('page.about', 'about-hero', { variables: { page: pages['about-us'] } }),
 };

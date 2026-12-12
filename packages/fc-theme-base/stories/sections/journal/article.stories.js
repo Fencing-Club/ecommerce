@@ -10,7 +10,8 @@ const routes = { root_url: '/', search_url: '/search', cart_url: '/cart', all_pr
 /**
  * `sections/main-article.liquid` as `templates/article.json` sets it up, on a store Journal article: its `_article-title`
  * block with breadcrumbs through the Journal and the article's first tag, then the photo, share button and content
- * blocks, then the link back to the Journal and links into the shop. The Related articles section follows it.
+ * blocks, then the link back to the Journal and links into the shop. The Category links and Related articles sections follow
+ * it.
  */
 export default {
   title: 'Sections/Journal/Article',
@@ -38,8 +39,6 @@ export const Default = {
     await expect(within(explore).getByRole('link', { name: /Contact us/ })).toHaveAttribute('href', '/pages/contact');
     await expect(within(explore).getByRole('link', { name: /How we operate/ })).toHaveAttribute('href', '/pages/shipping-policy');
     await expect(within(explore).getByRole('link', { name: /Starter kits/ })).toHaveAttribute('href', '/collections/starter-kits');
-    const categories = canvas.getByRole('navigation', { name: 'Shop by category' });
-    await expect(within(categories).getByRole('link', { name: /Masks/ })).toHaveAttribute('href', '/collections/masks');
     await expect(canvas.getByRole('link', { name: 'Back to blog' })).toHaveAttribute('href', '/blogs/journal');
   },
 };

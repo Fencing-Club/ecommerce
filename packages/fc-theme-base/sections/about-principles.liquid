@@ -1,6 +1,7 @@
 {{ 'section-about.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
-<div class="about-section about-section--phase about-section--muted about-principles" id="what-we-stand-for">
+<div {% render 'section-shell-attributes', class: 'about-section about-section--phase about-principles' %}>
   {%- content_for 'block', type: 'phase-heading', id: 'phase' -%}
   <div class="about-lead">{%- content_for 'block', type: 'text', id: 'lead' -%}</div>
   <div class="about-principles__grid">{%- content_for 'blocks' -%}</div>
@@ -25,9 +26,41 @@
   "disabled_on": { "groups": ["header", "footer"] },
   "tag": "section",
   "blocks": [{ "type": "feature" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info",
+      "default": "what-we-stand-for"
+    }
+  ],
   "presets": [
     {
       "name": "t:sections.about_principles.name",
+      "settings": { "surface": "muted" },
       "blocks": [
         {
           "type": "phase-heading",

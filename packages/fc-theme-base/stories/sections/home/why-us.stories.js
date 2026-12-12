@@ -8,7 +8,7 @@ import { templateSection } from '../../templates.js';
  */
 export default {
   title: 'Sections/Home/Why us',
-  loaders: [loadStylesheet('section-home.css')],
+  loaders: [loadStylesheet('section-shell.css'), loadStylesheet('section-home.css')],
   parameters: { layout: 'fullscreen' },
   render: templateSection('index', 'why-us'),
 };

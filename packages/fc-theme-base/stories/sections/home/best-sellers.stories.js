@@ -1,5 +1,5 @@
 import { expect } from 'storybook/test';
-import { loadScript } from '../../liquid.js';
+import { loadScript, loadStylesheet } from '../../liquid.js';
 import { templateSection } from '../../templates.js';
 
 /**
@@ -9,7 +9,7 @@ import { templateSection } from '../../templates.js';
 export default {
   title: 'Sections/Home/Best sellers',
   parameters: { layout: 'fullscreen' },
-  loaders: [loadScript('product-form.js')],
+  loaders: [loadStylesheet('section-shell.css'), loadScript('product-form.js')],
   render: templateSection('index', 'best-sellers'),
 };
 
