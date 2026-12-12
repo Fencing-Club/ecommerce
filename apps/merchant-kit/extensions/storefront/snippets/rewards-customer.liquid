@@ -1,0 +1,25 @@
+{% doc %}
+  Prints true when a reward's customer rule lets the signed-in customer, or a guest, have it. A guest has no tags.
+
+  @param {object} rule - The reward's `customers`: nil for everyone, or `match` (any or none) and `tags`.
+{% enddoc %}
+{%- liquid
+  assign allowed = true
+  if rule
+    assign tagged = false
+    if customer
+      for tag in rule.tags
+        if customer.tags contains tag
+          assign tagged = true
+          break
+        endif
+      endfor
+    endif
+    if rule.match == 'any'
+      assign allowed = tagged
+    elsif tagged
+      assign allowed = false
+    endif
+  endif
+  echo allowed
+-%}

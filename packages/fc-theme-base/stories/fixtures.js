@@ -1,6 +1,6 @@
 import { Drop } from 'liquidjs';
 import { assetUrl } from './liquid.js';
-import { collections, linklists, metaobjects, productCollections, squarePhotos, product as storeProduct } from './store.js';
+import { blogs, collections, linklists, metaobjects, productCollections, squarePhotos, product as storeProduct } from './store.js';
 
 // Shopify image and resource objects for stories. Products are the store's own, from the snapshot `store.js` reads, with
 // their square photos, since the theme shows product photos whole on square tiles. The theme's sample images stand in
@@ -441,6 +441,59 @@ export const productPageProduct = (variantId) => {
     variants,
     selected_variant: find(product.selected_variant) ?? null,
     selected_or_first_available_variant: find(product.selected_or_first_available_variant),
+  };
+};
+
+const giftCardQuestions = [
+  question('When does the email arrive?', 'Right after checkout. If you pick a send date, it arrives that day instead, up to 90 days ahead.'),
+  question('Does it expire?', 'No, it never expires.'),
+  question('Does it count toward free gifts?', 'No, since free gifts ship with an order.'),
+];
+
+/**
+ * The store's gift card in its four amounts, with `amount` (in cents) chosen. Shopify names its option Denominations.
+ * It's emailed, so no variant ships, and it has no photos. It links the Journal's three latest articles, which its page
+ * shows as Gift ideas for fencers.
+ */
+export const giftCardProduct = (amount = 5000) => {
+  const variants = [2500, 5000, 10000, 20000].map((price, index) => {
+    const title = `$${price / 100}`;
+    return { id: 9601 + index, title, options: [title], option1: title, available: true, price, compare_at_price: null, requires_shipping: false };
+  });
+  const current = variants.find((variant) => variant.price === amount) ?? variants[0];
+  const values = variants.map((variant) => ({
+    id: variant.id + 10,
+    name: variant.title,
+    selected: variant === current,
+    available: true,
+    swatch: null,
+    toString: () => variant.title,
+  }));
+  return {
+    id: 9600,
+    handle: 'fencing-club-gift-card',
+    title: 'Gift card',
+    vendor: 'Fencing Club',
+    url: '/products/fencing-club-gift-card',
+    'gift_card?': true,
+    description: '<p>A Fencing Club gift card, emailed with a code to use online.</p>',
+    price: 2500,
+    compare_at_price: null,
+    available: true,
+    featured_image: null,
+    media: [],
+    has_only_default_variant: false,
+    options_with_values: [{ name: 'Denominations', position: 1, values }],
+    variants,
+    selected_variant: current,
+    selected_or_first_available_variant: current,
+    metafields: {
+      custom: {
+        subtitle: { value: 'Let them pick their own blade, mask or jacket. It comes by email, so there’s nothing to ship.' },
+        questions: { value: giftCardQuestions },
+        articles: { value: blogs.journal.articles.slice(0, 3) },
+      },
+    },
   };
 };
 

@@ -9,8 +9,11 @@ The theme ships with Judge.me turned on: `config/settings_data.json` turns on it
 every page, and `templates/product.json` puts its review widget inside the Reviews block. The store's admin can't
 change either for a development theme, because theme dev uploads these files on every sync.
 
-Judge.me's widget stays on the page, hidden. It owns the Write a review form, which opens as a dialog outside the
-widget, and its review markup for search engines. Its look and its settings for colors and layout don't show.
+Judge.me's widget is only there for the Write a review form, which opens as a dialog outside the widget. The block keeps
+the widget in a template, so product pages don't load Judge.me's widget scripts, styles and requests until a shopper
+reaches for Write a review. Search engines read the reviews from the theme's own markup and the rating from the
+theme's [structured data](shopify-structured-data.md). The widget's look and its settings for colors and layout don't
+show.
 
 ## What the theme draws
 
@@ -51,7 +54,13 @@ one, so a product with no reviews has no Reviews part.
 - Show all loads every matching review. Its count comes from the star rows or the count of reviews with photos.
 - Helpful sends one vote to Judge.me and remembers it in `judgeme_voted_reviews` in local storage, as Judge.me's
   widget does.
-- Write a review clicks Judge.me's own button in the hidden widget.
+- Write a review puts Judge.me's widget on the page from its template, hidden, and starts Judge.me, then clicks the
+  widget's own Write a review button. The button shows its spinner while the widget loads. Pointing at it or focusing
+  it starts the widget early. Judge.me's loader looks for widgets only once, when it first runs, so the script clears
+  its run-once flag (`jdgm._loaderExecuted`) and runs `loader.js` again. Judge.me draws its button a moment before
+  its form is ready, so the script waits for the `jdgm.doneSetupReviewForm` event too. On phones it closes the Reviews
+  sheet first, since the sheet is a modal dialog and would cover the form. Judge.me doesn't document a way to start a
+  widget added later, so check Write a review after a Judge.me update.
 - Each date shows as a relative one, such as 2 weeks ago. Read more shows when the text runs past four lines and
   opens it in place. New cards are copies of an empty `review-card` the block renders in a template, so every card
   comes from the same markup.

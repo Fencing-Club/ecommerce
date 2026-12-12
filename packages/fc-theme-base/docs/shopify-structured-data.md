@@ -1,19 +1,36 @@
 # Shopify Structured Data
 
-The theme writes JSON-LD for search engines from Shopify data. **Enable custom structured data** in the theme settings
-turns it all on or off; turn it off only when an app writes the store's JSON-LD instead.
+The theme writes JSON-LD for search engines from Shopify data: its pages, products, articles and breadcrumbs. The store
+itself comes from Merchant Kit's [structured data app embed](../../../apps/merchant-kit/docs/structured-data.md), which
+describes it on every page. The theme points at the store by `@id` and never describes it, so search engines get one
+description of the store. **Enable custom structured data** in the theme settings turns the theme's own markup on or
+off; turn it off only when another app writes products, articles and breadcrumbs instead.
 
 ## Where it comes from
 
 - `snippets/structured-data.liquid`, in the layout's head: the page node (WebPage, ItemPage, CollectionPage, AboutPage
   or ContactPage), with the page's meta description as plain text, and the page's main entity: Product or
-  ProductGroup, Blog, BlogPosting. The homepage adds the
-  WebSite and the store (OnlineStore) with its return policy, shipping service and every social profile the theme
-  settings link. Collection pages and the collection list render it from their sections instead, so it can list the
-  products or collections that page shows.
+  ProductGroup, Blog, BlogPosting. The homepage adds the WebSite, which the store publishes. Collection pages and the
+  collection list render it from their sections instead, so it can list the products or collections that page shows.
 - `snippets/ui-breadcrumbs.liquid`: every visible breadcrumb trail writes the same trail as a BreadcrumbList, so the
   breadcrumbs in search results always match the page. A page without visible breadcrumbs has none. Render the trail
   once per page.
+
+## The store
+
+Merchant Kit's embed writes the store as one OnlineStore with the `@id` `{shop.url}/#organization`, its return policy at
+`#return-policy` and its shipping service at `#shipping`, from Shopify and the app's
+[store facts](../../../apps/merchant-kit/docs/store-facts.md). Turn it on in the theme editor under **App embeds**. The
+theme's markup points at it:
+
+- The store is the seller of every offer, the WebSite's publisher, and the author of an article the shop account wrote.
+- Each offer points at the return policy with `hasMerchantReturnPolicy`, and at the shipping service with
+  `shippingDetails` holding only `hasShippingService`. That's how Google gives each product the store's policies.
+- The theme reads the store facts (`shop.metafields['app--459324915713'].store_facts`) and points at a policy only
+  when the embed writes it: the return policy once staff have entered it, the shipping service once the store has a
+  shipping zone. Facts of a version the theme doesn't know count as none.
+
+With the embed off, the store's `@id` points at nothing; Merchant Kit's Structured data page warns when it's off.
 
 ## Products
 
@@ -30,9 +47,8 @@ on the product.
 - **Availability:** a variant on pre-order (Shopify tracks its stock, none is left, and it keeps selling) is PreOrder;
   otherwise it's InStock while it can be bought and OutOfStock when it can't. The `structured_data.lifecycle_status`
   product metafield (preorder, backorder or discontinued) overrides that for every variant.
-- **Offers:** the store, the OnlineStore node, is the seller. When the store has a return policy and a shipping
-  service, each offer points to them by `@id`; the homepage describes them in full, and Google reads the references
-  from any page. Offers carry no shipping rate of their own.
+- **Offers:** the store sells each one, under its return policy and shipping service (see [The store](#the-store)).
+  Offers carry no shipping rate of their own.
 - **Rating:** once a product has reviews, its `aggregateRating` comes from the `reviews.rating` and
   `reviews.rating_count` metafields Judge.me keeps.
 
@@ -44,24 +60,10 @@ snippets off, and microdata too.
 
 An article written from the shop's own account, or with no author, credits the store. Any other author is a person.
 
-## Policies
-
-The return policy and shipping service link to the page set in the `structured_data` shop metafields, else the theme's
-own policy pages (`/pages/refund-policy`, `/pages/shipping-policy`), else Shopify's legal policies. A policy with no
-page gets no markup.
-
-Return windows and fees come from the same metafields. Without them the snippet uses fallback facts at its top, which
-must match what the return policy says.
-
-The shipping service's times are the theme's **Shipping** settings, which the product page's ships row reads too: the
-same-day cutoff in the store's time zone, handling from the same day up to the partner warehouse's slowest dispatch,
-and US delivery days. Shopify's shipping settings can't be read from the theme, so these must match the US rate's
-delivery time in Settings > Shipping and delivery. The shipping policy states the longest it takes; deliveries often
-arrive sooner. Rates are calculated at checkout, so the markup gives no shipping cost.
-
 ## Checking
 
-Run a page through Google's Rich Results Test after changing the snippets. `tests/seo-liquid.test.js` checks the
-markup's logic: valid JSON with any mix of policies, breadcrumbs that match the visible trail, the product's `@id`,
-description, photos, rating, option properties, availability and offer references, article authors and the collection
-list.
+Run a product page through Google's [Rich Results Test](https://search.google.com/test/rich-results) after changing the
+snippets, with Merchant Kit's embed on. A store behind a password can't be tested by URL, so paste the page's source in
+code mode. `tests/seo-liquid.test.js` checks the markup's logic: valid JSON, no store on any page, the offers'
+references with and without store facts, breadcrumbs that match the visible trail, and the product, article and
+collection list nodes.

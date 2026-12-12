@@ -1,12 +1,15 @@
 {% doc %}
   One line of reassurance: an icon and a short sentence, such as Club and team pricing. With a detail, the text reads
   as a title and the detail follows it, muted. The free shipping line prints the cart's free US shipping minimum
-  instead, and shows nothing to shoppers who don't get free shipping (see cart-free-shipping).
+  instead, and shows nothing to shoppers who don't get free shipping (see cart-free-shipping). A gift card's email
+  delivery line says when the card is emailed: right after checkout, or on the send date once Send as a gift is ticked
+  (`assets/section-gift-card.css` shows the detail that matches the checkbox).
 
   @param {string} [text] - The sentence. Not needed with free_shipping.
   @param {string} [detail] - Supporting text after it.
   @param {string} [icon] - A ui-icon name. Default: check.
   @param {boolean} [free_shipping] - Shows the free shipping line in place of the text.
+  @param {boolean} [gift_delivery] - Shows a gift card's email delivery line in place of the text, with a mail icon.
   @param {string} [tag] - p (default), or li inside a list.
   @param {string} [size] - sm for small print, as in the cart summary.
   @param {string} [additional_props] - Extra attributes, such as a block's shopify_attributes.
@@ -27,11 +30,17 @@
       assign line = 'general.free_shipping' | t: amount: amount
     endif
   endif
+  if gift_delivery
+    assign line = 'products.gift_card.delivery' | t
+  endif
 -%}
 {%- if line != blank -%}
   {%- liquid
     assign element = tag | default: 'p'
     assign line_icon = icon | default: 'check'
+    if gift_delivery
+      assign line_icon = 'mail'
+    endif
     assign classes = 'ui-trust-line'
     assign icon_size = 16
     if size == 'sm'
@@ -41,7 +50,13 @@
   -%}
   <{{ element }} class="{{ classes }}" {{ additional_props }}>
     {%- render 'ui-icon', icon: line_icon, size: icon_size -%}
-    {%- if detail != blank and free_shipping != true -%}
+    {%- if gift_delivery -%}
+      <span class="ui-trust-line__text">
+        <span class="ui-trust-line__title">{{ line }}</span>
+        <span class="ui-trust-line__detail" data-gift-delivery="self">{{ 'products.gift_card.delivery_self' | t }}</span>
+        <span class="ui-trust-line__detail" data-gift-delivery="recipient">{{ 'products.gift_card.delivery_recipient' | t }}</span>
+      </span>
+    {%- elsif detail != blank and free_shipping != true -%}
       <span class="ui-trust-line__text">
         <span class="ui-trust-line__title">{{ line }}</span>
         <span class="ui-trust-line__detail">{{ detail | escape }}</span>

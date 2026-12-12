@@ -135,6 +135,11 @@
           "type": "shopify://apps/judge-me-reviews/blocks/judgeme_core/61ccd3b1-a9f2-4160-9fe9-4fec8413e5d8",
           "disabled": false,
           "settings": {}
+        },
+        "merchant_kit_structured_data": {
+          "type": "shopify://apps/merchant-kit/blocks/structured-data/01a26b2b-11f1-705e-a731-e00e9daa0090",
+          "disabled": false,
+          "settings": {}
         }
       }
     }

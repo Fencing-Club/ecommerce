@@ -7,9 +7,11 @@
   # The first slide's photo is the page's largest image, so it loads first and at high priority.
   assign slide_loading = 'lazy'
   assign slide_priority = 'auto'
+  assign first_slide = false
   if section.blocks.first.id == block.id
     assign slide_loading = 'eager'
     assign slide_priority = 'high'
+    assign first_slide = true
   endif
 
   # Without the main image, the phone image shows at every width.
@@ -18,6 +20,13 @@
   assign has_phone_image = false
   if block.settings.image != blank and phone_image != blank
     assign has_phone_image = true
+  endif
+
+  # The first slide's photo is also preloaded, so the download starts with the page. Not with a phone image: a
+  # preload can't choose by screen width, so phones would download the main image as well.
+  assign slide_preload = false
+  if first_slide and has_phone_image == false
+    assign slide_preload = true
   endif
 
   # A focal point set in admin decides each photo's crop; without one, CSS keeps the upper part.
@@ -66,6 +75,7 @@
           alt: slide_image.alt,
           loading: slide_loading,
           fetchpriority: slide_priority,
+          preload: slide_preload,
           style: focal_style
       }}
     </picture>

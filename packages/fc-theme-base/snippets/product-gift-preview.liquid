@@ -1,0 +1,62 @@
+{% doc %}
+  A gift card's preview, in place of the product page's photos, as the Pen's Gift card page draws it: the card with
+  the chosen amount over a sheet that says what arrives. Unticked, it says the card comes to the shopper by email.
+  With Send as a gift ticked, it shows what the recipient gets: their name, the message and when it's emailed, as the
+  shopper types them. `<gift-card-preview>` (`assets/product-gift-recipient.js`) follows the recipient form and the
+  amount picker. The card itself is decoration, so screen readers skip it.
+
+  @param {object} variant - The chosen amount.
+
+  @example
+  {% render 'product-gift-preview', variant: product.selected_or_first_available_variant %}
+{% enddoc %}
+{%- liquid
+  assign amount = variant.price | money_without_trailing_zeros
+-%}
+<gift-card-preview
+  class="gift-preview"
+  data-self="{{ 'products.gift_card.preview_self' | t | escape }}"
+  data-recipient="{{ 'products.gift_card.preview_recipient' | t: name: '[name]' | escape }}"
+  data-someone="{{ 'products.gift_card.preview_someone' | t | escape }}"
+  data-to="{{ 'products.gift_card.to' | t: name: '[name]' | escape }}"
+  data-emailed-to-on="{{ 'products.gift_card.emailed_to_on' | t: email: '[email]', date: '[date]' | escape }}"
+  data-emailed-to-now="{{ 'products.gift_card.emailed_to_now' | t: email: '[email]' | escape }}"
+  data-emailed-on="{{ 'products.gift_card.emailed_on' | t: date: '[date]' | escape }}"
+  data-emailed-now="{{ 'products.gift_card.emailed_now' | t | escape }}"
+>
+  <p class="gift-preview__label">
+    {%- render 'ui-icon', icon: 'mail', size: 16 -%}
+    <span data-gift-preview-label>{{ 'products.gift_card.preview_self' | t }}</span>
+  </p>
+  <div class="gift-preview__stack">
+    <div class="gift-preview__card" aria-hidden="true">
+      <div class="gift-preview__card-top">
+        <img
+          class="gift-preview__crest"
+          src="{{ 'fencing-club-logo-light.png' | asset_img_url: '200x' }}"
+          srcset="{{ 'fencing-club-logo-light.png' | asset_img_url: '200x' }} 1x, {{ 'fencing-club-logo-light.png' | asset_img_url: '400x' }} 2x"
+          alt=""
+          width="92"
+          height="112"
+        >
+        <span class="gift-preview__card-label">{{ 'products.gift_card.card_label' | t }}</span>
+      </div>
+      <div class="gift-preview__card-bottom">
+        <span class="gift-preview__motto">{{ 'products.gift_card.card_motto' | t }}</span>
+        <span class="gift-preview__amount" data-gift-preview-amount>{{ amount }}</span>
+      </div>
+    </div>
+    <div class="gift-preview__sheet">
+      <div class="gift-preview__text" data-gift-preview-self>
+        <p class="gift-preview__lead">{{ 'products.gift_card.self_lead' | t }}</p>
+        <p class="gift-preview__note">{{ 'products.gift_card.self_note' | t }}</p>
+      </div>
+      <div class="gift-preview__text" data-gift-preview-recipient hidden>
+        <p class="gift-preview__note" data-gift-preview-to hidden></p>
+        <p class="gift-preview__message" data-gift-preview-message hidden></p>
+        <p class="gift-preview__note gift-preview__when" data-gift-preview-when></p>
+      </div>
+    </div>
+  </div>
+</gift-card-preview>
+<script src="{{ 'product-gift-recipient.js' | asset_url }}" type="module"></script>

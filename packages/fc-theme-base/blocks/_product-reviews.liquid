@@ -4,10 +4,11 @@
   at the text's width: the summary, then filter chips, sort, the first page of reviews and Show all. Under three
   reviews the star bars, chips and sort drop out. Review photos open in the photo viewer with the review under them.
   product-reviews.js loads other filters, sorts and pages from Judge.me and sends Helpful votes. The reviews app's own
-  block stays on the page, hidden, for its Write a review form and its review markup for search engines. The review
-  count from the app's rating_count field goes in the part's name in the section's links; the phone row shows the
-  stars, the rating and the count. With no reviews yet it asks for the first one, or renders nothing without the app,
-  or a placeholder in the theme editor.
+  block waits in a template for its Write a review form: product-reviews.js puts it on the page when the shopper reaches
+  for Write a review, so Judge.me's widget loads only then. Search engines read the reviews from the theme's markup and
+  its rating from the theme's JSON-LD. The review count from the app's rating_count field goes in the part's name in
+  the section's links; the phone row shows the stars, the rating and the count. With no reviews yet it asks for the
+  first one, or renders nothing without the app, or a placeholder in the theme editor.
 {% enddoc %}
 {%- liquid
   # The part's name, for its heading, phone row, sheet and links: its Heading setting, or the theme's when blank.
@@ -138,10 +139,10 @@
         <div class="product-reviews__empty">
           <p class="product-reviews__empty-text">{{ 'products.reviews.empty' | t }}</p>
           {%- assign write_label = 'products.reviews.write' | t -%}
-          {%- render 'ui-button', label: write_label, variant: 'outline', size: 'md', action: 'write-review' -%}
+          {%- render 'ui-button', label: write_label, variant: 'outline', size: 'md', action: 'write-review', spinner: true -%}
         </div>
       {%- endif -%}
-      <div class="product-reviews__app" hidden>{{ app }}</div>
+      <div class="product-reviews__app" hidden><template>{{ app }}</template></div>
     </product-reviews>
   {%- endcapture -%}
   {%- capture row_detail -%}

@@ -53,7 +53,8 @@
                   sizes: '(min-width: 990px) 640px, calc(100vw - 40px)',
                   alt: feature_alt,
                   loading: 'eager',
-                  fetchpriority: 'high'
+                  fetchpriority: 'high',
+                  preload: true
               }}
             {%- else -%}
               <span class="journal-feature__placeholder"></span>

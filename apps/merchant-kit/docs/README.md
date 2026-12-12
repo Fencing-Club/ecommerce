@@ -34,6 +34,8 @@ change elsewhere, and sends the emails.
 - [Trust signals](trust-signals.md): the store's promises in one list that every storefront place reads, its store
   values, the theme blocks, the Thank you page block and themes that read it in their own code.
 - [The Trust signals page](trust-signals-page.md): the admin page for trust signals, its list, editor and checks.
+- [Rewards on the storefront](rewards-storefront.md): the Rewards app embed and blocks, how they follow the cart and
+  keep gift lines in step, and themes with their own Rewards code.
 
 ## What goes where
 
@@ -43,6 +45,8 @@ change elsewhere, and sends the emails.
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
 - `extensions/rewards-discount`, `extensions/rewards-validation` and `extensions/rewards-delivery`: Rewards' gift
   discount, its checkout rule, and free shipping's customer rule.
+- `extensions/storefront`: the app's one theme app extension, with every storefront block and app embed: structured
+  data, and the Rewards embed with its blocks and their scripts.
 - `shared/rewards.ts` and `shared/rewardsCheckout.ts`: the Rewards settings, the storefront copy, and what each
   Rewards function reads.
 - `shared/rewardsAdmin.ts` and `shared/rewardsShipping.ts`: reading and saving Rewards, its free shipping rates and
@@ -52,8 +56,6 @@ change elsewhere, and sends the emails.
   `admin/src/settings` the Settings page, and `admin/src/structured-data` the Structured data page.
 - `vite.config.ts`: builds the embedded admin and the Worker together. `shopify.web.toml` runs them for
   `shopify app dev`.
-- `extensions/storefront`: the app's one theme app extension, with every storefront block and app embed, such as
-  structured data.
 - `shared/offer.ts`: the offer config every part reads, and its rules. `shared/restockSettings.ts` and
   `shared/sender.ts` are the back-in-stock settings' and sending address's rules, and `shared/emailKinds.ts` the
   emails, their variables and a template's problems, which the admin and the Worker share.

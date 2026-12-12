@@ -1,0 +1,14 @@
+{% doc %}
+  Prints the style attribute value that sets a Rewards block's colors and corner radius from its settings. Text with
+  no color set keeps the theme's.
+
+  @param {object} settings - The block's settings.
+{% enddoc %}
+{%- liquid
+  assign style = '--mk-panel: ' | append: settings.panel | append: '; --mk-accent: ' | append: settings.accent
+  assign style = style | append: '; --mk-track: ' | append: settings.track | append: '; --mk-radius: ' | append: settings.radius | append: 'px'
+  if settings.text != blank
+    assign style = style | append: '; --mk-text: ' | append: settings.text
+  endif
+  echo style
+-%}
