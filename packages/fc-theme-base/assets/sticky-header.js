@@ -137,9 +137,11 @@ if (!customElements.get('sticky-header')) {
       this.header.classList.remove('shopify-section-header-hidden', 'shopify-section-header-sticky', 'animate');
     }
 
+    // Each menu closes through its own element, and only once that element is defined: a page may load the header
+    // without its menu, search or account scripts.
     closeMenuDisclosure() {
       this.disclosures = this.disclosures || this.header.querySelectorAll('header-menu');
-      this.disclosures.forEach((disclosure) => disclosure.close());
+      this.disclosures.forEach((disclosure) => disclosure.close?.());
     }
 
     closeAccountMenu() {
@@ -149,7 +151,7 @@ if (!customElements.get('sticky-header')) {
 
     closeSearchModal() {
       this.searchModals = this.searchModals || this.header.querySelectorAll('details-modal');
-      this.searchModals.forEach((searchModal) => searchModal.close(false));
+      this.searchModals.forEach((searchModal) => searchModal.close?.(false));
     }
   }
 

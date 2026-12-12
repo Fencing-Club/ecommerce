@@ -102,23 +102,26 @@ export const BuyBarAbovePage = {
 };
 
 /**
- * On desktop the header and the buy bar take turns at the top. Scrolling back up brings the header back, which marks
- * itself shopify-section-header-sticky, and the bar slides away until the header hides again. The header's scroll script
- * is inline in its section and doesn't run here, so the story sets the classes the script sets.
+ * On desktop the header and the buy bar take turns at the top. Scrolling down hides the header and the bar slides in.
+ * Scrolling back up brings the header back, and the bar slides away until the header hides again. The page scrolls
+ * smoothly, so the story jumps instead, and the header sees each scroll's direction.
  */
 export const HeaderAndBuyBarTakeTurns = {
-  play: async ({ canvasElement }) => {
+  play: async ({ canvas, canvasElement }) => {
     const bar = canvasElement.querySelector('[data-product-sticky]');
-    const header = canvasElement.querySelector('.section-header');
-    const specs = canvasElement.querySelector('#product-specs');
-    window.scrollTo(0, specs.getBoundingClientRect().top + window.scrollY);
+    const headerOnScreen = () => canvas.getByRole('banner').getBoundingClientRect().bottom > 0;
+    const specs = window.scrollY + canvasElement.querySelector('#product-specs').getBoundingClientRect().top;
+    const jump = (top) => window.scrollTo({ top, behavior: 'instant' });
+    jump(specs);
+    await waitFor(() => expect(headerOnScreen()).toBe(false));
     await waitFor(() => expect(bar).toBeVisible());
-    header.classList.add('shopify-section-header-sticky');
+    jump(specs - 100);
+    await waitFor(() => expect(headerOnScreen()).toBe(true));
     await waitFor(() => expect(bar).not.toBeVisible());
-    header.classList.add('shopify-section-header-hidden');
+    jump(specs);
+    await waitFor(() => expect(headerOnScreen()).toBe(false));
     await waitFor(() => expect(bar).toBeVisible());
-    header.classList.remove('shopify-section-header-sticky', 'shopify-section-header-hidden');
-    window.scrollTo(0, 0);
+    jump(0);
   },
 };
 

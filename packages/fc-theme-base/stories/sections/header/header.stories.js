@@ -12,14 +12,14 @@ export default {
   parameters: { layout: 'fullscreen' },
   // The layout loads the localization and search styles. The header loads its drawer and mega menu styles with a
   // print-media swap on load, which never fires for markup a story inserts. Its own styles load ahead too, so which
-  // logo shows is settled before a play test reads it.
+  // logo shows is settled before a play test reads it. Its sticky script loads ahead, so the header follows the page
+  // from the play test's first scroll, here and in the page stories that take these loaders.
   loaders: [
-    'component-localization-form.css',
-    'component-predictive-search.css',
-    'component-menu-drawer.css',
-    'component-mega-menu.css',
-    'section-header.css',
-  ].map(loadStylesheet),
+    ...['component-localization-form.css', 'component-predictive-search.css', 'component-menu-drawer.css', 'component-mega-menu.css', 'section-header.css'].map(
+      loadStylesheet,
+    ),
+    loadScript('sticky-header.js'),
+  ],
   render: templateSection('header-group', 'header', { globals: { request: { page_type: 'collection' }, cart: { item_count: 2 } } }),
 };
 
@@ -69,7 +69,6 @@ export const WithoutSelectors = {
 const overHeroPage = (stickyType) => ({
   parameters: OverHeroPhoto.parameters,
   globals: OverHeroPhoto.globals,
-  loaders: [loadScript('sticky-header.js')],
   decorators: [(story) => `<div class="header-group header-group--overlay">${story()}</div><span style="display: block; height: 300vh; background: #18181b"></span>`],
   render: OverHeroPhoto.render,
   args: { sticky_header_type: stickyType },
