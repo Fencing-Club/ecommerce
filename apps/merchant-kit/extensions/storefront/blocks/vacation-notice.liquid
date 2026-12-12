@@ -29,7 +29,7 @@
       if phase == 'soon'
         assign line = 'vacation.notice.paused_soon' | t: starts: starts, ends: ends
       else
-        assign line = 'vacation.notice.paused_away' | t: ends: ends, opens: opens
+        assign line = 'vacation.notice.paused_away' | t: opens: opens
       endif
     elsif phase == 'soon'
       assign line = 'vacation.notice.keep_soon' | t: starts: starts, ends: ends, ships: ships

@@ -3,6 +3,7 @@ import worker, { dailyCron, type Env, everyMinute, handle, receiveEvent } from "
 import { type QueueMessage, readQueue } from "../src/queue"
 import { testDatabase } from "./database"
 import {
+  adminCall,
   adminFiles,
   clientId,
   eventMessage,
@@ -119,6 +120,8 @@ function fakeShopify() {
     uneditableReasons: [] as string[],
     editErrors: [] as { message: string }[],
     rewardsCopy: undefined as unknown,
+    /** The Rewards checkout rule's settings, once the store has the rule. */
+    validationConfig: undefined as unknown,
     freeRateActive: true,
     freeRateMinimum: "375.00"
   }
@@ -273,6 +276,14 @@ function fakeShopify() {
           }
         })
       }
+      if (query.includes("query RewardsGiftStockOrder") && variables.id === orderId) {
+        return Response.json({
+          data: {
+            shop: { currencyCode: "USD", rewardsSettings: { jsonValue: state.rewardsSettings } },
+            order: { customAttributes: state.orderAttributes }
+          }
+        })
+      }
       if (query.includes("query RewardsOrder") && variables.id === orderId) {
         const none = { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } }
         return Response.json({
@@ -281,6 +292,7 @@ function fakeShopify() {
             order: {
               createdAt: "2026-12-01T00:00:00Z",
               cancelledAt: null,
+              presentmentCurrencyCode: "USD",
               subtotalPriceSet: { shopMoney: { amount: "180.00" } },
               currentSubtotalPriceSet: { shopMoney: { amount: "180.00" } },
               refunds: [],
@@ -315,10 +327,22 @@ function fakeShopify() {
               id: "gid://shopify/Shop/1",
               currencyCode: "USD",
               ianaTimezone: "America/Los_Angeles",
+              enabledPresentmentCurrencies: ["USD"],
               settings: json(state.rewardsSettings),
               copy: json(state.rewardsCopy)
             },
-            validations: { nodes: [] },
+            validations: {
+              nodes:
+                state.validationConfig === undefined
+                  ? []
+                  : [
+                      {
+                        id: "gid://shopify/Validation/1",
+                        enabled: true,
+                        rewards: { id: "gid://shopify/Metafield/1", jsonValue: state.validationConfig }
+                      }
+                    ]
+            },
             deliveryCustomizations: { nodes: [] }
           }
         })
@@ -345,6 +369,10 @@ function fakeShopify() {
         const update = variables.profile.locationGroupsToUpdate[0].zonesToUpdate[0].methodDefinitionsToUpdate[0]
         state.freeRateActive = update.active
         return Response.json({ data: { deliveryProfileUpdate: { userErrors: [] } } })
+      }
+      if (query.includes("mutation RewardsValidationUpdate")) {
+        state.validationConfig = JSON.parse(variables.input.metafields[0].value)
+        return Response.json({ data: { validationUpdate: { userErrors: [] } } })
       }
       if (query.includes("mutation RewardsMetafieldsSet")) {
         state.rewardsCopy = JSON.parse(variables.metafields[0].value)
@@ -603,6 +631,28 @@ describe("new orders", () => {
     expect(customLines()).toEqual([])
     expect(shopify.state.edits).toBe(0)
     expect(warned).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Canceled orders can't be edited."))
+  })
+
+  it("takes a tracked custom gift from its stock, and stops offering it once it runs out until an order is cancelled", async () => {
+    await connect(idToken())
+    shopify.state.validationConfig = {}
+    const stock = async (count: number) => {
+      const response = await adminCall(env, "/rewards/stock", { method: "PUT", body: { stock: { g1: count } } })
+      expect(response.status).toBe(204)
+    }
+    const left = async () => (await (await adminCall(env, "/rewards/stock")).json()).stock
+    const offered = () =>
+      (shopify.state.validationConfig as { tiers: { customGifts: string[] }[] }).tiers[0].customGifts
+
+    await stock(1)
+    await event("orders/create")
+    await event("orders/create")
+    expect(await left()).toEqual({ g1: 0 })
+    expect(offered()).toEqual([])
+
+    await event("orders/cancelled")
+    expect(await left()).toEqual({ g1: 1 })
+    expect(offered()).toEqual(["Club Socks"])
   })
 
   it("leaves the event in the queue when Shopify fails to start the edit", async () => {

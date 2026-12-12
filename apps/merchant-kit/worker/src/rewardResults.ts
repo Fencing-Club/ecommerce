@@ -3,7 +3,8 @@
 // See docs/rewards.md#results.
 import { and, count, countDistinct, eq, gte, isNull, min, sum } from "drizzle-orm"
 import { type AdminQuery, assertNoUserErrors, request } from "../../shared/adminApi"
-import { type OrderAttribute, parseRewardsSettings } from "../../shared/rewards"
+import { type GiftCounting, type OrderAttribute, parseRewardsSettings } from "../../shared/rewards"
+import { countsTowardTiers } from "../../shared/rewardsCheckout"
 import {
   belowTier,
   belowTierTag,
@@ -28,16 +29,16 @@ import {
   rewardProperty,
   unknownReasons
 } from "../../shared/rewardsResults"
-import { database } from "./db"
-import { orderRewards, rewardOrders } from "./db/schema"
+import { chunks, database } from "./db"
+import { orderRewards, rewardOrders, uncountedOrderLines } from "./db/schema"
 import type { Env } from "./shopify"
 import { storeFigures } from "./storeSales"
 
 /**
- * The order with what results need: its total before and after refunds, whether it has had a refund, its weight, cart
- * attributes, the country and province it ships to and its shipping lines, and each line's `_reward`, units left,
- * variant, cost per item and shipping profile. The address's country and province aren't protected customer data,
- * unlike its street, city and zip, which this doesn't read.
+ * The order with what results need: the currency the customer paid in, its total before and after refunds, whether it
+ * has had a refund, its weight, cart attributes, the country and province it ships to and its shipping lines, and each
+ * line's `_reward`, price in both currencies, units left, variant, cost per item and shipping profile. The address's
+ * country and province aren't protected customer data, unlike its street, city and zip, which this doesn't read.
  */
 const orderQuery = `#graphql
   query RewardsOrder($id: ID!, $after: String) {
@@ -50,6 +51,7 @@ const orderQuery = `#graphql
     order(id: $id) {
       createdAt
       cancelledAt
+      presentmentCurrencyCode
       subtotalPriceSet {
         shopMoney {
           amount
@@ -89,6 +91,7 @@ const orderQuery = `#graphql
           endCursor
         }
         nodes {
+          id
           requiresShipping
           isGiftCard
           currentQuantity
@@ -98,6 +101,9 @@ const orderQuery = `#graphql
           }
           originalUnitPriceSet {
             shopMoney {
+              amount
+            }
+            presentmentMoney {
               amount
             }
           }
@@ -125,12 +131,16 @@ const orderQuery = `#graphql
 
 type Money = { shopMoney: { amount: string } }
 
+/** An amount in the store's currency and the one the customer paid in. */
+type MoneyBag = Money & { presentmentMoney: { amount: string } }
+
 type OrderLineNode = {
+  id: string
   requiresShipping: boolean
   isGiftCard: boolean
   currentQuantity: number
   customAttributes: OrderAttribute[]
-  originalUnitPriceSet: Money
+  originalUnitPriceSet: MoneyBag
   totalDiscountSet: Money
   variant: {
     id: string
@@ -144,6 +154,7 @@ type OrderData = {
   order: {
     createdAt: string
     cancelledAt: string | null
+    presentmentCurrencyCode: string
     subtotalPriceSet: Money
     currentSubtotalPriceSet: Money
     refunds: { id: string }[]
@@ -189,19 +200,96 @@ const resultLine = (line: OrderLineNode): ResultLine => {
   }
 }
 
-/** The order's amounts as they stand: its sales and what gift tiers count, after refunds, and if it has had one. */
-const orderAmounts = ({ order, lines }: Found): OrderAmounts => ({
-  sales: cents(amount(order.currentSubtotalPriceSet)),
-  giftSubtotal: giftSubtotal(
-    lines.map((line) => ({
-      reward: lineReward(line),
-      giftCard: line.isGiftCard,
-      unitPrice: amount(line.originalUnitPriceSet),
-      quantity: line.currentQuantity
-    }))
-  ),
-  refunded: order.refunds.length > 0
-})
+/**
+ * The order's amounts as they stand: its sales, what gift tiers count in the store's currency and the customer's, after
+ * refunds, and if it has had one. `uncounted` holds the lines the counting rule left out when the order came in.
+ */
+const orderAmounts = ({ order, lines }: Found, uncounted: ReadonlySet<string>): OrderAmounts => {
+  const counted = (unitPrice: (line: OrderLineNode) => number) =>
+    giftSubtotal(
+      lines.map((line) => ({
+        reward: lineReward(line),
+        giftCard: line.isGiftCard,
+        counted: !uncounted.has(line.id),
+        unitPrice: unitPrice(line),
+        quantity: line.currentQuantity
+      }))
+    )
+  return {
+    sales: cents(amount(order.currentSubtotalPriceSet)),
+    giftSubtotal: counted((line) => amount(line.originalUnitPriceSet)),
+    presentmentGiftSubtotal: counted((line) => Number(line.originalUnitPriceSet.presentmentMoney.amount)),
+    refunded: order.refunds.length > 0
+  }
+}
+
+/**
+ * Each order line's product with whether it's in each collection, for gift tiers' counting rule. The Admin API's
+ * `inCollection` takes one collection, so the query asks once per collection, with an alias each; they cost no more
+ * than the product.
+ */
+const countedLinesQuery = (collections: number) => {
+  const indexes = Array.from({ length: collections }, (_, index) => index)
+  return `#graphql
+  query RewardsCountedLines($id: ID!, $after: String, ${indexes.map((index) => `$c${index}: ID!`).join(", ")}) {
+    order(id: $id) {
+      lineItems(first: 100, after: $after) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          id
+          product {
+            ${indexes.map((index) => `c${index}: inCollection(id: $c${index})`).join("\n            ")}
+          }
+        }
+      }
+    }
+  }
+`
+}
+
+type CountedLinesData = {
+  order: {
+    lineItems: {
+      pageInfo: { hasNextPage: boolean; endCursor: string | null }
+      nodes: { id: string; product: Record<string, boolean> | null }[]
+    }
+  } | null
+}
+
+/**
+ * The order's lines whose product the counting rule leaves out of gift tiers, as checkout did: for `except`, those in
+ * any of the collections, and for `only`, those in none. Reads nothing while every product counts.
+ */
+async function uncountedLines(query: AdminQuery, orderId: string, counting: GiftCounting) {
+  if (!counting || counting.collectionIds.length === 0) {
+    return []
+  }
+  const document = countedLinesQuery(counting.collectionIds.length)
+  const collections = Object.fromEntries(counting.collectionIds.map((id, index) => [`c${index}`, id]))
+  const uncounted: string[] = []
+  let after: string | null = null
+  do {
+    const { order }: CountedLinesData = await request<CountedLinesData>(query, document, {
+      id: orderId,
+      after,
+      ...collections
+    })
+    if (!order) {
+      return uncounted
+    }
+    for (const { id, product } of order.lineItems.nodes) {
+      const inCollections = product !== null && Object.values(product).some(Boolean)
+      if (!countsTowardTiers(counting.mode, product && { isGiftCard: false, inCollections })) {
+        uncounted.push(id)
+      }
+    }
+    after = order.lineItems.pageInfo.hasNextPage ? order.lineItems.pageInfo.endCursor : null
+  } while (after)
+  return uncounted
+}
 
 /** A shipping profile's zones, with every rate, carrier-calculated ones too, and their price and weight conditions. */
 const zonesQuery = `#graphql
@@ -410,7 +498,8 @@ export async function recordRewardOrder(env: Env, shop: string, query: AdminQuer
   }
   const { shop: store, order, lines } = found
   const settings = parseRewardsSettings(store.rewardsSettings?.jsonValue)
-  const gifts = orderGiftRewards(settings.gifts, store.currencyCode, order.customAttributes, lines.map(resultLine))
+  const currencies = { store: store.currencyCode, order: order.presentmentCurrencyCode }
+  const gifts = orderGiftRewards(settings.gifts, currencies, order.customAttributes, lines.map(resultLine))
   const shipping = await freeShipping(query, found, settings.freeShipping.rateIds)
   const rewards = [
     ...(shipping
@@ -420,6 +509,7 @@ export async function recordRewardOrder(env: Env, shop: string, query: AdminQuer
             orderId,
             reward: freeShippingReward,
             tierMinimum: null,
+            presentmentMinimum: null,
             shippingMinimum: shipping.minimum,
             ...costColumns(shipping.cost)
           }
@@ -430,6 +520,7 @@ export async function recordRewardOrder(env: Env, shop: string, query: AdminQuer
       orderId,
       reward: gift.tierId,
       tierMinimum: gift.minimum,
+      presentmentMinimum: gift.presentmentMinimum,
       shippingMinimum: null,
       ...costColumns(gift.cost)
     }))
@@ -443,12 +534,28 @@ export async function recordRewardOrder(env: Env, shop: string, query: AdminQuer
     await db.batch(forget)
     return
   }
+  const uncounted = await uncountedLines(query, orderId, settings.gifts.counting)
+  // D1 binds at most 100 values to a query, so the lines go in a few at a time.
+  const uncountedRows = chunks(
+    uncounted.map((lineId) => ({ shop, orderId, lineId })),
+    linesPerInsert
+  ).map((rows) => db.insert(uncountedOrderLines).values(rows))
   await db.batch([
     ...forget,
-    db.insert(rewardOrders).values({ shop, orderId, orderedAt: new Date(order.createdAt), ...orderAmounts(found) }),
-    db.insert(orderRewards).values(rewards)
+    db.insert(rewardOrders).values({
+      shop,
+      orderId,
+      orderedAt: new Date(order.createdAt),
+      presentmentCurrency: order.presentmentCurrencyCode,
+      ...orderAmounts(found, new Set(uncounted))
+    }),
+    db.insert(orderRewards).values(rewards),
+    ...uncountedRows
   ])
 }
+
+/** How many uncounted lines one insert holds, at three values each. */
+const linesPerInsert = 33
 
 const tagMutation = `#graphql
   mutation RewardsBelowTierTag($id: ID!, $tags: [String!]!) {
@@ -472,7 +579,11 @@ export async function recordRefund(env: Env, shop: string, query: AdminQuery, or
   const db = database(env)
   const order = and(eq(rewardOrders.shop, shop), eq(rewardOrders.orderId, orderId))
   const rewards = await db
-    .select({ tierMinimum: orderRewards.tierMinimum, shippingMinimum: orderRewards.shippingMinimum })
+    .select({
+      tierMinimum: orderRewards.tierMinimum,
+      presentmentMinimum: orderRewards.presentmentMinimum,
+      shippingMinimum: orderRewards.shippingMinimum
+    })
     .from(orderRewards)
     .where(and(eq(orderRewards.shop, shop), eq(orderRewards.orderId, orderId)))
   if (rewards.length === 0) {
@@ -483,7 +594,11 @@ export async function recordRefund(env: Env, shop: string, query: AdminQuery, or
     await forgetRewardOrders(env, shop, [orderId])
     return
   }
-  const amounts = orderAmounts(found)
+  const uncounted = await db
+    .select({ lineId: uncountedOrderLines.lineId })
+    .from(uncountedOrderLines)
+    .where(and(eq(uncountedOrderLines.shop, shop), eq(uncountedOrderLines.orderId, orderId)))
+  const amounts = orderAmounts(found, new Set(uncounted.map(({ lineId }) => lineId)))
   await db.update(rewardOrders).set(amounts).where(order)
   if (belowTier(amounts, rewards)) {
     const { tagsAdd } = await request<TagData>(query, tagMutation, { id: orderId, tags: [belowTierTag] })
@@ -528,9 +643,12 @@ const day = 24 * 60 * 60 * 1000
 /** How many of the given orders refunds took below a reward they got, from a row for each reward they got. */
 function countBelowTier(rows: readonly (OrderAmounts & RecordedReward & { orderId: string })[]) {
   const orders = new Map<string, { amounts: OrderAmounts; rewards: RecordedReward[] }>()
-  for (const { orderId, sales, giftSubtotal, refunded, tierMinimum, shippingMinimum } of rows) {
-    const order = orders.get(orderId) ?? { amounts: { sales, giftSubtotal, refunded }, rewards: [] }
-    order.rewards.push({ tierMinimum, shippingMinimum })
+  for (const { orderId, sales, giftSubtotal, presentmentGiftSubtotal, refunded, ...reward } of rows) {
+    const order = orders.get(orderId) ?? {
+      amounts: { sales, giftSubtotal, presentmentGiftSubtotal, refunded },
+      rewards: []
+    }
+    order.rewards.push(reward)
     orders.set(orderId, order)
   }
   return [...orders.values()].filter(({ amounts, rewards }) => belowTier(amounts, rewards)).length
@@ -583,8 +701,10 @@ export async function rewardResults(
         orderId: rewardOrders.orderId,
         sales: rewardOrders.sales,
         giftSubtotal: rewardOrders.giftSubtotal,
+        presentmentGiftSubtotal: rewardOrders.presentmentGiftSubtotal,
         refunded: rewardOrders.refunded,
         tierMinimum: orderRewards.tierMinimum,
+        presentmentMinimum: orderRewards.presentmentMinimum,
         shippingMinimum: orderRewards.shippingMinimum
       })
       .from(orderRewards)

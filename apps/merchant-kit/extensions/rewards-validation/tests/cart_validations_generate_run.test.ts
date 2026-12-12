@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { BuyerJourneyStep, type CartInput } from "../generated/api"
+import type { TagRule } from "../../../shared/rewardsCheckout"
+import { BuyerJourneyStep, type CartInput, type CurrencyCode } from "../generated/api"
 import { cartValidationsGenerateRun } from "../src/cart_validations_generate_run"
 
 type Line = {
@@ -10,49 +11,69 @@ type Line = {
   quantity?: number
   free?: boolean
   giftCard?: boolean
+  /** Whether the product is in any of the counting collections. */
+  inCollections?: boolean
 }
 
-const tiers = [
-  {
-    id: "t1",
-    minimum: 175,
-    variantIds: ["gid://shopify/ProductVariant/11"],
-    customGifts: ["Club Socks"],
-    attribute: "Free gift at $175"
-  }
-]
+const tier = {
+  id: "t1",
+  minimum: 175,
+  amounts: {} as Record<string, number>,
+  customers: null as TagRule | null,
+  variantIds: ["gid://shopify/ProductVariant/11"],
+  customGifts: ["Club Socks"],
+  attribute: "Free gift at $175"
+}
 
 type Options = {
   step?: BuyerJourneyStep
   custom?: string
-  customer?: { inRule: boolean; limited: boolean }
+  /** The signed-in customer's tags, as checkout answers `hasTags`. Without them the shopper is a guest. */
+  tags?: string[]
   match?: "any" | "none" | null
+  limited?: boolean
   inDates?: boolean
+  counting?: "all" | "except" | "only"
+  currency?: string
+  rate?: string
+  tiers?: (typeof tier)[]
 }
 
 /** A cart of these lines against one tier, at checkout unless another step is given. */
 function cart(lines: Line[], options: Options = {}): CartInput {
-  const { step = BuyerJourneyStep.CheckoutCompletion, custom, customer, match = null, inDates = true } = options
+  const { step = BuyerJourneyStep.CheckoutCompletion, custom, tags, match = null, inDates = true } = options
+  const { limited = false, counting = "all", currency = "USD", rate = "1.0", tiers = [tier] } = options
+  const rules = {
+    match,
+    customerTags: match ? ["VIP"] : [],
+    limitTags: limited ? ["Rewards gift"] : [],
+    tags: ["VIP", "Rewards gift", "Club member"],
+    counting,
+    collectionIds: counting === "all" ? [] : ["gid://shopify/Collection/9"]
+  }
   return {
-    presentmentCurrencyRate: "1.0",
+    presentmentCurrencyRate: rate,
     buyerJourney: { step },
     shop: { localTime: { inDates } },
     cart: {
-      buyerIdentity: customer ? { customer } : null,
+      buyerIdentity: tags ? { customer: { tagged: tags.map((tag) => ({ tag, hasTag: true })) } } : null,
+      cost: { subtotalAmount: { currencyCode: currency as CurrencyCode } },
       custom1: custom ? { value: custom } : null,
-      lines: lines.map(({ id, amount, reward, variant = id, quantity = 1, free = true, giftCard = false }) => ({
-        quantity,
-        reward: reward ? { value: reward } : null,
-        cost: { subtotalAmount: { amount: String(Number(amount) * quantity) } },
-        discountAllocations: [{ discountedAmount: { amount: free ? amount : "1.0" } }],
-        merchandise: {
-          __typename: "ProductVariant",
-          id: `gid://shopify/ProductVariant/${variant}`,
-          product: { title: "Point Protectors", isGiftCard: giftCard }
-        }
-      }))
+      lines: lines.map(
+        ({ id, amount, reward, variant = id, quantity = 1, free = true, giftCard = false, inCollections = false }) => ({
+          quantity,
+          reward: reward ? { value: reward } : null,
+          cost: { subtotalAmount: { amount: String(Number(amount) * quantity) } },
+          discountAllocations: [{ discountedAmount: { amount: free ? amount : "1.0" } }],
+          merchandise: {
+            __typename: "ProductVariant",
+            id: `gid://shopify/ProductVariant/${variant}`,
+            product: { title: "Point Protectors", isGiftCard: giftCard, inCollections }
+          }
+        })
+      )
     },
-    validation: { metafield: { jsonValue: { tiers, match } } }
+    validation: { metafield: { jsonValue: { ...rules, tiers } } }
   }
 }
 
@@ -124,8 +145,32 @@ describe("cartValidationsGenerateRun", () => {
     expect(messages(cart([order], { custom: "Club Hat" }))).toHaveLength(1)
     expect(messages(cart([order], { custom: "Club Socks", inDates: false }))).toEqual([stopped])
     expect(messages(cart([order], { custom: "Club Socks", match: "any" }))).toEqual([stopped])
-    expect(messages(cart([order], { custom: "Club Socks", customer: { inRule: false, limited: true } }))).toEqual([
-      stopped
-    ])
+    expect(messages(cart([order], { custom: "Club Socks", tags: ["Rewards gift"], limited: true }))).toEqual([stopped])
+  })
+
+  it("stops a custom gift no longer offered, as when its stock ran out", () => {
+    const outOfStock = { ...tier, customGifts: [] }
+    expect(messages(cart([order], { custom: "Club Socks", tiers: [outOfStock] }))).toHaveLength(1)
+  })
+
+  it("counts only the lines the counting collections allow", () => {
+    const sale = { id: 3, amount: "100.0", inCollections: true }
+    const lines = [{ id: 1, amount: "100.0" }, sale, gift]
+    expect(messages(cart(lines))).toEqual([])
+    expect(messages(cart(lines, { counting: "except" }))).toHaveLength(1)
+    expect(messages(cart(lines, { counting: "only" }))).toHaveLength(1)
+  })
+
+  it("compares a tier's own amount in the cart's currency with the subtotal, without converting", () => {
+    const own = { tiers: [{ ...tier, amounts: { CAD: 250 } }], currency: "CAD", rate: "1.35" }
+    expect(messages(cart([{ id: 1, amount: "249.99" }, gift], own))).toHaveLength(1)
+    expect(messages(cart([{ id: 1, amount: "250.0" }, gift], own))).toEqual([])
+  })
+
+  it("stops a tier's gift for a customer its own rule leaves out", () => {
+    const club = { tiers: [{ ...tier, customers: { match: "any" as const, tags: ["Club member"] } }] }
+    expect(messages(cart([order, gift], { ...club, tags: ["Club member"] }))).toEqual([])
+    expect(messages(cart([order, gift], club))).toHaveLength(1)
+    expect(messages(cart([order], { ...club, custom: "Club Socks", tags: ["VIP"] }))).toHaveLength(1)
   })
 })

@@ -36,6 +36,27 @@
       "when": 1797115891923,
       "tag": "0004_rewards-refunds",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797118313163,
+      "tag": "0005_custom-gift-stock",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797118547125,
+      "tag": "0006_uncounted-order-lines",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797118921939,
+      "tag": "0007_presentment-amounts",
+      "breakpoints": true
     }
   ]
 }

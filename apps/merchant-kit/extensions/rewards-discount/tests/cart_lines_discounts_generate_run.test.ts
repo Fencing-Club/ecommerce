@@ -1,42 +1,62 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import type { RewardsDiscountConfig } from "../../../shared/rewardsCheckout"
-import { type CartInput, DiscountClass } from "../generated/api"
+import { type CartInput, type CurrencyCode, DiscountClass } from "../generated/api"
 import { cartLinesDiscountsGenerateRun } from "../src/cart_lines_discounts_generate_run"
 
 /** A sample cart from tests/inputs, which `shopify app function run` also takes. */
 const sampleInput = (name: string): CartInput =>
   JSON.parse(readFileSync(new URL(`inputs/${name}.json`, import.meta.url), "utf8"))
 
+const tier = { id: "t1", minimum: 175, amounts: {}, customers: null, variantIds: ["gid://shopify/ProductVariant/11"] }
+
 const config: RewardsDiscountConfig = {
-  tiers: [{ id: "t1", minimum: 175, variantIds: ["gid://shopify/ProductVariant/11"] }],
+  tiers: [tier],
   match: null,
   customerTags: [],
-  limitTags: []
+  limitTags: [],
+  tags: [],
+  counting: "all",
+  collectionIds: []
 }
 
-type Line = { id: number; amount: string; reward?: string; variant?: number; quantity?: number; giftCard?: boolean }
+type Line = {
+  id: number
+  amount: string
+  reward?: string
+  variant?: number
+  quantity?: number
+  giftCard?: boolean
+  /** Whether the product is in any of the counting collections. */
+  inCollections?: boolean
+}
 
-/** A cart of these lines, for the one-tier config unless another is given. */
-type Options = Partial<RewardsDiscountConfig> & { rate?: string; customer?: { inRule: boolean; limited: boolean } }
+/**
+ * A cart of these lines, for the one-tier config unless another is given. `tags` are the signed-in customer's, as
+ * checkout answers `hasTags`; without them the shopper is a guest.
+ */
+type Options = Partial<RewardsDiscountConfig> & { rate?: string; currency?: string; tags?: string[] }
 
 function cart(lines: Line[], options: Options = {}): CartInput {
-  const { rate = "1.0", customer, ...overrides } = options
+  const { rate = "1.0", currency = "USD", tags, ...overrides } = options
   return {
     presentmentCurrencyRate: rate,
     cart: {
-      buyerIdentity: customer ? { customer } : null,
-      lines: lines.map(({ id, amount, reward, variant = id, quantity = 1, giftCard = false }) => ({
-        id: `gid://shopify/CartLine/${id}`,
-        quantity,
-        reward: reward ? { value: reward } : null,
-        cost: { subtotalAmount: { amount } },
-        merchandise: {
-          __typename: "ProductVariant",
-          id: `gid://shopify/ProductVariant/${variant}`,
-          product: { isGiftCard: giftCard }
-        }
-      }))
+      buyerIdentity: tags ? { customer: { tagged: tags.map((tag) => ({ tag, hasTag: true })) } } : null,
+      cost: { subtotalAmount: { currencyCode: currency as CurrencyCode } },
+      lines: lines.map(
+        ({ id, amount, reward, variant = id, quantity = 1, giftCard = false, inCollections = false }) => ({
+          id: `gid://shopify/CartLine/${id}`,
+          quantity,
+          reward: reward ? { value: reward } : null,
+          cost: { subtotalAmount: { amount } },
+          merchandise: {
+            __typename: "ProductVariant",
+            id: `gid://shopify/ProductVariant/${variant}`,
+            product: { isGiftCard: giftCard, inCollections }
+          }
+        })
+      )
     },
     discount: { discountClasses: [DiscountClass.Product], metafield: { jsonValue: { ...config, ...overrides } } }
   }
@@ -104,22 +124,48 @@ describe("cartLinesDiscountsGenerateRun", () => {
     expect(freeLines(cartLinesDiscountsGenerateRun(otherTier))).toEqual([])
   })
 
+  it("compares a tier's own amount in the cart's currency with the subtotal, without converting", () => {
+    const own = { tiers: [{ ...tier, amounts: { CAD: 250 } }] }
+    const below = cart([{ id: 1, amount: "249.99" }, gift], { ...own, rate: "1.35", currency: "CAD" })
+    const reached = cart([{ id: 1, amount: "250.0" }, gift], { ...own, rate: "1.35", currency: "CAD" })
+    expect(freeLines(cartLinesDiscountsGenerateRun(below))).toEqual([])
+    expect(freeLines(cartLinesDiscountsGenerateRun(reached))).toHaveLength(1)
+    const euros = cart([{ id: 1, amount: "236.25" }, gift], { ...own, rate: "1.35", currency: "EUR" })
+    expect(freeLines(cartLinesDiscountsGenerateRun(euros))).toHaveLength(1)
+  })
+
+  it("counts only the lines the counting collections allow", () => {
+    const sale = { id: 3, amount: "100.0", inCollections: true }
+    const lines = [{ id: 1, amount: "100.0" }, sale, gift]
+    const except = { counting: "except" as const, collectionIds: ["gid://shopify/Collection/9"] }
+    const only = { counting: "only" as const, collectionIds: ["gid://shopify/Collection/9"] }
+    expect(freeLines(cartLinesDiscountsGenerateRun(cart(lines)))).toHaveLength(1)
+    expect(freeLines(cartLinesDiscountsGenerateRun(cart(lines, except)))).toEqual([])
+    expect(freeLines(cartLinesDiscountsGenerateRun(cart(lines, only)))).toEqual([])
+    const allSale = [{ ...sale, id: 1, amount: "175.0" }, gift]
+    expect(freeLines(cartLinesDiscountsGenerateRun(cart(allSale, only)))).toHaveLength(1)
+  })
+
   it("gives gifts only to customers the rule allows, treating guests as having no tags", () => {
     const lines = [{ id: 1, amount: "200.0" }, gift]
-    const anyTag = { match: "any" as const, customerTags: ["VIP"] }
-    const noTag = { match: "none" as const, customerTags: ["Wholesale"] }
-    expect(
-      freeLines(cartLinesDiscountsGenerateRun(cart(lines, { ...anyTag, customer: { inRule: true, limited: false } })))
-    ).toHaveLength(1)
-    expect(freeLines(cartLinesDiscountsGenerateRun(cart(lines, anyTag)))).toEqual([])
-    expect(
-      freeLines(cartLinesDiscountsGenerateRun(cart(lines, { ...noTag, customer: { inRule: true, limited: false } })))
-    ).toEqual([])
-    expect(freeLines(cartLinesDiscountsGenerateRun(cart(lines, noTag)))).toHaveLength(1)
+    const anyTag = { match: "any" as const, customerTags: ["VIP"], tags: ["VIP"] }
+    const noTag = { match: "none" as const, customerTags: ["Wholesale"], tags: ["Wholesale"] }
+    expect(freeLines(cartLinesDiscountsGenerateRun(cart(lines, { ...anyTag, tags: ["VIP"] })))).toHaveLength(1)
+    expect(freeLines(cartLinesDiscountsGenerateRun(cart(lines, { ...anyTag, tags: undefined })))).toEqual([])
+    expect(freeLines(cartLinesDiscountsGenerateRun(cart(lines, { ...noTag, tags: ["Wholesale"] })))).toEqual([])
+    expect(freeLines(cartLinesDiscountsGenerateRun(cart(lines, { ...noTag, tags: undefined })))).toHaveLength(1)
+  })
+
+  it("gives a tier with its own customer rule only to the customers it allows", () => {
+    const club = { tiers: [{ ...tier, customers: { match: "any" as const, tags: ["Club member"] } }] }
+    const lines = [{ id: 1, amount: "200.0" }, gift]
+    expect(freeLines(cartLinesDiscountsGenerateRun(cart(lines, { ...club, tags: ["Club member"] })))).toHaveLength(1)
+    expect(freeLines(cartLinesDiscountsGenerateRun(cart(lines, { ...club, tags: ["VIP"] })))).toEqual([])
+    expect(freeLines(cartLinesDiscountsGenerateRun(cart(lines, club)))).toEqual([])
   })
 
   it("gives no gift to a customer who already got one, when gifts are one order per customer", () => {
-    const limited = cart([{ id: 1, amount: "200.0" }, gift], { customer: { inRule: false, limited: true } })
+    const limited = cart([{ id: 1, amount: "200.0" }, gift], { limitTags: ["Rewards gift"], tags: ["Rewards gift"] })
     expect(freeLines(cartLinesDiscountsGenerateRun(limited))).toEqual([])
   })
 

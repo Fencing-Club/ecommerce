@@ -3,7 +3,8 @@
 While the store is away, Merchant Kit's Vacation page holds the dates: the first and last day away, the day orders
 ship, whether orders keep coming in or checkout closes, and how many days ahead the notice runs. The theme reads them
 from the app-owned `vacation` shop metafield and draws vacation with its own parts, so Merchant Kit's notice embed and
-Ship date block stay off. The rules and phases are Merchant Kit's (`apps/merchant-kit/docs/vacation.md`).
+Ship date block stay off. On the Vacation page's setup guide, choose **Use your theme's notice** and **Use your theme's
+ship date** so those steps count as done. The rules and phases are Merchant Kit's (`apps/merchant-kit/docs/vacation.md`).
 
 `snippets/vacation-phase.liquid` gives where today falls: upcoming, soon (the notice runs ahead of the first day),
 away, or over. `snippets/vacation-text.liquid` gives the words each part shows, with the dates written the short way,

@@ -12,22 +12,19 @@
 -%}
 {%- if phase == 'away' -%}
   {%- liquid
-    capture ends
-      render 'vacation-date', date: vacation.endsOn
-    endcapture
     if vacation.orders == 'pause'
       capture opens
         render 'vacation-date', date: vacation.endsOn, days: 1
       endcapture
       assign title = 'vacation.ship_date.opens' | t: date: opens
-      assign detail = 'vacation.ship_date.paused_detail' | t: ends: ends
+      assign detail = 'vacation.ship_date.paused_detail' | t
       assign icon = 'calendar'
     else
       capture ships
         render 'vacation-date', date: vacation.shipsOn
       endcapture
       assign title = 'vacation.ship_date.ships' | t: date: ships
-      assign detail = 'vacation.ship_date.away_detail' | t: ends: ends
+      assign detail = 'vacation.ship_date.away_detail' | t
       assign icon = 'truck'
     endif
   -%}

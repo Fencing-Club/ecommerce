@@ -42,7 +42,7 @@ describe("the setup guide", () => {
     saved: true,
     orders: "keep" as const,
     theme: { name: "Horizon", notice: false, shipDate: true },
-    themeNotice: false,
+    themeDraws: { notice: false, shipDate: false },
     deliveryDatesEnabled: true
   }
 
@@ -56,7 +56,19 @@ describe("the setup guide", () => {
   })
 
   it("counts the notice done when the theme draws its own", () => {
-    expect(setupSteps({ ...state, themeNotice: true })[1]).toEqual({ step: "notice", done: true })
+    expect(setupSteps({ ...state, themeDraws: { notice: true, shipDate: false } })[1]).toEqual({
+      step: "notice",
+      done: true
+    })
+  })
+
+  it("counts the Ship date done when the theme draws its own, without the block", () => {
+    const theme = { name: "Fencing Club", notice: false, shipDate: false }
+    expect(setupSteps({ ...state, theme })[2]).toEqual({ step: "shipDate", done: false })
+    expect(setupSteps({ ...state, theme, themeDraws: { notice: false, shipDate: true } })[2]).toEqual({
+      step: "shipDate",
+      done: true
+    })
   })
 
   it("leaves out delivery dates while orders are paused", () => {
