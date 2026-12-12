@@ -9,8 +9,11 @@ Worker keeps product pages in step when offers change elsewhere.
 - [The Offers page](app-home.md): the app's home page, where staff see, check and manage every offer.
 - [Offers and the settings panel](offers.md): creating an offer, its packs, how items count and what it covers.
 - [The discount function](discount-function.md): how checkout counts items and picks a pack.
-- [Vacation mode](vacation.md): the Vacation page, checkout's ship dates and the email each order gets while the store
-  is away.
+- [Vacation mode](vacation.md): the vacation's settings and what each part does while the store is away.
+  - [Vacation at checkout](vacation-checkout.md): the ship dates on shipping options, and closing checkout.
+  - [Vacation on the storefront](vacation-storefront.md): the notice and the Ship date block, and themes that draw their
+    own.
+  - [The vacation email](vacation-email.md): which orders get it and the values its template reads.
 - [The storefront copy](storefront-copy.md): the offer list product pages read, and when it updates.
 - [The sync Worker](sync-worker.md): the server that rebuilds that list when a discount changes, its tokens and deploy.
 - [Development](development.md): function types, builds, sample carts and tests.
@@ -24,6 +27,9 @@ Worker keeps product pages in step when offers change elsewhere.
 - `extensions/offers-home`: the app's pages, a Preact admin UI extension on the app's home: the Offers page at its home,
   and the Vacation page.
 - `extensions/vacation-delivery`: the delivery customization function that adds the ship date at checkout.
+- `extensions/vacation-checkout`: the checkout validation function that closes checkout while orders are paused.
+- `extensions/storefront`: the theme app extension, every block the app adds to a theme, such as vacation's notice and
+  Ship date block.
 - `shared/vacation.ts`: the vacation every part reads, and its rules.
 - `shared/offer.ts`: the offer config every part reads, and its rules.
 - `shared/adminApi.ts`, `shared/storefrontOffers.ts`, `shared/coverage.ts`, `shared/preview.ts` and

@@ -6,7 +6,9 @@ import {
   addDays,
   isIsoDate,
   localDate,
+  parseVacation,
   type Vacation,
+  type VacationDates,
   vacationErrors,
   type VacationPhase,
   vacationPhase
@@ -19,9 +21,11 @@ import {
   type VacationSettings
 } from "./vacationApi"
 
-type Draft = Record<keyof Vacation, string>
+type Draft = VacationDates
 
 const emptyDraft: Draft = { startsOn: "", endsOn: "", shipsOn: "" }
+
+const datesOf = ({ startsOn, endsOn, shipsOn }: Vacation): Draft => ({ startsOn, endsOn, shipsOn })
 
 const fields = ["startsOn", "endsOn", "shipsOn"] as const
 
@@ -45,7 +49,7 @@ export function VacationPage({ api }: { api: Api }) {
   const [checked, setChecked] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const saved: Draft = settings?.vacation ?? emptyDraft
+  const saved: Draft = settings?.vacation ? datesOf(settings.vacation) : emptyDraft
 
   useEffect(() => {
     let current = true
@@ -54,7 +58,7 @@ export function VacationPage({ api }: { api: Api }) {
       .then((loaded) => {
         if (current) {
           setSettings({ ...loaded, today: localDate(new Date(), loaded.timeZone) })
-          setDraft(loaded.vacation ?? emptyDraft)
+          setDraft(loaded.vacation ? datesOf(loaded.vacation) : emptyDraft)
           setChecked(false)
           setLoadFailed(false)
         }
@@ -91,7 +95,7 @@ export function VacationPage({ api }: { api: Api }) {
   const { shipDates } = settings
   const errors = checked ? vacationErrors(draft) : {}
 
-  function setDate(field: keyof Vacation, value: string) {
+  function setDate(field: keyof Draft, value: string) {
     setDraft((current) => {
       const next = { ...current, [field]: value }
       // Most stores ship the day they're back, so the last day away suggests the next day until staff pick one.
@@ -110,7 +114,12 @@ export function VacationPage({ api }: { api: Api }) {
     if (Object.keys(vacationErrors(draft)).length > 0) {
       throw new Error(t("errors.summary"))
     }
-    await saveVacation(api.query, settings, draft)
+    // The page sets only the dates for now; the rest keeps what's saved, or the defaults.
+    const vacation = parseVacation({ ...settings.vacation, version: 1, timeZone: settings.timeZone, ...draft })
+    if (!vacation) {
+      throw new Error(t("errors.summary"))
+    }
+    await saveVacation(api.query, settings, vacation)
     api.toast.show(t("saved"))
     setReloads((count) => count + 1)
   }

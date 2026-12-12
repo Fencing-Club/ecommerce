@@ -5,9 +5,10 @@ Dashboard, which owns the app.
 
 ## Function types
 
-The app has two functions: `extensions/bundle-discount`, the discount, and `extensions/vacation-delivery`, which adds
-the ship date at checkout. Each one's `generated/api.ts` holds its input query's TypeScript types, generated from its
-`schema.graphql` and the query. Both are committed, because CI can't sign in to Shopify. After changing the query or
+The app's functions are `extensions/bundle-discount`, the discount; `extensions/vacation-delivery`, which adds the ship
+date at checkout; and `extensions/vacation-checkout`, which closes checkout while orders are paused. Each one's
+`generated/api.ts` holds its input query's TypeScript types, generated from its `schema.graphql` and the query. They're
+committed, because CI can't sign in to Shopify. After changing the query or
 the API version, fetch the schema and generate the types again, for the function you changed:
 
 ```sh
@@ -19,7 +20,7 @@ Shopify CLI's own typegen needs a `package.json` in the extension folder, which 
 own without the codegen binary. So the extension's `typegen_command` runs codegen with its `codegen.json` instead, for
 `typegen` and `build` alike.
 
-## Building and running the function
+## Building and running a function
 
 ```sh
 pnpm exec shopify app function build --path extensions/bundle-discount
@@ -28,11 +29,11 @@ pnpm exec shopify app function run --path extensions/bundle-discount --input tes
 
 Each function's `tests/inputs` holds sample carts in its input query's shape, such as
 `extensions/vacation-delivery/tests/inputs/away.json`, a store away until Jan 4. `--input` is relative to the extension
-folder, and `--export` is `cart-delivery-options-transform-run` for the vacation function.
+folder. `--export` is the target's `export` in the extension's `shopify.extension.toml`.
 
 ## Tests
 
-`pnpm test` runs the Vitest unit tests: the offer rules, the vacation dates, both functions against their sample carts, the panel's checks, the
+`pnpm test` runs the Vitest unit tests: the offer rules, the vacation dates, each function against its sample carts, the panel's checks, the
 Offers page's list and filters, the pack prices, the overlap check and how it takes products out of an offer, the
 storefront copy's shape, and the sync Worker against a fake Shopify. They run the TypeScript source, not the WebAssembly build, so run a sample cart through
 `function run` after changing the build.

@@ -1,7 +1,8 @@
 # Merchant Kit: storefront features that extend Shopify for any store, built for the Shopify App Store. Today it runs
 # Bundle and save offers: a discount function, its settings panel and the Offers page, with a sync Worker that keeps
 # product pages in step when offers change outside the app. And vacation mode: a delivery customization function that
-# adds the ship date at checkout while the store is away, and an email the sync Worker sends for each order then.
+# adds the ship date at checkout while the store is away, a checkout rule that closes checkout when orders are paused,
+# a storefront notice and Ship date blocks, and an email the sync Worker sends for each order then.
 # Public app "Merchant Kit" in the Fencing Club organization on the Dev Dashboard. See docs/README.md for releasing it.
 client_id = "c8087a9a1300c63084ee7565d4e90bdc"
 name = "Merchant Kit"
@@ -38,7 +39,9 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 # read_orders: the orders/create webhook, for the vacation email.
 # read_shipping: the Vacation page checks whether checkout shows delivery dates.
 # write_delivery_customizations: the Vacation page turns on the function that adds the ship date at checkout.
-scopes = "read_orders,read_products,read_shipping,write_delivery_customizations,write_discounts"
+# write_validations: the Vacation page turns on the checkout rule that pauses orders.
+# read_themes: the Vacation page's setup guide checks whether the live theme has the notice and the Ship date block.
+scopes = "read_orders,read_products,read_shipping,read_themes,write_delivery_customizations,write_discounts,write_validations"
 
 [auth]
 redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]

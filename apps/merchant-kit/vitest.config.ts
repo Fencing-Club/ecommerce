@@ -14,6 +14,7 @@ export default defineConfig({
         "shared/vacation.ts",
         "extensions/bundle-discount/src/**/*.ts",
         "extensions/vacation-delivery/src/**/*.ts",
+        "extensions/vacation-checkout/src/**/*.ts",
         "extensions/bundle-offer-settings/src/offerDraft.ts",
         "extensions/offers-home/src/offerIndex.ts",
         "worker/src/**/*.ts"

@@ -45,13 +45,13 @@ export type VacationEmailVariables = {
 }
 
 /**
- * The vacation email an order gets, or null when it gets none: the store wasn't away on the day it was placed, in the
- * store's time zone, or it has no email, or nothing in it ships.
+ * The vacation email an order gets, or null when it gets none: the store has the email turned off, or wasn't away on
+ * the day the order was placed, in the store's time zone, or the order has no email address, or nothing in it ships.
  */
 export function vacationEmailFor(order: OrderPayload, vacation: Vacation, timeZone: string) {
   const placedOn = localDate(new Date(order.created_at), timeZone)
   const ships = order.line_items.some((line) => line.requires_shipping)
-  if (!order.email || !ships || vacationPhase(vacation, placedOn) !== "away") {
+  if (!vacation.email || !order.email || !ships || vacationPhase(vacation, placedOn) !== "away") {
     return null
   }
   const variables: VacationEmailVariables = {

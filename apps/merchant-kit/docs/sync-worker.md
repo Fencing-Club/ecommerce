@@ -11,7 +11,7 @@ Worker named `merchant-kit-sync` (`worker/`), which rebuilds the copy with the a
   A rebuild that fails answers 500, and Shopify sends the webhook again, up to 8 times over 4 hours.
 - **Daily run:** a cron trigger rebuilds every connected shop's copy each morning, which catches a webhook Shopify
   gave up on.
-- **Orders:** the `orders/create` webhook sends the [vacation email](vacation.md#the-vacation-email) for an order
+- **Orders:** the `orders/create` webhook sends the [vacation email](vacation-email.md) for an order
   placed while the store is away, and does nothing otherwise.
 - **Uninstalling:** the `app/uninstalled` webhook drops the shop's tokens.
 - **Privacy webhooks:** every public app answers Shopify's three. `shop/redact` drops the shop's tokens, like

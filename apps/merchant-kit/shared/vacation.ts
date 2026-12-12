@@ -1,9 +1,37 @@
 /**
  * A store's vacation: from `startsOn` through `endsOn` the store is away, and orders placed then ship on `shipsOn`.
- * Each is a calendar date, `YYYY-MM-DD`, in the store's time zone. The Vacation page saves it as JSON in the shop
- * metafield below; the delivery customization function, the sync Worker and the theme read it. See docs/vacation.md.
+ * Each is a calendar date, `YYYY-MM-DD`, in the store's time zone, `timeZone`. The Vacation page saves it as JSON in
+ * the shop metafield below; the checkout functions, the sync Worker, the theme app extension and themes read it, so
+ * its shape is a contract: adding a field keeps `version` 1, and changing what one means raises it. See
+ * docs/vacation.md.
  */
-export type Vacation = { startsOn: string; endsOn: string; shipsOn: string }
+export interface Vacation {
+  version: 1
+  startsOn: string
+  endsOn: string
+  shipsOn: string
+  /** The store's IANA time zone when the vacation was saved, for readers that only know the visitor's clock. */
+  timeZone: string
+  /** Whether customers can still order while the store is away, or checkout closes until it's back. */
+  orders: VacationOrders
+  notice: VacationNotice
+  /** Whether each order placed while away gets the vacation email. */
+  email: boolean
+}
+
+export type VacationOrders = "keep" | "pause"
+
+/** The storefront notice: shown from `daysBefore` days before the vacation through its last day. */
+export interface VacationNotice {
+  daysBefore: number
+  /** The store's own words in front of the dates, such as "Traveling to our factories". May be empty. */
+  message: string
+  /** Where the notice's Learn more link goes, such as a page about the trip. Empty for no link. */
+  link: string
+}
+
+/** The most days before a vacation the notice can start. */
+export const maxNoticeDays = 30
 
 export const vacationMetafield = { namespace: "$app", key: "vacation" } as const
 
@@ -18,10 +46,13 @@ export function isIsoDate(value: unknown): value is string {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value)
 }
 
-/** What's wrong with a vacation's dates, by field. ISO dates compare in order as strings. */
-export type VacationErrors = Partial<Record<keyof Vacation, "missing" | "beforeStart" | "notAfterEnd">>
+/** The dates a vacation is checked by. */
+export type VacationDates = Pick<Vacation, "startsOn" | "endsOn" | "shipsOn">
 
-export function vacationErrors(vacation: Partial<Vacation>): VacationErrors {
+/** What's wrong with a vacation's dates, by field. ISO dates compare in order as strings. */
+export type VacationErrors = Partial<Record<keyof VacationDates, "missing" | "beforeStart" | "notAfterEnd">>
+
+export function vacationErrors(vacation: Partial<VacationDates>): VacationErrors {
   const errors: VacationErrors = {}
   const { startsOn, endsOn, shipsOn } = vacation
   if (!isIsoDate(startsOn)) {
@@ -40,31 +71,53 @@ export function vacationErrors(vacation: Partial<Vacation>): VacationErrors {
   return errors
 }
 
-/** The vacation a metafield holds, or null when it holds none or its dates don't make sense. */
-export function parseVacation(value: unknown): Vacation | null {
-  if (typeof value !== "object" || value === null) {
-    return null
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
+const text = (value: unknown) => (typeof value === "string" ? value : "")
+
+/** The notice a metafield holds, with anything missing or out of range left at its default. */
+function parseNotice(value: unknown): VacationNotice {
+  const notice = isRecord(value) ? value : {}
+  const days = typeof notice.daysBefore === "number" && Number.isInteger(notice.daysBefore) ? notice.daysBefore : 7
+  return {
+    daysBefore: Math.min(Math.max(days, 0), maxNoticeDays),
+    message: text(notice.message).trim(),
+    link: text(notice.link).trim()
   }
-  const vacation: Partial<Vacation> = {
-    startsOn: "startsOn" in value && typeof value.startsOn === "string" ? value.startsOn : undefined,
-    endsOn: "endsOn" in value && typeof value.endsOn === "string" ? value.endsOn : undefined,
-    shipsOn: "shipsOn" in value && typeof value.shipsOn === "string" ? value.shipsOn : undefined
-  }
-  if (Object.keys(vacationErrors(vacation)).length > 0) {
-    return null
-  }
-  const { startsOn = "", endsOn = "", shipsOn = "" } = vacation
-  return { startsOn, endsOn, shipsOn }
 }
 
-/** Where a date falls against a vacation: before it, during it, or after its last day. */
-export type VacationPhase = "upcoming" | "away" | "over"
-
-export function vacationPhase(vacation: Vacation, date: string): VacationPhase {
-  if (date < vacation.startsOn) {
-    return "upcoming"
+/** The vacation a metafield holds, or null when it holds none, its version is unknown or its dates don't make sense. */
+export function parseVacation(value: unknown): Vacation | null {
+  if (!isRecord(value) || value.version !== 1) {
+    return null
   }
-  return date <= vacation.endsOn ? "away" : "over"
+  const dates = { startsOn: text(value.startsOn), endsOn: text(value.endsOn), shipsOn: text(value.shipsOn) }
+  if (Object.keys(vacationErrors(dates)).length > 0) {
+    return null
+  }
+  return {
+    version: 1,
+    ...dates,
+    timeZone: text(value.timeZone),
+    orders: value.orders === "pause" ? "pause" : "keep",
+    notice: parseNotice(value.notice),
+    email: value.email !== false
+  }
+}
+
+/**
+ * Where a date falls against a vacation: before its notice shows, while the notice shows ahead of it, during it, or
+ * after its last day.
+ */
+export type VacationPhase = "upcoming" | "soon" | "away" | "over"
+
+export function vacationPhase(vacation: Pick<Vacation, "startsOn" | "endsOn" | "notice">, date: string): VacationPhase {
+  if (date > vacation.endsOn) {
+    return "over"
+  }
+  if (date >= vacation.startsOn) {
+    return "away"
+  }
+  return date >= addDays(vacation.startsOn, -vacation.notice.daysBefore) ? "soon" : "upcoming"
 }
 
 /** The calendar date, `YYYY-MM-DD`, of an instant in a time zone, such as the store's. */
@@ -85,3 +138,8 @@ export function addDays(date: string, days: number) {
   next.setUTCDate(next.getUTCDate() + days)
   return next.toISOString().slice(0, 10)
 }
+
+const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+/** "Jan 6" for 2027-01-06. Functions have no Intl, so the month names are written out. */
+export const shortDate = (date: string) => `${months[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8, 10))}`

@@ -1,0 +1,63 @@
+/* Vacation mode's notice bar and Ship date block. See docs/vacation.md. */
+.mk-vacation-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.625rem;
+  padding: 0.6875rem 1.5rem;
+  background: var(--mk-vacation-background);
+  color: var(--mk-vacation-text);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.mk-vacation-notice__message {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mk-vacation-notice__link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 749px) {
+  .mk-vacation-notice {
+    flex-direction: column;
+    padding: 0.625rem 1rem;
+    font-size: 0.8125rem;
+  }
+}
+
+.mk-vacation-ship-date {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  margin: 1rem 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.mk-vacation-ship-date__icon {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+.mk-vacation-ship-date__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+}
+
+.mk-vacation-ship-date__detail {
+  font-size: 0.875em;
+  opacity: 0.75;
+}

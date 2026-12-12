@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest"
+import type { Vacation } from "../../shared/vacation"
 import { isOrderPayload, type OrderPayload, vacationEmailFor } from "../src/vacation"
 
-const vacation = { startsOn: "2026-12-24", endsOn: "2027-01-04", shipsOn: "2027-01-06" }
+const vacation: Vacation = {
+  version: 1,
+  startsOn: "2026-12-24",
+  endsOn: "2027-01-04",
+  shipsOn: "2027-01-06",
+  timeZone: "America/Los_Angeles",
+  orders: "keep",
+  notice: { daysBefore: 7, message: "", link: "" },
+  email: true
+}
 const timeZone = "America/Los_Angeles"
 
 const order: OrderPayload = {
@@ -49,6 +59,10 @@ describe("vacationEmailFor", () => {
     expect(vacationEmailFor({ ...order, email: null }, vacation, timeZone)).toBeNull()
     const digital = { ...order, line_items: [{ quantity: 1, requires_shipping: false }] }
     expect(vacationEmailFor(digital, vacation, timeZone)).toBeNull()
+  })
+
+  it("sends nothing when the store turned the email off", () => {
+    expect(vacationEmailFor(order, { ...vacation, email: false }, timeZone)).toBeNull()
   })
 })
 

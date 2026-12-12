@@ -1,0 +1,18 @@
+{
+  "vacation": {
+    "notice": {
+      "label": "Shipping notice",
+      "keep_soon": "Orders placed {{ starts }} to {{ ends }} ship {{ ships }}.",
+      "keep_away": "Orders placed now ship {{ ships }}.",
+      "paused_soon": "Checkout closes {{ starts }} to {{ ends }}.",
+      "paused_away": "We're away through {{ ends }}. Checkout opens again {{ opens }}.",
+      "learn_more": "Learn more"
+    },
+    "ship_date": {
+      "ships": "Ships {{ date }}",
+      "away_detail": "We're away through {{ ends }}.",
+      "opens": "Checkout opens {{ date }}",
+      "paused_detail": "We're away through {{ ends }}. You can add to your cart now."
+    }
+  }
+}
