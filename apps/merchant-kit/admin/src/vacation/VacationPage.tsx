@@ -10,7 +10,7 @@ import {
   enableCheckoutRule,
   enableShipDates,
   fetchVacationSettings,
-  saveThemeNotice,
+  saveThemeDraws,
   saveVacation,
   type VacationSettings
 } from "./vacationApi"
@@ -26,7 +26,7 @@ import {
   vacationOf,
   withDate
 } from "./vacationDraft"
-import { noticeEditorUrl, type SetupStep, setupSteps, shipDateEditorUrl } from "./vacationSetup"
+import { noticeEditorUrl, type SetupStep, setupSteps, shipDateEditorUrl, type ThemePart } from "./vacationSetup"
 
 const saveBarId = "vacation-save-bar"
 const cancelModalId = "cancel-vacation"
@@ -230,7 +230,7 @@ export function VacationPage({ api }: { api: AdminApi }) {
     saved: active !== null,
     orders: draft.orders,
     theme: settings.theme,
-    themeNotice: settings.themeNotice,
+    themeDraws: settings.themeDraws,
     deliveryDatesEnabled: settings.deliveryDatesEnabled
   })
 
@@ -394,7 +394,7 @@ export function VacationPage({ api }: { api: AdminApi }) {
         datesSet={datesSet}
         busy={busy}
         onChange={(change) => setDraft((current) => ({ ...current, ...change }))}
-        onUseAppNotice={() => void run(() => saveThemeNotice(api.query, settings, false))}
+        onUseAppNotice={() => void run(() => saveThemeDraws(api.query, settings, "notice", false))}
       />
 
       <s-section heading={t("checkout.heading")}>
@@ -474,7 +474,7 @@ export function VacationPage({ api }: { api: AdminApi }) {
         draft={draft}
         away={away}
         busy={busy}
-        onThemeNotice={() => void run(() => saveThemeNotice(api.query, settings, true))}
+        onThemeDraws={(part, draws) => void run(() => saveThemeDraws(api.query, settings, part, draws))}
       />
 
       {active ? (
@@ -633,7 +633,8 @@ function NoticeSection(props: {
   onUseAppNotice(): void
 }) {
   const { t, day, settings, draft, errors, datesSet, busy, onChange, onUseAppNotice } = props
-  const { theme, themeNotice } = settings
+  const { theme } = settings
+  const themeNotice = settings.themeDraws.notice
   const keep = draft.orders === "keep"
   const days = Number(draft.daysBefore)
   const values = {
@@ -770,9 +771,10 @@ function SetupGuide(props: {
   /** Whether the vacation is under way. */
   away: boolean
   busy: boolean
-  onThemeNotice(): void
+  /** Saves whether the theme draws a part itself. */
+  onThemeDraws(part: ThemePart, draws: boolean): void
 }) {
-  const { api, t, day, steps, settings, draft, away, busy, onThemeNotice } = props
+  const { api, t, day, steps, settings, draft, away, busy, onThemeDraws } = props
   const done = steps.filter((step) => step.done).length
   const next = steps.find((step) => !step.done)?.step
   const dates = isIsoDate(draft.startsOn) && isIsoDate(draft.endsOn)
@@ -782,8 +784,14 @@ function SetupGuide(props: {
     theme: settings.theme?.name ?? ""
   }
 
-  /** A step's title. Delivery dates are due by the first day away, which a vacation under way has passed. */
+  /**
+   * A step's title. The Ship date step says so when the theme draws its own. Delivery dates are due by the first day
+   * away, which a vacation under way has passed.
+   */
   function title(step: SetupStep) {
+    if (step === "shipDate" && settings.themeDraws.shipDate) {
+      return "guide.shipDate.themeTitle"
+    }
     if (step !== "deliveryDates") {
       return `guide.${step}.title`
     }
@@ -805,7 +813,7 @@ function SetupGuide(props: {
               <s-button variant="primary" href={noticeEditorUrl(api.appId)} target="_top">
                 {t("guide.notice.action")}
               </s-button>
-              <s-button variant="tertiary" loading={busy} onClick={onThemeNotice}>
+              <s-button variant="tertiary" loading={busy} onClick={() => onThemeDraws("notice", true)}>
                 {t("guide.notice.theme")}
               </s-button>
             </s-stack>
@@ -815,9 +823,12 @@ function SetupGuide(props: {
         return (
           <>
             <s-text color="subdued">{t("guide.shipDate.body")}</s-text>
-            <s-stack direction="inline">
+            <s-stack direction="inline" gap="small" alignItems="center">
               <s-button variant="primary" href={shipDateEditorUrl(api.appId)} target="_top">
                 {t("guide.shipDate.action")}
+              </s-button>
+              <s-button variant="tertiary" loading={busy} onClick={() => onThemeDraws("shipDate", true)}>
+                {t("guide.shipDate.theme")}
               </s-button>
             </s-stack>
           </>
@@ -863,6 +874,13 @@ function SetupGuide(props: {
                     </s-text>
                   </s-text>
                   {step === next ? body(step) : null}
+                  {step === "shipDate" && settings.themeDraws.shipDate ? (
+                    <s-stack direction="inline">
+                      <s-button variant="tertiary" loading={busy} onClick={() => onThemeDraws("shipDate", false)}>
+                        {t("guide.shipDate.useApp")}
+                      </s-button>
+                    </s-stack>
+                  ) : null}
                 </s-stack>
               </s-grid>
             </s-box>

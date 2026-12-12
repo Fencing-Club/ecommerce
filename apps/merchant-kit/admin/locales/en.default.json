@@ -985,7 +985,10 @@
       "shipDate": {
         "title": "Add the Ship date block to product pages",
         "body": "Customers see when an order ships before they add to cart.",
-        "action": "Add block"
+        "action": "Add block",
+        "theme": "Use your theme's ship date",
+        "themeTitle": "Your theme shows the ship date",
+        "useApp": "Use the app's block instead"
       },
       "deliveryDates": {
         "title": "Turn off delivery dates before {{start}}",
