@@ -16,7 +16,10 @@ export default defineConfig({
         "shared/offer.ts",
         "shared/preview.ts",
         "shared/storefrontOffers.ts",
+        "shared/rewards.ts",
+        "shared/rewardsCheckout.ts",
         "extensions/bundle-discount/src/**/*.ts",
+        "extensions/rewards-*/src/**/*.ts",
         "extensions/bundle-offer-settings/src/offerDraft.ts",
         "admin/src/offers/offerIndex.ts",
         "worker/src/**/*.ts"

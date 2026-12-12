@@ -1,9 +1,10 @@
 // Merchant Kit's server. It serves the embedded admin, and keeps the storefront copy in step when offers change outside
 // the app, such as an offer deleted or paused on Shopify's Discounts list: Shopify reports each discount change by
 // webhook, and the Worker rebuilds the copy with the app's own code. It also rebuilds every connected shop's copy once
-// a day. See docs/sync-worker.md and docs/app-home.md.
+// a day, and adds the custom gifts a shopper chose to each new order. See docs/sync-worker.md and docs/app-home.md.
 import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
 import { syncStorefrontOffers } from "../../shared/storefrontOffers"
+import { addCustomGiftsToOrder } from "./orderGifts"
 import {
   accessToken,
   connectedShops,
@@ -59,15 +60,29 @@ async function connect(request: Request, env: Env) {
   return new Response(null, { status: 204, headers: corsHeaders })
 }
 
+/** Adds the custom gifts a new order's shopper chose to it. A shop that never connected has no token, so it's left alone. */
+async function addOrderGifts(env: Env, shop: string, body: ArrayBuffer) {
+  const order: unknown = JSON.parse(new TextDecoder().decode(body))
+  const orderId =
+    typeof order === "object" && order !== null && "admin_graphql_api_id" in order ? order.admin_graphql_api_id : null
+  if (typeof orderId !== "string") {
+    throw new Error("The order webhook named no order")
+  }
+  const token = await accessToken(env, shop)
+  if (token) {
+    await addCustomGiftsToOrder(adminQuery(shop, token), orderId)
+  }
+}
+
 const syncTopics = new Set(["discounts/create", "discounts/update", "discounts/delete"])
 
 /** Uninstalling the app, and Shopify's privacy request to erase the shop's data, drop its tokens. */
 const forgetTopics = new Set(["app/uninstalled", "shop/redact"])
 
 /**
- * A discount change rebuilds the shop's copy, and uninstalling or erasing the shop drops its tokens. The app keeps no
- * customer data, so the customer privacy requests need only an answer. A failed rebuild answers 500, so Shopify sends
- * the webhook again.
+ * A discount change rebuilds the shop's copy, a new order gets its custom gifts, and uninstalling or erasing the shop
+ * drops its tokens. The app keeps no customer data, so the customer privacy requests need only an answer. A failure
+ * answers 500, so Shopify sends the webhook again.
  */
 async function webhook(request: Request, env: Env) {
   const body = await request.arrayBuffer()
@@ -84,6 +99,8 @@ async function webhook(request: Request, env: Env) {
       await forgetShop(env, shop)
     } else if (syncTopics.has(topic)) {
       await syncShop(env, shop)
+    } else if (topic === "orders/create") {
+      await addOrderGifts(env, shop, body)
     }
   } catch (error) {
     console.error(`The ${topic} webhook for ${shop} failed`, error)
