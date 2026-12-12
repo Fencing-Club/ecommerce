@@ -1,0 +1,40 @@
+{% doc %}
+  The Fencing Club gift card as the Pen draws it: the crest and Gift card along the top, the motto and an amount along
+  the bottom. Everything inside follows the card's width, so it keeps its proportions at any size; give the root a
+  width. It's black on light pages and takes the surface's own dark, with an edge, on a dark one. The card is
+  decoration, so screen readers skip it and the page around it says the amount. The product page's preview and the
+  gift card's own page show it.
+
+  @param {string} amount - The amount it shows, formatted.
+  @param {string} [note] - A short line over the amount, such as Left of $50.
+  @param {string} [amount_attributes] - Extra attributes for the amount, such as the preview's data hook.
+  @param {string} [class] - Extra classes for the root.
+
+  @example
+  {% render 'gift-card-face', amount: '$50', class: 'gift-preview__face' %}
+{% enddoc %}
+{{ 'component-gift-card-face.css' | asset_url | stylesheet_tag }}
+<div class="gift-card-face{% if class != blank %} {{ class }}{% endif %}" aria-hidden="true">
+  <div class="gift-card-face__card">
+    <div class="gift-card-face__top">
+      <img
+        class="gift-card-face__crest"
+        src="{{ 'fencing-club-logo-light.png' | asset_img_url: '200x' }}"
+        srcset="{{ 'fencing-club-logo-light.png' | asset_img_url: '200x' }} 1x, {{ 'fencing-club-logo-light.png' | asset_img_url: '400x' }} 2x"
+        alt=""
+        width="92"
+        height="112"
+      >
+      <span class="gift-card-face__label">{{ 'products.gift_card.card_label' | t }}</span>
+    </div>
+    <div class="gift-card-face__bottom">
+      <span class="gift-card-face__motto">{{ 'products.gift_card.card_motto' | t }}</span>
+      <span class="gift-card-face__value">
+        {%- if note != blank -%}
+          <span class="gift-card-face__note">{{ note }}</span>
+        {%- endif -%}
+        <span class="gift-card-face__amount" {{ amount_attributes }}>{{ amount }}</span>
+      </span>
+    </div>
+  </div>
+</div>
