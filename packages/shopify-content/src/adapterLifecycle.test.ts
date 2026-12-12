@@ -76,6 +76,31 @@ describe("resource adapter lifecycle", () => {
       namespace: "custom",
       key: "faq_topics"
     })
+    const shopField = {
+      namespace: "custom",
+      key: "bundle_offers",
+      name: "Bundle offers",
+      ownerType: "SHOP",
+      type: "json"
+    }
+    registry["metafield-definition"]!.validate(shopField)
+    client.mockResolvedValueOnce(connection([]))
+    expect(await registry["metafield-definition"]!.find(shopField)).toBeUndefined()
+    expect(client).toHaveBeenLastCalledWith(expect.any(String), {
+      ownerType: "SHOP",
+      namespace: "custom",
+      key: "bundle_offers"
+    })
+    expect(() =>
+      registry["metafield-assignment"]!.validate({
+        owner: "SHOP",
+        handle: "store",
+        namespace: "custom",
+        key: "bundle_offers",
+        type: "json",
+        value: "[]"
+      })
+    ).toThrow("Invalid option")
     client.mockResolvedValueOnce(connection([{ id: "one" }, { id: "two" }]))
     await expect(registry["metafield-definition"]!.find(pageField)).rejects.toThrow("Ambiguous")
     client.mockResolvedValueOnce(success({ id: "page", handle: "unexpected" }))

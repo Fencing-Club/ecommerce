@@ -73,7 +73,7 @@ Use `dependsOn` when a relationship is implicit, such as an entry's definition i
 | Kind | Identity | Behavior |
 | --- | --- | --- |
 | `metaobject-definition` | Type | Creates merchant-owned definitions; incompatible existing schemas block installation. |
-| `metafield-definition` | Owner type, namespace and key | Creates a typed product, collection or page field; incompatible types/reference validation block installation. |
+| `metafield-definition` | Owner type, namespace and key | Creates a typed product, collection, page or shop field; incompatible types/reference validation block installation. |
 | `metaobject` | Type and handle | Creates fields after dependencies; supports explicit replacement. |
 | `file` | Filename and local content hash | Staged upload, file creation, bounded readiness checks; reuses an exact ready file. |
 | `page` | Handle | Creates a Page with its template suffix; unpublished unless explicitly specified. |
