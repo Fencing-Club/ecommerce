@@ -5,8 +5,8 @@ import { snippet } from '../liquid.js';
 /**
  * `snippets/ui-product-card.liquid`: the one product card for the homepage, collections, search and the product
  * page's recommendations. The protection level sits top left, Sale or Sold out top right and another brand's logo
- * bottom left. Hovering shows arrows and a progress bar over the photos; touch screens swipe and get quick add. A
- * color with its own photo shows it.
+ * bottom left. Hovering fades those out, grows the photo a little and shows arrows and a progress bar; touch screens
+ * swipe and get quick add. A color with its own photo shows it when pointed at or focused, and keeps it when chosen.
  */
 export default {
   title: 'Components/Product card',
@@ -24,7 +24,7 @@ export const Default = {
     await expect(canvas.getByText('20% off')).toBeVisible();
     await expect(canvas.getByText('$239.20')).toBeVisible();
     await expect(canvas.getByText('$299')).toBeVisible();
-    await expect(canvas.getByRole('img', { name: 'FWF' })).toBeVisible();
+    await expect(canvas.getByRole('img', { name: 'Fence With Fun (FWF)' })).toBeVisible();
     await expect(canvas.getByText('5 colors: White, Black, Navy, Red, Blue')).toBeInTheDocument();
     await expect(canvas.getByText('+2')).toBeVisible();
   },
@@ -36,6 +36,11 @@ export const PhotoCarousel = {
     await expect(segments).toHaveLength(4);
     await expect(segments[0]).toHaveAttribute('data-current');
 
+    // The arrows draw their chevrons at the icon's default size.
+    for (const arrow of canvas.getAllByRole('button', { name: /photo$/ })) {
+      await expect(arrow.querySelector('svg')).toHaveAttribute('width', '16');
+    }
+
     await userEvent.hover(canvas.getAllByRole('link', { name: 'FIE 800N Competition Jacket' })[0]);
     await userEvent.click(canvas.getByRole('button', { name: 'Next photo' }));
     await expect(segments[1]).toHaveAttribute('data-current');
@@ -45,6 +50,67 @@ export const PhotoCarousel = {
     await userEvent.click(canvas.getByRole('button', { name: 'Previous photo' }));
     await userEvent.click(canvas.getByRole('button', { name: 'Previous photo' }));
     await expect(segments[3]).toHaveAttribute('data-current');
+  },
+};
+
+/** Pointing at a color shows its photo without choosing it; moving away puts the photo back. */
+export const ColorPreview = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const segments = canvasElement.querySelectorAll('.ui-product-card__segment');
+    const white = canvas.getByRole('button', { name: 'Show White' });
+    const navy = canvas.getByRole('button', { name: 'Show Navy' });
+
+    await userEvent.hover(canvas.getByRole('button', { name: 'Show Black' }));
+    await expect(segments[1]).toHaveAttribute('data-current');
+    await expect(white).toHaveAttribute('aria-pressed', 'true');
+
+    // Navy's photo isn't among the card's four, so it takes the first place while it shows.
+    await userEvent.hover(navy);
+    await expect(canvas.getByAltText('FIE 800N Competition Jacket, photo 5')).toBeInTheDocument();
+    await expect(segments[0]).toHaveAttribute('data-current');
+
+    await userEvent.unhover(navy);
+    await expect(canvas.queryByAltText('FIE 800N Competition Jacket, photo 5')).not.toBeInTheDocument();
+    await expect(canvas.getByAltText('FIE 800N Competition Jacket, photo 1')).toBeInTheDocument();
+    await expect(white).toHaveAttribute('aria-pressed', 'true');
+    for (const link of canvas.getAllByRole('link', { name: 'FIE 800N Competition Jacket' })) {
+      await expect(link).toHaveAttribute('href', '#product-811');
+    }
+  },
+};
+
+/** Tabbing onto a color shows its photo, Enter chooses it, and tabbing past the colors puts back the chosen photo. */
+export const ColorPreviewByKeyboard = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const segments = canvasElement.querySelectorAll('.ui-product-card__segment');
+    const white = canvas.getByRole('button', { name: 'Show White' });
+    const black = canvas.getByRole('button', { name: 'Show Black' });
+
+    // The photo link and the name come first.
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(white).toHaveFocus();
+    await userEvent.tab();
+    await expect(black).toHaveFocus();
+    await expect(segments[1]).toHaveAttribute('data-current');
+    await expect(white).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.tab();
+    await expect(canvas.getByAltText('FIE 800N Competition Jacket, photo 5')).toBeInTheDocument();
+    await userEvent.tab({ shift: true });
+    await expect(black).toHaveFocus();
+    await expect(canvas.queryByAltText('FIE 800N Competition Jacket, photo 5')).not.toBeInTheDocument();
+    await expect(segments[1]).toHaveAttribute('data-current');
+
+    await userEvent.keyboard('{Enter}');
+    await expect(black).toHaveAttribute('aria-pressed', 'true');
+    await expect(white).toHaveAttribute('aria-pressed', 'false');
+
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(canvas.queryByAltText('FIE 800N Competition Jacket, photo 5')).not.toBeInTheDocument();
+    await expect(segments[1]).toHaveAttribute('data-current');
   },
 };
 
@@ -136,7 +202,7 @@ export const LongName = {
     await expect(
       canvas.getByRole('heading', { name: 'Stretch Fencing Pants 800N FIE with Adjustable Suspenders and Reinforced Knees' }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole('img', { name: 'Blaise' })).toBeVisible();
+    await expect(canvas.getByRole('img', { name: 'Blaise Freres (BF)' })).toBeVisible();
   },
 };
 

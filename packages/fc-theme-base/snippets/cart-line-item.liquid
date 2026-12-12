@@ -65,7 +65,7 @@
   {% if unavailable %}data-unavailable{% endif %}
 >
   <a class="fc-line__photo" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
-    {%- if item.image -%}{{ item.image | image_url: width: 160 | image_tag: loading: 'lazy', widths: '80, 160', sizes: '80px', alt: '' }}{%- endif -%}
+    {%- if item.image -%}{%- if context == 'page' -%}{%- assign photo_size = '104px' -%}{%- else -%}{%- assign photo_size = '80px' -%}{%- endif -%}{{ item.image | image_url: width: 208 | image_tag: loading: 'lazy', widths: '80, 104, 160, 208', sizes: photo_size, alt: '' }}{%- endif -%}
   </a>
   <div class="fc-line__body">
     <div class="fc-line__head">
