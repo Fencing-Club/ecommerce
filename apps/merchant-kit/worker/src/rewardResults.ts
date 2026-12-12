@@ -362,7 +362,7 @@ const costColumns = (cost: RewardCost) =>
 export async function recordRewardOrder(env: Env, shop: string, query: AdminQuery, orderId: string) {
   const found = await readOrder(query, orderId)
   if (!found || found.order.cancelledAt) {
-    await forgetRewardOrder(env, shop, orderId)
+    await forgetRewardOrders(env, shop, [orderId])
     return
   }
   const { shop: store, order, lines } = found
@@ -400,13 +400,16 @@ export async function recordRewardOrder(env: Env, shop: string, query: AdminQuer
   ])
 }
 
-/** Drops a cancelled order from the results. */
-export async function forgetRewardOrder(env: Env, shop: string, orderId: string) {
+/** Drops orders from the results: a cancelled one, or those Shopify erases with a customer's data. */
+export async function forgetRewardOrders(env: Env, shop: string, orderIds: readonly string[]) {
   const db = database(env)
-  await db.batch([
+  const [first, ...rest] = orderIds.flatMap((orderId) => [
     db.delete(orderRewards).where(and(eq(orderRewards.shop, shop), eq(orderRewards.orderId, orderId))),
     db.delete(rewardOrders).where(and(eq(rewardOrders.shop, shop), eq(rewardOrders.orderId, orderId)))
   ])
+  if (first) {
+    await db.batch([first, ...rest])
+  }
 }
 
 /** Drops all of a shop's results, for Shopify's shop redaction. */
