@@ -151,9 +151,7 @@
   .gift-steps__step { flex-direction: column; gap: var(--spacing-3); }
 }
 
-/* The buy box's lines under the buttons: each detail sits under its title, and the email delivery line's detail
-   follows the Send as a gift checkbox. */
-.product-page:has(.product-page__gallery--gift) .ui-trust-line__text { flex-direction: column; row-gap: var(--spacing-0-5); }
+/* The email delivery line's detail follows the Send as a gift checkbox. */
 [data-gift-delivery='recipient'],
 .product-page__options:has([data-gift-recipient-toggle]:checked) [data-gift-delivery='self'] { display: none; }
 .product-page__options:has([data-gift-recipient-toggle]:checked) [data-gift-delivery='recipient'] { display: inline; }

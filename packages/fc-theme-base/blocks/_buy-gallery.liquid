@@ -15,7 +15,7 @@
   {{ 'section-gift-card.css' | asset_url | stylesheet_tag }}
   <div class="product-page__gallery product-page__gallery--gift" {{ block.shopify_attributes }}>
     {%- render 'product-gift-preview', variant: product.selected_or_first_available_variant -%}
-    {%- render 'product-gift-steps', product: product -%}
+    {%- render 'product-gift-steps' -%}
   </div>
 {%- elsif product.media.size > 0 -%}
   <div class="product-page__gallery" {{ block.shopify_attributes }}>

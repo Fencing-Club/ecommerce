@@ -1,16 +1,13 @@
 import { expect, within } from 'storybook/test';
-import { giftCardProduct } from '../fixtures.js';
 import { loadStylesheet, snippet } from '../liquid.js';
 
 /**
- * `snippets/product-gift-steps.liquid`: How it works, under a gift card's preview. The first step names the card's
- * amounts from its variants.
+ * `snippets/product-gift-steps.liquid`: How it works, under a gift card's preview.
  */
 export default {
   title: 'Components/Product gift steps',
   loaders: [loadStylesheet('section-gift-card.css')],
   render: snippet('product-gift-steps'),
-  args: { product: giftCardProduct() },
 };
 
 export const ThreeSteps = {
@@ -22,6 +19,6 @@ export const ThreeSteps = {
       'Choose who gets it',
       'They spend it at checkout',
     ]);
-    await expect(canvas.getByText('$25, $50, $100 or $200. Buy several at once with the quantity.')).toBeVisible();
+    await expect(canvas.getByText('Buy several at once with the quantity.')).toBeVisible();
   },
 };

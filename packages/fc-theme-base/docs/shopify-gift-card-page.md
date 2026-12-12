@@ -13,8 +13,8 @@ the gift card product the **product.gift-card** template in Shopify admin. It re
   decoration, so screen readers skip it. `<gift-card-preview>` in `assets/product-gift-recipient.js` follows the
   recipient form's `gift-recipient:change` event, and takes the amount from the section that reloads with each
   variant.
-- **How it works** (`snippets/product-gift-steps.liquid`): three steps under the preview. The first lists the card's
-  amounts from its variants. On phones it moves under the buy box.
+- **How it works** (`snippets/product-gift-steps.liquid`): three steps under the preview. On phones it moves under
+  the buy box.
 - `assets/section-gift-card.css` styles both, and loads only on gift cards.
 
 ## Buy box
@@ -25,8 +25,9 @@ the gift card product the **product.gift-card** template in Shopify admin. It re
   the chosen amount, which the price and preview already show.
 - The price has no "Shipping calculated at checkout" line, since nothing ships. The line shows only for variants that
   need shipping.
-- Under the buttons, two [trust lines](shopify-trust-line.md): **Gift card delivery** (Delivered by email, right after
-  checkout or on the send date once Send as a gift is ticked) and Never expires.
+- Under the buttons, two [trust lines](shopify-trust-line.md), one line each like the product page's: **Gift card
+  delivery** (Delivered by email, right after checkout or on the send date once Send as a gift is ticked) and Never
+  expires.
 
 ## Below the buy box
 
