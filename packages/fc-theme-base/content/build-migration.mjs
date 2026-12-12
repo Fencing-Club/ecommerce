@@ -117,7 +117,7 @@ export function buildMigrationManifest(sizing, navigation, assignments, pages, c
       namespace: 'custom', key, name, type, ownerType: 'PRODUCT', ...(validations ? { validations } : {}), access: { storefront: 'PUBLIC_READ' },
     } });
   }
-  // The bundle discount app's copy of its offers, which Bundle and save reads (docs/shopify-buy-box-modules.md).
+  // Merchant Kit's copy of its Bundle and save offers, which Bundle and save reads (docs/shopify-buy-box-modules.md).
   resources.push({ key: 'definition.bundle_offers', kind: 'metafield-definition', data: {
     namespace: 'custom', key: 'bundle_offers', name: 'Bundle offers', type: 'json', ownerType: 'SHOP', access: { storefront: 'PUBLIC_READ' },
   } });

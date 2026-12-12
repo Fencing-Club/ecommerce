@@ -3,7 +3,7 @@
 Product pages read [the storefront copy](storefront-copy.md), which the Offers page and the settings panel rebuild
 when they open. An offer changed anywhere else, such as deleted, paused or rescheduled on Shopify's Discounts list,
 would reach product pages only at the next visit. The sync Worker closes that gap: the app's one server, a Cloudflare
-Worker named `fc-bundle-discounts-sync` (`worker/`), which rebuilds the copy with the app's own code
+Worker named `merchant-kit-sync` (`worker/`), which rebuilds the copy with the app's own code
 (`shared/storefrontOffers.ts`).
 
 - **Webhooks:** `shopify.app.toml` subscribes it to `discounts/create`, `discounts/update` and `discounts/delete`, for
@@ -12,6 +12,10 @@ Worker named `fc-bundle-discounts-sync` (`worker/`), which rebuilds the copy wit
 - **Daily run:** a cron trigger rebuilds every connected shop's copy each morning, which catches a webhook Shopify
   gave up on.
 - **Uninstalling:** the `app/uninstalled` webhook drops the shop's tokens.
+- **Privacy webhooks:** every public app answers Shopify's three. `shop/redact` drops the shop's tokens, like
+  uninstalling. The app keeps no customer data, so `customers/data_request` and `customers/redact` need only an answer.
+- **Logs:** a failed rebuild logs the shop and the error. Workers Logs keeps them: open the Worker in the Cloudflare
+  dashboard, then its Observability tab.
 
 ## Tokens
 
@@ -32,7 +36,7 @@ A shop that has never opened the Offers page or an offer has no token, so the Wo
 
 From `worker/`, signed in with `pnpm dlx wrangler login`:
 
-1. Once: `pnpm dlx wrangler kv namespace create fc-bundle-discounts-tokens`, and put the ID it prints in
+1. Once: `pnpm dlx wrangler kv namespace create merchant-kit-tokens`, and put the ID it prints in
    `wrangler.jsonc`.
 2. `pnpm dlx wrangler deploy`, which serves it on its workers.dev address. That address is in `shared/syncWorker.ts`
    and in the webhook subscription in `shopify.app.toml`; change both if it moves.

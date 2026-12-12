@@ -249,11 +249,16 @@ describe("webhooks", () => {
     expect((await webhook("discounts/update")).status).toBe(500)
   })
 
-  it("forgets the shop when the app is uninstalled", async () => {
+  it.each(["app/uninstalled", "shop/redact"])("forgets the shop on %s", async (topic) => {
     await connect(idToken())
-    expect((await webhook("app/uninstalled")).status).toBe(200)
+    expect((await webhook(topic)).status).toBe(200)
     expect((await webhook("discounts/update")).status).toBe(200)
     expect(shopify.state.storefrontCopy).toBeUndefined()
+  })
+
+  it.each(["customers/data_request", "customers/redact"])("answers %s, as it keeps no customer data", async (topic) => {
+    expect((await webhook(topic)).status).toBe(200)
+    expect(shopify.fetch).not.toHaveBeenCalled()
   })
 })
 

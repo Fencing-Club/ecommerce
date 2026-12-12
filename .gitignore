@@ -19,7 +19,7 @@ tmp/
 .cloudflare/
 .wrangler/
 .shopify/
-# Shopify CLI writes each UI extension's build manifest next to its source (apps/fc-bundle-discounts).
+# Shopify CLI writes each UI extension's build manifest next to its source (apps/merchant-kit).
 **/extensions/*/manifest.json
 .playwright-cli/
 # Playwright sessions, traces and reports (apps/copacker/e2e).

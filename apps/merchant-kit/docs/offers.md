@@ -1,7 +1,7 @@
 # Offers and the settings panel
 
 Each Bundle and save offer is its own automatic discount. Create one with **Create offer** on [the Offers page](app-home.md)
-or under **Discounts > Create discount**, then **Bundle and save** under FC Bundle Discounts. Choose **Automatic
+or under **Discounts > Create discount**, then **Bundle and save** under Merchant Kit. Choose **Automatic
 discount**: product pages show only automatic offers, and the panel won't save while **Discount code** is chosen. The
 discount's own fields set its title, dates and combinations as for any discount. The settings panel on its page sets
 the rest, and the admin saves both together. The panel makes the discount a product discount.
