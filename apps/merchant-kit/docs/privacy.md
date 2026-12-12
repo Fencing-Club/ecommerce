@@ -14,9 +14,10 @@ stops being true:
 
 - **What's stored.** Only the shop's domain and tokens, its sending address, templates and settings, and shoppers'
   back-in-stock requests ([the database](database.md)). The shop's name and contact email and every order's details
-  are read from Shopify when needed and never stored by the app.
-- **No tracking.** No cookies, browser storage, analytics, advertising, tracking or error reporting tools, and no
-  payment details seen.
+  are read from Shopify when needed and never stored by the app. That includes the orders Rewards adds custom gifts
+  to, and the customer tags the Rewards page suggests.
+- **No tracking.** No cookies, analytics, advertising, tracking or error reporting tools, and no payment details
+  seen. Browser storage holds only staff choices with no personal data, such as which Rewards banners staff dismissed.
 - **Use.** Data is used only to run the app's features. It isn't sold, shared for advertising, or used for decisions
   with legal or similarly significant effects, and a shopper's address is used only for their alerts.
 - **Providers.** Shopify, Cloudflare, Resend and Amazon Web Services, each for what the policy says. Adding one means
