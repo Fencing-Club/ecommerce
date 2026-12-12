@@ -3,7 +3,7 @@ import { Window } from 'happy-dom';
 import { Liquid } from 'liquidjs';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
-import { registerShopifyLiquid } from './helpers/shopify-liquid.mjs';
+import { registerShopifyLiquid, shopifyParsing } from './helpers/shopify-liquid.mjs';
 
 beforeAll(async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
@@ -128,6 +128,7 @@ describe('component accessibility contracts', () => {
   });
   it('renders shared native checkboxes and grouped radios with labels and form values', () => {
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    shopifyParsing(engine);
     const form = document.createElement('form');
     form.innerHTML = [
       { id: 'stock', name: 'filter', value: 'stock', label: 'In stock', count: 12, checked: true, action: 'consent-category' },
@@ -195,6 +196,7 @@ describe('component accessibility contracts', () => {
   });
   it('reuses the same choice renderer for radio options and multi-select buttons', () => {
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    shopifyParsing(engine);
     const container = document.createElement('div');
     container.innerHTML = engine.renderFileSync('ui-choice', { id: 'size', name: 'size', value: '44', label: '44', checked: true });
     expect(container.querySelector('input').checked).toBe(true);
@@ -280,6 +282,7 @@ describe('component accessibility contracts', () => {
   });
   it('prioritizes native swatch artwork and never treats arbitrary color labels as CSS', () => {
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    shopifyParsing(engine);
     engine.registerFilter('image_url', image => image.url);
     const swatch = { image: { url: '/pattern.png', presentation: { focal_point: '25% 50%' } }, color: { rgb: '0, 0, 255' } };
     const html = engine.renderFileSync('swatch', { swatch, color_name: 'Red' });
@@ -322,6 +325,7 @@ describe('component accessibility contracts', () => {
   });
   it('preserves textbox and select labels, values and native validation states', () => {
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    shopifyParsing(engine);
     const container = document.createElement('div');
     document.body.append(container);
     container.innerHTML = engine.renderFileSync('ui-text-field', { id: 'email', name: 'email', label: 'Email', type: 'email', value: 'a"<b', required: true, invalid: true, described_by: 'email-error' });
@@ -468,6 +472,7 @@ describe('component accessibility contracts', () => {
     const isolated = new Window();
     const template = isolated.document.createElement('template');
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    shopifyParsing(engine);
     template.innerHTML = [
       { label: 'Unavailable', disabled: true },
       { label: 'Unavailable link', url: '#cards', disabled: true },

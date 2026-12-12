@@ -3,6 +3,7 @@ import { resolve } from "node:path"
 import { Liquid } from "liquidjs"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { StoreFacts } from "../shared/storeFacts"
+import { shopifyParsing } from "./shopifyLiquid"
 
 const source = readFileSync(
   resolve(import.meta.dirname, "../extensions/storefront/blocks/structured-data.liquid"),
@@ -10,6 +11,7 @@ const source = readFileSync(
 ).replace(/{% schema %}[\s\S]*{% endschema %}/, "")
 
 const engine = new Liquid({ timezoneOffset: "America/Los_Angeles" })
+shopifyParsing(engine)
 engine.registerFilter("image_url", (image: { src: string }) => `//cdn.shopify.com/${image.src}`)
 
 const facts: StoreFacts = {

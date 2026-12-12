@@ -41,6 +41,7 @@
   </product-form>
   {%- if section.settings.restock_form and current.available == false -%}
     {%- capture chosen_size -%}{%- render 'product-chosen-size', product: product, variant: current -%}{%- endcapture -%}
+    {%- assign chosen_size = chosen_size | strip -%}
     {%- render 'product-restock', product: product, variant: current, size: chosen_size -%}
   {%- endif -%}
   {%- content_for 'block', type: '_buy-list', id: 'list' -%}

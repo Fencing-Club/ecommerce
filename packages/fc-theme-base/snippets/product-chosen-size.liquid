@@ -3,11 +3,14 @@
   and Complete the kit. It's the variant's value for the option whose name has "size" in it, and nothing when the
   product has no size option.
 
+  Shopify puts a line break before a rendered snippet's output, so strip what you capture.
+
   @param {object} product - The product.
   @param {object} variant - The chosen variant.
 
   @example
   {%- capture chosen_size -%}{%- render 'product-chosen-size', product: product, variant: current -%}{%- endcapture -%}
+  {%- assign chosen_size = chosen_size | strip -%}
 {% enddoc %}
 {%- liquid
   assign chosen_size = ''

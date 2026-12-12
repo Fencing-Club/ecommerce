@@ -687,12 +687,9 @@ function PlaceChoice({
                 <s-button
                   href={addBlockUrl(appId, place, addBlock)}
                   target="_blank"
-                  accessibilityLabel={
-                    // The bar's button needs no more: there's one bar, and its name keeps the words it shows.
-                    place === "announcement" ? undefined : t("edit.addBlockTo", { place: t(`placesLower.${place}`) })
-                  }
+                  accessibilityLabel={t("edit.addBlockTo", { place: t(`placesLower.${place}`) })}
                 >
-                  {t(place === "announcement" ? "where.addBar" : "where.addBlock")}
+                  {t("where.addBlock")}
                 </s-button>
               ) : null}
               {place === "thank_you" ? (

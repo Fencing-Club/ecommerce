@@ -26,8 +26,8 @@ function templateBlocks(container) {
   };
 }
 
-export function createSizingLiquid({ cache = false, fs } = {}) {
-  const engine = new Liquid({ root: [`${themeRoot}/snippets`, `${themeRoot}/sections`], extname: '.liquid', cache, ...(fs ? { fs } : {}) });
+export function createSizingLiquid({ cache = false } = {}) {
+  const engine = new Liquid({ root: [`${themeRoot}/snippets`, `${themeRoot}/sections`], extname: '.liquid', cache });
   registerShopifyLiquid(engine, {
     readAsset: (name) => readFileSync(resolve(themeRoot, 'assets', name), 'utf8'),
     readBlock: (type) => readFileSync(resolve(themeRoot, 'blocks', `${type}.liquid`), 'utf8'),

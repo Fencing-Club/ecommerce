@@ -99,7 +99,7 @@ describe("what the live theme shows", () => {
     const places = placesOf([
       { filename: "layout/theme.liquid", content: "{{ shop.metafields.custom.trust_signals }}" }
     ])
-    expect(Object.values(places)).toEqual(Array(5).fill({ kind: "theme" }))
+    expect(Object.values(places)).toEqual(Array(4).fill({ kind: "theme" }))
   })
 
   it("knows a theme without JSON templates can't hold app blocks", () => {
@@ -127,7 +127,6 @@ describe("what the live theme shows", () => {
     expect(places.collection).toEqual({ kind: "missing", template: "collection" })
     expect(places.cart).toEqual({ kind: "added" })
     expect(places.home).toEqual({ kind: "missing", template: "index" })
-    expect(places.announcement).toEqual({ kind: "missing", template: "index" })
   })
 
   it("ignores blocks and sections hidden in the theme editor", () => {
@@ -137,30 +136,25 @@ describe("what the live theme shows", () => {
       {
         filename: "sections/header-group.json",
         content: JSON.stringify({
-          sections: { bar: { type: "apps", disabled: true, blocks: { a: appBlock("trust-signals-bar") } } }
+          sections: { apps: { type: "apps", disabled: true, blocks: { a: appBlock("trust-signals") } } }
         })
       }
     ])
     expect(places.product).toEqual({ kind: "missing", template: "product" })
     expect(places.cart).toEqual({ kind: "added" })
-    expect(places.announcement).toEqual({ kind: "missing", template: "index" })
+    expect(places.collection).toEqual({ kind: "missing", template: "collection" })
   })
 
-  it("counts a bar or a This page block in a section group as every page", () => {
+  it("counts a This page block in a section group as every page", () => {
     const places = placesOf([
       template("product"),
       {
-        filename: "sections/header-group.json",
-        content: `/* Shopify writes this comment */ ${JSON.stringify({
-          sections: { bar: { type: "apps", blocks: { a: appBlock("trust-signals-bar") } } }
-        })}`
-      },
-      {
         filename: "sections/footer-group.json",
-        content: JSON.stringify({ sections: { apps: { type: "apps", blocks: { b: appBlock("trust-signals") } } } })
+        content: `/* Shopify writes this comment */ ${JSON.stringify({
+          sections: { apps: { type: "apps", blocks: { b: appBlock("trust-signals") } } }
+        })}`
       }
     ])
-    expect(places.announcement).toEqual({ kind: "added" })
     expect(places.product).toEqual({ kind: "added" })
     expect(places.home).toEqual({ kind: "added" })
   })
@@ -288,8 +282,7 @@ describe("a row's badge", () => {
       product: { kind: "missing", template: "product" },
       collection: { kind: "added" },
       cart: { kind: "missing", template: "cart" },
-      home: { kind: "missing", template: "index" },
-      announcement: { kind: "missing", template: "index" }
+      home: { kind: "missing", template: "index" }
     }
   }
 
@@ -356,8 +349,7 @@ describe("the page's one banner", () => {
         product: { kind: "missing", template: "product" },
         collection: { kind: "missing", template: "collection" },
         cart: { kind: "missing", template: "cart" },
-        home: { kind: "missing", template: "index" },
-        announcement: { kind: "missing", template: "index" }
+        home: { kind: "missing", template: "index" }
       }
     }
     // Where signals show says an old theme can't hold blocks, so only the values banner is left for it.

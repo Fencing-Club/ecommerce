@@ -5,12 +5,11 @@
   is left out. Renders nothing when no signal shows, except a hint in the theme editor. See docs/trust-signals.md.
 
   Accepts:
-  - place: {String} product, collection, cart, home or announcement (required)
-  - layout: {String} list, row, grid or bar
+  - place: {String} product, collection, cart or home (required)
+  - layout: {String} list, row or grid
   - icons: {String} plain, circle or hidden
   - details: {String} beside, below or hidden
   - icon_size: {Number} Icon width and height in pixels
-  - block_id: {String} The block's ID, which names the bar's pause control
 {%- endcomment -%}
 {%- liquid
   assign list = shop.metafields['$app'].trust_signals.value
@@ -156,7 +155,7 @@
           assign href = root | append: href
         endif
       -%}
-      <li class="mk-trust__item" style="--mk-index: {{ shown }}">
+      <li class="mk-trust__item">
         {%- if icons != 'hidden' and signal.icon != blank -%}
           <span class="mk-trust__icon-wrap">
             {%- render 'trust-signal-icon', icon: signal.icon, size: icon_size -%}
@@ -183,39 +182,14 @@
     if columns > 4
       assign columns = 4
     endif
-    assign rotating = false
-    if layout == 'bar' and shown > 1
-      assign rotating = true
-      # Each signal has a 5 second slot of the cycle: it fades in over its first half second and out over the next
-      # signal's, so the two cross.
-      assign slot = 100.0 | divided_by: shown
-      assign fade_in = 10.0 | divided_by: shown
-      assign fade_out = slot | plus: fade_in | round: 2
-      assign fade_in = fade_in | round: 2
-      assign slot = slot | round: 2
-      assign fade = 'mk-trust-fade-' | append: shown
-    endif
   -%}
-  {%- if rotating -%}
-    <style>
-      @keyframes {{ fade }} { 0% { opacity: 0; visibility: hidden; } {{ fade_in }}% { opacity: 1; visibility: visible; } {{ slot }}% { opacity: 1; visibility: visible; } {{ fade_out }}% { opacity: 0; visibility: hidden; } 100% { opacity: 0; visibility: hidden; } }
-    </style>
-    <input class="mk-trust__pause-input" type="checkbox" id="mk-trust-pause-{{ block_id }}">
-  {%- endif -%}
   <ul
-    class="mk-trust mk-trust--{{ layout | default: 'list' }} mk-trust--icons-{{ icons | default: 'plain' }} mk-trust--details-{{ details | default: 'beside' }}{% if rotating %} mk-trust--rotating{% endif %}"
+    class="mk-trust mk-trust--{{ layout | default: 'list' }} mk-trust--icons-{{ icons | default: 'plain' }} mk-trust--details-{{ details | default: 'beside' }}"
     role="list"
-    style="--mk-count: {{ shown }}; --mk-columns: {{ columns }}; --mk-icon: {{ icon_size | default: 16 }}px;{% if rotating %} --mk-fade: {{ fade }};{% endif %}"
+    style="--mk-count: {{ shown }}; --mk-columns: {{ columns }}; --mk-icon: {{ icon_size | default: 16 }}px;"
   >
     {{- items -}}
   </ul>
-  {%- if rotating -%}
-    <label class="mk-trust__pause" for="mk-trust-pause-{{ block_id }}">
-      <svg class="mk-trust__pause-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg>
-      <svg class="mk-trust__play-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>
-      <span class="mk-trust__visually-hidden">{{ 'trust_signals.pause' | t }}</span>
-    </label>
-  {%- endif -%}
 {%- elsif request.design_mode -%}
   <p class="mk-trust__hint">{{ 'trust_signals.none_here' | t }}</p>
 {%- endif -%}

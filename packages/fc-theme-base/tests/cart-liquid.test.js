@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { Liquid } from 'liquidjs';
 import { describe, expect, it } from 'vitest';
 import { renderCartFrame } from './component-library.mjs';
+import { shopifyParsing } from './helpers/shopify-liquid.mjs';
 import { giftProducts, rewardsCopy, rewardsShop, tapeVariant } from './component-library/cart-states.mjs';
 
 // The component lab renders the production flyout and cart page section with cart fixtures.
@@ -10,6 +11,7 @@ const render = (view, state) => new DOMParser().parseFromString(renderCartFrame(
 const text = element => element?.textContent.replace(/\s+/g, ' ').trim();
 
 const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+shopifyParsing(engine);
 engine.registerTag('doc', {
   parse(_token, tokens) {
     const stream = this.liquid.parser.parseStream(tokens);

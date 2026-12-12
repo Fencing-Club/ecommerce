@@ -27,19 +27,12 @@ import type { TrustSignalsData } from "./trustSignalsApi"
 
 /** Where Add block opens the theme editor: the template that's missing the block, with the app's block placed. */
 export function addBlockUrl(appId: string, place: ThemePlace, template: string) {
-  const params =
-    place === "announcement"
-      ? {
-          template: "index",
-          addAppBlockId: `${appId}/trust-signals-bar`,
-          target: "sectionGroup:header"
-        }
-      : {
-          template,
-          addAppBlockId: `${appId}/trust-signals`,
-          // The home page has no main section, so the block goes in a new Apps section there.
-          target: template === "index" || template.startsWith("index.") ? "newAppsSection" : "mainSection"
-        }
+  const params = {
+    template,
+    addAppBlockId: `${appId}/trust-signals`,
+    // The home page has no main section, so the block goes in a new Apps section there.
+    target: template === "index" || template.startsWith("index.") ? "newAppsSection" : "mainSection"
+  }
   return `shopify://admin/themes/current/editor?${new URLSearchParams(params)}`
 }
 
@@ -70,7 +63,7 @@ export function WhereTheyShow({ t, i18n, appId, signals, theme }: WhereProps) {
     if (status.kind === "missing") {
       return {
         label: t("where.notAdded"),
-        action: { url: addBlockUrl(appId, place, status.template), bar: place === "announcement" }
+        action: { url: addBlockUrl(appId, place, status.template) }
       }
     }
     return {
@@ -80,7 +73,7 @@ export function WhereTheyShow({ t, i18n, appId, signals, theme }: WhereProps) {
           status.missing.map((name) => (name === "default" ? t("where.defaultTemplate") : name))
         )
       }),
-      action: { url: addBlockUrl(appId, place, status.templates[0]), bar: false }
+      action: { url: addBlockUrl(appId, place, status.templates[0]) }
     }
   }
 
@@ -116,8 +109,6 @@ export function WhereTheyShow({ t, i18n, appId, signals, theme }: WhereProps) {
               let detail = countText(place)
               if (status.kind !== "theme" && place === "cart") {
                 detail = t("where.cartDetail", { count: detail })
-              } else if (status.kind !== "theme" && place === "announcement") {
-                detail = t("where.announcementDetail", { count: detail })
               }
               return (
                 <PlaceRow
@@ -129,11 +120,8 @@ export function WhereTheyShow({ t, i18n, appId, signals, theme }: WhereProps) {
                     // A block with nothing to show isn't worth adding yet.
                     shown.action && count(place) > 0
                       ? {
-                          label: t(shown.action.bar ? "where.addBar" : "where.addBlock"),
-                          // The bar's button needs no more: there's one bar, and its name keeps the words it shows.
-                          accessibilityLabel: shown.action.bar
-                            ? undefined
-                            : t("edit.addBlockTo", { place: t(`placesLower.${place}`) }),
+                          label: t("where.addBlock"),
+                          accessibilityLabel: t("edit.addBlockTo", { place: t(`placesLower.${place}`) }),
                           href: shown.action.url
                         }
                       : undefined
@@ -349,11 +337,9 @@ export function BlockedPlace({
       <s-button
         href={addBlockUrl(appId, place, blocked.template)}
         target="_blank"
-        accessibilityLabel={
-          place === "announcement" ? undefined : t("edit.addBlockTo", { place: t(`placesLower.${place}`) })
-        }
+        accessibilityLabel={t("edit.addBlockTo", { place: t(`placesLower.${place}`) })}
       >
-        {t(place === "announcement" ? "where.addBar" : "where.addBlock")}
+        {t("where.addBlock")}
       </s-button>
     </s-stack>
   )

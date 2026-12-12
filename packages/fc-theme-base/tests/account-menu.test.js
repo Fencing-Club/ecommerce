@@ -3,8 +3,10 @@ import { resolve } from 'node:path';
 import { Liquid } from 'liquidjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../assets/account-menu.js';
+import { shopifyParsing } from './helpers/shopify-liquid.mjs';
 
 const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+shopifyParsing(engine);
 engine.registerTag('doc', {
   parse(_token, tokens) {
     const stream = this.liquid.parser.parseStream(tokens);
