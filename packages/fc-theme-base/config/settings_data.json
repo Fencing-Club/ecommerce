@@ -136,7 +136,7 @@
           "settings": {}
         },
         "merchant_kit_structured_data": {
-          "type": "shopify://apps/merchant-kit/blocks/structured-data/01a26b2b-11f1-705e-a731-e00e9daa0090",
+          "type": "shopify://apps/merchant-kit/blocks/structured-data/01a26bc9-c873-717e-875a-8dc01a6fe0a1",
           "disabled": false,
           "settings": {}
         }
