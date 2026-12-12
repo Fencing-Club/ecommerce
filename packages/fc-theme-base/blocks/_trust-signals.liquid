@@ -16,6 +16,8 @@
       {%- render 'trust-signals', place: 'product', style: 'line', details: true -%}
   {%- endcase -%}
 {%- endcapture -%}
+{%- comment -%} Shopify starts a rendered snippet's output with a line break, so a place with no signals isn't blank until it's stripped. {%- endcomment -%}
+{%- assign signals = signals | strip -%}
 {%- if signals != blank -%}
   <ul class="trust-signals" role="list" {{ block.shopify_attributes }}>{{ signals }}</ul>
 {%- endif -%}

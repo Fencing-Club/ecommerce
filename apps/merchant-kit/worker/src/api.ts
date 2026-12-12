@@ -1,6 +1,7 @@
 // The embedded admin's calls to the Worker, under /api. Each carries the admin's ID token, which names the shop, so a
 // shop only ever reaches its own data. See docs/embedded-admin.md.
 import { parseRestockSettings } from "../../shared/restockSettings"
+import { isResultPeriod } from "../../shared/rewardsResults"
 import { checkEmail, emailData, previewSource } from "./emails"
 import { ResendError, sendBatch } from "./resend"
 import {
@@ -14,6 +15,7 @@ import {
   shopRestockSettings,
   variantGid
 } from "./restock"
+import { rewardResults } from "./rewardResults"
 import {
   addSendingDomain,
   fromHeader,
@@ -224,6 +226,10 @@ export async function handleApi(request: Request, env: Env, path: string) {
     }
     if (area === "storefront-check" && request.method === "POST") {
       return json(await checkStorefront(shop))
+    }
+    if (area === "rewards" && rest[0] === "results" && request.method === "GET") {
+      const days = Number(url.searchParams.get("days") ?? 30)
+      return isResultPeriod(days) ? json(await rewardResults(env, shop, days)) : problem("invalid-period", 400)
     }
   } catch (error) {
     if (error instanceof SenderError) {

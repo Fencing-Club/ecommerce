@@ -37,8 +37,8 @@ change elsewhere, and sends the emails.
 - [Releasing](releasing.md): deploying the app and installing it on a store.
 - [The privacy policy](privacy.md): the public policy and terms for stores, and what they promise the code keeps.
 - [Incident response](incident-response.md): what to do when the app's data or systems may have been reached.
-- [Rewards](rewards.md): the next feature, being built. Free shipping and gift tiers with dates, customer rules and
-  results, what checkout enforces, and how the storefront shows them.
+- [Rewards](rewards.md): free shipping and gift tiers with dates, customer rules and results, what checkout enforces,
+  and how the storefront shows them.
 - [The Rewards page](rewards-page.md): the admin page for Rewards, its states, checks and banners.
 - [Trust signals](trust-signals.md): the store's promises in one list that every storefront place reads, its store
   values, the theme blocks, the Thank you page block and themes that read it in their own code.
@@ -60,7 +60,8 @@ change elsewhere, and sends the emails.
 - `shared/rewards.ts` and `shared/rewardsCheckout.ts`: the Rewards settings, the storefront copy, and what each
   Rewards function reads.
 - `shared/rewardsAdmin.ts` and `shared/rewardsShipping.ts`: reading and saving Rewards, its free shipping rates and
-  its storefront copy, which the Rewards page and the sync Worker share.
+  its storefront copy, which the Rewards page and the sync Worker share. `shared/rewardsResults.ts` is how results
+  tell which rewards an order got and what they cost.
 - `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page, `admin/src/rewards` the
   Rewards page, `admin/src/restock` the Back in stock page, `admin/src/emails` the email editor and email cards,
   `admin/src/settings` the Settings page, `admin/src/structured-data` the Structured data page, and
@@ -78,7 +79,7 @@ change elsewhere, and sends the emails.
 - `shared/trustSignals.ts` and `shared/trustSignalValues.ts`: the trust signals list and its store values, which the
   admin page and the checkout block share. `extensions/storefront` is the app's theme extension, with the trust signals
   blocks, and `extensions/trust-signals-checkout` the Thank you page block. `admin/src/trustSignals` is the Trust
-  signals page.
+  signals page. `admin/src/themeFiles.ts` reads the live theme's files, which both pages check to tell what it shows.
 - `shared/adminApi.ts`, `shared/storefrontOffers.ts`, `shared/coverage.ts`, `shared/preview.ts` and
   `shared/PackPriceTable.tsx`: the discount list, the storefront copy, the overlap check, and the pack price table,
   which the panel and the Offers page share.

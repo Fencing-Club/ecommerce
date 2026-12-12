@@ -2,7 +2,8 @@
 // what the live theme shows. See docs/trust-signals-page.md.
 import { type AdminQuery, assertNoUserErrors, request } from "../../../shared/adminApi"
 import { parseTrustSignals, type TrustSignal, toStoredTrustSignals } from "../../../shared/trustSignals"
-import { type ThemeFile, type ThemeStatus, themeStatus } from "./themeStatus"
+import { liveThemeFiles } from "../themeFiles"
+import { type ThemeStatus, themeStatus } from "./themeStatus"
 
 /** A language the store publishes, by the ISO code Liquid's `request.locale.iso_code` gives. */
 export type ShopLocale = { locale: string; name: string; primary: boolean }
@@ -130,61 +131,14 @@ export async function saveTrustSignals(
   return saved
 }
 
-type ThemeFiles = {
-  themes: {
-    nodes: {
-      name: string
-      files: {
-        nodes: { filename: string; body: { content?: string } }[]
-        pageInfo: { hasNextPage: boolean; endCursor: string | null }
-      }
-    }[]
-  }
-}
-
-const themeQuery = `#graphql
-  query ThemeFiles($filenames: [String!]!, $after: String) {
-    themes(first: 1, roles: [MAIN]) {
-      nodes {
-        name
-        files(filenames: $filenames, first: 50, after: $after) {
-          nodes {
-            filename
-            body { ... on OnlineStoreThemeFileBodyText { content } }
-          }
-          pageInfo { hasNextPage endCursor }
-        }
-      }
-    }
-  }
-`
-
-/** The live theme's name and every file matching the patterns, read a page at a time. */
-async function themeFiles(query: AdminQuery, filenames: string[]): Promise<{ name: string; files: ThemeFile[] }> {
-  const files: ThemeFile[] = []
-  let name = ""
-  let after: string | null = null
-  do {
-    const result: ThemeFiles = await request<ThemeFiles>(query, themeQuery, { filenames, after })
-    const theme: ThemeFiles["themes"]["nodes"][number] | undefined = result.themes.nodes[0]
-    if (!theme) {
-      break
-    }
-    name = theme.name
-    files.push(...theme.files.nodes.map(({ filename, body }) => ({ filename, content: body.content ?? "" })))
-    after = theme.files.pageInfo.hasNextPage ? theme.files.pageInfo.endCursor : null
-  } while (after)
-  return { name, files }
-}
-
 /**
  * What the live theme shows: whether its own code reads the list, whether it can hold app blocks at all, and which
  * places have the app's blocks.
  */
 export async function loadThemeStatus(query: AdminQuery): Promise<ThemeStatus> {
   const [templates, code] = await Promise.all([
-    themeFiles(query, ["templates/*", "sections/*.json"]),
-    themeFiles(query, ["snippets/*.liquid", "sections/*.liquid", "blocks/*.liquid"])
+    liveThemeFiles(query, ["templates/*", "sections/*.json"]),
+    liveThemeFiles(query, ["snippets/*.liquid", "sections/*.liquid", "blocks/*.liquid"])
   ])
   return themeStatus(templates.name, [...templates.files, ...code.files])
 }

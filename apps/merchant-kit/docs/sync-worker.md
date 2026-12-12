@@ -2,7 +2,7 @@
 
 The app's one server is a Cloudflare Worker named `merchant-kit-sync` (`worker/`). It serves
 [the embedded admin](embedded-admin.md), it keeps the storefront in step with offers and rewards, and it adds
-Rewards' custom gifts to new orders.
+Rewards' custom gifts to new orders and records the rewards they got.
 
 Product pages read [the storefront copy](storefront-copy.md) of offers, and the cart reads the
 [Rewards copy](rewards.md#the-storefront-copy). The admin pages rebuild them when they open and save. A change made
@@ -15,8 +15,12 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
   hold the free rate. Each rebuilds both copies within seconds, and writes a copy only when it changed. A rebuild that
   fails answers 500, and Shopify sends the webhook again, up to 8 times over 4 hours.
 - **New orders:** `orders/create` adds the custom gifts a shopper chose to the order as free items, so packing slips
-  and invoices list them; see [custom gifts](rewards.md#custom-gifts). The subscription's `include_fields` limits the
-  webhook to the order's ID. A failure answers 500, so Shopify sends the webhook again.
+  and invoices list them; see [custom gifts](rewards.md#custom-gifts). It also records the rewards the order got, and
+  what they cost, for [results](rewards.md#results); a webhook sent again replaces the record. `orders/cancelled`
+  drops it. The subscription's `include_fields` limits both webhooks to the order's ID. A failure answers 500, so
+  Shopify sends the webhook again.
+- **The Rewards page:** `/api/rewards/results` answers the page's results for the last 7, 30 or 90 days. Serving the
+  page itself, the Worker marks it when the shop has had a rewarded order, so its skeleton has a Results card.
 - **Daily run:** a cron trigger rebuilds every connected shop's copies each morning, which catches a webhook Shopify
   gave up on. It also refreshes each shop's [store facts](store-facts.md) from its shipping settings.
 - **Free shipping's dates:** a second cron trigger, every five minutes, turns free shipping's rates on when its start
@@ -29,7 +33,7 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
   [structured data embed](structured-data.md) is on and what else describes the store or its policies.
 - **Uninstalling:** the `app/uninstalled` webhook drops the shop's tokens.
 - **Privacy webhooks:** every public app answers Shopify's three. `shop/redact` erases everything the app holds for
-  the shop, its tokens too. `customers/redact` drops the customer's back-in-stock requests; see
+  the shop, its results and tokens too. `customers/redact` drops the customer's back-in-stock requests; see
   [back in stock](back-in-stock.md).
 - **Logs:** a failed rebuild logs the shop and the error. Workers Logs keeps them: open the Worker in the Cloudflare
   dashboard, then its Observability tab.
