@@ -119,8 +119,8 @@ The About page (`templates/page.about.json`) follows the About Us board in the P
 chapters named after the calls of a bout, each opening with a static Phase heading: About hero (En garde), Principles
 (Prêts), Timeline (Allez), Stats (Touché) and Closing (La belle). Our story, Clubs and Programs sit between them, and
 Brand logos is the homepage section in its boxed layout. The hero is a full-bleed photo (a section setting) with the
-header floating over it on wide screens, as on the homepage. It renders the breadcrumbs itself, so the template has
-no Breadcrumbs section. Under its copy, the static `_bout-nav` holds a `_bout-link` per chapter; each links to its
+header floating over it on wide screens, as on the homepage. Its breadcrumbs are a static Breadcrumbs block at the
+top, so the template has no Breadcrumbs section. Under its copy, the static `_bout-nav` holds a `_bout-link` per chapter; each links to its
 section's anchor. Each chapter's Anchor setting defaults to the id the page has always used (`#our-story`,
 `#what-we-stand-for`, `#how-far-weve-come`, `#the-numbers`, `#work-with-us`).
 

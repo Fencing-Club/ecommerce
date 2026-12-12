@@ -2,8 +2,8 @@
 {{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
 {%- comment -%}
-  The About page opens on a full-bleed photo, with the header floating over it on wide screens. Breadcrumbs sit at the
-  top; the call, headline, mission and buttons sit at the bottom, over the row of chapter links.
+  The About page opens on a full-bleed photo, with the header floating over it on wide screens. A static Breadcrumbs
+  block sits at the top; the call, headline, mission and buttons sit at the bottom, over the row of chapter links.
 {%- endcomment -%}
 <div class="surface-inverted about-hero">
   {%- if section.settings.image != blank -%}
@@ -19,10 +19,7 @@
         fetchpriority: 'high'
     }}
   {%- endif -%}
-  <div class="about-hero__crumbs">
-    {%- assign home_label = 'general.breadcrumb_home' | t -%}
-    {%- render 'ui-breadcrumbs', root_label: home_label, root_url: routes.root_url, current_label: page.title -%}
-  </div>
+  <div class="about-hero__crumbs">{%- content_for 'block', type: 'breadcrumbs', id: 'breadcrumbs' -%}</div>
   <div class="about-hero__bottom">
     <div class="about-hero__copy">
       {%- content_for 'block', type: 'phase-heading', id: 'phase' -%}
@@ -51,6 +48,7 @@
     {
       "name": "t:sections.about_hero.name",
       "blocks": [
+        { "type": "breadcrumbs", "id": "breadcrumbs", "static": true },
         {
           "type": "phase-heading",
           "id": "phase",

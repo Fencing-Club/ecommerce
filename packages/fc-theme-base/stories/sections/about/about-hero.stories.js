@@ -5,8 +5,8 @@ import { templateSection } from '../../templates.js';
 
 /**
  * `sections/about-hero.liquid` as `templates/page.about.json` sets it up: the About page's opening chapter, on a
- * full-bleed photo. Breadcrumbs sit at the top; the eyebrow call, the copy blocks and the row of chapter links (a static
- * `_bout-nav` of `_bout-link` blocks) sit at the bottom.
+ * full-bleed photo. A static `breadcrumbs` block sits at the top; the eyebrow call, the copy blocks and the row of
+ * chapter links (a static `_bout-nav` of `_bout-link` blocks) sit at the bottom.
  */
 export default {
   title: 'Sections/About/Hero',

@@ -3,6 +3,10 @@
     "hero": {
       "type": "about-hero",
       "blocks": {
+        "breadcrumbs": {
+          "type": "breadcrumbs",
+          "static": true
+        },
         "phase": {
           "type": "phase-heading",
           "static": true,
