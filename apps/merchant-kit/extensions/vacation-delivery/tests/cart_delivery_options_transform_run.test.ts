@@ -24,21 +24,20 @@ const on = (date: string): CartInput => {
 }
 
 describe("cartDeliveryOptionsTransformRun", () => {
-  it("adds when the order goes out to each delivery option while the store is away", () => {
+  it("adds when the order goes out to each option but store pickup while the store is away", () => {
     expect(cartDeliveryOptionsTransformRun(awayInput())).toEqual({
       operations: [
         { deliveryOptionRename: { deliveryOptionHandle: "usps-ground", title: "Ground Advantage, ships Jan 6" } },
         { deliveryOptionRename: { deliveryOptionHandle: "usps-priority", title: "Priority Mail, ships Jan 6" } },
         { deliveryOptionRename: { deliveryOptionHandle: "pickup-point", title: "Pickup point, ships Jan 6" } },
-        { deliveryOptionRename: { deliveryOptionHandle: "store-pickup", title: "Pick up in store, ready Jan 6" } },
         { deliveryOptionRename: { deliveryOptionHandle: "local-delivery", title: "Local delivery, from Jan 6" } }
       ]
     })
   })
 
   it("renames from the first day away through the last", () => {
-    expect(cartDeliveryOptionsTransformRun(on("2026-12-24")).operations).toHaveLength(5)
-    expect(cartDeliveryOptionsTransformRun(on("2027-01-04")).operations).toHaveLength(5)
+    expect(cartDeliveryOptionsTransformRun(on("2026-12-24")).operations).toHaveLength(4)
+    expect(cartDeliveryOptionsTransformRun(on("2027-01-04")).operations).toHaveLength(4)
   })
 
   it("leaves the names alone when orders are paused, as checkout is closed", () => {
