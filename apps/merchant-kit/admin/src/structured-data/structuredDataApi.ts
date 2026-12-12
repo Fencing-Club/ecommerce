@@ -2,8 +2,8 @@
 // Vacation mode saved, and the Worker's check of the live storefront.
 import { type AdminQuery, request } from "../../../shared/adminApi"
 import type { StorefrontCheck } from "../../../shared/storefrontCheck"
+import { parseVacation, type Vacation } from "../../../shared/vacation"
 import type { AdminApi } from "../adminApi"
-import { parseVacation, type Vacation } from "./factsForm"
 
 export type ShopDetails = {
   name: string
@@ -14,7 +14,7 @@ export type ShopDetails = {
   address: { lines: string[]; city: string | undefined; phone: string | undefined; countryCode: string | undefined }
   /** The kinds of policy the store has written, such as `REFUND_POLICY`. */
   policies: string[]
-  vacation: Vacation | undefined
+  vacation: Vacation | null
 }
 
 type ShopQuery = {
