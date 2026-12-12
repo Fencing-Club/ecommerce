@@ -133,13 +133,17 @@ export default {
   args: { variant: undefined, module: undefined, sold_with: undefined, order: null, bundle: false, right_hand_only: false, m_on_sale: false, store_product: null },
 };
 
-/** As `templates/product.json` sets it up, on size M: the free returns line under the buy box and back-in-stock signups. */
+/**
+ * As `templates/product.json` sets it up, on size M: the shipping note under the price, the free returns line under the
+ * buy box and back-in-stock signups.
+ */
 export const Default = {
   render: templateSection('product', 'main-product', { variables: { product: productPageProduct(9204) }, globals: store }),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: 'Novus Underarm Protector 350N' })).toBeVisible();
     await expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: /^Add to cart/ })).toBeVisible();
+    await expect(canvas.getByText(/calculated at checkout/)).toHaveTextContent('Shipping calculated at checkout');
     await expect(canvas.getByText('Free returns')).toBeVisible();
     await expect(canvas.getByText('30 days in the US')).toBeVisible();
   },

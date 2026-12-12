@@ -15,7 +15,8 @@ the product page still adds the product to it.
 - The head: Shop all for the brand, the name, the subtitle from `custom.subtitle`, and the rating, whose review count
   links to Reviews. Under the price, Shopify's `payment_terms` draws the Shop Pay Installments line, with the
   installment price and the Shop Pay logo, only on stores that offer Shop Pay Installments. Elsewhere it draws
-  nothing.
+  nothing. Under it, Shipping calculated at checkout links Shipping to the store's Shipping policy page, or to
+  Shopify's shipping policy when there's no such page.
 - `snippets/product-gallery.liquid`: the first photo large over a grid of two on desktop, showing five, with
   View all photos when there are more. Phones get a carousel that peeks at the next photo, with dots. The badges sit
   over the gallery and the zoom icon on whichever photo is first. As on product cards, the protection badge is top

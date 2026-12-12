@@ -129,6 +129,14 @@
                     <input type="hidden" name="id" value="{{ current.id }}">
                     {{ form | payment_terms }}
                   {%- endform -%}
+                  {%- assign shipping_policy_url = pages['shipping-policy'].url | default: shop.shipping_policy.url -%}
+                  <p class="product-page__shipping-note">
+                    {%- if shipping_policy_url != blank -%}
+                      {{ 'products.product.shipping_policy_html' | t: link: shipping_policy_url }}
+                    {%- else -%}
+                      {{ 'products.product.shipping_at_checkout' | t }}
+                    {%- endif -%}
+                  </p>
                 </div>
                 <hr class="product-page__rule">
               </div>
