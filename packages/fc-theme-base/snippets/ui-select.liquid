@@ -1,8 +1,11 @@
 {%- comment -%}
-  Only pages with a select load its script. It's safe to load more than once, so every select can bring it.
+  Only pages with a select load its script. It's safe to load more than once, so every select can bring it, but a
+  caller that renders several in a loop passes `script: false` and loads `ui-select.js` once itself.
   `additional_props` adds trusted, template-owned attributes to the select.
 {%- endcomment -%}
-<script src="{{ 'ui-select.js' | asset_url }}" defer="defer"></script>
+{%- unless script == false -%}
+  <script src="{{ 'ui-select.js' | asset_url }}" defer="defer"></script>
+{%- endunless -%}
 <ui-select class="ui-select ui-field" data-label="{{ label | escape }}">
   <label id="{{ id | escape }}-label" class="ui-field__label{% if hide_label %} visually-hidden{% endif %}" for="{{ id | escape }}">{{ label | escape }}</label>
   <div class="ui-select__control">

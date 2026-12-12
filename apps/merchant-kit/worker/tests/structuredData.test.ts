@@ -49,7 +49,9 @@ function fakeStorefront() {
     /** The password that opens the store while it's closed, or null when it's open. */
     password: null as string | null,
     /** The paths visitors asked for, in order. */
-    visits: [] as string[]
+    visits: [] as string[],
+    /** How many more times Shopify answers each path with 429, asking the visitor to slow down. */
+    busy: new Map<string, number>()
   }
 
   const sitemapIndex = () =>
@@ -61,6 +63,11 @@ function fakeStorefront() {
       .join("")}</urlset>`
 
   function visit(path: string, cookie: string | null) {
+    const busy = state.busy.get(path) ?? 0
+    if (busy > 0) {
+      state.busy.set(path, busy - 1)
+      return answer(`${origin}${path}`, null, { status: 429, headers: { "retry-after": "60" } })
+    }
     if (state.password && !cookie?.includes("_shopify_essential=open")) {
       return answer(`${origin}/password`, html("Opening soon"))
     }
@@ -95,7 +102,24 @@ function fakeStorefront() {
   return { state, visit, login }
 }
 
-/** Shopify's answers to the checks' Admin API queries: the shop's time zone, name and email. */
+/** The live theme's Liquid that writes the product pages' script, as `product` renders it. */
+const productLiquid = [
+  "<div>{{ product.title }}</div>",
+  '<script type="application/ld+json">',
+  '{"@type":"Product","name":{{ product.title | json }},"image":"https://cdn.test/item.jpg",',
+  '"brand":{"@type":"Brand","name":"Leon Paul"},"gtin13":"5012345678900",',
+  '"offers":{"@type":"Offer",{% if price %}"price":{{ price | json }},{% endif %}"priceCurrency":"USD",',
+  '"availability":"https://schema.org/InStock"}}',
+  "</script>"
+].join("\n")
+
+const themeFiles = [
+  { filename: "sections/main-product.liquid", body: { content: productLiquid } },
+  { filename: "snippets/price.liquid", body: { content: "{{ price | money }}" } },
+  { filename: "templates/product.json", body: { content: '{"sections":{"main":{"type":"main-product"}}}' } }
+]
+
+/** Shopify's answers to the checks' Admin API queries: the shop's time zone, name and email, and the theme's files. */
 function adminAnswer(query: string) {
   if (query.includes("query CheckZone")) {
     return shopify.down
@@ -105,14 +129,21 @@ function adminAnswer(query: string) {
   if (query.includes("query CheckAlert")) {
     return Response.json({ data: { shop: { name: "Fencing Test", email: "owner@fencing.test" } } })
   }
+  if (query.includes("query CheckThemeFiles")) {
+    shopify.themeReads += 1
+    return Response.json({
+      data: { theme: { files: { nodes: themeFiles, pageInfo: { hasNextPage: false, endCursor: null } } } }
+    })
+  }
   return undefined
 }
 
-/** Whether Shopify's Admin API is failing. */
-const shopify = { down: false }
+/** Whether Shopify's Admin API is failing, and how many times a check read the theme's files. */
+const shopify = { down: false, themeReads: 0 }
 
 beforeEach(async () => {
   shopify.down = false
+  shopify.themeReads = 0
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-12T18:00:00Z") })
   env = await testEnv([shop, otherShop])
   world = fakeWorld()
@@ -291,6 +322,58 @@ describe("ignoring an issue", () => {
   })
 })
 
+describe("a store that asks the check to slow down", () => {
+  /** Runs the next message on the checks' queue, as Cloudflare would once its delay passes. */
+  async function runNextCheck() {
+    const message = env.CHECKS.messages.shift()
+    if (message) {
+      await worker.queue({ messages: [{ body: message, ack: () => undefined, retry: () => undefined }] }, env)
+    }
+  }
+
+  it("waits as long as Shopify asks, then checks the store", async () => {
+    store.state.busy.set("/", 1)
+
+    await firstCheck()
+
+    expect(env.CHECKS.delays).toContain(60)
+    expect((await view()).latest).toMatchObject({ status: "finished", planned: 4, done: 4, unreachable: 0 })
+  })
+
+  it("reads a page Shopify was too busy to send on the next try", async () => {
+    store.state.busy.set("/products/mask", 1)
+
+    await firstCheck()
+
+    expect((await view()).latest).toMatchObject({ status: "finished", planned: 4, done: 4, unreachable: 0 })
+    expect(store.state.visits.filter((path) => path === "/products/mask")).toHaveLength(1)
+  })
+
+  it("keeps the pages it knows when a sitemap is busy", async () => {
+    await firstCheck()
+    store.state.busy.set("/sitemap_products_1.xml?from=1&to=99", 1)
+    vi.setSystemTime(Date.now() + 60_000)
+
+    expect((await checkNow()).status).toBe(200)
+    await runChecks()
+
+    expect(await view()).toMatchObject({ pageCount: 4, latest: { status: "finished", done: 4 } })
+  })
+
+  it("ends as failed when the store stays busy past the two hours a check gets", async () => {
+    store.state.busy.set("/", Number.POSITIVE_INFINITY)
+    await summary()
+    await runNextCheck()
+    expect(await summary()).toMatchObject({ running: true })
+
+    vi.setSystemTime(Date.now() + 3 * 60 * 60 * 1000)
+    await runNextCheck()
+
+    expect((await view()).latest).toMatchObject({ status: "failed" })
+    expect(env.CHECKS.messages).toEqual([])
+  })
+})
+
 describe("a store behind a password", () => {
   beforeEach(() => {
     store.state.password = "fence"
@@ -433,6 +516,27 @@ describe("viewing a finding's code", () => {
 
     const elsewhere = await adminCall(env, `/structured-data/code?finding=${findingId}`, {}, otherShop)
     expect(elsewhere.status).toBe(404)
+  })
+
+  it("names the theme file that wrote a script, reading the theme's files again only for changed scripts", async () => {
+    await firstCheck()
+    const [issue] = (await view()).issues
+    expect(issue?.files).toEqual(["sections/main-product.liquid"])
+    const code = await (await adminCall(env, `/structured-data/code?finding=${issue?.pages[0]?.findingId}`)).json()
+    expect(code.scripts[0].file).toBe("sections/main-product.liquid")
+    expect(shopify.themeReads).toBe(1)
+
+    vi.setSystemTime(Date.now() + 60_000)
+    await checkNow()
+    await runChecks()
+    expect(shopify.themeReads).toBe(1)
+
+    store.state.pages.set("/products/sword", html("Club sword", product("Club sword", "0.00")))
+    vi.setSystemTime(Date.now() + 60_000)
+    await checkNow()
+    await runChecks()
+    expect(shopify.themeReads).toBe(2)
+    expect((await view()).issues.map(({ files }) => files)).toEqual([["sections/main-product.liquid"]])
   })
 })
 

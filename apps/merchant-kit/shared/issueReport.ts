@@ -41,6 +41,8 @@ export type FindingRow = {
   openedAt: number
   closedAt: number | null
   sources: SourceRow[]
+  /** The theme files that wrote the scripts the finding is about, when the check found them. */
+  files: string[]
 }
 
 /** Staff's choice to stop seeing an issue on one page, or on every page when `pageId` is null. */
@@ -66,6 +68,8 @@ export type Issue = {
   key: string
   severity: Severity
   sources: SourceRow[]
+  /** The theme files behind the issue on any of its pages, each once. */
+  files: string[]
   firstFoundAt: number
   pages: IssuePage[]
   /** The theme published just before the issue was first found, which likely caused it. */
@@ -169,10 +173,12 @@ export function openIssues(
       key: finding.key,
       severity: markupRules[finding.rule].severity,
       sources: finding.sources,
+      files: [],
       firstFoundAt: finding.openedAt,
       pages: [],
       since: undefined
     }
+    issue.files = [...new Set([...issue.files, ...finding.files])]
     issue.firstFoundAt = Math.min(issue.firstFoundAt, finding.openedAt)
     issue.pages.push(issuePage(page, finding))
     issues.set(id, issue)

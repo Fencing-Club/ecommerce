@@ -40,6 +40,8 @@ change elsewhere, and sends the emails.
 - [Development](development.md): function types, builds, sample carts and tests.
 - [Releasing](releasing.md): deploying the app and installing it on a store.
 - [The privacy policy](privacy.md): the public policy and terms for stores, and what they promise the code keeps.
+- [Data protection](data-protection.md): the app's answers to Shopify's data protection questions, and what keeps each
+  one true.
 - [Incident response](incident-response.md): what to do when the app's data or systems may have been reached.
 - [Rewards](rewards.md): free shipping and gift tiers with dates, customer rules and results, what checkout enforces,
   and how the storefront shows them.

@@ -246,6 +246,16 @@ describe("recording rewarded orders", () => {
     expect((await results(30)).rows).toEqual([])
   })
 
+  it("drops a customer's orders when Shopify redacts the customer", async () => {
+    await orderEvent("orders/create")
+    await eventCall(env, "customers/redact", {
+      shop_domain: shop,
+      customer: { id: 1, email: "buyer@example.com", phone: null },
+      orders_to_redact: [9100]
+    })
+    expect((await results(30)).rows).toEqual([])
+  })
+
   it("erases the shop's results when Shopify redacts the shop", async () => {
     await orderEvent("orders/create")
     await eventCall(env, "shop/redact", { shop_domain: shop })

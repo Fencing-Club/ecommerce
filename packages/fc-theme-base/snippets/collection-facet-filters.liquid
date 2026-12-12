@@ -6,13 +6,16 @@
   - results: {Collection} Collection whose filters are rendered (required)
   - section_id: {String} Owning section id, for unique ids (required)
   - show_categories: {Boolean} Shows the category tree first
+  - assets: {Boolean} False leaves out its stylesheets and the price filter's script, for a second copy on the page
 
   Native inputs carry Shopify add/remove URLs, which collection-filters.js navigates to. The collection and search
   pages both use it. Links remain available
   without JavaScript.
 {%- endcomment -%}
-{{ 'component-swatch-input.css' | asset_url | stylesheet_tag }}
-{{ 'component-collection-filters.css' | asset_url | stylesheet_tag }}
+{%- unless assets == false -%}
+  {{ 'component-swatch-input.css' | asset_url | stylesheet_tag }}
+  {{ 'component-collection-filters.css' | asset_url | stylesheet_tag }}
+{%- endunless -%}
 {%- assign more_after = 4 -%}
 <nav class="collection-curated-filters" aria-label="{{ 'products.facets.filter_by_label' | t }}">
   {%- if show_categories -%}
@@ -100,7 +103,7 @@
         {%- elsif presentation == 'price' -%}
           <price-range class="collection-filter-group__price">
             {%- assign price_prefix = 'CollectionFilter-' | append: section_id | append: '-' -%}
-            {%- render 'price-facet', filter: filter, id_prefix: price_prefix -%}
+            {%- render 'price-facet', filter: filter, id_prefix: price_prefix, script: assets -%}
           </price-range>
         {%- else -%}
           {%- assign shown = 0 -%}

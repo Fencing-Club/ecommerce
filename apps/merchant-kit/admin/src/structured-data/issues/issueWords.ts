@@ -58,12 +58,25 @@ export function distinctSources(sources: readonly SourceRow[]) {
   })
 }
 
-/** "From your theme and the Judge Me Reviews app", or undefined when the fix is in the store's own data. */
-export function sourceLine(t: Translate, i18n: Pick<I18n, "formatList">, issue: Pick<Issue, "rule" | "sources">) {
+/** Your theme's own files, such as "your theme's sections/main-product.liquid", or "your theme" without them. */
+export const themeName = (t: Translate, i18n: Pick<I18n, "formatList">, files: readonly string[]) =>
+  files.length > 0 ? t("sources.themeFiles", { files: i18n.formatList(files) }) : t("sources.theme")
+
+/**
+ * "From your theme's sections/main-product.liquid and the Judge Me Reviews app", or undefined when the fix is in the
+ * store's own data.
+ */
+export function sourceLine(
+  t: Translate,
+  i18n: Pick<I18n, "formatList">,
+  issue: Pick<Issue, "rule" | "sources" | "files">
+) {
   if (markupRules[issue.rule].fixIn === "data") {
     return undefined
   }
-  const names = distinctSources(issue.sources).map((source) => sourceName(t, source))
+  const names = distinctSources(issue.sources).map((source) =>
+    source.kind === "theme" ? themeName(t, i18n, issue.files) : sourceName(t, source)
+  )
   return names.length > 0 ? t("sources.from", { sources: i18n.formatList(names) }) : undefined
 }
 
@@ -213,9 +226,9 @@ export function resourceLink(page: Pick<IssuePage, "kind" | "resourceId">) {
   return undefined
 }
 
-/** The theme's code editor, at the live theme when the check knows it. */
-export const codeEditorLink = (themeId: string | null | undefined) =>
-  themeId ? `shopify://admin/themes/${themeId}?key=layout/theme.liquid` : "shopify://admin/themes"
+/** The theme's code editor at a file, `layout/theme.liquid` unless given, in the live theme when the check knows it. */
+export const codeEditorLink = (themeId: string | null | undefined, file = "layout/theme.liquid") =>
+  themeId ? `shopify://admin/themes/${themeId}?key=${file}` : "shopify://admin/themes"
 
 /** The bulk editor with one field open for the given products, or their variants. */
 export function bulkEditorLink(resource: "Product" | "ProductVariant", field: string, productIds: readonly string[]) {

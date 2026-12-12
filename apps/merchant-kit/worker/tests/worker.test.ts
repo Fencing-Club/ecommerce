@@ -106,6 +106,8 @@ function fakeShopify() {
     ] as OrderLine[],
     staged: [] as OrderLine[],
     edits: 0,
+    /** Why Shopify won't edit the order: none while it will. */
+    uneditableReasons: [] as string[],
     editErrors: [] as { message: string }[],
     rewardsCopy: undefined as unknown,
     freeRateActive: true,
@@ -252,7 +254,13 @@ function fakeShopify() {
         return Response.json({
           data: {
             shop: { currencyCode: "USD", rewardsSettings: { jsonValue: state.rewardsSettings } },
-            order: { presentmentCurrencyCode: "USD", customAttributes: state.orderAttributes, lineItems }
+            order: {
+              presentmentCurrencyCode: "USD",
+              merchantEditable: state.uneditableReasons.length === 0,
+              merchantEditableErrors: state.uneditableReasons,
+              customAttributes: state.orderAttributes,
+              lineItems
+            }
           }
         })
       }
@@ -358,6 +366,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 const connect = (token: string | null) =>
@@ -575,9 +584,19 @@ describe("new orders", () => {
     expect(shopify.state.edits).toBe(0)
   })
 
-  it("leaves the event in the queue when the order can't be edited", async () => {
+  it("adds no gifts to an order Shopify won't edit, and logs why instead of retrying", async () => {
+    const warned = vi.spyOn(console, "warn").mockReturnValue()
     await connect(idToken())
-    shopify.state.editErrors = [{ message: "The order can't be edited." }]
+    shopify.state.uneditableReasons = ["Canceled orders can't be edited."]
+    await event("orders/create")
+    expect(customLines()).toEqual([])
+    expect(shopify.state.edits).toBe(0)
+    expect(warned).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Canceled orders can't be edited."))
+  })
+
+  it("leaves the event in the queue when Shopify fails to start the edit", async () => {
+    await connect(idToken())
+    shopify.state.editErrors = [{ message: "Something went wrong." }]
     await expect(event("orders/create")).rejects.toThrow(`The orders/create event for ${shop} failed`)
     expect(customLines()).toEqual([])
   })

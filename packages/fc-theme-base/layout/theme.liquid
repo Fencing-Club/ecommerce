@@ -35,11 +35,6 @@
 
     {% render 'meta-tags', description: meta_description %}
 
-    {%- comment -%} Collection pages and the collection list render it from their sections, so it can list their items. {%- endcomment -%}
-    {%- if settings.structured_data_enabled and request.page_type != 'collection' and request.page_type != 'list-collections' -%}
-      {%- render 'structured-data' -%}
-    {%- endif -%}
-
     <script type="module">
       import * as StandardEvents from 'https://cdn.shopify.com/storefront/standard-events.js';
 
@@ -270,5 +265,13 @@
       doesn't wait for their markup. Each is a section in the Overlays group (docs/shopify-cart.md).
     {%- endcomment -%}
     {% sections 'overlay-group' %}
+
+    {%- comment -%}
+      Search engines read structured data anywhere on the page, so it comes last, out of the way of what the shopper
+      sees. Collection pages and the collection list render it from their sections, so it can list their items.
+    {%- endcomment -%}
+    {%- if settings.structured_data_enabled and request.page_type != 'collection' and request.page_type != 'list-collections' -%}
+      {%- render 'structured-data' -%}
+    {%- endif -%}
   </body>
 </html>

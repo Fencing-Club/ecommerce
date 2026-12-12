@@ -29,6 +29,7 @@ The new Fencing Club Shopify theme, built on Dawn.
 - [Drawers](shopify-drawers.md)
 - [Gift card page](shopify-gift-card-page.md)
 - [Gift card recipient](shopify-gift-card-recipient.md)
+- [Gift card's own page](shopify-gift-card-template.md)
 - [Header menu](shopify-header-menu.md)
 - [Interaction states](shopify-interaction-states.md)
 - [Journal](shopify-journal.md)

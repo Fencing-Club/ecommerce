@@ -1,17 +1,19 @@
 // A shop's structured data check results as the report logic in shared/issueReport.ts takes them: its pages, each
-// read of a page, its findings with what each source sent, its ignores and its theme publishes, kept for 90 days. See
-// docs/structured-data-issues.md.
-import { and, asc, eq, gt, inArray, isNull, ne, or } from "drizzle-orm"
+// read of a page, its findings with what each source sent and the theme files behind them, its ignores and its theme
+// publishes, kept for 90 days. See docs/structured-data-issues.md.
+import { and, asc, eq, gt, inArray, isNotNull, isNull, ne, or } from "drizzle-orm"
 import type { FindingRow, IgnoreRow, PageCheckRow, PageRow, PublishRow, SourceRow } from "../../shared/issueReport"
 import { isRuleId } from "../../shared/markupRules"
 import { database } from "./db"
 import {
   structuredDataChecks as checks,
+  structuredDataFindingScripts as findingScripts,
   structuredDataFindings as findings,
   structuredDataFindingSources as findingSources,
   structuredDataIgnores as ignores,
   structuredDataPageChecks as pageChecks,
   structuredDataPages as pages,
+  structuredDataScripts as scripts,
   structuredDataThemePublishes as publishes
 } from "./db/schema"
 import type { Env } from "./shopify"
@@ -76,6 +78,26 @@ export async function reportRows(env: Env, shop: string, now: number): Promise<R
       ])
     }
   }
+  const files = new Map<number, string[]>()
+  for (const part of chunks(
+    findingRows.map(({ id }) => id),
+    90
+  )) {
+    const rows = await db
+      .select({ findingId: findingScripts.findingId, file: scripts.file })
+      .from(findingScripts)
+      .innerJoin(findings, eq(findings.id, findingScripts.findingId))
+      .innerJoin(scripts, and(eq(scripts.pageId, findings.pageId), eq(scripts.position, findingScripts.position)))
+      .where(and(inArray(findingScripts.findingId, part), isNotNull(scripts.file)))
+      .orderBy(asc(findingScripts.findingId), asc(findingScripts.position))
+      .all()
+    for (const { findingId, file } of rows) {
+      const known = files.get(findingId) ?? []
+      if (file && !known.includes(file)) {
+        files.set(findingId, [...known, file])
+      }
+    }
+  }
   return {
     pages: pageRows.map((page) => ({
       id: page.id,
@@ -100,7 +122,8 @@ export async function reportRows(env: Env, shop: string, now: number): Promise<R
               key: row.key,
               openedAt: row.openedAt.getTime(),
               closedAt: row.closedAt?.getTime() ?? null,
-              sources: sources.get(row.id) ?? []
+              sources: sources.get(row.id) ?? [],
+              files: files.get(row.id) ?? []
             }
           ]
         : []

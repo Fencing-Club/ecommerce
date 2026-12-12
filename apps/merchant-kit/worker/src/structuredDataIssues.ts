@@ -233,7 +233,7 @@ export async function findingCode(env: Env, shop: string, findingId: number): Pr
   const shown = positions.length > 0 ? pageScripts.filter(({ position }) => positions.includes(position)) : pageScripts
   return {
     page: { path: found.path, title: found.title, resourceId: found.resourceId },
-    scripts: shown.map((row) => ({ source: scriptSource(row), body: row.body }))
+    scripts: shown.map((row) => ({ source: scriptSource(row), body: row.body, file: row.file }))
   }
 }
 
@@ -331,7 +331,8 @@ export async function structuredDataRoute(request: Request, env: Env, shop: stri
     if (access.status === "password") {
       return problem("wrong-password", 400)
     }
-    if (access.status === "unreachable") {
+    // A busy store couldn't say whether the password works, so staff try again as for one that didn't answer.
+    if (access.status === "unreachable" || access.status === "busy") {
       return problem("unreachable", 502)
     }
     await shopSettings(env, shop)

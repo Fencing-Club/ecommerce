@@ -20,7 +20,7 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
   what they cost, for [results](rewards.md#results); an event delivered again replaces the record. `orders/cancelled`
   drops it. While the store is away, it emails the customer when the order ships; see
   [the vacation email](vacation-email.md). The subscription's `include_fields` limits both events to the order's ID. A
-  failure leaves the event in the queue.
+  failure leaves the event in the queue, except an order Shopify won't edit, which gets a warning and no gift items.
 - **The Rewards page:** `/api/rewards/results` answers the page's results for the last 7, 30 or 90 days. Serving the
   page itself, the Worker marks it when the shop has had a rewarded order, so its skeleton has a Results card.
 - **Daily run:** a cron trigger rebuilds every connected shop's copies each morning, which also catches an offer whose
@@ -39,8 +39,8 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
   time. See [structured data checks](structured-data-issues.md).
 - **Uninstalling:** the `app/uninstalled` event drops the shop's tokens.
 - **Privacy events:** every public app answers Shopify's three. `shop/redact` erases everything the app holds for the
-  shop, its results and tokens too. `customers/redact` drops the customer's back-in-stock requests; see
-  [back in stock](back-in-stock.md).
+  shop, its results and tokens too. `customers/redact` drops the customer's back-in-stock requests, see
+  [back in stock](back-in-stock.md), and the Rewards results of the orders it names.
 - **Logs:** a failed rebuild logs the topic, the shop and the error. Workers Logs keeps them: open the Worker in the
   Cloudflare dashboard, then its Observability tab.
 
