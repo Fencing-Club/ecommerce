@@ -254,6 +254,9 @@ export function TemplateCodeEditor({
     const completions = liquid(variableCompletions(variablesKey.split(" ")))
     const editor = new EditorView({
       parent: host,
+      // The editor is in the page's document. Looking its root up from a Polaris component's slot would find the
+      // component's shadow root, and CodeMirror's styles would go there, where they can't reach the editor.
+      root: host.ownerDocument,
       state: EditorState.create({
         doc: latestRef.current.value,
         extensions: [

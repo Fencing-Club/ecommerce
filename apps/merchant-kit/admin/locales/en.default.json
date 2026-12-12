@@ -1545,6 +1545,7 @@
       "sources": {
         "from": "From {{sources}}",
         "theme": "your theme",
+        "themeFiles": "your theme's {{files}}",
         "app": "the {{app}} app",
         "embed": "Merchant Kit",
         "themeLabel": "Theme",
@@ -1772,6 +1773,9 @@
       "code": {
         "pageSent": "What the page sent for {{page}}",
         "sourceSent": "What {{source}} sent",
+        "fileLines": "{{file}}, lines {{first}} to {{last}}",
+        "fileLine": "{{file}}, line {{line}}",
+        "themeLine": "Your theme writes this on line {{line}} of {{file}}.",
         "fromApp": "From the {{app}} app. Copy the report and send it to {{app}} support.",
         "copyReport": "Copy report",
         "copyCode": "Copy code",
@@ -1787,6 +1791,11 @@
           "missing-comma": "Line {{line}} is missing a comma before the next value. Add one at its end.",
           "control-character": "Line {{line}} has a line break or tab inside quotes. Remove it, or write it as \\n.",
           "unexpected-end": "The script ends before it's finished. Line {{line}} is missing a closing } or ].",
+          "leading-zero": "Line {{line}} writes {{key}} as a number starting with 0, like a barcode. JSON numbers can't start with 0, so put the value in quotation marks.",
+          "empty-value": "Line {{line}} has nothing after {{key}}. Leave {{key}} out when it has no value.",
+          "unquoted-text": "Line {{line}} has text for {{key}} without quotation marks. Put the value in quotation marks.",
+          "unescaped-quote": "Line {{line}} has a quotation mark inside {{key}}, which ends the value too soon. Write that quotation mark as \\\".",
+          "single-quotes": "Line {{line}} uses single quotation marks. JSON needs double quotation marks around keys and text.",
           "unexpected": "Line {{line}} has something Google can't read here. Check the quotes and brackets around it."
         },
         "twoPrices": "{{first}} sends {{firstPrice}} and {{second}} sends {{secondPrice}} for {{page}}.",

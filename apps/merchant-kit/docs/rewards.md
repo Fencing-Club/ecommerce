@@ -86,6 +86,9 @@ a custom gift's stock.
   can set cart attributes themselves.
 - One order edit adds all of an order's gifts, and doesn't email the shopper.
 - A gift the order already has as a custom item isn't added again, so an event the queue delivers twice adds it once.
+- Shopify won't let apps edit some orders, such as cancelled or archived ones. Those orders get no gift item, and the
+  gift stays under Additional details. The Worker logs a warning with Shopify's reason and doesn't try again, since a
+  retry can't help. Any other failure leaves the event in the queue, to be tried again.
 - The event carries only the order's ID. The Worker reads the order from the Admin API and keeps nothing.
 
 ## Dates
@@ -185,7 +188,8 @@ cost, so the page says how many orders it couldn't price, and why.
 
 [The sync Worker](sync-worker.md) records each order that got a reward when it comes in (`orders/create`): its ID,
 date, sales, the rewards it got and their cost at the time, in [its own database](database.md). It keeps no customer
-details, and a cancelled order (`orders/cancelled`) drops out. Results start when Rewards does.
+details, and a cancelled order (`orders/cancelled`) drops out, as does one Shopify erases with its customer's data
+(`customers/redact`). Results start when Rewards does.
 
 ### How the Worker tells
 
@@ -405,8 +409,8 @@ Rewards adds:
   read where an order ships only by country and province;
 - `write_customers`, to tag customers who got a gift.
 
-The order events need Shopify's approval for protected customer data, even though the app keeps none. The product
-picker needs nothing new.
+The order events need Shopify's approval for protected customer data. The app keeps only what results need from an
+order, with nothing that names the customer. The product picker needs nothing new.
 
 ## Open questions
 

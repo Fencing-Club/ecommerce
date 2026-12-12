@@ -18,7 +18,7 @@ import { type ShopifyEvent, shopifyEvent } from "./events"
 import { addCustomGiftsToOrder } from "./orderGifts"
 import { readQueue, sqsQueue } from "./queue"
 import { forgetCustomer, forgetShopRestock, hasWaitingFor, sendRestockAlerts, sweepRestock } from "./restock"
-import { forgetRewardOrder, forgetShopResults, hasRewardedOrders, recordRewardOrder } from "./rewardResults"
+import { forgetRewardOrders, forgetShopResults, hasRewardedOrders, recordRewardOrder } from "./rewardResults"
 import { removeSendingDomain } from "./sender"
 import {
   accessToken,
@@ -83,6 +83,14 @@ async function connect(request: Request, env: Env) {
 /** The fields of an event's payload, or of a value in it, or none when it isn't an object. */
 const fields = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null ? Object.fromEntries(Object.entries(value)) : {}
+
+/** The orders a customer redaction names, which it gives as numbers. */
+const redactedOrders = (ids: unknown) =>
+  Array.isArray(ids)
+    ? ids
+        .filter((id): id is number | string => typeof id === "number" || typeof id === "string")
+        .map((id) => `gid://shopify/Order/${id}`)
+    : []
 
 /** The order an order event names: it carries only the order's ID. */
 function eventOrder(payload: unknown) {
@@ -162,10 +170,10 @@ async function stockChanged(env: Env, shop: string, payload: Record<string, unkn
 /**
  * A discount or shipping profile change rebuilds the shop's copy, a stock change sends the alerts it makes due, a new
  * order gets its custom gifts, its rewards recorded and, while the store is away, the vacation email, and a cancelled
- * one leaves the results. Uninstalling drops the
- * shop's tokens. Of Shopify's privacy requests, a customer's redaction drops their back-in-stock requests, and the
- * shop's redaction, two days after it uninstalls, erases all it had. A customer's data request needs only an answer: staff find what the app holds for an address on the Back in
- * stock page.
+ * one leaves the results. Uninstalling drops the shop's tokens. Of Shopify's privacy requests, a customer's redaction
+ * drops their back-in-stock requests and their orders' results, and the shop's redaction, two days after it
+ * uninstalls, erases all it had. A customer's data request needs only an answer: staff find what the app holds for an
+ * address on the Back in stock page.
  */
 async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
   if (topic === "app/uninstalled") {
@@ -173,10 +181,12 @@ async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
   } else if (topic === "shop/redact") {
     await eraseShop(env, shop)
   } else if (topic === "customers/redact") {
-    const { email } = fields(fields(payload).customer)
+    const { customer, orders_to_redact } = fields(payload)
+    const { email } = fields(customer)
     if (typeof email === "string") {
       await forgetCustomer(env, shop, email)
     }
+    await forgetRewardOrders(env, shop, redactedOrders(orders_to_redact))
   } else if (topic === "inventory_levels/update") {
     await stockChanged(env, shop, fields(payload))
   } else if (syncTopics.has(topic)) {
@@ -184,7 +194,7 @@ async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
   } else if (topic === "orders/create") {
     await orderCreated(env, shop, payload)
   } else if (topic === "orders/cancelled") {
-    await forgetRewardOrder(env, shop, eventOrder(payload))
+    await forgetRewardOrders(env, shop, [eventOrder(payload)])
   } else if (topic === "themes/publish") {
     const { id, name } = fields(payload)
     await themePublished(env, shop, { id, name })

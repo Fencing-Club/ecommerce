@@ -233,7 +233,7 @@ export async function findingCode(env: Env, shop: string, findingId: number): Pr
   const shown = positions.length > 0 ? pageScripts.filter(({ position }) => positions.includes(position)) : pageScripts
   return {
     page: { path: found.path, title: found.title, resourceId: found.resourceId },
-    scripts: shown.map((row) => ({ source: scriptSource(row), body: row.body }))
+    scripts: shown.map((row) => ({ source: scriptSource(row), body: row.body, file: row.file }))
   }
 }
 

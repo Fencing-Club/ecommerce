@@ -1,6 +1,6 @@
 // What the live theme shows of the trust signals, read from its files: for each place, whether its own code or the
 // app's block shows it, or that the theme can't hold app blocks at all. See docs/trust-signals-page.md#where-signals-show.
-import { parseThemeJson, type ThemeFile } from "../themeFiles"
+import { parseThemeJson, type ThemeFile } from "../../../shared/themeFiles"
 
 /** The places a theme shows. The Thank you page is checkout's, which no API reports. */
 export const themePlaces = ["product", "collection", "cart", "home"] as const

@@ -25,6 +25,7 @@ import {
   pageSummary,
   type ScriptSource
 } from "../../shared/pageMarkup"
+import { sectionNames, writingScript } from "../../shared/themeScripts"
 import { database } from "./db"
 import {
   structuredDataChecks as checks,
@@ -42,6 +43,7 @@ import { sendBatch } from "./resend"
 import { fromHeader, shopSender } from "./sender"
 import { connectedShops, type Env, shopAdmin } from "./shopify"
 import { reportRows } from "./structuredDataRows"
+import { type ThemeScripts, themeScripts } from "./themeScripts"
 
 /** What the checks queue carries: the check to carry on with. */
 export type CheckMessage = { shop: string; checkId: number }
@@ -74,6 +76,19 @@ const load = (url: string, cookie: string | undefined) =>
 /** A closed store sends every page to /password. */
 const isPasswordPage = (response: Response) => new URL(response.url).pathname.startsWith("/password")
 
+/**
+ * Logs why a check couldn't use a storefront address: the answer's status and the address it ended at, or the error the
+ * request threw. Gives null, the read's result.
+ */
+function unreadable(url: string, outcome: unknown): null {
+  const detail =
+    outcome instanceof Response
+      ? `it answered ${outcome.status} at ${outcome.url}`
+      : `the request failed: ${String(outcome)}`
+  console.warn(`A structured data check couldn't read ${url}: ${detail}`)
+  return null
+}
+
 /** The storefront's address, and the cookie its password gives, when the store is closed. */
 export type Storefront = { origin: string; cookie: string | undefined }
 
@@ -87,13 +102,18 @@ export type StorefrontAccess =
  * behind a password, the cookie typing the password gives.
  */
 export async function openStorefront(shop: string, password: string | null): Promise<StorefrontAccess> {
-  const home = await load(`https://${shop}/`, undefined).catch(() => null)
+  const homeUrl = `https://${shop}/`
+  const home = await load(homeUrl, undefined).catch((error: unknown) => unreadable(homeUrl, error))
   if (!home) {
     return { status: "unreachable" }
   }
   const { origin } = new URL(home.url)
   if (!isPasswordPage(home)) {
-    return home.ok ? { status: "open", storefront: { origin, cookie: undefined } } : { status: "unreachable" }
+    if (!home.ok) {
+      unreadable(homeUrl, home)
+      return { status: "unreachable" }
+    }
+    return { status: "open", storefront: { origin, cookie: undefined } }
   }
   if (!password) {
     return { status: "password", wrong: false }
@@ -103,7 +123,7 @@ export async function openStorefront(shop: string, password: string | null): Pro
     redirect: "manual",
     headers: { "user-agent": userAgent, "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ form_type: "storefront_password", utf8: "✓", password })
-  }).catch(() => null)
+  }).catch((error: unknown) => unreadable(`${origin}/password`, error))
   if (!login) {
     return { status: "unreachable" }
   }
@@ -117,7 +137,7 @@ export async function openStorefront(shop: string, password: string | null): Pro
     return { status: "password", wrong: true }
   }
   // Which cookie holds the password is Shopify's business, so the home page answers whether the cookies opened it.
-  const opened = await load(`${origin}/`, cookie).catch(() => null)
+  const opened = await load(`${origin}/`, cookie).catch((error: unknown) => unreadable(`${origin}/`, error))
   if (!opened) {
     return { status: "unreachable" }
   }
@@ -128,9 +148,13 @@ export async function openStorefront(shop: string, password: string | null): Pro
 
 /** The pages a store's sitemap lists, the home page first, or null when the sitemap can't be read. */
 export async function listPages({ origin, cookie }: Storefront): Promise<ListedPage[] | null> {
-  const index = await load(`${origin}/sitemap.xml`, cookie).catch(() => null)
-  if (!index?.ok || isPasswordPage(index)) {
+  const indexUrl = `${origin}/sitemap.xml`
+  const index = await load(indexUrl, cookie).catch((error: unknown) => unreadable(indexUrl, error))
+  if (!index) {
     return null
+  }
+  if (!index.ok || isPasswordPage(index)) {
+    return unreadable(indexUrl, index)
   }
   const root = readSitemap(await index.text(), origin)
   const listed = [...root.pages]
@@ -335,6 +359,7 @@ type PageRead =
       title: string | undefined
       image: string | undefined
       resourceId: string | undefined
+      /** The live theme, which every page names. */
       theme: { name: string; id: string | undefined } | undefined
     }
 
@@ -347,7 +372,8 @@ const resourceTypes: Record<string, string> = {
 
 /** Reads one page as a visitor would and checks its structured data. */
 export async function readPage(storefront: Storefront, page: { path: string; kind: PageKind }): Promise<PageRead> {
-  const response = await load(`${storefront.origin}${page.path}`, storefront.cookie).catch(() => null)
+  const url = `${storefront.origin}${page.path}`
+  const response = await load(url, storefront.cookie).catch((error: unknown) => unreadable(url, error))
   if (!response) {
     return { outcome: "unreachable" }
   }
@@ -355,6 +381,7 @@ export async function readPage(storefront: Storefront, page: { path: string; kin
     return { outcome: "gone" }
   }
   if (!response.ok || isPasswordPage(response)) {
+    unreadable(url, response)
     return { outcome: "unreachable" }
   }
   const html = await response.text()
@@ -369,7 +396,7 @@ export async function readPage(storefront: Storefront, page: { path: string; kin
     title: summary.title,
     image: summary.image,
     resourceId: resource && type ? `gid://shopify/${type}/${resource.id}` : undefined,
-    theme: page.kind === "home" ? liveTheme(html) : undefined
+    theme: liveTheme(html)
   }
 }
 
@@ -378,13 +405,65 @@ const sourceColumns = (source: ScriptSource) => ({
   app: source.kind === "app" ? source.app : null
 })
 
+/** The live theme's scripts by the theme's ID, read once a queue message, or undefined when they can't be read. */
+type ThemeReader = (themeId: string) => Promise<ThemeScripts | undefined>
+
+function themeReader(env: Env, shop: string): ThemeReader {
+  const read = new Map<string, Promise<ThemeScripts | undefined>>()
+  return (themeId) => {
+    const found =
+      read.get(themeId) ??
+      shopAdmin(env, shop)
+        .then((admin) => (admin ? themeScripts(admin, themeId) : undefined))
+        .catch((error: unknown) => {
+          console.error(`Reading the theme files of ${shop} failed`, error)
+          return undefined
+        })
+    read.set(themeId, found)
+    return found
+  }
+}
+
+/**
+ * The theme file that wrote each of a page's scripts, or null for another app's, the embed's, or one no file matches.
+ * A script the page sent before, unchanged, keeps its file, so the theme's files are read only for new scripts.
+ */
+async function scriptFiles(
+  env: Env,
+  pageId: number,
+  read: Extract<PageRead, { outcome: "checked" }>,
+  theme: ThemeReader
+) {
+  const before = await database(env)
+    .select({ position: scripts.position, body: scripts.body, file: scripts.file })
+    .from(scripts)
+    .where(eq(scripts.pageId, pageId))
+    .all()
+  return Promise.all(
+    read.scripts.map(async (script, position) => {
+      if (script.source.kind !== "theme") {
+        return null
+      }
+      const kept = before.find((row) => row.position === position && row.body === script.body)?.file
+      if (kept) {
+        return kept
+      }
+      const found = read.theme?.id ? await theme(read.theme.id) : undefined
+      return found
+        ? (writingScript(script.body, found.scripts, sectionNames(script.section, found.sections))?.file ?? null)
+        : null
+    })
+  )
+}
+
 /** Keeps what one read of a page gave: its outcome, its scripts, and its findings opened, kept or closed. */
 async function recordPage(
   env: Env,
   check: { id: number },
-  pageCheck: { id: number; pageId: number },
+  pageCheck: { id: number; pageId: number; kind: PageKind },
   read: PageRead,
-  now: number
+  now: number,
+  theme: ThemeReader
 ) {
   const db = database(env)
   const at = new Date(now)
@@ -406,7 +485,7 @@ async function recordPage(
       ...(read.resourceId ? { resourceId: read.resourceId } : {})
     })
     .where(eq(pages.id, pageCheck.pageId))
-  if (read.theme) {
+  if (read.theme && pageCheck.kind === "home") {
     await db
       .update(checks)
       .set({
@@ -416,11 +495,16 @@ async function recordPage(
       })
       .where(eq(checks.id, check.id))
   }
+  const files = await scriptFiles(env, pageCheck.pageId, read, theme)
   await db.delete(scripts).where(eq(scripts.pageId, pageCheck.pageId))
   for (const [position, script] of read.scripts.entries()) {
-    await db
-      .insert(scripts)
-      .values({ pageId: pageCheck.pageId, position, ...sourceColumns(script.source), body: script.body })
+    await db.insert(scripts).values({
+      pageId: pageCheck.pageId,
+      position,
+      ...sourceColumns(script.source),
+      body: script.body,
+      file: files[position] ?? null
+    })
   }
   const open = await db
     .select({ id: findings.id, rule: findings.rule, sourceKey: findings.sourceKey })
@@ -529,10 +613,11 @@ export async function continueCheck(env: Env, message: CheckMessage, now = Date.
     .limit(pagesPerMessage)
     .all()
   const reads = await inTurns(next, pagesAtOnce, (page) => readPage(storefront, page))
+  const theme = themeReader(env, check.shop)
   for (const [index, page] of next.entries()) {
     const read = reads[index]
     if (read) {
-      await recordPage(env, check, page, read, now)
+      await recordPage(env, check, page, read, now, theme)
     }
   }
   // A theme published meanwhile can add pages to the check, so it looks again before it ends.

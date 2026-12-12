@@ -96,7 +96,8 @@ export type IssuesSummary = {
 /** The scripts behind one finding, for View code: the page they're on and each script as the page sent it. */
 export type FindingCode = {
   page: { path: string; title: string | null; resourceId: string | null }
-  scripts: { source: ScriptSource; body: string }[]
+  /** Each script with the theme file that wrote it, for the theme's. */
+  scripts: { source: ScriptSource; body: string; file: string | null }[]
 }
 
 /** Why a request to the checks API was refused. */
