@@ -1,0 +1,66 @@
+{% doc %}
+  One line of reassurance through ui-trust-line: an icon and a short sentence with an optional detail, or the free
+  shipping line, which reads the cart's free US shipping minimum and shows only to shoppers who get it.
+{% enddoc %}
+{%- liquid
+  assign free_shipping = false
+  if block.settings.content == 'free_shipping'
+    assign free_shipping = true
+  endif
+-%}
+{%- render 'ui-trust-line',
+  text: block.settings.text,
+  detail: block.settings.detail,
+  icon: block.settings.icon,
+  free_shipping: free_shipping,
+  additional_props: block.shopify_attributes
+-%}
+
+{% schema %}
+{
+  "name": "t:blocks.trust_line.name",
+  "settings": [
+    {
+      "type": "select",
+      "id": "content",
+      "label": "t:blocks.trust_line.settings.content.label",
+      "info": "t:blocks.trust_line.settings.content.info",
+      "default": "custom",
+      "options": [
+        { "value": "custom", "label": "t:blocks.trust_line.settings.content.options.custom" },
+        { "value": "free_shipping", "label": "t:blocks.trust_line.settings.content.options.free_shipping" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "icon",
+      "label": "t:blocks.trust_line.settings.icon.label",
+      "default": "package-check",
+      "options": [
+        { "value": "truck", "label": "t:blocks.trust_line.settings.icon.options.truck" },
+        { "value": "package-check", "label": "t:blocks.trust_line.settings.icon.options.package" },
+        { "value": "users", "label": "t:blocks.trust_line.settings.icon.options.people" },
+        { "value": "shield-check", "label": "t:blocks.trust_line.settings.icon.options.shield" },
+        { "value": "rotate-ccw", "label": "t:blocks.trust_line.settings.icon.options.returns" },
+        { "value": "badge-check", "label": "t:blocks.trust_line.settings.icon.options.badge" },
+        { "value": "message-circle", "label": "t:blocks.trust_line.settings.icon.options.message" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "text",
+      "label": "t:blocks.trust_line.settings.text.label",
+      "default": "t:blocks.trust_line.settings.text.default",
+      "visible_if": "{{ block.settings.content == 'custom' }}"
+    },
+    {
+      "type": "text",
+      "id": "detail",
+      "label": "t:blocks.trust_line.settings.detail.label",
+      "info": "t:blocks.trust_line.settings.detail.info",
+      "visible_if": "{{ block.settings.content == 'custom' }}"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.trust_line.name" }]
+}
+{% endschema %}

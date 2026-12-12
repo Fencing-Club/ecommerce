@@ -74,16 +74,14 @@
   flex-direction: column;
   flex: 0 0 auto;
   gap: 1rem;
-  margin: 0;
   padding-bottom: 0.4rem;
+  color: var(--foreground);
 }
 
-.collection-hero__trust-item {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  font-size: 1.4rem;
-  color: var(--foreground);
+/* A free shipping line shows nothing to shoppers who don't get free shipping, so its empty block takes no gap. */
+.collection-hero__trust > :not(:has(.ui-trust-line)),
+.collection-hero__trust:not(:has(.ui-trust-line)) {
+  display: none;
 }
 
 .collection-tiles {

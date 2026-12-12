@@ -1,0 +1,53 @@
+{% doc %}
+  One line of reassurance: an icon and a short sentence, such as Club and team pricing. With a detail, the text reads
+  as a title and the detail follows it, muted. The free shipping line prints the cart's free US shipping minimum
+  instead, and shows nothing to shoppers who don't get free shipping (see cart-free-shipping).
+
+  @param {string} [text] - The sentence. Not needed with free_shipping.
+  @param {string} [detail] - Supporting text after it.
+  @param {string} [icon] - A ui-icon name. Default: check.
+  @param {boolean} [free_shipping] - Shows the free shipping line in place of the text.
+  @param {string} [tag] - p (default), or li inside a list.
+  @param {string} [size] - sm for small print, as in the cart summary.
+  @param {string} [additional_props] - Extra attributes, such as a block's shopify_attributes.
+
+  @example
+  {% render 'ui-trust-line', text: settings.cart_trust_returns, icon: 'rotate-ccw', tag: 'li', size: 'sm' %}
+{% enddoc %}
+{%- liquid
+  assign line = text | escape
+  if free_shipping
+    assign line = ''
+    capture threshold
+      render 'cart-free-shipping'
+    endcapture
+    assign threshold = threshold | plus: 0
+    if threshold > 0
+      assign amount = threshold | money_without_trailing_zeros
+      assign line = 'general.free_shipping' | t: amount: amount
+    endif
+  endif
+-%}
+{%- if line != blank -%}
+  {%- liquid
+    assign element = tag | default: 'p'
+    assign line_icon = icon | default: 'check'
+    assign classes = 'ui-trust-line'
+    assign icon_size = 16
+    if size == 'sm'
+      assign classes = classes | append: ' ui-trust-line--sm'
+      assign icon_size = 14
+    endif
+  -%}
+  <{{ element }} class="{{ classes }}" {{ additional_props }}>
+    {%- render 'ui-icon', icon: line_icon, size: icon_size -%}
+    {%- if detail != blank and free_shipping != true -%}
+      <span class="ui-trust-line__text">
+        <span class="ui-trust-line__title">{{ line }}</span>
+        <span class="ui-trust-line__detail">{{ detail | escape }}</span>
+      </span>
+    {%- else -%}
+      <span>{{ line }}</span>
+    {%- endif -%}
+  </{{ element }}>
+{%- endif -%}

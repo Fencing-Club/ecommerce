@@ -446,41 +446,6 @@
         "trust_info": {
           "content": "Trust lines sit beside the title on tablets and computers. Phones leave them out."
         }
-      },
-      "blocks": {
-        "trust": {
-          "name": "Trust line",
-          "settings": {
-            "content": {
-              "label": "Shows",
-              "info": "Free shipping uses the minimum in Theme settings > Cart and shows only to shoppers who get it.",
-              "options__custom": {
-                "label": "Your own text"
-              },
-              "options__free_shipping": {
-                "label": "Free shipping"
-              }
-            },
-            "icon": {
-              "label": "Icon",
-              "options__truck": {
-                "label": "Truck"
-              },
-              "options__package": {
-                "label": "Package"
-              },
-              "options__people": {
-                "label": "People"
-              },
-              "options__shield": {
-                "label": "Shield"
-              }
-            },
-            "text": {
-              "label": "Text"
-            }
-          }
-        }
       }
     },
     "main-collection-product-grid": {
@@ -1186,6 +1151,15 @@
     },
     "category_links": {
       "name": "Category links",
+      "settings": {
+        "nav_label": {
+          "label": "Screen reader label",
+          "info": "Names these links for screen readers. It doesn't show on the page."
+        }
+      }
+    },
+    "page_links": {
+      "name": "Page links",
       "settings": {
         "nav_label": {
           "label": "Screen reader label",
@@ -1978,6 +1952,20 @@
         "detail": {
           "label": "Detail",
           "info": "Optional. Follows the text, which then reads as a title."
+        }
+      }
+    },
+    "page_link": {
+      "name": "Page link",
+      "settings": {
+        "title": {
+          "label": "Title"
+        },
+        "description": {
+          "label": "Description"
+        },
+        "link": {
+          "label": "Link"
         }
       }
     }
