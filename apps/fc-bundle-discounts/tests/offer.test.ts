@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { type OfferConfig, offerCovers, packFor, parseOfferConfig, sharedTargets } from "../shared/offer"
+import { discountTypeOf, type OfferConfig, offerCovers, packFor, parseOfferConfig } from "../shared/offer"
 
 const smallParts: OfferConfig = {
   packs: [
@@ -20,6 +20,14 @@ const { excludeProductIds: _, ...withoutExcludedProducts } = smallParts
 describe("parseOfferConfig", () => {
   it("reads a complete offer", () => {
     expect(parseOfferConfig(smallParts)).toEqual(smallParts)
+  })
+
+  it("reads an offer that takes an amount off each item", () => {
+    const packs = [
+      { quantity: 3, amount: 2, label: "" },
+      { quantity: 5, amount: 3.75, label: "" }
+    ]
+    expect(parseOfferConfig({ ...smallParts, packs, defaultQuantity: 3 })?.packs).toEqual(packs)
   })
 
   it("reads an offer that preselects no pack", () => {
@@ -45,6 +53,22 @@ describe("parseOfferConfig", () => {
         ]
       }
     ],
+    ["no amount off", { ...smallParts, packs: [{ quantity: 3, amount: 0, label: "" }] }],
+    ["an amount off in fractions of a cent", { ...smallParts, packs: [{ quantity: 3, amount: 2.505, label: "" }] }],
+    [
+      "a pack with a percent and an amount",
+      { ...smallParts, packs: [{ quantity: 3, percent: 10, amount: 2, label: "" }] }
+    ],
+    [
+      "packs of both kinds",
+      {
+        ...smallParts,
+        packs: [
+          { quantity: 3, percent: 10, label: "" },
+          { quantity: 5, amount: 2, label: "" }
+        ]
+      }
+    ],
     ["an unknown way to count", { ...smallParts, count: "collection" }],
     ["a preselected pack the offer doesn't have", { ...smallParts, defaultQuantity: 4 }],
     ["no preselected pack setting", { ...smallParts, defaultQuantity: undefined }],
@@ -59,18 +83,25 @@ describe("parseOfferConfig", () => {
 describe("packFor", () => {
   it.each([
     [2, undefined],
-    [3, 10],
-    [4, 10],
-    [5, 15],
-    [9, 15],
-    [10, 20],
-    [40, 20]
-  ])("gives %i items the biggest pack they reach: %s% off", (count, percent) => {
-    expect(packFor(smallParts.packs, count)?.percent).toBe(percent)
+    [3, 3],
+    [4, 3],
+    [5, 5],
+    [9, 5],
+    [10, 10],
+    [40, 10]
+  ])("gives %i items the biggest pack they reach: the %s-pack", (count, quantity) => {
+    expect(packFor(smallParts.packs, count)?.quantity).toBe(quantity)
   })
 
   it("doesn't depend on the order of the packs", () => {
     expect(packFor(smallParts.packs.toReversed(), 7)?.quantity).toBe(5)
+  })
+})
+
+describe("discountTypeOf", () => {
+  it("tells an offer's discount type from its packs", () => {
+    expect(discountTypeOf(smallParts.packs)).toBe("percentage")
+    expect(discountTypeOf([{ quantity: 3, amount: 2, label: "" }])).toBe("amount")
   })
 })
 
@@ -85,25 +116,5 @@ describe("offerCovers", () => {
     ["an excluded product in an included collection", "gid://shopify/Product/3", collections(1), false]
   ])("covers %s: %s", (_, productId, collectionIds, covered) => {
     expect(offerCovers(smallParts, productId, collectionIds)).toBe(covered)
-  })
-})
-
-describe("sharedTargets", () => {
-  it("lists the collections and products both offers include", () => {
-    const other: OfferConfig = {
-      ...smallParts,
-      includeCollectionIds: ["gid://shopify/Collection/1", "gid://shopify/Collection/5"],
-      includeProductIds: ["gid://shopify/Product/8"]
-    }
-    expect(sharedTargets(smallParts, other)).toEqual(["gid://shopify/Collection/1"])
-  })
-
-  it("finds nothing when the offers include different things", () => {
-    const other: OfferConfig = {
-      ...smallParts,
-      includeCollectionIds: [],
-      includeProductIds: ["gid://shopify/Product/8"]
-    }
-    expect(sharedTargets(smallParts, other)).toEqual([])
   })
 })

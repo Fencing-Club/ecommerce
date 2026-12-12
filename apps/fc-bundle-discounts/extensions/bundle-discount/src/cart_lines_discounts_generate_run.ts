@@ -1,4 +1,11 @@
-import { type OfferConfig, type PackCount, packFor, parseOfferConfig } from "../../../shared/offer"
+import {
+  isAmountPack,
+  type OfferConfig,
+  type Pack,
+  type PackCount,
+  packFor,
+  parseOfferConfig
+} from "../../../shared/offer"
 import {
   type CartInput,
   type CartLinesDiscountsGenerateRunResult,
@@ -25,8 +32,30 @@ const countKey: Record<PackCount, (variant: Variant) => string> = {
 }
 
 /**
+ * What a pack takes off each item and how checkout names it. An amount is in the store's currency, so it's converted
+ * to the cart's currency at the rate checkout uses, to the cent.
+ */
+function packDiscount(
+  pack: Pack,
+  rate: number,
+  currencyCode: string
+): Pick<ProductDiscountCandidate, "message" | "value"> {
+  if (isAmountPack(pack)) {
+    const amount = (Math.round(pack.amount * rate * 100) / 100).toFixed(2)
+    return {
+      message: `Buy ${pack.quantity}, save ${amount} ${currencyCode} each`,
+      value: { fixedAmount: { amount, appliesToEachItem: true } }
+    }
+  }
+  return {
+    message: `Buy ${pack.quantity}, save ${pack.percent}%`,
+    value: { percentage: { value: String(pack.percent) } }
+  }
+}
+
+/**
  * Bundle and save: counts the cart lines the offer covers, per variant, per product or all together as the offer
- * says, and takes the percentage of the biggest pack each count reaches off the lines in that count.
+ * says, and takes the discount of the biggest pack each count reaches off the lines in that count.
  */
 export function cartLinesDiscountsGenerateRun(input: CartInput): CartLinesDiscountsGenerateRunResult {
   const offer = parseOfferConfig(input.discount.metafield?.jsonValue)
@@ -46,17 +75,15 @@ export function cartLinesDiscountsGenerateRun(input: CartInput): CartLinesDiscou
     groups.set(key, group)
   }
 
+  const rate = Number(input.presentmentCurrencyRate)
+  const { currencyCode } = input.cart.cost.subtotalAmount
   const candidates: ProductDiscountCandidate[] = []
   for (const { count, lineIds } of groups.values()) {
     const pack = packFor(offer.packs, count)
     if (!pack) {
       continue
     }
-    candidates.push({
-      message: `Buy ${pack.quantity}, save ${pack.percent}%`,
-      targets: lineIds.map((id) => ({ cartLine: { id } })),
-      value: { percentage: { value: String(pack.percent) } }
-    })
+    candidates.push({ ...packDiscount(pack, rate, currencyCode), targets: lineIds.map((id) => ({ cartLine: { id } })) })
   }
 
   if (candidates.length === 0) {

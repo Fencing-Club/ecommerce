@@ -1,42 +1,69 @@
 import type { Api } from "@shopify/ui-extensions/admin.app.home.render"
 import { useEffect, useRef, useState } from "preact/hooks"
-import { type BundleDiscount, fetchBundleDiscounts, fetchTitles, numericId } from "../../../shared/adminApi"
-import type { Pack } from "../../../shared/offer"
+import {
+  type BundleDiscount,
+  fetchBundleDiscounts,
+  fetchTitles,
+  numericId,
+  waitForDiscounts
+} from "../../../shared/adminApi"
+import { conflicts, fetchMembers, maxMembers, type Member, scopeCollections } from "../../../shared/coverage"
+import { isAmountPack, offerCovers, type OfferConfig, type OfferScope, type Pack } from "../../../shared/offer"
 import { type Money, PackPriceTable, type Translate } from "../../../shared/PackPriceTable"
-import { syncStorefrontOffers } from "../../../shared/storefrontOffers"
+import { type LiveOffer, liveOffers, syncStorefrontOffers } from "../../../shared/storefrontOffers"
 import {
   type CheckedProduct,
   deleteOffer,
-  fetchActiveAutomaticCount,
+  fetchShop,
   fetchFunctionId,
   fetchProductCollections,
+  OfferTooLargeError,
+  saveScopes,
   searchProducts,
   setOfferActive
 } from "./homeApi"
 import {
   automaticDiscountWarning,
+  type ConflictGroup,
   filterRows,
+  groupConflicts,
+  groupKey,
+  keepPlan,
   maxActiveAutomaticDiscounts,
   type OfferRow,
   type OfferStatus,
   offerRows,
   offersForProduct,
-  overlaps,
   packSummary,
+  scopeChange,
+  shippingBlockers,
   type StatusFilter,
   statusFilters
 } from "./offerIndex"
 
 const pageSize = 20
 const deleteModalId = "delete-offer"
+const overlapModalId = "shared-products"
 const searchDelayMs = 250
+/** The overlap dialog names this many of a group's products, then says how many more. */
+const namedProducts = 3
 
 type Loaded = {
   discounts: BundleDiscount[]
   activeAutomatic: number | undefined
+  activeShipping: number | undefined
+  /** The store's currency, which amounts off are in. */
+  currencyCode: string | undefined
   functionId: string | undefined
   titles: Map<string, string>
 }
+
+/** Changes whenever an offer is added, deleted or saved. */
+const versions = (discounts: readonly BundleDiscount[]) =>
+  discounts
+    .map(({ id, updatedAt }) => `${id} ${updatedAt}`)
+    .sort()
+    .join()
 
 const statusTones: Record<OfferStatus, "success" | "info" | "neutral" | "warning"> = {
   active: "success",
@@ -54,6 +81,11 @@ export function OffersHome({ api }: { api: Api }) {
   const [loaded, setLoaded] = useState<Loaded>()
   const [loadFailed, setLoadFailed] = useState(false)
   const [syncFailed, setSyncFailed] = useState(false)
+  /**
+   * Products in more than one offer, and every product the offers cover. Read after the offers, as it can take a few
+   * requests.
+   */
+  const [coverage, setCoverage] = useState<{ groups: ConflictGroup[]; members: Member[] }>()
   const [reloads, setReloads] = useState(0)
   const [search, setSearch] = useState("")
   const [filter, setFilter] = useState<StatusFilter>("all")
@@ -61,15 +93,21 @@ export function OffersHome({ api }: { api: Api }) {
   const [busyId, setBusyId] = useState<string>()
   const [pendingDelete, setPendingDelete] = useState<BundleDiscount>()
   const deleteModalRef = useRef<HTMLElementTagNameMap["s-modal"]>(null)
+  /** The offer chosen to keep each group's shared products, by group key. A group without one keeps the shown offer. */
+  const [keepChoices, setKeepChoices] = useState<Map<string, string>>(new Map())
+  const [savingKeeps, setSavingKeeps] = useState(false)
+  const overlapModalRef = useRef<HTMLElementTagNameMap["s-modal"]>(null)
 
   useEffect(() => {
     let current = true
     api.loading(true)
+    // Coverage from before a change would show overlaps it fixed, and plans would start from the old settings.
+    setCoverage(undefined)
     void (async () => {
       try {
-        const [discounts, activeAutomatic, functionId] = await Promise.all([
+        const [discounts, shop, functionId] = await Promise.all([
           fetchBundleDiscounts(api.query),
-          fetchActiveAutomaticCount(api.query).catch(() => undefined),
+          fetchShop(api.query).catch(() => undefined),
           fetchFunctionId(api.query).catch(() => undefined)
         ])
         const ids = offerRows(discounts).flatMap(({ offer }) =>
@@ -81,11 +119,23 @@ export function OffersHome({ api }: { api: Api }) {
         }
         setLoaded({
           discounts,
-          activeAutomatic,
+          activeAutomatic: shop?.activeAutomatic,
+          activeShipping: shop?.activeShipping,
+          currencyCode: shop?.currencyCode,
           functionId: functionId ?? discounts[0]?.functionId,
           titles
         })
         setLoadFailed(false)
+        const live = liveOffers(discounts)
+        const scopes = live.map(({ offer }) => offer)
+        void (live.length > 0 ? fetchMembers(api.query, scopes, scopeCollections(scopes)) : Promise.resolve([]))
+          .then((members) => ({ groups: groupConflicts(conflicts(live, members)), members }))
+          .catch(() => undefined)
+          .then((found) => {
+            if (current) {
+              setCoverage(found)
+            }
+          })
         await syncStorefrontOffers(api.query, discounts)
           .then(() => setSyncFailed(false))
           .catch(() => setSyncFailed(true))
@@ -104,7 +154,10 @@ export function OffersHome({ api }: { api: Api }) {
 
   const reload = () => setReloads((count) => count + 1)
 
-  /** Opens Shopify's discount page for a new or existing offer, then reloads the list once it's saved. */
+  /**
+   * Opens Shopify's discount page for a new or existing offer. After a save, it waits until Shopify lists the change,
+   * which takes a few seconds, then reloads the list.
+   */
   async function openDiscount(intent: string, options: { value?: string }) {
     const invoke = api.intents.invoke
     if (!invoke || !loaded?.functionId) {
@@ -113,8 +166,11 @@ export function OffersHome({ api }: { api: Api }) {
     const activity = await invoke(intent, { ...options, data: { functionId: loaded.functionId } })
     const response = await activity.complete
     if (response?.code === "ok") {
-      reload()
+      api.loading(true)
+      const before = versions(loaded.discounts)
+      await waitForDiscounts(api.query, (listed) => versions(listed) !== before).catch(() => undefined)
     }
+    reload()
   }
 
   const createOffer = () => void openDiscount("create:shopify/Discount", {})
@@ -151,6 +207,54 @@ export function OffersHome({ api }: { api: Api }) {
     }
   }
 
+  /** Each group with the offer chosen to keep its products. */
+  const groups = coverage?.groups ?? []
+  const choices = groups.flatMap((group) => {
+    // Unless staff chose, the products stay in the offer product pages show today: the newest active one.
+    const keep =
+      group.offers.find(({ discount }) => discount.id === keepChoices.get(groupKey(group))) ??
+      group.offers.find(({ discount }) => discount.status === "ACTIVE") ??
+      group.offers[0]
+    return keep ? [{ group, keep }] : []
+  })
+  const plan = keepPlan(choices, coverage?.members ?? [])
+
+  /** Saves the plan, then offers to put every changed offer back as it was. */
+  async function saveKeeps() {
+    setSavingKeeps(true)
+    try {
+      await saveScopes(api.query, plan)
+      overlapModalRef.current?.hideOverlay()
+      api.toast.show(t("overlap.saved", { count: plan.length }), {
+        action: t("overlap.undo"),
+        onAction: () => void undoKeeps(plan.map(({ live }) => ({ live, scope: live.offer })))
+      })
+      setKeepChoices(new Map())
+      reload()
+    } catch (error) {
+      if (error instanceof OfferTooLargeError) {
+        api.toast.show(t("overlap.tooLarge", { offer: error.title }), { isError: true })
+      } else {
+        api.toast.show(error instanceof Error ? error.message : t("toast.failed"), { isError: true })
+      }
+    } finally {
+      setSavingKeeps(false)
+    }
+  }
+
+  async function undoKeeps(previous: { live: LiveOffer; scope: OfferConfig }[]) {
+    api.loading(true)
+    try {
+      await saveScopes(api.query, previous)
+      api.toast.show(t("overlap.undone"))
+    } catch (error) {
+      api.toast.show(error instanceof Error ? error.message : t("toast.failed"), { isError: true })
+    } finally {
+      api.loading(false)
+      reload()
+    }
+  }
+
   const createButton = (slot?: Lowercase<string>) => (
     <s-button
       slot={slot}
@@ -182,8 +286,56 @@ export function OffersHome({ api }: { api: Api }) {
   const pageIndex = Math.min(page, pageCount - 1)
   const pageRows = shown.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize)
   const titleOf = (id: string) => loaded?.titles.get(id)
+  /** An amount off in the store's currency, or as a plain number when the currency didn't load. */
+  const storeMoney = (amount: number) =>
+    loaded?.currencyCode
+      ? money({ amount, currencyCode: loaded.currencyCode })
+      : api.i18n.formatNumber(amount, { minimumFractionDigits: 2 })
   const describePacks = (packs: readonly Pack[]) =>
-    packSummary(packs, (pack) => t("packSummary", { percent: pack.percent, quantity: pack.quantity }))
+    packSummary(packs, (pack) =>
+      isAmountPack(pack)
+        ? t("packSummary.amount", { amount: storeMoney(pack.amount), quantity: pack.quantity })
+        : t("packSummary.percentage", { percent: pack.percent, quantity: pack.quantity })
+    )
+
+  const list = new Intl.ListFormat(undefined, { type: "conjunction" })
+  const blockers = shippingBlockers(rows)
+
+  /** How many products a live offer covers, once the store's products are read and if there aren't too many. */
+  const coveredCount = ({ offer, status }: OfferRow) =>
+    offer && coverage && coverage.members.length < maxMembers && (status === "active" || status === "scheduled")
+      ? coverage.members.filter(({ id, collectionIds }) => offerCovers(offer, id, collectionIds)).length
+      : undefined
+
+  const productNames = (products: readonly Member[]) => {
+    const titles = products.slice(0, namedProducts).map(({ title }) => title)
+    const more = products.length - titles.length
+    return more > 0 ? t("overlap.productsMore", { titles: titles.join(", "), count: more }) : list.format(titles)
+  }
+
+  const coversNothing = (live: LiveOffer, scope: OfferScope) =>
+    !coverage?.members.some(({ id, collectionIds }) => offerCovers({ ...live.offer, ...scope }, id, collectionIds))
+
+  /** What saving the plan does to one offer, in a sentence or two. */
+  const describeChange = (live: LiveOffer, scope: OfferScope) => {
+    const { excludedCollectionIds, excludedProducts, droppedProducts } = scopeChange(live.offer, scope)
+    const offer = live.discount.title
+    const parts = [
+      ...(excludedCollectionIds.length > 0
+        ? [
+            t("overlap.collections", {
+              count: excludedCollectionIds.length,
+              titles: list.format(excludedCollectionIds.map((id) => titleOf(id) ?? t("overlap.unnamed")))
+            })
+          ]
+        : []),
+      ...(excludedProducts > 0 ? [t("overlap.products", { count: excludedProducts })] : [])
+    ]
+    return [
+      ...(parts.length > 0 ? [t("overlap.excludes", { offer, things: list.format(parts) })] : []),
+      ...(droppedProducts > 0 ? [t("overlap.drops", { offer, count: droppedProducts })] : [])
+    ].join(" ")
+  }
 
   const appliesTo = ({ offer }: OfferRow) => {
     const names = offer
@@ -195,7 +347,7 @@ export function OffersHome({ api }: { api: Api }) {
     return names.length === 1 ? names[0] : t("appliesTo.more", { first: names[0], count: names.length - 1 })
   }
 
-  const runs = ({ discount }: OfferRow) =>
+  const runs = ({ discount }: Pick<OfferRow, "discount">) =>
     discount.endsAt
       ? t("runs.range", { start: date(discount.startsAt), end: date(discount.endsAt) })
       : t("runs.from", { start: date(discount.startsAt) })
@@ -213,6 +365,42 @@ export function OffersHome({ api }: { api: Api }) {
       </s-button>
 
       {loaded ? <PageBanner t={t} loaded={loaded} syncFailed={syncFailed} onRetry={reload} /> : null}
+      {groups.length > 0 ? (
+        <s-banner
+          tone="warning"
+          heading={t("overlap.heading", { count: groups.reduce((total, { products }) => total + products.length, 0) })}
+        >
+          {t("overlap.body")}
+          <s-button slot="secondary-actions" commandFor={overlapModalId} command="--show">
+            {t("overlap.choose")}
+          </s-button>
+        </s-banner>
+      ) : null}
+      {blockers.length > 0 && (loaded?.activeShipping ?? 0) > 0 ? (
+        <s-banner tone="warning" heading={t("shipping.heading", { count: blockers.length })}>
+          <s-stack gap="small-300">
+            <s-paragraph>{t("shipping.body", { count: blockers.length })}</s-paragraph>
+            <s-paragraph>
+              {t("shipping.fix")}{" "}
+              {list.formatToParts(blockers.map(({ discount }) => discount.title)).map((part, index, parts) => {
+                // Offers can share a title, so each link finds its offer by its place in the list.
+                const blocker = blockers[parts.slice(0, index).filter(({ type }) => type === "element").length]
+                return part.type === "element" && blocker ? (
+                  <s-link
+                    key={blocker.discount.id}
+                    onClick={() => void openDiscount("edit:shopify/Discount", { value: blocker.discount.id })}
+                  >
+                    {part.value}
+                  </s-link>
+                ) : (
+                  part.value
+                )
+              })}
+              .
+            </s-paragraph>
+          </s-stack>
+        </s-banner>
+      ) : null}
 
       {loaded && rows.length === 0 ? (
         <s-section accessibilityLabel={t("empty.heading")}>
@@ -321,6 +509,7 @@ export function OffersHome({ api }: { api: Api }) {
                 {pageRows.map((row) => {
                   const { discount, offer, status } = row
                   const id = numericId(discount.id)
+                  const covered = coveredCount(row)
                   return (
                     <s-table-row key={discount.id} clickDelegate={`offer-${id}`}>
                       <s-table-cell>
@@ -335,8 +524,29 @@ export function OffersHome({ api }: { api: Api }) {
                       <s-table-cell>
                         <s-badge tone={statusTones[status]}>{t(`status.${status}`)}</s-badge>
                       </s-table-cell>
-                      <s-table-cell>{offer ? describePacks(offer.packs) : t("packsMissing")}</s-table-cell>
-                      <s-table-cell>{appliesTo(row)}</s-table-cell>
+                      <s-table-cell>
+                        {offer ? (
+                          <s-stack gap="small-500">
+                            <s-text>{describePacks(offer.packs)}</s-text>
+                            <s-text color="subdued">{t(`counting.${offer.count}`)}</s-text>
+                          </s-stack>
+                        ) : (
+                          t("packsMissing")
+                        )}
+                      </s-table-cell>
+                      <s-table-cell>
+                        <s-stack gap="small-500">
+                          <s-text>{appliesTo(row)}</s-text>
+                          {covered === 0 ? (
+                            <s-stack direction="inline">
+                              <s-badge tone="warning">{t("appliesTo.noProducts")}</s-badge>
+                            </s-stack>
+                          ) : null}
+                          {covered ? (
+                            <s-text color="subdued">{t("appliesTo.products", { count: covered })}</s-text>
+                          ) : null}
+                        </s-stack>
+                      </s-table-cell>
                       <s-table-cell>{runs(row)}</s-table-cell>
                       <s-table-cell>{api.i18n.formatNumber(discount.usageCount)}</s-table-cell>
                       <s-table-cell>
@@ -385,6 +595,61 @@ export function OffersHome({ api }: { api: Api }) {
         </s-stack>
       )}
 
+      <s-modal id={overlapModalId} ref={overlapModalRef} heading={t("overlap.dialogHeading")}>
+        <s-stack gap="base">
+          <s-paragraph>{t("overlap.dialogBody")}</s-paragraph>
+          {choices.map(({ group, keep }) => (
+            <s-choice-list
+              key={groupKey(group)}
+              name={groupKey(group)}
+              label={t("overlap.question", { count: group.products.length })}
+              details={t("overlap.shared", { products: productNames(group.products) })}
+              values={[keep.discount.id]}
+              onChange={(event) => {
+                const [value] = event.currentTarget.values
+                if (value) {
+                  setKeepChoices((current) => new Map(current).set(groupKey(group), value))
+                }
+              }}
+            >
+              {group.offers.map(({ discount, offer }) => (
+                <s-choice key={discount.id} value={discount.id}>
+                  {discount.title}
+                  <s-text slot="details">
+                    {t("overlap.details", {
+                      status: t(`status.${discount.status === "ACTIVE" ? "active" : "scheduled"}`),
+                      dates: runs({ discount }),
+                      packs: describePacks(offer.packs)
+                    })}
+                  </s-text>
+                </s-choice>
+              ))}
+            </s-choice-list>
+          ))}
+          {plan.length > 0 ? (
+            <s-box padding="base" background="subdued" borderRadius="base">
+              <s-stack gap="small-300">
+                <s-text type="strong">{t("overlap.changes")}</s-text>
+                <s-unordered-list>
+                  {plan.map(({ live, scope }) => (
+                    <s-list-item key={live.discount.id}>
+                      {describeChange(live, scope)}{" "}
+                      {coversNothing(live, scope) ? <s-badge tone="warning">{t("overlap.empty")}</s-badge> : null}
+                    </s-list-item>
+                  ))}
+                </s-unordered-list>
+              </s-stack>
+            </s-box>
+          ) : null}
+        </s-stack>
+        <s-button slot="primary-action" variant="primary" loading={savingKeeps} onClick={() => void saveKeeps()}>
+          {t("overlap.save", { count: plan.length })}
+        </s-button>
+        <s-button slot="secondary-actions" commandFor={overlapModalId} command="--hide">
+          {t("overlap.cancel")}
+        </s-button>
+      </s-modal>
+
       <s-modal
         id={deleteModalId}
         ref={deleteModalRef}
@@ -431,7 +696,7 @@ function Metric({ label, value, onClick }: MetricProps) {
 
 type PageBannerProps = { t: Translate; loaded: Loaded; syncFailed: boolean; onRetry: () => void }
 
-/** The one thing most worth fixing, if anything: a failed storefront sync, the discount limit, then overlaps. */
+/** The one problem most worth fixing first, if any: a failed storefront sync, then the discount limit. */
 function PageBanner({ t, loaded, syncFailed, onRetry }: PageBannerProps) {
   if (syncFailed) {
     return (
@@ -458,26 +723,7 @@ function PageBanner({ t, loaded, syncFailed, onRetry }: PageBannerProps) {
       </s-banner>
     )
   }
-  const found = overlaps(loaded.discounts)
-  if (found.length === 0) {
-    return null
-  }
-  return (
-    <s-banner tone="warning" heading={t("overlap.heading")}>
-      <s-stack gap="small">
-        {found.map(({ newer, older, shared }) => (
-          <s-paragraph key={`${newer.discount.id}-${older.discount.id}`}>
-            {t("overlap.pair", {
-              newer: newer.discount.title,
-              older: older.discount.title,
-              targets: shared.map((id) => loaded.titles.get(id) ?? "").join(", ")
-            })}
-          </s-paragraph>
-        ))}
-        <s-paragraph>{t("overlap.body")}</s-paragraph>
-      </s-stack>
-    </s-banner>
-  )
+  return null
 }
 
 type ProductCheckProps = {

@@ -13,6 +13,7 @@ const smallParts: BundleDiscount = {
   updatedAt: "2026-12-02T00:00:00Z",
   usageCount: 4,
   functionId: "01a268c8-a0ce-720a-a453-355d9327b3a7",
+  combinesWithShipping: true,
   config: {
     packs: [
       { quantity: 3, percent: 10, label: "" },

@@ -1,5 +1,6 @@
 import type { BundleDiscount } from "../../../shared/adminApi"
-import { type OfferConfig, offerCovers, type Pack, parseOfferConfig, sharedTargets } from "../../../shared/offer"
+import { type Conflict, type Member, resolveConflict } from "../../../shared/coverage"
+import { type OfferConfig, offerCovers, type OfferScope, type Pack, parseOfferConfig } from "../../../shared/offer"
 import { type LiveOffer, liveOffers } from "../../../shared/storefrontOffers"
 
 /** Shopify runs at most this many active automatic discounts in a store, from every app and Shopify itself. */
@@ -52,17 +53,19 @@ export const packSummary = (packs: readonly Pack[], format: (pack: Pack) => stri
     .map(format)
     .join(", ")
 
-/** Two live offers that both include some of the same collections or products. */
-export type Overlap = { newer: LiveOffer; older: LiveOffer; shared: string[] }
+/** Products that the same offers all cover, newest offer first: product pages show the first. */
+export type ConflictGroup = { offers: LiveOffer[]; products: Member[] }
 
-export function overlaps(discounts: readonly BundleDiscount[]): Overlap[] {
-  const live = liveOffers(discounts)
-  return live.flatMap((newer, index) =>
-    live.slice(index + 1).flatMap((older) => {
-      const shared = sharedTargets(newer.offer, older.offer)
-      return shared.length > 0 ? [{ newer, older, shared }] : []
-    })
-  )
+/** Groups products that more than one offer covers by which offers cover them. */
+export function groupConflicts(found: readonly Conflict[]): ConflictGroup[] {
+  const groups = new Map<string, ConflictGroup>()
+  for (const { product, offers } of found) {
+    const key = offers.map(({ discount }) => discount.id).join()
+    const group = groups.get(key) ?? { offers, products: [] }
+    group.products.push(product)
+    groups.set(key, group)
+  }
+  return [...groups.values()]
 }
 
 /**
@@ -76,3 +79,40 @@ export function offersForProduct(
 ): LiveOffer[] {
   return liveOffers(discounts).filter(({ offer }) => offerCovers(offer, productId, collectionIds))
 }
+
+/** Identifies a group of offers that share products, by the offers in it. */
+export const groupKey = (group: ConflictGroup) => group.offers.map(({ discount }) => discount.id).join()
+
+/**
+ * The new collections and products of every offer that loses products when each group's products stay in the offer
+ * chosen for it alone. A later group starts from the scopes earlier groups left.
+ */
+export function keepPlan(choices: readonly { group: ConflictGroup; keep: LiveOffer }[], members: readonly Member[]) {
+  const plan = new Map<string, { live: LiveOffer; scope: OfferScope }>()
+  const scopeOf = (live: LiveOffer) => plan.get(live.discount.id)?.scope ?? live.offer
+  for (const { group, keep } of choices) {
+    for (const live of group.offers) {
+      if (live.discount.id !== keep.discount.id) {
+        plan.set(live.discount.id, {
+          live,
+          scope: resolveConflict(scopeOf(keep), scopeOf(live), group.products, members)
+        })
+      }
+    }
+  }
+  return [...plan.values()]
+}
+
+/** What a change to an offer's scope does: the collections and products it newly excludes, and the picks it drops. */
+export function scopeChange(before: OfferScope, after: OfferScope) {
+  const added = (from: readonly string[], to: readonly string[]) => to.filter((id) => !from.includes(id))
+  return {
+    excludedCollectionIds: added(before.excludeCollectionIds, after.excludeCollectionIds),
+    excludedProducts: added(before.excludeProductIds, after.excludeProductIds).length,
+    droppedProducts: before.includeProductIds.filter((id) => !after.includeProductIds.includes(id)).length
+  }
+}
+
+/** Active offers a shipping discount, such as free shipping, can't apply alongside. */
+export const shippingBlockers = (rows: readonly OfferRow[]) =>
+  rows.filter(({ discount, status }) => status === "active" && !discount.combinesWithShipping)

@@ -9,10 +9,13 @@ metafield, and takes nothing off unless the offer is valid and the discount is a
 1. It keeps the cart lines whose product the offer covers. See [what an offer covers](offers.md#what-an-offer-covers).
 2. It groups those lines by the offer's count setting, by variant, by product or all together, and adds up each
    group's quantities. See [how items count](offers.md#how-items-count-toward-a-pack).
-3. Each group gets the biggest pack its count reaches, and that percent comes off each of the group's lines. A group
-   below the smallest pack gets nothing.
+3. Each group gets the biggest pack its count reaches, and that pack's discount comes off each of the group's lines:
+   its percentage, or its amount off each item. A group below the smallest pack gets nothing.
 
-Checkout labels each discount with its pack, such as "Buy 3, save 10%", in the product page's wording.
+An amount is in the store's currency. The function converts it to the cart's currency with the input's
+`presentmentCurrencyRate`, to the cent.
+
+Checkout labels each discount with its pack, such as "Buy 3, save 10%" or "Buy 5, save 2.00 USD each".
 
 ## Collections
 

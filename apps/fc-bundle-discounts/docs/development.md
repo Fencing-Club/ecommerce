@@ -31,7 +31,8 @@ extension folder.
 ## Tests
 
 `pnpm test` runs the Vitest unit tests: the offer rules, the function against the sample carts, the panel's checks, the
-Offers page's list and filters, the pack prices and the storefront copy's shape. They run the TypeScript source, not the WebAssembly build, so run a sample cart through
+Offers page's list and filters, the pack prices, the overlap check and how it takes products out of an offer, and the
+storefront copy's shape. They run the TypeScript source, not the WebAssembly build, so run a sample cart through
 `function run` after changing the build.
 
 ## The settings panel and the Offers page
@@ -39,3 +40,7 @@ Offers page's list and filters, the pack prices and the storefront copy's shape.
 Both run only inside the Shopify admin. `pnpm exec shopify app dev` serves them on a development store by installing
 the app's development preview there, so ask before running it against a shared store. Each extension's bundle must
 stay under Shopify's 64 KB compressed limit; `app dev` reports the sizes.
+
+The preview brings its own copy of the discount function. Offers created while it runs use that copy, and Shopify
+deletes them when the preview stops (`shopify app dev clean`). Make lasting offers on a released version, with no
+preview running.

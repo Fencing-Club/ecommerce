@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { type CartInput, DiscountClass } from "../generated/api"
+import { parseOfferConfig } from "../../../shared/offer"
+import { type CartInput, CurrencyCode, DiscountClass } from "../generated/api"
 import { cartLinesDiscountsGenerateRun } from "../src/cart_lines_discounts_generate_run"
 
 /** A sample cart from tests/inputs, which `shopify app function run` also takes. */
@@ -58,9 +59,41 @@ describe("cartLinesDiscountsGenerateRun", () => {
     })
   })
 
+  it("takes an amount off each item, converted to the cart's currency", () => {
+    const input = sampleInput("by-product")
+    const packs = [
+      { quantity: 3, amount: 2, label: "" },
+      { quantity: 5, amount: 3.5, label: "" }
+    ]
+    const offer = { ...parseOfferConfig(input.discount.metafield?.jsonValue), packs, defaultQuantity: null }
+    const discount = { ...input.discount, metafield: { jsonValue: offer } }
+    const cart = { ...input.cart, cost: { subtotalAmount: { currencyCode: CurrencyCode.Cad } } }
+    expect(cartLinesDiscountsGenerateRun({ ...input, presentmentCurrencyRate: "1.37", cart, discount })).toEqual({
+      operations: [
+        {
+          productDiscountsAdd: {
+            selectionStrategy: "ALL",
+            candidates: [
+              {
+                message: "Buy 3, save 2.74 CAD each",
+                targets: lines(1, 2),
+                value: { fixedAmount: { amount: "2.74", appliesToEachItem: true } }
+              },
+              {
+                message: "Buy 5, save 4.80 CAD each",
+                targets: lines(4),
+                value: { fixedAmount: { amount: "4.80", appliesToEachItem: true } }
+              }
+            ]
+          }
+        }
+      ]
+    })
+  })
+
   it("takes nothing off when no product reaches the smallest pack", () => {
     const input = sampleInput("by-product")
-    const cart = { lines: input.cart.lines.map((line) => ({ ...line, quantity: 1 })) }
+    const cart = { ...input.cart, lines: input.cart.lines.map((line) => ({ ...line, quantity: 1 })) }
     expect(cartLinesDiscountsGenerateRun({ ...input, cart })).toEqual({ operations: [] })
   })
 

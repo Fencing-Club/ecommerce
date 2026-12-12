@@ -1,5 +1,11 @@
 query CartInput($includeCollectionIds: [ID!], $excludeCollectionIds: [ID!]) {
+  presentmentCurrencyRate
   cart {
+    cost {
+      subtotalAmount {
+        currencyCode
+      }
+    }
     lines {
       id
       quantity

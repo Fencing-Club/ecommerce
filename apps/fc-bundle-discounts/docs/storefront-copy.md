@@ -30,6 +30,8 @@ metafield as JSON with storefront access.
 - `id` is the discount's ID. Collection and product IDs are numeric strings, as Liquid has them.
 - `count` is `variant`, `product` or `offer`; see [how items count](offers.md#how-items-count-toward-a-pack). A pack's
   `label` is its badge, empty for none. `defaultQuantity` is the preselected pack's quantity, or `null`.
+- Each pack has `percent`, a whole number off each item's price, or `amount`, an amount off each item in the store's
+  currency, such as `{ "quantity": 5, "amount": 2.5, "label": "" }`. All of an offer's packs have the same one.
 - An offer with an invalid config is left out, since checkout takes nothing off for it.
 
 ## When it updates

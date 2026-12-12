@@ -2,7 +2,7 @@
 
 A Shopify app, with no server, that runs Fencing Club's Bundle and save offers. Each offer is an automatic discount made
 from the app's discount function. Staff set its packs and the products it covers in a settings panel on the discount's
-page, and the function takes the percentage off at checkout. The app's own page in the admin lists every offer.
+page, and the function takes the discount off at checkout. The app's own page in the admin lists every offer.
 
 - [The Offers page](app-home.md): the app's home page, where staff see, check and manage every offer.
 - [Offers and the settings panel](offers.md): creating an offer, its packs, how items count and what it covers.
@@ -18,5 +18,6 @@ page, and the function takes the percentage off at checkout. The app's own page 
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
 - `extensions/offers-home`: the Offers page, a Preact admin UI extension on the app's home.
 - `shared/offer.ts`: the offer config every part reads, and its rules.
-- `shared/adminApi.ts`, `shared/storefrontOffers.ts`, `shared/preview.ts` and `shared/PackPriceTable.tsx`: the
-  discount list, the storefront copy, and the pack price table, which the panel and the Offers page share.
+- `shared/adminApi.ts`, `shared/storefrontOffers.ts`, `shared/coverage.ts`, `shared/preview.ts` and
+  `shared/PackPriceTable.tsx`: the discount list, the storefront copy, the overlap check, and the pack price table,
+  which the panel and the Offers page share.

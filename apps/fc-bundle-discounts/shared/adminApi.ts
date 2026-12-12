@@ -37,13 +37,19 @@ export type BundleDiscount = {
   /** How many orders used the discount. Shopify updates it a little after each order. */
   usageCount: number
   functionId: string
+  /** Whether the discount applies together with shipping discounts, such as free shipping. */
+  combinesWithShipping: boolean
   config: unknown
 }
 
 type AutomaticAppDiscount = { __typename: "DiscountAutomaticApp" } & Omit<
   BundleDiscount,
-  "id" | "config" | "usageCount" | "functionId"
-> & { asyncUsageCount: number; appDiscountType: { functionId: string } }
+  "id" | "config" | "usageCount" | "functionId" | "combinesWithShipping"
+> & {
+    asyncUsageCount: number
+    appDiscountType: { functionId: string }
+    combinesWith: { shippingDiscounts: boolean }
+  }
 
 const isAutomaticAppDiscount = (discount: { __typename: string }): discount is AutomaticAppDiscount =>
   discount.__typename === "DiscountAutomaticApp"
@@ -81,6 +87,9 @@ const bundleDiscountsQuery = `#graphql
             appDiscountType {
               functionId
             }
+            combinesWith {
+              shippingDiscounts
+            }
           }
         }
       }
@@ -103,18 +112,41 @@ export async function fetchBundleDiscounts(query: AdminQuery): Promise<BundleDis
       if (!configuration || !isAutomaticAppDiscount(discount)) {
         continue
       }
-      const { __typename, asyncUsageCount, appDiscountType, ...fields } = discount
+      const { __typename, asyncUsageCount, appDiscountType, combinesWith, ...fields } = discount
       discounts.push({
         ...fields,
         id,
         usageCount: asyncUsageCount,
         functionId: appDiscountType.functionId,
+        combinesWithShipping: combinesWith.shippingDiscounts,
         config: configuration.jsonValue
       })
     }
     after = discountNodes.pageInfo.hasNextPage ? discountNodes.pageInfo.endCursor : null
   } while (after)
   return discounts
+}
+
+/** How often, and how many times, `waitForDiscounts` reads the discounts: half a minute in all. */
+const discountPollMs = 2000
+const discountPollAttempts = 15
+
+/**
+ * Shopify lists a saved discount a few seconds after the save. This reads the discounts until `isDone` accepts them
+ * and gives them; after half a minute it gives whatever Shopify lists.
+ */
+export async function waitForDiscounts(
+  query: AdminQuery,
+  isDone: (discounts: readonly BundleDiscount[]) => boolean
+): Promise<BundleDiscount[]> {
+  for (let attempt = 0; attempt < discountPollAttempts; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, discountPollMs))
+    const listed = await fetchBundleDiscounts(query).catch(() => undefined)
+    if (listed && isDone(listed)) {
+      return listed
+    }
+  }
+  return fetchBundleDiscounts(query)
 }
 
 const titlesQuery = `#graphql

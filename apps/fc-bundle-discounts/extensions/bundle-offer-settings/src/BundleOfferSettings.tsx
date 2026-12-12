@@ -1,19 +1,41 @@
 import type { Api } from "@shopify/ui-extensions/admin.discount-details.function-settings.render"
+import type { ComponentChildren } from "preact"
 import { useEffect, useRef, useState } from "preact/hooks"
-import { type BundleDiscount, fetchBundleDiscounts, fetchTitles, numericId, request } from "../../../shared/adminApi"
 import {
+  type BundleDiscount,
+  fetchBundleDiscounts,
+  fetchTitles,
+  numericId,
+  request,
+  waitForDiscounts
+} from "../../../shared/adminApi"
+import {
+  fetchMembers,
+  datesMeet,
+  freePacks,
+  maxMembers,
+  type Member,
+  resolveConflict,
+  scopeCollections
+} from "../../../shared/coverage"
+import {
+  discountTypes,
+  isDiscountType,
   isPackCount,
-  isValidPackPercent,
   isValidPackQuantity,
+  maxPackAmount,
   maxPackLabelLength,
+  maxPackPercent,
+  minPackPercent,
   offerConfigMetafield,
   type Pack,
   packCounts,
-  parseOfferConfig,
-  sharedTargets
+  offerCovers,
+  type OfferScope,
+  parseOfferConfig
 } from "../../../shared/offer"
 import { type Money, PackPriceTable, type Translate } from "../../../shared/PackPriceTable"
-import { liveOffers, syncStorefrontOffers } from "../../../shared/storefrontOffers"
+import { type LiveOffer, liveOffers, syncStorefrontOffers } from "../../../shared/storefrontOffers"
 import {
   addPackRow,
   checkDraft,
@@ -23,14 +45,41 @@ import {
   emptyDraft,
   type OfferDraft,
   type PackRow,
+  previewPacks,
   removePackRow,
   type Resource,
   type ResourceList
 } from "./offerDraft"
 
-/** How often, and how many times, the storefront sync checks whether a save has landed: half a minute in all. */
-const savePollMs = 2000
-const savePollAttempts = 15
+/** How long the coverage check waits after the last change to the offer's products before it reads them. */
+const overlapDelayMs = 500
+
+/** From this panel width, in pixels, a pack's fields sit on one line. */
+const widePacks = 460
+
+/** An overlap banner names this many products, then says how many more. */
+const namedProducts = 3
+
+/** Another live offer and the products it shares with this one. */
+type SharedProducts = { offer: LiveOffer; products: Member[] }
+
+/**
+ * What the store has for this offer: every product it includes, with their collections (`members`), the ones it
+ * covers once exclusions are taken out, and the other offers that cover some of those too.
+ */
+type Coverage = { members: Member[]; covered: Member[]; shared: SharedProducts[] }
+
+const noCoverage: Coverage = { members: [], covered: [], shared: [] }
+
+const ids = (resources: readonly Resource[]) => resources.map(({ id }) => id)
+
+/** The collections and products a draft includes and excludes. */
+const draftScope = (draft: OfferDraft): OfferScope => ({
+  includeCollectionIds: ids(draft.includeCollections),
+  includeProductIds: ids(draft.includeProducts),
+  excludeCollectionIds: ids(draft.excludeCollections),
+  excludeProductIds: ids(draft.excludeProducts)
+})
 
 async function loadDraft(api: Api): Promise<OfferDraft> {
   const stored = api.data.metafields.find(({ key }) => key === offerConfigMetafield.key)
@@ -54,7 +103,7 @@ async function loadDraft(api: Api): Promise<OfferDraft> {
 const draftValue = (draft: OfferDraft) =>
   JSON.stringify({
     ...draft,
-    packs: draft.packs.map(({ quantity, percent, label }) => [quantity, percent, label])
+    packs: draft.packs.map(({ quantity, value, label }) => [quantity, value, label])
   })
 
 const isThisDiscount = (discountId: string, discount: BundleDiscount) =>
@@ -65,7 +114,7 @@ const isThisDiscount = (discountId: string, discount: BundleDiscount) =>
  * this discount or on the one the save creates, and gives the discounts it read then. After half a minute it gives
  * whatever Shopify has.
  */
-async function waitForSave(api: Api, before: readonly BundleDiscount[], submitted: string) {
+function waitForSave(api: Api, before: readonly BundleDiscount[], submitted: string) {
   const previous = before.find((discount) => isThisDiscount(api.data.id, discount))
   const hasSubmitted = (discount: BundleDiscount) => JSON.stringify(discount.config) === submitted
   const landed = (discount: BundleDiscount) =>
@@ -74,27 +123,7 @@ async function waitForSave(api: Api, before: readonly BundleDiscount[], submitte
         hasSubmitted(discount) &&
         (!previous || !hasSubmitted(previous) || discount.updatedAt !== previous.updatedAt)
       : hasSubmitted(discount) && !before.some(({ id }) => id === discount.id)
-  for (let attempt = 0; attempt < savePollAttempts; attempt++) {
-    await new Promise((resolve) => setTimeout(resolve, savePollMs))
-    const listed = await fetchBundleDiscounts(api.query).catch(() => undefined)
-    if (listed?.some(landed)) {
-      return listed
-    }
-  }
-  return fetchBundleDiscounts(api.query)
-}
-
-/** The packs a draft's rows already describe, so the preview can show them before the offer is complete. */
-function previewPacks(draft: OfferDraft): Pack[] {
-  const packs: Pack[] = []
-  for (const row of draft.packs) {
-    const quantity = Number(row.quantity)
-    const percent = Number(row.percent)
-    if (isValidPackQuantity(quantity) && isValidPackPercent(percent) && !packs.some((p) => p.quantity === quantity)) {
-      packs.push({ quantity, percent, label: row.label.trim() })
-    }
-  }
-  return packs
+  return waitForDiscounts(api.query, (listed) => listed.some(landed))
 }
 
 type SampleProduct = { title: string; price: Money }
@@ -165,6 +194,11 @@ export function BundleOfferSettings({ api }: { api: Api }) {
   const discountsRef = useRef<BundleDiscount[]>([])
   const [sample, setSample] = useState<SampleProduct | "loading">()
   const [method, setMethod] = useState(api.discounts.discountMethod.value)
+  /** How many shared products the last "Remove them" took out, until the offer is saved or reset. */
+  const [removedCount, setRemovedCount] = useState<number>()
+  /** Undefined while the panel reads what the offer covers, or when it couldn't. */
+  const [coverage, setCoverage] = useState<Coverage>()
+  const [showExcludes, setShowExcludes] = useState(false)
 
   // Merchants switch between a code and an automatic discount above the panel while it's open.
   useEffect(() => api.discounts.discountMethod.subscribe(setMethod), [api])
@@ -194,9 +228,11 @@ export function BundleOfferSettings({ api }: { api: Api }) {
       .catch(() => setSyncFailed(true))
   }, [api, syncRequest])
 
-  // The first product and collection decide the sample, so only they refetch it.
-  const sampleProductId = draft?.includeProducts[0]?.id
-  const sampleCollectionId = draft?.includeCollections[0]?.id
+  // The preview prices the first product that gets the discount. Until the panel knows which those are, it uses the
+  // first product picked, or the first product in the first collection.
+  const fallbackProductId = draft?.includeProducts[0]?.id
+  const sampleProductId = coverage ? coverage.covered[0]?.id : fallbackProductId
+  const sampleCollectionId = coverage || fallbackProductId ? undefined : draft?.includeCollections[0]?.id
   useEffect(() => {
     let current = true
     setSample("loading")
@@ -212,6 +248,56 @@ export function BundleOfferSettings({ api }: { api: Api }) {
     }
   }, [api, sampleProductId, sampleCollectionId])
 
+  // Pack edits keep these lists as they are, so only a change to the products covered reads them again.
+  const includeCollections = draft?.includeCollections
+  const includeProducts = draft?.includeProducts
+  const excludeCollections = draft?.excludeCollections
+  const excludeProducts = draft?.excludeProducts
+  useEffect(() => {
+    if (!includeCollections || !includeProducts || !excludeCollections || !excludeProducts) {
+      return
+    }
+    const scope: OfferScope = {
+      includeCollectionIds: ids(includeCollections),
+      includeProductIds: ids(includeProducts),
+      excludeCollectionIds: ids(excludeCollections),
+      excludeProductIds: ids(excludeProducts)
+    }
+    // Offers that never run alongside this one, by their dates, don't compete with it. A new offer has no dates yet.
+    const self = discounts.find((discount) => isThisDiscount(api.data.id, discount))
+    const others = liveOffers(discounts).filter(
+      ({ discount }) => !isThisDiscount(api.data.id, discount) && (!self || datesMeet(self, discount))
+    )
+    if (scope.includeCollectionIds.length + scope.includeProductIds.length === 0) {
+      setCoverage(noCoverage)
+      return
+    }
+    let current = true
+    setCoverage(undefined)
+    const timer = setTimeout(() => {
+      const collectionIds = scopeCollections([scope, ...others.map(({ offer }) => offer)])
+      void fetchMembers(api.query, [scope], collectionIds)
+        .then((members) => {
+          const covered = members.filter(({ id, collectionIds }) => offerCovers(scope, id, collectionIds))
+          const shared = others.flatMap((offer) => {
+            const products = covered.filter(({ id, collectionIds }) => offerCovers(offer.offer, id, collectionIds))
+            return products.length > 0 ? [{ offer, products }] : []
+          })
+          return { members, covered, shared }
+        })
+        .catch(() => undefined)
+        .then((found) => {
+          if (current) {
+            setCoverage(found)
+          }
+        })
+    }, overlapDelayMs)
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+  }, [api, discounts, includeCollections, includeProducts, excludeCollections, excludeProducts])
+
   if (!saved || !draft) {
     return <s-text>{t("loading")}</s-text>
   }
@@ -224,19 +310,54 @@ export function BundleOfferSettings({ api }: { api: Api }) {
   const updatePack = (key: number, changes: Partial<PackRow>) =>
     update({ packs: draft.packs.map((row) => (row.key === key ? { ...row, ...changes } : row)) })
 
-  const targets = {
-    includeCollectionIds: draft.includeCollections.map(({ id }) => id),
-    includeProductIds: draft.includeProducts.map(({ id }) => id)
+  const shared = coverage?.shared ?? []
+  const packs = previewPacks(draft)
+  const free = freePacks(packs, coverage?.covered ?? [])
+
+  /**
+   * Takes the products other offers also cover out of this one, by the rule the Offers page uses. The merchant saves
+   * the change as usual.
+   */
+  async function excludeShared() {
+    if (!draft || !coverage) {
+      return
+    }
+    const scope = shared.reduce(
+      (current, { offer, products }) => resolveConflict(offer.offer, current, products, coverage.members),
+      draftScope(draft)
+    )
+    const known = new Map(
+      [...coverage.members, ...draft.excludeCollections, ...draft.excludeProducts, ...draft.includeProducts].map(
+        ({ id, title }) => [id, title]
+      )
+    )
+    const titles = new Map([
+      ...known,
+      ...(await fetchTitles(
+        api.query,
+        scope.excludeCollectionIds.filter((id) => !known.has(id))
+      ).catch(() => new Map<string, string>()))
+    ])
+    const resources = (list: readonly string[]) => list.map((id) => ({ id, title: titles.get(id) ?? id }))
+    setRemovedCount(new Set(shared.flatMap(({ products }) => products.map(({ id }) => id))).size)
+    // Staff may edit packs while the titles load, so this keeps those edits.
+    setDraft(
+      (current) =>
+        current && {
+          ...current,
+          includeProducts: resources(scope.includeProductIds),
+          excludeCollections: resources(scope.excludeCollectionIds),
+          excludeProducts: resources(scope.excludeProductIds)
+        }
+    )
   }
-  const titles = new Map([...draft.includeCollections, ...draft.includeProducts].map(({ id, title }) => [id, title]))
-  const overlaps = liveOffers(discounts)
-    .filter(({ discount }) => !isThisDiscount(api.data.id, discount))
-    .map(({ discount, offer }) => ({
-      id: discount.id,
-      title: discount.title,
-      shared: sharedTargets(targets, offer)
-    }))
-    .filter(({ shared }) => shared.length > 0)
+  const productNames = (products: readonly Member[]) => {
+    const titles = products.slice(0, namedProducts).map(({ title }) => title)
+    const more = products.length - titles.length
+    return more > 0
+      ? t("overlap.productsMore", { titles: titles.join(", "), count: more })
+      : new Intl.ListFormat(undefined, { type: "conjunction" }).format(titles)
+  }
 
   async function choose(list: ResourceList) {
     if (!draft) {
@@ -261,6 +382,9 @@ export function BundleOfferSettings({ api }: { api: Api }) {
     if (!draft) {
       return
     }
+    if (method === "code") {
+      throw new Error(t("method.saveBlocked"))
+    }
     const result = checkDraft(draft)
     if (!result.ok) {
       setCheckedRows(new Set(draft.packs.map(({ key }) => key)))
@@ -276,6 +400,7 @@ export function BundleOfferSettings({ api }: { api: Api }) {
       throw new Error(change.message)
     }
     setSaved(draft)
+    setRemovedCount(undefined)
     setCheckedRows(undefined)
     setSyncRequest({ submitted: JSON.stringify(result.config) })
   }
@@ -284,6 +409,7 @@ export function BundleOfferSettings({ api }: { api: Api }) {
     <ResourcePickerList
       t={t}
       kind={list.endsWith("Collections") ? "collections" : "products"}
+      chooseLabel={t(`${list}.choose`)}
       resources={draft[list]}
       error={problemText(problems?.lists[list])}
       onChoose={() => void choose(list)}
@@ -296,6 +422,8 @@ export function BundleOfferSettings({ api }: { api: Api }) {
     />
   )
 
+  const excludesShown = showExcludes || draft.excludeCollections.length > 0 || draft.excludeProducts.length > 0
+
   const packName = (row: PackRow, index: number) =>
     isValidPackQuantity(Number(row.quantity))
       ? t("packs.name", { quantity: Number(row.quantity) })
@@ -305,6 +433,7 @@ export function BundleOfferSettings({ api }: { api: Api }) {
     <s-function-settings
       onSubmit={(event) => event.waitUntil?.(save())}
       onReset={() => {
+        setRemovedCount(undefined)
         setDraft(saved)
         setCheckedRows(undefined)
       }}
@@ -321,7 +450,7 @@ export function BundleOfferSettings({ api }: { api: Api }) {
       <s-query-container>
         <s-stack gap="base">
           {method === "code" ? (
-            <s-banner tone="warning" heading={t("method.heading")}>
+            <s-banner tone="critical" heading={t("method.heading")}>
               {t("method.body")}
             </s-banner>
           ) : null}
@@ -335,73 +464,142 @@ export function BundleOfferSettings({ api }: { api: Api }) {
               {t(`errors.${error}`)}
             </s-banner>
           ))}
-          {overlaps.length > 0 ? (
+          {shared.length > 0 ? (
             <s-banner tone="warning" heading={t("overlap.heading")}>
               <s-stack gap="small">
-                {overlaps.map(({ id, title, shared }) => (
-                  <s-paragraph key={id}>
-                    {t("overlap.offer", {
-                      offer: title,
-                      targets: shared.map((target) => titles.get(target) ?? "").join(", ")
-                    })}
+                {shared.map(({ offer, products }) => (
+                  <s-paragraph key={offer.discount.id}>
+                    {t("overlap.offer", { offer: offer.discount.title, products: productNames(products) })}
                   </s-paragraph>
                 ))}
                 <s-paragraph>{t("overlap.body")}</s-paragraph>
               </s-stack>
+              <s-button slot="secondary-actions" onClick={() => void excludeShared()}>
+                {t("overlap.exclude")}
+              </s-button>
             </s-banner>
+          ) : null}
+          {shared.length === 0 && removedCount ? (
+            <s-banner tone="info">{t("overlap.removed", { count: removedCount })}</s-banner>
           ) : null}
 
           <s-section heading={t("packs.heading")}>
             <s-stack gap="large-100">
+              <s-select
+                label={t("discountType.label")}
+                value={draft.discountType}
+                onChange={(event) => {
+                  const { value } = event.currentTarget
+                  // A percentage means nothing as an amount, so each pack's value starts again.
+                  if (isDiscountType(value) && value !== draft.discountType) {
+                    update({ discountType: value, packs: draft.packs.map((row) => ({ ...row, value: "" })) })
+                  }
+                }}
+              >
+                {discountTypes.map((type) => (
+                  <s-option key={type} value={type}>
+                    {t(`discountType.${type}`)}
+                  </s-option>
+                ))}
+              </s-select>
               {draft.packs.map((row, index) => {
                 const savedRow = saved.packs.find(({ key }) => key === row.key)
                 const errors = checkedRows?.has(row.key) ? problems?.packs.get(row.key) : undefined
-                // Wide panels keep a pack on one line; narrow ones stack its fields so each label fits.
+                const removeButton = (
+                  <s-button
+                    variant="tertiary"
+                    icon="delete"
+                    accessibilityLabel={t("packs.remove", { pack: packName(row, index) })}
+                    onClick={() => setDraft(removePackRow(draft, row.key))}
+                  />
+                )
+                // Wide panels keep a pack on one line. Narrow ones stack its fields under its name, so each label fits.
                 return (
-                  <s-grid key={row.key} gridTemplateColumns="1fr auto" gap="base" alignItems="start">
-                    <s-grid gridTemplateColumns="@container (inline-size > 460px) 1fr 1fr 1.4fr, 1fr" gap="base">
-                      <s-number-field
-                        label={t("packs.quantity")}
-                        value={row.quantity}
-                        defaultValue={savedRow?.quantity ?? ""}
-                        min={2}
-                        step={1}
-                        inputMode="numeric"
-                        error={problemText(errors?.quantity)}
-                        onInput={(event) => updatePack(row.key, { quantity: event.currentTarget.value })}
-                      />
-                      <s-number-field
-                        label={t("packs.percent")}
-                        value={row.percent}
-                        defaultValue={savedRow?.percent ?? ""}
-                        min={1}
-                        max={99}
-                        step={1}
-                        inputMode="numeric"
-                        suffix="%"
-                        error={problemText(errors?.percent)}
-                        onInput={(event) => updatePack(row.key, { percent: event.currentTarget.value })}
-                      />
-                      <s-text-field
-                        label={t("packs.label")}
-                        value={row.label}
-                        defaultValue={savedRow?.label ?? ""}
-                        maxLength={maxPackLabelLength}
-                        error={problemText(errors?.label)}
-                        onInput={(event) => updatePack(row.key, { label: event.currentTarget.value })}
-                      />
-                    </s-grid>
-                    <s-box paddingBlockStart="large-100">
-                      <s-button
-                        variant="tertiary"
-                        icon="delete"
-                        accessibilityLabel={t("packs.remove", { pack: packName(row, index) })}
-                        onClick={() => setDraft(removePackRow(draft, row.key))}
-                      />
+                  <s-stack key={row.key} gap="small-300">
+                    <s-box display={`@container (inline-size > ${widePacks}px) none, auto`}>
+                      <s-grid gridTemplateColumns="1fr auto" alignItems="center">
+                        <s-text type="strong">{packName(row, index)}</s-text>
+                        {removeButton}
+                      </s-grid>
                     </s-box>
-                  </s-grid>
+                    <s-grid
+                      gridTemplateColumns={`@container (inline-size > ${widePacks}px) 1fr auto, 1fr`}
+                      gap="base"
+                      alignItems="start"
+                    >
+                      <s-grid
+                        gridTemplateColumns={`@container (inline-size > ${widePacks}px) 1fr 1fr 1.4fr, 1fr`}
+                        gap="base"
+                      >
+                        <s-number-field
+                          label={t("packs.quantity")}
+                          value={row.quantity}
+                          defaultValue={savedRow?.quantity ?? ""}
+                          min={2}
+                          step={1}
+                          inputMode="numeric"
+                          error={problemText(errors?.quantity)}
+                          onInput={(event) => updatePack(row.key, { quantity: event.currentTarget.value })}
+                        />
+                        {draft.discountType === "amount" ? (
+                          <s-money-field
+                            label={t("packs.amount")}
+                            value={row.value}
+                            defaultValue={savedRow?.value ?? ""}
+                            min={0.01}
+                            max={maxPackAmount}
+                            error={problemText(errors?.value)}
+                            onInput={(event) => updatePack(row.key, { value: event.currentTarget.value })}
+                          />
+                        ) : (
+                          <s-number-field
+                            label={t("packs.percent")}
+                            value={row.value}
+                            defaultValue={savedRow?.value ?? ""}
+                            min={minPackPercent}
+                            max={maxPackPercent}
+                            step={1}
+                            inputMode="numeric"
+                            suffix="%"
+                            error={problemText(errors?.value)}
+                            onInput={(event) => updatePack(row.key, { value: event.currentTarget.value })}
+                          />
+                        )}
+                        <s-text-field
+                          label={t("packs.label")}
+                          value={row.label}
+                          defaultValue={savedRow?.label ?? ""}
+                          maxLength={maxPackLabelLength}
+                          error={problemText(errors?.label)}
+                          onInput={(event) => updatePack(row.key, { label: event.currentTarget.value })}
+                        />
+                      </s-grid>
+                      <s-box
+                        display={`@container (inline-size > ${widePacks}px) auto, none`}
+                        paddingBlockStart="large-200"
+                      >
+                        {/* 28px in all, the label's height and gap plus half the field's extra height, centers it. */}
+                        <s-box paddingBlockStart="small-400">{removeButton}</s-box>
+                      </s-box>
+                    </s-grid>
+                  </s-stack>
                 )
               })}
+              {free.length > 0 ? (
+                <s-banner tone="warning" heading={t("packs.freeHeading")}>
+                  <s-stack gap="small-300">
+                    {free.map(({ pack, products }) => (
+                      <s-paragraph key={pack.quantity}>
+                        {t("packs.free", {
+                          quantity: pack.quantity,
+                          count: products.length,
+                          product: products[0].title
+                        })}
+                      </s-paragraph>
+                    ))}
+                  </s-stack>
+                </s-banner>
+              ) : null}
               <s-stack direction="inline">
                 <s-button icon="plus" onClick={() => setDraft(addPackRow(draft))}>
                   {t("packs.add")}
@@ -445,31 +643,93 @@ export function BundleOfferSettings({ api }: { api: Api }) {
             </s-stack>
           </s-section>
 
-          <s-section heading={t("include.heading")}>
-            <s-stack gap="base">
-              {resourceList("includeCollections")}
-              {resourceList("includeProducts")}
-            </s-stack>
-          </s-section>
-          <s-section heading={t("exclude.heading")}>
-            <s-stack gap="base">
-              {resourceList("excludeCollections")}
-              {resourceList("excludeProducts")}
-            </s-stack>
-          </s-section>
-
           <s-section heading={t("preview.heading")}>
             <PackPreview
               t={t}
               money={money}
               sample={sample}
-              packs={previewPacks(draft)}
+              packs={packs}
               defaultQuantity={Number(draft.packs.find(({ key }) => key === draft.defaultKey)?.quantity ?? Number.NaN)}
             />
+          </s-section>
+
+          <s-section heading={t("include.heading")}>
+            <s-stack gap="base">
+              {coverage &&
+              coverage.covered.length === 0 &&
+              draftScope(draft).includeCollectionIds.length + draftScope(draft).includeProductIds.length > 0 ? (
+                <s-banner tone="warning">
+                  {t(coverage.members.length === 0 ? "include.coversNoneEmpty" : "include.coversNone")}
+                </s-banner>
+              ) : null}
+              {coverage && coverage.covered.length > 0 ? (
+                <s-paragraph>
+                  {coverage.members.length >= maxMembers
+                    ? t("include.coversAtLeast", { count: maxMembers })
+                    : t("include.covers", { count: coverage.covered.length })}
+                </s-paragraph>
+              ) : null}
+              {/* Two boxes, so what gets the discount and what never does read as separate rules. */}
+              <ScopeBox
+                icon="check-circle"
+                tone="success"
+                heading={t("include.included")}
+                description={t("include.description")}
+              >
+                {resourceList("includeCollections")}
+                {resourceList("includeProducts")}
+              </ScopeBox>
+              {excludesShown ? (
+                <ScopeBox
+                  icon="disabled"
+                  tone="critical"
+                  heading={t("exclude.heading")}
+                  description={t("exclude.description")}
+                  subdued
+                >
+                  {resourceList("excludeCollections")}
+                  {resourceList("excludeProducts")}
+                </ScopeBox>
+              ) : (
+                <s-stack direction="inline">
+                  <s-button icon="plus" onClick={() => setShowExcludes(true)}>
+                    {t("exclude.add")}
+                  </s-button>
+                </s-stack>
+              )}
+            </s-stack>
           </s-section>
         </s-stack>
       </s-query-container>
     </s-function-settings>
+  )
+}
+
+type ScopeBoxProps = {
+  icon: "check-circle" | "disabled"
+  tone: "success" | "critical"
+  heading: string
+  description: string
+  /** A grey background, for the rules that take products away. */
+  subdued?: boolean
+  children: ComponentChildren
+}
+
+/** One side of what an offer covers, with an icon and a line saying what its lists do. */
+function ScopeBox({ icon, tone, heading, description, subdued, children }: ScopeBoxProps) {
+  return (
+    <s-box border="base" borderRadius="base" padding="base" background={subdued ? "subdued" : "base"}>
+      <s-stack gap="base">
+        <s-grid gridTemplateColumns="auto 1fr" gap="small-200" alignItems="start">
+          <s-icon type={icon} tone={tone} />
+          <s-stack gap="small-500">
+            <s-heading>{heading}</s-heading>
+            <s-text color="subdued">{description}</s-text>
+          </s-stack>
+        </s-grid>
+        {children}
+      </s-stack>
+    </s-box>
   )
 }
 
@@ -506,6 +766,8 @@ function PackPreview({ t, money, sample, packs, defaultQuantity }: PackPreviewPr
 type ResourcePickerListProps = {
   t: Translate
   kind: "collections" | "products"
+  /** Says which list the picker changes, such as "Select excluded products", for screen readers. */
+  chooseLabel: string
   resources: Resource[]
   error: string | undefined
   onChoose: () => void
@@ -513,12 +775,14 @@ type ResourcePickerListProps = {
 }
 
 /** A list of collections or products, each linked to its admin page, with a picker to change it. */
-function ResourcePickerList({ t, kind, resources, error, onChoose, onRemove }: ResourcePickerListProps) {
+function ResourcePickerList({ t, kind, chooseLabel, resources, error, onChoose, onRemove }: ResourcePickerListProps) {
   return (
     <s-stack gap="small">
       <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
         <s-text type="strong">{t(`${kind}.label`)}</s-text>
-        <s-button onClick={onChoose}>{t(`${kind}.choose`)}</s-button>
+        <s-button onClick={onChoose} accessibilityLabel={chooseLabel}>
+          {t(`${kind}.choose`)}
+        </s-button>
       </s-stack>
       {resources.map((resource) => (
         <s-stack key={resource.id} direction="inline" justifyContent="space-between" alignItems="center" gap="base">
