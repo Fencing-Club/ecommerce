@@ -199,11 +199,11 @@ export const PartnerWarehouse = {
 export const SoldOut = {
   args: { variant: 9208 },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Sold out in size XL')).toBeVisible();
+    await expect(canvas.getByText('Size XL is sold out')).toBeVisible();
     await expect(canvas.getAllByRole('button', { name: 'Sold out' })[0]).toHaveAttribute('aria-disabled', 'true');
     await expect(canvas.queryByRole('button', { name: 'Buy it now' })).toBeNull();
-    await expect(canvas.getByText('Notify me when it’s back')).toBeVisible();
-    await expect(canvas.getByText('We’ll email you as soon as size XL is restocked.')).toBeVisible();
+    await expect(canvas.getByText('Email me when size XL is back')).toBeVisible();
+    await expect(canvas.getByText('We’ll send one email when it’s back.')).toBeVisible();
   },
 };
 

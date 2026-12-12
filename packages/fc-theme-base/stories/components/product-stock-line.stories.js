@@ -42,6 +42,6 @@ export const LowStock = {
 export const SoldOut = {
   args: { variant: { available: false, store_availabilities: [] }, size: '46' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Sold out in size 46')).toBeVisible();
+    await expect(canvas.getByText('Size 46 is sold out')).toBeVisible();
   },
 };

@@ -45,19 +45,21 @@ the product page still adds the product to it.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look
   (UI/Express checkout in `assets/component-ui.css`). App blocks sit under it, then the trust notes, one line each:
   the ships row, then the section's **Trust note** blocks (Free returns by default).
-- Back in stock: while the chosen variant is sold out, `snippets/product-restock.liquid` shows the Pen's Notify me
-  form under the buy row. `assets/product-restock.js` sends the email to the store's STOQ app through STOQ's signup
-  endpoint, named by the shop's domain, so signups and restock emails stay in STOQ. The section's **Show the
-  back-in-stock form** setting turns it on. Keep STOQ's own app embed off on this theme, or its button shows as well.
+- Back in stock: while the chosen variant is sold out, `snippets/product-restock.liquid` shows the Pen's back-in-stock
+  form under the buy row: a heading naming the size, one line on what we send, then the email field and Notify me.
+  `assets/product-restock.js` sends the email to the store's STOQ app through STOQ's signup endpoint, named by the
+  shop's domain, so signups and restock emails stay in STOQ. The section's **Show the back-in-stock form** setting
+  turns it on. Keep STOQ's own app embed off on this theme, or its button shows as well.
 - One module with the buttons, chosen by the product's fields. Complete the kit (`snippets/product-kit.liquid`, from
   `custom.kit`) is a card under the rewards: this product, then the matching pieces, ticked, in the size picked here
-  when they have it. A piece has a dropdown for each option, in the order the piece lists them, such as Hand then Size; a
-  value sold out with the options before it can't be picked. An outline button adds this product and the ticked pieces, showing how many and the
-  total. Without a kit, Add to
-  your order (`snippets/product-add-ons.liquid`, from `custom.add_ons`) sits above Add to cart: extras to tick, each
-  adding its first available variant, and Add to cart shows the total once one is ticked. Both hide while the chosen
-  variant is sold out. `assets/product-modules.js` keeps the totals current, and `assets/product-form.js` sends the
-  ticked extras in the same add as this product. Bundle and save, for small parts, is designed, not built.
+  when they have it. A piece has a dropdown for each option, in the order the piece lists them, such as Hand then Size;
+  a value sold out with the options before it can't be picked. An outline button adds this product and the ticked
+  pieces, showing how many and the total. On phones the card is tighter, as in the Pen's phone board, so a piece's
+  dropdowns fit on one line. Without a kit, Add to your order (`snippets/product-add-ons.liquid`, from
+  `custom.add_ons`) sits above Add to cart: extras to tick, each adding its first available variant, and Add to cart
+  shows the total once one is ticked. Both hide while the chosen variant is sold out. `assets/product-modules.js` keeps
+  the totals current, and `assets/product-form.js` sends the ticked extras in the same add as this product. Bundle and
+  save, for small parts, is designed, not built.
 - Rewards progress: under the trust notes, on a green box, the cart's rewards bar (`snippets/cart-reward-progress.liquid`) counts the
   cart as it would be with this variant added, unless it's in the cart already. It's left out without rewards. Here
   it uses the Pen's wording, set by its `named` option: the message names the next reward, as in Add $86 more for free
