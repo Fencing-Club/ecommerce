@@ -82,6 +82,33 @@ describe('checkout availability', () => {
     expect(holder().querySelector('[data-checkout-reason]').textContent).toBe('Remove 1 unavailable item to check out');
   });
 
+  it('keeps the express checkout buttons out of reach whenever checkout is disabled', async () => {
+    mount('page');
+    const express = () => holder().querySelector('[data-express-checkout]');
+    expect(express().hasAttribute('inert')).toBe(false);
+    let finish;
+    const request = controller().mutate(() => new Promise(resolve => { finish = resolve; }));
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+    expect(express().hasAttribute('inert')).toBe(true);
+    finish();
+    await request;
+    expect(express().hasAttribute('inert')).toBe(false);
+    const note = document.querySelector('cart-note');
+    note.textarea.value = 'Club pickup';
+    note.textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(express().hasAttribute('inert')).toBe(true);
+    note.textarea.value = '';
+    note.textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    holder().setAttribute('data-opening', '');
+    controller().updateCheckoutState();
+    expect(express().hasAttribute('inert')).toBe(true);
+    holder().removeAttribute('data-opening');
+    holder().setAttribute('data-failed', '');
+    controller().updateCheckoutState();
+    expect(holder().dataset.checkoutState).toBe('failed');
+    expect(express().hasAttribute('inert')).toBe(false);
+  });
+
   it('shows why checkout did not open and lets the shopper try again', () => {
     mount('page');
     holder().setAttribute('data-failed', '');

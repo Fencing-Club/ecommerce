@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Liquid } from 'liquidjs';
 import { products, articles, localization, catalogProducts, catalogFixture, policy } from './component-library/fixtures.mjs';
 import { chartFixtures } from './helpers/sizing-liquid.mjs';
-import { registerShopifyLiquid, themeSettings } from './helpers/shopify-liquid.mjs';
+import { expressCheckoutGlobals, registerShopifyLiquid, themeSettings } from './helpers/shopify-liquid.mjs';
 import { cartGifts, cartPageStates, cartSettings, cartState, cartStates } from './component-library/cart-states.mjs';
 
 const directory = dirname(fileURLToPath(import.meta.url));
@@ -100,7 +100,7 @@ export function renderCartFrame(parameters) {
   const settings = { ...labSettings(), ...cartSettings, cart_type: view === 'page' ? 'page' : 'drawer' };
   const section = { id: 'lab-cart', blocks: [], settings: {}, static_blocks: cartBlocks[view] };
   const cartJson = JSON.stringify(json).replaceAll('</', `<${String.fromCharCode(92)}/`);
-  return engine.renderFileSync('cart-frame', { view, state, section, cart_json: cartJson }, { globals: { settings, cart: liquid, routes: cartRoutes, localization, shop: { currency: 'USD', metaobjects: { cart_gift: { values: state.gifts?.() || cartGifts() } } } } });
+  return engine.renderFileSync('cart-frame', { view, state, section, cart_json: cartJson }, { globals: { ...expressCheckoutGlobals, settings, cart: liquid, routes: cartRoutes, localization, shop: { currency: 'USD', metaobjects: { cart_gift: { values: state.gifts?.() || cartGifts() } } } } });
 }
 
 export function renderCatalog(parameters) {

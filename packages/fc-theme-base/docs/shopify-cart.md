@@ -26,8 +26,8 @@ notification popup is gone too.
   `cart-gift-options` draws one tier's gift radios; `cart-gift-lines` draws chosen gifts as free lines after the
   products, with Change gift.
 - `cart-summary`: discount code and order note buttons (`cart-extras`), summary rows (`cart-breakdown`), the total
-  with the checkout note under it on the left and the savings on the right, checkout (`cart-checkout`) and the view's
-  Trust lines block, small [trust lines](shopify-trust-line.md). The items subtotal shows only when it differs from the total, and the Shipping row only when shipping is free.
+  with the checkout note under it on the left and the savings on the right, checkout (`cart-checkout`) with the
+  [express checkout](#express-checkout) buttons under it, and the view's Trust lines block, small [trust lines](shopify-trust-line.md). The items subtotal shows only when it differs from the total, and the Shipping row only when shipping is free.
   The checkout note says shipping and taxes are calculated at checkout, or only taxes once shipping is free.
 - `cart-message`: the empty cart and the load failed message, each a `ui-message` (an icon in a circle, a heading, a
   line of text and buttons), which quick view also uses when a product doesn't load. `cart-popular` shows the first three
@@ -66,8 +66,8 @@ section when it ships (see [cookie banner](shopify-cookie-banner.md)).
   instead, because at `/cart` the page is the cart page and the drawer renders nothing there.
 - Every cart request goes through one queue (`CartItems.mutate`). Checkout waits while a request or the quantity
   debounce is pending, and the total shows a placeholder until it is current.
-- Checkout says why it is unavailable right under the button: an unsaved note (info tone) or unavailable items
-  (error tone). When Shopify sends the shopper back from a checkout that did not open, the button says so and stays
+- Checkout says why it is unavailable under the button and the express checkout row: an unsaved note (info tone) or
+  unavailable items (error tone). When Shopify sends the shopper back from a checkout that did not open, the button says so and stays
   usable.
 - Quantity changes use `/cart/change.js` with the line key. A refused quantity above the stock becomes a stock limit
   message; other failures say the change failed and put the quantity back.
@@ -92,6 +92,22 @@ section when it ships (see [cookie banner](shopify-cookie-banner.md)).
 - The flyout refreshes when it opens after a failure or after the shopper returns with the back button.
 - Opening the flyout moves focus to Close, and Tab stays inside it. Escape, Close or the backdrop closes it and focus
   returns to the cart icon. The panel shows as soon as it opens, so focus can move in, and hides after the slide out.
+
+## Express checkout
+
+- Shopify draws the express checkout buttons, such as Shop Pay, Apple Pay and Google Pay, from
+  `content_for_additional_checkout_buttons`: the ones the store's payment settings and the shopper's device support.
+  They sit in a row under Check out in the flyout and on the cart page. A store that offers none shows no row
+  (`additional_checkout_buttons`).
+- The buttons draw in a closed shadow root, so the theme styles them only through Shopify's accelerated checkout
+  custom properties on `shopify-accelerated-checkout-cart`: 44px buttons with Check out's corners. Shopify spaces the
+  row, and stacks the buttons full width when it's too narrow, 8px apart.
+- The row is inert, and dimmed, whenever Check out is disabled: while the cart waits for totals, while checkout opens,
+  and while a note is unsaved or an item is unavailable. It stays usable after a checkout that didn't open.
+- The row sits in the checkout region, so after every cart change the Section Rendering API renders it again, as
+  Shopify's docs describe for cart drawers.
+- The loading skeleton shows three placeholders in its place when the store offers express checkout.
+- Stories and the component lab show plain stand-ins (`expressCheckoutGlobals` in `tests/helpers/shopify-liquid.mjs`).
 
 ## Rewards
 
@@ -192,5 +208,5 @@ fails, so a click on a cart control in the lab shows that control's failure stat
 
 Run the theme Vitest suite, then `pnpm verify`. Check each state in the lab, then the live flows on the development
 store: adding from a product page, quantity changes, removal, a real discount code, note saving, checkout,
-and the back button from checkout. Gifts can only be checked live once the store has the Cart gift definition and
+express checkout on a store that offers it, and the back button from checkout. Gifts can only be checked live once the store has the Cart gift definition and
 entries from the admin setup above.

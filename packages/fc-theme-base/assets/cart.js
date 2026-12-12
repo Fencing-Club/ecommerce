@@ -141,8 +141,11 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
       }
       holder.dataset.checkoutState = state;
       holder.dataset.reasonTone = tone;
+      const disabled = ['waiting', 'opening', 'blocked'].includes(state) || view.dataset.cartState === 'empty';
       const button = holder.querySelector('button[name="checkout"]');
-      if (button) button.disabled = ['waiting', 'opening', 'blocked'].includes(state) || view.dataset.cartState === 'empty';
+      if (button) button.disabled = disabled;
+      // Shopify's express checkout buttons follow Check out: no clicks or focus while it's disabled.
+      holder.querySelectorAll('[data-express-checkout]').forEach(row => row.toggleAttribute('inert', disabled));
       const text = holder.querySelector('[data-checkout-reason]');
       if (text && text.textContent !== reason) text.textContent = reason;
     });

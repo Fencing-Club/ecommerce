@@ -1,5 +1,5 @@
 import { Liquid } from 'liquidjs';
-import { colorSchemeCss, registerShopifyLiquid, schemaDefaults, themeSettings } from '../tests/helpers/shopify-liquid.mjs';
+import { colorSchemeCss, expressCheckoutGlobals, registerShopifyLiquid, schemaDefaults, themeSettings } from '../tests/helpers/shopify-liquid.mjs';
 import locale from '../locales/en.default.json';
 import schemaLocale from '../locales/en.default.schema.json';
 import data from '../config/settings_data.json';
@@ -69,6 +69,8 @@ const globals = {
   localization,
   routes: { root_url: '/', search_url: '/search', cart_url: '/cart' },
   cart: { currency: { symbol: '$' } },
+  // The cart's express checkout row, with the Pen's Shop Pay, Apple Pay and Google Pay as stand-ins.
+  ...expressCheckoutGlobals,
   // liquidjs reads a `size` variable nothing set as the number of globals, where Shopify reads nil, so a snippet's
   // `size | default: 16` drew 5px icons. An empty `size` lets the default apply, as on the store.
   size: undefined,

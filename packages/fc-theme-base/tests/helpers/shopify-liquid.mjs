@@ -216,6 +216,19 @@ function registerForm(engine) {
   );
 }
 
+const walletButton = (name) =>
+  `<button type="button" style="flex: 1; height: var(--shopify-accelerated-checkout-button-inline-size); border: 0; border-radius: var(--shopify-accelerated-checkout-button-border-radius); background: var(--foreground); color: var(--background); font-size: var(--text-sm); font-weight: 600;">${name}</button>`;
+
+/**
+ * The cart's `additional_checkout_buttons` and `content_for_additional_checkout_buttons` globals. Shopify draws the
+ * express checkout buttons in a closed shadow root from the store's payment settings; these are plain stand-ins in a
+ * row, sized by the custom properties the theme sets on Shopify's element.
+ */
+export const expressCheckoutGlobals = {
+  additional_checkout_buttons: true,
+  content_for_additional_checkout_buttons: `<shopify-accelerated-checkout-cart style="display: flex; gap: 8px;">${['Shop Pay', 'Apple Pay', 'Google Pay'].map(walletButton).join('')}</shopify-accelerated-checkout-cart>`,
+};
+
 /**
  * Registers the Shopify tags and filters on a liquidjs engine.
  *

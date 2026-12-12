@@ -1,4 +1,4 @@
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, waitFor, within } from 'storybook/test';
 import { addOnProducts, bundleShop, kitPieces, productPageProduct } from '../../fixtures.js';
 import { loadModule, loadScript, loadStylesheet, section } from '../../liquid.js';
 import { product as storeProduct } from '../../store.js';
@@ -34,6 +34,39 @@ let mOnSale = false;
 let storeHandle = null;
 // Whether the story being shown has Show buy bar on scroll on, so a variant it loads keeps it.
 let buyBarOn = true;
+// Whether the story being shown gives the protector a 3D model, so a variant it loads keeps it.
+let hasModel = false;
+
+/** The protector with a 3D model third among its photos, posed as its first photo, as Shopify gives a model. */
+const withModel = (product) => {
+  const model = {
+    id: 9190,
+    media_type: 'model',
+    alt: '3D model of the underarm protector',
+    preview_image: product.media[0].preview_image,
+    sources: [{ format: 'glb', mime_type: 'model/gltf-binary', url: 'https://example.com/underarm-protector.glb' }],
+  };
+  return { ...product, media: [...product.media.slice(0, 2), model, ...product.media.slice(2)] };
+};
+
+/**
+ * Shopify XR as a phone with or without AR has it: it takes `data-shopify-xr-hidden` off View in your space only where
+ * the phone can show the model in AR.
+ */
+const shopifyXR = (ar) => () => {
+  window.Shopify ??= {};
+  window.Shopify.loadFeatures = (features) => {
+    for (const feature of features.filter(({ name }) => name === 'shopify-xr')) {
+      window.ShopifyXR = {
+        addModels: () => {},
+        setupXRElements: () => {
+          for (const button of ar ? document.querySelectorAll('[data-shopify-xr]') : []) button.removeAttribute('data-shopify-xr-hidden');
+        },
+      };
+      feature.onLoad();
+    }
+  };
+};
 
 /** The protector in right hand only: its Hand option has one value. */
 const inRightHandOnly = (product) => {
@@ -59,6 +92,7 @@ const renderSection = (variantId) => {
   if (storeHandle) return section('main-product', { blocks: buyBox, variables: { product: storeProduct(storeHandle) }, globals: store })({});
   let product = rightHandOnly ? inRightHandOnly(productPageProduct(variantId)) : productPageProduct(variantId);
   if (mOnSale) product = withMOnSale(product);
+  if (hasModel) product = withModel(product);
   const custom = { ...product.metafields.custom, ...moduleFields };
   return section('main-product', {
     blocks: buyBox,
@@ -121,13 +155,15 @@ export default {
     loadModule('product-page.js'),
     loadModule('product-restock.js'),
     loadModule('product-modules.js'),
+    loadModule('product-model.js'),
     loadScript('ui-select.js'),
     serveVariants,
   ],
   // Room below the section lets the buy bar's story scroll past the buy row; the theme hides empty divs, so the
   // space holds a non-breaking space. The product page story renders the section without it.
-  render: ({ variant, module, sold_with, order = null, added = [], lines = [], bundle = false, right_hand_only = false, m_on_sale = false, store_product = null, buy_bar = true, spacer = true }) => {
+  render: ({ variant, module, sold_with, order = null, added = [], lines = [], bundle = false, right_hand_only = false, m_on_sale = false, store_product = null, buy_bar = true, model = false, spacer = true }) => {
     storeHandle = store_product;
+    hasModel = model;
     buyBarOn = buy_bar;
     rightHandOnly = right_hand_only;
     mOnSale = m_on_sale;
@@ -142,7 +178,7 @@ export default {
     const room = spacer ? '<div style="height: 150vh" aria-hidden="true">&nbsp;</div>' : '';
     return `${renderSection(variant)}${room}`;
   },
-  args: { variant: undefined, module: undefined, sold_with: undefined, order: null, added: [], lines: [], bundle: false, right_hand_only: false, m_on_sale: false, store_product: null, buy_bar: true },
+  args: { variant: undefined, module: undefined, sold_with: undefined, order: null, added: [], lines: [], bundle: false, right_hand_only: false, m_on_sale: false, store_product: null, buy_bar: true, model: false },
 };
 
 /**
@@ -474,6 +510,61 @@ export const Photos = {
     await waitFor(() => expect(viewer.getByText('3 of 3')).toBeVisible());
     await userEvent.click(viewer.getByRole('button', { name: 'Close photos' }));
     await expect(canvas.getByRole('button', { name: 'Open photo 2 of 3' })).toHaveFocus();
+  },
+};
+
+/**
+ * A 3D model sits among the photos with a turn badge and opens in the viewer, which names it from its alt text. A hint
+ * shows until the first drag, and the arrow keys move between photos from the model rather than turning it. Desktop
+ * has no View in your space, even where Shopify XR finds AR.
+ */
+export const Model = {
+  args: { model: true },
+  loaders: [shopifyXR(true)],
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.queryByRole('button', { name: 'View in your space' })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Open 3D model 3 of 4' }));
+    const dialog = canvas.getByRole('dialog', { name: 'Photos of Novus Underarm Protector 350N' });
+    const viewer = within(dialog);
+    await waitFor(() => expect(viewer.getByText('3 of 4')).toBeVisible());
+    await expect(viewer.getByRole('button', { name: 'Show 3D model 3' })).toHaveAttribute('aria-current', 'true');
+    const model = dialog.querySelector('model-viewer');
+    await expect(model).toHaveAttribute('alt', '3D model of the underarm protector');
+
+    const hint = viewer.getByText('Drag to turn. Scroll to zoom.');
+    await expect(hint).toBeVisible();
+    await userEvent.pointer([{ keys: '[MouseLeft>]', target: model }, { coords: { x: 60, y: 10 }, target: model }, { keys: '[/MouseLeft]' }]);
+    await expect(hint).not.toBeVisible();
+
+    const keysTheModelGot = [];
+    model.addEventListener('keydown', (event) => keysTheModelGot.push(event.key));
+    fireEvent.keyDown(model, { key: 'ArrowRight' });
+    await waitFor(() => expect(viewer.getByText('4 of 4')).toBeVisible());
+    await expect(keysTheModelGot).toEqual([]);
+    await userEvent.click(viewer.getByRole('button', { name: 'Close photos' }));
+    await expect(canvas.getByRole('button', { name: 'Open 3D model 3 of 4' })).toHaveFocus();
+  },
+};
+
+/** On a phone that can show the model in AR, Shopify XR shows View in your space under the dots. */
+export const ModelWithAr = {
+  args: { model: true },
+  globals: { viewport: { value: 'mobile2' } },
+  loaders: [shopifyXR(true)],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Show 3D model 3' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'View in your space' })).toBeVisible();
+  },
+};
+
+/** A phone that can't show the model in AR has no View in your space. */
+export const ModelWithoutAr = {
+  args: { model: true },
+  globals: { viewport: { value: 'mobile2' } },
+  loaders: [shopifyXR(false)],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Show 3D model 3' })).toBeVisible();
+    await expect(canvas.queryByRole('button', { name: 'View in your space' })).not.toBeInTheDocument();
   },
 };
 

@@ -117,6 +117,11 @@
 .product-gallery__dot[aria-current='true'] { width: 0.8rem; height: 0.8rem; background: var(--foreground); }
 .product-gallery__dot:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
+/* View in your space shows only on phones, and only once Shopify XR finds they can show the model in AR. Its holder
+   draws no box, so a hidden button leaves no gap under the dots. */
+.product-gallery__ar { display: contents; }
+.product-gallery__xr[data-shopify-xr-hidden] { display: none; }
+
 @media screen and (max-width: 749px) {
   .product-gallery__all { display: none; }
 }
@@ -136,7 +141,8 @@
   .product-gallery__open { border-radius: 1.6rem; }
   .product-gallery__item:first-child .product-gallery__zoom { display: inline-flex; }
   .product-gallery__badges { top: 1.6rem; inset-inline: 1.6rem; }
-  .product-gallery__dots { display: none; }
+  .product-gallery__dots,
+  .product-gallery__xr { display: none; }
 }
 
 /* Buy box: the section's blocks, each in the div Shopify wraps it in. A block with nothing to show, such as a module
