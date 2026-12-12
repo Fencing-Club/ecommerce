@@ -185,5 +185,58 @@
     "variant": "Each variant counts alone",
     "product": "A product's variants count together",
     "offer": "Any mix counts together"
+  },
+  "nav": {
+    "vacation": "Vacation"
+  },
+  "vacation": {
+    "heading": "Vacation",
+    "tryAgain": "Try again",
+    "loadFailed": {
+      "heading": "Vacation settings didn't load",
+      "body": "Shopify didn't return your vacation settings."
+    },
+    "status": {
+      "none": "Set the days you're away. While you're away, checkout and order emails tell customers when their orders ship.",
+      "upcoming": "Your vacation starts {{start}}. Orders placed while you're away ship {{ships}}.",
+      "away": "You're away through {{end}}. Orders ship {{ships}}.",
+      "over": "Your last vacation ended {{end}}."
+    },
+    "dates": {
+      "heading": "Dates",
+      "startsOn": "First day away",
+      "endsOn": "Last day away",
+      "shipsOn": "Orders ship on"
+    },
+    "errors": {
+      "summary": "Check the dates",
+      "missing": "Choose a date",
+      "beforeStart": "Choose a date on or after the first day away",
+      "notAfterEnd": "Choose a date after the last day away"
+    },
+    "saved": "Vacation saved",
+    "cleared": "Vacation turned off",
+    "turnOff": "Turn off vacation",
+    "actionFailed": "Couldn't save. Try again.",
+    "deliveryDates": {
+      "heading": "Turn off delivery dates while you're away",
+      "body": "Checkout's delivery dates don't count the days you're away. Turn them off in shipping settings before you leave, and back on when you return.",
+      "action": "Shipping settings"
+    },
+    "shipDatesOff": {
+      "heading": "Checkout won't show when orders ship",
+      "body": "The Vacation ship dates delivery customization is turned off.",
+      "action": "Turn on"
+    },
+    "shipDatesOn": "Ship dates turned on",
+    "connect": {
+      "heading": "Vacation emails can't send",
+      "body": "Merchant Kit's server didn't respond, so orders placed while you're away won't get an email."
+    },
+    "away": {
+      "heading": "While you're away",
+      "checkout": "Checkout adds the ship date to each shipping option, such as \"Ground Advantage, ships Jan 6\".",
+      "email": "Each order gets an email that says when it ships."
+    }
   }
 }

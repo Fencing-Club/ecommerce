@@ -1,6 +1,7 @@
 # Merchant Kit: storefront features that extend Shopify for any store, built for the Shopify App Store. Today it runs
 # Bundle and save offers: a discount function, its settings panel and the Offers page, with a sync Worker that keeps
-# product pages in step when offers change outside the app.
+# product pages in step when offers change outside the app. And vacation mode: a delivery customization function that
+# adds the ship date at checkout while the store is away, and an email the sync Worker sends for each order then.
 # Public app "Merchant Kit" in the Fencing Club organization on the Dev Dashboard. See docs/README.md for releasing it.
 client_id = "c8087a9a1300c63084ee7565d4e90bdc"
 name = "Merchant Kit"
@@ -19,6 +20,11 @@ api_version = "2026-10"
 topics = ["discounts/create", "discounts/update", "discounts/delete", "app/uninstalled"]
 uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 
+# The sync Worker emails each order placed while the store is away, saying when it ships. See docs/vacation.md.
+[[webhooks.subscriptions]]
+topics = ["orders/create"]
+uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
+
 # The privacy webhooks every public app answers. The app keeps no customer data, and a shop's redaction drops its
 # tokens. See docs/sync-worker.md.
 [[webhooks.subscriptions]]
@@ -29,7 +35,10 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 # write_discounts: the admin needs it to create and edit the app's discounts, and the settings panel lists every
 # bundle offer with it to rebuild the storefront copy.
 # read_products: the panel's product and collection pickers, and their titles.
-scopes = "read_products,write_discounts"
+# read_orders: the orders/create webhook, for the vacation email.
+# read_shipping: the Vacation page checks whether checkout shows delivery dates.
+# write_delivery_customizations: the Vacation page turns on the function that adds the ship date at checkout.
+scopes = "read_orders,read_products,read_shipping,write_delivery_customizations,write_discounts"
 
 [auth]
 redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]
@@ -41,3 +50,11 @@ type = "json"
 name = "Bundle and save offer"
 access.admin = "merchant_read_write"
 access.storefront = "none"
+
+# The store's vacation: the Vacation page saves it, and checkout's delivery function, the sync Worker and the theme read
+# it. See docs/vacation.md.
+[shop.metafields.app.vacation]
+type = "json"
+name = "Vacation"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"

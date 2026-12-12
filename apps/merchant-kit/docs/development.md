@@ -5,9 +5,10 @@ Dashboard, which owns the app.
 
 ## Function types
 
-`extensions/bundle-discount/generated/api.ts` holds the input query's TypeScript types, generated from `schema.graphql`
-and the query. Both are committed, because CI can't sign in to Shopify. After changing the query or the API version,
-fetch the schema and generate the types again:
+The app has two functions: `extensions/bundle-discount`, the discount, and `extensions/vacation-delivery`, which adds
+the ship date at checkout. Each one's `generated/api.ts` holds its input query's TypeScript types, generated from its
+`schema.graphql` and the query. Both are committed, because CI can't sign in to Shopify. After changing the query or
+the API version, fetch the schema and generate the types again, for the function you changed:
 
 ```sh
 pnpm exec shopify app function schema --path extensions/bundle-discount
@@ -25,17 +26,18 @@ pnpm exec shopify app function build --path extensions/bundle-discount
 pnpm exec shopify app function run --path extensions/bundle-discount --input tests/inputs/by-product.json --export cart-lines-discounts-generate-run
 ```
 
-`extensions/bundle-discount/tests/inputs` holds sample carts in the input query's shape. `--input` is relative to the
-extension folder.
+Each function's `tests/inputs` holds sample carts in its input query's shape, such as
+`extensions/vacation-delivery/tests/inputs/away.json`, a store away until Jan 4. `--input` is relative to the extension
+folder, and `--export` is `cart-delivery-options-transform-run` for the vacation function.
 
 ## Tests
 
-`pnpm test` runs the Vitest unit tests: the offer rules, the function against the sample carts, the panel's checks, the
+`pnpm test` runs the Vitest unit tests: the offer rules, the vacation dates, both functions against their sample carts, the panel's checks, the
 Offers page's list and filters, the pack prices, the overlap check and how it takes products out of an offer, the
 storefront copy's shape, and the sync Worker against a fake Shopify. They run the TypeScript source, not the WebAssembly build, so run a sample cart through
 `function run` after changing the build.
 
-## The settings panel and the Offers page
+## The settings panel and the app's pages
 
 Both run only inside the Shopify admin. `pnpm exec shopify app dev` serves them on a development store by installing
 the app's development preview there, so ask before running it against a shared store. Each extension's bundle must
