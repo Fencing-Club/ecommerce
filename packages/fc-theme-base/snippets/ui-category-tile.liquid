@@ -10,6 +10,8 @@
   @param {object} [image] - The category's photo.
   @param {string} [layout] - tile (default) or card.
   @param {string} [link_label] - The card's link beside the name, such as Shop. Screen readers hear it with the name.
+  @param {string} [heading] - The card's name as a heading: h2 where the cards sit right under the page's h1, or h3
+    (default) under a section heading.
   @param {string} [attributes] - Attributes for the card's root, such as a theme block's shopify_attributes.
 
   @example
@@ -21,6 +23,7 @@
   if count != blank and count_text == blank
     assign count_text = 'products.facets.product_count_simple' | t: count: count
   endif
+  assign heading_tag = heading | default: 'h3'
 -%}
 {%- if layout == 'card' -%}
   <article class="ui-category-tile ui-category-tile--card" {{ attributes }}>
@@ -41,7 +44,7 @@
     </a>
     <div class="ui-category-tile__info">
       <div class="ui-category-tile__text">
-        <h3 class="ui-category-tile__name"><a href="{{ url }}">{{ label | escape }}</a></h3>
+        <{{ heading_tag }} class="ui-category-tile__name"><a href="{{ url }}">{{ label | escape }}</a></{{ heading_tag }}>
         {%- if count_text != blank -%}
           <p class="ui-category-tile__count">{{ count_text }}</p>
         {%- endif -%}
@@ -67,3 +70,66 @@
     </span>
   </a>
 {%- endif -%}
+
+{% stylesheet %}
+  /* The card layout, which the homepage's Shop by category and the collection list use. It sets every property the
+     tile layout sets, since the collection page's stylesheet styles the tile. */
+  .ui-category-tile--card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+    align-items: stretch;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--foreground);
+  }
+  .ui-category-tile--card .ui-category-tile__media {
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background: var(--muted);
+  }
+  .ui-category-tile--card .ui-category-tile__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ui-category-tile--card .ui-category-tile__info {
+    display: flex;
+    gap: var(--spacing-4);
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ui-category-tile--card .ui-category-tile__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-0-5);
+    min-width: 0;
+  }
+  .ui-category-tile--card .ui-category-tile__name {
+    margin: 0;
+    font-family: var(--font-heading-family);
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
+    font-weight: var(--font-weight-semibold);
+  }
+  .ui-category-tile--card .ui-category-tile__name a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .ui-category-tile--card .ui-category-tile__name a:hover,
+  .ui-category-tile--card .ui-category-tile__name a:focus-visible {
+    text-decoration: underline;
+  }
+  .ui-category-tile--card .ui-category-tile__count {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    color: var(--muted-foreground);
+  }
+{% endstylesheet %}

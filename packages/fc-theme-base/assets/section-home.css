@@ -137,67 +137,6 @@
   .home-section.media-content { padding-block: calc(var(--spacing-14) * var(--section-space, 1)); }
 }
 
-/* snippets/ui-category-tile.liquid, card layout (blocks/_category-card.liquid) */
-/* The card sets every property the tile layout sets, since the collection page's stylesheet styles the tile. */
-.ui-category-tile--card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-4);
-  align-items: stretch;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--foreground);
-}
-.ui-category-tile--card .ui-category-tile__media {
-  display: block;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: var(--radius-xl);
-  background: var(--muted);
-}
-.ui-category-tile--card .ui-category-tile__image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.ui-category-tile--card .ui-category-tile__info {
-  display: flex;
-  gap: var(--spacing-4);
-  align-items: center;
-  justify-content: space-between;
-}
-.ui-category-tile--card .ui-category-tile__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-0-5);
-  min-width: 0;
-}
-.ui-category-tile--card .ui-category-tile__name {
-  margin: 0;
-  font-family: var(--font-heading-family);
-  font-size: var(--text-xl);
-  line-height: var(--text-xl--line-height);
-  font-weight: var(--font-weight-semibold);
-}
-.ui-category-tile--card .ui-category-tile__name a {
-  color: inherit;
-  text-decoration: none;
-}
-.ui-category-tile--card .ui-category-tile__name a:hover,
-.ui-category-tile--card .ui-category-tile__name a:focus-visible {
-  text-decoration: underline;
-}
-.ui-category-tile--card .ui-category-tile__count {
-  margin: 0;
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-  color: var(--muted-foreground);
-}
-
 /* blocks/_hero-slide.liquid */
 .hero-slide {
   position: absolute;

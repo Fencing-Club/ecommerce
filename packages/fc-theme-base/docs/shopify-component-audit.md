@@ -39,7 +39,7 @@ These files were included in the audit rather than silently omitted or represent
 | Sources | Disposition |
 | --- | --- |
 | Live cart requests | The cart lab never changes a cart and does not stand in for stock, totals, discount eligibility or checkout. Those stay with development store acceptance. |
-| `card-collection`, `article-card`, `pagination` | Inherited Dawn alternatives used by configurable base sections. Custom Fencing Club equivalents are the review targets; do not create another competing component system. |
+| `article-card`, `pagination` | Inherited Dawn alternatives used by configurable base sections. Custom Fencing Club equivalents are the review targets; do not create another competing component system. |
 | `header-search` | The outer search shell. The mega/mobile menus and the shared search internals have specimens; sticky-header/search-shell integration still belongs to storefront acceptance. |
 | `size-chart-flyout`, `size-chart-directory`, `size-chart-directory-group` | Existing product/directory compositions around the represented option/chart/drawer primitives, with dedicated sizing tests. Do not duplicate their domain data or build a second chart implementation. |
 | `product-disclosures`, `cart-disclosure-indicator`, disclosures section/controllers | Merchant/platform disclosure data and context-dependent modal/tooltip presentation. Reuse the native disclosure/focus contract; fixtures must not invent legal or safety claims. |

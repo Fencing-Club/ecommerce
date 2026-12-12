@@ -103,9 +103,6 @@
       "read_more": "Read more"
     }
   },
-  "onboarding": {
-    "collection_title": "Your collection's name"
-  },
   "products": {
     "option": {
       "hand": "Hand",
@@ -469,7 +466,6 @@
         "one": "{{ count }} result found for “{{ terms }}”",
         "other": "{{ count }} results found for “{{ terms }}”"
       },
-      "title": "Search results",
       "suggestions": "Suggestions",
       "article": "Article",
       "categories": "Categories",
@@ -493,11 +489,11 @@
       "no_results_heading": "No results for “{{ terms }}”",
       "no_results_hint": "Check the spelling, or try a broader term.",
       "no_results_help": "Not finding something?",
-      "no_results_contact": "Contact us",
       "keyboard_navigate": "Navigate",
       "keyboard_open": "Open",
       "keyboard_close": "Close",
-      "keyboard_escape": "Esc"
+      "keyboard_escape": "Esc",
+      "no_results_contact": "Contact us"
     },
     "cart": {
       "cart": "Cart"

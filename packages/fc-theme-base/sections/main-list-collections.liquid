@@ -1,7 +1,10 @@
-{{ 'component-card.css' | asset_url | stylesheet_tag }}
 {{ 'section-collection-list.css' | asset_url | stylesheet_tag }}
 
-<div class="page-width">
+{%- comment -%}
+  Every collection on the store, as category cards through ui-category-tile: each collection's photo over its name.
+  The page lists 30 at a time, or 28 when that fills whole rows, with ui-pagination under the grid.
+{%- endcomment -%}
+<div class="collection-list-page page-width">
   <h1 class="title title--primary inline-richtext">
     {{ section.settings.title }}
   </h1>
@@ -17,9 +20,9 @@
       assign collections = collections | reverse
     endif
 
-    assign moduloResult = 28 | modulo: section.settings.columns_desktop
+    assign full_rows_remainder = 28 | modulo: section.settings.columns_desktop
     assign paginate_by = 30
-    if moduloResult == 0
+    if full_rows_remainder == 0
       assign paginate_by = 28
     endif
   -%}
@@ -35,22 +38,23 @@
       -%}
     {%- endif -%}
     <ul
-      class="collection-list grid grid--{{ section.settings.columns_desktop }}-col-desktop grid--{{ section.settings.columns_mobile }}-col-tablet-down"
+      class="collection-list collection-list--{{ section.settings.image_ratio }}"
+      style="--collection-list-columns: {{ section.settings.columns_desktop }}; --collection-list-columns-mobile: {{ section.settings.columns_mobile }};"
       role="list"
     >
       {%- for collection in collections -%}
-        <li
-          class="collection-list__item grid__item"
-        >
-          {% render 'card-collection',
-            card_collection: collection,
-            media_aspect_ratio: section.settings.image_ratio,
-            columns: 3
-          %}
+        <li class="collection-list__item">
+          {%- render 'ui-category-tile',
+            layout: 'card',
+            url: collection.url,
+            label: collection.title,
+            image: collection.featured_image,
+            heading: 'h2'
+          -%}
         </li>
       {%- endfor -%}
     </ul>
-    {% render 'pagination', paginate: paginate %}
+    {%- render 'ui-pagination', paginate: paginate -%}
   {%- endpaginate -%}
 </div>
 {% schema %}

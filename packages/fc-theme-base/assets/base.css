@@ -170,29 +170,6 @@ collection-component {
   --drawer-shadow-vertical-offset: 4px;
   --drawer-shadow-blur-radius: 5px;
   --badge-corner-radius: 4rem;
-  --collection-card-corner-radius: 0rem;
-  --collection-card-image-padding: 0rem;
-  --collection-card-text-alignment: left;
-  --collection-card-border-width: 0rem;
-  --collection-card-border-opacity: 0.1;
-  --collection-card-shadow-opacity: 0;
-  --collection-card-shadow-visible: 0;
-  --collection-card-shadow-horizontal-offset: 0rem;
-  --collection-card-shadow-vertical-offset: 0.4rem;
-  --collection-card-shadow-blur-radius: 0.5rem;
-}
-
-.collection-card-wrapper .card {
-  --border-radius: var(--collection-card-corner-radius);
-  --border-width: var(--collection-card-border-width);
-  --border-opacity: var(--collection-card-border-opacity);
-  --shadow-horizontal-offset: var(--collection-card-shadow-horizontal-offset);
-  --shadow-vertical-offset: var(--collection-card-shadow-vertical-offset);
-  --shadow-blur-radius: var(--collection-card-shadow-blur-radius);
-  --shadow-opacity: var(--collection-card-shadow-opacity);
-  --shadow-visible: var(--collection-card-shadow-visible);
-  --image-padding: var(--collection-card-image-padding);
-  --text-alignment: var(--collection-card-text-alignment);
 }
 
 /* Page layout. Every full-width band, header included, lines its content up on one

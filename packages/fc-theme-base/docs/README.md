@@ -24,6 +24,7 @@ The new Fencing Club Shopify theme, built on Dawn.
 - [Collection filters](shopify-collection-filters.md)
 - [Collection grid](shopify-collection-grid.md)
 - [Collection hero](shopify-collection-hero.md)
+- [Collection list](shopify-collection-list.md)
 - [Cookie banner](shopify-cookie-banner.md)
 - [Drawers](shopify-drawers.md)
 - [Header menu](shopify-header-menu.md)
