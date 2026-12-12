@@ -331,6 +331,19 @@
           "info": "Enable only when no other app provides JSON-LD for this theme."
         }
       }
+    },
+    "brand": {
+      "name": "Brand",
+      "settings": {
+        "primary_color": {
+          "label": "Primary color",
+          "info": "Fills main buttons, selected options and the announcement bar. Text on it stays white, so a color too light for white text is darkened until the text is easy to read."
+        },
+        "corner_radius": {
+          "label": "Corner radius",
+          "info": "Rounds buttons, fields and cards. Small controls round a little less and large panels a little more."
+        }
+      }
     }
   },
   "sections": {
@@ -702,6 +715,9 @@
         },
         "article_link_label": {
           "label": "Article link label"
+        },
+        "support_info": {
+          "content": "The Support band block under the help prompt starts hidden. Show it from the block list."
         }
       }
     },
@@ -783,7 +799,28 @@
       "name": "Category grid"
     },
     "best_sellers": {
-      "name": "Best sellers"
+      "name": "Best sellers",
+      "settings": {
+        "source": {
+          "label": "Products",
+          "info": "To choose each one, add a Product card block for it.",
+          "options": {
+            "blocks": "Choose each one",
+            "collection": "From a collection"
+          }
+        },
+        "collection": {
+          "label": "Collection",
+          "info": "Used when Products is From a collection."
+        },
+        "product_count": {
+          "label": "Number of products"
+        },
+        "columns": {
+          "label": "Products per row",
+          "info": "Tablets show two per row and phones one."
+        }
+      }
     },
     "why_us": {
       "name": "Why us",
@@ -854,18 +891,6 @@
         },
         "subtitle": {
           "label": "Subtitle"
-        },
-        "contact": {
-          "content": "Contact card"
-        },
-        "contact_heading": {
-          "label": "Heading"
-        },
-        "contact_text": {
-          "label": "Text"
-        },
-        "contact_label": {
-          "label": "Button label"
         },
         "questions_info": {
           "content": "Questions come from the page's FAQ topics, set on the page in admin."
@@ -1041,42 +1066,12 @@
         },
         "home_label": {
           "label": "Home link label"
-        },
-        "support": {
-          "content": "Support card"
-        },
-        "show_support_band": {
-          "label": "Show support card"
-        },
-        "support_heading": {
-          "label": "Heading"
-        },
-        "support_text": {
-          "label": "Text"
-        },
-        "support_primary_label": {
-          "label": "Primary button label"
-        },
-        "support_primary_url": {
-          "label": "Primary button link"
-        },
-        "support_secondary_label": {
-          "label": "Secondary button label"
-        },
-        "support_secondary_url": {
-          "label": "Secondary button link"
         }
       }
     },
     "main_blog": {
       "name": "Journal",
       "settings": {
-        "heading": {
-          "label": "Heading"
-        },
-        "description": {
-          "label": "Description"
-        },
         "filter_label": {
           "label": "Filter label"
         },
@@ -1197,6 +1192,9 @@
           "info": "Names these links for screen readers. It doesn't show on the page."
         }
       }
+    },
+    "support_band": {
+      "name": "Support band"
     }
   },
   "blocks": {
@@ -1997,6 +1995,34 @@
         },
         "link": {
           "label": "Link"
+        }
+      }
+    },
+    "support_band": {
+      "name": "Support band",
+      "settings": {
+        "heading": {
+          "label": "Heading",
+          "default": "Questions?"
+        },
+        "text": {
+          "label": "Text",
+          "default": "Cannot find the answer you are looking for? Contact us. We are happy to help."
+        },
+        "primary_label": {
+          "label": "Primary button label",
+          "default": "Contact us"
+        },
+        "primary_link": {
+          "label": "Primary button link",
+          "info": "Leave blank to link to the Contact page."
+        },
+        "secondary_label": {
+          "label": "Secondary button label"
+        },
+        "secondary_link": {
+          "label": "Secondary button link",
+          "info": "The button shows once it has a label and a link."
         }
       }
     }

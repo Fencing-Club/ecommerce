@@ -33,3 +33,15 @@ other reads as one band. Related articles is for article templates only. It show
 the latest that share one of the article's tags, and leaves out the article itself. Its heading (Keep reading on the
 store) and how many it shows are settings, and each card links its title and a Read more. With nothing to show the
 section is left out, except in the theme editor, where a line says so.
+
+## Journal page
+
+The Journal section (`main-blog`) opens with two static blocks: the shared Breadcrumbs block, which reads Home then the
+Journal, or Home, the Journal and the tag on a tag's page, and a header group with the page's heading and intro, as on
+the homepage sections. Merchants edit the heading and intro there and can add blocks to the group, such as an eyebrow.
+The Journal's CSS sets the group's Medium gap, Extra large heading and Lead text to the page's own sizes.
+
+Under them come the tag filters, in the order the section's Preferred tag order sets and then any other tags, the newest
+article as a feature on the first page, and the rest as cards. The section's settings label the filters, links and
+archive and turn the author, date and reading time on and off. Author prefix and Reading time suffix show only while
+their toggle is on.
