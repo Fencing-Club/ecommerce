@@ -124,7 +124,7 @@
               class="product-variant-id"
             >
             {%- if sellable and kit_pieces.size == 0 -%}
-              {%- render 'product-add-ons', product: product, variant: current -%}
+              {%- render 'product-add-ons', product: product -%}
             {%- endif -%}
             {%- assign quantity_id = 'Quantity-' | append: section.id -%}
             {%- render 'product-buy-row',

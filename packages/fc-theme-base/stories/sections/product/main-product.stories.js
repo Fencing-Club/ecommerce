@@ -246,10 +246,10 @@ export const CompleteTheKit = {
     await expect(kit.getByRole('combobox', { name: /^Size for Knicker Pants 350N/ })).toHaveTextContent('Size M');
     await expect(kit.getByRole('combobox', { name: /^Size for Novus Jacket 350N/ })).toHaveTextContent('Size M');
     await expect(kit.getByRole('combobox', { name: /^Hand for Novus Jacket 350N/ })).toHaveTextContent('Hand Right');
-    await expect(canvas.getByRole('button', { name: 'Add 3 to cart, $179.95' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Add 3 to cart' })).toBeVisible();
 
     await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' }));
-    await expect(canvas.getByRole('button', { name: 'Add 2 to cart, $110.95' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Add 2 to cart' })).toBeVisible();
     await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' }));
 
     // The pickers follow the store's option order, Hand then Size. XS is sold out left-handed, so with XS picked,
@@ -274,7 +274,7 @@ export const CompleteTheKit = {
     await userEvent.click(canvas.getByRole('option', { name: 'L' }));
 
     // The kit's button adds this product and the ticked pieces in the options chosen, in one go, and shows its progress.
-    const add = canvas.getByRole('button', { name: 'Add 3 to cart, $179.95' });
+    const add = canvas.getByRole('button', { name: 'Add 3 to cart' });
     await userEvent.click(add);
     await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 1], [94010, 1], [94023, 1]]));
     await expect(add).toHaveAttribute('aria-disabled', 'true');
@@ -288,9 +288,9 @@ export const AddOns = {
     const extras = within(canvas.getByRole('group', { name: 'Add to your order' }));
     await expect(extras.getByRole('checkbox', { name: 'Chest protector +$39.00' })).not.toBeChecked();
 
-    // A ticked extra adds its price to Add to cart, and goes to the cart with this product.
+    // A ticked extra goes to the cart with this product, and Add to cart keeps its plain label.
     await userEvent.click(extras.getByRole('checkbox', { name: 'Chest protector +$39.00' }));
-    const add = canvas.getByRole('button', { name: 'Add to cart, $60.95' });
+    const add = canvas.getAllByRole('button', { name: 'Add to cart' })[0];
     await userEvent.click(add);
     await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 1], [94110, 1]]));
     await expect(add).toHaveAttribute('aria-disabled', 'true');
