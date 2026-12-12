@@ -236,7 +236,7 @@
       "name": "Shipping",
       "settings": {
         "paragraph": {
-          "content": "Match these to your US shipping rate's delivery time in Settings > Shipping and delivery. The product page's ships row and the shipping details search engines read both use them."
+          "content": "Match these to your US shipping rate's delivery time in Settings > Shipping and delivery. The product page's ships row uses them."
         },
         "shipping_cutoff_hour": {
           "label": "Same-day cutoff hour",
@@ -303,7 +303,7 @@
       "settings": {
         "structured_data_enabled": {
           "label": "Enable custom structured data",
-          "info": "Enable only when no other app provides JSON-LD for this theme."
+          "info": "Describes products, articles and breadcrumbs for search engines. Turn on Merchant Kit's Structured data app embed to describe the store."
         }
       }
     },

@@ -39,48 +39,32 @@ const nodeOfType = (nodes, type) => nodes.find((node) => [node['@type']].flat().
 const renderText = (name, extraGlobals = {}, variables = {}) =>
   engine.renderFileSync(name, variables, { globals: { ...globals, ...extraGlobals } }).trim();
 
+/** The shop with Merchant Kit's store facts, which its structured data embed reads. */
+const shopWithFacts = (facts) => ({ ...globals.shop, metafields: { 'app--459324915713': { store_facts: { value: facts } } } });
+const storeFacts = { version: 1, returns: { window: 'days', days: 30 }, shipping: { zones: [{ countries: ['US'], rates: [] }] } };
+const isStoreNode = (node) => [node['@type']].flat().some((type) => /(Store|Business|Organization)$/.test(type));
+
 describe('homepage structured data', () => {
-  it('lists every social profile the theme settings link', () => {
-    const settings = {
-      ...globals.settings,
-      social_facebook_link: 'https://www.facebook.com/fencingclubstore',
-      social_instagram_link: 'https://www.instagram.com/fencingclub.shop',
-      social_youtube_link: 'https://www.youtube.com/@fencingclub',
-      social_tiktok_link: '',
+  it('names the site and credits the store by @id', () => {
+    const { nodes } = jsonLdNodes('structured-data');
+    expect(homepageTypes()).toEqual(['WebSite', 'WebPage']);
+    expect(nodeOfType(nodes, 'WebSite').publisher).toEqual({ '@id': `${origin}/#organization` });
+  });
+});
+
+describe('store structured data', () => {
+  // Merchant Kit's embed describes the store on every page.
+  it.each(['index', 'product', 'blog', 'article'])('leaves the store out of the %s page', (pageType) => {
+    const mask = { id: 1, title: 'S', options: ['S'], price: 7595, available: true };
+    const extra = {
+      shop: shopWithFacts(storeFacts),
+      request: { ...globals.request, page_type: pageType },
+      product: { title: 'Mask', options: ['Size'], variants: [mask], selected_or_first_available_variant: mask, images: [], metafields: {} },
+      blog: { title: 'The Journal', articles: [], articles_count: 0 },
+      article: { title: 'Practice', author: 'Fencing Club', published_at: '2026-08-31', updated_at: '2026-08-31' },
+      current_page: 1,
     };
-    const store = nodeOfType(jsonLdNodes('structured-data', {}, { settings }).nodes, 'OnlineStore');
-    expect(store.sameAs).toEqual([settings.social_facebook_link, settings.social_instagram_link, settings.social_youtube_link]);
-  });
-
-  const refundPage = { 'refund-policy': { url: '/pages/refund-policy' } };
-  const shippingPage = { 'shipping-policy': { url: '/pages/shipping-policy' } };
-
-  it.each([
-    ['no policy pages', {}, []],
-    ['a return policy only', refundPage, ['MerchantReturnPolicy']],
-    ['a shipping policy only', shippingPage, ['ShippingService']],
-    ['both policies', { ...refundPage, ...shippingPage }, ['MerchantReturnPolicy', 'ShippingService']],
-  ])('stays valid with %s', (_name, pages, policyTypes) => {
-    expect(homepageTypes({ pages })).toEqual(['WebSite', 'OnlineStore+Store', ...policyTypes, 'WebPage']);
-  });
-
-  it("links the theme's own policy pages before Shopify's legal policies", () => {
-    const shop = { ...globals.shop, refund_policy: { url: '/policies/refund-policy' }, shipping_policy: { url: '/policies/shipping-policy' } };
-    const { nodes } = jsonLdNodes('structured-data', {}, { shop, pages: { ...refundPage, ...shippingPage } });
-    expect(nodes.find((node) => node['@type'] === 'MerchantReturnPolicy').merchantReturnLink).toBe(`${origin}/pages/refund-policy`);
-    expect(nodes.find((node) => node['@type'] === 'ShippingService').url).toBe(`${origin}/pages/shipping-policy`);
-
-    const legalOnly = jsonLdNodes('structured-data', {}, { shop }).nodes;
-    expect(legalOnly.find((node) => node['@type'] === 'MerchantReturnPolicy').merchantReturnLink).toBe(`${origin}/policies/refund-policy`);
-  });
-
-  it("times the shipping service by the theme's Shipping settings, which the ships row reads too", () => {
-    const settings = { ...globals.settings, shipping_cutoff_hour: 9, shipping_transit_min: 5, shipping_transit_max: 8, shipping_partner_max: 2 };
-    const { nodes } = jsonLdNodes('structured-data', {}, { settings, pages: shippingPage });
-    const service = nodeOfType(nodes, 'ShippingService');
-    expect(service.handlingTime.cutoffTime).toMatch(/^09:00:00[+-]\d{2}:\d{2}$/);
-    expect(service.handlingTime.duration).toMatchObject({ minValue: 0, maxValue: 2 });
-    expect(service.shippingConditions.transitTime.duration).toMatchObject({ minValue: 5, maxValue: 8 });
+    expect(jsonLdNodes('structured-data', {}, extra).nodes.filter(isStoreNode)).toEqual([]);
   });
 });
 
@@ -277,17 +261,23 @@ describe('product structured data', () => {
     ]);
   });
 
-  it("has the store sell every offer, under the store's return policy and shipping service when it has them", () => {
-    const pages = { 'refund-policy': { url: '/pages/refund-policy' }, 'shipping-policy': { url: '/pages/shipping-policy' } };
-    const nodes = productNodes({}, { pages });
-    expect(nodeOfType(nodes, 'OnlineStore')['@id']).toBe(`${origin}/#organization`);
-    expect(nodeOfType(nodes, 'ProductGroup').hasVariant[0].offers).toMatchObject({
+  it("has the store sell every offer, under the return policy and shipping service Merchant Kit's embed writes", () => {
+    expect(group({}, { shop: shopWithFacts(storeFacts) }).hasVariant[0].offers).toMatchObject({
       seller: { '@id': `${origin}/#organization` },
       hasMerchantReturnPolicy: { '@id': `${origin}/#return-policy` },
-      shippingDetails: { '@type': 'OfferShippingDetails', hasShippingService: { '@id': `${origin}/#shipping-standard-us` } },
+      shippingDetails: { '@type': 'OfferShippingDetails', hasShippingService: { '@id': `${origin}/#shipping` } },
     });
+    expect(nodeOfType(productNodes({ variants: [variants[0]] }, { shop: shopWithFacts(storeFacts) }), 'Product').offers.hasMerchantReturnPolicy).toEqual({
+      '@id': `${origin}/#return-policy`,
+    });
+  });
 
-    const offer = group({}).hasVariant[0].offers;
+  it.each([
+    ['no store facts', undefined],
+    ['facts of a version it does not know', { ...storeFacts, version: 2 }],
+    ['no return policy or shipping zones', { version: 1, shipping: { zones: [] } }],
+  ])('points an offer at the store only with %s', (_name, facts) => {
+    const offer = group({}, { shop: shopWithFacts(facts) }).hasVariant[0].offers;
     expect(offer.seller).toEqual({ '@id': `${origin}/#organization` });
     expect(offer.hasMerchantReturnPolicy).toBeUndefined();
     expect(offer.shippingDetails).toBeUndefined();
