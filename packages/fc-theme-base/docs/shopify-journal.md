@@ -16,17 +16,20 @@ The Blog post section (`main-article`) holds the article's own blocks, which mer
 - **Content** (`_article-content`): the article's text in the reading column.
 
 Merchants can add any public block between them, such as a button, an image, text or a product card. Those blocks and
-app blocks sit in the reading column with the content. Under the blocks come a link back to the Journal and the From
-Fencing Club links, still written into the section, then, when the blog allows comments, the comments and the form to
-leave one.
+app blocks sit in the reading column with the content. Under the blocks come a link back to the Journal then, when the
+blog allows comments, the comments and the form to leave one.
 
 The article's title, tags, author, image and text all come from the blog post in admin; the blocks' paragraph settings
 say so.
 
-**Category links** follows with Shop by category, a link to each main collection, named by the collection's title.
-It's a general section, described in [theme blocks](theme-blocks.md).
+Three sections follow the article on the template:
 
-**Related articles** (`related-articles`, article templates only) follows with more to read: the latest articles in the
-blog, or the latest that share one of the article's tags, leaving out the article itself. Its heading (Keep reading on
-the store) and how many it shows are settings, and each card links its title and a Read more. With nothing to show the
+- **Page links**: From Fencing Club, with cards for contact, how the shop operates, all gear and starter kits.
+- **Category links**: Shop by category, a link to each main collection, named by the collection's title.
+- **Related articles** (`related-articles`): more to read.
+
+Page links and Category links are general sections, described in [theme blocks](theme-blocks.md); one right after the
+other reads as one band. Related articles is for article templates only. It shows the latest articles in the blog, or
+the latest that share one of the article's tags, and leaves out the article itself. Its heading (Keep reading on the
+store) and how many it shows are settings, and each card links its title and a Read more. With nothing to show the
 section is left out, except in the theme editor, where a line says so.

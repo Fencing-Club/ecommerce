@@ -737,6 +737,9 @@
     },
     "category_link": {
       "placeholder": "Choose a collection"
+    },
+    "page_link": {
+      "placeholder": "Choose a link"
     }
   },
   "collections": {

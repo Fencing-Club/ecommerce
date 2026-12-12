@@ -786,7 +786,23 @@
       "name": "Best sellers"
     },
     "why_us": {
-      "name": "Why us"
+      "name": "Why us",
+      "settings": {
+        "image_position": {
+          "label": "Image position",
+          "options": {
+            "left": "Left",
+            "right": "Right"
+          }
+        },
+        "stack_first": {
+          "label": "Show first on phones and tablets",
+          "options": {
+            "image": "Image",
+            "text": "Text"
+          }
+        }
+      }
     },
     "testimonials": {
       "name": "Testimonials"
@@ -926,6 +942,21 @@
       "settings": {
         "image": {
           "label": "Photo"
+        },
+        "image_position": {
+          "label": "Photo position",
+          "options": {
+            "below": "Below the text",
+            "left": "Left",
+            "right": "Right"
+          }
+        },
+        "stack_first": {
+          "label": "Show first on phones and tablets",
+          "options": {
+            "image": "Photo",
+            "text": "Text"
+          }
         }
       }
     },

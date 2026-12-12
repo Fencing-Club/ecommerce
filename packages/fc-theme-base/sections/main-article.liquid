@@ -14,41 +14,6 @@
     </a>
   </div>
 
-  <aside class="article-template__discovery">
-    <div class="article-template__discovery-inner">
-      <header class="article-template__discovery-header">
-        <p class="article-template__discovery-kicker">From Fencing Club</p>
-        <h2>Everything for fencing, in one place.</h2>
-        <p>A fencing-only shop with dependable gear, fair prices, and support from people who fence.</p>
-      </header>
-
-      <nav class="article-template__discovery-tiles" aria-label="Explore Fencing Club">
-        {%- render 'ui-page-link-card',
-          title: 'Contact us',
-          description: 'Get help choosing the right gear.',
-          url: pages.contact.url
-        -%}
-        {%- comment -%} The store's shipping page, or Shopify's shipping policy when there is none. {%- endcomment -%}
-        {%- assign shipping_url = pages['shipping-policy'].url | default: shop.shipping_policy.url -%}
-        {%- render 'ui-page-link-card',
-          title: 'How we operate',
-          description: 'Direct from the makers, shipped by us.',
-          url: shipping_url
-        -%}
-        {%- render 'ui-page-link-card',
-          title: 'Shop all gear',
-          description: 'Blades, masks, jackets and more.',
-          url: routes.all_products_collection_url
-        -%}
-        {%- render 'ui-page-link-card',
-          title: 'Starter kits',
-          description: 'Everything to step on the piste.',
-          url: collections['starter-kits'].url
-        -%}
-      </nav>
-    </div>
-  </aside>
-
   {%- if blog.comments_enabled? -%}
     <div class="article-template__comment-wrapper background-secondary">
       <div

@@ -179,54 +179,6 @@
   margin-bottom: 6.4rem;
 }
 
-.article-template__discovery {
-  padding: 6.4rem var(--page-gutter);
-  background: #ffffff;
-}
-
-.article-template__discovery-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 2.8rem;
-}
-
-.article-template__discovery-header {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1.2rem;
-}
-
-.article-template__discovery-kicker {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 600;
-  letter-spacing: 0.15rem;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-
-.article-template__discovery h2 {
-  margin: 0;
-  font-family: var(--font-heading-family);
-  font-size: 3.2rem;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: 0;
-}
-
-.article-template__discovery-header p:not(.article-template__discovery-kicker) {
-  margin: 0;
-  font-size: 1.6rem;
-  color: var(--muted-foreground);
-}
-
-.article-template__discovery-tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.6rem;
-}
-
 /* Related articles: the section under the article that lists more to read. */
 .related-articles {
   padding: 5.6rem var(--page-gutter) 6rem;
@@ -271,7 +223,6 @@
     height: 36rem;
   }
 
-  .article-template__discovery-tiles,
   .related-articles__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -314,15 +265,6 @@
     font-size: 2.1rem;
   }
 
-  .article-template__discovery {
-    padding-block: 4.8rem;
-  }
-
-  .article-template__discovery h2 {
-    font-size: 2.8rem;
-  }
-
-  .article-template__discovery-tiles,
   .related-articles__grid {
     grid-template-columns: 1fr;
   }

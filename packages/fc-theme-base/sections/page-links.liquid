@@ -1,0 +1,120 @@
+{%- comment -%}
+  A header over a row of link cards, each a Page link block with a title, a line of description and a link. Right
+  before Category links, the two read as one band.
+{%- endcomment -%}
+<div class="page-links">
+  <div class="page-links__header">{%- content_for 'block', type: 'group', id: 'header' -%}</div>
+  <nav
+    class="page-links__grid"
+    {% if section.settings.nav_label != blank %}
+      aria-label="{{ section.settings.nav_label | escape }}"
+    {% endif %}
+  >
+    {%- content_for 'blocks' -%}
+  </nav>
+</div>
+
+{% stylesheet %}
+  .page-links {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-7);
+    padding: var(--spacing-16) var(--page-gutter);
+    background: var(--background);
+    color: var(--foreground);
+  }
+  /* Right before Category links, the two read as one band, and Category links keeps the band's gap above its heading. */
+  .shopify-section:has(> .page-links):has(+ .shopify-section > .category-links) > .page-links {
+    padding-bottom: 0;
+  }
+  /* The header keeps the panel's own scale: a small eyebrow, a heavy heading and an intro at body size, set close. */
+  .page-links__header > .shopify-block > .block-group--gap-md {
+    gap: var(--spacing-3);
+  }
+  .page-links__header .block-text--eyebrow {
+    font-size: var(--text-xs);
+    line-height: normal;
+    letter-spacing: 0.15rem;
+  }
+  .page-links__header .block-heading--md {
+    font-size: 3.2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: 0;
+  }
+  .page-links__header .block-text--lead {
+    font-size: var(--text-base);
+    line-height: normal;
+  }
+  .page-links__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--spacing-4);
+  }
+  /* Each card fills its cell, so a row's cards share one height. */
+  .page-links__grid > .shopify-block {
+    display: grid;
+  }
+  @media (max-width: 989px) {
+    .page-links__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 749px) {
+    .page-links {
+      padding-block: var(--spacing-12);
+    }
+    .page-links__header .block-heading--md {
+      font-size: 2.8rem;
+    }
+    .page-links__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:sections.page_links.name",
+  "disabled_on": { "groups": ["header", "footer"] },
+  "tag": "section",
+  "blocks": [{ "type": "_page-link" }],
+  "settings": [
+    {
+      "type": "text",
+      "id": "nav_label",
+      "label": "t:sections.page_links.settings.nav_label.label",
+      "info": "t:sections.page_links.settings.nav_label.info",
+      "default": "Explore Fencing Club"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.page_links.name",
+      "blocks": [
+        {
+          "type": "group",
+          "id": "header",
+          "static": true,
+          "settings": { "direction": "column", "gap": "md", "align": "start" },
+          "blocks": [
+            { "type": "text", "settings": { "text": "<p>From Fencing Club</p>", "style": "eyebrow" } },
+            { "type": "heading", "settings": { "heading": "Everything for fencing, in one place.", "size": "md" } },
+            {
+              "type": "text",
+              "settings": {
+                "text": "<p>A fencing-only shop with dependable gear, fair prices, and support from people who fence.</p>",
+                "style": "lead"
+              }
+            }
+          ]
+        },
+        { "type": "_page-link" },
+        { "type": "_page-link" },
+        { "type": "_page-link" },
+        { "type": "_page-link" }
+      ]
+    }
+  ]
+}
+{% endschema %}
