@@ -222,7 +222,16 @@ export const MegaMenu = {
 export const SearchBlock = {
   parameters: OverHeroPhoto.parameters,
   globals: OverHeroPhoto.globals,
-  loaders: [...header.loaders, loadScript('details-modal.js'), loadScript('search-form.js'), loadScript('predictive-search.js')],
+  // Storybook runs loaders at once, and predictive-search.js extends the class search-form.js defines, so those two
+  // load in turn.
+  loaders: [
+    ...header.loaders,
+    loadScript('details-modal.js'),
+    async () => {
+      await loadScript('search-form.js')();
+      await loadScript('predictive-search.js')();
+    },
+  ],
   render: templateSection('header-group', 'header', { globals: { request: { page_type: 'collection' } } }),
   play: async ({ canvas }) => {
     const search = canvas.getByRole('button', { name: 'Search' });

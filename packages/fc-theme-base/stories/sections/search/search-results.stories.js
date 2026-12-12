@@ -23,7 +23,14 @@ const results = (search, blocks) => templateSection('search', 'main-search', { v
 export default {
   title: 'Sections/Search/Results',
   parameters: { layout: 'fullscreen' },
-  loaders: [loadStylesheet('section-main-search.css'), loadStylesheet('component-collection-filters.css'), loadModule('collection-filters.js'), loadScript('ui-select.js')],
+  // The filter drawer's script loads ahead too, so Filters opens the drawer from the play test's first click.
+  loaders: [
+    loadStylesheet('section-main-search.css'),
+    loadStylesheet('component-collection-filters.css'),
+    loadModule('collection-filters.js'),
+    loadScript('ui-select.js'),
+    loadScript('ui-drawer.js'),
+  ],
 };
 
 /** Before a search, the page is its heading over the search form. */

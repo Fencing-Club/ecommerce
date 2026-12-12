@@ -104,24 +104,35 @@ export const BuyBarAbovePage = {
 /**
  * On desktop the header and the buy bar take turns at the top. Scrolling down hides the header and the bar slides in.
  * Scrolling back up brings the header back, and the bar slides away until the header hides again. The page scrolls
- * smoothly, so the story jumps instead, and the header sees each scroll's direction.
+ * smoothly, so the story jumps a few pixels at a time, and the header sees each scroll's direction. It keeps jumping
+ * until the page settles, since the header measures itself and moves on the next frame.
  */
 export const HeaderAndBuyBarTakeTurns = {
   play: async ({ canvas, canvasElement }) => {
     const bar = canvasElement.querySelector('[data-product-sticky]');
     const headerOnScreen = () => canvas.getByRole('banner').getBoundingClientRect().bottom > 0;
-    const specs = window.scrollY + canvasElement.querySelector('#product-specs').getBoundingClientRect().top;
-    const jump = (top) => window.scrollTo({ top, behavior: 'instant' });
-    jump(specs);
-    await waitFor(() => expect(headerOnScreen()).toBe(false));
-    await waitFor(() => expect(bar).toBeVisible());
-    jump(specs - 100);
-    await waitFor(() => expect(headerOnScreen()).toBe(true));
-    await waitFor(() => expect(bar).not.toBeVisible());
-    jump(specs);
-    await waitFor(() => expect(headerOnScreen()).toBe(false));
-    await waitFor(() => expect(bar).toBeVisible());
-    jump(0);
+    let top = window.scrollY + canvasElement.querySelector('#product-specs').getBoundingClientRect().top;
+    const scrollUntil = (step, check) =>
+      waitFor(
+        () => {
+          window.scrollTo({ top: (top += step), behavior: 'instant' });
+          check();
+        },
+        { timeout: 3000 },
+      );
+    await scrollUntil(4, () => {
+      expect(headerOnScreen()).toBe(false);
+      expect(bar).toBeVisible();
+    });
+    await scrollUntil(-4, () => {
+      expect(headerOnScreen()).toBe(true);
+      expect(bar).not.toBeVisible();
+    });
+    await scrollUntil(4, () => {
+      expect(headerOnScreen()).toBe(false);
+      expect(bar).toBeVisible();
+    });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   },
 };
 

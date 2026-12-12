@@ -56,15 +56,20 @@ function templateBlocks(container, sectionBlocks = []) {
   };
 }
 
-// What every page can read: the store's menus, pages, collections, blogs and metaobjects, and the theme settings with
-// their menu, page, collection, image and metaobject settings given as those resources.
+/**
+ * The theme settings as Liquid reads them on the store: menu, page, collection, image and metaobject settings give
+ * those resources. A snippet story whose snippet reads such a setting renders with these as its `settings` global.
+ */
+export const storeSettings = { ...themeSettings, ...resolveSettings(settingsSchema.flatMap((group) => group.settings ?? []), themeSettings) };
+
+// What every page can read: the store's menus, pages, collections, blogs and metaobjects, and the theme settings.
 const storeGlobals = {
   linklists,
   pages,
   collections,
   blogs,
   metaobjects,
-  settings: { ...themeSettings, ...resolveSettings(settingsSchema.flatMap((group) => group.settings ?? []), themeSettings) },
+  settings: storeSettings,
 };
 
 /** The `request` and `template` objects for a template: `page.about` is a page with the suffix about. */
