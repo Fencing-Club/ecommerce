@@ -10,7 +10,8 @@
   const offered = (tier) => tier.gifts.filter((gift) => gift.available)
   const fill = (text, values) => text.replace(/\[(\w+)\]/g, (match, key) => (key in values ? values[key] : match))
   /** Gifts count the subtotal before discounts, leaving out gift lines. */
-  const giftTotal = (cart) => cart.items.reduce((sum, item) => (tierOf(item) ? sum : sum + item.original_line_price), 0)
+  const giftTotal = (cart) =>
+    cart.items.reduce((sum, item) => (tierOf(item) || item.gift_card ? sum : sum + item.original_line_price), 0)
 
   /** Each reward as a stop with the total it counts, the next stop, and the fill: to the next stop's total. */
   function progress(data, cart, now) {

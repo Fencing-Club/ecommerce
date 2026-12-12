@@ -114,8 +114,9 @@ can't tell who they are.
 Each reward counts what checkout counts for it, and the storefront counts the same way:
 
 - **Free shipping:** the cart total after discounts and before tax, as Shopify does for every rate.
-- **Gifts:** the cart's subtotal before discounts, leaving out gift lines. Neither function can see an order discount
-  such as a code, so this is the only total checkout can check for a gift.
+- **Gifts:** the cart's subtotal before discounts, leaving out gift lines and gift cards. Gifts ship with the order,
+  so a gift card alone doesn't earn one. Neither function can see an order discount such as a code, so this is the
+  only total checkout can check for a gift.
 
 So a code can take a cart below free shipping but never below a gift tier. A store that doesn't want a large code to
 earn a gift too sets that code not to combine with product discounts; the shopper then picks the code or the gift.
@@ -290,7 +291,7 @@ The Rewards page reads the live theme, and warns when it has the app embed off a
 Whichever draws it, the bar behaves the same, so it agrees with checkout and with results:
 
 - Free shipping counts the cart total after discounts. Gift progress counts the subtotal before discounts, leaving out
-  gift lines.
+  gift lines and gift cards.
 - It checks each reward's dates and customer rule, and converts amounts to the cart's currency at Shopify's rate.
 - The message names the next reward, worded by its gifts and their `count`:
 
@@ -336,8 +337,8 @@ work:
 - an app block, **Gift choice**, for a cart section, where shoppers pick a gift or add a product gift.
 
 A theme with its own code marks the cart it draws with `data-rewards-theme`, and with that mark on the page the
-extension does nothing, so the Fencing Club theme never shows two bars or two sets of gift lines with the embed on. The Rewards page finds a theme's own code by
-looking for `storefront-rewards` in the live theme's files, with `read_themes`.
+extension does nothing, so the Fencing Club theme never shows two bars or two sets of gift lines with the embed on.
+The Rewards page finds a theme's own code by looking for `storefront-rewards` in the live theme's files, with `read_themes`.
 
 Their default look is the Fencing Club bar: a pale green panel with 12px corners, a gift or truck icon beside the
 message, a 6px track, 32px gift and truck markers with each amount centred under its marker, marker tooltips, and the

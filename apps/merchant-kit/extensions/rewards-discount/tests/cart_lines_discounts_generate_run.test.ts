@@ -15,7 +15,7 @@ const config: RewardsDiscountConfig = {
   limitTags: []
 }
 
-type Line = { id: number; amount: string; reward?: string; variant?: number; quantity?: number }
+type Line = { id: number; amount: string; reward?: string; variant?: number; quantity?: number; giftCard?: boolean }
 
 /** A cart of these lines, for the one-tier config unless another is given. */
 type Options = Partial<RewardsDiscountConfig> & { rate?: string; customer?: { inRule: boolean; limited: boolean } }
@@ -26,12 +26,16 @@ function cart(lines: Line[], options: Options = {}): CartInput {
     presentmentCurrencyRate: rate,
     cart: {
       buyerIdentity: customer ? { customer } : null,
-      lines: lines.map(({ id, amount, reward, variant = id, quantity = 1 }) => ({
+      lines: lines.map(({ id, amount, reward, variant = id, quantity = 1, giftCard = false }) => ({
         id: `gid://shopify/CartLine/${id}`,
         quantity,
         reward: reward ? { value: reward } : null,
         cost: { subtotalAmount: { amount } },
-        merchandise: { __typename: "ProductVariant", id: `gid://shopify/ProductVariant/${variant}` }
+        merchandise: {
+          __typename: "ProductVariant",
+          id: `gid://shopify/ProductVariant/${variant}`,
+          product: { isGiftCard: giftCard }
+        }
       }))
     },
     discount: { discountClasses: [DiscountClass.Product], metafield: { jsonValue: { ...config, ...overrides } } }
@@ -73,6 +77,11 @@ describe("cartLinesDiscountsGenerateRun", () => {
   it("leaves gift lines out of the amount the cart reaches", () => {
     expect(freeLines(cartLinesDiscountsGenerateRun(cart([{ id: 1, amount: "170.0" }, gift])))).toEqual([])
     expect(freeLines(cartLinesDiscountsGenerateRun(cart([{ id: 1, amount: "175.0" }, gift])))).toHaveLength(1)
+  })
+
+  it("leaves gift cards out of the amount the cart reaches", () => {
+    const giftCard = { id: 3, amount: "100.0", giftCard: true }
+    expect(freeLines(cartLinesDiscountsGenerateRun(cart([{ id: 1, amount: "100.0" }, giftCard, gift])))).toEqual([])
   })
 
   it("converts tier amounts to the cart's currency at checkout's rate", () => {

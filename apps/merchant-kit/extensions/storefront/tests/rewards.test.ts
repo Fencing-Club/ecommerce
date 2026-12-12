@@ -18,7 +18,14 @@ type Data = {
   shipping: (Reward & { minimum: number }) | null
   gifts: (Reward & { tiers: Tier[] }) | null
 }
-type Item = { key: string; variant_id: number; quantity: number; original_line_price: number; properties: object }
+type Item = {
+  key: string
+  variant_id: number
+  quantity: number
+  original_line_price: number
+  properties: object
+  gift_card?: boolean
+}
 type Cart = { total_price: number; items: Item[]; attributes: Record<string, string> }
 type Stop = { kind: string; amount: number; total: number }
 type Plan = { updates: Record<string, number>; attributes: Record<string, string>; add: object[] }
@@ -108,6 +115,14 @@ describe("the rewards bar", () => {
 
     expect(stops.find(({ kind }) => kind === "shipping")?.total).toBe(33000)
     expect(stops.find(({ kind }) => kind === "gift")?.total).toBe(37000)
+  })
+
+  it("counts gift cards toward free shipping but not toward gifts", () => {
+    const lines = [item("a", 10000), { ...item("card", 20000), gift_card: true }]
+    const { stops } = plain(api.progress(data(), cart(lines), now))
+
+    expect(stops.find(({ kind }) => kind === "shipping")?.total).toBe(30000)
+    expect(stops.find(({ kind }) => kind === "gift")?.total).toBe(10000)
   })
 
   it("converts amounts at the cart's rate and fills the track once every reward is reached", () => {
