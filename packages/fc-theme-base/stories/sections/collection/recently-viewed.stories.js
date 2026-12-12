@@ -7,13 +7,15 @@ const storageKey = 'fc:recently-viewed';
 const mask = 'novus-epee-fencing-mask-350n';
 const glove = '3-weapon-washable-pro-grip-glove';
 const longName = 'saber-electric-800n-pro-grip-glove-fie';
+const socks = 'standard-socks-2-pack';
+const foil = 'plastic-kids-training-foil';
 
 /** A store product as Shopify's product JSON gives it, with its first square photo. */
 const productJson = (handle) => {
   const { title, url, price } = storeProduct(handle);
   return { handle, title, url, price, featured_image: squarePhotos(handle)[0].src };
 };
-const products = Object.fromEntries([mask, glove, longName].map((handle) => [handle, productJson(handle)]));
+const products = Object.fromEntries([mask, glove, longName, socks, foil].map((handle) => [handle, productJson(handle)]));
 
 /** Stands in for Shopify's product JSON while a story runs, and puts the given handles in this browser's history. */
 const history = (handles) => () => {
@@ -30,7 +32,7 @@ const history = (handles) => () => {
 };
 
 /**
- * `sections/recently-viewed.liquid` as `templates/collection.json` sets it up, with `assets/recently-viewed.js`: up to six
+ * `sections/recently-viewed.liquid` as `templates/collection.json` sets it up, with `assets/recently-viewed.js`: up to four
  * of the products this shopper looked at last, kept
  * in their browser and read from Shopify's product JSON so prices stay current. Hidden until there's one to show. A
  * long name wraps to two lines, then cuts off.
@@ -56,6 +58,16 @@ export const Products = {
     await userEvent.click(canvas.getByRole('button', { name: 'Clear' }));
     await expect(canvas.queryByRole('heading', { name: 'Recently viewed' })).toBeNull();
     await expect(localStorage.getItem(storageKey)).toBeNull();
+  },
+};
+
+/** Products to show caps the row: the newest four of five show. */
+export const NewestFour = {
+  beforeEach: history([mask, glove, longName, socks, foil]),
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByRole('heading', { level: 2, name: 'Recently viewed' })).toBeVisible());
+    await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(4));
+    await expect(canvas.queryByRole('link', { name: new RegExp(storeProduct(foil).title) })).toBeNull();
   },
 };
 

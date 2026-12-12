@@ -31,7 +31,7 @@
     },
     "recently-viewed": {
       "type": "recently-viewed",
-      "settings": { "limit": 6 }
+      "settings": { "limit": 4 }
     },
     "buying-guide": {
       "type": "collection-buying-guide",
