@@ -11,8 +11,8 @@ built on, with Tailwind's values. Storybook's Foundations stories show each scal
   after, shown with the real components in Storybook side by side with the shadcn value, before it's added.
 - Use the role, not the look: `--primary` for the main action, `--muted-foreground` for secondary text, `--border`
   for dividers and card edges, `--input` for field borders, `--ring` for the focus ring, `--destructive` for errors.
-- Use the radius scale: `--radius-sm` for small marks, `--radius-md` for controls, `--radius-lg` for notices and
-  fields, `--radius-xl` for cards and media, and `--radius-3xl` for large feature panels. Pills and swatches stay
+- Use the radius scale: `--radius-sm` for small marks, `--radius-md` for controls and fields, `--radius-lg` for
+  notices, `--radius-xl` for cards and media, and `--radius-3xl` for large feature panels. Pills and swatches stay
   fully rounded.
 - Controls come in three heights, as the Pen's Design language board has them: 36px for compact ones (`--spacing-9`),
   44px by default and for touch targets (`--spacing-11`), and 52px for checkout and Add to cart.
