@@ -1,13 +1,14 @@
 {%- comment -%}
-  The product page's top: the photos beside the buy box. The buy box has the brand, name and rating, then the price
-  and the options inside `product-options`, which reloads this section for each variant so price, stock and the
-  buttons come from Liquid. Every option starts on the first variant in stock, as in Dawn. A product gets one module
-  with its buttons: extras to tick above Add to cart (custom.add_ons), or Complete the kit under it (custom.kit),
-  which wins when both are set. Under the buttons sit the back-in-stock form while the chosen variant is sold out, app
-  blocks, one-line trust notes led by the ships row, then the rewards progress. The description is in the Product
-  details section's Overview. The sticky buy bar, the size chart drawer and the photo viewer belong to the
-  section too. `<product-page>`
-  (`assets/product-page.js`) runs the viewer, the bar, Size guide and the ships line.
+  The product page's top: the photos beside the buy box. The buy box has the brand, name and rating, then its blocks
+  in the order the theme editor sets, inside `product-options`, which reloads this section for each variant so price,
+  stock and the buttons come from Liquid: the price, the options with the stock line, the buy buttons with the
+  back-in-stock form while the chosen variant is sold out, the ships row, trust notes, the rewards progress, app
+  blocks, and the three modules. One module shows at most: the product's custom.buy_box_module picks Add to your order
+  or Complete the kit; without one, a bundle offer that covers the product shows Bundle and save, whose packs and the
+  quantity follow each other. A module's block shows nothing on other products, and its fields join the product form through their
+  `form` attribute. Every option starts on the first variant in stock, as in Dawn. The description is in the Product
+  details section's Overview. The sticky buy bar, the size chart drawer and the photo viewer belong to the section too.
+  `<product-page>` (`assets/product-page.js`) runs the viewer, the bar, Size guide and the ships line.
 {%- endcomment -%}
 {{ 'section-main-product.css' | asset_url | stylesheet_tag }}
 <script src="{{ 'product-form.js' | asset_url }}" defer="defer"></script>
@@ -83,93 +84,136 @@
       </div>
 
       <product-options class="product-page__options" data-section="{{ section.id }}" data-url="{{ product.url }}" data-update-url>
-        <div class="product-page__price">
-          {%- render 'ui-price', price: current.price, compare_at_price: current.compare_at_price, size: 'lg' -%}
-          {%- assign installments_id = 'ProductInstallments-' | append: section.id -%}
-          {%- form 'product', product, id: installments_id, class: 'product-page__installments' -%}
-            <input type="hidden" name="id" value="{{ current.id }}">
-            {{ form | payment_terms }}
-          {%- endform -%}
-        </div>
-
-        <hr class="product-page__rule">
-
-        {%- unless product.has_only_default_variant -%}
-          <div class="product-page__pickers">
-            {%- render 'product-option-pickers',
-              product: product,
-              id_prefix: section.id,
-              form_id: form_id,
-              size_guide_url: size_guide_url,
-              size_guide_dialog: size_guide_dialog
-            -%}
-          </div>
-        {%- endunless -%}
-
-        {%- render 'product-stock-line', variant: current, size: chosen_size -%}
-
         {%- liquid
           comment
-            One module under the buy row at most: Complete the kit for uniform pieces, else extras for weapons and masks.
+            One module at most, while the chosen variant is for sale and the template has its block: Complete the kit
+            for uniform pieces or Add to your order for weapons and masks, as the product's custom.buy_box_module picks,
+            or else Bundle and save when a bundle offer covers the product. See docs/shopify-buy-box-modules.md.
           endcomment
-          assign kit_pieces = product.metafields.custom.kit.value | where: 'available'
-          assign sellable = current.available
-        -%}
-        <product-form class="product-page__actions" data-section-id="{{ section.id }}">
-          {%- form 'product', product, id: form_id, novalidate: 'novalidate', data-type: 'add-to-cart-form' -%}
-            <input
-              type="hidden"
-              name="id"
-              value="{{ current.id }}"
-              class="product-variant-id"
-            >
-            {%- if sellable and kit_pieces.size == 0 -%}
-              {%- render 'product-add-ons', product: product -%}
-            {%- endif -%}
-            {%- assign quantity_id = 'Quantity-' | append: section.id -%}
-            {%- render 'product-buy-row',
-              product: product,
-              variant: current,
-              form_id: form_id,
-              quantity_id: quantity_id,
-              watched: true
-            -%}
-            {%- if current.available -%}
-              <div class="product-page__express">{{ form | payment_button }}</div>
-            {%- endif -%}
-          {%- endform -%}
-          <p class="product-page__error product-form__error-message-wrapper" role="alert" hidden>
-            {%- render 'ui-icon', icon: 'circle-alert', size: 16 -%}
-            <span class="product-form__error-message"></span>
-          </p>
-        </product-form>
-
-        {%- if section.settings.restock_form and current.available == false -%}
-          {%- render 'product-restock', product: product, variant: current, size: chosen_size -%}
-        {%- endif -%}
-
-        {%- liquid
-          comment
-            Rewards count the cart as it would be with this product added, unless it's in the cart already.
-          endcomment
-          assign reward_total = cart.total_price
-          assign in_cart = false
-          for item in cart.items
-            if item.variant_id == current.id
-              assign in_cart = true
+          assign buy_box_module = ''
+          assign bundle = ''
+          if current.available
+            assign buy_box_module = product.metafields.custom.buy_box_module.value
+            assign bundle_blocks = section.blocks | where: 'type', 'bundle'
+            if buy_box_module == blank and bundle_blocks.size > 0
+              capture bundle
+                render 'product-bundle', product: product, variant: current, id_prefix: section.id, form_id: form_id
+              endcapture
+              assign bundle = bundle | strip
             endif
-          endfor
-          unless in_cart
-            assign reward_total = reward_total | plus: current.price
-          endunless
-          capture rewards
-            render 'cart-reward-progress', total: reward_total, named: true
-          endcapture
+          endif
+          assign in_list = false
         -%}
-        <ul class="product-page__trust list-unstyled">
-          {%- render 'product-ships-line', variant: current, dispatch: section.settings -%}
-          {%- for block in section.blocks -%}
-            {%- if block.type == 'trust' -%}
+        {%- for block in section.blocks -%}
+          {%- liquid
+            # The stock line, ships row and trust notes next to each other share one list.
+            assign listed = false
+            if block.type == 'stock' or block.type == 'shipping' or block.type == 'trust'
+              assign listed = true
+            endif
+            if in_list and listed == false
+              echo '</ul>'
+              assign in_list = false
+            elsif listed and in_list == false
+              echo '<ul class="product-page__trust list-unstyled">'
+              assign in_list = true
+            endif
+          -%}
+          {%- case block.type -%}
+            {%- when 'price' -%}
+              <div class="product-page__block" {{ block.shopify_attributes }}>
+                <div class="product-page__price">
+                  {%- render 'ui-price', price: current.price, compare_at_price: current.compare_at_price, size: 'lg' -%}
+                  {%- assign installments_id = 'ProductInstallments-' | append: section.id -%}
+                  {%- form 'product', product, id: installments_id, class: 'product-page__installments' -%}
+                    <input type="hidden" name="id" value="{{ current.id }}">
+                    {{ form | payment_terms }}
+                  {%- endform -%}
+                  {%- assign shipping_policy_url = pages['shipping-policy'].url | default: shop.shipping_policy.url -%}
+                  <p class="product-page__shipping-note">
+                    {%- if shipping_policy_url != blank -%}
+                      {{ 'products.product.shipping_policy_html' | t: link: shipping_policy_url }}
+                    {%- else -%}
+                      {{ 'products.product.shipping_at_checkout' | t }}
+                    {%- endif -%}
+                  </p>
+                </div>
+                <hr class="product-page__rule">
+              </div>
+
+            {%- when 'variant_picker' -%}
+              <div class="product-page__block" {{ block.shopify_attributes }}>
+                {%- unless product.has_only_default_variant -%}
+                  <div class="product-page__pickers">
+                    {%- render 'product-option-pickers',
+                      product: product,
+                      id_prefix: section.id,
+                      form_id: form_id,
+                      size_guide_url: size_guide_url,
+                      size_guide_dialog: size_guide_dialog
+                    -%}
+                  </div>
+                {%- endunless -%}
+              </div>
+
+            {%- when 'add_ons' -%}
+              {%- liquid
+                assign add_ons = ''
+                if buy_box_module == 'Add to your order'
+                  capture add_ons
+                    render 'product-add-ons', product: product, variant: current, form_id: form_id
+                  endcapture
+                  assign add_ons = add_ons | strip
+                endif
+              -%}
+              {%- if add_ons != blank -%}
+                <div class="product-page__module" {{ block.shopify_attributes }}>{{ add_ons }}</div>
+              {%- endif -%}
+
+            {%- when 'bundle' -%}
+              {%- if bundle != blank -%}
+                <div class="product-page__module" {{ block.shopify_attributes }}>{{ bundle }}</div>
+              {%- endif -%}
+
+            {%- when 'buy_buttons' -%}
+              <product-form class="product-page__actions" data-section-id="{{ section.id }}" {{ block.shopify_attributes }}>
+                {%- form 'product', product, id: form_id, novalidate: 'novalidate', data-type: 'add-to-cart-form' -%}
+                  <input
+                    type="hidden"
+                    name="id"
+                    value="{{ current.id }}"
+                    class="product-variant-id"
+                  >
+                  {%- assign quantity_id = 'Quantity-' | append: section.id -%}
+                  {%- render 'product-buy-row',
+                    product: product,
+                    variant: current,
+                    form_id: form_id,
+                    quantity_id: quantity_id,
+                    watched: true
+                  -%}
+                  {%- if current.available -%}
+                    <div class="product-page__express">{{ form | payment_button }}</div>
+                  {%- endif -%}
+                {%- endform -%}
+                <p class="product-page__error product-form__error-message-wrapper" role="alert" hidden>
+                  {%- render 'ui-icon', icon: 'circle-alert', size: 16 -%}
+                  <span class="product-form__error-message"></span>
+                </p>
+              </product-form>
+              {%- if section.settings.restock_form and current.available == false -%}
+                {%- render 'product-restock', product: product, variant: current, size: chosen_size -%}
+              {%- endif -%}
+
+            {%- when 'stock' -%}
+              <li class="product-page__trust-item product-page__trust-item--stock" {{ block.shopify_attributes }}>
+                {%- render 'product-stock-line', variant: current, size: chosen_size -%}
+              </li>
+
+            {%- when 'shipping' -%}
+              {%- render 'product-ships-line', variant: current, attributes: block.shopify_attributes -%}
+
+            {%- when 'trust' -%}
               <li class="product-page__trust-item" {{ block.shopify_attributes }}>
                 {%- render 'ui-icon', icon: block.settings.icon, size: 16 -%}
                 <span class="product-page__trust-text">
@@ -177,24 +221,52 @@
                   {% if block.settings.detail != blank %}<span class="product-page__trust-detail">{{ block.settings.detail | escape }}</span>{% endif %}
                 </span>
               </li>
-            {%- endif -%}
-          {%- endfor -%}
-        </ul>
 
-        {%- if rewards != blank -%}
-          {{ 'cart-experience.css' | asset_url | stylesheet_tag }}
-          <div class="product-page__rewards">{{ rewards }}</div>
-        {%- endif -%}
+            {%- when 'rewards' -%}
+              {%- liquid
+                # Rewards count the cart as it would be with this product added, unless it's in the cart already.
+                assign reward_total = cart.total_price
+                assign in_cart = false
+                for item in cart.items
+                  if item.variant_id == current.id
+                    assign in_cart = true
+                  endif
+                endfor
+                unless in_cart
+                  assign reward_total = reward_total | plus: current.price
+                endunless
+                capture rewards
+                  render 'cart-reward-progress', total: reward_total, named: true
+                endcapture
+              -%}
+              {%- if rewards != blank -%}
+                {{ 'cart-experience.css' | asset_url | stylesheet_tag }}
+                <div class="product-page__rewards" {{ block.shopify_attributes }}>{{ rewards }}</div>
+              {%- endif -%}
 
-        {%- if sellable -%}
-          {%- render 'product-kit', product: product, variant: current, form_id: form_id, size: chosen_size -%}
-        {%- endif -%}
+            {%- when 'kit' -%}
+              {%- liquid
+                assign kit = ''
+                if buy_box_module == 'Complete the kit'
+                  capture kit
+                    render 'product-kit', product: product, variant: current, form_id: form_id, size: chosen_size
+                  endcapture
+                  assign kit = kit | strip
+                endif
+              -%}
+              {%- if kit != blank -%}
+                <div class="product-page__module" {{ block.shopify_attributes }}>{{ kit }}</div>
+              {%- endif -%}
 
-        {%- for block in section.blocks -%}
-          {%- if block.type == '@app' -%}
-            <div class="product-page__app">{% render block %}</div>
-          {%- endif -%}
+            {%- when '@app' -%}
+              <div class="product-page__app" {{ block.shopify_attributes }}>{% render block %}</div>
+          {%- endcase -%}
         {%- endfor -%}
+        {%- liquid
+          if in_list
+            echo '</ul>'
+          endif
+        -%}
 
         <script type="application/json" data-product-variants>
           [
@@ -225,57 +297,6 @@
   "settings": [
     {
       "type": "header",
-      "content": "t:sections.main-product.settings.dispatch.content"
-    },
-    {
-      "type": "range",
-      "id": "cutoff_hour",
-      "min": 8,
-      "max": 20,
-      "step": 1,
-      "default": 14,
-      "label": "t:sections.main-product.settings.cutoff_hour.label",
-      "info": "t:sections.main-product.settings.cutoff_hour.info"
-    },
-    {
-      "type": "range",
-      "id": "transit_min",
-      "min": 1,
-      "max": 10,
-      "step": 1,
-      "default": 2,
-      "label": "t:sections.main-product.settings.transit_min.label"
-    },
-    {
-      "type": "range",
-      "id": "transit_max",
-      "min": 1,
-      "max": 15,
-      "step": 1,
-      "default": 5,
-      "label": "t:sections.main-product.settings.transit_max.label",
-      "info": "t:sections.main-product.settings.transit_max.info"
-    },
-    {
-      "type": "range",
-      "id": "partner_min",
-      "min": 1,
-      "max": 10,
-      "step": 1,
-      "default": 1,
-      "label": "t:sections.main-product.settings.partner_min.label"
-    },
-    {
-      "type": "range",
-      "id": "partner_max",
-      "min": 1,
-      "max": 15,
-      "step": 1,
-      "default": 2,
-      "label": "t:sections.main-product.settings.partner_max.label"
-    },
-    {
-      "type": "header",
       "content": "t:sections.main-product.settings.restock.content"
     },
     {
@@ -291,6 +312,68 @@
       "type": "@app"
     },
     {
+      "type": "price",
+      "name": "t:sections.main-product.blocks.price.name",
+      "limit": 1,
+      "settings": []
+    },
+    {
+      "type": "variant_picker",
+      "name": "t:sections.main-product.blocks.variant_picker.name",
+      "limit": 1,
+      "settings": []
+    },
+    {
+      "type": "add_ons",
+      "name": "t:sections.main-product.blocks.add_ons.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main-product.blocks.add_ons.settings.info.content"
+        }
+      ]
+    },
+    {
+      "type": "bundle",
+      "name": "t:sections.main-product.blocks.bundle.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main-product.blocks.bundle.settings.info.content"
+        }
+      ]
+    },
+    {
+      "type": "buy_buttons",
+      "name": "t:sections.main-product.blocks.buy_buttons.name",
+      "limit": 1,
+      "settings": []
+    },
+    {
+      "type": "stock",
+      "name": "t:sections.main-product.blocks.stock.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main-product.blocks.stock.settings.info.content"
+        }
+      ]
+    },
+    {
+      "type": "shipping",
+      "name": "t:sections.main-product.blocks.shipping.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main-product.blocks.shipping.settings.info.content"
+        }
+      ]
+    },
+    {
       "type": "trust",
       "name": "t:sections.main-product.blocks.trust.name",
       "limit": 4,
@@ -301,11 +384,26 @@
           "label": "t:sections.main-product.blocks.trust.settings.icon.label",
           "default": "rotate-ccw",
           "options": [
-            { "value": "rotate-ccw", "label": "t:sections.main-product.blocks.trust.settings.icon.options__1.label" },
-            { "value": "badge-check", "label": "t:sections.main-product.blocks.trust.settings.icon.options__2.label" },
-            { "value": "message-circle", "label": "t:sections.main-product.blocks.trust.settings.icon.options__3.label" },
-            { "value": "truck", "label": "t:sections.main-product.blocks.trust.settings.icon.options__4.label" },
-            { "value": "shield-check", "label": "t:sections.main-product.blocks.trust.settings.icon.options__5.label" }
+            {
+              "value": "rotate-ccw",
+              "label": "t:sections.main-product.blocks.trust.settings.icon.options__1.label"
+            },
+            {
+              "value": "badge-check",
+              "label": "t:sections.main-product.blocks.trust.settings.icon.options__2.label"
+            },
+            {
+              "value": "message-circle",
+              "label": "t:sections.main-product.blocks.trust.settings.icon.options__3.label"
+            },
+            {
+              "value": "truck",
+              "label": "t:sections.main-product.blocks.trust.settings.icon.options__4.label"
+            },
+            {
+              "value": "shield-check",
+              "label": "t:sections.main-product.blocks.trust.settings.icon.options__5.label"
+            }
           ]
         },
         {
@@ -319,6 +417,28 @@
           "id": "detail",
           "label": "t:sections.main-product.blocks.trust.settings.detail.label",
           "default": "30 days in the US"
+        }
+      ]
+    },
+    {
+      "type": "rewards",
+      "name": "t:sections.main-product.blocks.rewards.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main-product.blocks.rewards.settings.info.content"
+        }
+      ]
+    },
+    {
+      "type": "kit",
+      "name": "t:sections.main-product.blocks.kit.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main-product.blocks.kit.settings.info.content"
         }
       ]
     }

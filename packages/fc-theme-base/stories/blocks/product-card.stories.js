@@ -12,7 +12,7 @@ export default {
 
 export const Product = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('heading', { level: 3, name: 'Competition jacket' })).toBeVisible();
+    await expect(canvas.getByRole('heading', { level: 3, name: 'Novus Mens Jacket 350N' })).toBeVisible();
     await expect(canvas.getByText('$69.95')).toBeVisible();
   },
 };

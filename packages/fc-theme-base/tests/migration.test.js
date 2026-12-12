@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildMigrationManifest, richText } from '../content/build-migration.mjs';
+import { checkCategoryMenu, menuTies, packCollections } from '../content/collections.mjs';
 
 const read = async (name) => JSON.parse(await readFile(resolve('content', name), 'utf8'));
 
@@ -81,6 +82,17 @@ describe('Fencing Club migration package', () => {
     expect(() => buildMigrationManifest(sizing, { menus: [] }, {}, [], [], undefined, source)).toThrow('Unknown question: missing');
   });
 
+  it('gives each other brand with a logo an entry under its vendor handle', () => {
+    const brands = { 'Fence With Fun (FWF)': 'media/brands/fwf.png', ATA: null };
+    const manifest = buildMigrationManifest({ charts: [], guides: [], groups: [] }, { menus: [] }, {}, [], [], undefined, undefined, brands);
+    const byKey = new Map(manifest.resources.map((resource) => [resource.key, resource]));
+    const entry = byKey.get('brand.fence-with-fun-fwf');
+    expect(entry.dependsOn).toEqual(['definition.brand']);
+    expect(entry.data).toMatchObject({ type: 'brand', handle: 'fence-with-fun-fwf', fields: { title: 'Fence With Fun (FWF)' } });
+    expect(byKey.get(entry.data.fields.logo.$ref).data).toEqual({ filename: 'fc-brand-fence-with-fun-fwf.png', path: 'media/brands/fwf.png', alt: 'Fence With Fun (FWF)' });
+    expect(manifest.resources.filter((resource) => resource.data.type === 'brand' && resource.kind === 'metaobject')).toHaveLength(1);
+  });
+
   it('rejects an assignment to a missing chart', () => {
     expect(() => buildMigrationManifest({ charts: [], guides: [], groups: [] }, { menus: [] }, { jacket: 'missing' }, [])).toThrow('Unknown chart');
   });
@@ -92,5 +104,68 @@ describe('Fencing Club migration package', () => {
       { title: 'Jackets', type: 'COLLECTION', resourceId: { $ref: 'collection.jackets' } },
       { title: 'Contact', type: 'PAGE', resourceId: { $ref: 'page.contact' } },
     ]);
+  });
+});
+
+describe('collections and the category menu', () => {
+  const collection = (handle, productHandles = []) => ({ handle, title: handle, descriptionHtml: '', sortOrder: 'MANUAL', image: null, productHandles });
+  const item = (title, handle, items = []) => ({ title, url: `/collections/${handle}`, items });
+
+  it('applies title and member changes and adds new collections without changing the capture', () => {
+    const captured = [collection('tools', ['screwdriver']), collection('parts', ['screwdriver', 'grip'])];
+    const packed = packCollections(captured, {
+      create: [collection('uniforms', ['grip'])],
+      update: [{ handle: 'tools', title: 'Repair Tools' }, { handle: 'parts', remove: ['screwdriver'] }, { handle: 'tools', add: ['grip'] }],
+    });
+    expect(packed.map((entry) => [entry.handle, entry.title, entry.productHandles])).toEqual([
+      ['tools', 'Repair Tools', ['screwdriver', 'grip']],
+      ['parts', 'parts', ['grip']],
+      ['uniforms', 'uniforms', ['grip']],
+    ]);
+    expect(captured[1].productHandles).toEqual(['screwdriver', 'grip']);
+  });
+
+  it.each([
+    ['an unknown collection', { create: [], update: [{ handle: 'missing', title: 'Missing' }] }, 'Unknown collection to change: missing'],
+    ['an unknown product', { create: [], update: [{ handle: 'parts', add: ['missing'] }] }, 'Unknown product: missing'],
+    ['removing a product that is not a member', { create: [], update: [{ handle: 'parts', remove: ['blade'] }] }, "blade isn't in parts"],
+    ['creating a collection that exists', { create: [collection('parts')], update: [] }, 'Collection already exists: parts'],
+  ])('rejects %s', (_name, changes, message) => {
+    expect(() => packCollections([collection('parts', ['grip']), collection('blades', ['blade'])], changes)).toThrow(message);
+  });
+
+  it('accepts a heading that repeats its parent under the same title', () => {
+    expect(() => checkCategoryMenu([item('Masks', 'masks', [item('Masks', 'masks', [item('Foil', 'foil-masks')]), item('Mask Cords', 'mask-cords')])])).not.toThrow();
+  });
+
+  it('rejects a heading that links to its parent under another title', () => {
+    expect(() => checkCategoryMenu([item('Clothing', 'clothing', [item('Uniforms', 'clothing', [item('Men', 'mens-uniforms')])])])).toThrow(
+      "Uniforms under Clothing links to Clothing's collection",
+    );
+  });
+
+  it('rejects a collection in two places in the menu', () => {
+    const menu = [item('Clothing', 'clothing', [item('Kids', 'kids')]), item('Club Gear', 'club-gear', [item('Kids', 'kids')])];
+    expect(() => checkCategoryMenu(menu)).toThrow('kids is in the menu 2 times: Clothing > Kids, Club Gear > Kids');
+  });
+
+  it('rejects a main menu that is not a category tree when building the pack', async () => {
+    const navigation = { menus: [{ handle: 'main-menu', title: 'Main menu', items: [item('Bags', 'bags'), item('Bags', 'bags')] }] };
+    const sizing = await read('sizing-source.json');
+    expect(() => buildMigrationManifest(sizing, navigation, {}, [])).toThrow('bags is in the menu 2 times');
+  });
+
+  it('lists products that sit in two menu collections at their deepest level', () => {
+    const menu = [
+      item('Weapons', 'weapons', [item('Weapons', 'weapons', [item('Foil', 'foil-weapons'), item('Saber', 'saber-weapons')]), item('Body Cords', 'body-cords')]),
+    ];
+    const collections = [
+      collection('weapons', ['two-weapon cord', 'foil']),
+      collection('foil-weapons', ['two-weapon cord', 'foil']),
+      collection('saber-weapons', ['two-weapon cord']),
+      collection('body-cords', ['two-weapon cord']),
+    ];
+    // The repeated Weapons heading adds no level, so Foil and Saber sit level with Body Cords.
+    expect(menuTies(menu, collections)).toEqual([{ product: 'two-weapon cord', trails: ['Weapons > Foil', 'Weapons > Saber', 'Weapons > Body Cords'] }]);
   });
 });

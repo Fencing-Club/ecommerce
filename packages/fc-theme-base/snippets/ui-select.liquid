@@ -1,8 +1,9 @@
 {%- comment -%}
   Only pages with a select load its script. It's safe to load more than once, so every select can bring it.
+  `additional_props` adds trusted, template-owned attributes to the select.
 {%- endcomment -%}
 <script src="{{ 'ui-select.js' | asset_url }}" defer="defer"></script>
-<ui-select class="ui-select ui-field{% if disabled %} ui-field--disabled{% endif %}" data-label="{{ label | escape }}">
+<ui-select class="ui-select ui-field" data-label="{{ label | escape }}">
   <label id="{{ id | escape }}-label" class="ui-field__label{% if hide_label %} visually-hidden{% endif %}" for="{{ id | escape }}">{{ label | escape }}</label>
   <div class="ui-select__control">
     {{ leading }}
@@ -15,6 +16,7 @@
       {% if invalid %}aria-invalid="true"{% endif %}
       {% if disabled %}disabled{% endif %}
       {% if required %}required{% endif %}
+      {{ additional_props }}
     >{{ options }}</select>
     {% render 'ui-icon', icon: 'chevron-down', size: 16 %}
     <button id="{{ id | escape }}-trigger" class="ui-select__trigger" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="{{ id | escape }}-listbox" aria-labelledby="{{ id | escape }}-label {{ id | escape }}-value" data-select-trigger hidden>

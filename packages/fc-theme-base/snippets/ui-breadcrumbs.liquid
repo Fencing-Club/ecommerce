@@ -1,44 +1,98 @@
 {%- comment -%}
-  Renders breadcrumbs with a root, an optional parent, and the current page.
+  Renders breadcrumbs: the root, the levels above the page, then the current page.
 
   Accepts:
   - root_label: {String} Root link text (required)
   - root_url: {String} Root link target (required)
   - current_label: {String} Current page text (required)
+  - ancestors: {Array} Optional links below the root, each with a title and url, such as the menu levels above a
+    collection
+  - grandparent_label: {String} Optional link text above the parent, such as the Journal above an article's tag
+  - grandparent_url: {String} Optional grandparent link target
   - parent_label: {String} Optional parent link text
   - parent_url: {String} Optional parent link target
-  - ancestors: {Array} Optional links above the parent, each with a title and url, such as the menu levels above a
-    collection's parent
   - aria_label: {String} Navigation accessible name; defaults to Breadcrumb
   - class: {String} Optional extra classes
 
   Usage:
   {% render 'ui-breadcrumbs', root_label: 'Home', root_url: routes.root_url, current_label: page.title %}
 
+  When the whole trail won't fit on one line, as on phones, the levels between the root and the page fold into …,
+  which opens a menu of them. `<breadcrumb-trail>` (`assets/breadcrumb-trail.js`) checks whenever the trail's width
+  changes; without it the trail wraps.
+
   With structured data turned on, the trail also writes itself as BreadcrumbList JSON-LD, so search results show the
-  same trail as the page. Render it once per page.
+  same trail as the page. Render it once per page. Shopify's json filter escapes the names and links for the script.
 {%- endcomment -%}
 {%- liquid
+  assign has_grandparent = false
+  if grandparent_label != blank and grandparent_url != blank
+    assign has_grandparent = true
+  endif
   assign has_parent = false
   if parent_label != blank and parent_url != blank
     assign has_parent = true
   endif
+
+  # The levels between the root and the page, which fold into … when the trail won't fit.
+  assign has_levels = false
+  if ancestors.size > 0 or has_grandparent or has_parent
+    assign has_levels = true
+  endif
+  assign levels_id = current_label | handle | prepend: 'BreadcrumbLevels-'
 -%}
+<script src="{{ 'breadcrumb-trail.js' | asset_url }}" defer="defer"></script>
+<breadcrumb-trail>
 <nav
   class="ui-breadcrumbs{% if class %} {{ class }}{% endif %}"
   aria-label="{{ aria_label | default: 'Breadcrumb' | escape }}"
 >
   <a href="{{ root_url }}">{{ root_label | escape }}</a>
   {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
-  {%- for ancestor in ancestors -%}
-    <a href="{{ ancestor.url }}">{{ ancestor.title | escape }}</a>
-    {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
-  {%- endfor -%}
-  {%- if has_parent -%}
-    <a href="{{ parent_url }}">{{ parent_label | escape }}</a>
-    {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
+  {%- if has_levels -%}
+    <span class="ui-breadcrumbs__more">
+      <button
+        type="button"
+        class="ui-breadcrumbs__toggle"
+        popovertarget="{{ levels_id }}"
+        aria-label="{{ 'accessibility.breadcrumb_levels' | t }}"
+        style="anchor-name: --{{ levels_id }}"
+      >
+        …
+      </button>
+      {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
+    </span>
+    <span class="ui-breadcrumbs__levels">
+      {%- for ancestor in ancestors -%}
+        <a href="{{ ancestor.url }}">{{ ancestor.title | escape }}</a>
+        {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
+      {%- endfor -%}
+      {%- if has_grandparent -%}
+        <a href="{{ grandparent_url }}">{{ grandparent_label | escape }}</a>
+        {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
+      {%- endif -%}
+      {%- if has_parent -%}
+        <a href="{{ parent_url }}">{{ parent_label | escape }}</a>
+        {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
+      {%- endif -%}
+    </span>
   {%- endif -%}
   <span aria-current="page">{{ current_label | escape }}</span>
+  {%- if has_levels -%}
+    <div class="ui-breadcrumbs__menu" id="{{ levels_id }}" popover style="position-anchor: --{{ levels_id }}">
+      <ul class="list-unstyled">
+        {%- for ancestor in ancestors -%}
+          <li><a href="{{ ancestor.url }}">{{ ancestor.title | escape }}</a></li>
+        {%- endfor -%}
+        {%- if has_grandparent -%}
+          <li><a href="{{ grandparent_url }}">{{ grandparent_label | escape }}</a></li>
+        {%- endif -%}
+        {%- if has_parent -%}
+          <li><a href="{{ parent_url }}">{{ parent_label | escape }}</a></li>
+        {%- endif -%}
+      </ul>
+    </div>
+  {%- endif -%}
   {%- if settings.structured_data_enabled -%}
     {%- liquid
       # Search engines need absolute links. Later pages of a collection share the first page's trail.
@@ -48,6 +102,11 @@
       if first_character == '/'
         assign root_href = request.origin | append: root_href
       endif
+      assign grandparent_href = grandparent_url
+      assign first_character = grandparent_href | slice: 0, 1
+      if first_character == '/'
+        assign grandparent_href = request.origin | append: grandparent_href
+      endif
       assign parent_href = parent_url
       assign first_character = parent_href | slice: 0, 1
       if first_character == '/'
@@ -55,7 +114,7 @@
       endif
       assign position = 1
     -%}
-    {%- capture breadcrumb_json -%}
+    <script type="application/ld+json" data-structured-data-provider="fencing-club-theme">
       {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
@@ -73,6 +132,10 @@
             -%},
             { "@type": "ListItem", "position": {{ position }}, "name": {{ ancestor.title | json }}, "item": {{ ancestor_href | json }} }
           {%- endfor -%}
+          {%- if has_grandparent -%}
+            {%- assign position = position | plus: 1 -%},
+            { "@type": "ListItem", "position": {{ position }}, "name": {{ grandparent_label | json }}, "item": {{ grandparent_href | json }} }
+          {%- endif -%}
           {%- if has_parent -%}
             {%- assign position = position | plus: 1 -%},
             { "@type": "ListItem", "position": {{ position }}, "name": {{ parent_label | json }}, "item": {{ parent_href | json }} }
@@ -81,9 +144,7 @@
           { "@type": "ListItem", "position": {{ position }}, "name": {{ current_label | json }}, "item": {{ current_url | json }} }
         ]
       }
-    {%- endcapture -%}
-    <script type="application/ld+json" data-structured-data-provider="fencing-club-theme">
-      {{- breadcrumb_json | replace: '&', '&' | replace: '<', '<' | replace: '>', '>' -}}
     </script>
   {%- endif -%}
 </nav>
+</breadcrumb-trail>

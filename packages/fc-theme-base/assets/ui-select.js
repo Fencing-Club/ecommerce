@@ -87,7 +87,6 @@ if (!customElements.get('ui-select')) {
         this.options = [...this.select.options];
         this.current.textContent = this.optionLabel(this.options[this.select.selectedIndex]);
         this.trigger.disabled = this.select.matches(':disabled');
-        this.classList.toggle('ui-field--disabled', this.trigger.disabled);
         this.trigger.setAttribute('aria-required', String(this.select.required));
         this.trigger.setAttribute('aria-invalid', String(this.select.getAttribute('aria-invalid') === 'true' || !this.validation.hidden));
         const descriptions = [this.select.getAttribute('aria-describedby')];

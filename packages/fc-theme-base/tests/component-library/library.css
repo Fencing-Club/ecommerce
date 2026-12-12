@@ -125,8 +125,6 @@ output { display: block; margin-top: 12px; font-size: 14px; color: var(--cp-text
 body[data-reduced-motion] .specimen *,body[data-reduced-motion] .specimen *::before,body[data-reduced-motion] .specimen *::after { animation: none !important; transition: none !important; }
 body[data-reduced-motion] .specimen :is(a,button,summary):active,body[data-reduced-motion] .specimen .ui-link:hover .ui-icon { transform: none; }
 body[data-reduced-motion] .specimen .product-form__input--pill input[type='radio'] + label:active { transform: none; }
-body[data-reduced-motion] .specimen .quantity__button::before,
-body[data-reduced-motion] .specimen .quantity__button:is(:hover, :active)::before { transform: none; }
 body[data-reduced-motion] .specimen .ui-support-band .ui-button:active { transform: none; }
 body[data-reduced-motion] .specimen .ui-choice:active,
 body[data-reduced-motion] .specimen .swatch-input__label:active > .swatch { transform: none; }

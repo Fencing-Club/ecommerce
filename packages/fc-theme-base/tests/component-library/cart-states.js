@@ -83,7 +83,7 @@
       const change = root.querySelector('.fc-gift-change');
       change.setAttribute('open', '');
       const options = change.querySelector('cart-gift-options');
-      setFeedback(options.feedback, options.dataset.changeError.replace('[gift]', 'Training towel'));
+      setFeedback(options.feedback, options.dataset.changeError.replace('[gift]', 'Point Tape'));
     },
     loading: () => {
       root.dataset.loadState = 'loading';

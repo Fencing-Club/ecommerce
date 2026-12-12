@@ -7,8 +7,9 @@ const journal = blogs.journal;
 const routes = { root_url: '/', search_url: '/search', cart_url: '/cart', all_products_collection_url: '/collections/all' };
 
 /**
- * `sections/main-article.liquid` as `templates/article.json` sets it up, on a store Journal article: the title, photo,
- * share button and content blocks, then links into the shop and the next articles to read.
+ * `sections/main-article.liquid` as `templates/article.json` sets it up, on a store Journal article: breadcrumbs
+ * through the Journal and the article's first tag, the title, photo, share button and content blocks, then links into
+ * the shop and the next articles to read.
  */
 export default {
   title: 'Sections/Journal/Article',
@@ -25,6 +26,8 @@ export const Default = {
   play: async ({ canvas }) => {
     const breadcrumb = canvas.getByRole('navigation', { name: 'Breadcrumb' });
     await expect(within(breadcrumb).getByRole('link', { name: 'The Journal' })).toHaveAttribute('href', '/blogs/journal');
+    await expect(within(breadcrumb).getByRole('link', { name: 'Technique' })).toHaveAttribute('href', '/blogs/journal/tagged/technique');
+    await expect(within(breadcrumb).getByText('How to choose your first foil')).toHaveAttribute('aria-current', 'page');
     await expect(canvas.getByRole('heading', { level: 1, name: 'How to choose your first foil' })).toBeVisible();
     await expect(canvas.getByText(/min read/)).toBeVisible();
     await expect(canvas.getByText(/Your first foil sets the tone/)).toBeVisible();

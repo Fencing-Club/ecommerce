@@ -68,7 +68,7 @@ panel uses the same chip.
 
 On desktop each choice applies straight away. On phones the filters open in the shared [drawer](shopify-drawers.md)
 with the result count, and choices wait until Apply, which builds one URL from every checked value and the price
-fields while keeping the sort order and breadcrumb context. Remove all returns to the unfiltered collection.
+fields while keeping the sort order. Remove all returns to the unfiltered collection.
 
 Choosing a sort order loads the sorted page from its first page, keeping the filters. Every filter, price and sort
 change is a page load through `assets/collection-filters.js`; nothing swaps the grid in place.

@@ -33,8 +33,13 @@
         {%- render 'ui-price', price: variant.price, compare_at_price: variant.compare_at_price, size: 'sm' -%}
       </div>
       {%- if variant.available -%}
+        {%- capture preorder -%}{%- render 'product-preorder', variant: variant -%}{%- endcapture -%}
+        {%- assign preorder = preorder | strip -%}
         {%- liquid
           assign add_label = 'products.product.add_to_cart' | t
+          if preorder != blank
+            assign add_label = 'products.product.preorder' | t
+          endif
           assign add_props = 'form="' | append: form_id | append: '" name="add"'
         -%}
         {%- render 'ui-button', label: add_label, type: 'submit', variant: 'primary', size: 'md', class: 'product-sticky__button', additional_props: add_props -%}

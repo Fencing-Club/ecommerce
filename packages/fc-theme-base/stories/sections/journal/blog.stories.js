@@ -4,7 +4,8 @@ import { templateSection } from '../../templates.js';
 
 /**
  * `sections/main-blog.liquid` as `templates/blog.json` sets it up, on the store's Journal: tag filters in the
- * template's order, the newest article as the feature, then the rest as cards.
+ * template's order, the newest article as the feature, then the rest as cards. A tag's page adds the tag to the
+ * breadcrumbs.
  */
 export default {
   title: 'Sections/Journal/Blog',
@@ -14,6 +15,9 @@ export default {
 
 export const Default = {
   play: async ({ canvas }) => {
+    const breadcrumb = canvas.getByRole('navigation', { name: 'Breadcrumb' });
+    await expect(within(breadcrumb).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
+    await expect(within(breadcrumb).getByText('The Journal')).toHaveAttribute('aria-current', 'page');
     await expect(canvas.getByRole('heading', { level: 1, name: 'The Journal' })).toBeVisible();
     await expect(canvas.getByText(/Technique, gear guides, and stories/)).toBeVisible();
 
@@ -34,5 +38,17 @@ export const Default = {
       'Flying with fencing weapons and gear',
       'Fencing glove rules and fit for foil, epee, and saber',
     ]);
+  },
+};
+
+export const Tag = {
+  render: templateSection('blog', 'main-blog', { variables: { blog: blogs.journal, current_tags: ['gear'] } }),
+  play: async ({ canvas }) => {
+    const breadcrumb = canvas.getByRole('navigation', { name: 'Breadcrumb' });
+    await expect(within(breadcrumb).getByRole('link', { name: 'The Journal' })).toHaveAttribute('href', '/blogs/journal');
+    // The tag reads as the articles write it.
+    await expect(within(breadcrumb).getByText('Gear')).toHaveAttribute('aria-current', 'page');
+    const filters = canvas.getByRole('navigation', { name: 'Filter articles by tag' });
+    await expect(within(filters).getByRole('link', { name: 'Gear' })).toHaveAttribute('aria-current', 'page');
   },
 };

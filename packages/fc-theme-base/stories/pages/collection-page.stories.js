@@ -36,7 +36,7 @@ export const Default = {
     await expect(within(main).getByRole('heading', { level: 1, name: 'Clothing' })).toBeVisible();
     await expect(within(main).getByRole('navigation', { name: 'Clothing categories' })).toBeVisible();
     await expect(within(main).getByRole('combobox', { name: /Sort/ })).toBeInTheDocument();
-    await expect(within(main).getByRole('heading', { level: 3, name: 'FIE 800N Competition Jacket' })).toBeVisible();
+    await expect(within(main).getByRole('heading', { level: 3, name: 'Saber Electric Pro-Grip Glove 800N (FIE)' })).toBeVisible();
     await expect(within(main).getByRole('heading', { level: 2, name: 'How to choose clothing' })).toBeVisible();
     // Testing Library counts a section's own <header> as a banner too, so the site header is the first.
     await expect(canvas.getAllByRole('banner')[0]).toBeVisible();

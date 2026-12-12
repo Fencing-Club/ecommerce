@@ -26,14 +26,6 @@
 
         <ul class="fc-mega__column-links list-unstyled" role="list">
           {%- for grandchildlink in childlink.links -%}
-            {%- liquid
-              assign grandchild_label = grandchildlink.title
-              if grandchild_label == 'Mens'
-                assign grandchild_label = 'Men'
-              elsif grandchild_label == 'Womens'
-                assign grandchild_label = 'Women'
-              endif
-            -%}
             <li>
               <a
                 class="fc-mega__link"
@@ -42,7 +34,7 @@
                   aria-current="page"
                 {% endif %}
               >
-                {{ grandchild_label | escape }}
+                {{ grandchildlink.title | escape }}
               </a>
             </li>
           {%- endfor -%}

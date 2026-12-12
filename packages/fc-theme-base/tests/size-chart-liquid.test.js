@@ -180,7 +180,7 @@ describe('production size-chart Liquid', () => {
     expect(index.querySelector('table')).toBeNull();
     expect(index.querySelector('.ui-breadcrumbs [aria-current]').textContent).toBe('Size charts');
     const page = htmlFragment(await engine.renderTemplate('metaobject/size_chart', context));
-    expect([...page.querySelectorAll('.ui-breadcrumbs a')].map((link) => link.getAttribute('href'))).toEqual(['/', '/pages/size-charts']);
+    expect([...page.querySelectorAll('.ui-breadcrumbs a')].filter((link) => !link.closest('.ui-breadcrumbs__menu')).map((link) => link.getAttribute('href'))).toEqual(['/', '/pages/size-charts']);
     expect(page.querySelector('.ui-breadcrumbs [aria-current]').textContent).toBe('Mens jackets');
     for (const fragment of [index, page]) {
       expect(fragment.querySelectorAll('.ui-breadcrumbs')).toHaveLength(1);

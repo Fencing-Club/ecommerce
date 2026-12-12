@@ -28,8 +28,8 @@ describe('cart rows', () => {
       const row = render(view, 'ready').getElementById(rowId);
       expect(row.dataset.lineKey).toBe('8011:jacket');
       expect(row.querySelector('input').id).toBe(inputId);
-      expect(text(row.querySelector('.fc-line__price s'))).toBe('$219.95');
-      expect(text(row.querySelector('.fc-line__variant'))).toBe('Mens, 44');
+      expect(text(row.querySelector('.fc-line__price s'))).toBe('$74.00');
+      expect(text(row.querySelector('.fc-line__variant'))).toBe('Right, 48');
       expect(row.querySelector('.fc-badge, a[aria-label^="Edit"]')).toBeNull();
     }
   });
@@ -38,8 +38,8 @@ describe('cart rows', () => {
     const row = render('flyout', 'ready').getElementById('CartDrawer-Item-2');
     const contents = row.querySelector('details');
     expect(contents.id).toBe('CartContents-drawer-8021-kit');
-    expect(text(contents.querySelector('summary'))).toBe('4 included items');
-    expect(text(contents.querySelector('li:last-child'))).toContain('2 × Fencing socks');
+    expect(text(contents.querySelector('summary'))).toBe('3 included items');
+    expect(text(contents.querySelector('li:last-child'))).toContain('Kids Plastic Training Vest');
     expect(contents.querySelector('input, button, cart-remove-button')).toBeNull();
   });
 
@@ -74,11 +74,11 @@ describe('order summary', () => {
     const summary = page.querySelector('[data-cart-summary] [data-cart-breakdown]');
     const chip = summary.querySelector('[data-discount-chip="WELCOME10"]');
     expect(chip.querySelector('[data-remove-code="WELCOME10"]').getAttribute('aria-label')).toBe('Remove WELCOME10');
-    expect(text(chip.closest('.fc-breakdown__row').querySelector('dd'))).toBe('-$58.89');
+    expect(text(chip.closest('.fc-breakdown__row').querySelector('dd'))).toBe('-$19.98');
     expect(page.querySelectorAll('[data-cart-breakdown]').length).toBe(1);
     expect(page.querySelector('.fc-bar')).toBeNull();
-    expect(text(page.querySelector('.fc-total__value'))).toBe('$529.96');
-    expect(text(page.querySelector('.fc-savings'))).toBe('You save $88.89');
+    expect(text(page.querySelector('.fc-total__value'))).toBe('$179.82');
+    expect(text(page.querySelector('.fc-savings'))).toBe('You save $34.13');
   });
 
   it('never invents a shipping price and leaves shipping to checkout until it is free', () => {
@@ -130,11 +130,11 @@ describe('free shipping', () => {
     for (const view of ['flyout', 'page']) {
       const page = render(view, 'below-free-shipping');
       const progress = page.querySelector('[data-cart-region="progress"] .fc-progress');
-      expect(text(progress.querySelector('.fc-progress__message'))).toBe('$180.10 away from free US shipping');
-      // The track runs to the highest reward, the $900 gift.
-      expect(progress.querySelector('.fc-progress__fill').getAttribute('style')).toBe('width: 7.77%');
+      expect(text(progress.querySelector('.fc-progress__message'))).toBe('$120.10 away from free US shipping');
+      // The track runs to the highest reward, the $500 gift.
+      expect(progress.querySelector('.fc-progress__fill').getAttribute('style')).toBe('width: 5.98%');
       expect(progress.querySelector('.fc-progress__stop').hasAttribute('data-reached')).toBe(false);
-      expect([...progress.querySelectorAll('.fc-progress__label')].map(text)).toEqual(['$250', '$600', '$900']);
+      expect([...progress.querySelectorAll('.fc-progress__label')].map(text)).toEqual(['$150', '$250', '$500']);
       expect(progress.querySelector('.fc-progress__note')).toBeNull();
     }
   });
@@ -142,7 +142,7 @@ describe('free shipping', () => {
   it('marks free shipping reached once the total gets there', () => {
     const page = render('flyout', 'ready');
     const progress = page.querySelector('.fc-progress');
-    expect(text(progress.querySelector('.fc-progress__message'))).toBe('$11.15 away from a free gift');
+    expect(text(progress.querySelector('.fc-progress__message'))).toBe('$50.20 away from a free gift');
     expect(text(progress.querySelector('.fc-progress__note-long'))).toBe('Free US shipping unlocked');
     expect(text(progress.querySelector('.fc-progress__note-short'))).toBe('Free US shipping');
     expect([...progress.querySelectorAll('.fc-progress__stop')].map(stop => stop.hasAttribute('data-reached'))).toEqual([true, false, false]);
@@ -161,7 +161,7 @@ describe('free shipping', () => {
 });
 
 describe('free gifts', () => {
-  const giftKey = 'Free gift at $600';
+  const giftKey = 'Free gift at $250';
   const values = options => [...options.querySelectorAll('.fc-gift__input')].map(input => input.value);
 
   it('offers the gifts for a reached tier in a panel and says how far the next tier is', () => {
@@ -174,13 +174,13 @@ describe('free gifts', () => {
       const options = panel.querySelector('cart-gift-options');
       expect(options.dataset.giftKey).toBe(giftKey);
       expect(options.querySelector('fieldset').getAttribute('aria-labelledby')).toBe(title.id);
-      expect(values(options)).toEqual(['Club socks', 'Training towel']);
-      expect(options.querySelector('.fc-gift__input').name).toBe(`CartGift-${context}-60000`);
+      expect(values(options)).toEqual(['Standard Socks', 'Point Tape']);
+      expect(options.querySelector('.fc-gift__input').name).toBe(`CartGift-${context}-25000`);
       expect(options.querySelector('.fc-gift__input:checked')).toBeNull();
-      expect(text(options.querySelector('.fc-gift__price'))).toBe('Free$18.00');
-      expect([...options.querySelectorAll('.fc-gift')].map(option => text(option.querySelector('.fc-gift__description')) || '')).toEqual(['Cushioned for long training days.', '']);
-      expect(text(panel.querySelector('.fc-gift-choice__next'))).toBe("Another gift unlocks at $900. You're $256.20 away.");
-      expect(text(page.querySelector('.fc-progress__message'))).toBe('$256.20 away from another free gift');
+      expect(text(options.querySelector('.fc-gift__price'))).toBe('Free$11.95');
+      expect([...options.querySelectorAll('.fc-gift')].map(option => text(option.querySelector('.fc-gift__description')) || '')).toEqual(['Knee-high socks for training.', '']);
+      expect(text(panel.querySelector('.fc-gift-choice__next'))).toBe("Another gift unlocks at $500. You're $224.25 away.");
+      expect(text(page.querySelector('.fc-progress__message'))).toBe('$224.25 away from another free gift');
       expect(page.querySelector('[data-gift-line], cart-gift-sync')).toBeNull();
     }
   });
@@ -188,8 +188,8 @@ describe('free gifts', () => {
   it('names each tier when two panels show and says every reward is unlocked', () => {
     const page = render('flyout', 'gift-two-ready');
     const panels = [...page.querySelectorAll('.fc-gift-choice')];
-    expect(panels.map(panel => text(panel.querySelector('h3')))).toEqual(['Your $600 gift is ready', 'Your $900 gift is ready']);
-    expect(values(panels[1])).toEqual(['Mask bag', 'Repair kit']);
+    expect(panels.map(panel => text(panel.querySelector('h3')))).toEqual(['Your $250 gift is ready', 'Your $500 gift is ready']);
+    expect(values(panels[1])).toEqual(['Single Weapon Bag', 'Epee Rewire Kit (FIE)']);
     expect(page.querySelector('.fc-gift-choice__next')).toBeNull();
     expect(text(page.querySelector('.fc-progress__message'))).toBe('Every reward unlocked');
     expect([...page.querySelectorAll('.fc-progress__stop')].every(stop => stop.hasAttribute('data-reached'))).toBe(true);
@@ -201,25 +201,25 @@ describe('free gifts', () => {
     expect(page.querySelectorAll('[data-cart-lines] > .fc-line').length).toBe(4);
     const line = page.querySelector('.fc-lines--gifts > [data-gift-line]');
     expect(line.dataset.giftKey).toBe(giftKey);
-    expect(text(line.querySelector('.fc-line__name'))).toBe('Club socks');
-    expect(text(line.querySelector('.fc-line__price s'))).toBe('$18.00');
+    expect(text(line.querySelector('.fc-line__name'))).toBe('Standard Socks');
+    expect(text(line.querySelector('.fc-line__price s'))).toBe('$11.95');
     expect(text(line.querySelector('.fc-line__free'))).toBe('Free');
-    expect(text(line.querySelector('.fc-line__description'))).toBe('Cushioned for long training days.');
+    expect(text(line.querySelector('.fc-line__description'))).toBe('Knee-high socks for training.');
     expect(line.querySelector('.fc-line__variant, .fc-badge')).toBeNull();
     expect(line.querySelector('quantity-input, cart-remove-button')).toBeNull();
     const change = line.querySelector('details.fc-gift-change');
-    expect(change.id).toBe('CartGiftChange-page-60000');
+    expect(change.id).toBe('CartGiftChange-page-25000');
     expect(text(change.querySelector('summary'))).toBe('Change gift');
     expect(change.querySelector('fieldset').classList.contains('fc-gifts--list')).toBe(true);
-    expect(change.querySelector('.fc-gift__input:checked').value).toBe('Club socks');
-    expect(text(page.querySelector('.fc-total__value'))).toBe('$643.80');
+    expect(change.querySelector('.fc-gift__input:checked').value).toBe('Standard Socks');
+    expect(text(page.querySelector('.fc-total__value'))).toBe('$275.75');
   });
 
   it('shows an unavailable gift but keeps it from being chosen', () => {
-    const towel = render('flyout', 'gift-unavailable').querySelector('.fc-gift[data-unavailable]');
-    expect(text(towel.querySelector('.fc-gift__name'))).toBe('Training towel');
-    expect(towel.querySelector('input').disabled).toBe(true);
-    expect(text(towel.querySelector('.fc-gift__price'))).toBe('Unavailable');
+    const tape = render('flyout', 'gift-unavailable').querySelector('.fc-gift[data-unavailable]');
+    expect(text(tape.querySelector('.fc-gift__name'))).toBe('Point Tape');
+    expect(tape.querySelector('input').disabled).toBe(true);
+    expect(text(tape.querySelector('.fc-gift__price'))).toBe('Unavailable');
   });
 
   it('clears a chosen gift without a notice when the cart drops under its tier', () => {
@@ -242,7 +242,7 @@ describe('free gifts', () => {
       const sync = page.querySelector('cart-gift-sync');
       expect(JSON.parse(sync.dataset.set)).toEqual([['Free gift at $175', 'Harut point protectors'], ['Free gift at $375', 'The Fencing Journal']]);
       expect(sync.hasAttribute('data-clear')).toBe(false);
-      expect([...page.querySelectorAll('.fc-progress__label')].map(text)).toEqual(['$175', '$250', '$375']);
+      expect([...page.querySelectorAll('.fc-progress__label')].map(text)).toEqual(['$150', '$175', '$375']);
       expect(text(page.querySelector('.fc-progress__message'))).toBe('Every reward unlocked');
     }
   });
@@ -255,12 +255,12 @@ describe('free gifts', () => {
 
   it('clears choices that match no gift and attributes left from removed tiers', async () => {
     const gifts = cartGifts().map(gift => ({ ...gift, image: { value: null } }));
-    const cart = { total_price: 64380, currency: { iso_code: 'USD' }, attributes: { [giftKey]: 'Old mug', 'Free gift at $500': 'Club socks', 'Gift wrap': 'Yes' } };
+    const cart = { total_price: 27575, currency: { iso_code: 'USD' }, attributes: { [giftKey]: 'Old mug', 'Free gift at $400': 'Standard Socks', 'Gift wrap': 'Yes' } };
     const shop = { currency: 'USD', metaobjects: { cart_gift: { values: gifts } } };
     document.body.innerHTML = await engine.renderFile('cart-gifts', { context: 'page' }, { globals: { cart, shop } });
     expect(document.querySelectorAll('.fc-gift-choice').length).toBe(1);
     expect(document.querySelector('.fc-gift__input:checked')).toBeNull();
-    expect(JSON.parse(document.querySelector('cart-gift-sync').dataset.clear)).toEqual([giftKey, 'Free gift at $500']);
+    expect(JSON.parse(document.querySelector('cart-gift-sync').dataset.clear)).toEqual([giftKey, 'Free gift at $400']);
   });
 
   it('takes the tiers from the minimums of available gifts, lowest first, in the store currency only', async () => {

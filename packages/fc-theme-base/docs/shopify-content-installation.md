@@ -22,7 +22,7 @@ brand's content optional or require recreating the existing shop.
 
 The complete `migration-manifest.json` holds the sizing baseline, the main and footer menus, explicit chart
 assignments, the support and policy pages, collections, the approved journal with its articles, the product filter
-definitions, the Brand definition and the product page's fields ([product specs](shopify-product-specs.md)). `theme-configuration.json` supplies menu attachments, directory page, and ordered sizing groups.
+definitions, the Brand definition with an entry and logo for each other brand, and the product page's fields ([product specs](shopify-product-specs.md)). `theme-configuration.json` supplies menu attachments, directory page, and ordered sizing groups.
 Filter selection and product classification are separate from definition creation; see [collection filters](shopify-collection-filters.md).
 Catalog rehearsal is separate; see [Shopify catalog rehearsal](shopify-catalog-rehearsal.md).
 Shopify edits do not sync back to the pack: reconcile approved content changes before the Fencing Club installation.
@@ -73,7 +73,7 @@ Use `dependsOn` when a relationship is implicit, such as an entry's definition i
 | Kind | Identity | Behavior |
 | --- | --- | --- |
 | `metaobject-definition` | Type | Creates merchant-owned definitions; incompatible existing schemas block installation. |
-| `metafield-definition` | Owner type, namespace and key | Creates a typed product, collection or page field; incompatible types/reference validation block installation. |
+| `metafield-definition` | Owner type, namespace and key | Creates a typed product, collection, page or shop field; incompatible types/reference validation block installation. |
 | `metaobject` | Type and handle | Creates fields after dependencies; supports explicit replacement. |
 | `file` | Filename and local content hash | Staged upload, file creation, bounded readiness checks; reuses an exact ready file. |
 | `page` | Handle | Creates a Page with its template suffix; unpublished unless explicitly specified. |

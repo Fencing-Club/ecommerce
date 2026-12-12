@@ -18,7 +18,7 @@ no field for.
 | Category | Category | Picks which category fields the product has. |
 | Size, color, hand | Variant options | Option pickers and the Size, Color and Hand filters. An option with only one value, such as Blade size on a blade sold in one size, has nothing to pick: its picker is hidden and it shows as a spec row. |
 | Price and sale price | Variant price and compare-at price | `ui-price` everywhere. |
-| Weight | Variant weight: the product alone, without packaging | The Weight spec row, in grams whatever the store's weight unit, as a range when sizes differ: 600g to 650g, with no space before the unit. |
+| Weight | Variant weight: the product alone, without packaging | The Weight spec row: the chosen variant's weight in grams whatever the store's weight unit, with no space before the unit, and naming the size when sizes are picked: 625g in size 46. It follows the options picked in the buy box; a variant with no weight hides the row. |
 
 ## Category fields
 
@@ -72,8 +72,8 @@ Question is written once, so any page that asks it links to the same entry.
 | `custom.care_note` | Multi-line text | Note under the care symbols. | Built |
 | `custom.questions` | List of [Question entries](shopify-questions.md) | Questions. A list set per product type for products without their own is designed, not built. | Built |
 | `custom.articles` | List of blog posts | Related guides: a row for each. Without them, the part is left out. | Built |
-| `custom.kit` | List of products | Complete the kit under the buy row, for uniform pieces. Takes the place of add-ons. | Built |
-| `custom.add_ons` | List of products | Add to your order above Add to cart, for weapons and masks. | Built |
+| `custom.buy_box_module` | Choice: Complete the kit, Add to your order | The module the buy box shows; see [buy box modules](shopify-buy-box-modules.md). | Built |
+| `custom.sold_with` | List of products | The pieces Complete the kit offers, or the extras Add to your order offers. | Built |
 
 Filters only appear once a field is turned on in **Search & Discovery > Filters**; see
 [collection filters](shopify-collection-filters.md). The old `custom.safety_level` mixes ratings with approval labels

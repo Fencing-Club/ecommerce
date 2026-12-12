@@ -353,7 +353,7 @@ describe('discount code and order note', () => {
 });
 
 describe('free gifts', () => {
-  const giftKey = 'Free gift at $600';
+  const giftKey = 'Free gift at $250';
   const pick = (options, value) => {
     const input = options.querySelector(`.fc-gift__input[value="${value}"]`);
     input.checked = true;
@@ -371,9 +371,9 @@ describe('free gifts', () => {
       return json({ attributes: body.attributes });
     }));
     const options = document.querySelector('cart-gift-options');
-    pick(options, 'Club socks');
+    pick(options, 'Standard Socks');
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
-    expect(posts).toEqual([['/cart/update.js', { attributes: { [giftKey]: 'Club socks' } }]]);
+    expect(posts).toEqual([['/cart/update.js', { attributes: { [giftKey]: 'Standard Socks' } }]]);
     expect(options.feedback.hidden).toBe(true);
   });
 
@@ -381,9 +381,9 @@ describe('free gifts', () => {
     mount('flyout', 'gift-unavailable');
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('Offline'); }));
     const options = document.querySelector('cart-gift-options');
-    pick(options, 'Club socks');
+    pick(options, 'Standard Socks');
     await vi.waitFor(() => expect(options.feedback.hidden).toBe(false));
-    expect(options.feedback.textContent).toContain("We couldn't add Club socks.");
+    expect(options.feedback.textContent).toContain("We couldn't add Standard Socks.");
     expect(options.querySelector('.fc-gift__input:checked')).toBeNull();
     expect(options.hasAttribute('aria-busy')).toBe(false);
     expect(options.querySelector('.fc-gift:not([data-unavailable]) input').disabled).toBe(false);
@@ -392,12 +392,12 @@ describe('free gifts', () => {
 
   it('keeps the chosen gift when Shopify does not save the change', async () => {
     mount('page', 'gift-chosen');
-    vi.stubGlobal('fetch', vi.fn(async () => json({ attributes: { [giftKey]: 'Club socks' } })));
+    vi.stubGlobal('fetch', vi.fn(async () => json({ attributes: { [giftKey]: 'Standard Socks' } })));
     const options = document.querySelector('.fc-gift-change cart-gift-options');
-    pick(options, 'Training towel');
+    pick(options, 'Point Tape');
     await vi.waitFor(() => expect(options.feedback.hidden).toBe(false));
-    expect(options.feedback.textContent).toContain("We couldn't switch to Training towel.");
-    expect(options.querySelector('.fc-gift__input:checked').value).toBe('Club socks');
+    expect(options.feedback.textContent).toContain("We couldn't switch to Point Tape.");
+    expect(options.querySelector('.fc-gift__input:checked').value).toBe('Standard Socks');
   });
 
   it('clears a gift the cart no longer reaches with one request, however many views ask', async () => {

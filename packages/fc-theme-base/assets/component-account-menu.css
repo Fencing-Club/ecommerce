@@ -79,7 +79,7 @@ account-menu { display: flex; }
 .account-menu__body { display: grid; gap: 1.6rem; padding-inline-end: 1.4rem; }
 .account-menu__text { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--account-menu-ink-soft); }
 .account-menu__sign-in.ui-button {
-  min-height: 4.8rem;
+  min-height: 4.4rem;
   border-color: var(--account-menu-ink);
   border-radius: var(--radius-md);
   background-color: var(--account-menu-ink);

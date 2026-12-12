@@ -1,4 +1,4 @@
-<div class="ui-text-field ui-field{% if disabled %} ui-field--disabled{% endif %}">
+<div class="ui-text-field ui-field">
   <label class="ui-field__label{% if hide_label %} visually-hidden{% endif %}" for="{{ id | escape }}">{{ label | escape }}{% if prefix != blank %}<span class="visually-hidden"> ({{ prefix | escape }})</span>{% endif %}</label>
   <div class="ui-text-field__control{% if multiline %} ui-text-field__control--multiline{% endif %}">
     {% if prefix != blank %}<span class="ui-text-field__prefix" aria-hidden="true">{{ prefix | escape }}</span>{% endif %}

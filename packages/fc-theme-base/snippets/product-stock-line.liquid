@@ -1,6 +1,6 @@
 {% doc %}
   The chosen variant's stock on the product page and in quick view: a dot, then where it's in stock, how many are left
-  when few are, or that it's sold out. It's in stock at our Woodinville store when the variant is available at a
+  when few are, that it's on pre-order (`snippets/product-preorder.liquid`), or that it's sold out. It's in stock at our Woodinville store when the variant is available at a
   location that offers pickup, otherwise at the partner warehouse. Shopify also lists locations without pickup, such
   as the partner warehouse, so only a pickup location counts as ours. The product page's ships row is
   `snippets/product-ships-line.liquid`.
@@ -24,10 +24,16 @@
       echo local.address.city | append: ', ' | append: local.address.province_code
     endcapture
   endif
+  capture preorder
+    render 'product-preorder', variant: variant
+  endcapture
+  assign preorder = preorder | strip
   assign state = 'in'
   assign left = 0
   if variant.available == false
     assign state = 'out'
+  elsif preorder != blank
+    assign state = 'preorder'
   elsif variant.inventory_management == 'shopify' and variant.inventory_policy == 'deny' and variant.inventory_quantity <= 5
     assign state = 'low'
     assign left = variant.inventory_quantity
@@ -39,6 +45,8 @@
     {%- case state -%}
       {%- when 'out' -%}
         {%- if size != blank -%}{{ 'products.stock.sold_out_size' | t: size: size }}{%- else -%}{{ 'products.stock.sold_out' | t }}{%- endif -%}
+      {%- when 'preorder' -%}
+        {{- 'products.stock.preorder' | t -}}
       {%- when 'low' -%}
         {%- if size != blank -%}{{ 'products.stock.low_size' | t: count: left, size: size }}{%- else -%}{{ 'products.stock.low' | t: count: left }}{%- endif -%}
       {%- else -%}

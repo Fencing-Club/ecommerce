@@ -18,6 +18,16 @@ const addBusinessDays = (date, days) => {
   return result;
 };
 
+// On phones the buy bar sits along the bottom, where the keyboard opens, so it steps aside while a field that takes
+// typing has focus.
+const typingOnPhone = () =>
+  window.matchMedia('(max-width: 749px)').matches &&
+  Boolean(
+    document.activeElement?.matches(
+      'textarea, [contenteditable]:not([contenteditable="false"]), input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="image"])',
+    ),
+  );
+
 /**
  * `<product-page>`: the product page's top section (`sections/main-product.liquid`). It opens the photo viewer
  * (`<photo-viewer>`) from the gallery, brings a picked variant's photo to the front, opens Size guide's drawer, shows
@@ -30,6 +40,8 @@ class ProductPage extends HTMLElement {
   connectedCallback() {
     window.addEventListener('scroll', this.onScroll, { passive: true });
     window.addEventListener('resize', this.onScroll, { passive: true });
+    document.addEventListener('focusin', this.onScroll);
+    document.addEventListener('focusout', this.onScroll);
     this.addEventListener('click', this.onClick);
     this.addEventListener('product-options:variant', this.onVariant);
     this.addEventListener('product-options:render', this.onRender);
@@ -40,6 +52,8 @@ class ProductPage extends HTMLElement {
   disconnectedCallback() {
     window.removeEventListener('scroll', this.onScroll);
     window.removeEventListener('resize', this.onScroll);
+    document.removeEventListener('focusin', this.onScroll);
+    document.removeEventListener('focusout', this.onScroll);
     cancelAnimationFrame(this.frame);
     clearInterval(this.timer);
     this.removeEventListener('click', this.onClick);
@@ -70,6 +84,13 @@ class ProductPage extends HTMLElement {
     if (!(event.target instanceof Element)) return;
     const photo = event.target.closest('[data-photo-open]');
     if (photo) return document.getElementById(photo.getAttribute('aria-controls') ?? '')?.closest('photo-viewer')?.show(Number(photo.dataset.photoOpen ?? 0), photo);
+    // Scrolling up brings the header back over the buy bar, so a bar link to a part further up keeps the header away.
+    // A part is further up when its top is above the bar's bottom edge, where the link brings it.
+    const sectionLink = event.target.closest('a.product-sticky__link');
+    const barEdge = sectionLink?.closest('[data-product-sticky]')?.getBoundingClientRect().bottom ?? 0;
+    if (sectionLink && document.getElementById(sectionLink.hash.slice(1))?.getBoundingClientRect().top < barEdge - 1) {
+      document.querySelector('sticky-header')?.dispatchEvent(new Event('preventHeaderReveal'));
+    }
     const guide = event.target.closest('a[aria-haspopup="dialog"][aria-controls]');
     if (!guide || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     // The size chart's dialog sits in a ui-drawer, which opens it and puts focus back on the link when it closes.
@@ -82,13 +103,26 @@ class ProductPage extends HTMLElement {
     const track = gallery?.querySelector('[data-photo-track]');
     const item = track?.querySelector(`[data-media-id="${event.detail?.variant?.media}"]`);
     if (!gallery || !item) return;
-    if (item !== track.firstElementChild) track.prepend(item);
+    if (item !== track.firstElementChild) {
+      // The first tile is the large one, so the photo moving there takes its sizes and loads at once, and the photo it
+      // pushes down takes the small tile's. Otherwise the browser keeps the small file and stretches it.
+      const lead = track.firstElementChild.querySelector('img');
+      const moved = item.querySelector('img');
+      const set = (img, name, value) => (value === null ? img.removeAttribute(name) : img.setAttribute(name, value));
+      for (const name of lead && moved ? ['sizes', 'loading', 'fetchpriority'] : []) {
+        const value = lead.getAttribute(name);
+        set(lead, name, moved.getAttribute(name));
+        set(moved, name, value);
+      }
+      track.prepend(item);
+    }
     gallery.show(0);
     gallery.mark();
   };
 
   // A jump, such as a link to a section further down, can carry Add to cart from below the screen to above it in one
-  // scroll without ever crossing it, so the bar checks where Add to cart is on every scroll.
+  // scroll without ever crossing it, so the bar checks where Add to cart is on every scroll. It checks again as focus
+  // moves, since it steps aside while the shopper types.
   onScroll = () => {
     cancelAnimationFrame(this.frame);
     this.frame = requestAnimationFrame(() => this.showBar());
@@ -98,7 +132,7 @@ class ProductPage extends HTMLElement {
     const bar = this.querySelector('[data-product-sticky]');
     if (!bar) return;
     const row = this.querySelector('[data-product-add-row]');
-    const visible = Boolean(row) && row.getBoundingClientRect().bottom < 0;
+    const visible = Boolean(row) && row.getBoundingClientRect().bottom < 0 && !typingOnPhone();
     bar.inert = !visible;
     bar.toggleAttribute('data-visible', visible);
     if (visible) this.markCurrentSection(bar);

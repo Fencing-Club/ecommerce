@@ -3,6 +3,11 @@
    opening its content in a sheet from the bottom, like quick add. A part's content is styled for phones first, since
    on phones it only ever shows in the sheet. */
 .product-details { display: block; }
+/* Links to the parts, here, in the buy bar and on the rating, scroll there smoothly rather than jump, unless the
+   shopper asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-product-section]) { scroll-behavior: smooth; }
+}
 .product-details__nav { display: none; }
 .product-details__parts { padding-bottom: 3.2rem; }
 
@@ -106,7 +111,8 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
 .product-specs td { box-sizing: border-box; padding: 1.2rem; text-align: start; vertical-align: baseline; }
 .product-specs th { width: 12.8rem; color: var(--foreground); font-weight: 600; }
 .product-specs td { color: var(--foreground); }
-.product-specs__row:nth-child(odd) > * { background: var(--muted); }
+/* Stripes skip a hidden row, such as Weight for a variant with none. */
+.product-specs__row:nth-child(odd of :not([hidden])) > * { background: var(--muted); }
 .product-specs__row > :first-child { border-radius: 0.8rem 0 0 0.8rem; }
 .product-specs__row > :last-child { border-radius: 0 0.8rem 0.8rem 0; }
 .product-specs__value { display: flex; flex-wrap: wrap; gap: 0.8rem 1.6rem; align-items: center; justify-content: space-between; }
@@ -207,8 +213,8 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
    cut to two lines. Phones line it up on the left. */
 .review-caption { display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; max-width: 64rem; color: #fff; text-align: start; }
 .review-caption__who { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; justify-content: flex-start; }
-.review-caption .ui-rating__row { color: rgb(255 255 255 / 0.3); }
-.review-caption .ui-rating__row--full { color: #fff; }
+.review-caption .ui-rating__star { color: rgb(255 255 255 / 0.3); }
+.review-caption .ui-rating__star .ui-icon + .ui-icon { color: #fff; }
 .review-caption__name { font-size: var(--text-sm); font-weight: 600; }
 .review-caption__verified { display: inline-flex; gap: 0.4rem; align-items: center; color: #05df72; /* green-400 */ font-size: var(--text-xs); font-weight: 500; }
 .review-caption__text {

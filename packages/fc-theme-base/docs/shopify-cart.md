@@ -12,8 +12,11 @@ notification popup is gone too.
 
 ## Parts
 
-- `cart-lines` and `cart-line-item`: product rows with price, kit contents (`item_components`), quantity stepper
-  and remove. A row's message line shows stock limits and failed changes for that row only.
+- `cart-lines` and `cart-line-item`: product rows with price, the product page's `ui-quantity-stepper` and remove. A
+  row's message line shows stock limits and failed changes for that row only. Other line properties show as detail
+  lines.
+- `cart-item-contents`: a row's contents in a `ui-accordion` under its name: a kit's items (`item_components`) or a
+  custom weapon's parts. The gift line's Change gift panel opens the same way.
 - `cart-reward-progress`: free shipping and gift tier progress above the lines. `cart-free-shipping` prints the
   minimum the progress uses; `cart-gift-tiers` prints the gift tiers.
 - `cart-gifts`: a gift choice panel for each reached tier without a choice.
@@ -129,8 +132,8 @@ The merchant sets this up in Shopify admin; the theme creates nothing on the sto
 ## Boundaries
 
 - Shipping prices and taxes are confirmed at checkout. The cart never invents a shipping price.
-- There is no weapon builder contract, so a custom weapon's line properties show as plain detail lines rather than
-  a build sheet.
+- A custom weapon reaches the cart as one line with the hidden property `_build`. Each of its other properties is a
+  part: the property name is the part (Blade, Grip) and the value is the choice. The line's price covers the parts.
 
 ## Component lab
 

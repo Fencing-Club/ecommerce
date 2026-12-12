@@ -4,11 +4,34 @@
   {%- assign featured_article = blog.articles.first -%}
   <div class="journal-page">
     <header class="journal-hero">
-      {%- render 'ui-breadcrumbs',
-        root_label: section.settings.home_label,
-        root_url: routes.root_url,
-        current_label: blog.title
+      {%- liquid
+        # A tag's page reads Home, the Journal, then the tag, named as the article lists it.
+        assign home_label = 'general.breadcrumb_home' | t
+        assign has_tag = false
+        if current_tags.size > 0
+          assign has_tag = true
+          assign current_tag_label = current_tags.first
+          assign current_tag_handle = current_tags.first | handle
+          for tag in blog.all_tags
+            assign tag_handle = tag | handle
+            if tag_handle == current_tag_handle
+              assign current_tag_label = tag
+              break
+            endif
+          endfor
+        endif
       -%}
+      {%- if has_tag -%}
+        {%- render 'ui-breadcrumbs',
+          root_label: home_label,
+          root_url: routes.root_url,
+          parent_label: blog.title,
+          parent_url: blog.url,
+          current_label: current_tag_label
+        -%}
+      {%- else -%}
+        {%- render 'ui-breadcrumbs', root_label: home_label, root_url: routes.root_url, current_label: blog.title -%}
+      {%- endif -%}
 
       <h1 class="journal-title">{{ section.settings.heading | default: blog.title | escape }}</h1>
 
@@ -128,7 +151,6 @@
   "tag": "section",
   "class": "section",
   "settings": [
-    { "type": "text", "id": "home_label", "label": "Home label", "default": "Home" },
     { "type": "text", "id": "heading", "label": "Heading", "default": "The Journal" },
     {
       "type": "textarea",

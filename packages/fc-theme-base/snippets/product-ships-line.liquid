@@ -3,16 +3,27 @@
   it arrives. Woodinville stock, which Shopify lists as available at our pickup location, ships the same business day
   before the cutoff. Partner warehouse stock ships a set number of business days later. `assets/product-page.js`
   counts down to the cutoff and works out the days and dates; until it runs, the row says how soon each place ships.
-  Renders nothing once the variant is sold out.
+  The cutoff and the day ranges are the theme's Shipping settings, which the search engines' shipping details share.
+  A variant on pre-order says when it ships instead, from `snippets/product-preorder.liquid`, and that we'll email when
+  it's on its way. Renders nothing once the variant is sold out.
 
   @param {object} variant - The chosen variant.
-  @param {object} dispatch - The product section's settings: cutoff_hour, transit_min, transit_max, partner_min and
-    partner_max.
+  @param {string} [attributes] - The theme editor's attributes for the block the row belongs to.
 
   @example
-  {% render 'product-ships-line', variant: current, dispatch: section.settings %}
+  {% render 'product-ships-line', variant: current %}
 {% enddoc %}
-{%- if variant.available -%}
+{%- capture preorder -%}{%- render 'product-preorder', variant: variant -%}{%- endcapture -%}
+{%- assign preorder = preorder | strip -%}
+{%- if preorder != blank -%}
+  <li {{ attributes }} class="product-page__trust-item">
+    {%- render 'ui-icon', icon: 'truck', size: 16 -%}
+    <span class="product-page__trust-text">
+      <span class="product-page__trust-title">{{ preorder }}</span>
+      <span class="product-page__trust-detail">{{ 'products.stock.preorder_email' | t }}</span>
+    </span>
+  </li>
+{%- elsif variant.available -%}
   {%- liquid
     assign ships = 'partner'
     for availability in variant.store_availabilities
@@ -21,15 +32,16 @@
         break
       endif
     endfor
-    assign partner_text = 'products.stock.ships_partner' | t: min: dispatch.partner_min, max: dispatch.partner_max
+    assign partner_text = 'products.stock.ships_partner' | t: min: settings.shipping_partner_min, max: settings.shipping_partner_max
   -%}
   <li
+    {{ attributes }}
     class="product-page__trust-item"
     data-dispatch="{{ ships }}"
-    data-cutoff="{{ dispatch.cutoff_hour }}"
+    data-cutoff="{{ settings.shipping_cutoff_hour }}"
     data-offset="{{ 'now' | date: '%z' }}"
-    data-transit="{{ dispatch.transit_min }},{{ dispatch.transit_max }}"
-    data-partner="{{ dispatch.partner_min }},{{ dispatch.partner_max }}"
+    data-transit="{{ settings.shipping_transit_min }},{{ settings.shipping_transit_max }}"
+    data-partner="{{ settings.shipping_partner_min }},{{ settings.shipping_partner_max }}"
     data-ships-today="{{ 'products.stock.ships_today' | t | escape }}"
     data-order-within="{{ 'products.stock.order_within' | t: time: '[time]' | escape }}"
     data-ships-on="{{ 'products.stock.ships_on' | t: day: '[day]' | escape }}"

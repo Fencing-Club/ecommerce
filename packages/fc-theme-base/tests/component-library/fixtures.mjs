@@ -35,7 +35,7 @@ export const catalogProducts = [
 
 
 export const policy = {
-  section: section('policy', { home_label: 'Home', breadcrumb_label: 'Breadcrumb', contents_label: 'On this page', top_label: 'Back to top' }),
+  section: section('policy', { breadcrumb_label: 'Breadcrumb', contents_label: 'On this page', top_label: 'Back to top' }),
   page: { title: 'Policy layout example', content: '<h2>Overview</h2><p>Sample content for checking a readable policy layout. This is not a store policy.</p><h2>Delivery information</h2><p>Delivery terms belong to the store policy.</p><h2>Data categories</h2><table><thead><tr><th scope="col">Category</th><th scope="col">Purpose</th></tr></thead><tbody><tr><td>Order information</td><td>Example table content for layout review</td></tr><tr><td>Contact information</td><td>Example of a longer description that wraps on small screens</td></tr></tbody></table>' },
 };
 

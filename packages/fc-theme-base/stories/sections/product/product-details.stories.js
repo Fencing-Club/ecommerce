@@ -51,7 +51,7 @@ export const EveryPart = {
     await expect(specs.getAllByRole('rowheader').map((label) => label.textContent)).toEqual(['Protection', 'FIE approved', 'Weapon', 'Material', 'Weight', 'Closure']);
     const [protection, ...values] = specs.getAllByRole('cell');
     await expect(protection).toHaveTextContent(/^\s*350N/);
-    await expect(values.map((value) => value.textContent.trim())).toEqual(['No', 'Foil, Epee, Saber', 'Polyester, Elastane', '600g to 650g', 'Back zip with collar strap']);
+    await expect(values.map((value) => value.textContent.trim())).toEqual(['No', 'Foil, Epee, Saber', 'Polyester, Elastane', '600g in size 44', 'Back zip with collar strap']);
 
     const care = part(canvas, 'Care');
     await expect(care.getByText('Machine wash cold')).toBeVisible();
@@ -244,6 +244,25 @@ const specRows = (canvas) => {
 };
 
 /**
+ * Weight is the chosen variant's, naming its size. Picking another variant in the buy box shows its weight, and a
+ * variant with no weight hides the row. A variant from another product, such as a quick view's, changes nothing.
+ */
+export const WeightFollowsTheVariant = {
+  play: async ({ canvas }) => {
+    const pick = (id) => document.dispatchEvent(new CustomEvent('product-options:variant', { detail: { variant: { id } } }));
+    await expect(specRows(canvas).Weight).toBe('600g in size 44');
+    pick(703);
+    await waitFor(() => expect(specRows(canvas).Weight).toBe('650g in size 48'));
+    pick(704);
+    await waitFor(() => expect(specRows(canvas)).not.toHaveProperty('Weight'));
+    pick(999);
+    await expect(specRows(canvas)).not.toHaveProperty('Weight');
+    pick(702);
+    await waitFor(() => expect(specRows(canvas).Weight).toBe('625g in size 46'));
+  },
+};
+
+/**
  * A blade: an option with only one value shows as a row, and a spec named like one of the options has no row, since
  * the option shows it. Blade size comes from the option, and Wiring is its picker.
  */
@@ -259,7 +278,8 @@ export const WeaponSpecs = {
           { name: 'Blade size', values: [{ name: '#5' }] },
           { name: 'Wiring', values: [{ name: 'Pre-wired' }, { name: 'Unwired' }] },
         ],
-        variants: [{ weight: 95 }],
+        variants: [{ id: 801, weight: 95 }],
+        selected_or_first_available_variant: { id: 801, weight: 95 },
         metafields: {
           custom: {
             fie_status: { value: 'FIE' },

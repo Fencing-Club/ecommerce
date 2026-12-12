@@ -1,10 +1,11 @@
 {% doc %}
-  Complete the kit, in a card under the rewards: this product, then the matching pieces from custom.kit, each ticked,
-  with a picker for each of a piece's options, such as Hand and Size, in the order the store lists them, as on the
-  product page. A piece starts in the size already picked here when it has one. Its button sends the
-  buy row's form with the ticked pieces, so this product and the pieces go to the cart together, and it shows how many
-  and the total. `<product-kit>` (`assets/product-modules.js`) keeps the count and total current. Renders nothing
-  without pieces that can be bought.
+  Complete the kit, in a card under the rewards: the matching pieces from custom.sold_with, none ticked. A ticked piece
+  shows a picker for each of its options, such as Hand and Size, in the order the store lists them, as on the product
+  page (`snippets/product-option-selects.liquid`), and starts in the size already picked here when it has one. Its
+  button sends the buy row's form with the ticked pieces alone, and says how many; with nothing ticked it's off.
+  `<product-kit>` (`assets/product-modules.js`) keeps each piece on a variant in stock, its price, and the count
+  current. Prices use `snippets/ui-price.liquid`; on sale, the regular price, struck through, sits over the sale price,
+  as on cart lines, so every piece's price lines up on the right. Renders nothing without pieces that can be bought.
 
   @param {object} product - The product.
   @param {object} variant - The chosen variant of the product.
@@ -14,47 +15,23 @@
   @example
   {% render 'product-kit', product: product, variant: current, form_id: form_id, size: chosen_size %}
 {% enddoc %}
-{%- assign pieces = product.metafields.custom.kit.value | where: 'available' -%}
+{%- assign pieces = product.metafields.custom.sold_with.value | where: 'available' -%}
 {%- if pieces.size > 0 -%}
-  {%- liquid
-    assign heading_id = 'Kit-' | append: product.id
-    assign kit_count = pieces.size | plus: 1
-  -%}
+  {%- assign heading_id = 'Kit-' | append: product.id -%}
   <product-kit
     class="product-kit"
     data-form="{{ form_id }}"
     data-currency="{{ cart.currency.iso_code }}"
+    data-sale-label="{{ 'products.product.price.sale_price' | t | escape }}"
+    data-regular-label="{{ 'products.product.price.regular_price' | t | escape }}"
     data-label="{{ 'products.kit.add' | t: count: '[count]' | escape }}"
+    data-empty-label="{{ 'products.product.add_to_cart' | t | escape }}"
   >
     <div class="product-kit__head">
       <h2 class="product-kit__heading" id="{{ heading_id }}">{{ 'products.kit.heading' | t }}</h2>
       <p class="product-kit__note">{{ 'products.kit.note' | t }}</p>
     </div>
     <ul class="product-kit__items list-unstyled" aria-labelledby="{{ heading_id }}">
-      {%- liquid
-        assign current_id = 'KitPiece-' | append: product.id | append: '-current'
-        assign current_image = variant.featured_image | default: product.featured_image
-      -%}
-      <li class="product-kit__item">
-        <input
-          type="checkbox"
-          class="ui-checkbox"
-          id="{{ current_id }}"
-          checked
-          disabled
-          aria-label="{{ product.title | escape }}"
-        >
-        <span class="product-kit__thumb">
-          {%- if current_image -%}
-            {{ current_image | image_url: width: 168 | image_tag: loading: 'lazy', alt: '', widths: '56, 112, 168', sizes: '56px' }}
-          {%- endif -%}
-        </span>
-        <span class="product-kit__info">
-          <span class="product-kit__name">{{ product.title | escape }}</span>
-          <span class="product-kit__detail">{{ 'products.kit.current' | t }}</span>
-        </span>
-        <span class="product-kit__price">{{ variant.price | money }}</span>
-      </li>
       {%- for piece in pieces -%}
         {%- liquid
           assign row_id = 'KitPiece-' | append: product.id | append: '-' | append: piece.id
@@ -68,14 +45,13 @@
             endfor
           endif
         -%}
-        <li class="product-kit__item" data-kit-row>
+        <li class="product-kit__item" data-row>
           <input
             type="checkbox"
             class="ui-checkbox"
             id="{{ row_id }}"
             form="{{ form_id }}"
             value="{{ start.id }}"
-            checked
             data-extra="kit"
             aria-label="{{ piece.title | escape }}"
           >
@@ -87,55 +63,25 @@
           <span class="product-kit__info">
             <a class="product-kit__name" href="{{ piece.url }}">{{ piece.title | escape }}</a>
             {%- unless piece.has_only_default_variant -%}
-              <span class="product-kit__options">
-                {%- for option in piece.options_with_values -%}
-                  {%- assign chosen_value = start.options[forloop.index0] -%}
-                  {%- capture choices -%}
-                    {%- for value in option.values -%}
-                      <option value="{{ value.name | escape }}" {% if value.name == chosen_value %}selected{% endif %}>
-                        {{- value.name | escape -}}
-                      </option>
-                    {%- endfor -%}
-                  {%- endcapture -%}
-                  {%- liquid
-                    # As the product's own pickers do, a hand option reads Hand, whatever the store calls it.
-                    assign option_name = option.name
-                    assign option_handle = option.name | handle
-                    if option_handle contains 'hand'
-                      assign option_name = 'products.option.hand' | t
-                    endif
-                    assign select_id = row_id | append: '-option-' | append: option.position
-                    assign select_label = 'products.kit.option' | t: option: option_name, product: piece.title
-                  -%}
-                  {%- render 'ui-select',
-                    id: select_id,
-                    label: select_label,
-                    hide_label: true,
-                    prefix: option_name,
-                    options: choices
-                  -%}
-                {%- endfor -%}
-              </span>
-              <script type="application/json" data-kit-variants>
-                [
-                  {%- for option_variant in piece.variants -%}
-                    {"id":{{ option_variant.id }},"price":{{ option_variant.price }},"available":{{ option_variant.available }},"options":{{ option_variant.options | json }}}
-                    {%- unless forloop.last %},{% endunless -%}
-                  {%- endfor -%}
-                ]
+              {%- render 'product-option-selects', product: piece, variant: start, id_prefix: row_id, item: piece.title -%}
+              <script type="application/json" data-variants>
+                {%- render 'product-variants-json', product: piece -%}
               </script>
             {%- endunless -%}
           </span>
-          <span class="product-kit__price" data-kit-price>{{ start.price | money }}</span>
+          <div class="product-kit__price" data-price>
+            {%- render 'ui-price', price: start.price, compare_at_price: start.compare_at_price, size: 'sm' -%}
+          </div>
         </li>
       {%- endfor -%}
     </ul>
     {%- liquid
-      assign kit_label = 'products.kit.add' | t: count: kit_count
+      assign kit_label = 'products.product.add_to_cart' | t
       assign kit_props = 'form="' | append: form_id | append: '" data-with-kit'
     -%}
     {%- render 'ui-button',
       label: kit_label,
+      disabled: true,
       type: 'submit',
       variant: 'outline',
       size: 'md',

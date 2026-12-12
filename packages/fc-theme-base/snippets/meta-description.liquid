@@ -1,13 +1,24 @@
 {% doc %}
-  Outputs the page's meta description, escaped for an attribute: the description Shopify gives the page, or for a
-  collection or blog without one, a sentence built from its own facts.
+  Outputs the page's meta description, escaped for an attribute: the description Shopify gives the page, as plain text.
+  A product without an SEO description gets the start of its own description instead, cut at a whole word. A collection
+  or blog without one gets a sentence built from its own facts.
 
   @example
   {% capture meta_description %}{% render 'meta-description' %}{% endcapture %}
 {% enddoc %}
 {%- liquid
-  # Translations come back escaped, so the description is escaped here once.
-  assign description = page_description | strip_html | escape
+  # Shopify's own description for a product runs its paragraphs together and cuts mid-word, so the product's text is
+  # used instead. Translations come back escaped, so the description is escaped here once.
+  if request.page_type == 'product' and product.metafields.global.description_tag.value == blank
+    capture description
+      render 'plain-text', html: product.description, limit: 160
+    endcapture
+  else
+    capture description
+      render 'plain-text', html: page_description
+    endcapture
+  endif
+  assign description = description | strip | escape
   if description == blank and request.page_type == 'collection' and collection.products_count > 0
     assign brands = collection.all_vendors
     assign and_word = 'general.meta.and' | t

@@ -3384,6 +3384,276 @@
       }
     },
     {
+      "key": "logo.asics",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-asics.png",
+        "path": "media/brands/asics.png",
+        "alt": "ASICS"
+      }
+    },
+    {
+      "key": "brand.asics",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "asics",
+        "fields": {
+          "title": "ASICS",
+          "logo": {
+            "$ref": "logo.asics",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.ata",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-ata.png",
+        "path": "media/brands/ata.png",
+        "alt": "ATA"
+      }
+    },
+    {
+      "key": "brand.ata",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "ata",
+        "fields": {
+          "title": "ATA",
+          "logo": {
+            "$ref": "logo.ata",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.blaise-freres-bf",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-blaise-freres-bf.png",
+        "path": "media/brands/blaise.png",
+        "alt": "Blaise Freres (BF)"
+      }
+    },
+    {
+      "key": "brand.blaise-freres-bf",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "blaise-freres-bf",
+        "fields": {
+          "title": "Blaise Freres (BF)",
+          "logo": {
+            "$ref": "logo.blaise-freres-bf",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.bsi",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-bsi.png",
+        "path": "media/brands/bsi.png",
+        "alt": "BSI"
+      }
+    },
+    {
+      "key": "brand.bsi",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "bsi",
+        "fields": {
+          "title": "BSI",
+          "logo": {
+            "$ref": "logo.bsi",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.favero",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-favero.png",
+        "path": "media/brands/favero.png",
+        "alt": "Favero"
+      }
+    },
+    {
+      "key": "brand.favero",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "favero",
+        "fields": {
+          "title": "Favero",
+          "logo": {
+            "$ref": "logo.favero",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.fence-with-fun-fwf",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-fence-with-fun-fwf.png",
+        "path": "media/brands/fwf.png",
+        "alt": "Fence With Fun (FWF)"
+      }
+    },
+    {
+      "key": "brand.fence-with-fun-fwf",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "fence-with-fun-fwf",
+        "fields": {
+          "title": "Fence With Fun (FWF)",
+          "logo": {
+            "$ref": "logo.fence-with-fun-fwf",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.kt-tape",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-kt-tape.png",
+        "path": "media/brands/kt-tape.png",
+        "alt": "KT Tape"
+      }
+    },
+    {
+      "key": "brand.kt-tape",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "kt-tape",
+        "fields": {
+          "title": "KT Tape",
+          "logo": {
+            "$ref": "logo.kt-tape",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.neps",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-neps.png",
+        "path": "media/brands/neps.png",
+        "alt": "NEPS"
+      }
+    },
+    {
+      "key": "brand.neps",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "neps",
+        "fields": {
+          "title": "NEPS",
+          "logo": {
+            "$ref": "logo.neps",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.unic",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-unic.png",
+        "path": "media/brands/unic.png",
+        "alt": "Unic"
+      }
+    },
+    {
+      "key": "brand.unic",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "unic",
+        "fields": {
+          "title": "Unic",
+          "logo": {
+            "$ref": "logo.unic",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.yonex",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-yonex.png",
+        "path": "media/brands/yonex.png",
+        "alt": "Yonex"
+      }
+    },
+    {
+      "key": "brand.yonex",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "yonex",
+        "fields": {
+          "title": "Yonex",
+          "logo": {
+            "$ref": "logo.yonex",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
       "key": "definition.question",
       "kind": "metaobject-definition",
       "data": {
@@ -3762,12 +4032,32 @@
       }
     },
     {
-      "key": "definition.kit",
+      "key": "definition.buy_box_module",
       "kind": "metafield-definition",
       "data": {
         "namespace": "custom",
-        "key": "kit",
-        "name": "Complete the kit",
+        "key": "buy_box_module",
+        "name": "Buy box module",
+        "type": "single_line_text_field",
+        "ownerType": "PRODUCT",
+        "validations": [
+          {
+            "name": "choices",
+            "value": "[\"Complete the kit\",\"Add to your order\"]"
+          }
+        ],
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.sold_with",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "sold_with",
+        "name": "Sold with",
         "type": "list.product_reference",
         "ownerType": "PRODUCT",
         "access": {
@@ -3776,14 +4066,14 @@
       }
     },
     {
-      "key": "definition.add_ons",
+      "key": "definition.bundle_offers",
       "kind": "metafield-definition",
       "data": {
         "namespace": "custom",
-        "key": "add_ons",
-        "name": "Add-ons",
-        "type": "list.product_reference",
-        "ownerType": "PRODUCT",
+        "key": "bundle_offers",
+        "name": "Bundle offers",
+        "type": "json",
+        "ownerType": "SHOP",
         "access": {
           "storefront": "PUBLIC_READ"
         }
@@ -5197,7 +5487,8 @@
           "novus-saber-fencing-mask-350n",
           "ultima-epee-fencing-mask-1600n",
           "ultima-foil-fencing-mask-1600n",
-          "ultima-saber-fencing-mask-1600n"
+          "ultima-saber-fencing-mask-1600n",
+          "standard-straight-foil-saber-mask-cord-2-pack"
         ]
       }
     },
@@ -5288,7 +5579,8 @@
         "image": null,
         "productHandles": [
           "standard-foil-saber-mask-cord",
-          "unic-foil-saber-mask-cord"
+          "unic-foil-saber-mask-cord",
+          "standard-straight-foil-saber-mask-cord-2-pack"
         ]
       }
     },
@@ -5520,7 +5812,8 @@
           "fwf-german-foil-screws-10-pack",
           "fwf-german-epee-pressure-springs-10-pack",
           "fwf-german-epee-contact-springs-10-pack",
-          "fwf-german-foil-pressure-springs-10-pack"
+          "fwf-german-foil-pressure-springs-10-pack",
+          "fwf-foil-saber-body-cord"
         ]
       }
     },
@@ -5692,7 +5985,6 @@
         "productHandles": [
           "standard-epee-body-cord",
           "standard-foil-saber-body-cord",
-          "standard-foil-saber-mask-cord",
           "neps-advanced-epee-tip-screws",
           "neps-advanced-foil-tip-screws",
           "neps-pro-driver",
@@ -5743,8 +6035,6 @@
           "standard-foil-guard",
           "saber-socket",
           "standard-saber-guard-aluminum",
-          "socket-screwdriver",
-          "point-screwdriver",
           "saber-gaurd-insulation-sleeve",
           "body-cord-and-floor-cable-wire",
           "self-locking-washers-5-sets",
@@ -5752,12 +6042,10 @@
           "foil-transparant-pad",
           "standard-epee-body-cords-2-pack",
           "standard-foil-saber-body-cord-2-pack",
-          "standard-straight-foil-saber-mask-cord-2-pack",
           "rubber-french-grip",
           "rubber-saber-grip",
           "rubber-saber-textured-grip",
           "hex-nut-aluminum",
-          "unic-foil-saber-mask-cord",
           "unic-foil-saber-body-cord",
           "unic-epee-body-cord",
           "unic-epee-point",
@@ -5946,17 +6234,15 @@
         "productHandles": [
           "standard-epee-body-cord",
           "standard-foil-saber-body-cord",
-          "standard-foil-saber-mask-cord",
           "body-cord-and-floor-cable-wire",
           "standard-epee-body-cords-2-pack",
           "standard-foil-saber-body-cord-2-pack",
-          "standard-straight-foil-saber-mask-cord-2-pack",
-          "unic-foil-saber-mask-cord",
           "unic-foil-saber-body-cord",
           "unic-epee-body-cord",
           "ultra-durable-foil-saber-body-cord",
           "ultra-durable-epee-body-cord",
-          "fwf-epee-body-cord"
+          "fwf-epee-body-cord",
+          "fwf-foil-saber-body-cord"
         ]
       }
     },
@@ -5985,7 +6271,7 @@
       "kind": "collection",
       "data": {
         "handle": "tools",
-        "title": "Tools",
+        "title": "Repair Tools",
         "descriptionHtml": "",
         "sortOrder": "BEST_SELLING",
         "image": null,
@@ -6808,7 +7094,8 @@
           "body-cord-and-floor-cable-wire",
           "standard-foil-saber-body-cord-2-pack",
           "unic-foil-saber-body-cord",
-          "ultra-durable-foil-saber-body-cord"
+          "ultra-durable-foil-saber-body-cord",
+          "fwf-foil-saber-body-cord"
         ]
       }
     },
@@ -6845,7 +7132,8 @@
           "body-cord-and-floor-cable-wire",
           "standard-foil-saber-body-cord-2-pack",
           "unic-foil-saber-body-cord",
-          "ultra-durable-foil-saber-body-cord"
+          "ultra-durable-foil-saber-body-cord",
+          "fwf-foil-saber-body-cord"
         ]
       }
     },
@@ -6878,6 +7166,74 @@
           "saber-pro-grip-glove",
           "standard-3-weapon-washable-glove",
           "saber-electric-800n-pro-grip-glove-fie"
+        ]
+      }
+    },
+    {
+      "key": "collection.uniforms",
+      "kind": "collection",
+      "data": {
+        "handle": "uniforms",
+        "title": "Uniforms",
+        "descriptionHtml": "",
+        "sortOrder": "MANUAL",
+        "image": null,
+        "productHandles": [
+          "novus-mens-fencing-jacket-350n",
+          "novus-womens-fencing-jacket-350n",
+          "novus-kids-fencing-jacket-350n",
+          "novus-mens-fencing-pants-350n",
+          "novus-womens-fencing-pants-350n",
+          "novus-kids-fencing-pants-350n",
+          "novus-fencing-underarm-protector-350n"
+        ]
+      }
+    },
+    {
+      "key": "collection.mens-uniforms",
+      "kind": "collection",
+      "data": {
+        "handle": "mens-uniforms",
+        "title": "Mens Uniforms",
+        "descriptionHtml": "",
+        "sortOrder": "MANUAL",
+        "image": null,
+        "productHandles": [
+          "novus-mens-fencing-jacket-350n",
+          "novus-mens-fencing-pants-350n",
+          "novus-fencing-underarm-protector-350n"
+        ]
+      }
+    },
+    {
+      "key": "collection.womens-uniforms",
+      "kind": "collection",
+      "data": {
+        "handle": "womens-uniforms",
+        "title": "Womens Uniforms",
+        "descriptionHtml": "",
+        "sortOrder": "MANUAL",
+        "image": null,
+        "productHandles": [
+          "novus-womens-fencing-jacket-350n",
+          "novus-womens-fencing-pants-350n",
+          "novus-fencing-underarm-protector-350n"
+        ]
+      }
+    },
+    {
+      "key": "collection.kids-uniforms",
+      "kind": "collection",
+      "data": {
+        "handle": "kids-uniforms",
+        "title": "Kids Uniforms",
+        "descriptionHtml": "",
+        "sortOrder": "MANUAL",
+        "image": null,
+        "productHandles": [
+          "novus-kids-fencing-jacket-350n",
+          "novus-kids-fencing-pants-350n",
+          "novus-fencing-underarm-protector-350n"
         ]
       }
     },
@@ -7387,21 +7743,21 @@
                 },
                 "items": [
                   {
-                    "title": "Foil Cords",
+                    "title": "Foil Body Cords",
                     "type": "COLLECTION",
                     "resourceId": {
                       "$ref": "collection.foil-body-cords"
                     }
                   },
                   {
-                    "title": "Epee Cords",
+                    "title": "Epee Body Cords",
                     "type": "COLLECTION",
                     "resourceId": {
                       "$ref": "collection.epee-body-cords"
                     }
                   },
                   {
-                    "title": "Saber Cords",
+                    "title": "Saber Body Cords",
                     "type": "COLLECTION",
                     "resourceId": {
                       "$ref": "collection.saber-body-cords"
@@ -7445,7 +7801,7 @@
                     }
                   },
                   {
-                    "title": "Pommels",
+                    "title": "Pommels and Nuts",
                     "type": "COLLECTION",
                     "resourceId": {
                       "$ref": "collection.pommels-and-nuts"
@@ -7526,28 +7882,28 @@
                 "title": "Uniforms",
                 "type": "COLLECTION",
                 "resourceId": {
-                  "$ref": "collection.clothing"
+                  "$ref": "collection.uniforms"
                 },
                 "items": [
                   {
-                    "title": "Mens",
+                    "title": "Men",
                     "type": "COLLECTION",
                     "resourceId": {
-                      "$ref": "collection.mens-clothing"
+                      "$ref": "collection.mens-uniforms"
                     }
                   },
                   {
-                    "title": "Womens",
+                    "title": "Women",
                     "type": "COLLECTION",
                     "resourceId": {
-                      "$ref": "collection.womens-clothing"
+                      "$ref": "collection.womens-uniforms"
                     }
                   },
                   {
                     "title": "Kids",
                     "type": "COLLECTION",
                     "resourceId": {
-                      "$ref": "collection.kids"
+                      "$ref": "collection.kids-uniforms"
                     }
                   }
                 ]
@@ -7560,14 +7916,14 @@
                 },
                 "items": [
                   {
-                    "title": "Mens",
+                    "title": "Men",
                     "type": "COLLECTION",
                     "resourceId": {
                       "$ref": "collection.mens-lames"
                     }
                   },
                   {
-                    "title": "Womens",
+                    "title": "Women",
                     "type": "COLLECTION",
                     "resourceId": {
                       "$ref": "collection.womens-lames"
@@ -7675,21 +8031,21 @@
             },
             "items": [
               {
-                "title": "Foil kits",
+                "title": "Foil Kits",
                 "type": "COLLECTION",
                 "resourceId": {
                   "$ref": "collection.foil-kits"
                 }
               },
               {
-                "title": "Epee kits",
+                "title": "Epee Kits",
                 "type": "COLLECTION",
                 "resourceId": {
                   "$ref": "collection.epee-kits"
                 }
               },
               {
-                "title": "Saber kits",
+                "title": "Saber Kits",
                 "type": "COLLECTION",
                 "resourceId": {
                   "$ref": "collection.saber-kits"
@@ -7752,10 +8108,10 @@
             }
           },
           {
-            "title": "Jackets",
+            "title": "Uniforms",
             "type": "COLLECTION",
             "resourceId": {
-              "$ref": "collection.jackets"
+              "$ref": "collection.uniforms"
             }
           },
           {

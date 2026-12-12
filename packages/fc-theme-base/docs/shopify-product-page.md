@@ -3,7 +3,9 @@
 The product page's top is `sections/main-product.liquid`: the photos beside the buy box from tablets up, stacked with a
 photo carousel on phones. `templates/product.json` puts **Page breadcrumbs** above it and **Product details**, the
 disclosures and related products (**You might also like**) below, all on the page's white. The cards in You might also
-like share rows, so a name that wraps to two lines moves every price in the row down with it. Recently viewed isn't on
+like share rows, so a name that wraps to two lines moves every price in the row down with it. Where the row swipes
+sideways on a touch screen, a swipe on a card's photo moves the row, so each card keeps its first photo and has no
+progress bar. Recently viewed isn't on
 the product page, which keeps the page to this product and one row of alternatives; collection pages show it, and
 the product page still adds the product to it.
 [Product specs](shopify-product-specs.md) lists where each part's data lives.
@@ -13,11 +15,15 @@ the product page still adds the product to it.
 - The head: Shop all for the brand, the name, the subtitle from `custom.subtitle`, and the rating, whose review count
   links to Reviews. Under the price, Shopify's `payment_terms` draws the Shop Pay Installments line, with the
   installment price and the Shop Pay logo, only on stores that offer Shop Pay Installments. Elsewhere it draws
-  nothing.
+  nothing. Under it, Shipping calculated at checkout links Shipping to the store's Shipping policy page, or to
+  Shopify's shipping policy when there's no such page.
 - `snippets/product-gallery.liquid`: the first photo large over a grid of two on desktop, showing five, with
   View all photos when there are more. Phones get a carousel that peeks at the next photo, with dots. The badges sit
   over the gallery and the zoom icon on whichever photo is first. As on product cards, the protection badge is top
   left and, while the chosen variant is on sale and in stock, its percent off is top right. Videos show a play icon.
+  A variant link (`?variant=`) whose variant has its own photo opens with that photo first, loading as the first
+  photo does; each photo keeps its place in the viewer. Every photo shows whole on the muted tile, multiplied so white backdrops take its color, so a tall blade or a wide
+  shot isn't cut off. The buy bar's photo, Complete the kit's pieces, quick view and recently viewed do the same.
 - `snippets/product-photo-viewer.liquid`: the product's photos and videos in the shared photo viewer
   (`snippets/photo-viewer.liquid`), full size on a dark dialog with the count, arrows and thumbnails. Arrow keys,
   swipes and arrows move between photos, and a thumbnail shows its photo straight away. Close or Escape returns focus to the photo that opened it.
@@ -26,22 +32,29 @@ the product page still adds the product to it.
   options in Shopify, as Dawn does. List Hand before Size in Shopify admin, as the Pen shows them. As in Dawn, every
   option starts on the first variant in stock, so Add to cart always has a variant. Size guide opens the size chart
   drawer (`snippets/size-chart-flyout.liquid`) and is a link to the chart page without JavaScript.
-  Color swatches name their color in a [tooltip](shopify-tooltip.md). An option with only one value has no picker;
+  On phones Right and Left share the row in halves. Color swatches name their color in a
+  [tooltip](shopify-tooltip.md). An option with only one value has no picker;
   Specifications shows it instead.
-- `snippets/product-stock-line.liquid`: a dot and the stock, with how many are left at five or fewer, above
-  Add to cart. Stock is in Woodinville when the variant is available at a location that offers pickup; Shopify lists
+- `snippets/product-stock-line.liquid`: a dot and the stock, with how many are left at five or fewer, first in the
+  list under the buttons, with the ships row and free returns, so one group says whether it's in stock, when it
+  arrives and how returns work. Stock is in Woodinville when the variant is available at a location that offers pickup; Shopify lists
   locations without pickup, such as the partner warehouse, too, so stock there reads as the partner warehouse.
-- `snippets/product-ships-line.liquid`: the ships row, first among the trust notes under the buttons. Woodinville stock
+- `snippets/product-ships-line.liquid`: the ships row, under the stock line. Woodinville stock
   counts down to the day's cutoff and ships that business day. Partner warehouse stock ships a set number of business
   days later. US shoppers see the arrival range first, then the countdown or the day Woodinville stock ships; partner
-  stock's arrival range stands alone. The section's Shipping settings hold the cutoff hour and the day ranges.
+  stock's arrival range stands alone. The theme's Shipping settings hold the cutoff hour and the day ranges, which
+  the search engines' shipping details share (see [Structured data](shopify-structured-data.md)).
+- A variant on [pre-order](shopify-pre-order.md) changes the stock line, the ships row and the buttons' label, and
+  puts when it ships on the cart line.
 - `snippets/product-sticky-bar.liquid`: the buy bar, shown once the page's Add to cart scrolls away. Desktop has it
   across the top with the photo, name, choice, price and Add to cart, taking turns with the header there: scrolling
   back up brings the header back and the bar slides away until the header hides again. Phones have it along the
-  bottom with the price, choice and Add to cart.
+  bottom with the price, choice and Add to cart, and it steps aside while the shopper types in a field, so it doesn't
+  ride on the keyboard.
   Sections further down join its links by carrying `data-product-section` with their name and an `id`.
 - The buy row, `snippets/product-buy-row.liquid`, which quick view shares: quantity and Add to cart. While the chosen
-  variant is in stock, Shopify's express checkout button follows.
+  variant is in stock, Shopify's express checkout button follows. It buys only this product, so it hides while the
+  buy box holds extras it would leave out: ticked add-ons, or Bundle and save's Mix and match rows.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look
   (UI/Express checkout in `assets/component-ui.css`). App blocks sit under it, then the trust notes, one line each:
   the ships row, then the section's **Trust note** blocks (Free returns by default).
@@ -50,22 +63,16 @@ the product page still adds the product to it.
   `assets/product-restock.js` sends the email to the store's STOQ app through STOQ's signup endpoint, named by the
   shop's domain, so signups and restock emails stay in STOQ. The section's **Show the back-in-stock form** setting
   turns it on. Keep STOQ's own app embed off on this theme, or its button shows as well.
-- One module with the buttons, chosen by the product's fields. Complete the kit (`snippets/product-kit.liquid`, from
-  `custom.kit`) is a card under the rewards: this product, then the matching pieces, ticked, in the size picked here
-  when they have it. A piece has a dropdown for each option, in the order the piece lists them, such as Hand then Size;
-  a value sold out with the options before it can't be picked. An outline button adds this product and the ticked
-  pieces, and says how many. On phones the card is tighter, as in the Pen's phone board, so a piece's
-  dropdowns fit on one line. Without a kit, Add to your order (`snippets/product-add-ons.liquid`, from
-  `custom.add_ons`) sits above Add to cart: extras to tick, each adding its first available variant. Add to cart keeps
-  its plain label; the rows show the prices. Both hide while the chosen variant is sold out.
-  `assets/product-modules.js` keeps the kit's pieces and count current, and `assets/product-form.js` sends the ticked
-  extras in the same add as this product. Bundle and save, for small parts, is designed, not built.
+- One module with the buttons at most, chosen by the product's fields: Complete the kit (`custom.kit`) for uniform
+  pieces, Bundle and save for small parts, or Add to your order (`custom.add_ons`) for weapons and masks. See
+  [Buy box modules](shopify-buy-box-modules.md).
 - Rewards progress: under the trust notes, on a green box, the cart's rewards bar (`snippets/cart-reward-progress.liquid`) counts the
   cart as it would be with this variant added, unless it's in the cart already. It's left out without rewards. Here
   it uses the Pen's wording, set by its `named` option: the message names the next reward, as in Add $86 more for free
   point protectors, and under the track each stop's amount sits over its reward's name. Each name's box is as wide as
-  its stretch of the track, so a long name wraps instead of running into the next. Gift names come from the store's
-  Cart gift entries.
+  its stretch of the track, so a long name wraps instead of running into the next. Phones show only the amounts under
+  the track and name the rewards in a sentence after it, as in Point protectors at $175, journal at $275, free US
+  shipping at $375. Gift names come from the store's Cart gift entries.
 
 ## Product details
 
@@ -88,7 +95,9 @@ row, so Overview doesn't repeat the product title, and no part has an eyebrow.
 - Related guides is a row for each Journal article the product links in `custom.articles`: photo, title, excerpt and
   date.
 - A part carries its label and anchor in `data-product-section` and `id`, so the section's links and the buy bar's
-  find it. Related guides has neither.
+  find it. Related guides has neither. The links scroll smoothly, unless the shopper asks for less motion, and on
+  desktop bring the part's top to the buy bar's bottom edge. A buy bar link to a part further up keeps the header from
+  sliding back over the bar.
 - Questions shows every question, with the first open.
 - Care symbols are `snippets/ui-care-symbol.liquid`, matching the Pen's Icon/Care set.
 

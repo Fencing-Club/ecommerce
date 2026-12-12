@@ -79,11 +79,11 @@
       "width": 1920,
       "height": 1072
     },
-    "starter-kits-featured-pick.jpg": {
-      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/files/starter-kits-featured-pick.jpg?v=1788230310",
-      "alt": "Young fencer wearing a complete starter kit",
-      "width": 1408,
-      "height": 768
+    "starter-kit-club.jpg": {
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/files/starter-kit-club.jpg?v=1797072520",
+      "alt": "Fencer resting on a bench beside a starter kit while others fence behind",
+      "width": 2000,
+      "height": 1125
     },
     "team-fencing-bag-full-bleed-v2.jpg": {
       "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/files/team-fencing-bag-full-bleed-v2.jpg?v=1788073649",
@@ -112,10 +112,16 @@
   },
   "collections": {
     "blades": {
-      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/generated-1783898158186.jpg?v=1787803247",
-      "alt": "Fencing blades",
-      "width": 1408,
-      "height": 768
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/generated-1783898158186.jpg?v=1797072559",
+      "alt": "Epee blades standing in a cardboard barrel",
+      "width": 1200,
+      "height": 1500
+    },
+    "chest-protectors": {
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/cat-chest-protectors-club.jpg?v=1797072582",
+      "alt": "Fencer wearing a chest protector",
+      "width": 1200,
+      "height": 1351
     },
     "complete-weapons": {
       "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/PXL_20240923_064336618-Photoroom_836bdb4b-a095-4158-9a83-e27550cb5c50.jpg?v=1788894062",
@@ -123,17 +129,29 @@
       "width": 2000,
       "height": 2000
     },
+    "fencing-underarm-protectors": {
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/cat-plastrons-club.jpg?v=1797072587",
+      "alt": "Underarm protector in a fencing club",
+      "width": 1200,
+      "height": 1500
+    },
+    "footwear": {
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/cat-shoes-club_34141ff0-f71c-4942-9caf-238fb3bff6e8.jpg?v=1797072664",
+      "alt": "Fencing shoes on a bench in a fencing club",
+      "width": 1200,
+      "height": 1500
+    },
     "gloves": {
-      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/generated-1783898159098.jpg?v=1787803248",
-      "alt": "Fencing gloves",
-      "width": 1408,
-      "height": 768
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/generated-1783898159098.jpg?v=1797072564",
+      "alt": "Three fencing gloves on a wooden workbench",
+      "width": 1200,
+      "height": 1500
     },
     "jackets": {
-      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/generated-1783898157089.jpg?v=1787803245",
-      "alt": "Fencing jackets",
-      "width": 1408,
-      "height": 768
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/generated-1783898157089.jpg?v=1797072654",
+      "alt": "White fencing jacket in a fencing club",
+      "width": 1200,
+      "height": 1500
     },
     "kids": {
       "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/Red_Sabre_Playset-Photoroom.png?v=1788894042",
@@ -141,17 +159,53 @@
       "width": 2000,
       "height": 2000
     },
+    "kids-uniforms": {
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/cat-kids-jackets-club.jpg?v=1797072604",
+      "alt": "Kids' fencing jacket in a fencing club",
+      "width": 1200,
+      "height": 1500
+    },
     "masks": {
-      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/generated-1783898156767.jpg?v=1787803244",
-      "alt": "Fencing masks",
-      "width": 1408,
-      "height": 768
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/generated-1783898156767.jpg?v=1797072648",
+      "alt": "Fencer holding a mask under one arm in a fencing club",
+      "width": 1200,
+      "height": 1500
+    },
+    "mens-uniforms": {
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/cat-jackets-club.jpg?v=1797072543",
+      "alt": "White fencing jacket in a fencing club",
+      "width": 1200,
+      "height": 1500
+    },
+    "plastrons": {
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/cat-plastrons-club_51aeff08-36dd-4da0-9c65-69af9bb85943.jpg?v=1797072593",
+      "alt": "Underarm protector in a fencing club",
+      "width": 1200,
+      "height": 1500
+    },
+    "shoes": {
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/cat-shoes-club.jpg?v=1797072573",
+      "alt": "Fencing shoes on a bench in a fencing club",
+      "width": 1200,
+      "height": 1500
     },
     "shoes-socks": {
       "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/generated-1783898160833.jpg?v=1787803250",
       "alt": "Fencing shoes",
       "width": 1408,
       "height": 768
+    },
+    "socks": {
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/cat-socks-club.jpg?v=1797072577",
+      "alt": "White fencing socks in a fencing club",
+      "width": 1200,
+      "height": 1500
+    },
+    "uniforms": {
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/cat-uniforms-club.jpg?v=1797072548",
+      "alt": "Fencing jacket on a hanger with folded knickers on a bench",
+      "width": 1200,
+      "height": 1500
     },
     "weapon-parts": {
       "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/PXL_20240407_005759679-Photoroom.jpg?v=1788894569",
@@ -160,10 +214,16 @@
       "height": 2000
     },
     "weapons": {
-      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/generated-1783898157279.jpg?v=1787803246",
-      "alt": "Fencing weapons",
-      "width": 1408,
-      "height": 768
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/generated-1783898157279.jpg?v=1797072659",
+      "alt": "Foils, epees and sabers standing in a cardboard barrel",
+      "width": 1200,
+      "height": 1500
+    },
+    "womens-uniforms": {
+      "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/collections/cat-womens-jackets-club.jpg?v=1797072598",
+      "alt": "Women's fencing jacket in a fencing club",
+      "width": 1200,
+      "height": 1500
     }
   },
   "articles": {

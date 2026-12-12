@@ -177,10 +177,10 @@
   height: 3.6rem;
   padding: 0 1.4rem;
   border: 1px solid var(--input);
-  border-radius: 0.8rem;
+  border-radius: var(--radius-md);
   background: var(--background);
   font: inherit;
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--foreground);
   cursor: pointer;
@@ -441,7 +441,7 @@
   .collection-toolbar__levels { grid-column: 1 / -1; grid-row: 2; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); padding-left: var(--gutter) !important; border-left: 0 !important; scrollbar-width: none; }
   .collection-toolbar__count { grid-column: 1 / -1; grid-row: 3; padding-top: 0.4rem; text-align: left; }
   .collection-toolbar__drawer-trigger,
-  .collection-toolbar__sort .ui-select__trigger { width: 100%; height: 4.4rem; border-radius: 1rem; font-size: 1.4rem; }
+  .collection-toolbar__sort .ui-select__trigger { width: 100%; height: 4.4rem; border-radius: var(--radius-md); font-size: var(--text-sm); }
   .collection-toolbar__sort .ui-select__control { position: relative; }
   .collection-toolbar__sort-icon { position: absolute; z-index: 2; top: 50%; left: 1.6rem; display: inline-flex; transform: translateY(-50%); pointer-events: none; }
   .collection-toolbar__sort .ui-select__trigger { justify-content: center; padding-left: 4.4rem; }
@@ -462,10 +462,10 @@
   .collection-no-results__suggestions,
   .collection-no-results__actions { flex-direction: column; flex-wrap: nowrap; align-self: stretch; }
   /* Phones list the suggestions as full-width rows: the name on the left, the count and x on the right. */
-  .collection-no-results__suggestions .ui-filter-chip { display: flex; height: 4.4rem; border-radius: 1rem; text-align: left; }
+  .collection-no-results__suggestions .ui-filter-chip { display: flex; height: 4.4rem; border-radius: var(--radius-md); text-align: left; }
   .collection-no-results__suggestions .ui-filter-chip__label { flex: 1; }
   .collection-no-results__actions { gap: 1.2rem; padding-top: 0; }
-  .collection-no-results__actions .ui-button { width: 100%; min-height: 4.6rem; border-radius: 1rem; font-size: 1.5rem; }
+  .collection-no-results__actions .ui-button { width: 100%; }
   .collection-load-more__pagination .ui-pagination__next,
   .collection-load-more__bar { width: 100%; }
   .collection-load-more__bar { max-width: 16rem; }

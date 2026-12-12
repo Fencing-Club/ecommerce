@@ -1,4 +1,4 @@
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import { assetUrl, settings, snippet } from '../liquid.js';
 
 // The store's rewards: a gift at $175 and at $275, and free US shipping at $375.
@@ -66,5 +66,18 @@ export const Named = {
     await expect(canvas.getByText(/more for free/)).toHaveTextContent('Add $86.00 more for free harut point protectors');
     await expect(canvas.getByText('The Fencing Journal')).toBeVisible();
     await expect(canvas.getByText('Free US shipping')).toBeVisible();
+  },
+};
+
+/** On phones the product page's meter keeps only the amounts under the track and names the rewards in a sentence. */
+export const NamedOnPhones = {
+  ...Named,
+  globals: { viewport: { value: 'mobile2' } },
+  play: async ({ canvas }) => {
+    // The product page's stylesheet loads with the story, so wait for it to hide the names.
+    await waitFor(() => expect(canvas.getByText('The Fencing Journal')).not.toBeVisible());
+    await expect(
+      canvas.getByText('Harut point protectors at $175, the Fencing Journal at $275, free US shipping at $375.'),
+    ).toBeVisible();
   },
 };

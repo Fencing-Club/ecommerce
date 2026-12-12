@@ -11,9 +11,20 @@ built on, with Tailwind's values. Storybook's Foundations stories show each scal
   after, shown with the real components in Storybook side by side with the shadcn value, before it's added.
 - Use the role, not the look: `--primary` for the main action, `--muted-foreground` for secondary text, `--border`
   for dividers and card edges, `--input` for field borders, `--ring` for the focus ring, `--destructive` for errors.
-- Use the radius scale: `--radius-sm` for small marks, `--radius-md` for controls, `--radius-lg` for notices and
-  fields, `--radius-xl` for cards and media, and `--radius-3xl` for large feature panels. Pills and swatches stay
+- Color prices and savings by what they mean, the same on every page. Red means the price dropped, green means money
+  the customer keeps:
+  - Regular price: `--foreground`.
+  - Sale price, wherever a reduced price shows (cards, product page, buy bar, kit, cart lines): red-700, `#c10007`.
+    The percent-off badge is white on the same red.
+  - Compare-at price: `--muted-foreground`, struck through.
+  - Savings (You save, Save 10%), applied discounts (code chips, discount rows, free shipping) and rewards earned
+    (reward progress, free gifts): green-700, `#008236`, on green-50, `#f0fdf4`, where they sit in a pill or panel.
+- Use the radius scale: `--radius-sm` for small marks, `--radius-md` for controls and fields, `--radius-lg` for
+  notices, `--radius-xl` for cards and media, and `--radius-3xl` for large feature panels. Pills and swatches stay
   fully rounded.
+- Controls come in three heights, as the Pen's Design language board has them: 36px for compact ones (`--spacing-9`),
+  44px by default and for touch targets (`--spacing-11`), and 52px for checkout and Add to cart. Icon buttons are
+  square at 32px, 36px or 44px; filter chips are pills at 32px or 36px.
 - Space with the step tokens, `--spacing-0-5` to `--spacing-24`, named after Tailwind's steps (its `p-4` is
   `--spacing-4`, 16px). Half steps use a hyphen: `--spacing-1-5`.
 - Size text with `--text-xs` to `--text-5xl` and their `--text-*--line-height` pairs, and weight it with

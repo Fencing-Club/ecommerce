@@ -16,6 +16,11 @@
   endif
 
   assign can_update = item.instructions.can_update_quantity | default: true, allow_false: true
+  # A custom weapon: its properties are its parts, listed with the line's contents.
+  assign build = false
+  if item.properties['_build'] != blank
+    assign build = true
+  endif
   assign can_remove = item.instructions.can_remove | default: true, allow_false: true
   assign unavailable = false
   if item.variant.available == false
@@ -65,7 +70,7 @@
   {% if unavailable %}data-unavailable{% endif %}
 >
   <a class="fc-line__photo" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
-    {%- if item.image -%}{{ item.image | image_url: width: 160 | image_tag: loading: 'lazy', widths: '80, 160', sizes: '80px', alt: '' }}{%- endif -%}
+    {%- if item.image -%}{%- if context == 'page' -%}{%- assign photo_size = '104px' -%}{%- else -%}{%- assign photo_size = '80px' -%}{%- endif -%}{{ item.image | image_url: width: 208 | image_tag: loading: 'lazy', widths: '80, 104, 160, 208', sizes: photo_size, alt: '' }}{%- endif -%}
   </a>
   <div class="fc-line__body">
     <div class="fc-line__head">
@@ -76,24 +81,25 @@
       <p class="fc-line__price">
         <span class="visually-hidden">{{ 'sections.cart.headings.total' | t }}</span>
         {%- if savings > 0 -%}<s>{{ compare_total | money }}</s>{%- endif -%}
-        <span>{{ item.final_line_price | money }}</span>
+        <span{% if savings > 0 %} class="fc-line__sale"{% endif %}>{{ item.final_line_price | money }}</span>
       </p>
     </div>
     {%- if variant_text != blank -%}<p class="fc-line__variant">{{ variant_text | escape }}</p>{%- endif -%}
-    {%- for property in item.properties -%}
-      {%- assign initial = property.first | slice: 0 -%}
-      {%- if property.last != blank and initial != '_' -%}
-        <p class="fc-line__variant">{{ property.first | escape }}:
-          {%- if property.last contains '/uploads/' -%}<a href="{{ property.last | escape }}" target="_blank" rel="noopener">{{ property.last | split: '/' | last | escape }}</a>{%- else -%} {{ property.last | escape }}{%- endif -%}
-        </p>
-      {%- endif -%}
-    {%- endfor -%}
+    {%- unless build -%}
+      {%- for property in item.properties -%}
+        {%- assign initial = property.first | slice: 0 -%}
+        {%- if property.last != blank and initial != '_' -%}
+          {%- comment -%} Written on one line: whitespace control around the value would drop the space after the colon. {%- endcomment -%}
+          <p class="fc-line__variant">{{ property.first | escape }}: {% if property.last contains '/uploads/' %}<a href="{{ property.last | escape }}" target="_blank" rel="noopener">{{ property.last | split: '/' | last | escape }}</a>{% else %}{{ property.last | escape }}{% endif %}</p>
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endunless -%}
     {%- if item.selling_plan_allocation -%}<p class="fc-line__variant">{{ item.selling_plan_allocation.selling_plan.name | escape }}</p>{%- endif -%}
     {%- if item.unit_price_measurement -%}{% render 'unit-price', price: item.unit_price, measurement: item.unit_price_measurement %}{%- endif -%}
     {%- if unavailable -%}
       <div class="fc-line__badges"><span class="fc-badge fc-badge--alert">{{ 'sections.cart.unavailable' | t }}</span></div>
     {%- endif -%}
-    {% render 'cart-item-contents', item: item, context: context %}
+    {% render 'cart-item-contents', item: item, context: context, build: build %}
     <div class="fc-line__controls">
       {%- if unavailable -%}
         <p class="fc-line__hint">{{ 'sections.cart.unavailable_hint' | t }}</p>
@@ -107,11 +113,32 @@
           </cart-remove-button>
         {%- endif -%}
       {%- else -%}
-        <quantity-input class="quantity fc-stepper">
-          <button class="quantity__button" type="button" name="minus" aria-label="{{ 'products.product.quantity.decrease' | t: product: item.product.title | escape }}" {% unless can_update %}disabled{% endunless %}>{% render 'ui-icon', icon: 'minus', size: 16 %}</button>
-          <input class="quantity__input" type="number" name="updates[]" id="{{ quantity_prefix }}{{ line }}" value="{{ item.quantity }}" min="0" data-min="{{ item.variant.quantity_rule.min }}" step="{{ item.variant.quantity_rule.increment }}" {% if quantity_max != nil %}max="{{ quantity_max }}"{% endif %} {% if stock_limit != nil %}data-stock="{{ stock_limit }}"{% endif %} data-index="{{ line }}" data-quantity-variant-id="{{ item.variant.id }}" data-quantity-line-key="{{ item.key | escape }}" aria-label="{{ 'products.product.quantity.input_label' | t: product: item.product.title | escape }}" {% unless can_update %}disabled{% endunless %}>
-          <button class="quantity__button" type="button" name="plus" aria-label="{{ 'products.product.quantity.increase' | t: product: item.product.title | escape }}" {% unless can_update %}disabled{% endunless %}>{% render 'ui-icon', icon: 'plus', size: 16 %}</button>
-        </quantity-input>
+        {%- liquid
+          assign quantity_locked = true
+          if can_update
+            assign quantity_locked = false
+          endif
+          assign quantity_id = quantity_prefix | append: line
+          assign line_key = item.key | escape
+          capture quantity_props
+            echo 'data-index="' | append: line | append: '" data-quantity-variant-id="' | append: item.variant.id | append: '" data-quantity-line-key="' | append: line_key | append: '"'
+            if stock_limit != nil
+              echo ' data-stock="' | append: stock_limit | append: '"'
+            endif
+          endcapture
+        -%}
+        {%- render 'ui-quantity-stepper',
+          id: quantity_id,
+          name: 'updates[]',
+          value: item.quantity,
+          min: 0,
+          rule_min: item.variant.quantity_rule.min,
+          max: quantity_max,
+          step: item.variant.quantity_rule.increment,
+          product_title: item.product.title,
+          disabled: quantity_locked,
+          additional_props: quantity_props
+        -%}
         <div class="fc-line__actions">
           {%- if can_remove -%}
             <cart-remove-button data-index="{{ line }}">{%- assign remove_label = 'sections.cart.remove_title' | t: title: item.product.title -%}{%- capture remove_props -%}title="{{ remove_label | escape }}"{%- endcapture -%}{%- render 'ui-button', aria_label: remove_label, url: item.url_to_remove, variant: 'icon', icon: 'trash-2', additional_props: remove_props -%}</cart-remove-button>

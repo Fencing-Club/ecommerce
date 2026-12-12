@@ -9,7 +9,9 @@
   @param {boolean} [named] - The product page's wording: the message names the next reward, as in Add $86 more for
     free point protectors, and each stop names its reward under its amount: the gift's name, Free gift when a tier
     has several, or Free US shipping. Amounts and names sit in their own row under the track, each as wide as
-    its stretch of the track back to the previous stop, so long names wrap.
+    its stretch of the track back to the previous stop, so long names wrap. A sentence after them names every
+    reward with its amount, as in Point protectors at $175, journal at $275, free US shipping at $375; phones
+    show it in place of the names.
 {% enddoc %}
 {%- liquid
   capture shipping_text
@@ -133,6 +135,7 @@
     {%- if named -%}
       <div class="fc-progress__names" aria-hidden="true">
         {%- assign previous_at = 0 -%}
+        {%- assign summary = '' -%}
         {%- for stop in stops -%}
           {%- liquid
             assign amount = stop | split: ':' | first | minus: 10000000000
@@ -151,12 +154,39 @@
               endif
             endif
           -%}
+          {%- liquid
+            assign reward_words = 'products.rewards.free_shipping' | t
+            if kind == 'gift'
+              assign reward_words = 'products.rewards.any_gift' | t
+              capture gift_name
+                render 'cart-gift-tier-name', amount: amount
+              endcapture
+              assign gift_name = gift_name | strip
+              if gift_name != blank
+                assign first_letter = gift_name | slice: 0 | downcase
+                assign rest = gift_name | slice: 1, 200
+                assign reward_words = first_letter | append: rest
+              endif
+            endif
+            assign amount_money = amount | money_without_trailing_zeros
+            assign stop_words = 'products.rewards.stop' | t: reward: reward_words, amount: amount_money
+            if summary != blank
+              assign summary = summary | append: ', '
+            endif
+            assign summary = summary | append: stop_words
+          -%}
           <span class="fc-progress__named" style="--span: {{ span }}%"{% if total >= amount %} data-reached{% endif %}>
             <span class="fc-progress__label">{{ amount | money_without_trailing_zeros }}</span>
             <span class="fc-progress__reward">{{ reward | escape }}</span>
           </span>
         {%- endfor -%}
       </div>
+      {%- liquid
+        assign first_letter = summary | slice: 0 | upcase
+        assign rest = summary | slice: 1, 500
+        assign summary = first_letter | append: rest
+      -%}
+      <p class="fc-progress__summary">{{ 'products.rewards.summary' | t: rewards: summary }}</p>
     {%- endif -%}
   </div>
 {%- endif -%}

@@ -1,7 +1,20 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Drop } from 'liquidjs';
 
 // Cart fixtures for the cart state lab. Every state renders the production flyout or cart page section;
 // states that only exist in the browser are applied by cart-states.js through the production controllers.
+// Lines and gifts are the store's own products, from the snapshot the stories read, with their first square photos
+// from Shopify's CDN.
+const catalog = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../stories/store-catalog.json'), 'utf8'));
+const storeProduct = handle => catalog.products.find(entry => entry.handle === handle);
+const cents = amount => (amount === null ? null : Math.round(Number(amount) * 100));
+const storePhoto = handle => {
+  const { url, width, height } = storeProduct(handle).images.find(photo => photo.width === photo.height);
+  return { src: url, alt: '', width, height };
+};
+// The theme's own images, such as the collection banners.
 const image = name => ({ src: `/assets/${name}`, alt: '' });
 // The store's own gift photos, served from tests/component-library/images.
 const labImage = name => ({ src: `/lab/images/${name}`, alt: '' });
@@ -18,7 +31,11 @@ class CartDrop extends Drop {
   }
 }
 
-function line(index, { key, productId, variantId, title, options = [], price, compareAt = null, quantity = 1, picture, available = true, stock = null, components = [], properties = {} }) {
+// A line for one of the store's products, at its first variant's price.
+function line(index, { key, productId, variantId, handle, options = [], quantity = 1, available = true, stock = null, components = [], properties = {} }) {
+  const { title, variants: [first] } = storeProduct(handle);
+  const price = cents(first.price);
+  const compareAt = cents(first.compareAtPrice);
   return {
     index, key, quantity, url: '#product', url_to_remove: '#remove', product_id: productId, properties,
     product: { id: productId, title, has_only_default_variant: options.length === 0 },
@@ -27,22 +44,23 @@ function line(index, { key, productId, variantId, title, options = [], price, co
       quantity_rule: { min: 1, increment: 1, max: null },
       inventory_management: stock === null ? null : 'shopify', inventory_policy: 'deny', inventory_quantity: stock,
     },
-    image: image(picture), options_with_values: options.map(([name, value]) => ({ name, value })),
+    image: storePhoto(handle), options_with_values: options.map(([name, value]) => ({ name, value })),
     original_line_price: price * quantity, final_line_price: price * quantity, item_components: components,
     instructions: { can_update_quantity: true, can_remove: true },
   };
 }
 
 const component = (title, variant, quantity = 1) => ({ quantity, product: { title, has_only_default_variant: !variant }, variant: { title: variant || 'Default Title' } });
-const jacket = (index, quantity = 1) => line(index, { key: '8011:jacket', productId: 801, variantId: 8011, title: 'Competition jacket 350N', options: [['Cut', 'Mens'], ['Size', '44']], price: 18995, compareAt: 21995, quantity, picture: 'collection-fie-800n-jacket.jpg' });
+const jacket = (index, quantity = 1) => line(index, { key: '8011:jacket', productId: 801, variantId: 8011, handle: 'novus-mens-fencing-jacket-350n', options: [['Hand Orientation', 'Right'], ['Size', '48']], quantity });
+// The kids training kit holds an epee, a mask and a vest.
 const kit = index => line(index, {
-  key: '8021:kit', productId: 802, variantId: 8021, title: 'Club starter kit', price: 32900, picture: 'mega-club-kids.jpg',
-  components: [component('Foil', 'French grip, size 5'), component('Mask', 'M'), component('Glove', 'M'), component('Fencing socks', 'M', 2)],
+  key: '8021:kit', productId: 802, variantId: 8021, handle: 'kids-plastic-training-epee-kit', options: [['Color', 'Red']],
+  components: [component('Kids Plastic Training Epee', 'Red'), component('Kids Plastic Training Mask', 'Red'), component('Kids Plastic Training Vest', 'Red')],
 });
-const glove = (index, stock = 20) => line(index, { key: '8031:glove', productId: 803, variantId: 8031, title: 'Grip fencing glove', options: [['Size', 'M']], price: 3495, quantity: 2, stock, picture: 'collection-grip-fencing-glove.jpg' });
-const mask = index => line(index, { key: '8051:mask', productId: 805, variantId: 8051, title: 'Club mask 350N', options: [['Size', 'M']], price: 5495, picture: 'mega-club-repair.jpg' });
-const bag = index => line(index, { key: '8061:bag', productId: 806, variantId: 8061, title: 'Wheeled fencing bag', price: 9995, picture: 'mega-bags-wheel.jpg' });
-const plastron = index => line(index, { key: '8041:plastron', productId: 804, variantId: 8041, title: 'Underarm protector 800N', options: [['Side', 'Right'], ['Size', 'M']], price: 4995, available: false, picture: 'collection-underarm-plastron-800n.jpg' });
+const glove = (index, stock = 20) => line(index, { key: '8031:glove', productId: 803, variantId: 8031, handle: '3-weapon-washable-pro-grip-glove', options: [['Hand Orientation', 'Right'], ['Size', '8']], quantity: 2, stock });
+const mask = index => line(index, { key: '8051:mask', productId: 805, variantId: 8051, handle: 'novus-epee-fencing-mask-350n', options: [['Size', 'M']] });
+const bag = index => line(index, { key: '8061:bag', productId: 806, variantId: 8061, handle: 'wheel-bag', options: [['Color', 'Black']] });
+const plastron = index => line(index, { key: '8041:plastron', productId: 804, variantId: 8041, handle: 'novus-fencing-underarm-protector-350n', options: [['Hand Orientation', 'Right'], ['Size', 'M']], available: false });
 
 function cart(items, { note = '', discounts = [], codes = [], attributes = {} } = {}) {
   const subtotal = items.reduce((sum, item) => sum + item.final_line_price, 0);
@@ -63,22 +81,23 @@ function cart(items, { note = '', discounts = [], codes = [], attributes = {} } 
 }
 
 const standard = () => cart([jacket(0), kit(1), glove(2)]);
-// $643.80 reaches the $600 gift; $933.70 reaches both gifts; the standard cart ($588.85) is under the first.
+// $275.75 reaches the $250 gift; $540.65 reaches both gifts; the standard cart ($199.80) is under the first, past free
+// shipping at $150.
 const giftCart = (options = {}) => cart([jacket(0), kit(1), glove(2), mask(3)], options);
 const bothGiftsCart = () => cart([jacket(0, 2), kit(1), glove(2), mask(3), bag(4)]);
-const socks = { 'Free gift at $600': 'Club socks' };
+const socks = { 'Free gift at $250': 'Standard Socks' };
 
 // Cart gift metaobject entries, shaped like shop.metaobjects.cart_gift.values.
 const gift = (handle, name, value, minimum, picture, available = true, description = '') => ({
   system: { handle }, name: { value: name }, description: { value: description }, value: { value },
-  minimum_total: { value: minimum }, available: { value: available }, image: { value: typeof picture === 'string' ? image(picture) : picture },
+  minimum_total: { value: minimum }, available: { value: available }, image: { value: typeof picture === 'string' ? storePhoto(picture) : picture },
 });
-// Gifts with the same minimum total share a tier: two to choose from at $600 and at $900.
-export const cartGifts = (towelAvailable = true) => [
-  gift('club-socks', 'Club socks', 1800, 600, 'collection-fencing-socks-2-pack.jpg', true, 'Cushioned for long training days.'),
-  gift('training-towel', 'Training towel', 2400, 600, 'mega-footwear-socks.jpg', towelAvailable),
-  gift('mask-bag', 'Mask bag', 3200, 900, 'mega-bags-carry.jpg'),
-  gift('repair-kit', 'Repair kit', 2800, 900, 'mega-club-repair.jpg'),
+// Gifts with the same minimum total share a tier: two of the store's products to choose from at $250 and at $500.
+export const cartGifts = (tapeAvailable = true) => [
+  gift('standard-socks', 'Standard Socks', 1195, 250, 'standard-socks', true, 'Knee-high socks for training.'),
+  gift('point-tape', 'Point Tape', 895, 250, 'point-tape', tapeAvailable),
+  gift('single-weapon-bag', 'Single Weapon Bag', 895, 500, 'single-weapon-bag'),
+  gift('epee-rewire-kit', 'Epee Rewire Kit (FIE)', 895, 500, 'epee-rewire-kit'),
 ];
 // One gift per tier, as the store runs it: each is added without a choice.
 export const singleGifts = () => [
@@ -97,7 +116,7 @@ export const cartStates = [
   { id: 'gift-changing', group: 'Gifts', label: 'Changing gift', cart: () => giftCart({ attributes: socks }), client: true },
   { id: 'gift-change-error', group: 'Gifts', label: 'Gift change failed', cart: () => giftCart({ attributes: socks }), client: true },
   { id: 'gift-removed', group: 'Gifts', label: 'Gift removed', cart: () => cart([jacket(0), kit(1), glove(2)], { attributes: socks }) },
-  { id: 'gift-added', group: 'Gifts', label: 'One gift per tier, added', cart: giftCart, gifts: singleGifts },
+  { id: 'gift-added', group: 'Gifts', label: 'One gift per tier, added', cart: bothGiftsCart, gifts: singleGifts },
   { id: 'gift-added-removed', group: 'Gifts', label: 'One gift per tier, removed', cart: () => cart([glove(0)], { attributes: { 'Free gift at $175': 'Harut point protectors' } }), gifts: singleGifts },
   { id: 'updating', group: 'Line item', label: 'Updating quantity', cart: standard, client: true },
   { id: 'stock-limit', group: 'Line item', label: 'Stock limit', cart: () => cart([jacket(0), kit(1), glove(2, 2)]) },
@@ -109,8 +128,8 @@ export const cartStates = [
   { id: 'discount-applying', group: 'Discount code', label: 'Applying', cart: standard, client: true },
   { id: 'discount-invalid', group: 'Discount code', label: 'Code not accepted', cart: standard, client: true },
   { id: 'discount-error', group: 'Discount code', label: 'Check failed', cart: standard, client: true },
-  { id: 'discounts-applied', group: 'Discount code', label: 'Codes applied', cart: () => cart([jacket(0), kit(1), glove(2)], { discounts: [['WELCOME10', 5889]], codes: ['WELCOME10', 'FREESHIP'] }) },
-  { id: 'discount-remove-error', group: 'Discount code', label: 'Remove failed', cart: () => cart([jacket(0), kit(1), glove(2)], { discounts: [['WELCOME10', 5889]], codes: ['WELCOME10'] }), client: true },
+  { id: 'discounts-applied', group: 'Discount code', label: 'Codes applied', cart: () => cart([jacket(0), kit(1), glove(2)], { discounts: [['WELCOME10', 1998]], codes: ['WELCOME10', 'FREESHIP'] }) },
+  { id: 'discount-remove-error', group: 'Discount code', label: 'Remove failed', cart: () => cart([jacket(0), kit(1), glove(2)], { discounts: [['WELCOME10', 1998]], codes: ['WELCOME10'] }), client: true },
   { id: 'note-open', group: 'Order note', label: 'Writing a note', cart: standard, client: true },
   { id: 'note-unsaved', group: 'Order note', label: 'Unsaved note blocks checkout', cart: standard, client: true },
   { id: 'note-saving', group: 'Order note', label: 'Saving', cart: standard, client: true },
@@ -137,6 +156,6 @@ export const cartSettings = {
   cart_popular_collection_2: collection('Uniforms', 'collection-fie-800n-jacket.jpg'),
   cart_popular_collection_3: collection('Weapons', 'mega-club-reels.jpg'),
   cart_empty_link: '#collection',
-  cart_free_shipping_threshold: 250,
+  cart_free_shipping_threshold: 150,
 };
 

@@ -35,14 +35,25 @@ are matched by type on the destination and checked for compatibility. Keep every
 the resource arrays before validation. There is no implicit lookup by development-store ID or product title.
 
 The sizing-only pack creates a separate `size-charts` menu in the same order as `sizing-source.json` groups.
-`build-migration.mjs` adds `navigation-source.json`, `chart-assignments.json`, `pages-source.json`,
-`collections-source.json`, and `journal-source.json` to produce the complete `migration-manifest.json`.
-It also defines the Brand metaobject, whose logo shows on product cards for other brands (an entry's handle is its
-vendor's handle), and the product filter fields `custom.weapon` (Weapon), `custom.gender` (Gender),
+`build-migration.mjs` adds `navigation-source.json`, `chart-assignments.json`, `pages-source.json`, the
+collections, and `journal-source.json` to produce the complete `migration-manifest.json`. The collections are
+`collections-source.json`, a capture of the live store, with `collection-changes.json` applied: new collections, and
+title and member changes to captured ones. Keep approved collection changes there, so recapturing doesn't drop them.
+The installer creates new collections with their members, unpublished, and keeps existing ones as they are, so make
+changes to an existing collection in Shopify too.
+The build stops when the main menu breaks the category rules, and lists products that sit in two menu collections at
+the same depth; see [collection categories](../docs/shopify-collection-categories.md).
+It also defines the Brand metaobject, whose logo shows on product cards for other brands. `brands-source.json` names
+every vendor but our own with its logo in `media/brands/`; the pack makes a Brand entry for each one, with the
+vendor's handle as its handle (Fence With Fun (FWF) is `fence-with-fun-fwf`) and its logo as a new file. A vendor
+whose logo is `null` gets no entry until one is added, and the build lists it. The pack defines the product filter
+fields `custom.weapon` (Weapon), `custom.gender` (Gender),
 `custom.skill_level` (Skill Level), `custom.protection_rating` (Safety Level) and `custom.fie_status` (FIE Rating).
 It defines the product page's fields too: the Product feature and Spec metaobjects, `custom.subtitle`, the spec
 fields and `custom.care_symbols`, `custom.care_note`, `custom.features`, `custom.questions` and `custom.articles`; see
-[product specs](../docs/shopify-product-specs.md). `questions-source.json` holds the store's questions: the pack
+[product specs](../docs/shopify-product-specs.md). It defines the buy box module fields, `custom.buy_box_module` and
+`custom.sold_with`, and the shop's `custom.bundle_offers`, the bundle discount app's copy of its offers (see
+[buy box modules](../docs/shopify-buy-box-modules.md)). `questions-source.json` holds the store's questions: the pack
 creates them as Question entries, groups the FAQ page's into FAQ topics, and links them to the FAQ page, the Contact
 page and the collections; see [questions](../docs/shopify-questions.md). Definitions do not populate missing product values or enable
 Search & Discovery filters. See [collection filters](../docs/shopify-collection-filters.md).

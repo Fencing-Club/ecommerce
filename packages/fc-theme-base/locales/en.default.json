@@ -74,7 +74,8 @@
     },
     "loading": "Loading...",
     "total_reviews": "total reviews",
-    "star_reviews_info": "{{ rating_value }} out of {{ rating_max }} stars"
+    "star_reviews_info": "{{ rating_value }} out of {{ rating_max }} stars",
+    "breadcrumb_levels": "Show hidden levels"
   },
   "blogs": {
     "article": {
@@ -121,6 +122,10 @@
       "sold_out_size": "Size {{ size }} is sold out",
       "low": "Only {{ count }} left",
       "low_size": "Only {{ count }} left in size {{ size }}",
+      "preorder": "Available to pre-order",
+      "ships_by": "Ships by {{ date }}",
+      "ships_when_back": "Ships when it's back in stock",
+      "preorder_email": "We'll email you when it's on its way",
       "ships_same_day": "Ships within one business day",
       "ships_today": "Ships today",
       "order_within": "Order within {{ time }}",
@@ -140,6 +145,7 @@
     },
     "product": {
       "add_to_cart": "Add to cart",
+      "preorder": "Pre-order",
       "choose_options": "Choose options",
       "colors_available": "{{ count }} colors: {{ colors }}",
       "show_color": "Show {{ color }}",
@@ -183,7 +189,8 @@
       "taxes_included": "Taxes included.",
       "duties_included": "Duties included.",
       "duties_and_taxes_included": "Duties and taxes included.",
-      "shipping_policy_html": "<a href=\"{{ link }}\">Shipping</a> calculated at checkout.",
+      "shipping_policy_html": "<a href=\"{{ link }}\">Shipping</a> calculated at checkout",
+      "shipping_at_checkout": "Shipping calculated at checkout",
       "shop_all": "Shop all {{ brand }}",
       "selected_size": "size {{ size }}",
       "on_this_page": "On this page",
@@ -249,7 +256,7 @@
         "yes": "Yes",
         "no": "No",
         "weight": "Weight",
-        "weight_range": "{{ min }} to {{ max }}",
+        "weight_in_size": "{{ weight }} in size {{ size }}",
         "weapon": "Weapon",
         "category": {
           "gear_material": "Material",
@@ -319,18 +326,36 @@
     "kit": {
       "heading": "Complete the kit",
       "note": "Often bought together",
-      "current": "This item",
-      "option": "{{ option }} for {{ product }}",
       "add": "Add {{ count }} to cart"
     },
     "add_ons": {
       "heading": "Add to your order",
-      "price": "+{{ price }}"
+      "price": "+{{ price }}",
+      "item": "{{ product }}, item {{ number }}",
+      "add_another": "Add another",
+      "remove": "Remove {{ item }}"
+    },
+    "bundle": {
+      "heading": "Bundle and save",
+      "mix": "Mix and match",
+      "buy": "Buy {{ count }}",
+      "save": "Save {{ percent }}%",
+      "save_each": "Save {{ amount }} each",
+      "each": "{{ price }} each",
+      "item": "item {{ number }}",
+      "popular": "Most popular"
+    },
+    "modules": {
+      "option": "{{ option }} for {{ item }}"
     },
     "rewards": {
       "shipping_remaining_html": "Add {{ amount }} more for free US shipping",
       "gift_remaining_html": "Add {{ amount }} more for free {{ gift }}",
-      "any_gift_remaining_html": "Add {{ amount }} more for a free gift"
+      "any_gift_remaining_html": "Add {{ amount }} more for a free gift",
+      "stop": "{{ reward }} at {{ amount }}",
+      "free_shipping": "free US shipping",
+      "any_gift": "a free gift",
+      "summary": "{{ rewards }}."
     },
     "reviews": {
       "write": "Write a review",
@@ -478,6 +503,10 @@
       "included_items": {
         "one": "{{ count }} included item",
         "other": "{{ count }} included items"
+      },
+      "selected_parts": {
+        "one": "{{ count }} selected part",
+        "other": "{{ count }} selected parts"
       },
       "order_summary": "Order summary",
       "items_subtotal": "Items subtotal",
@@ -681,6 +710,7 @@
       "level_350n": "Club training and most domestic events.",
       "level_800n": "Extra protection. Not FIE approved.",
       "level_800n_fie": "Clothing for FIE events.",
+      "level_1600n": "Mask bibs. Not FIE approved.",
       "level_1600n_fie": "Mask bibs for FIE events.",
       "level_fie": "FIE approved, no newton rating."
     },
