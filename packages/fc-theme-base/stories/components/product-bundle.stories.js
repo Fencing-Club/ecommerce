@@ -16,13 +16,14 @@ const grip = (title = 'Black') => {
 };
 
 const quantity = (canvas) => canvas.getByRole('spinbutton', { name: /^Quantity/ });
-const stepper = snippet('ui-quantity-stepper');
+const buyRow = snippet('product-buy-row');
 
 /**
- * `snippets/product-bundle.liquid`: Bundle and save, packs to pick beside the product form's quantity, each with its
+ * `snippets/product-bundle.liquid`: Bundle and save, packs to pick above the product form's buy row, each with its
  * price per item, total and saving. Picking a pack sets the quantity, and a new quantity picks the biggest pack it
  * reaches. Mix and match gives the count a row of dropdowns per item, so one pack can hold several colors; a row can't
- * take stock the other rows already have.
+ * take stock the other rows already have. The packs and the buy row sit in the product page's buy box wrappers; the
+ * story's form goes nowhere, so Add to cart stays on the story.
  */
 export default {
   title: 'Components/Product bundle',
@@ -30,8 +31,13 @@ export default {
   render: snippet('product-bundle', { globals: { cart: { currency: { iso_code: 'USD', symbol: '$' } } } }),
   args: { product: grip(), variant: grip().selected_variant, shop: bundleShop(grip().id), id_prefix: 'story', form_id: 'story-form' },
   decorators: [
-    (story) =>
-      `<form id="story-form" style="display: grid; gap: 1rem; max-width: 46rem">${story()}${stepper({ id: 'story-quantity', name: 'quantity', product_title: grip().title })}</form>`,
+    (story, { args }) => `
+      <div class="product-page__options" style="max-width: 46rem">
+        <div class="product-page__module">${story()}</div>
+        <form id="story-form" class="product-page__actions" onsubmit="event.preventDefault()">
+          ${buyRow({ product: args.product, variant: args.variant, form_id: 'story-form', quantity_id: 'story-quantity' })}
+        </form>
+      </div>`,
   ],
 };
 
