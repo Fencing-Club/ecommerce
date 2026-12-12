@@ -1,0 +1,119 @@
+// The sync Worker keeps the storefront copy in step when offers change outside the app, such as an offer deleted or
+// paused on Shopify's Discounts list. Shopify reports each discount change by webhook, and the Worker rebuilds the copy
+// with the app's own code. It also rebuilds every connected shop's copy once a day. See docs/sync-worker.md.
+import type { AdminQuery } from "../../shared/adminApi"
+import { syncStorefrontOffers } from "../../shared/storefrontOffers"
+import {
+  accessToken,
+  adminApiVersion,
+  connectedShops,
+  connectShop,
+  type Env,
+  forgetShop,
+  idTokenShop,
+  isSignedWebhook,
+  shopDomain
+} from "./shopify"
+
+export type { Env } from "./shopify"
+
+/** The admin's UI extensions call the Worker from Shopify's extension host. */
+const corsHeaders = {
+  "access-control-allow-origin": "https://extensions.shopifycdn.com",
+  "access-control-allow-methods": "POST",
+  "access-control-allow-headers": "authorization",
+  "access-control-max-age": "86400"
+}
+
+/** Admin API calls with the shop's offline token, in the shape the app's shared code takes. */
+const adminQuery =
+  (shop: string, token: string): AdminQuery =>
+  async (query, options) => {
+    const response = await fetch(`https://${shop}/admin/api/${adminApiVersion}/graphql.json`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-shopify-access-token": token },
+      body: JSON.stringify({ query, variables: options?.variables })
+    })
+    if (!response.ok) {
+      throw new Error(`The Admin API answered ${response.status} for ${shop}`)
+    }
+    return response.json()
+  }
+
+/** Rebuilds a shop's storefront copy. A shop that never connected has no token, so it's left alone. */
+async function syncShop(env: Env, shop: string) {
+  const token = await accessToken(env, shop)
+  if (token) {
+    await syncStorefrontOffers(adminQuery(shop, token))
+  }
+}
+
+/** The Offers page and the settings panel connect the shop with the admin's ID token each time they open. */
+async function connect(request: Request, env: Env) {
+  const idToken = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1]
+  const shop = idToken ? await idTokenShop(idToken, env) : null
+  if (!idToken || !shop) {
+    return new Response(null, { status: 401, headers: corsHeaders })
+  }
+  await connectShop(env, shop, idToken)
+  return new Response(null, { status: 204, headers: corsHeaders })
+}
+
+const syncTopics = new Set(["discounts/create", "discounts/update", "discounts/delete"])
+
+/**
+ * A discount change rebuilds the shop's copy, and uninstalling the app drops its tokens. A failed rebuild answers 500,
+ * so Shopify sends the webhook again.
+ */
+async function webhook(request: Request, env: Env) {
+  const body = await request.arrayBuffer()
+  if (!(await isSignedWebhook(body, request.headers.get("x-shopify-hmac-sha256"), env.SHOPIFY_CLIENT_SECRET))) {
+    return new Response(null, { status: 401 })
+  }
+  const shop = request.headers.get("x-shopify-shop-domain") ?? ""
+  const topic = request.headers.get("x-shopify-topic") ?? ""
+  if (!shopDomain.test(shop)) {
+    return new Response(null, { status: 400 })
+  }
+  try {
+    if (topic === "app/uninstalled") {
+      await forgetShop(env, shop)
+    } else if (syncTopics.has(topic)) {
+      await syncShop(env, shop)
+    }
+  } catch (error) {
+    console.error(`The ${topic} webhook for ${shop} failed`, error)
+    return new Response(null, { status: 500 })
+  }
+  return new Response(null, { status: 200 })
+}
+
+export async function handle(request: Request, env: Env): Promise<Response> {
+  const { pathname } = new URL(request.url)
+  if (pathname === "/connect" && request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders })
+  }
+  if (pathname === "/connect" && request.method === "POST") {
+    return connect(request, env)
+  }
+  if (pathname === "/webhooks" && request.method === "POST") {
+    return webhook(request, env)
+  }
+  return new Response(null, { status: 404 })
+}
+
+/**
+ * Rebuilds every connected shop's copy, which also renews each shop's tokens, so a shop that goes 90 days without a
+ * discount change or an admin visit keeps its refresh token.
+ */
+async function syncEveryShop(env: Env) {
+  for (const shop of await connectedShops(env)) {
+    await syncShop(env, shop).catch((error: unknown) => console.error(`The daily sync for ${shop} failed`, error))
+  }
+}
+
+export default {
+  fetch: handle,
+  scheduled: (_controller: unknown, env: Env, context: { waitUntil(promise: Promise<unknown>): void }) =>
+    context.waitUntil(syncEveryShop(env))
+}

@@ -35,6 +35,7 @@ import {
 } from "../../../shared/offer"
 import { type Money, PackPriceTable, type Translate } from "../../../shared/PackPriceTable"
 import { type LiveOffer, liveOffers, syncStorefrontOffers } from "../../../shared/storefrontOffers"
+import { connectSyncWorker } from "../../../shared/syncWorker"
 import {
   addPackRow,
   checkDraft,
@@ -201,6 +202,11 @@ export function BundleOfferSettings({ api }: { api: Api }) {
 
   // Merchants switch between a code and an automatic discount above the panel while it's open.
   useEffect(() => api.discounts.discountMethod.subscribe(setMethod), [api])
+
+  // Keeps the shop connected to the sync Worker. The Offers page reports when it can't be reached.
+  useEffect(() => {
+    void connectSyncWorker(api.auth.idToken).catch(() => undefined)
+  }, [api])
 
   useEffect(() => {
     void loadDraft(api).then((loaded) => {

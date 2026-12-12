@@ -11,6 +11,7 @@ import { conflicts, fetchMembers, maxMembers, type Member, scopeCollections } fr
 import { isAmountPack, offerCovers, type OfferConfig, type OfferScope, type Pack } from "../../../shared/offer"
 import { type Money, PackPriceTable, type Translate } from "../../../shared/PackPriceTable"
 import { type LiveOffer, liveOffers, syncStorefrontOffers } from "../../../shared/storefrontOffers"
+import { connectSyncWorker } from "../../../shared/syncWorker"
 import {
   type CheckedProduct,
   deleteOffer,
@@ -81,6 +82,8 @@ export function OffersHome({ api }: { api: Api }) {
   const [loaded, setLoaded] = useState<Loaded>()
   const [loadFailed, setLoadFailed] = useState(false)
   const [syncFailed, setSyncFailed] = useState(false)
+  /** Whether the sync Worker couldn't be reached, so offers changed elsewhere won't reach product pages on their own. */
+  const [connectFailed, setConnectFailed] = useState(false)
   /**
    * Products in more than one offer, and every product the offers cover. Read after the offers, as it can take a few
    * requests.
@@ -136,9 +139,14 @@ export function OffersHome({ api }: { api: Api }) {
               setCoverage(found)
             }
           })
-        await syncStorefrontOffers(api.query, discounts)
-          .then(() => setSyncFailed(false))
-          .catch(() => setSyncFailed(true))
+        await Promise.all([
+          syncStorefrontOffers(api.query, discounts)
+            .then(() => setSyncFailed(false))
+            .catch(() => setSyncFailed(true)),
+          connectSyncWorker(api.auth.idToken)
+            .then(() => setConnectFailed(false))
+            .catch(() => setConnectFailed(true))
+        ])
       } catch {
         if (current) {
           setLoadFailed(true)
@@ -364,7 +372,9 @@ export function OffersHome({ api }: { api: Api }) {
         {t("allDiscounts")}
       </s-button>
 
-      {loaded ? <PageBanner t={t} loaded={loaded} syncFailed={syncFailed} onRetry={reload} /> : null}
+      {loaded ? (
+        <PageBanner t={t} loaded={loaded} syncFailed={syncFailed} connectFailed={connectFailed} onRetry={reload} />
+      ) : null}
       {groups.length > 0 ? (
         <s-banner
           tone="warning"
@@ -694,14 +704,24 @@ function Metric({ label, value, onClick }: MetricProps) {
   )
 }
 
-type PageBannerProps = { t: Translate; loaded: Loaded; syncFailed: boolean; onRetry: () => void }
+type PageBannerProps = {
+  t: Translate
+  loaded: Loaded
+  syncFailed: boolean
+  connectFailed: boolean
+  onRetry: () => void
+}
 
-/** The one problem most worth fixing first, if any: a failed storefront sync, then the discount limit. */
-function PageBanner({ t, loaded, syncFailed, onRetry }: PageBannerProps) {
-  if (syncFailed) {
+/**
+ * The one problem most worth fixing first, if any: a failed storefront sync, then an unreachable sync Worker, then the
+ * discount limit.
+ */
+function PageBanner({ t, loaded, syncFailed, connectFailed, onRetry }: PageBannerProps) {
+  if (syncFailed || connectFailed) {
+    const key = syncFailed ? "sync" : "connect"
     return (
-      <s-banner tone="critical" heading={t("sync.heading")}>
-        {t("sync.body")}
+      <s-banner tone={syncFailed ? "critical" : "warning"} heading={t(`${key}.heading`)}>
+        {t(`${key}.body`)}
         <s-button slot="secondary-actions" onClick={onRetry}>
           {t("tryAgain")}
         </s-button>
