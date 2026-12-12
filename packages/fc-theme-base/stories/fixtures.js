@@ -349,7 +349,7 @@ const buyBoxProduct = ({ id, handle, options: given, soldOut = [] }) => {
 };
 
 /**
- * The shop's bundle offers, as the bundle discount app copies them into custom.bundle_offers: one that covers the
+ * The shop's bundle offers, as Merchant Kit copies them into custom.bundle_offers: one that covers the
  * product with this id, Buy 3 to save 10%, 5 to save 15% and 10 to save 20%, counting a product's variants together
  * so Mix and match is allowed, or as changed.
  */

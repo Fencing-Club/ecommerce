@@ -50,7 +50,7 @@
     "packages/copacker-emails": {
       "entry": ["src/emails/*.tsx"]
     },
-    "apps/fc-bundle-discounts": {
+    "apps/merchant-kit": {
       "entry": [
         "extensions/bundle-discount/src/index.ts",
         "extensions/bundle-offer-settings/src/index.tsx",

@@ -76,7 +76,7 @@ every variant's stock.
 
 ### Bundle offers
 
-Each offer is an automatic discount from the bundle discount app, set up under Discounts: its packs, each a quantity,
+Each offer is an automatic discount from Merchant Kit, our app, set up under Discounts: its packs, each a quantity,
 a percentage off or a fixed amount off each item, the pack to start on, the pack to mark Most popular, how it counts,
 and the products it covers. Packs have no names. It counts each variant on its own, a product's variants together, or everything in the offer together; the
 last two allow Mix and match. It covers the products and
