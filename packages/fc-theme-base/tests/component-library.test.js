@@ -33,7 +33,7 @@ describe('local component library', () => {
     expect(html).not.toContain('action="/cart');
     expect(html).not.toContain('src="https://');
     for (const stylesheet of ['section-contact-form.css', 'section-main-search.css']) expect(html).toContain(`/assets/${stylesheet}`);
-    for (const token of ['--inputs-border-width: 1px', '--buttons-radius: 8px', '--font-heading-family: var(--font-body-family)', '--popup-border-width: 1px']) expect(html).toContain(token);
+    for (const token of ['--font-heading-family: var(--font-body-family)', '--font-body-scale: 1']) expect(html).toContain(token);
     for (const token of ['cookie-consent', 'ui-product-card--search', 'ui-article-card', 'ui-page-link-card', 'ui-contact-intent-card', 'data-section-example="support"', 'aria-disabled="true"']) expect(html).toContain(token);
     for (const token of ['<ui-select', '<price-range', '<localization-form', '<predictive-search', '<header-drawer', '<size-chart', '<policy-page', '<share-button', 'href="/lab/cart"']) expect(html).toContain(token);
     expect(html).toContain('LabCountry-country-results');

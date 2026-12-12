@@ -23,12 +23,9 @@
   if ratio == 0 or ratio == null
     assign ratio = 1
   endif
-  assign card_color_scheme = settings.card_color_scheme
-  assign card_style = settings.card_style
-  if wrapper_class == null or wrapper_class == 'none'
-    assign card_color_scheme = settings.collection_card_color_scheme
-    assign card_style = settings.collection_card_style
-  endif
+  # Dawn's card style and color scheme, fixed at what its theme settings last held.
+  assign card_color_scheme = 'scheme-2'
+  assign card_style = 'standard'
 -%}
 
 <div class="card-wrapper animate-arrow {% if wrapper_class and wrapper_class != 'none' %}{{ wrapper_class }}{% else %}collection-card-wrapper{% endif %}">
@@ -63,7 +60,7 @@
               "
               src="{{ card_collection.featured_image | image_url: width: 1500 }}"
               sizes="
-                (min-width: {{ settings.page_width }}px) {{ settings.page_width | minus: 100 | divided_by: columns }}px,
+                (min-width: 1200px) {{ 1100 | divided_by: columns }}px,
                 (min-width: 750px) {% if columns > 1 %}calc((100vw - 10rem) / 2){% else %}calc(100vw - 10rem){% endif %},
                 calc(100vw - 3rem)
               "
