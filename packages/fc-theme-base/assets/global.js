@@ -231,10 +231,6 @@ class MenuDrawer extends HTMLElement {
     if (detailsElement === this.mainDetailsToggle) {
       if (isOpen) event.preventDefault();
       isOpen ? this.closeMenuDrawer(event, summaryElement) : this.openMenuDrawer(summaryElement);
-
-      if (window.matchMedia('(max-width: 990px)')) {
-        document.documentElement.style.setProperty('--viewport-height', `${window.innerHeight}px`);
-      }
     } else {
       // Submenus expand in place, so the parent list stays visible and focus is not
       // trapped inside the panel the way a drill-down requires.
@@ -323,6 +319,16 @@ customElements.define('menu-drawer', MenuDrawer);
 class HeaderDrawer extends MenuDrawer {
   constructor() {
     super();
+    // The header's promo and utility rows come back only once the drawer has slid away, so it doesn't jump while it closes.
+    this.mainDetailsToggle.addEventListener('toggle', () => {
+      if (!this.mainDetailsToggle.open) this.header?.classList.remove('menu-open');
+    });
+    // On phones and tablets the drawer is the menu, so its links go in once the page is idle, not on the first tap.
+    if (!window.matchMedia('(max-width: 989px)').matches) return;
+    const renderWhenIdle = () =>
+      'requestIdleCallback' in window ? requestIdleCallback(() => this.renderContent()) : setTimeout(() => this.renderContent(), 200);
+    if (document.readyState === 'complete') renderWhenIdle();
+    else window.addEventListener('load', renderWhenIdle, { once: true });
   }
 
   openMenuDrawer(summaryElement) {
@@ -333,10 +339,7 @@ class HeaderDrawer extends MenuDrawer {
     // `menu-open` collapses the promo and utility rows on phones, so the header has to
     // be measured after the class lands or the drawer is offset by rows that are gone.
     this.header.classList.add('menu-open');
-    document.documentElement.style.setProperty(
-      '--header-bottom-position',
-      `${parseInt(this.header.getBoundingClientRect().bottom - this.borderOffset)}px`
-    );
+    this.setHeaderBottom();
 
     setTimeout(() => {
       this.mainDetailsToggle.classList.add('menu-opening');
@@ -361,17 +364,19 @@ class HeaderDrawer extends MenuDrawer {
   closeMenuDrawer(event, elementToFocus) {
     if (!elementToFocus) return;
     super.closeMenuDrawer(event, elementToFocus);
-    this.header.classList.remove('menu-open');
     window.removeEventListener('resize', this.onResize);
   }
 
+  // Set on the drawer rather than the page, so only the drawer restyles.
+  setHeaderBottom() {
+    this.style.setProperty(
+      '--header-bottom-position',
+      `${parseInt(this.header.getBoundingClientRect().bottom - this.borderOffset)}px`
+    );
+  }
+
   onResize = () => {
-    this.header &&
-      document.documentElement.style.setProperty(
-        '--header-bottom-position',
-        `${parseInt(this.header.getBoundingClientRect().bottom - this.borderOffset)}px`
-      );
-    document.documentElement.style.setProperty('--viewport-height', `${window.innerHeight}px`);
+    if (this.header) this.setHeaderBottom();
   };
 }
 

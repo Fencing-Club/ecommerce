@@ -55,8 +55,14 @@
     display: flex;
     grid-area: 1 / 1;
   }
+  /* While one announcement stands alone, as a vacation one does while the store is away, the others and the arrows
+     go. */
+  .announcement-bar__track:has([data-carousel-only]) > :not(:has([data-carousel-only])),
+  .announcement-bar:has([data-carousel-only]) .announcement-bar__control {
+    display: none;
+  }
   /* Room for the arrows on either side of the message. */
-  .announcement-bar:has(.announcement-bar__control) .ui-banner {
+  .announcement-bar:has(.announcement-bar__control):not(:has([data-carousel-only])) .ui-banner {
     padding-inline: calc(var(--page-gutter) + var(--spacing-10));
   }
   .announcement-bar__control {

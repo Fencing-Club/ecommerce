@@ -100,6 +100,8 @@ with no valid groups shows the empty state instead of an empty container.
   and close. Reduced motion skips transitions. Native focus containment and scroll locking remain active through
   dismissal, then focus returns to Size guide. The header and compact footer stay visible while the body scrolls.
   Without JavaScript Size guide is a normal link to the assigned chart page. Closing and reopening preserves chart selections.
+  The drawer's chart waits in a `<template data-drawer-later>` until the drawer first opens, so the product page
+  doesn't build the table at load.
 - Initial HTML contains all size columns, and help is open without JavaScript. Printing includes every size column,
   expands help, and hides interaction controls. Screen-only column hiding never discards measurement data.
 

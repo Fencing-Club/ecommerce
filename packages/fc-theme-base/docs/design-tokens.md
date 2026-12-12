@@ -48,7 +48,8 @@ No other setting writes a token.
   `--spacing-4`, 16px). Half steps use a hyphen: `--spacing-1-5`.
 - Size text with `--text-xs` to `--text-5xl` and their `--text-*--line-height` pairs, and weight it with
   `--font-weight-*`. One family, `--font-sans`, the device's own font: SF Pro on Apple devices, Segoe UI Variable on Windows 11,
-  Roboto on Android. Nothing downloads. `--font-body-family` and `--font-heading-family` point at it.
+  Roboto on Android. Nothing downloads. `--font-body-family` and `--font-heading-family` point at it. `--font-mono`, the
+  device's monospace font, sets codes a shopper types, such as a gift card's.
 - Give text a size by its role:
   - Page title: `--text-3xl` on phones, `--text-4xl` from 750px.
   - Section heading: `--text-2xl` on phones, `--text-3xl` from 750px.

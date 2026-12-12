@@ -2,8 +2,8 @@
 <script src="{{ 'collection-filters.js' | asset_url }}" type="module"></script>
 <script src="{{ 'collection-load-more.js' | asset_url }}" type="module"></script>
 <script src="{{ 'collection-page.js' | asset_url }}" type="module"></script>
+{%- comment -%} The quick view dialog brings `product-form.js`, which the cards' quick add uses too. {%- endcomment -%}
 {%- unless section.settings.quick_add == 'none' -%}
-  <script src="{{ 'product-form.js' | asset_url }}" defer="defer"></script>
   {%- render 'quick-view-dialog' -%}
 {%- endunless -%}
 
@@ -120,7 +120,12 @@
             {%- comment -%} The filter groups' h3 names sit under this heading, not straight under the page's h1. {%- endcomment -%}
             <h2 class="visually-hidden">{{ 'collections.toolbar.filters' | t }}</h2>
             {%- assign desktop_filter_id = section.id | append: '-desktop' -%}
-            {%- render 'collection-facet-filters', results: collection, section_id: desktop_filter_id, show_categories: true -%}
+            {%- render 'collection-facet-filters',
+              results: collection,
+              section_id: desktop_filter_id,
+              show_categories: true,
+              assets: false
+            -%}
           </aside>
         {%- endif -%}
 

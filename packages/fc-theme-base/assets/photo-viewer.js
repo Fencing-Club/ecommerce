@@ -3,7 +3,7 @@
  * photo, and the arrow keys move between photos, from a 3D model too. Close and Escape shut it, and focus goes back to
  * the opener. Videos pause when the photo changes or the viewer closes. `fill(photos)` swaps in other photos, each
  * with an optional caption under it, as Reviews does each time it opens the viewer. The arrows and thumbnails hide
- * with one photo.
+ * with one photo. Photos the page passes in a `template[data-photo-viewer-later]` go in when the viewer first opens.
  */
 const pauseMedia = (root) => {
   for (const video of root.querySelectorAll('video')) video.pause();
@@ -37,6 +37,7 @@ class PhotoViewer extends HTMLElement {
   /** Opens the viewer at a photo; focus goes back to `opener` when it closes. */
   show(index, opener) {
     if (!this.dialog || this.dialog.open) return;
+    this.renderLater();
     this.opener = opener;
     this.dialog.showModal();
     this.gallery?.show(index, 'instant');
@@ -78,6 +79,13 @@ class PhotoViewer extends HTMLElement {
     this.captions = photos.map((photo) => photo.caption ?? null);
     // A new set of photos starts unmarked, so opening it marks the first one shown and draws its caption.
     if (this.gallery) delete this.gallery.dataset.currentPhoto;
+    this.updateControls();
+  }
+
+  renderLater() {
+    const templates = this.querySelectorAll('template[data-photo-viewer-later]');
+    if (templates.length === 0) return;
+    for (const template of templates) template.replaceWith(template.content);
     this.updateControls();
   }
 

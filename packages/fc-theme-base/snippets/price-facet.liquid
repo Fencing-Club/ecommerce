@@ -5,11 +5,14 @@
 
   @param {object} filter - Shopify's price range filter.
   @param {string} id_prefix - Starts the fields' ids, so each copy of the filter on a page is unique.
+  @param {boolean} [script] - False leaves out `price-range.js`, where another copy on the page loads it.
 
   @example
   <price-range>{% render 'price-facet', filter: filter, id_prefix: 'Filter-' %}</price-range>
 {% enddoc %}
-<script src="{{ 'price-range.js' | asset_url }}" defer="defer"></script>
+{%- unless script == false -%}
+  <script src="{{ 'price-range.js' | asset_url }}" defer="defer"></script>
+{%- endunless -%}
 {%- liquid
   assign from_id = id_prefix | append: filter.label | append: '-GTE'
   assign to_id = id_prefix | append: filter.label | append: '-LTE'

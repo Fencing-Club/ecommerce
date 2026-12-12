@@ -155,9 +155,30 @@ export const templatePage =
       const options = { variables, globals: { ...storeGlobals, ...context.globals } };
       return `${staticSection('main-password-header', options)}<main id="MainContent" class="password-main">${main}</main><footer>${staticSection('main-password-footer', options)}</footer>`;
     }
-    return [
-      `<div class="header-group">${groupSections('header-group', context).join('')}</div>`,
-      `<main id="MainContent" class="content-for-layout focus-none" role="main" tabindex="-1" data-template="${name}">${main}</main>`,
-      groupSections('footer-group', context).join(''),
-    ].join('');
+    return themeLayout(name, main, context);
+  };
+
+// `layout/theme.liquid`'s page: the header group, the template's sections in `<main>`, then the footer group.
+const themeLayout = (name, main, context) =>
+  [
+    `<div class="header-group">${groupSections('header-group', context).join('')}</div>`,
+    `<main id="MainContent" class="content-for-layout focus-none" role="main" tabindex="-1" data-template="${name}">${main}</main>`,
+    groupSections('footer-group', context).join(''),
+  ].join('');
+
+/**
+ * A story `render` function for a page whose template is Liquid and renders one section with `{% section %}`, such as
+ * `gift_card`: that section in `<main>`, between the header and footer groups. Its args replace the section's settings.
+ * `variables` adds the page's objects, such as `gift_card`, to every section.
+ *
+ * @param {string} name The template: `gift_card`.
+ * @param {string} type The section the template renders.
+ * @param {{ variables?: Record<string, unknown>, globals?: Record<string, unknown> }} [options]
+ */
+export const sectionPage =
+  (name, type, { variables = {}, globals = {} } = {}) =>
+  (args = {}) => {
+    const context = { variables, globals: { ...pageContext(name), ...globals } };
+    const main = section(type, { id: type, variables, globals: { ...storeGlobals, ...context.globals } })(args);
+    return themeLayout(name, main, context);
   };

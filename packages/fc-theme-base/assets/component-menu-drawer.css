@@ -9,7 +9,7 @@
   cursor: default;
   width: 100%;
   height: calc(100vh - 100%);
-  height: calc(var(--viewport-height, 100vh) - (var(--header-bottom-position, 100%)));
+  height: calc(100dvh - var(--header-bottom-position, 100%));
   top: 100%;
   left: 0;
   background: rgba(var(--color-foreground), 0.5);
@@ -36,15 +36,14 @@ menu-drawer > details[open] > summary::before {
   padding: 0;
   background-color: rgb(var(--color-background));
   overflow-x: hidden;
-  filter: drop-shadow(
-    var(--drawer-shadow-horizontal-offset) var(--drawer-shadow-vertical-offset) var(--drawer-shadow-blur-radius)
-      rgba(var(--color-shadow), var(--drawer-shadow-opacity))
-  );
+  /* A box shadow, unlike a drop-shadow filter, doesn't repaint the whole drawer as it slides. */
+  box-shadow: var(--drawer-shadow-horizontal-offset) var(--drawer-shadow-vertical-offset)
+    var(--drawer-shadow-blur-radius) rgba(var(--color-shadow), var(--drawer-shadow-opacity));
 }
 
 .js .menu-drawer {
   height: calc(100vh - 100%);
-  height: calc(var(--viewport-height, 100vh) - (var(--header-bottom-position, 100%)));
+  height: calc(100dvh - var(--header-bottom-position, 100%));
 }
 
 .js details[open] > .menu-drawer,

@@ -18,7 +18,6 @@ class PredictiveSearch extends SearchForm {
     if (this.idleResults) this.idleResults.inert = true;
 
     this.setupEventListeners();
-    this.updatePanelGeometry();
   }
 
   setupEventListeners() {
@@ -35,7 +34,9 @@ class PredictiveSearch extends SearchForm {
       ?.querySelector('[data-clear-recent-searches]')
       ?.addEventListener('click', this.onClearRecentSearches.bind(this));
 
-    window.addEventListener('resize', this.updatePanelGeometry.bind(this));
+    window.addEventListener('resize', () => {
+      if (this.isOpen || this.hasAttribute('idle')) this.updatePanelGeometry();
+    });
   }
 
   getQuery() {
@@ -177,6 +178,8 @@ class PredictiveSearch extends SearchForm {
   }
 
   onFocus() {
+    // Opening the header search focuses the field, so the scrim and panel get their place before the first frame.
+    if (this.details?.open) this.updatePanelGeometry();
     this.dismissed = false;
     const currentSearchTerm = this.getQuery();
 
@@ -390,10 +393,11 @@ class PredictiveSearch extends SearchForm {
     this.setLiveRegionText(this.querySelector('[data-predictive-search-live-region-count-value]').textContent);
   }
 
+  // The header panel is fixed and full-bleed, so it needs the header's own bottom edge. It's measured when the panel
+  // opens, not at load, and set on the search rather than the page, so only the search restyles.
   updatePanelGeometry() {
-    // The header panel is fixed and full-bleed, so it needs the header's own bottom edge.
     const headerBottom = Math.max(document.querySelector('.section-header')?.getBoundingClientRect().bottom ?? 0, 0);
-    const style = document.documentElement.style;
+    const style = (this.details ?? this).style;
     style.setProperty('--predictive-search-top', `${headerBottom}px`);
     style.setProperty('--predictive-search-max', `${window.innerHeight - headerBottom}px`);
   }

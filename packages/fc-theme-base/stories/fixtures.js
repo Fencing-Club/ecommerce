@@ -497,6 +497,26 @@ export const giftCardProduct = (amount = 5000) => {
   };
 };
 
+/**
+ * A $50 gift card as its own page reads it, the Pen's Recipient page: sent as a gift to Sam Lee with a message, with
+ * nothing spent, no expiry date and an Apple Wallet pass. `changes` replace its fields, such as `{ balance: 3250 }`
+ * for a card that's partly spent. Amounts are in cents.
+ */
+export const giftCard = (changes = {}) => ({
+  balance: 5000,
+  initial_value: 5000,
+  code: 'GZ7K4MPX9QTRWH2D',
+  last_four_characters: 'wh2d',
+  enabled: true,
+  expired: false,
+  expires_on: null,
+  message: 'Happy birthday! See you at the club.',
+  pass_url: '/gift_cards/1/pass',
+  recipient: { name: 'Sam Lee', nickname: 'Sam', email: 'sam@example.com' },
+  url: '/gift_cards/1',
+  ...changes,
+});
+
 // The store's photos of its Novus jacket: front, back, a fencer wearing it, the collar, a team in it and the side.
 const jacketPhotos = storeProduct('novus-mens-fencing-jacket-350n').images;
 const feature = (photo, heading, text) => ({ image: { value: { ...photo, alt: '' } }, heading: { value: heading }, text: { value: text } });

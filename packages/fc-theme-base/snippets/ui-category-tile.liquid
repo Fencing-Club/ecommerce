@@ -13,6 +13,8 @@
   @param {string} [heading] - The card's name as a heading: h2 where the cards sit right under the page's h1, or h3
     (default) under a section heading.
   @param {string} [attributes] - Attributes for the card's root, such as a theme block's shopify_attributes.
+  @param {string} [sizes] - The card photo's width at each screen size, from the section that knows its columns.
+    Default: three columns on desktops, two on tablets and one on phones, as in Shop by category.
 
   @example
   {% render 'ui-category-tile', url: link.url, label: link.title, count: link.object.all_products_count, image: link.object.featured_image %}
@@ -24,6 +26,10 @@
     assign count_text = 'products.facets.product_count_simple' | t: count: count
   endif
   assign heading_tag = heading | default: 'h3'
+  assign card_sizes = sizes
+  if card_sizes == blank
+    assign card_sizes = '(min-width: 1296px) 395px, (min-width: 990px) calc((100vw - 112px) / 3), (min-width: 750px) calc((100vw - 64px) / 2), calc(100vw - 32px)'
+  endif
 -%}
 {%- if layout == 'card' -%}
   <article class="ui-category-tile ui-category-tile--card" {{ attributes }}>
@@ -36,7 +42,7 @@
           | image_tag:
             class: 'ui-category-tile__image',
             widths: '400, 600, 800',
-            sizes: '(min-width: 990px) 400px, (min-width: 750px) 50vw, 100vw',
+            sizes: card_sizes,
             alt: '',
             loading: 'lazy'
         }}
