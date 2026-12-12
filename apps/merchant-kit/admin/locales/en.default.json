@@ -184,5 +184,250 @@
     "variant": "Each variant counts alone",
     "product": "A product's variants count together",
     "offer": "Any mix counts together"
+  },
+  "nav": {
+    "offers": "Bundle and save",
+    "restock": "Back in stock",
+    "emails": "Emails",
+    "settings": "Settings"
+  },
+  "emails": {
+    "heading": "Emails",
+    "loadFailed": "Emails didn't load",
+    "missing": {
+      "heading": "This email doesn't exist",
+      "body": "Choose an email from the list."
+    },
+    "list": {
+      "heading": "Sent to shoppers",
+      "intro": "Edit an email's subject and body in Liquid, or go back to the default at any time."
+    },
+    "status": {
+      "custom": "Edited"
+    },
+    "kinds": {
+      "back-in-stock": {
+        "name": "Back in stock",
+        "description": "Sent when an item a shopper asked about can be bought again.",
+        "values": {
+          "shop.name": "Your store's name.",
+          "shop.url": "Your online store's address.",
+          "product.title": "The product's title.",
+          "product.url": "The product page's address.",
+          "product.featured_image": "The product's main image address. Empty when it has none.",
+          "variant.title": "The variant's title, such as Medium. Default Title when the product has no options.",
+          "variant.url": "The product page's address with this variant chosen.",
+          "variant.price": "The variant's price. The money filter shows it in your store's currency.",
+          "variant.inventory_quantity": "Units for sale online. Empty when you don't track stock.",
+          "variant.image": "The variant's own image address. Empty when it has none.",
+          "unsubscribe_url": "The link that stops these emails for the shopper."
+        }
+      }
+    },
+    "editor": {
+      "template": "Template",
+      "subject": "Subject",
+      "body": "Body",
+      "bodyHelp": "HTML with Liquid.",
+      "values": {
+        "button": "Insert value"
+      },
+      "loadingEditor": "Loading editor",
+      "loadFailed": "This email didn't load",
+      "saved": "Email saved",
+      "notSaved": "Fix the error to save",
+      "saveFailed": "Email not saved. Try again.",
+      "problem": {
+        "atLine": "Error on line {{line}}",
+        "liquid": "Liquid error",
+        "tooLong": "This email is too long",
+        "tooLongBody": "Keep the subject and body under 100,000 characters.",
+        "goTo": "Go to line"
+      },
+      "preview": {
+        "heading": "Preview",
+        "sample": "Sample product",
+        "variant": "{{title}}",
+        "choose": "Choose product",
+        "useSample": "Use sample",
+        "phone": "Phone width",
+        "dark": "Dark mode",
+        "failed": "Preview didn't load",
+        "loading": "Loading preview",
+        "from": "From",
+        "subject": "Subject",
+        "frame": "Email preview"
+      },
+      "test": {
+        "button": "Send test",
+        "sent": "Test sent to {{email}}",
+        "problem": "Fix the error to send a test",
+        "tooMany": "Too many tests. Wait a minute and try again.",
+        "failed": "Test not sent. Try again."
+      },
+      "reset": {
+        "button": "Reset to default",
+        "heading": "Reset to the default email?",
+        "body": "Your edits to this email will be replaced with the default. You can't undo this.",
+        "confirm": "Reset email",
+        "cancel": "Cancel",
+        "done": "Email reset to default",
+        "failed": "Email not reset. Try again."
+      },
+      "noSender": {
+        "heading": "Verify a sending domain to send emails",
+        "body": "Emails go out from your own domain once it's verified.",
+        "action": "Go to Settings"
+      }
+    }
+  },
+  "settings": {
+    "heading": "Settings",
+    "loadFailed": "Settings didn't load",
+    "failed": "Something went wrong. Try again.",
+    "domain": {
+      "heading": "Sending domain",
+      "intro": "Emails to shoppers go out from a domain you own, so they reach inboxes and show your name.",
+      "label": "Domain",
+      "placeholder": "mail.yourstore.com",
+      "details": "A subdomain keeps these emails apart from your other email.",
+      "add": "Add domain",
+      "invalid": "Enter a domain, such as mail.yourstore.com",
+      "taken": "This domain is already in use. Try a subdomain, such as mail.yourstore.com.",
+      "addRecords": "Add these records to your DNS for {{domain}}, then check them. New records can take a few hours to show up.",
+      "check": "Check records",
+      "checking": "Checking records. This page updates when it's done.",
+      "verified": "Emails go out from {{address}}.",
+      "remove": "Remove domain",
+      "removeHeading": "Remove {{domain}}?",
+      "removeBody": "Emails to shoppers stop until you add a domain again.",
+      "removeConfirm": "Remove domain",
+      "cancel": "Cancel",
+      "removed": "Domain removed"
+    },
+    "status": {
+      "verified": "Verified",
+      "pending": "Checking",
+      "not_started": "Not verified",
+      "temporary_failure": "Not verified",
+      "failed": "Failed"
+    },
+    "records": {
+      "type": "Type",
+      "name": "Name",
+      "value": "Value",
+      "priority": "Priority",
+      "status": "Status",
+      "copyName": "Copy the {{record}} name",
+      "copyValue": "Copy the {{record}} value",
+      "copied": "Copied",
+      "copyFailed": "Couldn't copy. Select the text and copy it."
+    },
+    "sender": {
+      "heading": "Sender",
+      "fromName": "From name",
+      "fromNameDetails": "The name shoppers see. Leave it empty to use your store's name.",
+      "fromNameError": "Use 100 characters or fewer, without quotes or angle brackets",
+      "mailbox": "Email address",
+      "mailboxDetails": "Replies go to your store's contact email.",
+      "mailboxError": "Use letters, numbers, dots, hyphens or underscores",
+      "fixErrors": "Fix the errors to save",
+      "saved": "Sender saved"
+    }
+  },
+  "restock": {
+    "heading": "Back in stock",
+    "loadFailed": "Back in stock didn't load",
+    "failed": "Something went wrong. Try again.",
+    "export": "Export",
+    "cancel": "Cancel",
+    "metrics": {
+      "label": "Request counts",
+      "waiting": "Waiting",
+      "sent": "Emailed",
+      "failed": "Failed"
+    },
+    "item": {
+      "unknown": "Deleted item"
+    },
+    "demand": {
+      "heading": "Most requested",
+      "empty": "No one is waiting. Shoppers show up here when they ask to hear about a sold-out item.",
+      "item": "Item",
+      "waiting": "Waiting",
+      "forSale": "For sale",
+      "since": "Oldest request",
+      "actions": "Actions",
+      "untracked": "Not tracked"
+    },
+    "send": {
+      "button": "Send now",
+      "label": "Send now to everyone waiting for {{item}}",
+      "heading": {
+        "one": "Email 1 shopper about {{item}}?",
+        "other": "Email {{count}} shoppers about {{item}}?"
+      },
+      "body": "Everyone waiting gets the email now, whatever the stock and pacing settings.",
+      "confirm": "Send emails",
+      "sent": {
+        "one": "Emailed 1 shopper",
+        "other": "Emailed {{count}} shoppers"
+      },
+      "someFailed": "Emailed {{count}}. {{failed}} failed. See Requests for why.",
+      "none": "Nothing sent. The item isn't for sale online.",
+      "held": {
+        "disabled": "Turn on back-in-stock emails to send them",
+        "no-domain": "Add a sending domain in Settings first",
+        "unverified": "Verify your sending domain in Settings first",
+        "not-connected": "Open Merchant Kit's Bundle and save page, then try again"
+      }
+    },
+    "settings": {
+      "heading": "Sending",
+      "enabled": "Email shoppers when items are back",
+      "enabledDetails": "Shoppers can still ask while this is off.",
+      "minimumStock": "Minimum stock",
+      "minimumStockDetails": "Emails wait until at least this many units are for sale.",
+      "pace": "When an item is back",
+      "all": "Email everyone waiting",
+      "rounds": "Email in rounds",
+      "roundsDetails": "Oldest requests first, a few shoppers per unit for sale, so stock lasts for the people you email.",
+      "alertsPerUnit": "Shoppers per unit",
+      "hoursBetweenRounds": "Hours between rounds",
+      "wholeNumber": "Enter a whole number from {{min}} to {{max}}",
+      "between": "Enter a number from {{min}} to {{max}}",
+      "fixErrors": "Fix the errors to save",
+      "saved": "Settings saved"
+    },
+    "status": {
+      "waiting": "Waiting",
+      "sending": "Sending",
+      "sent": "Emailed",
+      "failed": "Failed"
+    },
+    "requests": {
+      "heading": "Requests",
+      "search": "Search by email",
+      "status": "Status",
+      "all": "All",
+      "email": "Email",
+      "item": "Item",
+      "asked": "Asked",
+      "result": "Result",
+      "actions": "Actions",
+      "sentOn": "Emailed {{date}}",
+      "loadFailed": "Requests didn't load",
+      "none": "No requests yet.",
+      "noMatches": "No requests found. Try a different search or status.",
+      "delete": "Delete the request from {{email}}",
+      "deleteHeading": "Delete this request?",
+      "deleteBody": "{{email}} won't get an email about {{item}}.",
+      "deleteConfirm": "Delete request",
+      "deleted": "Request deleted"
+    }
+  },
+  "saveBar": {
+    "save": "Save",
+    "discard": "Discard"
   }
 }

@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797090010315,
+      "tag": "0000_back_in_stock",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 # Merchant Kit: storefront features that extend Shopify for any store, built for the Shopify App Store. Today it runs
-# Bundle and save offers: a discount function and its settings panel, with the app's pages in an embedded admin that
-# its Worker serves. The Worker also keeps product pages in step when offers change outside the app.
+# Bundle and save offers, a discount function and its settings panel, and back-in-stock alerts, with the app's pages
+# in an embedded admin that its Worker serves. The Worker also keeps product pages in step when offers change outside
+# the app, and sends the alerts.
 # Public app "Merchant Kit" in the Fencing Club organization on the Dev Dashboard. See docs/README.md for releasing it.
 client_id = "c8087a9a1300c63084ee7565d4e90bdc"
 name = "Merchant Kit"
@@ -27,8 +28,14 @@ api_version = "2026-10"
 topics = ["discounts/create", "discounts/update", "discounts/delete", "app/uninstalled"]
 uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 
-# The privacy webhooks every public app answers. The app keeps no customer data, and a shop's redaction drops its
-# tokens. See docs/sync-worker.md.
+# Stock coming back at a location sends the back-in-stock alerts it makes due. See docs/back-in-stock.md.
+[[webhooks.subscriptions]]
+topics = ["inventory_levels/update"]
+uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
+filter = "available:>0"
+
+# The privacy webhooks every public app answers. A customer's redaction drops their back-in-stock requests, and a
+# shop's erases everything the app holds for it. See docs/sync-worker.md.
 [[webhooks.subscriptions]]
 compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
 uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
@@ -36,8 +43,17 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 [access_scopes]
 # write_discounts: the admin needs it to create and edit the app's discounts, and the settings panel lists every
 # bundle offer with it to rebuild the storefront copy.
-# read_products: the panel's product and collection pickers, and their titles, and the Offers page's product check.
-scopes = "read_products,write_discounts"
+# read_products: the panel's product and collection pickers, and their titles, the Offers page's product check, and
+# each variant's price, stock and page for back-in-stock alerts.
+# read_inventory: the stock changes that send back-in-stock alerts.
+scopes = "read_inventory,read_products,write_discounts"
+
+# Shoppers ask for back-in-stock alerts, and unsubscribe from them, at /apps/merchant-kit on the shop's own storefront,
+# which Shopify passes to the Worker with a signature. See docs/back-in-stock.md.
+[app_proxy]
+url = "https://merchant-kit-sync.hoa-preview.workers.dev/proxy"
+subpath = "merchant-kit"
+prefix = "apps"
 
 [auth]
 redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]
