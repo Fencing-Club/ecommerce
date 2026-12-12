@@ -27,9 +27,19 @@ product page's recommendations all render it, and its stories render the same sn
 
 ## Hover
 
-On pointer screens, hovering a grid card fades out the badges and the brand logo and grows the photo by 4%, so the
-photo is easier to see. The grey tile stays behind it. With reduced motion the photo doesn't grow. The Pen's Product
-card row draws it as the Hover state, and a color under the pointer as the Color hover state.
+On pointer screens, hovering a grid card clears the way to its photo, in steps:
+
+- It waits 60ms first, so a pointer sweeping across the grid doesn't set off every card it crosses.
+- The badges and the brand logo fade and slide 4px away over 200ms, while the photo grows to 104% over 600ms. The grey
+  tile stays behind it.
+- Over the photo, the arrows slide in from the sides and Quick view and the progress bar rise into place, starting at
+  160ms. They show only while the pointer is on the photo.
+- Leaving is quicker: the controls go in 100ms, the photo settles over 300ms and the badges come back last.
+- A new color's photo fades in over 200ms, a swatch's ring fades in, and the name's underline draws in from the left.
+- With reduced motion, things only fade; nothing moves or grows.
+
+The Pen's Product card row draws the Hover and Color hover states, with the timing laid out in its Hover motion panel.
+`assets/component-ui.css` holds the timing.
 
 ## Photo loading
 

@@ -548,58 +548,138 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
 
 /* Pointers get arrows and the progress bar on hover, and quick view instead of quick add. Touch screens swipe. */
 @media (hover: hover) {
-  .ui-product-card__arrows,
-  .ui-product-card__progress {
-    opacity: 0;
-    transition: opacity var(--default-transition-duration) var(--ease-out);
-  }
-
-  .ui-product-card__media:hover .ui-product-card__arrows,
-  .ui-product-card__media:hover .ui-product-card__progress,
-  .ui-product-card__media:focus-within .ui-product-card__progress {
-    opacity: 1;
-  }
-
   .ui-product-card__quick-add {
     display: none;
   }
-
-  .ui-product-card__quick-view {
-    opacity: 0;
-    transition: opacity var(--default-transition-duration) var(--ease-out);
-  }
-
-  .ui-product-card__media:hover .ui-product-card__quick-view,
-  .ui-product-card__quick-view:focus-visible {
-    opacity: 1;
-  }
 }
 
-/* Hovering a card clears the way to its photo: the badges and the brand logo fade out and the photo grows a little.
-   The track grows rather than each photo, so the photos' scroll positions stay put. */
+/* Hover motion, as the Pen's Hover motion panel lays it out. Hovering a card clears the way to its photo. After a 60ms
+   wait, so a pointer sweeping across the grid doesn't set off every card it crosses, the badges and the brand logo fade
+   and slide 4px away while the photo grows to 104% over 600ms. As they clear, a pointer over the photo brings the
+   arrows in from the sides and Quick view and the progress bar up from below. Leaving is quicker and runs the other
+   way: the controls go at once, the photo settles, and the badges come back last.
+
+   A rule's transition is the one that runs on the way into its state, so the hover rules hold the entering timing and
+   the plain rules the leaving timing. The track grows rather than each photo, so the photos' scroll positions stay
+   put. With reduced motion nothing moves or grows; things only fade. */
 @media (hover: hover) {
-  .ui-product-card__top,
-  .ui-product-card__brand {
-    transition: opacity var(--default-transition-duration) var(--ease-out);
+  .ui-product-card {
+    --card-hover-wait: 60ms;
+    --card-controls-wait: 160ms;
+    --card-shift: 0.4rem;
+    --card-slide: 0.6rem;
+    --card-grow: 1.04;
   }
 
-  .ui-product-card__track {
-    transition: scale var(--duration-enter) var(--ease-out);
+  .ui-product-card__top,
+  .ui-product-card__brand {
+    transition:
+      opacity var(--duration-default) var(--ease-out) var(--duration-short),
+      translate var(--duration-default) var(--ease-out) var(--duration-short);
   }
 
   .ui-product-card:hover .ui-product-card__top,
   .ui-product-card:hover .ui-product-card__brand {
     opacity: 0;
+    transition-delay: var(--card-hover-wait);
+  }
+
+  .ui-product-card:hover .ui-product-card__top {
+    translate: 0 calc(-1 * var(--card-shift));
+  }
+
+  .ui-product-card:hover .ui-product-card__brand {
+    translate: 0 var(--card-shift);
+  }
+
+  .ui-product-card__track {
+    transition: scale var(--duration-medium) var(--ease-out);
   }
 
   .ui-product-card--home:hover .ui-product-card__track {
-    scale: 1.04;
+    scale: var(--card-grow);
+    transition: scale var(--duration-extra-long) var(--ease-out-slow) var(--card-hover-wait);
+  }
+
+  /* The controls over the photo wait out of sight, a little off their places. */
+  .ui-product-card__arrows,
+  .ui-product-card__progress,
+  .ui-product-card__quick-view {
+    opacity: 0;
+  }
+
+  .ui-product-card__arrow[data-step='-1'] {
+    translate: calc(-1 * var(--card-slide)) 0;
+  }
+
+  .ui-product-card__arrow[data-step='1'] {
+    translate: var(--card-slide) 0;
+  }
+
+  .ui-product-card__progress,
+  .ui-product-card__quick-view {
+    translate: 0 var(--card-shift);
+  }
+
+  .ui-product-card__arrows {
+    transition: opacity var(--duration-short) var(--ease-out);
+  }
+
+  .ui-product-card__arrow,
+  .ui-product-card__progress,
+  .ui-product-card__quick-view {
+    transition:
+      background-color var(--default-transition-duration) var(--ease-out),
+      color var(--default-transition-duration) var(--ease-out),
+      opacity var(--duration-short) var(--ease-out),
+      translate var(--duration-short) var(--ease-out);
+  }
+
+  .ui-product-card__media:hover .ui-product-card__arrows,
+  .ui-product-card__media:hover .ui-product-card__progress,
+  .ui-product-card__media:hover .ui-product-card__quick-view,
+  .ui-product-card__media:focus-within .ui-product-card__progress,
+  .ui-product-card__quick-view:focus-visible {
+    opacity: 1;
+  }
+
+  .ui-product-card__media:hover .ui-product-card__arrow,
+  .ui-product-card__media:hover .ui-product-card__progress,
+  .ui-product-card__media:hover .ui-product-card__quick-view,
+  .ui-product-card__media:focus-within .ui-product-card__progress,
+  .ui-product-card__quick-view:focus-visible {
+    translate: none;
+  }
+
+  .ui-product-card__media:hover .ui-product-card__arrows {
+    transition: opacity var(--duration-default) var(--ease-out) var(--card-controls-wait);
+  }
+
+  .ui-product-card__media:hover .ui-product-card__arrow,
+  .ui-product-card__media:hover .ui-product-card__progress,
+  .ui-product-card__media:hover .ui-product-card__quick-view {
+    transition:
+      background-color var(--default-transition-duration) var(--ease-out),
+      color var(--default-transition-duration) var(--ease-out),
+      opacity var(--duration-default) var(--ease-out) var(--card-controls-wait),
+      translate var(--duration-default) var(--ease-out) var(--card-controls-wait);
+  }
+
+  /* The name's underline draws in from the left. */
+  .ui-product-card__link {
+    transition: background-size var(--duration-medium) var(--ease-out);
   }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: reduce) {
-  .ui-product-card--home:hover .ui-product-card__track {
-    scale: none;
+  .ui-product-card {
+    --card-shift: 0rem;
+    --card-slide: 0rem;
+    --card-grow: 1;
+  }
+
+  .ui-product-card__link {
+    transition: none;
   }
 }
 
@@ -726,6 +806,13 @@ button.ui-product-card__swatch:focus-visible {
   border-color: var(--border);
 }
 
+/* A color button keeps a clear ring, so its ring fades in rather than snapping on. */
+button.ui-product-card__swatch .swatch {
+  outline: 0.15rem solid transparent;
+  outline-offset: 0.15rem;
+  transition: outline-color var(--default-transition-duration) var(--ease-out);
+}
+
 /* The ring is drawn from the color dot itself, so both land on the same pixels at any display scale. */
 .ui-product-card__swatch[data-current] .swatch,
 .ui-product-card__swatch[aria-pressed='true'] .swatch {
@@ -736,8 +823,7 @@ button.ui-product-card__swatch:focus-visible {
 /* A color being pointed at, whose photo shows for now, gets a grey ring; the chosen color keeps the dark one. */
 @media (hover: hover) {
   button.ui-product-card__swatch:hover:not([aria-pressed='true']) .swatch {
-    outline: 0.15rem solid var(--muted-foreground);
-    outline-offset: 0.15rem;
+    outline-color: var(--muted-foreground);
   }
 }
 

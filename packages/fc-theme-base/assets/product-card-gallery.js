@@ -1,7 +1,7 @@
 /**
  * A product card's photos. The arrows step through them and the progress bar follows the photo in view, including
  * after a swipe on a touch screen. Pointing at a color button under the photo, or moving focus to it, previews that
- * color's photo, and leaving puts the photo back. Choosing the color keeps its photo, rings the swatch and points the
+ * color's photo, and leaving puts the photo back; each change fades the new photo in. Choosing the color keeps its photo, rings the swatch and points the
  * card's links at that color. A color's photo is one of the card's photos, which the card moves to, or another photo,
  * which takes the first place.
  */
@@ -118,13 +118,27 @@ class ProductCardGallery extends HTMLElement {
     this.show(0, options);
   }
 
+  /** Which photo is in view: its place and the photo in the first place. */
+  get showing() {
+    return `${this.index} ${this.firstImage?.getAttribute('src')}`;
+  }
+
+  /** Changes the photo in view, fading the new one in over the tile so a color change reads as one, not a jump. */
+  swap(change) {
+    const before = this.showing;
+    change();
+    if (!this.track || this.showing === before) return;
+    this.fade?.cancel();
+    this.fade = this.track.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 200, easing: 'cubic-bezier(0, 0, 0.2, 1)' });
+  }
+
   /** Shows a color's photo for now, remembering what was in view so it can come back. */
   preview(swatch) {
     if (!this.resting) {
       const image = this.firstImage;
       this.resting = { index: this.index, src: image?.getAttribute('src'), srcset: image?.getAttribute('srcset'), alt: image?.alt };
     }
-    this.showColor(swatch, { instant: true });
+    this.swap(() => this.showColor(swatch, { instant: true }));
   }
 
   /** Puts back the photo that was in view before the preview. */
@@ -132,8 +146,10 @@ class ProductCardGallery extends HTMLElement {
     if (!this.resting) return;
     const { index, ...photo } = this.resting;
     this.resting = undefined;
-    this.setFirstPhoto(photo);
-    this.show(index, { instant: true });
+    this.swap(() => {
+      this.setFirstPhoto(photo);
+      this.show(index, { instant: true });
+    });
   }
 
   /** Makes a color the card's current one. */
@@ -147,7 +163,7 @@ class ProductCardGallery extends HTMLElement {
         link.href = swatch.dataset.url;
       }
     }
-    this.showColor(swatch);
+    this.swap(() => this.showColor(swatch));
   }
 }
 
