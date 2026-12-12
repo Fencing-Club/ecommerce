@@ -454,8 +454,7 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
 
 /* A photo fits whole inside the square tile, so a tall or wide product shot isn't cut off. Multiplying lets photos shot on
    white take the tile color, so every card shows the same tile. */
-.ui-product-card__image,
-.ui-product-card__placeholder {
+.ui-product-card__image {
   display: block;
   flex: 0 0 100%;
   width: 100%;
@@ -465,8 +464,9 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   mix-blend-mode: multiply;
 }
 
-.ui-product-card__placeholder {
-  background: var(--muted);
+.ui-product-placeholder.ui-product-card__placeholder {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
 }
 
 .ui-product-card--sold-out .ui-product-card__image {
@@ -2288,10 +2288,51 @@ a.ui-rating__count:hover { color: var(--foreground); }
   line-height: normal;
 }
 
+/* A product without a photo, wherever its photo would be: a muted tile with an image icon in the middle. */
+.ui-product-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.ui-product-placeholder--gallery { height: auto; aspect-ratio: 1; border-radius: var(--radius-xl); }
+
 .product-buy-row { display: flex; gap: 1rem; }
 .product-buy-row .ui-quantity-stepper { flex: 0 0 12.4rem; }
 .ui-button.product-buy-row__add { flex: 1; min-width: 0; min-height: 5.2rem; font-size: var(--text-base); font-weight: 600; }
 .ui-button.product-buy-row__add[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+
+/* Quantity rules and volume pricing under the buy row, for a B2B buyer whose catalog sets them. */
+.product-quantity-rules { display: flex; flex-direction: column; gap: var(--spacing-4); }
+.product-quantity-rules__line,
+.product-quantity-rules__heading {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  color: var(--muted-foreground);
+}
+.product-quantity-rules__pricing { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.product-quantity-rules__heading { font-weight: var(--font-weight-medium); }
+.product-quantity-rules__breaks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.product-quantity-rules__break {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  padding: var(--spacing-2) var(--spacing-3);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+.product-quantity-rules__break + .product-quantity-rules__break { border-top: 1px solid var(--border); }
+.product-quantity-rules__quantity { font-weight: var(--font-weight-semibold); }
 
 /* UI/Filter chip: a filter in use, with an x that removes it. The text is trimmed to its capitals and baseline, so it
    sits in the middle of the chip whatever the font's ascent and descent. */

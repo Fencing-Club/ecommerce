@@ -169,6 +169,8 @@ html:has(.quick-view[open]) { overflow: hidden; }
 .quick-view__options { display: flex; flex-direction: column; gap: 2rem; }
 .quick-view__buy > .product-stock-line { margin-block: -0.8rem 0.8rem; }
 .quick-view__buy[aria-busy='true'] { opacity: 0.6; }
+/* The buy row, then any quantity rules under it, spaced as on the product page. */
+.quick-view__actions form { display: flex; flex-direction: column; gap: 1rem; }
 
 .quick-view__error {
   display: flex;

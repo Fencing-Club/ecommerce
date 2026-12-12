@@ -99,15 +99,21 @@
         </div>
       {%- endif -%}
     </photo-gallery>
+  {%- else -%}
+    <div class="quick-view__gallery">
+      {%- render 'ui-product-placeholder', class: 'ui-product-placeholder--gallery', icon_size: 48 -%}
+    </div>
   {%- endif -%}
 
   <div class="quick-view__details">
     <div class="quick-view__head">
-      {%- if product.featured_image -%}
-        <span class="quick-view__head-photo">
+      <span class="quick-view__head-photo">
+        {%- if product.featured_image -%}
           {{ product.featured_image | image_url: width: 192 | image_tag: loading: 'lazy', alt: '', widths: '64, 128, 192', sizes: '64px' }}
-        </span>
-      {%- endif -%}
+        {%- else -%}
+          {%- render 'ui-product-placeholder' -%}
+        {%- endif -%}
+      </span>
       <div class="quick-view__title-block">
         {%- render 'product-brand', vendor: product.vendor -%}
         <h2 class="quick-view__title" id="{{ title_id }}">{{ product.title | escape }}</h2>

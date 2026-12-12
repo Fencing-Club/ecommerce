@@ -70,3 +70,38 @@ type = "json"
 name = "Bundle and save offer"
 access.admin = "merchant_read_write"
 access.storefront = "none"
+
+# Rewards: free shipping and gift tiers. See docs/rewards.md.
+# The Rewards page's settings: the gift tiers, both rewards' dates and customer rules, and the free rates it manages.
+[shop.metafields.app.rewards-settings]
+type = "json"
+name = "Rewards settings"
+access.admin = "merchant_read"
+
+# The storefront copy of the rewards, which the app's blocks and a theme's own code read, as
+# shop.metafields['app--459324915713']['storefront-rewards'] in a theme. Only the app writes it.
+[shop.metafields.app.storefront-rewards]
+type = "json"
+name = "Storefront rewards"
+access.admin = "merchant_read"
+access.storefront = "public_read"
+
+# What checkout's three Rewards functions read: the gift tiers on the Rewards discount and the checkout rule, and free
+# shipping's customer rule on its delivery customization. The Rewards page writes them from its settings.
+[discount.metafields.app.rewards-configuration]
+type = "json"
+name = "Rewards gift tiers"
+access.admin = "merchant_read"
+access.storefront = "none"
+
+[validation.metafields.app.rewards-configuration]
+type = "json"
+name = "Rewards checkout rule"
+access.admin = "merchant_read"
+access.storefront = "none"
+
+[delivery_customization.metafields.app.rewards-configuration]
+type = "json"
+name = "Rewards free shipping rule"
+access.admin = "merchant_read"
+access.storefront = "none"

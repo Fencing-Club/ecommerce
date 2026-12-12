@@ -96,8 +96,8 @@ Check sections on the contosocamp store before release.
   first. A story whose test needs a script loads it before rendering with `loaders: [loadScript('file.js')]`, or
   `loadModule` for a script the theme loads as a module. A snippet rendered alone, without the section that adds its
   script tag, gets its script the same way. A classic script that declares top-level names fails when it runs twice,
-  so don't also load one the story's markup already loads, such as `policy-page.js` or `disclosures.js`. Loaders
-  run together, so a script that needs another one first loads both in one loader.
+  so don't also load one the story's markup already loads, such as `policy-page.js`. Loaders run together, so a
+  script that needs another one first loads both in one loader.
 - Stories find snippets and sections by name in one list, so a snippet can't share a section's name. That's why
   quick view's dialog is `quick-view-dialog` and its product is `product-quick-view`.
 - A component that talks to Shopify gets a stand-in from a loader: the cookie banner a fake Customer Privacy API, and
