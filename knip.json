@@ -55,6 +55,7 @@
         "extensions/bundle-discount/src/index.ts",
         "extensions/rewards-*/src/index.ts",
         "extensions/bundle-offer-settings/src/index.tsx",
+        "extensions/storefront/assets/*.js",
         "admin/src/main.tsx",
         "worker/src/index.ts"
       ],
