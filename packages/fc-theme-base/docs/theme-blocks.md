@@ -39,6 +39,13 @@ Shared blocks live in `blocks/`. A section lists the blocks it accepts in its sc
   its English meaning on one line, the call in very large type under it, then a rule. The eyebrow style, for the
   hero, is a short rule and the call in small capitals, with the meaning beside it on phones. The call is a level 2
   or 3 heading, or a paragraph when a level 1 heading follows it.
+- **Notice** (`notice.liquid`): a message and optional details in a tinted box, through `ui-notice`, with an info or
+  alert icon. It's part of the page, so screen readers don't announce it as an update.
+- **Breadcrumbs** (`breadcrumbs.liquid`): the trail for the page it's on, through `ui-breadcrumbs`, for a hero that
+  shows its own breadcrumbs instead of the Breadcrumbs section. Products and collections follow the main menu
+  (`collection-category-tree`), an article reads its blog and first tag, a blog the tag it's filtered by, and a page
+  its optional parent page. The trail writes the page's BreadcrumbList structured data, so a page has one trail: this
+  block or the Breadcrumbs section.
 
 ## Section shells
 
