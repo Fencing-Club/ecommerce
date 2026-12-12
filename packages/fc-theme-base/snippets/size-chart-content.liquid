@@ -15,6 +15,7 @@
     assign imperial_keys = chart.imperial_keys.value
     assign imperial_labels = chart.imperial_labels.value
     assign guide = chart.guide.value
+    assign default_unit = settings.size_chart_default_unit | default: 'in'
     assign has_imperial = false
     if imperial_keys != blank
       assign has_imperial = true
@@ -24,7 +25,7 @@
     data-chart-url="{{ chart.system.url | escape }}"
     data-update-url="{% if is_flyout %}false{% else %}true{% endif %}"
     data-has-imperial="{{ has_imperial }}"
-    data-default-unit="{{ settings.size_chart_default_unit | default: 'cm' }}"
+    data-default-unit="{{ default_unit }}"
     {% if full_chart_link_id != blank %}data-full-chart-link-id="{{ full_chart_link_id | escape }}"{% endif %}
   >
     {% if is_flyout == false or is_flyout == blank or has_imperial %}
@@ -35,7 +36,7 @@
           <legend class="visually-hidden">Measurement units</legend>
           {% assign unit_options = 'cm,in' | split: ',' %}
           {% assign unit_name = 'ChartUnit-' | append: instance_id %}
-          {% render 'ui-segmented-control', name: unit_name, options: unit_options, selected: 'cm', input_attributes: 'data-chart-unit' %}
+          {% render 'ui-segmented-control', name: unit_name, options: unit_options, selected: default_unit, input_attributes: 'data-chart-unit' %}
         </fieldset>
       {%- endif -%}
     </div>
