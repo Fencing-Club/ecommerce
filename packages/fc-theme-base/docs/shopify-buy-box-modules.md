@@ -62,6 +62,12 @@ A percentage pack takes that share off. A fixed-amount pack takes its amount off
 to the line's total. Liquid can't convert currency, so an offer of fixed amounts hides while the shopper pays in
 another currency; the cart discount still applies.
 
+An offer set not to combine with order discounts hides while the cart has an order discount, such as a code, that saves
+at least as much at the chosen variant's price, since checkout then gives the shopper the order discount instead. A
+percentage is weighed against the pack that saves most on each item, and a fixed amount off the order against the pack
+that saves most in all. Liquid sees an order discount only once it takes something off the cart, so a code saved on an
+empty cart doesn't hide the offer, and nor does a code limited to some products, which is a product discount.
+
 Mix and match, for a product with options when its offer counts the product's variants together, gives the count a row
 of dropdowns per item, each starting on the chosen variant, so one pack can hold several colors or lengths. A bigger
 count adds rows copying the last, and a smaller one drops rows from the end. The rows then go to the cart in place of
@@ -81,7 +87,8 @@ biggest pack the cart quantity reaches off all of it, counted per variant, per p
 Liquid can't read a discount's settings, so the app also copies every offer into the shop's `custom.bundle_offers`,
 a JSON list the content pack defines. Each entry has its `packs` (`quantity`, and `percent` or `amount` in the store's currency),
 `count` (`variant`, `product` or `offer`), `defaultQuantity` (the pack to start on, or null), `popularQuantity` (the
-pack marked Most popular, or null), `startsAt` and `endsAt`, and `include` and `exclude`, each with `collections` and `products` as numeric ids in text. The product
+pack marked Most popular, or null), `combinesWithOrderDiscounts` (the offer's Combinations setting for order discounts),
+`startsAt` and `endsAt`, and `include` and `exclude`, each with `collections` and `products` as numeric ids in text. The product
 page takes the first entry that covers the product today and lists its packs smallest first. It reads the product's
 collections from `product.collections`, which holds only collections on the Online Store, so an offer's collections
 must be published there to show on the page; the cart discount works either way.

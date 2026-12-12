@@ -36,10 +36,14 @@ const offer = (overrides = {}) => ({
   ...overrides,
 });
 
-/** Bundle and save for the grip under the offers given, for a shopper paying in `currency` in a store in dollars. */
-const renderIn = (currency, offers, extra = {}) => {
+/**
+ * Bundle and save for the grip under the offers given, for a shopper paying in `currency` in a store in dollars, with
+ * the cart's order discounts.
+ */
+const renderIn = (currency, offers, extra = {}, orderDiscounts = []) => {
+  const cart = { currency: { iso_code: currency }, cart_level_discount_applications: orderDiscounts };
   const html = engine.renderFileSync('product-bundle', { product, variant, id_prefix: 'test', ...extra }, {
-    globals: { shop: { currency: 'USD', metafields: { custom: { bundle_offers: { value: offers } } } }, cart: { currency: { iso_code: currency } } },
+    globals: { shop: { currency: 'USD', metafields: { custom: { bundle_offers: { value: offers } } } }, cart },
   });
   return new DOMParser().parseFromString(html, 'text/html');
 };
@@ -127,5 +131,33 @@ describe('pack prices and the product form', () => {
     expect(page.querySelector('product-bundle').dataset.form).toBe('ProductForm-main');
     expect(page.querySelector('template').content.querySelector('[data-extra]').getAttribute('form')).toBe('ProductForm-main');
     expect(render(offer(covering)).querySelector('template').content.querySelector('[data-extra]').hasAttribute('form')).toBe(false);
+  });
+});
+
+describe('an order discount in the cart', () => {
+  // The grip is $5.45, so Buy 3 at 10% off saves 54 cents on each grip and $1.62 in all.
+  const covering = { include: { collections: ['11'], products: [] }, combinesWithOrderDiscounts: false };
+  const discount = (value_type, value, target_type = 'line_item') => ({ type: 'discount_code', title: 'CODE', value_type, value, target_type });
+  /** The packs the grip shows under the offer, changed as given, while the cart has the order discounts given. */
+  const packsWith = (changes, ...orderDiscounts) =>
+    [...renderIn('USD', [offer({ ...covering, ...changes })], {}, orderDiscounts).querySelectorAll('input[type="radio"]')].map((radio) => Number(radio.value));
+
+  it("hides an offer that doesn't combine with it while it saves at least as much as the offer's best pack", () => {
+    expect(packsWith({}, discount('percentage', 10))).toEqual([]);
+    expect(packsWith({}, discount('fixed_amount', 162))).toEqual([]);
+  });
+
+  it('keeps the offer while the order discount saves less', () => {
+    expect(packsWith({}, discount('percentage', 9))).toEqual([1, 3]);
+    expect(packsWith({}, discount('fixed_amount', 161))).toEqual([1, 3]);
+  });
+
+  it('keeps an offer that combines with order discounts, or whose setting the copy lacks', () => {
+    expect(packsWith({ combinesWithOrderDiscounts: true }, discount('percentage', 50))).toEqual([1, 3]);
+    expect(packsWith({ combinesWithOrderDiscounts: undefined }, discount('percentage', 50))).toEqual([1, 3]);
+  });
+
+  it('ignores a shipping discount', () => {
+    expect(packsWith({}, discount('percentage', 100, 'shipping_line'))).toEqual([1, 3]);
   });
 });

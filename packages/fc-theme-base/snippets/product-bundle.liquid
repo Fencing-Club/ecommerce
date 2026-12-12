@@ -11,8 +11,9 @@
   each item, smallest first, with the offer's default pack picked and its Most popular pack marked on its top edge.
   Mix and match shows when the offer
   counts a product's variants together. Without an offer, nothing renders, and nor does an offer of fixed amounts for
-  a shopper paying in another currency than the store's, since Liquid can't convert the amount. The prices show the
-  offer's savings; the bundle discount app applies them in the cart. See docs/shopify-buy-box-modules.md.
+  a shopper paying in another currency than the store's, since Liquid can't convert the amount, or an offer that
+  doesn't combine with order discounts while the cart has one that saves as much. The prices show the offer's
+  savings; the bundle discount app applies them in the cart. See docs/shopify-buy-box-modules.md.
 
   @param {object} product - The product.
   @param {object} variant - The chosen variant.
@@ -70,6 +71,47 @@
   # Every pack in an offer is the same kind. A fixed amount is in the store's currency.
   if found and offer.packs.first.amount != blank and cart.currency.iso_code != shop.currency
     assign found = false
+  endif
+  # An offer that doesn't combine with order discounts gives way at checkout to a bigger one, as the shopper gets
+  # whichever saves more. So it hides while the cart has an order discount, such as a code, that saves at least as much
+  # at this variant's price: a percentage against the pack that saves most on each item, a fixed amount off the order
+  # against the pack that saves most in all.
+  if found and offer.combinesWithOrderDiscounts == false
+    assign best_each = 0
+    assign best_total = 0
+    for pack in offer.packs
+      if pack.amount != blank
+        assign pack_off = pack.amount | times: 100 | round
+        if pack_off > variant.price
+          assign pack_off = variant.price
+        endif
+      else
+        assign pack_off = pack.percent | plus: 0 | times: variant.price | divided_by: 100
+      endif
+      assign pack_total = pack.quantity | plus: 0 | times: pack_off
+      if pack_off > best_each
+        assign best_each = pack_off
+      endif
+      if pack_total > best_total
+        assign best_total = pack_total
+      endif
+    endfor
+    for application in cart.cart_level_discount_applications
+      if application.target_type == 'line_item'
+        if application.value_type == 'percentage'
+          assign order_off = variant.price | times: application.value | divided_by: 100 | floor
+          if order_off >= best_each
+            assign found = false
+          endif
+        elsif application.value_type == 'fixed_amount' and cart.currency.iso_code == shop.currency
+          # Liquid gives a fixed amount in cents.
+          assign order_off = application.value | plus: 0
+          if order_off >= best_total
+            assign found = false
+          endif
+        endif
+      endif
+    endfor
   endif
 
   assign form_props = ''
