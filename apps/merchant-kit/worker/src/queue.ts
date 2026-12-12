@@ -51,10 +51,14 @@ export function sqsQueue(env: Env): EventQueue | null {
   }
 }
 
+/** An error and what caused it, for a log: Workers logs show an error's message and stack, but not its cause. */
+const withCause = (error: unknown) =>
+  error instanceof Error && error.cause !== undefined ? [error, error.cause] : [error]
+
 /**
  * Reads the queue until it's empty, or for at most 100 messages, handling each. A message is removed only once it's
- * handled. One that fails is logged and stays in the queue, which shows it again a minute later, and the rest of the
- * batch is still handled. Returns how many messages it read.
+ * handled. One that fails is logged with its cause and stays in the queue, which shows it again a minute later, and
+ * the rest of the batch is still handled. Returns how many messages it read.
  */
 export async function readQueue(queue: EventQueue, handle: (body: string) => Promise<void>) {
   let read = 0
@@ -64,7 +68,7 @@ export async function readQueue(queue: EventQueue, handle: (body: string) => Pro
       try {
         await handle(message.body)
       } catch (error) {
-        console.error("An event failed and stays in the queue", error)
+        console.error("An event failed and stays in the queue", ...withCause(error))
         continue
       }
       await queue.remove(message.handle)
