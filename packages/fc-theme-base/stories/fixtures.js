@@ -86,8 +86,8 @@ export const cardProducts = {
   /** The store's 800N FIE saber glove, on sale, with six photos. */
   sale: cardProduct({ id: 811, handle: 'saber-electric-800n-pro-grip-glove-fie', rating: '800N', fie: 'FIE' }),
   /**
-   * The store's hex nut on sale, in five colors, each with its photo. Yellow comes third here, so its photo, the
-   * fifth, is one the card doesn't show.
+   * The store's hex nut on sale, in five colors, each with its photo. Yellow comes third here, but its photo is the
+   * card's fifth.
    */
   colors: cardProduct({
     id: 816,

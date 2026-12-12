@@ -42,10 +42,11 @@ export const Default = {
   },
 };
 
+/** The card steps through every one of the glove's six photos. */
 export const PhotoCarousel = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const segments = canvasElement.querySelectorAll('.ui-product-card__segment');
-    await expect(segments).toHaveLength(4);
+    await expect(segments).toHaveLength(6);
     await expect(segments[0]).toHaveAttribute('data-current');
 
     // The arrows draw their chevrons at the icon's default size.
@@ -61,7 +62,7 @@ export const PhotoCarousel = {
     // Going back from the first photo wraps round to the last.
     await userEvent.click(canvas.getByRole('button', { name: 'Previous photo' }));
     await userEvent.click(canvas.getByRole('button', { name: 'Previous photo' }));
-    await expect(segments[3]).toHaveAttribute('data-current');
+    await expect(segments[5]).toHaveAttribute('data-current');
   },
 };
 
@@ -87,23 +88,21 @@ export const ColorPreview = {
     await expect(segments[1]).toHaveAttribute('data-current');
     await expect(red).toHaveAttribute('aria-pressed', 'true');
 
-    // Yellow's photo isn't among the card's four, so it takes the first place while it shows.
+    // The card shows every photo, so pointing at Yellow moves to its photo, the fifth.
     await userEvent.hover(yellow);
     await expect(canvas.getByAltText(yellowPhoto)).toBeInTheDocument();
-    await expect(segments[0]).toHaveAttribute('data-current');
+    await expect(segments[4]).toHaveAttribute('data-current');
 
     await userEvent.unhover(yellow);
-    await expect(canvas.queryByAltText(yellowPhoto)).not.toBeInTheDocument();
-    await expect(canvas.getByAltText(firstPhoto)).toBeInTheDocument();
+    await expect(segments[0]).toHaveAttribute('data-current');
     await expect(red).toHaveAttribute('aria-pressed', 'true');
     for (const link of canvas.getAllByRole('link', { name: 'Ultralight Hex Nut' })) {
       await expect(link).toHaveAttribute('href', '#product-816');
     }
 
-    // Moving from Yellow to Silver and choosing it puts the card's own first photo back.
+    // Moving from Yellow to Silver and choosing it keeps Silver's photo.
     await userEvent.hover(yellow);
     await userEvent.click(canvas.getByRole('button', { name: 'Show Silver' }));
-    await expect(canvas.queryByAltText(yellowPhoto)).not.toBeInTheDocument();
     await expect(canvas.getByAltText(firstPhoto)).toBeInTheDocument();
     await expect(segments[1]).toHaveAttribute('data-current');
   },
@@ -128,10 +127,9 @@ export const ColorPreviewByKeyboard = {
     await expect(red).toHaveAttribute('aria-pressed', 'true');
 
     await userEvent.tab();
-    await expect(canvas.getByAltText(yellowPhoto)).toBeInTheDocument();
+    await expect(segments[4]).toHaveAttribute('data-current');
     await userEvent.tab({ shift: true });
     await expect(silver).toHaveFocus();
-    await expect(canvas.queryByAltText(yellowPhoto)).not.toBeInTheDocument();
     await expect(segments[1]).toHaveAttribute('data-current');
 
     await userEvent.keyboard('{Enter}');
@@ -140,12 +138,11 @@ export const ColorPreviewByKeyboard = {
 
     await userEvent.tab();
     await userEvent.tab();
-    await expect(canvas.queryByAltText(yellowPhoto)).not.toBeInTheDocument();
     await expect(segments[1]).toHaveAttribute('data-current');
   },
 };
 
-/** A color with its own photo is a button: one among the card's photos moves there, any other takes the first place. */
+/** A color with its own photo is a button that moves the card to that photo. */
 export const ColorPhotos = {
   args: { product: cardProducts.colors, card_id: 'card-816' },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -163,7 +160,7 @@ export const ColorPhotos = {
 
     await userEvent.click(canvas.getByRole('button', { name: 'Show Yellow' }));
     await expect(canvas.getByAltText(yellowPhoto)).toBeInTheDocument();
-    await expect(canvasElement.querySelectorAll('.ui-product-card__segment')[0]).toHaveAttribute('data-current');
+    await expect(canvasElement.querySelectorAll('.ui-product-card__segment')[4]).toHaveAttribute('data-current');
   },
 };
 
