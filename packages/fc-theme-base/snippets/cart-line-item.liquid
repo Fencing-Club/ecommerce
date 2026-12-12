@@ -65,7 +65,7 @@
   {% if unavailable %}data-unavailable{% endif %}
 >
   <a class="fc-line__photo" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
-    {%- if item.image -%}{{ item.image | image_url: width: 160 | image_tag: loading: 'lazy', widths: '80, 160', sizes: '80px', alt: '' }}{%- endif -%}
+    {%- if item.image -%}{%- if context == 'page' -%}{%- assign photo_size = '104px' -%}{%- else -%}{%- assign photo_size = '80px' -%}{%- endif -%}{{ item.image | image_url: width: 208 | image_tag: loading: 'lazy', widths: '80, 104, 160, 208', sizes: photo_size, alt: '' }}{%- endif -%}
   </a>
   <div class="fc-line__body">
     <div class="fc-line__head">
@@ -76,7 +76,7 @@
       <p class="fc-line__price">
         <span class="visually-hidden">{{ 'sections.cart.headings.total' | t }}</span>
         {%- if savings > 0 -%}<s>{{ compare_total | money }}</s>{%- endif -%}
-        <span>{{ item.final_line_price | money }}</span>
+        <span{% if savings > 0 %} class="fc-line__sale"{% endif %}>{{ item.final_line_price | money }}</span>
       </p>
     </div>
     {%- if variant_text != blank -%}<p class="fc-line__variant">{{ variant_text | escape }}</p>{%- endif -%}

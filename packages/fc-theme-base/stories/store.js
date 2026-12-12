@@ -21,18 +21,6 @@ const stem = (file) => file.replace(/\.[a-z]+$/i, '');
 // The theme's own images, by file name.
 const assetImages = Object.keys(import.meta.glob('../assets/*.{jpg,jpeg,png,webp}')).map(basename);
 
-// Sample photos that stand in for a store photo the snapshot doesn't have.
-const samplePhotos = [
-  'collection-fie-800n-jacket.jpg',
-  'collection-aero-competition-jacket.jpg',
-  'collection-knicker-pants-350n.jpg',
-  'collection-grip-fencing-glove.jpg',
-  'collection-stretch-fencing-pants.jpg',
-  'collection-underarm-plastron-800n.jpg',
-  'collection-mens-chest-protector.jpg',
-  'collection-womens-chest-protector.jpg',
-];
-
 // Store files the theme also ships as assets under another name.
 const renamed = { 'Fencing_Club-05.png': 'fencing-club-logo.png', 'Fencing_Club-09.png': 'fencing-club-logo-light.png' };
 
@@ -52,7 +40,8 @@ const assetImage = (asset, alt) => {
 
 /**
  * An image object as Liquid reads it, for a store image by file name: the theme's own copy when it ships one, else
- * the store's photo, else a sample photo.
+ * the store's photo. A file the snapshot doesn't have gives none, as a blank setting does, until the snapshot is taken
+ * again.
  *
  * @param {string} file
  * @param {string} [alt]
@@ -61,7 +50,7 @@ export const storeImage = (file, alt = '') => {
   const asset = renamed[file] ?? (assetImages.includes(file) ? file : assetImages.find((name) => stem(name) === stem(file)));
   if (asset) return assetImage(asset, alt);
   if (catalog.files[file]) return cdnImage(catalog.files[file], alt || catalog.files[file].alt);
-  return assetImage(samplePhotos[hash(file) % samplePhotos.length], alt);
+  return null;
 };
 
 /** A Liquid resource that reads as its handle, as Shopify's do when a template looks one up by it. */
@@ -117,6 +106,18 @@ export const pages = Object.fromEntries(
 
 const cents = (amount) => (amount === null || amount === undefined ? null : Math.round(Number(amount) * 100));
 const catalogProducts = new Map(catalog.products.map((entry) => [entry.handle, entry]));
+
+/**
+ * A store product's square photos, in the store's order, as image objects: the ones a square tile shows whole, for
+ * fixtures that show a product on product cards, in quick view or in the cart. Each keeps the store's alt text.
+ *
+ * @param {string} handle
+ */
+export const squarePhotos = (handle) => {
+  const entry = catalogProducts.get(handle);
+  if (!entry) throw new Error(`The store snapshot has no product ${handle}.`);
+  return entry.images.filter((photo) => photo.width === photo.height).map((photo) => cdnImage(photo, photo.alt || entry.title));
+};
 
 /** A product the snapshot has, as Liquid reads it. */
 const snapshotProduct = (entry) => {
@@ -179,7 +180,7 @@ const snapshotProduct = (entry) => {
 
 /**
  * A product a template names by handle, from the store snapshot. A handle the snapshot doesn't have gets a stand-in
- * titled from its handle, with a sample photo and price.
+ * titled from its handle, with a sample price and no photo, so it shows the theme's placeholder.
  *
  * @param {string} handle
  */
@@ -188,7 +189,6 @@ export const product = (handle) => {
   if (entry) return snapshotProduct(entry);
   const id = hash(handle) % 100000;
   const title = titleCase(handle);
-  const photo = storeImage(`${handle}.jpg`, title);
   return resource(handle, {
     id,
     title,
@@ -197,8 +197,8 @@ export const product = (handle) => {
     price: 2500 + (hash(handle) % 20) * 500,
     compare_at_price: null,
     available: true,
-    featured_image: photo,
-    media: [{ id: id * 100, media_type: 'image', preview_image: photo }],
+    featured_image: null,
+    media: [],
     options_with_values: [],
     metafields: { custom: {} },
     variants: [{ id: id * 10 }],

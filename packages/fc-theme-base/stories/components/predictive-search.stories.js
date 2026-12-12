@@ -84,7 +84,7 @@ export const Results = {
     await userEvent.type(field(canvas), 'fenc');
     await waitFor(() => expect(canvas.getByRole('link', { name: /fencing socks/ })).toBeVisible());
     await expect(canvas.getByRole('link', { name: /Footwear/ })).toBeVisible();
-    await expect(canvas.getByText('Competition jacket')).toBeVisible();
+    await expect(canvas.getByText('Novus Mens Jacket 350N')).toBeVisible();
     await expect(canvas.getByRole('link', { name: /Choosing your first fencing kit/ })).toBeVisible();
   },
 };

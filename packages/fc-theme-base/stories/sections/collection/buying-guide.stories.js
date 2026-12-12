@@ -31,7 +31,10 @@ export const Default = {
     await expect(canvas.getByText('Rules vary by event. Check yours before you buy.')).toBeVisible();
     const table = canvas.getByRole('table');
     await expect(within(table).getByRole('columnheader', { name: "Where you'll wear it" })).toBeVisible();
-    await expect(within(table).getAllByRole('row')).toHaveLength(6);
+    await expect(within(table).getAllByRole('row')).toHaveLength(7);
+    // Mask bibs come in 1600N for club bouts as well as 1600N FIE.
+    await expect(within(table).getByText('Mask bibs that resist 1,600 newtons. Not FIE approved.')).toBeVisible();
+    await expect(within(table).getByRole('link', { name: 'Shop 1600N' })).toHaveAttribute('href', '/collections/clothing?filter.p.m.custom.protection_rating=1600N');
     await expect(within(table).getByRole('link', { name: 'Shop 350N' })).toHaveAttribute('href', '/collections/clothing?filter.p.m.custom.protection_rating=350N');
     await expect(within(table).getByRole('link', { name: 'Shop 800N FIE' })).toHaveAttribute(
       'href',
@@ -42,7 +45,7 @@ export const Default = {
     await expect(canvas.getByText(/Measure your chest/)).toBeVisible();
     // The template names no popular links menu.
     await expect(canvas.queryByRole('navigation', { name: /Popular in/ })).toBeNull();
-    await expect(canvas.getByRole('img', { name: 'FWF' })).toBeVisible();
+    await expect(canvas.getByRole('img', { name: 'Fence With Fun (FWF)' })).toBeVisible();
     await expect(canvas.queryByRole('img', { name: 'Fencing Club' })).toBeNull();
   },
 };

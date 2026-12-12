@@ -1,39 +1,153 @@
 {% doc %}
-  Add to your order, inside the buy row's form above Add to cart: extras from custom.add_ons that ride along with
-  this product, such as a spare blade, each a row to tick. A ticked extra goes to the cart with this product
-  (`assets/product-form.js` reads the checkboxes marked `data-extra`). Each extra adds its first available variant.
-  Renders nothing without extras that can be bought.
+  Add to your order, inside the buy row's form above Add to cart: extras from custom.sold_with that ride along with this
+  product, such as a spare blade, each a card to tick. A ticked extra goes to the cart with this product
+  (`assets/product-form.js` sends the fields marked `data-extra`). An option the extra shares with this product, by
+  name, such as blade size on a foil, follows this product's choice and gets no dropdown when the extra offers that
+  value. An extra with other options
+  gets a row of dropdowns once ticked, one row per item: Add another adds a row copying the last, and each row gets a
+  remove button once there are two. `<product-add-ons>` (`assets/product-modules.js`) keeps the rows on variants in
+  stock and the extra's price at what its rows add up to. An extra with nothing in stock for this product's choice is
+  left out, and so is the whole group without extras.
 
   @param {object} product - The product.
+  @param {object} variant - The chosen variant, whose values the extras' shared options follow.
 
   @example
-  {% render 'product-add-ons', product: product %}
+  {% render 'product-add-ons', product: product, variant: current %}
 {% enddoc %}
-{%- assign extras = product.metafields.custom.add_ons.value | where: 'available' -%}
-{%- if extras.size > 0 -%}
+{%- assign extras = product.metafields.custom.sold_with.value | where: 'available' -%}
+{%- capture cards -%}
+  {%- for extra in extras -%}
+    {%- liquid
+      # The extra's options this product also has, by name, take this product's values: positions and values by index.
+      assign settled = ''
+      assign settled_json = ''
+      assign shares_options = true
+      if extra.has_only_default_variant or product.has_only_default_variant
+        assign shares_options = false
+      endif
+      for extra_option in extra.options_with_values
+        assign settled_entry = 'null'
+        assign extra_handle = extra_option.name | handle
+        for own_option in product.options_with_values
+          assign own_handle = own_option.name | handle
+          if shares_options and own_handle == extra_handle
+            assign own_value = variant.options[forloop.index0]
+            assign extra_values = extra_option.values | map: 'name'
+            if extra_values contains own_value
+              assign settled_entry = own_value | json
+              assign settled = settled | append: extra_option.position | append: ','
+            endif
+          endif
+        endfor
+        assign settled_json = settled_json | append: ',' | append: settled_entry
+      endfor
+      assign settled_json = settled_json | remove_first: ','
+
+      # The extra starts on its first variant in stock with those values.
+      assign start = nil
+      for candidate in extra.variants
+        if candidate.available
+          assign fits = true
+          for extra_option in extra.options_with_values
+            assign position = extra_option.position | append: ','
+            if settled contains position
+              assign index = extra_option.position | minus: 1
+              for own_option in product.options_with_values
+                assign own_handle = own_option.name | handle
+                assign extra_handle = extra_option.name | handle
+                if own_handle == extra_handle and candidate.options[index] != variant.options[forloop.index0]
+                  assign fits = false
+                endif
+              endfor
+            endif
+          endfor
+          if fits
+            assign start = candidate
+            break
+          endif
+        endif
+      endfor
+    -%}
+    {%- if start -%}
+      {%- liquid
+        assign card_id = 'AddOn-' | append: product.id | append: '-' | append: extra.id
+        assign settled_count = settled | split: ',' | size
+        assign picks = extra.options_with_values.size | minus: settled_count
+        if extra.has_only_default_variant
+          assign picks = 0
+        endif
+        assign start_money = start.price | money
+        assign price_label = 'products.add_ons.price' | t: price: start_money
+      -%}
+      <div class="product-add-on" data-add-on="{{ extra.id }}" data-price="{{ start.price }}">
+        {%- if picks > 0 -%}
+          {%- liquid
+            assign row_prefix = card_id | append: '-[number]'
+            assign item_label = 'products.add_ons.item' | t: product: extra.title, number: '[number]'
+            assign remove_label = 'products.add_ons.remove' | t: item: item_label
+          -%}
+          {%- render 'ui-checkbox-field',
+            id: card_id,
+            label: extra.title,
+            trailing: price_label,
+            additional_props: 'data-add-on-toggle'
+          -%}
+          <div class="product-add-on__choices" data-rows hidden>
+            <div class="product-add-on__rows" data-row-list></div>
+            <button type="button" class="product-add-on__more" data-add-row>
+              {%- render 'ui-icon', icon: 'plus', size: 14 -%}
+              {{- 'products.add_ons.add_another' | t -}}
+              <span class="visually-hidden">{{ extra.title | escape }}</span>
+            </button>
+          </div>
+          <template data-row-template>
+            <div class="product-add-on__row" data-row>
+              <input type="hidden" value="{{ start.id }}" data-extra="add-on">
+              {%- render 'product-option-selects',
+                product: extra,
+                variant: start,
+                id_prefix: row_prefix,
+                item: item_label,
+                settled: settled
+              -%}
+              <button type="button" class="product-add-on__remove" aria-label="{{ remove_label | escape }}" data-remove-row hidden>
+                {%- render 'ui-icon', icon: 'trash-2', size: 16 -%}
+              </button>
+            </div>
+          </template>
+          <script type="application/json" data-variants>
+            {%- render 'product-variants-json', product: extra -%}
+          </script>
+          <script type="application/json" data-settled>
+            [{{ settled_json }}]
+          </script>
+        {%- else -%}
+          {%- render 'ui-checkbox-field',
+            id: card_id,
+            label: extra.title,
+            trailing: price_label,
+            value: start.id,
+            additional_props: 'data-extra="add-on"'
+          -%}
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- if cards != blank -%}
+  {%- comment -%} The rows' dropdowns wait in templates, where `ui-select`'s own script tag doesn't run. {%- endcomment -%}
+  <script src="{{ 'ui-select.js' | asset_url }}" defer="defer"></script>
   {%- assign heading_id = 'AddOns-' | append: product.id -%}
-  <div
+  <product-add-ons
     class="product-add-ons"
     role="group"
     aria-labelledby="{{ heading_id }}"
+    data-currency="{{ cart.currency.iso_code }}"
+    data-price-label="{{ 'products.add_ons.price' | t: price: '[price]' | escape }}"
+    data-keep-state="add-ons"
   >
     <h2 class="product-add-ons__heading" id="{{ heading_id }}">{{ 'products.add_ons.heading' | t }}</h2>
-    {%- for extra in extras -%}
-      {%- liquid
-        assign extra_variant = extra.selected_or_first_available_variant
-        assign extra_id = 'AddOn-' | append: product.id | append: '-' | append: extra.id
-        assign extra_money = extra_variant.price | money
-        assign extra_price = 'products.add_ons.price' | t: price: extra_money
-        assign extra_props = 'data-extra="add-on"'
-      -%}
-      {%- render 'ui-checkbox-field',
-        id: extra_id,
-        label: extra.title,
-        trailing: extra_price,
-        value: extra_variant.id,
-        variant: 'option',
-        additional_props: extra_props
-      -%}
-    {%- endfor -%}
-  </div>
+    {{ cards }}
+  </product-add-ons>
 {%- endif -%}

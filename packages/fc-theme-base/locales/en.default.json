@@ -320,12 +320,25 @@
       "heading": "Complete the kit",
       "note": "Often bought together",
       "current": "This item",
-      "option": "{{ option }} for {{ product }}",
       "add": "Add {{ count }} to cart"
     },
     "add_ons": {
       "heading": "Add to your order",
-      "price": "+{{ price }}"
+      "price": "+{{ price }}",
+      "item": "{{ product }}, item {{ number }}",
+      "add_another": "Add another",
+      "remove": "Remove {{ item }}"
+    },
+    "bundle": {
+      "heading": "Bundle and save",
+      "mix": "Mix and match",
+      "buy": "Buy {{ count }}",
+      "save": "Save {{ percent }}%",
+      "each": "{{ price }} each",
+      "item": "item {{ number }}"
+    },
+    "modules": {
+      "option": "{{ option }} for {{ item }}"
     },
     "rewards": {
       "shipping_remaining_html": "Add {{ amount }} more for free US shipping",
@@ -681,6 +694,7 @@
       "level_350n": "Club training and most domestic events.",
       "level_800n": "Extra protection. Not FIE approved.",
       "level_800n_fie": "Clothing for FIE events.",
+      "level_1600n": "Mask bibs. Not FIE approved.",
       "level_1600n_fie": "Mask bibs for FIE events.",
       "level_fie": "FIE approved, no newton rating."
     },

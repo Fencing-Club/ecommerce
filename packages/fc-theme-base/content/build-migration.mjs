@@ -25,7 +25,10 @@ export function richText(html) {
 
 const emptyQuestions = { questions: [], faqTopics: [], links: [] };
 
-export function buildMigrationManifest(sizing, navigation, assignments, pages, collections = [], journal, questions = emptyQuestions) {
+/** A vendor's handle, as Shopify's handle filter makes it: Fence With Fun (FWF) is fence-with-fun-fwf. */
+export const vendorHandle = (vendor) => vendor.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+export function buildMigrationManifest(sizing, navigation, assignments, pages, collections = [], journal, questions = emptyQuestions, brands = {}) {
   const { resources } = buildSizingManifest(sizing);
   for (const [key, name, type] of [
     ['weapon', 'Weapon', 'list.single_line_text_field'],
@@ -46,6 +49,15 @@ export function buildMigrationManifest(sizing, navigation, assignments, pages, c
       { key: 'logo', name: 'Logo', type: 'file_reference', required: true },
     ],
   } });
+  // An entry for each other brand that has a logo. Our own brand has none, so its cards show no logo.
+  for (const [vendor, logo] of Object.entries(brands)) {
+    if (!logo) continue;
+    const handle = vendorHandle(vendor);
+    resources.push({ key: `logo.${handle}`, kind: 'file', data: { filename: `fc-brand-${handle}${logo.slice(logo.lastIndexOf('.'))}`, path: logo, alt: vendor } });
+    resources.push({ key: `brand.${handle}`, kind: 'metaobject', dependsOn: ['definition.brand'], data: {
+      type: 'brand', handle, fields: { title: vendor, logo: { $ref: `logo.${handle}`, field: 'id' } },
+    } });
+  }
   // A question is written once and linked from wherever it's asked: a product, a collection's guide, the FAQ page's
   // topics or the Contact page's quick answers.
   resources.push({ key: 'definition.question', kind: 'metaobject-definition', data: {
@@ -97,13 +109,18 @@ export function buildMigrationManifest(sizing, navigation, assignments, pages, c
     ['features', 'Features', 'list.metaobject_reference', entries('definition.product_feature')],
     ['questions', 'Questions', 'list.metaobject_reference', entries('definition.question')],
     ['articles', 'Journal articles', 'list.article_reference'],
-    ['kit', 'Complete the kit', 'list.product_reference'],
-    ['add_ons', 'Add-ons', 'list.product_reference'],
+    // The buy box module (docs/shopify-buy-box-modules.md) and the products Complete the kit or Add to your order lists.
+    ['buy_box_module', 'Buy box module', 'single_line_text_field', [{ name: 'choices', value: JSON.stringify(['Complete the kit', 'Add to your order']) }]],
+    ['sold_with', 'Sold with', 'list.product_reference'],
   ]) {
     resources.push({ key: `definition.${key}`, kind: 'metafield-definition', data: {
       namespace: 'custom', key, name, type, ownerType: 'PRODUCT', ...(validations ? { validations } : {}), access: { storefront: 'PUBLIC_READ' },
     } });
   }
+  // The bundle discount app's copy of its offers, which Bundle and save reads (docs/shopify-buy-box-modules.md).
+  resources.push({ key: 'definition.bundle_offers', kind: 'metafield-definition', data: {
+    namespace: 'custom', key: 'bundle_offers', name: 'Bundle offers', type: 'json', ownerType: 'SHOP', access: { storefront: 'PUBLIC_READ' },
+  } });
   // The FAQ page's topics, the Contact page's quick answers and a collection guide's questions.
   for (const [ownerType, key, name, definition] of [
     ['PAGE', 'faq_topics', 'FAQ topics', 'definition.faq_topic'],
@@ -165,8 +182,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const read = async (name) => JSON.parse(await readFile(new URL(name, import.meta.url), 'utf8'));
   const navigation = await read('./navigation-source.json');
   const collections = packCollections((await read('./collections-source.json')).collections.nodes, await read('./collection-changes.json'));
-  const manifest = buildMigrationManifest(await read('./sizing-source.json'), navigation, await read('./chart-assignments.json'), await read('./pages-source.json'), collections, await read('./journal-source.json'), await read('./questions-source.json'));
+  const brands = await read('./brands-source.json');
+  const manifest = buildMigrationManifest(await read('./sizing-source.json'), navigation, await read('./chart-assignments.json'), await read('./pages-source.json'), collections, await read('./journal-source.json'), await read('./questions-source.json'), brands);
   await writeFile(new URL('./migration-manifest.json', import.meta.url), `${JSON.stringify(manifest, null, 2)}\n`);
+  for (const [vendor, logo] of Object.entries(brands)) if (!logo) console.log(`No logo: ${vendor} gets no Brand entry until brands-source.json names its logo.`);
   // A product in two menu collections at its deepest level gets the first in menu order. List them so the catalog can
   // settle each one.
   const ties = menuTies(navigation.menus.find((menu) => menu.handle === 'main-menu').items, collections);

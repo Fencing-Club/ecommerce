@@ -24,7 +24,7 @@ export const Default = {
   play: async ({ canvas }) => {
     const main = canvas.getByRole('main');
     await expect(within(main).getByRole('heading', { level: 1, name: /Your cart/ })).toBeVisible();
-    await expect(within(main).getByRole('link', { name: 'Competition jacket 350N' })).toBeVisible();
+    await expect(within(main).getByRole('link', { name: 'Novus Mens Jacket 350N' })).toBeVisible();
     await expect(within(main).getByRole('region', { name: 'Order summary' })).toBeVisible();
     // Testing Library counts the cart's own <header> as a banner too, so the site header is the first.
     await expect(within(canvas.getAllByRole('banner')[0]).getByRole('link', { name: /Cart/ })).toHaveTextContent('4 items');

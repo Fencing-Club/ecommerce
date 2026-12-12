@@ -4,7 +4,8 @@
  * section's fresh markup for it, so price, stock and the button come from Liquid. It announces the variant with a
  * `product-options:variant` event, and the fresh markup with `product-options:render`, whose `detail.page` is the
  * whole fetched section for what sits outside it. With `data-update-url`, as on the product page, the address follows
- * the variant.
+ * the variant. Each element marked `data-keep-state`, such as the buy box's modules, gets back the `state` it had, so
+ * the extras and rows a shopper set stay.
  */
 class ProductOptions extends HTMLElement {
   connectedCallback() {
@@ -57,7 +58,12 @@ class ProductOptions extends HTMLElement {
       const page = new DOMParser().parseFromString(await response.text(), 'text/html');
       const fresh = page.querySelector(`product-options[data-section="${this.dataset.section}"]`);
       if (!fresh) return;
+      const kept = [...this.querySelectorAll('[data-keep-state]')].map((element) => [element.dataset.keepState, element.state]);
       this.innerHTML = fresh.innerHTML;
+      for (const [key, state] of kept) {
+        const element = this.querySelector(`[data-keep-state="${key}"]`);
+        if (element && 'state' in element) element.state = state;
+      }
       if (this.hasAttribute('data-update-url')) {
         const pageUrl = new URL(window.location.href);
         pageUrl.searchParams.set('variant', variantId);

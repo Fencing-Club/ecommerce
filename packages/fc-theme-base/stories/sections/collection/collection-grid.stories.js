@@ -23,7 +23,7 @@ export default {
 export const Default = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('complementary', { name: 'Filters' })).toBeVisible();
-    await expect(canvas.getByRole('heading', { level: 3, name: 'FIE 800N Competition Jacket' })).toBeVisible();
+    await expect(canvas.getByRole('heading', { level: 3, name: 'Saber Electric Pro-Grip Glove 800N (FIE)' })).toBeVisible();
     await expect(canvas.getAllByRole('heading', { level: 3, name: 'Category' })[0]).toBeVisible();
     await expect(canvas.getByRole('combobox', { name: /Sort/ })).toBeInTheDocument();
     // The filter groups and cards sit under their own level 2 headings, not straight under the page's h1.

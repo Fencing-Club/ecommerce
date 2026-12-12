@@ -1,5 +1,5 @@
 {% doc %}
-  A product's star rating: five stars filled to the rating, the rating as a number and the review count. The reviews
+  A product's star rating: five stars, each filled by its share of the rating, the rating as a number and the review count. The reviews
   app writes the rating and count to the product's reviews.rating and reviews.rating_count fields.
 
   @param {number} rating - The average rating, such as 4.7.
@@ -15,7 +15,7 @@
 {% enddoc %}
 {%- liquid
   assign top = max | default: 5
-  assign share = rating | times: 100.0 | divided_by: top | at_most: 100
+  assign stars_rating = rating | at_least: 0 | at_most: top
   # One decimal place, built by hand so 5 reads 5.0 everywhere.
   assign tenths = rating | times: 10 | round
   assign whole = tenths | divided_by: 10 | floor
@@ -33,14 +33,15 @@
     class="ui-rating__stars"
     role="img"
     aria-label="{{ 'products.rating.label' | t: rating: rating_text, max: top | escape }}"
-    style="--rating: {{ share }}%;"
+    style="--rating: {{ stars_rating }};"
   >
-    <span class="ui-rating__row">
-      {%- for i in (1..top) -%}{%- render 'ui-icon', icon: 'star', size: star_size -%}{%- endfor -%}
-    </span>
-    <span class="ui-rating__row ui-rating__row--full">
-      {%- for i in (1..top) -%}{%- render 'ui-icon', icon: 'star', size: star_size -%}{%- endfor -%}
-    </span>
+    {%- comment -%} Each star paints its own share of the rating, a second star over an empty one. {%- endcomment -%}
+    {%- for i in (1..top) -%}
+      <span class="ui-rating__star" style="--star: {{ forloop.index0 }};">
+        {%- render 'ui-icon', icon: 'star', size: star_size -%}
+        {%- render 'ui-icon', icon: 'star', size: star_size -%}
+      </span>
+    {%- endfor -%}
   </span>
   {%- unless stars_only -%}
     <span class="ui-rating__value" aria-hidden="true">{{ rating_text }}</span>

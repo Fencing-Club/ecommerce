@@ -3384,6 +3384,276 @@
       }
     },
     {
+      "key": "logo.asics",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-asics.png",
+        "path": "media/brands/asics.png",
+        "alt": "ASICS"
+      }
+    },
+    {
+      "key": "brand.asics",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "asics",
+        "fields": {
+          "title": "ASICS",
+          "logo": {
+            "$ref": "logo.asics",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.ata",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-ata.png",
+        "path": "media/brands/ata.png",
+        "alt": "ATA"
+      }
+    },
+    {
+      "key": "brand.ata",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "ata",
+        "fields": {
+          "title": "ATA",
+          "logo": {
+            "$ref": "logo.ata",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.blaise-freres-bf",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-blaise-freres-bf.png",
+        "path": "media/brands/blaise.png",
+        "alt": "Blaise Freres (BF)"
+      }
+    },
+    {
+      "key": "brand.blaise-freres-bf",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "blaise-freres-bf",
+        "fields": {
+          "title": "Blaise Freres (BF)",
+          "logo": {
+            "$ref": "logo.blaise-freres-bf",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.bsi",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-bsi.png",
+        "path": "media/brands/bsi.png",
+        "alt": "BSI"
+      }
+    },
+    {
+      "key": "brand.bsi",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "bsi",
+        "fields": {
+          "title": "BSI",
+          "logo": {
+            "$ref": "logo.bsi",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.favero",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-favero.png",
+        "path": "media/brands/favero.png",
+        "alt": "Favero"
+      }
+    },
+    {
+      "key": "brand.favero",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "favero",
+        "fields": {
+          "title": "Favero",
+          "logo": {
+            "$ref": "logo.favero",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.fence-with-fun-fwf",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-fence-with-fun-fwf.png",
+        "path": "media/brands/fwf.png",
+        "alt": "Fence With Fun (FWF)"
+      }
+    },
+    {
+      "key": "brand.fence-with-fun-fwf",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "fence-with-fun-fwf",
+        "fields": {
+          "title": "Fence With Fun (FWF)",
+          "logo": {
+            "$ref": "logo.fence-with-fun-fwf",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.kt-tape",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-kt-tape.png",
+        "path": "media/brands/kt-tape.png",
+        "alt": "KT Tape"
+      }
+    },
+    {
+      "key": "brand.kt-tape",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "kt-tape",
+        "fields": {
+          "title": "KT Tape",
+          "logo": {
+            "$ref": "logo.kt-tape",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.neps",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-neps.png",
+        "path": "media/brands/neps.png",
+        "alt": "NEPS"
+      }
+    },
+    {
+      "key": "brand.neps",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "neps",
+        "fields": {
+          "title": "NEPS",
+          "logo": {
+            "$ref": "logo.neps",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.unic",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-unic.png",
+        "path": "media/brands/unic.png",
+        "alt": "Unic"
+      }
+    },
+    {
+      "key": "brand.unic",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "unic",
+        "fields": {
+          "title": "Unic",
+          "logo": {
+            "$ref": "logo.unic",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
+      "key": "logo.yonex",
+      "kind": "file",
+      "data": {
+        "filename": "fc-brand-yonex.png",
+        "path": "media/brands/yonex.png",
+        "alt": "Yonex"
+      }
+    },
+    {
+      "key": "brand.yonex",
+      "kind": "metaobject",
+      "dependsOn": [
+        "definition.brand"
+      ],
+      "data": {
+        "type": "brand",
+        "handle": "yonex",
+        "fields": {
+          "title": "Yonex",
+          "logo": {
+            "$ref": "logo.yonex",
+            "field": "id"
+          }
+        }
+      }
+    },
+    {
       "key": "definition.question",
       "kind": "metaobject-definition",
       "data": {
@@ -3762,12 +4032,32 @@
       }
     },
     {
-      "key": "definition.kit",
+      "key": "definition.buy_box_module",
       "kind": "metafield-definition",
       "data": {
         "namespace": "custom",
-        "key": "kit",
-        "name": "Complete the kit",
+        "key": "buy_box_module",
+        "name": "Buy box module",
+        "type": "single_line_text_field",
+        "ownerType": "PRODUCT",
+        "validations": [
+          {
+            "name": "choices",
+            "value": "[\"Complete the kit\",\"Add to your order\"]"
+          }
+        ],
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.sold_with",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "sold_with",
+        "name": "Sold with",
         "type": "list.product_reference",
         "ownerType": "PRODUCT",
         "access": {
@@ -3776,14 +4066,14 @@
       }
     },
     {
-      "key": "definition.add_ons",
+      "key": "definition.bundle_offers",
       "kind": "metafield-definition",
       "data": {
         "namespace": "custom",
-        "key": "add_ons",
-        "name": "Add-ons",
-        "type": "list.product_reference",
-        "ownerType": "PRODUCT",
+        "key": "bundle_offers",
+        "name": "Bundle offers",
+        "type": "json",
+        "ownerType": "SHOP",
         "access": {
           "storefront": "PUBLIC_READ"
         }

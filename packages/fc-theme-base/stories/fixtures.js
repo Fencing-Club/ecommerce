@@ -1,31 +1,38 @@
 import { Drop } from 'liquidjs';
 import { assetUrl } from './liquid.js';
-import { collections, linklists, productCollections } from './store.js';
+import { collections, linklists, metaobjects, productCollections, squarePhotos, product as storeProduct } from './store.js';
 
-// Shopify image and resource objects for stories, using the theme's own sample images.
+// Shopify image and resource objects for stories. Products are the store's own, from the snapshot `store.js` reads, with
+// their square photos, since the theme shows product photos whole on square tiles. The theme's sample images stand in
+// for other pictures, such as an article's.
 
-export const image = (file, alt) => ({ src: assetUrl(file), alt, width: 800, height: 800, aspect_ratio: 1 });
+// The sizes of the theme's sample images: the collection banners, the mega menu's photos and the brand logos.
+const sampleSizes = { 'fwf.png': [245, 128], 'favero.png': [260, 97], 'blaise.png': [248, 120], 'asics.png': [268, 106] };
+const sampleSize = (file) => {
+  if (file.startsWith('collection-')) return [1408, 768];
+  if (file.startsWith('mega-')) return [900, 525];
+  return sampleSizes[file];
+};
+
+/** One of the theme's sample images, at its own size. */
+export const image = (file, alt) => {
+  const [width, height] = sampleSize(file);
+  return { src: assetUrl(file), alt, width, height, aspect_ratio: width / height };
+};
 
 /** A Question entry as Liquid reads it. The answer is the HTML `metafield_tag` renders from its rich text. */
 export const question = (text, answer) => ({ question: { value: text }, answer: { value: `<p>${answer}</p>` } });
 
-const product = (id, title, type, file, price) => ({
-  id,
-  title,
-  type,
-  url: `#product-${id}`,
-  price,
-  available: true,
-  featured_image: image(file, title),
-  variants: [{ id: id * 10 }, { id: id * 10 + 1 }],
-  selected_or_first_available_variant: { id: id * 10, available: true },
-});
+/** A store product with only its square photos. */
+const squareProduct = (handle) => {
+  const entry = storeProduct(handle);
+  const photos = squarePhotos(handle);
+  const media = photos.map((photo, index) => ({ id: entry.id * 100 + index, media_type: 'image', position: index + 1, alt: photo.alt, preview_image: photo }));
+  return { ...entry, featured_image: photos[0], featured_media: media[0], images: photos, media };
+};
 
-export const products = [
-  product(801, 'Competition jacket', 'Jackets', 'collection-aero-competition-jacket.jpg', 6995),
-  product(802, 'Fencing glove', 'Gloves', 'collection-grip-fencing-glove.jpg', 2495),
-  product(803, 'Fencing socks', 'Footwear', 'collection-fencing-socks-2-pack.jpg', 1800),
-];
+/** The store's Novus jacket, pro-grip glove and two-pair socks. */
+export const products = ['novus-mens-fencing-jacket-350n', '3-weapon-washable-pro-grip-glove', 'standard-socks-2-pack'].map(squareProduct);
 
 /**
  * A product option value, which reads as its name and carries the swatch Shopify gives it, whether it's the selected
@@ -40,64 +47,65 @@ const optionValue = (name, color, { selected = false, variant = null } = {}) => 
 });
 
 /**
- * A product as a grid card sees it: photos, a color option, a protection level and a vendor. A color can name the
- * photo its variant shows, by its place in `photos`.
+ * A store product as a grid card sees it: its name, brand, price and square photos, a color option, and the protection
+ * level and FIE status the snapshot doesn't keep. `photos` picks the photos by their place among the square ones. A
+ * color can name the photo its variant shows, by its place in the card's photos; its swatch is the color Shopify keeps
+ * for it.
  *
- * @param {{ id: number, title: string, vendor?: string, price: number, compare_at_price?: number, available?: boolean,
- *   photos: string[], colors?: [string, string, number?][], rating?: string, fie?: string, variants?: number }} details
+ * @param {{ id: number, handle: string, photos?: number[], colors?: [string, string, number?][], available?: boolean,
+ *   rating?: string, fie?: string }} details
  */
-const cardProduct = ({ id, title, vendor = 'Fencing Club', price, compare_at_price = null, available = true, photos, colors = [], rating, fie, variants = 2 }) => {
-  const media = photos.map((file, index) => ({ id: id * 100 + index, media_type: 'image', preview_image: image(file, `${title}, photo ${index + 1}`) }));
+const cardProduct = ({ id, handle, photos, colors = [], available = true, rating, fie }) => {
+  const entry = storeProduct(handle);
+  const square = squarePhotos(handle);
+  const pictures = photos ? photos.map((index) => square[index]) : square;
+  const media = pictures.map((photo, index) => ({ id: id * 100 + index, media_type: 'image', preview_image: photo }));
   const colorValue = ([name, color, photo], index) =>
     optionValue(name, color, {
       selected: index === 0,
-      variant: { id: id * 10 + index, url: `#product-${id}?variant=${id * 10 + index}`, featured_media: photo === undefined ? null : media[photo] },
+      variant: { id: id * 100 + index, url: `#product-${id}?variant=${id * 100 + index}`, featured_media: photo === undefined ? null : media[photo] },
     });
   return {
     id,
-    title,
-    vendor,
+    title: entry.title,
+    vendor: entry.vendor,
     url: `#product-${id}`,
-    price,
-    compare_at_price,
+    price: entry.price,
+    compare_at_price: entry.compare_at_price,
     available,
-    featured_image: image(photos[0], title),
+    featured_image: pictures[0],
     media,
     options_with_values: colors.length ? [{ name: 'Color', position: 1, values: colors.map(colorValue) }] : [],
     metafields: { custom: { protection_rating: { value: rating ?? '' }, fie_status: { value: fie ?? '' } } },
-    variants: Array.from({ length: variants }, (_, index) => ({ id: id * 10 + index })),
-    selected_or_first_available_variant: { id: id * 10, available },
+    variants: entry.variants.map((_, index) => ({ id: id * 100 + index })),
+    selected_or_first_available_variant: { id: id * 100, available },
   };
 };
 
 export const cardProducts = {
-  /** Another brand's jacket on sale: 800N FIE, five photos and five colors, three with their own photo. */
-  sale: cardProduct({
-    id: 811,
-    title: 'FIE 800N Competition Jacket',
-    vendor: 'FWF',
-    price: 23920,
-    compare_at_price: 29900,
-    // The card shows the first four photos; Navy's photo is the fifth.
-    photos: [
-      'collection-fie-800n-jacket.jpg',
-      'collection-aero-competition-jacket.jpg',
-      'collection-stretch-fencing-pants.jpg',
-      'collection-underarm-plastron-800n.jpg',
-      'collection-mens-chest-protector.jpg',
-    ],
-    colors: [['White', '#ffffff', 0], ['Black', '#101012', 1], ['Navy', '#1e2a44', 4], ['Red', '#b91c1c'], ['Blue', '#1d4ed8']],
-    rating: '800N',
-    fie: 'FIE',
+  /** The store's 800N FIE saber glove, on sale, with six photos. */
+  sale: cardProduct({ id: 811, handle: 'saber-electric-800n-pro-grip-glove-fie', rating: '800N', fie: 'FIE' }),
+  /**
+   * The store's hex nut on sale, in five colors, each with its photo. Yellow comes third here, so its photo, the
+   * fifth, is one the card doesn't show.
+   */
+  colors: cardProduct({
+    id: 816,
+    handle: 'hex-nut-aluminum',
+    colors: [['Red', '#b91c1c', 0], ['Silver', '#c0c0c0', 1], ['Yellow', '#d4a017', 4], ['Blue', '#1d4ed8', 2], ['Black', '#101012', 3]],
   }),
-  /** Our own brand, so no logo: one photo, 350N, full price. */
-  ownBrand: cardProduct({ id: 812, title: 'Knicker Pants 350N', price: 8900, photos: ['collection-knicker-pants-350n.jpg'], rating: '350N', fie: 'Non-FIE' }),
-  /** Sold out with every variant gone. */
-  soldOut: cardProduct({ id: 813, title: 'Novus Stretch Pants 350N', price: 7900, compare_at_price: 9900, available: false, photos: ['collection-stretch-fencing-pants.jpg'], rating: '350N' }),
-  /** A single-variant product quick add puts straight in the cart. */
-  single: cardProduct({ id: 814, title: 'Fencing Socks, 2 Pack', price: 1800, photos: ['collection-fencing-socks-2-pack.jpg'], variants: 1 }),
-  /** A name long enough to need two lines. */
-  longName: cardProduct({ id: 815, title: 'Stretch Fencing Pants 800N FIE with Adjustable Suspenders and Reinforced Knees', vendor: 'Blaise', price: 21900, photos: ['collection-stretch-fencing-pants.jpg'], rating: '800N', fie: 'FIE' }),
+  /** Our own brand, so no logo: the store's Novus epee mask at full price, 350N, with only its first photo. */
+  ownBrand: cardProduct({ id: 812, handle: 'novus-epee-fencing-mask-350n', photos: [0], rating: '350N', fie: 'Non-FIE' }),
+  /** The store's Novus pants, sold out with every variant gone. */
+  soldOut: cardProduct({ id: 813, handle: 'novus-mens-fencing-pants-350n', available: false, rating: '350N' }),
+  /** A single-variant product quick add puts straight in the cart: the store's chest protector straps. */
+  single: cardProduct({ id: 814, handle: 'mens-chest-protector-straps' }),
+  /** A name long enough to need two lines, and another brand's logo: the store's ASICS shoe, with a photo in White/Black only. */
+  longName: cardProduct({
+    id: 815,
+    handle: 'asics-mens-gel-rocket-12-volleyball-shoe',
+    colors: [['White/Black', '#ffffff', 0], ['Black/Gunmetal', '#2b2d31'], ['White/Grey', '#d1d5db'], ['Blue/White', '#1d4ed8']],
+  }),
 };
 
 export const articles = [
@@ -192,7 +200,7 @@ export const collectionPage = ({ handle = 'clothing', title = 'Clothing', produc
   products_count: count ?? items.length,
   all_products_count: 137,
   filters,
-  all_vendors: ['Fencing Club', 'FWF', 'Blaise', 'Favero'],
+  all_vendors: ['Fencing Club', 'Fence With Fun (FWF)', 'Blaise Freres (BF)', 'Favero'],
   sort_by: '',
   default_sort_by: 'best-selling',
   sort_options: [
@@ -232,7 +240,8 @@ export const sizeChart = {
       system: { type: 'measurement_guide' },
       title: { value: 'Chest' },
       instructions: { value: 'Measure around the fullest part of your chest, under your arms.' },
-      image: { value: image('collection-underarm-plastron-800n.jpg', '') },
+      // The store's chest and height illustration.
+      image: metaobjects.measurement_guide.body.image,
       alt_text: { value: 'Where to measure your chest' },
     },
   },
@@ -242,12 +251,8 @@ export const sizeChart = {
 const quickViewSizes = ['XS', 'S', 'M', 'L', 'XL'];
 const quickViewHands = ['Right', 'Left'];
 const woodinville = { available: true, pick_up_enabled: true, location: { address: { city: 'Woodinville', province_code: 'WA' } } };
-const quickViewPhotos = ['collection-underarm-plastron-800n.jpg', 'collection-fie-800n-jacket.jpg', 'collection-aero-competition-jacket.jpg'].map(
-  (file, index) => {
-    const photo = image(file, `Novus Underarm Protector 350N, photo ${index + 1}`);
-    return { ...photo, id: 9100 + index, media_type: 'image', preview_image: photo };
-  },
-);
+// The store's photos of its Novus underarm protector.
+const protectorPhotos = squarePhotos('novus-fencing-underarm-protector-350n').map((photo, index) => ({ ...photo, id: 9100 + index, media_type: 'image', preview_image: photo }));
 // Every size in both hands. XL is sold out, and M right-handed is the one in our Woodinville store.
 const quickViewVariants = quickViewSizes.flatMap((size, sizeIndex) =>
   quickViewHands.map((hand, handIndex) => ({
@@ -264,8 +269,8 @@ const quickViewVariants = quickViewSizes.flatMap((size, sizeIndex) =>
 );
 
 /**
- * The product quick view shows, as `sections/product-quick-view.liquid` sees it: sizes in both hands, three photos, a
- * rating and a size chart. With a variant id it's that variant's page, as `?variant=` gives it; without one nothing is
+ * The product quick view shows, as `sections/product-quick-view.liquid` sees it: sizes in both hands, the store's three
+ * photos, a rating and a size chart. With a variant id it's that variant's page, as `?variant=` gives it; without one nothing is
  * chosen yet.
  *
  * @param {number} [variantId]
@@ -293,8 +298,8 @@ export const quickViewProduct = (variantId) => {
     price: 2195,
     compare_at_price: null,
     available: true,
-    featured_image: quickViewPhotos[0],
-    media: quickViewPhotos,
+    featured_image: protectorPhotos[0],
+    media: protectorPhotos,
     has_only_default_variant: false,
     options_with_values: [
       { name: 'Hand Orientation', position: 1, values: values(quickViewHands, 1) },
@@ -311,69 +316,101 @@ export const quickViewProduct = (variantId) => {
   };
 };
 
-const productPagePhotos = [
-  'collection-underarm-plastron-800n.jpg',
-  'collection-fie-800n-jacket.jpg',
-  'collection-aero-competition-jacket.jpg',
-  'collection-mens-chest-protector.jpg',
-  'collection-knicker-pants-350n.jpg',
-  'collection-grip-fencing-glove.jpg',
-].map((file, index) => {
-  const photo = image(file, `Novus Underarm Protector 350N, photo ${index + 1}`);
-  return { ...photo, id: 9100 + index, media_type: 'image', preview_image: photo };
-});
-
 /**
- * The product page's product: quick view's protector with six photos. Size M right-handed has its own photo, the
- * third, and size S right-handed has two left.
- *
- * @param {number} [variantId]
+ * A store product the buy box's modules offer with the main one, at its lowest price: a variant for each mix of
+ * `options`, given as `[name, values]` pairs in the store's order, or a single default variant without any. `options`
+ * are the store's unless given. The first option changes fastest from one variant to the next. `soldOut` lists
+ * variant titles that are out of stock, such as Left / XS.
  */
-/**
- * A product the buy box's modules offer with the main one: a variant for each size, or each size and hand, or a single
- * default variant, with Hand before Size as the store lists them. `soldOut` lists variant titles that are out of stock,
- * such as Left / XS.
- */
-const buyBoxProduct = ({ id, title, photo, price, sizes, hands, soldOut = [] }) => {
-  const names = sizes ? (hands ? ['Hand', 'Size'] : ['Size']) : ['Title'];
-  const combos = (sizes ?? ['Default Title']).flatMap((size) => (hands ? hands.map((hand) => [hand, size]) : [[size]]));
-  const variants = combos.map((options, index) => ({
+const buyBoxProduct = ({ id, handle, options: given, soldOut = [] }) => {
+  const entry = storeProduct(handle);
+  const { title, price } = entry;
+  const options = given ?? (entry.has_only_default_variant ? [] : entry.options_with_values.map((option) => [option.name, option.values.map((value) => value.name)]));
+  const combos = options.reduce((list, [, values]) => values.flatMap((value) => list.map((combo) => [...combo, value])), [[]]);
+  const variants = (options.length > 0 ? combos : [['Default Title']]).map((values, index) => ({
     id: id * 10 + index,
-    title: options.join(' / '),
-    options,
-    available: !soldOut.includes(options.join(' / ')),
+    title: values.join(' / '),
+    options: values,
+    available: !soldOut.includes(values.join(' / ')),
     price,
   }));
-  const options_with_values = sizes ? [hands, sizes].filter(Boolean).map((values, index) => ({ name: names[index], position: index + 1, values: values.map((name) => ({ name })) })) : [];
   return {
     id,
     title,
-    url: `/products/${title.toLowerCase().replaceAll(' ', '-')}`,
+    url: entry.url,
     available: true,
-    featured_image: image(photo, title),
-    has_only_default_variant: !sizes,
-    options: names,
-    options_with_values,
+    featured_image: squarePhotos(handle)[0],
+    has_only_default_variant: options.length === 0,
+    options: options.length > 0 ? options.map(([name]) => name) : ['Title'],
+    options_with_values: options.map(([name, values], index) => ({ name, position: index + 1, values: values.map((value) => ({ name: value })) })),
     variants,
-    selected_or_first_available_variant: variants[0],
+    selected_or_first_available_variant: variants.find((variant) => variant.available),
   };
 };
 
-/** Complete the kit's pieces for the product page story, in the main product's sizes. */
-export const kitPieces = [
-  buyBoxProduct({ id: 9401, title: 'Novus Jacket 350N', photo: 'collection-fie-800n-jacket.jpg', price: 6900, sizes: quickViewSizes, hands: quickViewHands, soldOut: ['Left / XS'] }),
-  buyBoxProduct({ id: 9402, title: 'Knicker Pants 350N', photo: 'collection-knicker-pants-350n.jpg', price: 8900, sizes: quickViewSizes }),
-];
+/**
+ * The shop's bundle offers, as the bundle discount app copies them into custom.bundle_offers: one that covers the
+ * product with this id, Buy 3 to save 10%, 5 to save 15% and 10 to save 20%, counting a product's variants together
+ * so Mix and match is allowed, or as changed.
+ */
+export const bundleShop = (productId, changes = {}) => ({
+  metafields: {
+    custom: {
+      bundle_offers: {
+        value: [
+          {
+            id: 'gid://shopify/DiscountAutomaticNode/1',
+            title: 'Small parts',
+            startsAt: '2026-01-01T00:00:00Z',
+            endsAt: null,
+            count: 'product',
+            defaultQuantity: null,
+            packs: [
+              { quantity: 3, percent: 10, label: '' },
+              { quantity: 5, percent: 15, label: '' },
+              { quantity: 10, percent: 20, label: '' },
+            ],
+            include: { products: [String(productId)], collections: [] },
+            exclude: { products: [], collections: [] },
+            ...changes,
+          },
+        ],
+      },
+    },
+  },
+});
 
-/** Add to your order's extras for the product page story. */
-export const addOnProducts = [
-  buyBoxProduct({ id: 9411, title: 'Chest protector', photo: 'collection-mens-chest-protector.jpg', price: 3900 }),
-  buyBoxProduct({ id: 9412, title: 'Fencing socks', photo: 'collection-fencing-socks-2-pack.jpg', price: 1800 }),
+/**
+ * Complete the kit's pieces for the product page story: the store's Novus jacket and pants, in the main product's
+ * sizes, which stand in for the store's.
+ */
+export const kitPieces = [
+  buyBoxProduct({
+    id: 9401,
+    handle: 'novus-mens-fencing-jacket-350n',
+    options: [
+      ['Hand', quickViewHands],
+      ['Size', quickViewSizes],
+    ],
+    soldOut: ['Left / XS'],
+  }),
+  buyBoxProduct({ id: 9402, handle: 'novus-mens-fencing-pants-350n', options: [['Size', quickViewSizes]] }),
 ];
 
 /**
- * The product page's product: the quick view's, with every photo and a low-stock variant. It's in the same collections
- * as the store's own Novus underarm protector, which its breadcrumbs follow down the main menu.
+ * Add to your order's extras for the product page story, from the store: chest protector straps with one variant,
+ * socks in sizes, and a glove whose hand follows the protector's while its sizes are its own.
+ */
+export const addOnProducts = [
+  buyBoxProduct({ id: 9411, handle: 'mens-chest-protector-straps' }),
+  buyBoxProduct({ id: 9412, handle: 'standard-socks' }),
+  buyBoxProduct({ id: 9413, handle: '3-weapon-washable-pro-grip-glove' }),
+];
+
+/**
+ * The product page's product: the quick view's, with a low-stock variant. Size M right-handed has its own photo, the
+ * third. It's in the same collections as the store's own Novus underarm protector, which its breadcrumbs follow down
+ * the main menu.
  *
  * @param {number} [variantId]
  */
@@ -381,23 +418,24 @@ export const productPageProduct = (variantId) => {
   const product = quickViewProduct(variantId);
   const variants = product.variants.map((variant) => {
     if (variant.id === 9202) return { ...variant, inventory_management: 'shopify', inventory_policy: 'deny', inventory_quantity: 2 };
-    if (variant.id === 9204) return { ...variant, featured_media: productPagePhotos[2] };
+    if (variant.id === 9204) return { ...variant, featured_media: protectorPhotos[2] };
     return variant;
   });
   const find = (variant) => variant && variants.find((candidate) => candidate.id === variant.id);
   return {
     ...product,
     collections: productCollections('novus-fencing-underarm-protector-350n'),
-    featured_image: productPagePhotos[0],
-    media: productPagePhotos,
+    featured_image: protectorPhotos[0],
+    media: protectorPhotos,
     variants,
     selected_variant: find(product.selected_variant) ?? null,
     selected_or_first_available_variant: find(product.selected_or_first_available_variant),
   };
 };
 
-const detailsPhoto = (file, alt) => ({ ...image(file, alt), media_type: 'image' });
-const feature = (file, heading, text) => ({ image: { value: image(file, '') }, heading: { value: heading }, text: { value: text } });
+// The store's photos of its Novus jacket: front, back, a fencer wearing it, the collar, a team in it and the side.
+const jacketPhotos = storeProduct('novus-mens-fencing-jacket-350n').images;
+const feature = (photo, heading, text) => ({ image: { value: { ...photo, alt: '' } }, heading: { value: heading }, text: { value: text } });
 const labelValues = (...labels) => ({ value: labels.map((label) => ({ label })) });
 
 const detailsDescription =
@@ -413,8 +451,13 @@ const detailsQuestions = [
   question('Is it machine washable at 40°C?', 'Wash it cold to keep the stretch fabric in shape.'),
 ];
 
-// Review photos come in Judge.me's sizes; the theme shows the compact one and opens the huge one.
-const picture = (file) => ({ compact: assetUrl(file), huge: assetUrl(file), original: assetUrl(file) });
+/**
+ * A review photo in Judge.me's sizes, from one of the store's photos: the theme shows the compact one and opens the
+ * huge one. Review photos crop to fill their tiles, so they can be any shape.
+ */
+export const reviewPicture = (photo) => ({ compact: `${photo.src}&width=176`, huge: `${photo.src}&width=1600`, original: photo.src });
+/** The store's Novus jacket photos as review photos, for reviews of the jacket. */
+export const jacketPictures = jacketPhotos.map(reviewPicture);
 /**
  * One review as Judge.me's data holds it. `variant` is the variant's title, such as M / Right; `reply` is the store's
  * reply.
@@ -430,7 +473,7 @@ const review = (uuid, reviewer_name, rating, title, body, created_at, thumb_up, 
   thumb_up,
   verified_buyer: verified,
   product_variant_title: variant,
-  pictures_urls: photos.map(picture),
+  pictures_urls: photos,
   reply_content: reply,
   shop_reply_name: 'Fencing Club',
 });
@@ -458,13 +501,7 @@ const firstPage = [
     24,
     {
       variant: 'M / Right',
-      photos: [
-        'collection-aero-competition-jacket.jpg',
-        'collection-fie-800n-jacket.jpg',
-        'collection-stretch-fencing-pants.jpg',
-        'collection-knicker-pants-350n.jpg',
-        'collection-mens-chest-protector.jpg',
-      ],
+      photos: [2, 0, 1, 3, 5].map((index) => jacketPictures[index]),
     },
   ),
   review(
@@ -487,7 +524,7 @@ const firstPage = [
     7,
     {
       variant: 'L / Left',
-      photos: ['collection-underarm-plastron-800n.jpg'],
+      photos: [jacketPictures[5]],
       reply: '<p>Thanks, Tom. The sleeves run long so your arm stays covered on a full lunge.</p>',
     },
   ),
@@ -501,7 +538,7 @@ const laterReview = review(
   'Wore it for a full regional weekend on the piste. Still looks new.',
   '2026-09-02T10:00:00Z',
   3,
-  { verified: false, photos: ['collection-womens-chest-protector.jpg', 'collection-grip-fencing-glove.jpg', 'collection-fencing-socks-2-pack.jpg'] },
+  { verified: false, photos: [4, 0, 3].map((index) => jacketPictures[index]) },
 );
 /**
  * The review data Judge.me keeps on a product, in its judgeme.review_widget_data field: the totals, a row per star
@@ -524,7 +561,7 @@ export const detailsJacket = {
   options_with_values: [{ name: 'Size' }, { name: 'Hand' }],
   // Weights in grams, which differ by size.
   variants: [{ weight: 600 }, { weight: 625 }, { weight: 650 }, { weight: 0 }],
-  media: [detailsPhoto('collection-fie-800n-jacket.jpg', 'Novus jacket, front'), detailsPhoto('collection-aero-competition-jacket.jpg', 'A fencer wearing the Novus jacket')],
+  media: [0, 2].map((index) => ({ ...jacketPhotos[index], media_type: 'image' })),
   metafields: {
     custom: {
       protection_rating: { value: '350N' },
@@ -533,10 +570,10 @@ export const detailsJacket = {
       specs: { value: [{ label: { value: 'Closure' }, value: { value: 'Back zip with collar strap' } }] },
       features: {
         value: [
-          feature('collection-stretch-fencing-pants.jpg', 'Four-way stretch', 'Moves with every lunge and recovery, so the jacket never pulls.'),
-          feature('collection-fie-800n-jacket.jpg', 'Back zip', 'A smooth front with nothing to catch a blade.'),
-          feature('collection-mens-chest-protector.jpg', 'Soft lined collar', 'Comfortable against your neck under a mask bib.'),
-          feature('collection-underarm-plastron-800n.jpg', '350N protection', 'Meets EN 13567 Level 1 for club training and domestic events.'),
+          feature(jacketPhotos[2], 'Four-way stretch', 'Moves with every lunge and recovery, so the jacket never pulls.'),
+          feature(jacketPhotos[1], 'Back zip', 'A smooth front with nothing to catch a blade.'),
+          feature(jacketPhotos[3], 'Soft lined collar', 'Comfortable against your neck under a mask bib.'),
+          feature(jacketPhotos[0], '350N protection', 'Meets EN 13567 Level 1 for club training and domestic events.'),
         ],
       },
       care_symbols: { value: ['wash-cold', 'line-dry', 'no-bleach', 'no-tumble-dry', 'no-iron', 'no-dry-clean'] },
@@ -574,45 +611,54 @@ class CartDrop extends Drop {
   }
 }
 
-const cartLine = (index, { title, options = [], price, compareAt = null, quantity = 1, picture, components = [] }) => ({
-  index,
-  key: `${8010 + index}:line`,
-  quantity,
-  url: `#product-${801 + index}`,
-  url_to_remove: `#remove-${index + 1}`,
-  properties: {},
-  product: { id: 801 + index, title, has_only_default_variant: options.length === 0 },
-  variant: {
-    id: 8010 + index,
-    available: true,
-    price,
-    compare_at_price: compareAt,
-    quantity_price_breaks: [],
-    quantity_rule: { min: 1, increment: 1, max: null },
-    inventory_management: null,
-    inventory_policy: 'deny',
-    inventory_quantity: null,
-  },
-  image: image(picture, ''),
-  options_with_values: options.map(([name, value]) => ({ name, value })),
-  original_line_price: price * quantity,
-  final_line_price: price * quantity,
-  item_components: components,
-  instructions: { can_update_quantity: true, can_remove: true },
-});
+/**
+ * A cart line for one of the store's products at its lowest price, with its first square photo. `options` are the
+ * variant's `[name, value]` pairs.
+ */
+const cartLine = (index, { handle, options = [], quantity = 1, components = [] }) => {
+  const { title, price, compare_at_price: compareAt } = storeProduct(handle);
+  return {
+    index,
+    key: `${8010 + index}:line`,
+    quantity,
+    url: `#product-${801 + index}`,
+    url_to_remove: `#remove-${index + 1}`,
+    properties: {},
+    product: { id: 801 + index, title, has_only_default_variant: options.length === 0 },
+    variant: {
+      id: 8010 + index,
+      available: true,
+      price,
+      compare_at_price: compareAt,
+      quantity_price_breaks: [],
+      quantity_rule: { min: 1, increment: 1, max: null },
+      inventory_management: null,
+      inventory_policy: 'deny',
+      inventory_quantity: null,
+    },
+    image: { ...squarePhotos(handle)[0], alt: '' },
+    options_with_values: options.map(([name, value]) => ({ name, value })),
+    original_line_price: price * quantity,
+    final_line_price: price * quantity,
+    item_components: components,
+    instructions: { can_update_quantity: true, can_remove: true },
+  };
+};
 
 const kitPart = (title, variant, quantity = 1) => ({ quantity, product: { title, has_only_default_variant: false }, variant: { title: variant } });
 
-/** A jacket on sale, a starter kit and two gloves: $588.85, under the free shipping minimum. */
+/**
+ * The store's Novus jacket and pro-grip gloves, both on sale, and its kids training kit with the epee, mask and vest
+ * it holds: $199.80.
+ */
 export const cartLines = [
-  cartLine(0, { title: 'Competition jacket 350N', options: [['Cut', 'Mens'], ['Size', '44']], price: 18995, compareAt: 21995, picture: 'collection-fie-800n-jacket.jpg' }),
+  cartLine(0, { handle: 'novus-mens-fencing-jacket-350n', options: [['Hand Orientation', 'Right'], ['Size', '48']] }),
   cartLine(1, {
-    title: 'Club starter kit',
-    price: 32900,
-    picture: 'mega-club-kids.jpg',
-    components: [kitPart('Foil', 'French grip, size 5'), kitPart('Mask', 'M'), kitPart('Glove', 'M'), kitPart('Fencing socks', 'M', 2)],
+    handle: 'kids-plastic-training-epee-kit',
+    options: [['Color', 'Red']],
+    components: [kitPart('Kids Plastic Training Epee', 'Red'), kitPart('Kids Plastic Training Mask', 'Red'), kitPart('Kids Plastic Training Vest', 'Red')],
   }),
-  cartLine(2, { title: 'Grip fencing glove', options: [['Size', 'M']], price: 3495, quantity: 2, picture: 'collection-grip-fencing-glove.jpg' }),
+  cartLine(2, { handle: '3-weapon-washable-pro-grip-glove', options: [['Hand Orientation', 'Right'], ['Size', '8']], quantity: 2 }),
 ];
 
 /**

@@ -13,6 +13,6 @@ export default {
 
 export const Default = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('New estimated total: $588.85 USD')).toBeInTheDocument();
+    await expect(canvas.getByText('New estimated total: $199.80 USD')).toBeInTheDocument();
   },
 };

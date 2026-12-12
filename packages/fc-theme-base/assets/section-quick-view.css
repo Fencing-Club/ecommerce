@@ -69,7 +69,7 @@ html:has(.quick-view[open]) { overflow: hidden; }
   scrollbar-width: none;
 }
 
-/* Each photo fills its tile. The one shown gets a ring drawn over its edge, as in the Pen. */
+/* Each photo shows whole on its tile, as on product cards. The one shown gets a ring drawn over its edge, as in the Pen. */
 .quick-view__thumb {
   position: relative;
   aspect-ratio: 1;
@@ -82,7 +82,7 @@ html:has(.quick-view[open]) { overflow: hidden; }
   cursor: pointer;
 }
 
-.quick-view__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.quick-view__thumb img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
 .quick-view__thumb[aria-current='true']::after {
   position: absolute;
   inset: 0;
@@ -108,7 +108,7 @@ html:has(.quick-view[open]) { overflow: hidden; }
 }
 
 .quick-view__slide { flex: 0 0 100%; scroll-snap-align: start; }
-.quick-view__slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.quick-view__slide img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
 .quick-view__photo-top { position: absolute; top: 1.4rem; left: 1.4rem; pointer-events: none; }
 
 .quick-view__arrows {
@@ -210,10 +210,10 @@ html:has(.quick-view[open]) { overflow: hidden; }
 .quick-view__bone--label { width: 12rem; height: 1.3rem; }
 .quick-view__bone-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: var(--spacing-1-5); }
 .quick-view__bone-choices--two { grid-template-columns: repeat(2, 8.6rem); }
-.quick-view__bone--choice { height: 4.4rem; border-radius: 1rem; }
+.quick-view__bone--choice { height: 4.4rem; border-radius: var(--radius-md); }
 .quick-view__bone-actions { display: flex; gap: 1rem; }
-.quick-view__bone--stepper { flex: 0 0 12.4rem; height: 5.2rem; border-radius: 1rem; }
-.quick-view__bone--button { flex: 1; height: 5.2rem; border-radius: 1rem; }
+.quick-view__bone--stepper { flex: 0 0 12.4rem; height: 5.2rem; border-radius: var(--radius-md); }
+.quick-view__bone--button { flex: 1; height: 5.2rem; border-radius: var(--radius-md); }
 /* The stock line above the buy row and the shipping line under it. */
 .quick-view__bone--line-item { width: 22rem; margin-block: 0.2rem; }
 .quick-view__bone--link { width: 14rem; margin-block: 0.5rem; }
@@ -265,7 +265,7 @@ html:has(.quick-view[open]) { overflow: hidden; }
     background: var(--muted);
   }
 
-  .quick-view__head-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .quick-view__head-photo img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
   .quick-view__head-badge { display: block; }
   .quick-view__title-block { gap: 0.4rem; }
   .quick-view__title { font-size: 1.7rem; line-height: 1.3; }

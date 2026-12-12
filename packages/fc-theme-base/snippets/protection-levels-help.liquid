@@ -14,7 +14,7 @@
 {%- liquid
   assign popover_id = 'LevelsHelp-' | append: id
   assign title_id = popover_id | append: '-title'
-  assign levels = '350N,800N,800N FIE,1600N FIE,FIE' | split: ','
+  assign levels = '350N,800N,800N FIE,1600N,1600N FIE,FIE' | split: ','
   assign button_label = label
   if label == blank
     assign button_label = 'collections.levels.button' | t

@@ -1,0 +1,51 @@
+{% doc %}
+  The buy box modules' dropdowns for one item: one per option of `product`, in the order the store lists them, each a
+  small chip that shows the option's name before its value and starts on `variant`'s value. Options in `settled` get
+  none, because the main item picks them. A hand option reads Hand, as on the product's own pickers. Each dropdown
+  carries its option's index in `data-option` for `assets/product-modules.js`.
+
+  @param {object} product - The product whose options the dropdowns pick.
+  @param {object} variant - The variant the dropdowns start on.
+  @param {string} id_prefix - Makes the dropdowns' ids unique on the page.
+  @param {string} item - What the dropdowns pick for, read in each one's name: Size for [item].
+  @param {string} [settled] - Positions of the options the main item picks, such as 1,3. They get no dropdown.
+
+  @example
+  {% render 'product-option-selects', product: piece, variant: start, id_prefix: row_id, item: piece.title %}
+{% enddoc %}
+{%- assign settled_positions = settled | default: '' | split: ',' -%}
+<span class="product-option-selects">
+  {%- for option in product.options_with_values -%}
+    {%- assign position = option.position | append: '' -%}
+    {%- if settled_positions contains position -%}
+      {%- continue -%}
+    {%- endif -%}
+    {%- assign chosen_value = variant.options[forloop.index0] -%}
+    {%- capture choices -%}
+      {%- for value in option.values -%}
+        <option value="{{ value.name | escape }}" {% if value.name == chosen_value %}selected{% endif %}>
+          {{- value.name | escape -}}
+        </option>
+      {%- endfor -%}
+    {%- endcapture -%}
+    {%- liquid
+      # As the product's own pickers do, a hand option reads Hand, whatever the store calls it.
+      assign option_name = option.name
+      assign option_handle = option.name | handle
+      if option_handle contains 'hand'
+        assign option_name = 'products.option.hand' | t
+      endif
+      assign select_id = id_prefix | append: '-option-' | append: option.position
+      assign select_label = 'products.modules.option' | t: option: option_name, item: item
+      assign select_props = 'data-option="' | append: forloop.index0 | append: '"'
+    -%}
+    {%- render 'ui-select',
+      id: select_id,
+      label: select_label,
+      hide_label: true,
+      prefix: option_name,
+      options: choices,
+      additional_props: select_props
+    -%}
+  {%- endfor -%}
+</span>
