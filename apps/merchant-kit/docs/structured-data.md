@@ -11,8 +11,8 @@ behind when it's turned off.
 One `OnlineStore` node, with the `@id` `{shop.url}/#organization`, on every page. Being on every page lets a theme's
 product offers point at its policies by `@id`.
 
-- **Identity, from Shopify:** name, URL, logo and description from Brand, its social links as `sameAs`, and the store
-  email and phone. A phone that isn't international, or a 10-digit US or Canadian number, is left out.
+- **Identity, from Shopify:** name, URL, logo and description from Brand, the cover image (or the logo) as `image`,
+  its social links as `sameAs`, and the store email and phone. A phone that isn't international, or a 10-digit US or Canadian number, is left out.
 - **`contactPoint`:** customer service with the store email and phone, and support hours when they're set, then the
   other contacts.
 - **A place to visit:** when staff give visiting hours, the node is also a `Store`, with the store address, its
@@ -23,9 +23,11 @@ product offers point at its policies by `@id`.
   takes no returns says only that.
 - **`hasShippingService`** (`#shipping`): the handling time, with the shipping days, the cutoff in the shop's current
   UTC offset and Shopify's fulfillment time, and one set of conditions for each rate in each zone, with its order
-  total range and the zone's transit time. A zone with only carrier rates gives its countries and transit time.
+  total range and the zone's transit time. A zone whose rates are all worked out at checkout, by a carrier or from the
+  order's weight, gives its countries and transit time.
 
-During a closure or a vacation, the handling time counts the shipping days until orders ship again.
+During a closure or a vacation, the handling time counts the shipping days until orders ship again, or Monday to Friday
+when staff haven't given shipping days.
 
 Store facts staff haven't entered are left out. Before anyone opens the page, the node carries only what Liquid reads
 from Shopify. See [store facts](store-facts.md) for where each value comes from.

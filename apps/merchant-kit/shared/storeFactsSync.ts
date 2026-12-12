@@ -54,6 +54,7 @@ type Sources = {
   }
 }
 
+// The page sizes keep the query's cost under Shopify's limit of 1,000 points for one query, with room to spare.
 const sourcesQuery = `#graphql
   query StoreFactsSources {
     shop {
@@ -69,11 +70,11 @@ const sourcesQuery = `#graphql
     deliveryPromiseSettings {
       processingTime
     }
-    deliveryProfiles(first: 20, merchantOwnedOnly: true) {
+    deliveryProfiles(first: 10, merchantOwnedOnly: true) {
       nodes {
         default
         profileLocationGroups {
-          locationGroupZones(first: 50) {
+          locationGroupZones(first: 25) {
             nodes {
               zone {
                 id
@@ -85,7 +86,7 @@ const sourcesQuery = `#graphql
                   }
                 }
               }
-              methodDefinitions(first: 50) {
+              methodDefinitions(first: 25) {
                 nodes {
                   id
                   name
@@ -192,9 +193,10 @@ export function shippingZones(zones: readonly DeliveryZone[]): ShopifyFacts["zon
     const rates = [...cheapest.values()].sort(
       (a, b) => Number(a.minOrder?.amount ?? 0) - Number(b.minOrder?.amount ?? 0)
     )
-    const calculated = methods.some(({ rateProvider }) => rateProvider.__typename === "DeliveryParticipant")
-    if (rates.length > 0 || calculated) {
-      byId.set(zone.id, { id: zone.id, name: zone.name, countries, rates, calculated })
+    // A carrier's rates and rates by weight depend on the order, so search engines only learn that they exist.
+    const checkoutRates = methods.some((method) => !flatRate(method))
+    if (rates.length > 0 || checkoutRates) {
+      byId.set(zone.id, { id: zone.id, name: zone.name, countries, rates, checkoutRates })
     }
   }
   return [...byId.values()]

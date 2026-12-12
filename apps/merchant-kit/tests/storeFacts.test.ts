@@ -26,7 +26,7 @@ const facts: StoreFacts = {
         name: "Domestic",
         countries: ["US"],
         rates: [{ amount: "0.0", currencyCode: "USD", minOrder: { amount: "75.0", currencyCode: "USD" } }],
-        calculated: false,
+        checkoutRates: false,
         transit: { min: 2, max: 5 }
       }
     ]
@@ -92,7 +92,10 @@ describe("parseStoreFacts", () => {
       ...facts,
       shipping: {
         ...facts.shipping,
-        zones: [...(facts.shipping?.zones ?? []), { id: "2", name: "None", countries: [], rates: [], calculated: true }]
+        zones: [
+          ...(facts.shipping?.zones ?? []),
+          { id: "2", name: "None", countries: [], rates: [], checkoutRates: true }
+        ]
       },
       closures: [{ name: "Inventory", startsOn: "2027-03-01", endsOn: "2027-03-03", shipsOn: "2027-03-02" }]
     })

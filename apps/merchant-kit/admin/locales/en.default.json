@@ -253,10 +253,10 @@
       "phone": "{{phone}}, from General settings",
       "noPhone": "No phone number, from General settings",
       "generalLink": "General",
-      "policies": "Refund and shipping policies",
-      "policiesBody": "Search engines link to these pages",
-      "noPolicies": "No refund or shipping policy",
-      "noPoliciesBody": "Add them so search engines can link to them",
+      "refundPolicy": "Refund policy",
+      "refundPolicyBody": "Search engines link to it from your return policy",
+      "noRefundPolicy": "No refund policy",
+      "noRefundPolicyBody": "Add one so search engines can link to it",
       "policiesLink": "Policies",
       "addressSeen": "Store address, from General settings. Search engines see it because customers can visit.",
       "addressPrivate": "Store address, from General settings. Hidden from search engines."
@@ -323,6 +323,7 @@
       "timeZone": "{{zone}}, your store's time zone.",
       "days": "Dispatch days",
       "daysDetails": "Orders placed after the cutoff, or on other days, leave on the next dispatch day.",
+      "noDays": "None chosen, so search engines count Monday to Friday when they work out delivery dates.",
       "fulfillment": "Fulfillment time",
       "fulfillmentDays": {
         "one": "{{count}} business day, from Shipping and delivery",
@@ -342,8 +343,8 @@
       "flat": "{{price}} flat",
       "over": "{{price}} over {{total}}",
       "under": "{{price}} under {{total}}",
-      "calculatedToo": "Calculated rates at checkout aren't shared",
-      "calculatedOnly": "Calculated rates at checkout, which aren't shared"
+      "checkoutToo": "Rates worked out at checkout aren't shared",
+      "checkoutOnly": "Rates worked out at checkout, which aren't shared"
     },
     "closures": {
       "heading": "Holidays and closures",
@@ -438,6 +439,7 @@
       "offBody": "Nothing is added to your store while it's off.",
       "unreachable": "Merchant Kit couldn't reach your store to check it.",
       "password": "Your store is behind a password, so Merchant Kit can't check it.",
+      "checkInEditor": "Check in theme editor",
       "turnOn": "Turn on app embed",
       "test": "Test with Google",
       "viewCode": "View code",
@@ -475,6 +477,7 @@
       "feeCustomer": "Customers pay return shipping.",
       "feeCustomerExceptFaulty": "Customers pay return shipping, except for faulty items.",
       "orderBy": "Order by {{time}} {{zone}}, {{days}}.",
+      "orderByAnyDay": "Order by {{time}} {{zone}}.",
       "shipsOn": "Orders leave {{days}}.",
       "shipsIn": {
         "one": "Ships in {{count}} business day.",

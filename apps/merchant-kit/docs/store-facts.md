@@ -36,7 +36,7 @@ The [structured data embed](structured-data.md) reads them, and so can any theme
         { "amount": "8.0", "currencyCode": "USD", "maxOrder": { "amount": "74.99", "currencyCode": "USD" } },
         { "amount": "0.0", "currencyCode": "USD", "minOrder": { "amount": "75.0", "currencyCode": "USD" } }
       ],
-      "calculated": false, "transit": { "min": 2, "max": 5 }
+      "checkoutRates": false, "transit": { "min": 2, "max": 5 }
     }]
   },
   "closures": [{ "name": "Christmas", "startsOn": "2026-12-24", "endsOn": "2026-12-26", "shipsOn": "2026-12-28" }],
@@ -50,8 +50,8 @@ The [structured data embed](structured-data.md) reads them, and so can any theme
 - **Missing means unknown.** A group or field that's missing is left out of the markup, never guessed.
 - **Times and dates** are in the shop's time zone: times as 24-hour `HH:MM`, dates as `YYYY-MM-DD`.
 - **Rates** are each zone's cheapest flat rate for each range of order totals, which is what search results show as
-  standard shipping. `calculated` says a carrier also quotes a rate at checkout; those rates aren't listed, and nor
-  are rates by weight. The rest-of-the-world zone is left out, as search engines would read it as every country.
+  standard shipping. `checkoutRates` says the zone also has rates worked out at checkout, by a carrier or from the
+  order's weight; those depend on the order, so they aren't listed. The rest-of-the-world zone is left out, as search engines would read it as every country.
 - **Closures** run from `startsOn` through `endsOn`. Orders placed then ship on `shipsOn`, or take the usual
   fulfillment time once the closure ends. A [vacation](vacation.md) in `$app:vacation` counts as one more closure.
 - **Hours:** an empty `supportHours` means the store's email and phone are answered any time. An empty `hours` means

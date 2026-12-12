@@ -6,8 +6,9 @@ page of the Fencing Club Pen file (Structured data / Desktop / Set up).
 
 ## What it shows
 
-- **Store details**: the store's name, brand, email, phone, policies and address, read from Shopify. Each row links to
-  the admin settings that set it; the page doesn't edit them. The address shows as seen by search engines only when
+- **Store details**: the store's name, brand, email, phone, refund policy and address, read from Shopify. Each row
+  links to the admin settings that set it; the page doesn't edit them. Reading the refund policy needs the
+  `read_legal_policies` scope. The address shows as seen by search engines only when
   customers can visit.
 - **Returns**: empty, with **Add return policy**, until staff add one. A store that hasn't said isn't the same as one
   that takes no returns, so the page never assumes either. A new policy starts at 30 days, by mail, from the countries

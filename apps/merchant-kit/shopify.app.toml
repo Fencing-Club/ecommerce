@@ -38,7 +38,8 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 # bundle offer with it to rebuild the storefront copy.
 # read_products: the panel's product and collection pickers, and their titles, and the Offers page's product check.
 # read_shipping: the shipping zones, rates and fulfillment time that store facts take from Shopify.
-scopes = "read_products,read_shipping,write_discounts"
+# read_legal_policies: whether the store has a refund policy, which the Structured data page shows.
+scopes = "read_legal_policies,read_products,read_shipping,write_discounts"
 
 [auth]
 redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]

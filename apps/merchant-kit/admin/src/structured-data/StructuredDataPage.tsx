@@ -27,7 +27,7 @@ import {
 } from "./factsForm"
 import { checkStorefront, fetchShopDetails, type ShopDetails } from "./structuredDataApi"
 import { ClosureDialog, CodeDialog, ContactDialog, CountriesDialog, dialogIds } from "./StructuredDataDialogs"
-import { InlineChoices, TimeRange, WeeklyHoursFields } from "./StructuredDataFields"
+import { FieldPair, InlineChoices, TimeRange, WeeklyHoursFields } from "./StructuredDataFields"
 import {
   countriesLabel,
   dateSpanLabel,
@@ -136,7 +136,8 @@ export function StructuredDataPage({ api }: { api: AdminApi }) {
   const error = (field: string) => (errors[field] ? t(errors[field]) : undefined)
   const update = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch })
   const checked = typeof check === "object" && check.status === "checked" ? check : undefined
-  const saved = factsFrom(draft, facts, shop.currencyCode)
+  /** What search engines will see once the form is saved, as Shopify's own listing previews show edits before saving. */
+  const preview = factsFrom(draft, facts, shop.currencyCode)
 
   async function save() {
     if (!draft || !loaded) {
@@ -295,7 +296,7 @@ export function StructuredDataPage({ api }: { api: AdminApi }) {
         />
         <s-section heading={t("summary.heading")}>
           <s-stack gap="base">
-            {summaryLines(api.i18n, saved, shop, storeSeen(checked)).map(({ icon, text }) => (
+            {summaryLines(api.i18n, preview, shop, storeSeen(checked)).map(({ icon, text }) => (
               <s-grid key={icon} gridTemplateColumns="auto 1fr" gap="small-200" alignItems="start">
                 <s-icon type={icon as "store"} tone="neutral" />
                 <s-text>{text}</s-text>
@@ -434,16 +435,15 @@ function DetailRow({
 }) {
   return (
     <s-box padding="small-100 base" borderStyle={first ? "none" : "solid none none none"} border="base">
-      <s-stack direction="inline" gap="base" alignItems="center" justifyContent="space-between">
-        <s-stack direction="inline" gap="small-200" alignItems="center">
-          <s-icon type={icon as "store"} tone="neutral" />
-          <s-stack gap="none">
-            <s-text type="strong">{heading}</s-text>
-            <s-text color="subdued">{body}</s-text>
-          </s-stack>
+      {/* Columns, not a wrapping row, so the icon and the link stay beside the text on a phone. */}
+      <s-grid gridTemplateColumns="auto 1fr auto" gap="small-200 base" alignItems="center">
+        <s-icon type={icon as "store"} tone="neutral" />
+        <s-stack gap="none">
+          <s-text type="strong">{heading}</s-text>
+          <s-text color="subdued">{body}</s-text>
         </s-stack>
         <s-link href={action.href}>{action.label}</s-link>
-      </s-stack>
+      </s-grid>
     </s-box>
   )
 }
@@ -465,7 +465,7 @@ function StoreDetails({
   } else if (seen.logo) {
     brandBody = t("store.brandLogo")
   }
-  const hasPolicies = shop.policies.some((type) => type === "REFUND_POLICY" || type === "SHIPPING_POLICY")
+  const hasRefundPolicy = shop.policies.includes("REFUND_POLICY")
   return (
     <s-section heading={t("store.heading")}>
       <s-stack gap="base">
@@ -486,8 +486,8 @@ function StoreDetails({
           />
           <DetailRow
             icon="note"
-            heading={hasPolicies ? t("store.policies") : t("store.noPolicies")}
-            body={hasPolicies ? t("store.policiesBody") : t("store.noPoliciesBody")}
+            heading={hasRefundPolicy ? t("store.refundPolicy") : t("store.noRefundPolicy")}
+            body={hasRefundPolicy ? t("store.refundPolicyBody") : t("store.noRefundPolicyBody")}
             action={{ href: "shopify://admin/settings/legal", label: t("store.policiesLink") }}
           />
           {shop.address.lines.length > 0 ? (
@@ -551,7 +551,7 @@ function ReturnsSection({
     <s-section heading={t("returns.heading")}>
       <s-stack gap="base">
         {intro}
-        <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+        <FieldPair>
           <s-select
             label={t("returns.accept")}
             value={returns.window}
@@ -577,7 +577,7 @@ function ReturnsSection({
               onInput={(event) => set({ days: event.currentTarget.value })}
             />
           ) : null}
-        </s-grid>
+        </FieldPair>
         {accepts ? (
           <>
             <s-stack gap="small-200">
@@ -608,7 +608,7 @@ function ReturnsSection({
               error={error("returns.methods")}
               onChange={(methods) => set({ methods })}
             />
-            <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+            <FieldPair>
               <s-select
                 label={t("returns.shipping")}
                 value={returns.fee}
@@ -631,7 +631,7 @@ function ReturnsSection({
                 <s-option value="inBox">{t("returns.labels.inBox")}</s-option>
                 <s-option value="customer">{t("returns.labels.customer")}</s-option>
               </s-select>
-            </s-grid>
+            </FieldPair>
             {returns.fee === "flat" ? (
               <s-money-field
                 label={t("returns.flatFee")}
@@ -710,7 +710,7 @@ function ShippingSection({
     <s-section heading={t("shipping.heading")}>
       <s-stack gap="base">
         <s-paragraph color="subdued">{t("shipping.intro")}</s-paragraph>
-        <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+        <FieldPair>
           <s-select
             label={t("shipping.cutoff")}
             value={draft.cutoff}
@@ -724,12 +724,12 @@ function ShippingSection({
               </s-option>
             ))}
           </s-select>
-        </s-grid>
+        </FieldPair>
         <InlineChoices<Weekday>
           label={t("shipping.days")}
           options={weekdays.map((day) => ({ value: day, label: shortDayName(api.i18n, day) }))}
           values={draft.shippingDays}
-          details={t("shipping.daysDetails")}
+          details={draft.shippingDays.length > 0 ? t("shipping.daysDetails") : t("shipping.noDays")}
           onChange={(shippingDays) => onChange({ shippingDays })}
         />
         <s-box border="base" borderRadius="base" padding="small-100 base">
@@ -751,62 +751,69 @@ function ShippingSection({
               <s-text type="strong">{t("shipping.zones")}</s-text>
               <s-text color="subdued">{t("shipping.transit")}</s-text>
             </s-stack>
-            <s-box border="base" borderRadius="base">
-              {zones.map((zone, index) => {
-                const transit = draft.transit[zone.id] ?? { min: "", max: "" }
-                const setTransit = (patch: Partial<typeof transit>) =>
-                  onChange({ transit: { ...draft.transit, [zone.id]: { ...transit, ...patch } } })
-                return (
-                  <s-box
-                    key={zone.id}
-                    padding="small-100 base"
-                    border="base"
-                    borderStyle={index === 0 ? "none" : "solid none none none"}
-                  >
-                    <s-grid gridTemplateColumns="1fr auto" gap="base" alignItems="center">
-                      <s-stack gap="none">
-                        <s-text type="strong">{zone.name}</s-text>
-                        <s-text color="subdued">{countriesLabel(api.i18n, zone.countries)}</s-text>
-                        <s-text color="subdued">{ratesLabel(api.i18n, zone)}</s-text>
-                      </s-stack>
-                      <s-stack gap="small-200">
-                        <s-stack direction="inline" gap="small-200" alignItems="center">
-                          <s-box inlineSize="72px">
-                            <s-number-field
-                              label={t("shipping.fastest", { zone: zone.name })}
-                              labelAccessibilityVisibility="exclusive"
-                              value={transit.min}
-                              min={0}
-                              max={99}
-                              step={1}
-                              inputMode="numeric"
-                              onInput={(event) => setTransit({ min: event.currentTarget.value })}
-                            />
-                          </s-box>
-                          <s-text>{t("to")}</s-text>
-                          <s-box inlineSize="112px">
-                            <s-number-field
-                              label={t("shipping.slowest", { zone: zone.name })}
-                              labelAccessibilityVisibility="exclusive"
-                              value={transit.max}
-                              min={0}
-                              max={99}
-                              step={1}
-                              inputMode="numeric"
-                              suffix={t("days")}
-                              onInput={(event) => setTransit({ max: event.currentTarget.value })}
-                            />
-                          </s-box>
+            <s-query-container>
+              <s-box border="base" borderRadius="base">
+                {zones.map((zone, index) => {
+                  const transit = draft.transit[zone.id] ?? { min: "", max: "" }
+                  const setTransit = (patch: Partial<typeof transit>) =>
+                    onChange({ transit: { ...draft.transit, [zone.id]: { ...transit, ...patch } } })
+                  return (
+                    <s-box
+                      key={zone.id}
+                      padding="small-100 base"
+                      border="base"
+                      borderStyle={index === 0 ? "none" : "solid none none none"}
+                    >
+                      {/* On a phone the days go under the zone, which has no room beside them. */}
+                      <s-grid
+                        gridTemplateColumns="@container (inline-size <= 500px) 1fr, 1fr auto"
+                        gap="small-200 base"
+                        alignItems="center"
+                      >
+                        <s-stack gap="none">
+                          <s-text type="strong">{zone.name}</s-text>
+                          <s-text color="subdued">{countriesLabel(api.i18n, zone.countries)}</s-text>
+                          <s-text color="subdued">{ratesLabel(api.i18n, zone)}</s-text>
                         </s-stack>
-                        {error(`transit.${zone.id}`) ? (
-                          <s-text tone="critical">{error(`transit.${zone.id}`)}</s-text>
-                        ) : null}
-                      </s-stack>
-                    </s-grid>
-                  </s-box>
-                )
-              })}
-            </s-box>
+                        <s-stack gap="small-200">
+                          <s-stack direction="inline" gap="small-200" alignItems="center">
+                            <s-box inlineSize="72px">
+                              <s-number-field
+                                label={t("shipping.fastest", { zone: zone.name })}
+                                labelAccessibilityVisibility="exclusive"
+                                value={transit.min}
+                                min={0}
+                                max={99}
+                                step={1}
+                                inputMode="numeric"
+                                onInput={(event) => setTransit({ min: event.currentTarget.value })}
+                              />
+                            </s-box>
+                            <s-text>{t("to")}</s-text>
+                            <s-box inlineSize="112px">
+                              <s-number-field
+                                label={t("shipping.slowest", { zone: zone.name })}
+                                labelAccessibilityVisibility="exclusive"
+                                value={transit.max}
+                                min={0}
+                                max={99}
+                                step={1}
+                                inputMode="numeric"
+                                suffix={t("days")}
+                                onInput={(event) => setTransit({ max: event.currentTarget.value })}
+                              />
+                            </s-box>
+                          </s-stack>
+                          {error(`transit.${zone.id}`) ? (
+                            <s-text tone="critical">{error(`transit.${zone.id}`)}</s-text>
+                          ) : null}
+                        </s-stack>
+                      </s-grid>
+                    </s-box>
+                  )
+                })}
+              </s-box>
+            </s-query-container>
             <s-text color="subdued">{t("shipping.zonesDetails")}</s-text>
           </s-stack>
         ) : (
@@ -981,38 +988,45 @@ function HoursSection({
           onChange={(event) => onChange({ visitable: event.currentTarget.checked })}
         />
         {draft.visitable ? (
-          <s-stack gap="small-200">
-            {draft.hours.map(({ day, open, opens, closes }) => {
-              const name = api.i18n.formatDate(new Date(Date.UTC(2024, 0, 1 + weekdays.indexOf(day))), {
-                weekday: "long",
-                timeZone: "UTC"
-              })
-              return (
-                <s-grid key={day} gridTemplateColumns="140px 1fr" gap="base" alignItems="center">
-                  <s-checkbox
-                    label={name}
-                    checked={open}
-                    onChange={(event) => setDay(day, { open: event.currentTarget.checked })}
-                  />
-                  {open ? (
-                    <s-stack gap="small-200">
-                      <TimeRange
-                        api={api}
-                        label={name}
-                        opens={opens}
-                        closes={closes}
-                        onChange={(times) => setDay(day, times)}
-                      />
-                      {error(`hours.${day}`) ? <s-text tone="critical">{error(`hours.${day}`)}</s-text> : null}
-                    </s-stack>
-                  ) : (
-                    <s-text color="subdued">{t("hours.closed")}</s-text>
-                  )}
-                </s-grid>
-              )
-            })}
-            {error("hours") ? <s-text tone="critical">{error("hours")}</s-text> : null}
-          </s-stack>
+          <s-query-container>
+            <s-stack gap="small-200">
+              {draft.hours.map(({ day, open, opens, closes }) => {
+                const name = api.i18n.formatDate(new Date(Date.UTC(2024, 0, 1 + weekdays.indexOf(day))), {
+                  weekday: "long",
+                  timeZone: "UTC"
+                })
+                return (
+                  <s-grid
+                    key={day}
+                    gridTemplateColumns="@container (inline-size <= 400px) 1fr, 140px 1fr"
+                    gap="small-200 base"
+                    alignItems="center"
+                  >
+                    <s-checkbox
+                      label={name}
+                      checked={open}
+                      onChange={(event) => setDay(day, { open: event.currentTarget.checked })}
+                    />
+                    {open ? (
+                      <s-stack gap="small-200">
+                        <TimeRange
+                          api={api}
+                          label={name}
+                          opens={opens}
+                          closes={closes}
+                          onChange={(times) => setDay(day, times)}
+                        />
+                        {error(`hours.${day}`) ? <s-text tone="critical">{error(`hours.${day}`)}</s-text> : null}
+                      </s-stack>
+                    ) : (
+                      <s-text color="subdued">{t("hours.closed")}</s-text>
+                    )}
+                  </s-grid>
+                )
+              })}
+              {error("hours") ? <s-text tone="critical">{error("hours")}</s-text> : null}
+            </s-stack>
+          </s-query-container>
         ) : null}
       </s-stack>
     </s-section>
@@ -1051,6 +1065,17 @@ function EmbedCard({
     body = t("embed.password")
   }
   const testUrl = `https://search.google.com/test/rich-results?url=${encodeURIComponent(shopUrl)}`
+  let action = (
+    <s-button icon="external" href={testUrl} target="_blank">
+      {t("embed.test")}
+    </s-button>
+  )
+  if (checked && !checked.embed) {
+    action = <s-button href={embedLink}>{t("embed.turnOn")}</s-button>
+  } else if (typeof check === "object" && check.status === "password") {
+    // Google can't read a store behind a password either, so the theme editor is the place to look.
+    action = <s-button href={embedLink}>{t("embed.checkInEditor")}</s-button>
+  }
   const embedCode = checked?.embed
   return (
     <s-section>
@@ -1061,13 +1086,7 @@ function EmbedCard({
         </s-stack>
         <s-paragraph>{body}</s-paragraph>
         <s-stack direction="inline" gap="small-200">
-          {checked && !checked.embed ? (
-            <s-button href={embedLink}>{t("embed.turnOn")}</s-button>
-          ) : (
-            <s-button icon="external" href={testUrl} target="_blank">
-              {t("embed.test")}
-            </s-button>
-          )}
+          {action}
           {embedCode ? (
             <s-button
               icon="code"

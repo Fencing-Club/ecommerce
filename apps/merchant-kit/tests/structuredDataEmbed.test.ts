@@ -40,10 +40,10 @@ const facts: StoreFacts = {
           { amount: "8.0", currencyCode: "USD", maxOrder: { amount: "74.99", currencyCode: "USD" } },
           { amount: "0.0", currencyCode: "USD", minOrder: { amount: "75.0", currencyCode: "USD" } }
         ],
-        calculated: false,
+        checkoutRates: false,
         transit: { min: 2, max: 5 }
       },
-      { id: "zone-2", name: "Canada", countries: ["CA"], rates: [], calculated: true }
+      { id: "zone-2", name: "Canada", countries: ["CA"], rates: [], checkoutRates: true }
     ]
   },
   closures: [
@@ -101,6 +101,7 @@ describe("the structured data embed", () => {
       name: 'The "Fencing" Store',
       url: "https://shop.example",
       logo: "https://cdn.shopify.com/logo.png",
+      image: "https://cdn.shopify.com/logo.png",
       description: "Fencing gear for clubs",
       sameAs: ["https://instagram.com/shop"],
       email: "help@shop.example",
@@ -213,7 +214,7 @@ describe("the structured data embed", () => {
   it("keeps the address private when there's nowhere to visit", () => {
     const store = storeNode(shop({ ...facts, hours: [] }))
     expect(store["@type"]).toBe("OnlineStore")
-    expect(store.image).toBeUndefined()
+    expect(store.image).toBe("https://cdn.shopify.com/logo.png")
     expect(store.address).toBeUndefined()
     expect(store.openingHoursSpecification).toBeUndefined()
   })

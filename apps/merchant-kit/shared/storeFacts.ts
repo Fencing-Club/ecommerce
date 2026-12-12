@@ -86,8 +86,8 @@ export type Zone = {
   name: string
   countries: string[]
   rates: Rate[]
-  /** Whether a carrier calculates a rate at checkout too. */
-  calculated: boolean
+  /** Whether some rates are worked out at checkout, by a carrier or from the order's weight. They aren't listed. */
+  checkoutRates: boolean
   transit?: DayRange
 }
 
@@ -257,7 +257,7 @@ const isZone = (value: unknown): value is Zone =>
   !!listOf(value.countries, isCountryCode)?.length &&
   Array.isArray(value.rates) &&
   value.rates.every(isRate) &&
-  typeof value.calculated === "boolean" &&
+  typeof value.checkoutRates === "boolean" &&
   (value.transit === undefined || isDayRange(value.transit))
 
 function parseShipping(value: unknown): Shipping | undefined {

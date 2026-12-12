@@ -70,19 +70,24 @@ describe("shippingZones", () => {
           { ...usd("8.0"), maxOrder: usd("74.99") },
           { ...usd("0.0"), minOrder: usd("75.0") }
         ],
-        calculated: false
+        checkoutRates: false
       }
     ])
   })
 
-  it("notes rates a carrier calculates, and leaves out rates by weight and inactive ones", () => {
+  it("notes rates worked out at checkout without listing them, and leaves out inactive ones", () => {
+    const [canada] = shippingZones([
+      zone("Canada", ["CA"], [method("Carrier", null), { ...method("Old", "1.0"), active: false }])
+    ])
+    expect(canada).toMatchObject({ rates: [], checkoutRates: true })
+  })
+
+  it("keeps a zone whose rates all go by weight", () => {
     const byWeight = method("Heavy", "50.0", [
       { field: "TOTAL_WEIGHT", operator: "GREATER_THAN_OR_EQUAL_TO", conditionCriteria: { __typename: "Weight" } }
     ])
-    const [canada] = shippingZones([
-      zone("Canada", ["CA"], [method("Carrier", null), byWeight, { ...method("Old", "1.0"), active: false }])
-    ])
-    expect(canada).toMatchObject({ rates: [], calculated: true })
+    const [domestic] = shippingZones([zone("Domestic", ["US"], [byWeight])])
+    expect(domestic).toMatchObject({ countries: ["US"], rates: [], checkoutRates: true })
   })
 
   it("leaves out the rest of the world and zones with nothing to say", () => {
@@ -98,7 +103,7 @@ describe("fulfillmentDays", () => {
   })
 })
 
-const domestic = { id: "zone-1", name: "Domestic", countries: ["US"], rates: [usd("8.0")], calculated: false }
+const domestic = { id: "zone-1", name: "Domestic", countries: ["US"], rates: [usd("8.0")], checkoutRates: false }
 
 describe("withShopifyFacts", () => {
   it("takes Shopify's values and keeps what staff entered", () => {
@@ -110,7 +115,14 @@ describe("withShopifyFacts", () => {
         fulfillmentDays: 5,
         zones: [
           { ...domestic, rates: [usd("6.0")], transit: { min: 2, max: 4 } },
-          { id: "zone-gone", name: "Gone", countries: ["MX"], rates: [], calculated: true, transit: { min: 5, max: 9 } }
+          {
+            id: "zone-gone",
+            name: "Gone",
+            countries: ["MX"],
+            rates: [],
+            checkoutRates: true,
+            transit: { min: 5, max: 9 }
+          }
         ]
       },
       location: { latitude: 1, longitude: 2 }

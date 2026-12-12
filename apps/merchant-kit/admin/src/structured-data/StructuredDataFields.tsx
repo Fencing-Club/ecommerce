@@ -1,11 +1,23 @@
-import { weekdays } from "../../../shared/storeFacts"
 // Fields the Structured data page and its dialogs share: checkboxes in a row, and opening and closing times.
+import type { ComponentChildren } from "preact"
+import { weekdays } from "../../../shared/storeFacts"
 import type { AdminApi } from "../adminApi"
 import { closingTimes, openingTimes, type WeeklyHours } from "./factsForm"
 import { shortDayName, timeLabel } from "./summary"
 
 const translator = (api: AdminApi) => (name: string, options?: Record<string, string | number>) =>
   api.i18n.translate(`structuredData.${name}`, options)
+
+/** Two fields side by side, or one above the other where there's no room for both, as on a phone. */
+export function FieldPair({ children }: { children: ComponentChildren }) {
+  return (
+    <s-query-container>
+      <s-grid gridTemplateColumns="@container (inline-size <= 400px) 1fr, 1fr 1fr" gap="base">
+        {children}
+      </s-grid>
+    </s-query-container>
+  )
+}
 
 /** Checkboxes in a row, such as days of the week, under one label. */
 export function InlineChoices<T extends string>({

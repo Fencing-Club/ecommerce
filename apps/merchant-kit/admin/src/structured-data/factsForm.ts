@@ -139,7 +139,7 @@ export function draftFrom(facts: StoreFacts): Draft {
   return {
     returns: facts.returns ? returnsDraft(facts.returns) : undefined,
     cutoff: shipping?.cutoff ?? "",
-    shippingDays: shipping?.days ?? businessDays,
+    shippingDays: shipping?.days ?? [],
     transit: Object.fromEntries(
       (shipping?.zones ?? []).map((zone) => [
         zone.id,
@@ -298,7 +298,7 @@ export function factsFrom(draft: Draft, saved: StoreFacts, currencyCode: string)
     ...(returns ? { returns } : {}),
     shipping: {
       ...(draft.cutoff ? { cutoff: draft.cutoff } : {}),
-      days: inWeekOrder(draft.shippingDays),
+      ...(draft.shippingDays.length > 0 ? { days: inWeekOrder(draft.shippingDays) } : {}),
       ...(saved.shipping?.fulfillmentDays === undefined ? {} : { fulfillmentDays: saved.shipping.fulfillmentDays }),
       zones
     },
@@ -327,11 +327,12 @@ export const todayIn = (timeZone: string, now = new Date()) =>
 
 type DateSpan = Pick<Closure, "startsOn" | "endsOn">
 
-/** The first shipping day after a date that no closure covers, or undefined when the store has no shipping days. */
-export function nextShipDay(after: string, days: readonly Weekday[], closures: readonly DateSpan[]) {
-  if (days.length === 0) {
-    return undefined
-  }
+/**
+ * The first shipping day after a date that no closure covers. A store that hasn't given its shipping days ships Monday
+ * to Friday, as the app embed counts them.
+ */
+export function nextShipDay(after: string, givenDays: readonly Weekday[], closures: readonly DateSpan[]) {
+  const days = givenDays.length > 0 ? givenDays : businessDays
   let date = addDays(after, 1)
   for (let tries = 0; tries < 400; tries += 1) {
     const closed = closures.some(({ startsOn, endsOn }) => startsOn <= date && date <= endsOn)

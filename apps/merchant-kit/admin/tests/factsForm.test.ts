@@ -44,7 +44,7 @@ const facts: StoreFacts = {
         name: "Domestic",
         countries: ["US"],
         rates: [{ amount: "0.00", currencyCode: "USD", minOrder: { amount: "375.00", currencyCode: "USD" } }],
-        calculated: true,
+        checkoutRates: true,
         transit: { min: 2, max: 5 }
       }
     ]
@@ -71,10 +71,11 @@ describe("the facts form", () => {
     expect(factsFrom(draftFrom(facts), facts, "USD")).toEqual(facts)
   })
 
-  it("starts a store with no facts on weekday dispatch, no return policy and weekday hours", () => {
+  it("starts a store with no facts with no dispatch days or return policy, and weekday hours", () => {
     const draft = draftFrom(emptyStoreFacts)
     expect(draft.returns).toBeUndefined()
-    expect(draft.shippingDays).toEqual(weekdays)
+    expect(draft.shippingDays).toEqual([])
+    expect(factsFrom(draft, emptyStoreFacts, "USD").shipping?.days).toBeUndefined()
     expect(draft.visitable).toBe(false)
     expect(draft.hours.filter(({ open }) => open).map(({ day }) => day)).toEqual(weekdays)
   })
@@ -163,7 +164,7 @@ describe("closures", () => {
     // Saturday 26 December ends Christmas; Monday 28 is the next weekday.
     expect(nextShipDay("2026-12-26", weekdays, [])).toBe("2026-12-28")
     expect(nextShipDay("2026-12-26", weekdays, [{ startsOn: "2026-12-28", endsOn: "2026-12-29" }])).toBe("2026-12-30")
-    expect(nextShipDay("2026-12-26", [], [])).toBeUndefined()
+    expect(nextShipDay("2026-12-26", [], [])).toBe("2026-12-28")
   })
 
   it("need a name, an end after the start, and a ship date after the end", () => {
@@ -197,9 +198,9 @@ describe("wording", () => {
     expect(timeLabel(i18n, "23:59")).toBe("Midnight")
   })
 
-  it("says when calculated rates aren't shared", () => {
+  it("says when rates worked out at checkout aren't shared", () => {
     const zone = facts.shipping?.zones[0]
-    expect(zone && ratesLabel(i18n, zone)).toBe("Free over $375.00. Calculated rates at checkout aren't shared")
+    expect(zone && ratesLabel(i18n, zone)).toBe("Free over $375.00. Rates worked out at checkout aren't shared")
   })
 
   it("sums up what search engines see", () => {
@@ -212,5 +213,16 @@ describe("wording", () => {
       "Customer service contacts",
       "Shop open 1 day a week in Springfield"
     ])
+  })
+
+  it("claims no dispatch days a store hasn't given", () => {
+    const shipping = { ...facts.shipping, days: undefined, fulfillmentDays: undefined, zones: [] }
+    const unsaid = summaryLines(i18n, { ...facts, shipping }, shop, { logo: false, socialProfiles: 0 })
+    expect(unsaid.map(({ text }) => text)).toContain("Order by 1:00 PM Pacific Time.")
+    const nothing = summaryLines(i18n, { ...facts, shipping: { ...shipping, cutoff: undefined } }, shop, {
+      logo: false,
+      socialProfiles: 0
+    })
+    expect(nothing.some(({ text }) => text.startsWith("Order"))).toBe(false)
   })
 })

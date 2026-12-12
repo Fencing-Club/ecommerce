@@ -70,15 +70,15 @@ function rateLabel(i18n: I18n, rate: Rate) {
   return Number(rate.amount) === 0 ? price : i18n.translate(key("rates.flat"), { price })
 }
 
-/** A zone's rates as search engines see them, such as "Free over $375.00. Search engines don't see calculated rates." */
-export function ratesLabel(i18n: I18n, zone: Pick<Zone, "rates" | "calculated">) {
+/** A zone's rates as search engines see them, such as "Free over $375.00. Rates worked out at checkout aren't shared". */
+export function ratesLabel(i18n: I18n, zone: Pick<Zone, "rates" | "checkoutRates">) {
   const rates = zone.rates.map((rate) => rateLabel(i18n, rate))
   const listed = rates.length > 0 ? i18n.formatList(rates) : ""
-  if (!zone.calculated) {
+  if (!zone.checkoutRates) {
     return listed
   }
-  const calculated = i18n.translate(rates.length > 0 ? key("rates.calculatedToo") : key("rates.calculatedOnly"))
-  return listed ? `${listed}. ${calculated}` : calculated
+  const atCheckout = i18n.translate(rates.length > 0 ? key("rates.checkoutToo") : key("rates.checkoutOnly"))
+  return listed ? `${listed}. ${atCheckout}` : atCheckout
 }
 
 export type SummaryLine = { icon: string; text: string }
@@ -128,17 +128,16 @@ function returnsLine(i18n: I18n, facts: StoreFacts, currencyCode: string) {
 
 function shippingLine(i18n: I18n, facts: StoreFacts, shop: ShopDetails) {
   const { shipping } = facts
-  const days = shipping?.days ?? weekdays.slice(0, 5)
-  if (days.length === 0) {
-    return undefined
+  const days = shipping?.days
+  let when = ""
+  if (shipping?.cutoff) {
+    const cutoff = { time: timeLabel(i18n, shipping.cutoff), zone: i18n.formatTimeZone(shop.timeZone) }
+    when = days
+      ? i18n.translate(key("summary.orderBy"), { ...cutoff, days: daysLabel(i18n, days) })
+      : i18n.translate(key("summary.orderByAnyDay"), cutoff)
+  } else if (days) {
+    when = i18n.translate(key("summary.shipsOn"), { days: daysLabel(i18n, days) })
   }
-  const when = shipping?.cutoff
-    ? i18n.translate(key("summary.orderBy"), {
-        time: timeLabel(i18n, shipping.cutoff),
-        zone: i18n.formatTimeZone(shop.timeZone),
-        days: daysLabel(i18n, days)
-      })
-    : i18n.translate(key("summary.shipsOn"), { days: daysLabel(i18n, days) })
   const zone = shipping?.zones.find(({ transit }) => transit)
   const arrives = zone?.transit ? { min: zone.transit.min, max: zone.transit.max, zone: zone.name } : undefined
   const fulfillment = shipping?.fulfillmentDays
@@ -150,7 +149,7 @@ function shippingLine(i18n: I18n, facts: StoreFacts, shop: ShopDetails) {
   } else if (arrives) {
     then = i18n.translate(key("summary.arrives"), arrives)
   }
-  return then ? `${when} ${then}` : when
+  return [when, then].filter(Boolean).join(" ") || undefined
 }
 
 function closureLine(i18n: I18n, facts: StoreFacts, vacation: Vacation | undefined, today: string) {
@@ -218,7 +217,7 @@ export function summaryLines(
 
 const lineOf = (icon: string, text: string | undefined) => (text ? { icon, text } : undefined)
 
-/** "Orders placed during the closure ship Mon, Dec 28", or nothing when the store has no shipping days. */
+/** "Orders placed during the closure ship Mon, Dec 28". */
 export function shipsOnLabel(
   i18n: I18n,
   closure: Parameters<typeof closureShipsOn>[0],

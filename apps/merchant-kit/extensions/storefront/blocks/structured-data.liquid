@@ -100,6 +100,10 @@
     {%- if shop.brand.logo -%}
       ,"logo": {{ shop.brand.logo | image_url: width: 600 | prepend: 'https:' | json }}
     {%- endif -%}
+    {%- assign shop_image = shop.brand.cover_image | default: shop.brand.logo -%}
+    {%- if shop_image -%}
+      ,"image": {{ shop_image | image_url: width: 1200 | prepend: 'https:' | json }}
+    {%- endif -%}
     {%- if description != blank -%}
       ,"description": {{ description | strip_html | strip | json }}
     {%- endif -%}
@@ -163,10 +167,6 @@
       ,"contactPoint": [{{ contact_points }}]
     {%- endif -%}
     {%- if visitable -%}
-      {%- assign shop_image = shop.brand.cover_image | default: shop.brand.logo -%}
-      {%- if shop_image -%}
-        ,"image": {{ shop_image | image_url: width: 1200 | prepend: 'https:' | json }}
-      {%- endif -%}
       {%- assign address = shop.address -%}
       ,"address": {"@type": "PostalAddress"
       {%- if address.street != blank %}, "streetAddress": {{ address.street | json }}{% endif -%}

@@ -19,7 +19,7 @@ import {
   type FieldErrors,
   nextShipDay
 } from "./factsForm"
-import { WeeklyHoursFields } from "./StructuredDataFields"
+import { FieldPair, WeeklyHoursFields } from "./StructuredDataFields"
 import { dateLabel } from "./summary"
 
 export const dialogIds = {
@@ -223,7 +223,7 @@ function ClosureForm({
           error={error("name")}
           onInput={(event) => setDraft({ ...draft, name: event.currentTarget.value })}
         />
-        <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+        <FieldPair>
           <s-date-field
             label={t("closureDialog.starts")}
             value={draft.startsOn}
@@ -244,7 +244,7 @@ function ClosureForm({
             error={error("endsOn")}
             onChange={(event) => setDraft({ ...draft, endsOn: event.currentTarget.value })}
           />
-        </s-grid>
+        </FieldPair>
         <s-choice-list
           label={t("closureDialog.ships")}
           values={[setDate ? "set" : "next"]}
@@ -308,7 +308,7 @@ function ContactForm({
   return (
     <>
       <s-stack gap="base">
-        <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+        <FieldPair>
           <s-select
             label={t("contactDialog.type")}
             value={draft.type}
@@ -331,8 +331,8 @@ function ContactForm({
             details={t("contactDialog.nameDetails")}
             onInput={(event) => setDraft({ ...draft, name: event.currentTarget.value })}
           />
-        </s-grid>
-        <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+        </FieldPair>
+        <FieldPair>
           <s-email-field
             label={t("contactDialog.email")}
             value={draft.email}
@@ -346,7 +346,7 @@ function ContactForm({
             error={error("phone")}
             onInput={(event) => setDraft({ ...draft, phone: event.currentTarget.value })}
           />
-        </s-grid>
+        </FieldPair>
         <WeeklyHoursFields
           api={api}
           label={t("contactDialog.hours")}
