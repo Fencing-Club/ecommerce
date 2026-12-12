@@ -911,7 +911,7 @@
       "keepSoon": "Orders placed {{start}} to {{end}} ship {{ships}}.",
       "keepAway": "Orders placed now ship {{ships}}.",
       "pausedSoon": "Checkout closes {{start}} to {{end}}.",
-      "pausedAway": "We're away through {{end}}. Checkout opens again {{back}}.",
+      "pausedAway": "We're closed. Checkout opens again {{back}}.",
       "learnMore": "Learn more",
       "message": "Message",
       "messageHelp": "Shows before the dates.",
@@ -935,7 +935,7 @@
       "priceHeader": "Price",
       "keepHelp": "Prices don't change.",
       "pauseIntro": "What customers see when they try to check out",
-      "pauseMessage": "We're away through {{end}}, so checkout is closed. It opens again on {{back}}."
+      "pauseMessage": "We're closed. Checkout opens again {{back}}."
     },
     "email": {
       "label": "Email customers who order while you're away",

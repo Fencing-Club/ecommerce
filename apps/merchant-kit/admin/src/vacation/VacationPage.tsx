@@ -441,11 +441,7 @@ export function VacationPage({ api }: { api: AdminApi }) {
         ) : (
           <s-stack gap="base">
             <s-text color="subdued">{t("checkout.pauseIntro")}</s-text>
-            {datesSet ? (
-              <s-banner tone="critical">
-                {t("checkout.pauseMessage", { end: day(draft.endsOn), back: day(back) })}
-              </s-banner>
-            ) : null}
+            {datesSet ? <s-banner tone="critical">{t("checkout.pauseMessage", { back: day(back) })}</s-banner> : null}
           </s-stack>
         )}
       </s-section>
