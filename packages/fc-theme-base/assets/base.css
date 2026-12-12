@@ -1037,7 +1037,7 @@ summary::-webkit-details-marker {
 .shopify-challenge__button,
 .customer button {
   min-width: calc(12rem + var(--buttons-border-width) * 2);
-  min-height: calc(4.5rem + var(--buttons-border-width) * 2);
+  min-height: calc(4.2rem + var(--buttons-border-width) * 2);
 }
 
 .button,
@@ -1135,7 +1135,7 @@ summary::-webkit-details-marker {
   font-size: 1.2rem;
   padding: 1rem 1.5rem;
   min-width: calc(9rem + var(--buttons-border-width) * 2);
-  min-height: calc(3.5rem + var(--buttons-border-width) * 2);
+  min-height: calc(3.4rem + var(--buttons-border-width) * 2);
 }
 
 /* Button - other */
@@ -1387,7 +1387,7 @@ details[open] > .share-button__fallback {
   box-sizing: border-box;
   transition: box-shadow var(--duration-short) ease;
   border-radius: var(--inputs-radius);
-  height: 4.5rem;
+  height: 4.4rem;
   min-height: calc(var(--inputs-border-width) * 2);
   min-width: calc(7rem + (var(--inputs-border-width) * 2));
   position: relative;
@@ -1662,7 +1662,7 @@ input[type='checkbox'] {
   flex-shrink: 0;
   display: flex;
   border-radius: var(--inputs-radius);
-  min-height: calc((var(--inputs-border-width, 0px) * 2) + 4.5rem);
+  min-height: calc((var(--inputs-border-width, 0px) * 2) + 4.2rem);
 }
 
 .quantity:after {

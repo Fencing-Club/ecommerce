@@ -77,8 +77,8 @@
   display: none;
   align-items: center;
   justify-content: center;
-  width: 4rem;
-  height: 4rem;
+  width: 3.6rem;
+  height: 3.6rem;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: #fff;
@@ -494,7 +494,7 @@
   font-weight: 600;
   color: var(--foreground);
 }
-/* The modules' dropdowns (snippets/product-option-selects.liquid) are the Pen's small chips, not full fields. */
+/* The modules' dropdowns (snippets/product-option-selects.liquid) are the design language's 36px compact selects. */
 .product-option-selects {
   display: flex;
   flex-wrap: wrap;
@@ -502,28 +502,28 @@
 }
 .product-option-selects .ui-select__input,
 .product-option-selects .ui-select__trigger {
-  min-height: 2.4rem;
-  padding: 0.2rem 2.4rem 0.2rem 0.7rem;
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
+  min-height: var(--spacing-9);
+  padding: 0 3.6rem 0 var(--spacing-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
 }
 .product-option-selects .ui-select__trigger {
   gap: var(--spacing-1);
-  padding-inline-end: 0.7rem;
+  padding-inline-end: var(--spacing-3);
 }
 .product-option-selects .ui-icon {
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.6rem;
+  height: 1.6rem;
 }
-/* The chip's chevron follows its value at the chip's own gap, as in the Pen. */
+/* The option's name and value sit a space apart, and the chevron follows the value. */
 .product-option-selects .ui-select__trigger > .ui-icon {
-  flex-basis: 1.2rem;
-  margin-inline-start: 0;
+  flex-basis: 1.6rem;
+  margin-inline-start: var(--spacing-1);
 }
 .product-option-selects .ui-select__control > .ui-icon {
-  right: 0.7rem;
+  right: var(--spacing-3);
 }
-/* The chips sit at the row's left, so their menus open from there, with rows sized to the small field. */
+/* The selects sit at the row's left, so their menus open from there, with compact rows. */
 .product-option-selects .ui-select__menu {
   right: auto;
   left: 0;
@@ -531,7 +531,7 @@
   padding: var(--spacing-1);
 }
 .product-option-selects .ui-select__option {
-  min-height: 3.2rem;
+  min-height: var(--spacing-9);
   padding: var(--spacing-1-5) var(--spacing-2);
 }
 

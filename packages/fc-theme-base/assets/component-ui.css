@@ -245,10 +245,10 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 4rem;
+  width: 4.4rem;
   height: 4.4rem;
   border: 0.1rem solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-md);
   font-family: var(--font-body-family);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -275,10 +275,10 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   align-items: center;
   justify-content: center;
   width: 13.3rem;
-  min-height: 4.6rem;
+  min-height: 4.4rem;
   padding: 0;
   border: 0.1rem solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-md);
   font-family: var(--font-body-family);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -495,8 +495,8 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
 }
 
 .ui-product-card__arrow {
-  width: 3rem;
-  height: 3rem;
+  width: 3.2rem;
+  height: 3.2rem;
   background: rgb(255 255 255 / 0.9);
 }
 
@@ -1035,7 +1035,7 @@ button.ui-product-card__swatch:focus-visible {
   max-width: 100%;
   padding: var(--spacing-2) calc(var(--spacing) * 4.5);
   border: 1px solid var(--input);
-  border-radius: var(--variant-pills-radius, 40px);
+  border-radius: var(--radius-md);
   background: var(--background);
   color: var(--foreground);
   font: 400 1.5rem/1.25 var(--font-body-family);
@@ -1352,10 +1352,10 @@ button.ui-product-card__swatch:focus-visible {
 .ui-search-form__field {
   display: flex;
   align-items: center;
-  min-height: 6.1rem;
-  padding: 0.9rem 0.9rem 0.9rem calc(var(--spacing) * 4.5);
+  min-height: 5.2rem;
+  padding: 0.3rem 0.3rem 0.3rem var(--spacing-4);
   border: 1px solid var(--input);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -1436,7 +1436,8 @@ button.ui-product-card__swatch:focus-visible {
 
 .ui-search-form__submit.ui-button {
   flex: 0 0 auto;
-  padding-inline: calc(var(--spacing) * 5.5);
+  min-height: var(--spacing-11);
+  padding-inline: var(--spacing-4);
 }
 
 @media screen and (max-width: 749px) {
@@ -1455,7 +1456,7 @@ button.ui-product-card__swatch:focus-visible {
 
   .ui-search-form__icon {
     position: absolute;
-    top: 1.3rem;
+    top: 1.6rem;
     left: 1.6rem;
   }
 
@@ -1463,10 +1464,10 @@ button.ui-product-card__swatch:focus-visible {
   .ui-search-form__input:focus,
   .ui-search-form__input:focus-visible {
     width: 100%;
-    min-height: 4.6rem;
+    min-height: 5.2rem;
     padding: 0 calc(var(--spacing) * 13) 0 var(--spacing-11);
     border: 1px solid var(--input);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-md);
     background: var(--background);
   }
 
@@ -1478,8 +1479,8 @@ button.ui-product-card__swatch:focus-visible {
 
   .ui-search-form__clear {
     position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
+    top: 0.8rem;
+    right: 0.8rem;
     margin-right: 0;
   }
 
