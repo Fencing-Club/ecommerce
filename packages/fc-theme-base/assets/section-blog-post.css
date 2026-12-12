@@ -4,8 +4,9 @@
 }
 
 /* A block a merchant adds between the article's own, such as a button, an image or a product card, sits in the
-   reading column with the content. The article's own blocks set their widths themselves. */
-.article-template > .shopify-block:not(:has(> :is(.article-template__header, .article-template__hero-container, .article-template__social-sharing, .article-template__content))) {
+   reading column with the content. The article's own blocks set their widths themselves, and a block that renders
+   nothing, such as the photo on an article without one, takes no room. */
+.article-template > .shopify-block:has(> *):not(:has(> :is(.article-template__header, .article-template__hero-container, .article-template__social-sharing, .article-template__content))) {
   max-width: calc(72.6rem + 2 * var(--gutter));
   margin-block: 3.2rem;
   margin-inline: auto;
