@@ -86,6 +86,9 @@ a custom gift's stock.
   can set cart attributes themselves.
 - One order edit adds all of an order's gifts, and doesn't email the shopper.
 - A gift the order already has as a custom item isn't added again, so an event the queue delivers twice adds it once.
+- Shopify won't let apps edit some orders, such as cancelled or archived ones. Those orders get no gift item, and the
+  gift stays under Additional details. The Worker logs a warning with Shopify's reason and doesn't try again, since a
+  retry can't help. Any other failure leaves the event in the queue, to be tried again.
 - The event carries only the order's ID. The Worker reads the order from the Admin API and keeps nothing.
 
 ## Dates
