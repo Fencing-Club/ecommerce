@@ -29,8 +29,6 @@ export type CheckState = {
   done: number
   /** Pages that didn't load, which keep their last result. */
   unreachable: number
-  /** Pages the store had when the check began. */
-  storePages: number
   /** The live theme, when the check read the home page. */
   theme: string | null
   /** Whether a stored password was refused, for the password state. */
@@ -100,7 +98,11 @@ export type FindingCode = {
 }
 
 /** Why a request to the checks API was refused. */
-export type IssuesProblem = "running" | "invalid" | "wrong-password" | "unreachable"
+export const issuesProblems = ["running", "invalid", "wrong-password", "unreachable"] as const
+export type IssuesProblem = (typeof issuesProblems)[number]
+
+export const isIssuesProblem = (value: unknown): value is IssuesProblem =>
+  issuesProblems.some((problem) => problem === value)
 
 export const chartRanges = [7, 30, 90] as const
 export type ChartRange = (typeof chartRanges)[number]

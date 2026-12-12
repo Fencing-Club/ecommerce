@@ -1,14 +1,15 @@
 // What the Issues page asks of the app's Worker, which runs the checks and keeps their results, and of Shopify: the
 // store's email for alerts and the staff member's name for ignores. See docs/structured-data-issues-page.md.
 import { type AdminQuery, request } from "../../../../shared/adminApi"
-import type {
-  AlertSettings,
-  ChartRange,
-  CheckState,
-  FindingCode,
-  IssuesProblem,
-  IssuesSummary,
-  IssuesView
+import {
+  type AlertSettings,
+  type ChartRange,
+  type CheckState,
+  type FindingCode,
+  type IssuesProblem,
+  type IssuesSummary,
+  type IssuesView,
+  isIssuesProblem
 } from "../../../../shared/issuesApi"
 import type { RuleId } from "../../../../shared/markupRules"
 import type { AdminApi } from "../../adminApi"
@@ -25,7 +26,7 @@ export class IssuesRequestError extends Error {
   }
 }
 
-async function call<T>(api: Api, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+async function send(api: Api, path: string, init: { method?: string; body?: unknown } = {}) {
   const response = await fetch(`/api/structured-data/${path}`, {
     method: init.method ?? "GET",
     headers: {
@@ -36,14 +37,14 @@ async function call<T>(api: Api, path: string, init: { method?: string; body?: u
   })
   if (!response.ok) {
     const answer: unknown = await response.json().catch(() => undefined)
-    const problem =
-      typeof answer === "object" && answer !== null && "problem" in answer
-        ? (answer.problem as IssuesProblem)
-        : undefined
-    throw new IssuesRequestError(response.status, problem)
+    const error = typeof answer === "object" && answer !== null ? Reflect.get(answer, "error") : undefined
+    throw new IssuesRequestError(response.status, isIssuesProblem(error) ? error : undefined)
   }
-  return response.status === 204 ? (undefined as T) : response.json()
+  return response
 }
+
+const call = async <T>(api: Api, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> =>
+  (await send(api, path, init)).json()
 
 /** Everything the page shows, with the chart over the chosen range of days. */
 export const fetchIssues = (api: Api, range: ChartRange) => call<IssuesView>(api, `issues?range=${range}`)
@@ -59,12 +60,12 @@ export const startCheck = (api: Api, pageIds?: readonly number[]) =>
 export const ignoreIssue = (
   api: Api,
   issue: { rule: RuleId; key: string; pageIds: readonly number[] | null; ignoredBy: string }
-) => call<void>(api, "ignores", { method: "POST", body: issue })
+) => send(api, "ignores", { method: "POST", body: issue })
 
-export const stopIgnoring = (api: Api, id: number) => call<void>(api, `ignores/${id}`, { method: "DELETE" })
+export const stopIgnoring = (api: Api, id: number) => send(api, `ignores/${id}`, { method: "DELETE" })
 
 export const saveAlertSettings = (api: Api, settings: Partial<AlertSettings>) =>
-  call<void>(api, "settings", { method: "PUT", body: settings })
+  send(api, "settings", { method: "PUT", body: settings })
 
 /** Saves the storefront password and starts the first check with it. A wrong one is refused as `wrong-password`. */
 export const saveStorePassword = (api: Api, password: string) =>

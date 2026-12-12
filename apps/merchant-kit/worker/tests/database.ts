@@ -32,6 +32,8 @@ const currentSchema = () =>
 
 export async function testDatabase() {
   const sqlite = new DatabaseSync(":memory:")
+  // D1 enforces foreign keys, so deleting a row deletes the rows that belong to it.
+  sqlite.exec("PRAGMA foreign_keys = ON")
   sqlite.exec(await currentSchema())
 
   const statement = (sql: string, values: unknown[] = []): DatabaseStatement & { rows(): unknown[] } => ({

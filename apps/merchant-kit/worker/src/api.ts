@@ -26,6 +26,7 @@ import {
 } from "./sender"
 import { connectShop, type Env, requestShop } from "./shopify"
 import { checkStorefront } from "./storefront"
+import { structuredDataRoute } from "./structuredDataIssues"
 import {
   defaultTemplates,
   type EmailTemplate,
@@ -224,6 +225,9 @@ export async function handleApi(request: Request, env: Env, path: string) {
     }
     if (area === "storefront-check" && request.method === "POST") {
       return json(await checkStorefront(shop))
+    }
+    if (area === "structured-data") {
+      return await structuredDataRoute(request, env, shop, url, rest)
     }
   } catch (error) {
     if (error instanceof SenderError) {

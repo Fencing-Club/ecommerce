@@ -2,10 +2,12 @@
 // through the app proxy and emails them when stock comes back, and keeps the storefront copy in step when offers and
 // rewards change outside the app, such as an offer paused on Shopify's Discounts list or the free shipping rate edited
 // in the shipping settings: Shopify reports each discount and shipping profile change by webhook, and the Worker
-// rebuilds the copy with the app's own code. It also adds the custom gifts a shopper chose to each new order. Once a
-// day it rebuilds every connected shop's copy and refreshes its store facts from Shopify's shipping settings, once an
-// hour it sends any alerts a missed webhook left waiting, and every five minutes it turns free shipping's rates on or
-// off at its dates. See docs/sync-worker.md and docs/app-home.md.
+// rebuilds the copy with the app's own code. It also adds the custom gifts a shopper chose to each new order, and
+// checks each shop's structured data, through its queue. Once a day it rebuilds every connected shop's copy and
+// refreshes its store facts from Shopify's shipping settings, once an hour it sends any alerts a missed webhook left
+// waiting and starts the structured data checks due at 6 AM in each shop's time zone, and every five minutes it turns
+// free shipping's rates on or off at its dates. See docs/sync-worker.md, docs/app-home.md and
+// docs/structured-data-issues.md.
 import { syncFreeShippingDates, syncStorefrontRewards } from "../../shared/rewardsAdmin"
 import { syncStoreFacts } from "../../shared/storeFactsSync"
 import { syncStorefrontOffers } from "../../shared/storefrontOffers"
@@ -26,6 +28,15 @@ import {
   shopAdmin,
   shopDomain
 } from "./shopify"
+import {
+  type CheckMessage,
+  continueCheck,
+  forgetShopChecks,
+  pruneChecks,
+  refreshTimeZone,
+  scheduleChecks,
+  themePublished
+} from "./structuredDataChecks"
 import { forgetShopTemplates } from "./templates"
 
 export type { Env } from "./shopify"
@@ -97,6 +108,7 @@ async function eraseShop(env: Env, shop: string) {
   await removeSendingDomain(env, shop)
   await forgetShopRestock(env, shop)
   await forgetShopTemplates(env, shop)
+  await forgetShopChecks(env, shop)
   await forgetShop(env, shop)
 }
 
@@ -159,6 +171,9 @@ async function webhook(request: Request, env: Env, context: Context) {
       await syncShop(env, shop)
     } else if (topic === "orders/create") {
       await addOrderGifts(env, shop, body)
+    } else if (topic === "themes/publish") {
+      const { id, name } = jsonObject(body)
+      await themePublished(env, shop, { id, name })
     }
   } catch (error) {
     console.error(`The ${topic} webhook for ${shop} failed`, error)
@@ -219,14 +234,17 @@ async function syncFacts(env: Env, shop: string) {
 }
 
 /**
- * Rebuilds every connected shop's copy and refreshes its store facts, which also renews each shop's tokens, so a shop
- * that goes 90 days without a discount change or an admin visit keeps its refresh token.
+ * Rebuilds every connected shop's copy and refreshes its store facts and time zone, which also renews each shop's
+ * tokens, so a shop that goes 90 days without a discount change or an admin visit keeps its refresh token. Then drops
+ * structured data checks older than 90 days.
  */
 async function syncEveryShop(env: Env) {
   for (const shop of await connectedShops(env)) {
     await syncShop(env, shop).catch((error: unknown) => console.error(`The daily sync for ${shop} failed`, error))
     await syncFacts(env, shop).catch((error: unknown) => console.error(`The store facts for ${shop} failed`, error))
+    await refreshTimeZone(env, shop).catch((error: unknown) => console.error(`The time zone for ${shop} failed`, error))
   }
+  await pruneChecks(env)
 }
 
 /**
@@ -249,7 +267,10 @@ async function syncEveryShopDates(env: Env) {
 /** The daily rebuild's schedule in wrangler.jsonc. */
 export const dailyCron = "17 9 * * *"
 
-/** The hourly back-in-stock sweep's schedule in wrangler.jsonc. Any other schedule is the five-minute dates check. */
+/**
+ * The hourly schedule in wrangler.jsonc: the back-in-stock sweep, and the structured data checks due. Any other
+ * schedule is the five-minute dates check.
+ */
 export const sweepCron = "7 * * * *"
 
 /** The work a schedule starts, by its cron. */
@@ -258,13 +279,40 @@ function scheduledWork(cron: string, env: Env) {
     return syncEveryShop(env)
   }
   if (cron === sweepCron) {
-    return sweepRestock(env)
+    return Promise.all([sweepRestock(env), scheduleChecks(env)])
   }
   return syncEveryShopDates(env)
+}
+
+/** A queue message as the Worker gets it. */
+type QueueMessage = { body: unknown; ack(): void; retry(): void }
+
+const isCheckMessage = (body: unknown): body is CheckMessage =>
+  typeof body === "object" &&
+  body !== null &&
+  typeof Reflect.get(body, "shop") === "string" &&
+  typeof Reflect.get(body, "checkId") === "number"
+
+/** Carries each structured data check on by a few pages. A message that fails comes back, up to the retry limit. */
+export async function checkQueue(batch: { messages: readonly QueueMessage[] }, env: Env) {
+  for (const message of batch.messages) {
+    if (!isCheckMessage(message.body)) {
+      message.ack()
+      continue
+    }
+    try {
+      await continueCheck(env, message.body)
+      message.ack()
+    } catch (error) {
+      console.error(`The structured data check ${message.body.checkId} failed a step`, error)
+      message.retry()
+    }
+  }
 }
 
 export default {
   fetch: handle,
   scheduled: (controller: { cron: string }, env: Env, context: Context) =>
-    context.waitUntil(scheduledWork(controller.cron, env))
+    context.waitUntil(scheduledWork(controller.cron, env)),
+  queue: checkQueue
 }

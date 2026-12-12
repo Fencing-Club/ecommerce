@@ -516,7 +516,7 @@ const dateOnly = (when: (time: number) => string, time: number) =>
     .replace(/ at .*$/, "")
 
 function CheckStatus({ t, view, when }: { t: Translate; view: IssuesView; when(time: number): string }) {
-  const { running, latest } = view
+  const { running, latest, pageCount } = view
   if (running) {
     return (
       <s-stack gap="small-200">
@@ -533,16 +533,16 @@ function CheckStatus({ t, view, when }: { t: Translate; view: IssuesView; when(t
   }
   const read = latest.done - latest.unreachable
   const finished = when(latest.finishedAt)
-  const partial = read < latest.storePages
+  const partial = read < pageCount
   return (
     <s-stack direction="inline" gap="small-200" alignItems="center">
       <s-icon type="calendar-time" tone="neutral" />
       <s-text>
         {partial
-          ? t("status.checkedPart", { done: read, count: latest.storePages, when: finished })
+          ? t("status.checkedPart", { done: read, count: pageCount, when: finished })
           : t("status.checked", { count: read, when: finished })}
-        {latest.planned < latest.storePages
-          ? ` ${t("status.everyDays", { count: daysToReadAll(latest.storePages, pagesPerCheck) })}`
+        {latest.planned < pageCount
+          ? ` ${t("status.everyDays", { count: daysToReadAll(pageCount, pagesPerCheck) })}`
           : null}
       </s-text>
       {latest.unreachable > 0 ? (

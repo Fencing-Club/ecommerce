@@ -27,6 +27,11 @@ export interface Database {
   batch(statements: DatabaseStatement[]): Promise<unknown[]>
 }
 
+/** The structured data checks' queue: each message carries a check on by a few pages. See docs/structured-data-issues.md. */
+export interface CheckQueue {
+  send(message: { shop: string; checkId: number }): Promise<void>
+}
+
 /** A Workers rate limiting binding. */
 export interface RateLimit {
   limit(options: { key: string }): Promise<{ success: boolean }>
@@ -37,10 +42,12 @@ export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> }
   /** Each connected shop's tokens, under `shop:<domain>`. */
   TOKENS: TokenStore
-  /** Each shop's sending address, email templates and back-in-stock requests. See docs/database.md. */
+  /** Each shop's sending address, email templates, back-in-stock requests and structured data checks. See docs/database.md. */
   DATA: Database
   /** Caps how often one shopper can ask for alerts. */
   SIGNUP_LIMIT: RateLimit
+  /** Structured data checks, a few pages at a time. */
+  CHECKS: CheckQueue
   SHOPIFY_CLIENT_ID: string
   SHOPIFY_CLIENT_SECRET: string
   /** A Resend API key with full access, which sends email and adds and verifies each shop's sending domain. */

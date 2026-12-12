@@ -2,7 +2,17 @@ import { createHmac } from "node:crypto"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import worker, { dailyCron, type Env, handle } from "../src/index"
 import { testDatabase } from "./database"
-import { adminFiles, clientId, fakeRateLimit, hour, memoryStore, secret, shop, idToken as signedIdToken } from "./fakes"
+import {
+  adminFiles,
+  clientId,
+  fakeRateLimit,
+  hour,
+  memoryQueue,
+  memoryStore,
+  secret,
+  shop,
+  idToken as signedIdToken
+} from "./fakes"
 
 let env: Env & { TOKENS: ReturnType<typeof memoryStore> }
 
@@ -312,6 +322,7 @@ beforeEach(async () => {
     TOKENS: memoryStore(),
     DATA: await testDatabase(),
     SIGNUP_LIMIT: fakeRateLimit(),
+    CHECKS: memoryQueue(),
     SHOPIFY_CLIENT_ID: clientId,
     SHOPIFY_CLIENT_SECRET: secret,
     RESEND_API_KEY: "resend-key"

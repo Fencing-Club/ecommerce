@@ -90,3 +90,59 @@ export function choosePages<Page extends KnownPage>(pages: readonly Page[], limi
 
 /** How many days it takes to read every page once. */
 export const daysToReadAll = (pageCount: number, limit = pagesPerCheck) => Math.max(1, Math.ceil(pageCount / limit))
+
+/**
+ * The sitemap files to read from a sitemap index: the store's own, in its default language. A store selling in other
+ * languages lists the same pages again under paths such as /fr, which checks leave out.
+ */
+export function ownSitemaps(sitemaps: readonly string[], origin: string) {
+  return sitemaps.filter((location) => {
+    const path = storePath(location, origin)
+    return path !== undefined && !/^\/[a-z]{2}(-[a-z]{2,4})?\//i.test(path)
+  })
+}
+
+/** The hour of the day, in the shop's time zone, the daily check starts. */
+export const checkHour = 6
+
+/** The hour and date at a time in a time zone. */
+function localParts(time: number, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric"
+  }).formatToParts(time)
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((each) => each.type === type)?.value ?? 0)
+  return { year: part("year"), month: part("month"), day: part("day"), hour: part("hour"), minute: part("minute") }
+}
+
+/** Whether the daily check is due at a time: the hour it starts, in the shop's time zone. */
+export const isCheckHour = (time: number, timeZone: string) => localParts(time, timeZone).hour === checkHour
+
+/** How far a time zone's clock is ahead of UTC at a time. */
+function offsetAt(time: number, timeZone: string) {
+  const local = localParts(time, timeZone)
+  return Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute) - Math.floor(time / 60000) * 60000
+}
+
+/** The time a local date and hour fall at in a time zone. The offset is read twice, for a day the clocks change. */
+function zonedTime(year: number, month: number, day: number, hour: number, timeZone: string) {
+  const asUtc = Date.UTC(year, month - 1, day, hour)
+  const first = asUtc - offsetAt(asUtc, timeZone)
+  return asUtc - offsetAt(first, timeZone)
+}
+
+/** When the next daily check starts: 6 AM in the shop's time zone, today if it's still to come, else tomorrow. */
+export function nextCheckAt(now: number, timeZone: string) {
+  const { year, month, day } = localParts(now, timeZone)
+  const today = zonedTime(year, month, day, checkHour, timeZone)
+  if (today > now) {
+    return today
+  }
+  const tomorrow = localParts(today + 26 * 60 * 60 * 1000, timeZone)
+  return zonedTime(tomorrow.year, tomorrow.month, tomorrow.day, checkHour, timeZone)
+}

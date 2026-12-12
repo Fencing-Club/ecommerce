@@ -189,6 +189,17 @@ export function fakeWorld() {
   return { state, fetch }
 }
 
+/** The structured data checks' queue, keeping what was sent so a test can run it. */
+export function memoryQueue() {
+  const messages: { shop: string; checkId: number }[] = []
+  return {
+    messages,
+    async send(message: { shop: string; checkId: number }) {
+      messages.push(message)
+    }
+  }
+}
+
 /** The rate limit binding, letting through the first `limit` calls for each key. */
 export function fakeRateLimit(limit = 5) {
   const calls = new Map<string, number>()
@@ -230,6 +241,7 @@ export async function testEnv(connected: string[] = [shop]) {
     TOKENS: tokens,
     DATA: database,
     SIGNUP_LIMIT: fakeRateLimit(),
+    CHECKS: memoryQueue(),
     SHOPIFY_CLIENT_ID: clientId,
     SHOPIFY_CLIENT_SECRET: secret,
     RESEND_API_KEY: "resend-key"
