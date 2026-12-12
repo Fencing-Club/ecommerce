@@ -105,7 +105,7 @@
               {%- else -%}
                 {%- if listed > 0 -%},{%- endif -%}
                 {%- assign listed = listed | plus: 1 -%}
-                {"id": {{ gift.id | json }}, "type": "custom", "name": {{ gift.name | json }}, "image": {{ gift.image | json }}, "description": {{ gift.description | json }}, "count": {{ gift.count | json }}, "value": {{ gift.value | json }}, "available": {{ gift.available | json }}}
+                {"id": {{ gift.id | json }}, "type": "custom", "name": {{ gift.name | json }}, "image": {{ gift.image | json }}, "description": {{ gift.description | json }}, "count": {{ gift.count | json }}, "value": {{ gift.value | json }}, "available": {% if gift.available == false %}false{% else %}true{% endif %}}
               {%- endif -%}
             {%- endfor -%}
           ]}
