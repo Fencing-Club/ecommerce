@@ -4,7 +4,7 @@ Merchant Kit's privacy policy, with its terms for stores, is `public/privacy.htm
 The App Store listing and the Dev Dashboard's protected customer data request link to that address, so update both
 when the app moves to its own domain.
 
-The policy names Fencing Club as the company behind the app and gives `admin@fencing.club` for privacy questions. Its
+The policy names Better Apps LLC as the company behind the app and gives `admin@betterapps.io` for privacy questions. Its
 terms for stores are governed by Washington law.
 
 ## What it promises
@@ -26,7 +26,7 @@ stops being true:
   `shop/redact`. Workers Logs keep 7 days, and the event queue's dead-letter queue 14 days. Any new retention limit,
   such as an age limit on requests, goes in the policy too.
 - **Incidents.** Stores hear about an incident affecting their data without undue delay, and no later than 72 hours
-  after Fencing Club becomes aware of it. See [incident response](incident-response.md).
+  after Better Apps becomes aware of it. See [incident response](incident-response.md).
 
 ## Changing it
 

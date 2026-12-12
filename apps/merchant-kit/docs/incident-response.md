@@ -1,8 +1,8 @@
 # Incident response
 
 What to do when someone may have accessed Merchant Kit's data or systems without permission, or personal data may
-have been lost or sent to the wrong place. Fencing Club runs the app. Its owner, who holds the Cloudflare, Shopify,
-Resend and AWS accounts, responds and can be reached at `admin@fencing.club`.
+have been lost or sent to the wrong place. Better Apps LLC runs the app. Its owner, who holds the Cloudflare, Shopify,
+Resend and AWS accounts, responds and can be reached at `admin@betterapps.io`.
 
 ## Signs to act on
 
@@ -33,7 +33,7 @@ Resend and AWS accounts, responds and can be reached at `admin@fencing.club`.
    any provider whose systems were involved.
 4. **Fix.** Remove the cause, test the fix, and deploy it.
 5. **Record.** Write down what happened, when each step was taken, what data was involved, who was told, and what
-   will change so it doesn't happen again. Keep the record with Fencing Club's business records.
+   will change so it doesn't happen again. Keep the record with Better Apps LLC's business records.
 
 ## Afterwards
 
