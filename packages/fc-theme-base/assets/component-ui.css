@@ -1997,10 +1997,10 @@ a.ui-rating__count:hover { color: var(--foreground); }
 }
 
 .product-buy-row { display: flex; gap: 1rem; }
-.product-buy-row .ui-quantity-stepper { flex: 0 0 12.4rem; height: 5.2rem; border-radius: 1rem; }
+.product-buy-row .ui-quantity-stepper { flex: 0 0 12.4rem; height: 5.2rem; border-radius: var(--radius-md); }
 .product-buy-row .ui-quantity-stepper__button { width: 4rem; }
 .product-buy-row .ui-quantity-stepper__input { flex: 1; min-width: 0; font-size: var(--text-base); font-weight: 600; }
-.ui-button.product-buy-row__add { flex: 1; min-width: 0; min-height: 5.2rem; border-radius: 1rem; font-size: var(--text-base); font-weight: 600; }
+.ui-button.product-buy-row__add { flex: 1; min-width: 0; min-height: 5.2rem; font-size: var(--text-base); font-weight: 600; }
 .ui-button.product-buy-row__add[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 
 /* UI/Filter chip: a filter in use, with an x that removes it. The text is trimmed to its capitals and baseline, so it
@@ -2166,7 +2166,7 @@ a.ui-rating__count:hover { color: var(--foreground); }
 }
 .ui-variant-picker--hand .ui-variant-picker__options,
 .ui-variant-picker--swatch .ui-variant-picker__options { display: flex; flex-wrap: wrap; }
-.ui-variant-picker .ui-choice { min-width: 8.6rem; min-height: 4.4rem; padding: 0 2rem; border-radius: 1rem; font-size: var(--text-sm); font-weight: 500; }
+.ui-variant-picker .ui-choice { min-width: 8.6rem; min-height: 4.4rem; padding: 0 2rem; border-radius: var(--radius-md); font-size: var(--text-sm); font-weight: 500; }
 .ui-variant-picker .ui-choice__input[data-unavailable] + .ui-choice { border-color: var(--border); background: var(--muted); color: var(--muted-foreground); text-decoration: line-through; }
 .ui-variant-picker .ui-choice__input:checked + .ui-choice { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
 .ui-variant-picker .ui-choice__input[data-unavailable]:checked + .ui-choice { border-color: var(--foreground); background: var(--muted); color: var(--muted-foreground); }

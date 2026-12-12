@@ -172,12 +172,12 @@
 
 .product-page__actions form { display: flex; flex-direction: column; gap: 1rem; }
 
-/* UI/Express checkout styles Shopify's button; these match its size to Add to cart. */
-.product-page__express .shopify-payment-button {
-  --shopify-accelerated-checkout-button-block-size: 5.2rem;
-  --shopify-accelerated-checkout-button-border-radius: 1rem;
-}
+/* UI/Express checkout styles Shopify's button; this matches its height to Add to cart's. */
+.product-page__express .shopify-payment-button { --shopify-accelerated-checkout-button-block-size: 5.2rem; }
 .product-page__express .shopify-payment-button .shopify-payment-button__button--unbranded { font-size: var(--text-base); }
+/* Shopify's button buys only this product, so it hides while the buy box holds extras it would leave out: ticked
+   add-ons, or Bundle and save's Mix and match rows. */
+.product-page__actions form:has([data-extra='add-on']:checked, [data-row] [data-extra]) .product-page__express { display: none; }
 
 .product-page__error { display: flex; gap: 0.8rem; align-items: center; margin: 1rem 0 0; color: var(--destructive); font-size: var(--text-sm); }
 .product-page__error[hidden] { display: none; }
@@ -226,7 +226,7 @@
 .product-sticky__selection { grid-area: selection; margin: 0; overflow: hidden; color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.4; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
 .product-sticky__price { grid-area: price; align-self: end; }
 .product-sticky__price .ui-price__amount { font-size: var(--text-base); font-weight: 700; }
-.product-sticky__button { grid-area: button; min-width: 17rem; min-height: 4.8rem; border-radius: 1rem; font-size: var(--text-base); font-weight: 600; }
+.product-sticky__button { grid-area: button; min-width: 17rem; font-size: var(--text-base); font-weight: 600; }
 
 @media screen and (min-width: 990px) {
   .product-sticky {
@@ -252,7 +252,7 @@
   .product-sticky__buy { display: flex; flex: none; gap: 1.6rem; align-items: center; }
   .product-sticky__price { align-self: center; }
   .product-sticky__price .ui-price__amount { font-size: var(--text-lg); }
-  .product-sticky__button { min-width: 16rem; min-height: 4.4rem; }
+  .product-sticky__button { min-width: 16rem; }
   /* The header and the buy bar take turns at the top. Scrolling back up brings the header back, so the bar slides away
      until the header hides again. The header marks itself shopify-section-header-sticky while it's back on screen. */
   html:has(.section-header.shopify-section-header-sticky:not(.shopify-section-header-hidden)) .product-sticky[data-visible] {

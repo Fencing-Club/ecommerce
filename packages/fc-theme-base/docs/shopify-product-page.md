@@ -41,7 +41,8 @@ the product page still adds the product to it.
   bottom with the price, choice and Add to cart.
   Sections further down join its links by carrying `data-product-section` with their name and an `id`.
 - The buy row, `snippets/product-buy-row.liquid`, which quick view shares: quantity and Add to cart. While the chosen
-  variant is in stock, Shopify's express checkout button follows.
+  variant is in stock, Shopify's express checkout button follows. It buys only this product, so it hides while the
+  buy box holds extras it would leave out: ticked add-ons, or Bundle and save's Mix and match rows.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look
   (UI/Express checkout in `assets/component-ui.css`). App blocks sit under it, then the trust notes, one line each:
   the ships row, then the section's **Trust note** blocks (Free returns by default).

@@ -8,7 +8,9 @@ and its Variants board. All three hide while the chosen variant is sold out.
 `assets/product-modules.js` runs them, and `assets/product-form.js` sends what they add in the same cart add as the
 product: the form's fields marked `data-extra`, each holding a variant's id. Rows on the same variant go as one line.
 Picking another variant above reloads the buy box; Add to your order and Bundle and save keep their ticks, rows and
-pack through it (`data-keep-state`, read by `assets/product-options.js`).
+pack through it (`data-keep-state`, read by `assets/product-options.js`). Shopify's Buy it now buys only the product
+and its quantity, so it hides while add-ons are ticked or Mix and match is on, and stays for a pack of one variant,
+whose count the quantity carries.
 
 ## Dropdowns
 

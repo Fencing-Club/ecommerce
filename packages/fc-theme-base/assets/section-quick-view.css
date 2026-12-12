@@ -210,10 +210,10 @@ html:has(.quick-view[open]) { overflow: hidden; }
 .quick-view__bone--label { width: 12rem; height: 1.3rem; }
 .quick-view__bone-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: var(--spacing-1-5); }
 .quick-view__bone-choices--two { grid-template-columns: repeat(2, 8.6rem); }
-.quick-view__bone--choice { height: 4.4rem; border-radius: 1rem; }
+.quick-view__bone--choice { height: 4.4rem; border-radius: var(--radius-md); }
 .quick-view__bone-actions { display: flex; gap: 1rem; }
-.quick-view__bone--stepper { flex: 0 0 12.4rem; height: 5.2rem; border-radius: 1rem; }
-.quick-view__bone--button { flex: 1; height: 5.2rem; border-radius: 1rem; }
+.quick-view__bone--stepper { flex: 0 0 12.4rem; height: 5.2rem; border-radius: var(--radius-md); }
+.quick-view__bone--button { flex: 1; height: 5.2rem; border-radius: var(--radius-md); }
 /* The stock line above the buy row and the shipping line under it. */
 .quick-view__bone--line-item { width: 22rem; margin-block: 0.2rem; }
 .quick-view__bone--link { width: 14rem; margin-block: 0.5rem; }

@@ -14,6 +14,8 @@ built on, with Tailwind's values. Storybook's Foundations stories show each scal
 - Use the radius scale: `--radius-sm` for small marks, `--radius-md` for controls, `--radius-lg` for notices and
   fields, `--radius-xl` for cards and media, and `--radius-3xl` for large feature panels. Pills and swatches stay
   fully rounded.
+- Controls come in three heights, as the Pen's Design language board has them: 36px for compact ones (`--spacing-9`),
+  44px by default and for touch targets (`--spacing-11`), and 52px for checkout and Add to cart.
 - Space with the step tokens, `--spacing-0-5` to `--spacing-24`, named after Tailwind's steps (its `p-4` is
   `--spacing-4`, 16px). Half steps use a hyphen: `--spacing-1-5`.
 - Size text with `--text-xs` to `--text-5xl` and their `--text-*--line-height` pairs, and weight it with

@@ -294,8 +294,15 @@ export const AddOns = {
     const extras = within(canvas.getByRole('group', { name: 'Add to your order' }));
     await expect(extras.getByRole('checkbox', { name: 'Chest protector +$39.00' })).not.toBeChecked();
 
+    // Buy it now buys only this product, so it goes while an extra is ticked and comes back once none is.
+    await userEvent.click(extras.getByRole('checkbox', { name: 'Chest protector +$39.00' }));
+    await expect(canvas.queryByRole('button', { name: 'Buy it now' })).not.toBeInTheDocument();
+    await userEvent.click(extras.getByRole('checkbox', { name: 'Chest protector +$39.00' }));
+    await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
+
     // The glove follows the protector's hand, so its rows only ask for its own size.
     await userEvent.click(extras.getByRole('checkbox', { name: 'Grip glove +$45.00' }));
+    await expect(canvas.queryByRole('button', { name: 'Buy it now' })).not.toBeInTheDocument();
     await expect(extras.queryByRole('combobox', { name: /^Hand for Grip glove/ })).not.toBeInTheDocument();
     await userEvent.click(extras.getByRole('button', { name: 'Add another Grip glove' }));
     await userEvent.click(extras.getByRole('combobox', { name: /^Size for Grip glove, item 2/ }));
@@ -330,6 +337,14 @@ export const BundleAndSave = {
     await expect(packs.getByRole('radio', { name: /^Buy 1 / })).toBeChecked();
     await expect(canvas.queryByRole('spinbutton')).not.toBeInTheDocument();
     await userEvent.click(packs.getByRole('radio', { name: /^Buy 3 / }));
+
+    // Buy it now buys the pack of one variant, but not Mix and match's rows, so it goes while they show.
+    await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Mix and match' }));
+    await expect(canvas.queryByRole('button', { name: 'Buy it now' })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Mix and match' }));
+    await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
+
     await userEvent.click(canvas.getAllByRole('button', { name: 'Add to cart' })[0]);
     await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 3]]));
   },
