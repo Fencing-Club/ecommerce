@@ -7,8 +7,9 @@
   starting on the chosen variant, so one pack can hold several colors or lengths; `assets/product-form.js` then sends
   the rows' variants in place of this product's own line. `<product-bundle>` (`assets/product-modules.js`) keeps the
   rows on variants in stock, the quantity, the pack and the prices in step. The packs come from the first bundle offer in the
-  shop's custom.bundle_offers that covers this product today, each a quantity, a percentage or a fixed amount off each
-  item, and an optional label, smallest first, with the offer's default pack picked. Mix and match shows when the offer
+  shop's custom.bundle_offers that covers this product today, each a quantity and a percentage or a fixed amount off
+  each item, smallest first, with the offer's default pack picked and its Most popular pack marked on its top edge.
+  Mix and match shows when the offer
   counts a product's variants together. Without an offer, nothing renders, and nor does an offer of fixed amounts for
   a shopper paying in another currency than the store's, since Liquid can't convert the amount. The prices show the
   offer's savings; the bundle discount app applies them in the cart. See docs/shopify-buy-box-modules.md.
@@ -97,6 +98,8 @@
   if default_pack and default_count > 1
     assign chosen_count = default_count
   endif
+  # The offer can mark one of its packs Most popular.
+  assign popular_count = offer.popularQuantity | plus: 0
   # Mix and match needs an offer that counts a product's variants together: by product, or everything in the offer.
   assign mix = false
   if offer.count == 'product' or offer.count == 'offer'
@@ -150,11 +153,6 @@
         assign total = each | times: count
         assign each_money = each | money
         assign pack_id = bundle_id | append: '-pack-' | append: count
-        assign offer_pack = offer_packs | where: 'quantity', count | first
-        assign label = offer_pack.label | strip
-        if count == 1
-          assign label = ''
-        endif
       -%}
       <div class="product-bundle__pack" data-pack>
         {%- comment -%}
@@ -182,8 +180,8 @@
               {%- elsif percent > 0 -%}
                 <span class="product-bundle__save">{{ 'products.bundle.save' | t: percent: percent }}</span>
               {%- endif -%}
-              {%- if label != blank -%}
-                {%- render 'ui-badge', label: label, tone: 'outline' -%}
+              {%- if count > 1 and count == popular_count -%}
+                <span class="product-bundle__popular">{{ 'products.bundle.popular' | t }}</span>
               {%- endif -%}
             </span>
             <span class="product-bundle__each" data-each>

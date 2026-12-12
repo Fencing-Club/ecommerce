@@ -124,8 +124,8 @@ export const OneColorPerPack = {
     shop: bundleShop(grip().id, {
       count: 'variant',
       packs: [
-        { quantity: 10, percent: 20, label: '' },
-        { quantity: 3, percent: 10, label: '' },
+        { quantity: 10, percent: 20 },
+        { quantity: 3, percent: 10 },
       ],
     }),
   },
@@ -138,15 +138,16 @@ export const OneColorPerPack = {
   },
 };
 
-/** An offer can label a pack and pick one to start on: here Buy 5, Most popular. */
+/** An offer can pick a pack to start on and mark one Most popular, on its top edge: here Buy 5 for both. */
 export const DefaultPack = {
   args: {
     shop: bundleShop(grip().id, {
       defaultQuantity: 5,
+      popularQuantity: 5,
       packs: [
-        { quantity: 3, percent: 10, label: '' },
-        { quantity: 5, percent: 15, label: 'Most popular' },
-        { quantity: 10, percent: 20, label: '' },
+        { quantity: 3, percent: 10 },
+        { quantity: 5, percent: 15 },
+        { quantity: 10, percent: 20 },
       ],
     }),
   },
@@ -166,8 +167,8 @@ export const FixedAmount = {
   args: {
     shop: bundleShop(grip().id, {
       packs: [
-        { quantity: 3, amount: 0.5, label: '' },
-        { quantity: 5, amount: 1, label: '' },
+        { quantity: 3, amount: 0.5 },
+        { quantity: 5, amount: 1 },
       ],
     }),
   },

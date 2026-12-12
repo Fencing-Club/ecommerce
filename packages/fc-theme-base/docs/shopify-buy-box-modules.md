@@ -55,7 +55,8 @@ the bigger ones. The quantity stays beside Add to cart, and any count can go to 
 quantity, and changing the quantity picks the biggest pack it reaches, as the discount does. That pack's row then shows
 the count, so 2 reads Buy 2 at full price and 6 reads Buy 6 with the five-pack's saving. Prices follow Shopify's: the
 saving comes off each item, a percentage rounded down to the cent, so a pack's total is its price per item times its
-count. A pack bigger than the chosen variant's stock can't be picked.
+count. A pack bigger than the chosen variant's stock can't be picked. The offer's Most popular pack wears a filled
+Most popular pill on its top edge, at the right; the words come from the theme's locale, not the offer.
 
 A percentage pack takes that share off. A fixed-amount pack takes its amount off each item, in the store's currency, up
 to the line's total. Liquid can't convert currency, so an offer of fixed amounts hides while the shopper pays in
@@ -70,17 +71,17 @@ every variant's stock.
 ### Bundle offers
 
 Each offer is an automatic discount from the bundle discount app, set up under Discounts: its packs, each a quantity,
-a percentage off or a fixed amount off each item, and an optional label such as Most popular, the pack to start on, how it counts, and the products it
-covers. It counts each variant on its own, a product's variants together, or everything in the offer together; the
+a percentage off or a fixed amount off each item, the pack to start on, the pack to mark Most popular, how it counts,
+and the products it covers. Packs have no names. It counts each variant on its own, a product's variants together, or everything in the offer together; the
 last two allow Mix and match. It covers the products and
 collections it includes, less the products and collections it excludes, so one offer can take a whole collection
 but one product, or one collection less another. The app's discount function applies it in the cart, taking the
 biggest pack the cart quantity reaches off all of it, counted per variant, per product or across the offer.
 
 Liquid can't read a discount's settings, so the app also copies every offer into the shop's `custom.bundle_offers`,
-a JSON list the content pack defines. Each entry has its `packs` (`quantity`, `percent` or `amount` in the store's currency, and `label`, empty when
-unset),
-`count` (`variant`, `product` or `offer`), `defaultQuantity` (the pack to start on, or null), `startsAt` and `endsAt`, and `include` and `exclude`, each with `collections` and `products` as numeric ids in text. The product
+a JSON list the content pack defines. Each entry has its `packs` (`quantity`, and `percent` or `amount` in the store's currency),
+`count` (`variant`, `product` or `offer`), `defaultQuantity` (the pack to start on, or null), `popularQuantity` (the
+pack marked Most popular, or null), `startsAt` and `endsAt`, and `include` and `exclude`, each with `collections` and `products` as numeric ids in text. The product
 page takes the first entry that covers the product today and lists its packs smallest first. It reads the product's
 collections from `product.collections`, which holds only collections on the Online Store, so an offer's collections
 must be published there to show on the page; the cart discount works either way.

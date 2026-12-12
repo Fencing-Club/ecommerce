@@ -29,7 +29,8 @@ const offer = (overrides = {}) => ({
   endsAt: null,
   count: 'product',
   defaultQuantity: null,
-  packs: [{ quantity: 3, percent: 10, label: '' }],
+  popularQuantity: null,
+  packs: [{ quantity: 3, percent: 10 }],
   include: { products: [], collections: [] },
   exclude: { products: [], collections: [] },
   ...overrides,
@@ -90,8 +91,8 @@ describe('how a bundle offer shapes the packs', () => {
     expect([mix('variant'), mix('product'), mix('offer')]).toEqual([false, true, true]);
   });
 
-  it("labels a pack with the offer's label", () => {
-    const page = render(offer({ ...covering, packs: [{ quantity: 3, percent: 10, label: 'Most popular' }, { quantity: 5, percent: 15, label: '' }] }));
+  it("marks the offer's Most popular pack, and no other", () => {
+    const page = render(offer({ ...covering, popularQuantity: 3, packs: [{ quantity: 3, percent: 10 }, { quantity: 5, percent: 15 }] }));
     const names = [...page.querySelectorAll('[data-pack]')].map((pack) => pack.querySelector('.product-bundle__text').textContent.replace(/\s+/g, ' ').trim());
     expect(names[1]).toContain('Most popular');
     expect(names.filter((name) => name.includes('Most popular'))).toHaveLength(1);
@@ -100,7 +101,7 @@ describe('how a bundle offer shapes the packs', () => {
 
 describe('pack prices and the product form', () => {
   const covering = { include: { collections: ['11'], products: [] } };
-  const amounts = offer({ ...covering, packs: [{ quantity: 3, amount: 0.5, label: '' }, { quantity: 10, amount: 6, label: '' }] });
+  const amounts = offer({ ...covering, packs: [{ quantity: 3, amount: 0.5 }, { quantity: 10, amount: 6 }] });
   const totals = (page) => [...page.querySelectorAll('[data-total]')].map((total) => total.textContent.trim());
 
   it('takes a fixed amount off each item, down to free', () => {
@@ -111,7 +112,7 @@ describe('pack prices and the product form', () => {
 
   it('takes a percentage off each item, rounded down to the cent, as the cart does', () => {
     // 5% of $5.45 is 27.25 cents, so each grip is $5.18 and five are $25.90, not $25.89 off the line's total.
-    const page = render(offer({ ...covering, packs: [{ quantity: 5, percent: 5, label: '' }, { quantity: 10, percent: 10, label: '' }] }));
+    const page = render(offer({ ...covering, packs: [{ quantity: 5, percent: 5 }, { quantity: 10, percent: 10 }] }));
     expect(totals(page)).toEqual(['$5.45', '$25.90', '$49.10']);
     expect(page.querySelector('[data-pack]:nth-child(2)').textContent).toContain('$5.18 each');
   });
