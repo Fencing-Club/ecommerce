@@ -357,7 +357,7 @@ const costColumns = (cost: RewardCost) =>
 /**
  * Records the rewards a new order got: free shipping, when it shipped by a free rate Rewards manages, and each tier's
  * gift. Each reward's cost is worked out now, as the store has it. An order with none, or a cancelled one, isn't kept.
- * Recording the same order again replaces what was kept, so a webhook Shopify sends twice records it once.
+ * Recording the same order again replaces what was kept, so an event the queue delivers twice records it once.
  */
 export async function recordRewardOrder(env: Env, shop: string, query: AdminQuery, orderId: string) {
   const found = await readOrder(query, orderId)

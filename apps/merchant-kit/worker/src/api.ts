@@ -209,7 +209,7 @@ export async function handleApi(request: Request, env: Env, path: string) {
     return new Response(null, { status: 401 })
   }
   const { shop } = caller
-  // Any page keeps the shop connected, so back-in-stock alerts and webhooks have a token to act with.
+  // Any page keeps the shop connected, so back-in-stock alerts and events have a token to act with.
   await connectShop(env, shop, caller.idToken).catch((error: unknown) =>
     console.error(`Connecting ${shop} failed`, error)
   )

@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { IssuesSummary, IssuesView } from "../../shared/issuesApi"
 import { database } from "../src/db"
 import { structuredDataChecks, structuredDataPages } from "../src/db/schema"
-import worker from "../src/index"
-import { adminCall, fakeWorld, otherShop, shop, testEnv, webhookCall, workContext } from "./fakes"
+import worker, { sweepCron } from "../src/index"
+import { adminCall, eventCall, fakeWorld, otherShop, shop, testEnv, workContext } from "./fakes"
 
 let env: Awaited<ReturnType<typeof testEnv>>
 let world: ReturnType<typeof fakeWorld>
@@ -308,7 +308,7 @@ describe("a store behind a password", () => {
 describe("the daily check", () => {
   async function hourly() {
     const context = workContext()
-    worker.scheduled({ cron: "7 * * * *" }, env, context)
+    worker.scheduled({ cron: sweepCron, scheduledTime: Date.now() }, env, context)
     await context.settled()
   }
 
@@ -334,7 +334,7 @@ describe("publishing a theme", () => {
     await firstCheck()
     store.state.visits = []
 
-    await webhookCall(env, "themes/publish", { id: 456, name: "Dawn (sale)", role: "main" })
+    await eventCall(env, "themes/publish", { id: 456, name: "Dawn (sale)", role: "main" })
     await runChecks()
 
     expect(store.state.visits.filter((path) => path !== "/")).toEqual(["/products/sword", "/pages/about"])
@@ -342,7 +342,7 @@ describe("publishing a theme", () => {
   })
 
   it("does nothing for a shop that hasn't looked at its structured data", async () => {
-    await webhookCall(env, "themes/publish", { id: 456, name: "Dawn (sale)" }, undefined, otherShop)
+    await eventCall(env, "themes/publish", { id: 456, name: "Dawn (sale)" }, otherShop)
     expect(env.CHECKS.messages).toEqual([])
   })
 })
@@ -414,7 +414,7 @@ describe("erasing a shop", () => {
   it("drops its pages and checks", async () => {
     await firstCheck()
 
-    await webhookCall(env, "shop/redact", { shop_domain: shop })
+    await eventCall(env, "shop/redact", { shop_domain: shop })
 
     expect(await database(env).select().from(structuredDataPages).all()).toEqual([])
     expect(await database(env).select().from(structuredDataChecks).all()).toEqual([])

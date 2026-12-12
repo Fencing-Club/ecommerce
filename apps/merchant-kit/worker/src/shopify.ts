@@ -1,4 +1,4 @@
-// Shopify's side of the sync Worker: checking requests from the admin and from webhooks, and keeping each shop's
+// Shopify's side of the Worker: checking requests from the admin and through the app proxy, and keeping each shop's
 // expiring offline access token, which Shopify renews with a refresh token. See docs/sync-worker.md.
 import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
 
@@ -52,6 +52,11 @@ export interface Env {
   SHOPIFY_CLIENT_SECRET: string
   /** A Resend API key with full access, which sends email and adds and verifies each shop's sending domain. */
   RESEND_API_KEY: string
+  /** The SQS queue Shopify's events wait in. See docs/events.md. */
+  SHOPIFY_EVENTS_QUEUE_URL?: string
+  /** The keys of the AWS user that reads the queue, set as Worker secrets. */
+  AWS_ACCESS_KEY_ID?: string
+  AWS_SECRET_ACCESS_KEY?: string
 }
 
 export const shopDomain = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/
@@ -71,18 +76,6 @@ const base64UrlBytes = (text: string) =>
       .replace(/_/g, "/")
       .padEnd(Math.ceil(text.length / 4) * 4, "=")
   )
-
-/** Whether a webhook carries Shopify's signature: an HMAC-SHA256 of the raw body with the app's secret, in base64. */
-export async function isSignedWebhook(body: ArrayBuffer, signature: string | null, secret: string) {
-  if (!signature) {
-    return false
-  }
-  try {
-    return await crypto.subtle.verify("HMAC", await hmacKey(secret), base64Bytes(signature), body)
-  } catch {
-    return false
-  }
-}
 
 const hex = (bytes: ArrayBuffer) =>
   [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("")

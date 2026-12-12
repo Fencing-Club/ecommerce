@@ -65,7 +65,7 @@ export const restockRequests = sqliteTable(
     shop: text("shop").notNull(),
     productId: text("product_id").notNull(),
     variantId: text("variant_id").notNull(),
-    /** The variant's inventory item, which the inventory webhook names. */
+    /** The variant's inventory item, which the inventory event names. */
     inventoryItemId: text("inventory_item_id").notNull(),
     /** Lowercased. */
     email: text("email").notNull(),

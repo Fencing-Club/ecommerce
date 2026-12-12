@@ -629,7 +629,7 @@ async function sendAlerts(
   await sendBatch(env, emails, key)
 }
 
-/** Sends what's due at every shop with shoppers waiting, so a missed webhook never strands a request. */
+/** Sends what's due at every shop with shoppers waiting, so a missed event never strands a request. */
 export async function sweepRestock(env: Env, now = Date.now()) {
   const shops = await database(env)
     .selectDistinct({ shop: restockRequests.shop })

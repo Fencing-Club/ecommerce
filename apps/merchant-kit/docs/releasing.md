@@ -7,7 +7,8 @@ Worker, which serves the app's pages, deploys apart to Cloudflare; see [the sync
 
 1. Deploy the Worker when the release changes it or the embedded admin, before releasing the app, so the app's pages
    are ready when stores open them.
-2. From `apps/merchant-kit`, run `pnpm exec shopify app deploy`, which releases a new app version.
+2. From `apps/merchant-kit`, run `pnpm exec shopify app deploy`, which releases a new app version with the event
+   subscriptions from `shopify.app.toml`.
 3. Install the app from **Install app** on its row in the Dev Dashboard's app list. Until the App Store approves it, a
    public app installs only on development stores. It asks for the access scopes in `shopify.app.toml`, where a
    comment says what each is for. A release that adds scopes asks each store to approve them the next time staff open
@@ -36,9 +37,9 @@ Merchant Kit should buy a domain of its own before it goes to the App Store. Tod
 address under a personal Cloudflare account, and every part of the app points there:
 
 - the embedded admin's `application_url`;
-- the webhook and app proxy targets in `shopify.app.toml`;
+- the app proxy target in `shopify.app.toml`;
 - `shared/syncWorker.ts`.
 
 Shoppers' unsubscribe links go through each storefront's app proxy, so links in emails already sent keep working once
-the app proxy points at the new address. Keep the old address serving for a while after the move, for admin pages and
-webhooks already in flight.
+the app proxy points at the new address. Keep the old address serving for a while after the move, for admin pages already
+open.

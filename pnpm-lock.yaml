@@ -506,6 +506,9 @@ importers:
 
   apps/merchant-kit:
     dependencies:
+      '@aws-sdk/client-sqs':
+        specifier: ^3.1157.0
+        version: 3.1157.0
       '@codemirror/autocomplete':
         specifier: ^6.20.4
         version: 6.20.4

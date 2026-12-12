@@ -22,7 +22,7 @@ back if it returns.
 - **The first time staff look**: the Issues page or its card on the Structured data page starts the first check, so
   results come without waiting for the morning.
 - **Check now** on the Issues page, and **Check these pages** for one issue's pages after a fix.
-- **When a theme is published**: the `themes/publish` webhook (which needs `read_themes`) reads one page of each kind
+- **When a theme is published**: the `themes/publish` event (which needs `read_themes`) reads one page of each kind
   straight away and marks the publish on the chart. A check already running takes those pages too.
 
 A shop has one check at a time. Each check runs through the `CHECKS` queue: a message reads ten pages, five at once,
