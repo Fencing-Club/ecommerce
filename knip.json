@@ -49,6 +49,15 @@
     },
     "packages/copacker-emails": {
       "entry": ["src/emails/*.tsx"]
+    },
+    "apps/fc-bundle-discounts": {
+      "entry": [
+        "extensions/bundle-discount/src/index.ts",
+        "extensions/bundle-offer-settings/src/index.tsx",
+        "extensions/offers-home/src/index.tsx"
+      ],
+      "ignore": ["extensions/bundle-discount/generated/**"],
+      "ignoreDependencies": ["@shopify/cli", "@shopify/shopify_function"]
     }
   }
 }

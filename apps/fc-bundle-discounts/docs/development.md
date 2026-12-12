@@ -1,0 +1,46 @@
+# Development
+
+Run these from `apps/fc-bundle-discounts`. Shopify CLI commands need a sign-in to the Fencing Club organization on the
+Dev Dashboard that owns the app.
+
+## Function types
+
+`extensions/bundle-discount/generated/api.ts` holds the input query's TypeScript types, generated from `schema.graphql`
+and the query. Both are committed, because CI can't sign in to Shopify. After changing the query or the API version,
+fetch the schema and generate the types again:
+
+```sh
+pnpm exec shopify app function schema --path extensions/bundle-discount
+pnpm exec shopify app function typegen --path extensions/bundle-discount
+```
+
+Shopify CLI's own typegen needs a `package.json` in the extension folder, which pnpm then treats as a project of its
+own without the codegen binary. So the extension's `typegen_command` runs codegen with its `codegen.json` instead, for
+`typegen` and `build` alike.
+
+## Building and running the function
+
+```sh
+pnpm exec shopify app function build --path extensions/bundle-discount
+pnpm exec shopify app function run --path extensions/bundle-discount --input tests/inputs/by-product.json --export cart-lines-discounts-generate-run
+```
+
+`extensions/bundle-discount/tests/inputs` holds sample carts in the input query's shape. `--input` is relative to the
+extension folder.
+
+## Tests
+
+`pnpm test` runs the Vitest unit tests: the offer rules, the function against the sample carts, the panel's checks, the
+Offers page's list and filters, the pack prices, the overlap check and how it takes products out of an offer, and the
+storefront copy's shape. They run the TypeScript source, not the WebAssembly build, so run a sample cart through
+`function run` after changing the build.
+
+## The settings panel and the Offers page
+
+Both run only inside the Shopify admin. `pnpm exec shopify app dev` serves them on a development store by installing
+the app's development preview there, so ask before running it against a shared store. Each extension's bundle must
+stay under Shopify's 64 KB compressed limit; `app dev` reports the sizes.
+
+The preview brings its own copy of the discount function. Offers created while it runs use that copy, and Shopify
+deletes them when the preview stops (`shopify app dev clean`). Make lasting offers on a released version, with no
+preview running.

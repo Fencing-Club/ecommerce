@@ -1,0 +1,25 @@
+{
+  "name": "fc-bundle-discounts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:types": "tsc --noEmit",
+    "lint": "vp lint --max-warnings=0",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@shopify/shopify_function": "^2.0.1",
+    "@shopify/ui-extensions": "^2026.10.3",
+    "preact": "^10.29.8"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@shopify/cli": "^4.9.4",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "5.0.5",
+    "typescript": "catalog:",
+    "vitest": "5.0.5"
+  }
+}
