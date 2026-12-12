@@ -690,6 +690,9 @@
     },
     "related_articles": {
       "placeholder": "There are no other articles to show here yet."
+    },
+    "best_sellers": {
+      "placeholder": "Choose a collection"
     }
   },
   "localization": {

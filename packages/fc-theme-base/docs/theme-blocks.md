@@ -91,7 +91,10 @@ grid's `_category-card` blocks render through `ui-category-tile` in its card lay
 `ui-rating`, as on the product page. In the theme editor, a category card without a collection and Journal highlights
 without posts show a placeholder, as the Product card block does without a product; on the store they're left out.
 Why us puts its photo left or right of the copy (Image position), and Show first on phones and tablets picks whether
-the photo or the copy leads when the two stack below 990px.
+the photo or the copy leads when the two stack below 990px. Best sellers shows either the Product card blocks the
+merchant adds or a collection's first products, with Number of products and the add button as section settings, and
+Products per row sets the columns on wide screens; tablets always show two and phones one. A collection source with
+no collection shows empty cards in the theme editor and only the heading on the store.
 
 So are the announcement bar and header in the header group, and the newsletter band and footer in the footer group.
 The header's utility row links are `_utility-link` blocks; its logo, main menu, selectors and icons come from the

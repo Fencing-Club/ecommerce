@@ -421,8 +421,8 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide__in
   gap: var(--spacing-8);
 }
 
-.home-grid--4 {
-  --home-grid-columns: 4;
+/* Product cards sit closer together. Best sellers sets the columns from its Products per row setting. */
+.home-grid--products {
   gap: var(--spacing-6);
 }
 

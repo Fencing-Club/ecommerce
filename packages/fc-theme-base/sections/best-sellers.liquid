@@ -1,9 +1,48 @@
+{%- comment -%}
+  Products under a heading: the Product card blocks the merchant adds, or the first products of a collection. Without
+  a collection, the theme editor shows empty cards that ask for one, and the store shows only the heading.
+{%- endcomment -%}
 {{ 'section-home.css' | asset_url | stylesheet_tag }}
 {{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
+{%- liquid
+  assign from_collection = false
+  if section.settings.source == 'collection'
+    assign from_collection = true
+    assign add_label = 'blocks.product_card.add' | t
+    assign placeholder_title = 'sections.best_sellers.placeholder' | t
+  endif
+-%}
+{%- if from_collection and section.settings.show_add -%}
+  <script src="{{ 'product-form.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
+
 <div {% render 'section-shell-attributes', class: 'home-section' %}>
   {%- content_for 'block', type: 'group', id: 'header' -%}
-  <div class="home-grid home-grid--4">{%- content_for 'blocks' -%}</div>
+  <div class="home-grid home-grid--products" style="--home-grid-columns: {{ section.settings.columns }};">
+    {%- if from_collection -%}
+      {%- if section.settings.collection != blank -%}
+        {%- for product in section.settings.collection.products limit: section.settings.product_count -%}
+          {%- assign card_id = 'ProductCardTitle-' | append: section.id | append: '-' | append: product.id -%}
+          {%- render 'ui-product-card',
+            product: product,
+            card_id: card_id,
+            show_price: true,
+            show_add: section.settings.show_add,
+            add_label: add_label,
+            section_id: section.id
+          -%}
+        {%- endfor -%}
+      {%- elsif request.design_mode -%}
+        {%- for i in (1..section.settings.product_count) -%}
+          {%- assign placeholder_id = section.id | append: '-placeholder-' | append: i -%}
+          {%- render 'ui-product-card', card_id: placeholder_id, title: placeholder_title, url: '#' -%}
+        {%- endfor -%}
+      {%- endif -%}
+    {%- else -%}
+      {%- content_for 'blocks' -%}
+    {%- endif -%}
+  </div>
 </div>
 
 {% schema %}
@@ -13,6 +52,51 @@
   "tag": "section",
   "blocks": [{ "type": "product-card" }],
   "settings": [
+    {
+      "type": "select",
+      "id": "source",
+      "label": "t:sections.best_sellers.settings.source.label",
+      "info": "t:sections.best_sellers.settings.source.info",
+      "default": "blocks",
+      "options": [
+        { "value": "blocks", "label": "t:sections.best_sellers.settings.source.options.blocks" },
+        { "value": "collection", "label": "t:sections.best_sellers.settings.source.options.collection" }
+      ]
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:sections.best_sellers.settings.collection.label",
+      "info": "t:sections.best_sellers.settings.collection.info"
+    },
+    {
+      "type": "range",
+      "id": "product_count",
+      "label": "t:sections.best_sellers.settings.product_count.label",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "default": 4,
+      "visible_if": "{{ section.settings.source == 'collection' }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_add",
+      "label": "t:blocks.product_card.settings.show_add.label",
+      "info": "t:blocks.product_card.settings.show_add.info",
+      "default": true,
+      "visible_if": "{{ section.settings.source == 'collection' }}"
+    },
+    {
+      "type": "range",
+      "id": "columns",
+      "label": "t:sections.best_sellers.settings.columns.label",
+      "info": "t:sections.best_sellers.settings.columns.info",
+      "min": 2,
+      "max": 5,
+      "step": 1,
+      "default": 4
+    },
     {
       "type": "select",
       "id": "surface",
