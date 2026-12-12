@@ -1,11 +1,13 @@
 {% doc %}
-  Gift choice panels, from the Gift states in the Pen. A tier offers the Cart gift entries
-  whose minimum total is that tier. A reached tier with two or more gifts and no choice gets a panel, which shows
-  unavailable gifts too; a chosen tier shows as a gift line instead (cart-gift-lines). A reached tier with one gift
-  needs no choice: its gift line shows right away and cart-gift-sync saves the gift to the tier's cart attribute. When the cart drops
-  under a chosen tier, cart-gift-sync clears that tier's attribute without a notice; the reward progress shows the
-  distance back. It also clears choices that
-  no longer match a gift and attributes left from tiers that were removed.
+  Gift choice panels, from the Gift states in the Pen, for the tiers in Merchant Kit's Rewards copy. A reached tier
+  with two or more gifts and none chosen gets a panel, which shows sold-out product gifts too; a chosen tier shows as a
+  gift line instead (cart-gift-lines). A reached tier with one gift needs no choice: its gift line shows right away and
+  cart-gift-sync adds it, a custom gift as the tier's cart attribute and a product gift as a line with the tier's ID in
+  its `_reward` property.
+
+  cart-gift-sync also keeps the cart to what checkout gives, as Rewards' checkout rule expects: one unit of one gift
+  per reached tier. It removes gift lines and clears attributes of tiers the cart dropped under, of gifts no longer
+  offered and of tiers that are gone, without a notice; the reward progress shows the distance back.
   @param {string} context - Unique cart view name.
 {% enddoc %}
 {%- liquid
@@ -17,54 +19,112 @@
     render 'cart-gift-total'
   endcapture
   assign gift_total = gift_text | plus: 0
+  assign copy_tiers = shop.metafields['app--459324915713']['storefront-rewards'].value.gifts.tiers
   assign prefix = 'Free gift at '
   assign keys = '|'
+  assign tier_ids = '|'
+  assign ready = '|'
+  assign ready_count = 0
   assign clear = ''
   assign set_pairs = ''
-  assign ready_count = 0
+  assign updates = ''
+  assign adds = ''
 
   for tier_text in tiers
     assign tier = tier_text | plus: 0
-    assign tier_money = tier | money_without_trailing_zeros
-    assign key = prefix | append: tier_money
-    assign keys = keys | append: key | append: '|'
-    assign chosen = cart.attributes[key]
-    assign valid = false
-    assign option_count = 0
-    assign only_label = ''
-    for gift in shop.metaobjects.cart_gift.values
-      assign minimum = gift.minimum_total.value | times: 100 | round
+    for each in copy_tiers
+      assign minimum = each.minimum | times: 100 | round
       if minimum == tier
-        assign label = gift.name.value | default: ''
-        assign option_count = option_count | plus: 1
-        assign only_label = label
-        if chosen == label and gift.available.value != false
-          assign valid = true
-        endif
+        assign entry = each
+        break
       endif
     endfor
+    assign key = entry.attribute
+    assign keys = keys | append: key | append: '|'
+    assign tier_ids = tier_ids | append: entry.id | append: '|'
+    assign chosen = cart.attributes[key]
+    assign reached = false
     if gift_total >= tier
-      if valid == false
-        if option_count == 1
+      assign reached = true
+    endif
+
+    comment
+      A reached tier keeps its first line of an offered product gift that's in stock, or else a custom gift its
+      attribute names.
+    endcomment
+    assign kept_line = ''
+    assign custom_kept = false
+    if reached
+      for item in cart.items
+        if kept_line == '' and item.properties['_reward'] == entry.id and item.variant.available
+          for gift in entry.gifts
+            assign variant_id = gift.variantId | plus: 0
+            if gift.type == 'product' and item.variant_id == variant_id
+              assign kept_line = item.key
+              if item.quantity > 1
+                assign pair = item.key | json | append: ':1'
+                assign updates = updates | append: ',' | append: pair
+              endif
+              break
+            endif
+          endfor
+        endif
+      endfor
+      if kept_line == '' and chosen != blank
+        for gift in entry.gifts
+          if gift.type == 'custom' and gift.name == chosen
+            assign custom_kept = true
+          endif
+        endfor
+      endif
+    endif
+
+    for item in cart.items
+      if item.properties['_reward'] == entry.id and item.key != kept_line
+        assign pair = item.key | json | append: ':0'
+        assign updates = updates | append: ',' | append: pair
+      endif
+    endfor
+
+    assign set_key = false
+    if reached and kept_line == '' and custom_kept == false
+      if entry.gifts.size == 1
+        assign only = entry.gifts.first
+        if only.type == 'custom'
+          assign set_key = true
           assign key_json = key | json
-          assign only_json = only_label | json
+          assign only_json = only.name | json
           assign set_pairs = set_pairs | append: ',[' | append: key_json | append: ',' | append: only_json | append: ']'
         else
-          assign ready_count = ready_count | plus: 1
-          if chosen != blank
-            assign clear = clear | append: ',' | append: key
-          endif
+          assign variant_json = only.variantId | plus: 0 | json
+          assign tier_json = entry.id | json
+          assign adds = adds | append: ',{"id":' | append: variant_json | append: ',"quantity":1,"properties":{"_reward":' | append: tier_json | append: '}}'
         endif
+      else
+        assign ready = ready | append: tier | append: '|'
+        assign ready_count = ready_count | plus: 1
       endif
-    elsif chosen != blank
+    endif
+    if chosen != blank and custom_kept == false and set_key == false
       assign clear = clear | append: ',' | append: key
+    endif
+  endfor
+
+  for item in cart.items
+    assign reward = item.properties['_reward']
+    if reward != blank
+      assign wrapped = '|' | append: reward | append: '|'
+      unless tier_ids contains wrapped
+        assign pair = item.key | json | append: ':0'
+        assign updates = updates | append: ',' | append: pair
+      endunless
     endif
   endfor
 
   for attribute in cart.attributes
     assign attribute_key = attribute | first
     assign wrapped = '|' | append: attribute_key | append: '|'
-    if attribute_key contains prefix
+    if attribute_key contains prefix and attribute.last != blank
       unless keys contains wrapped
         assign clear = clear | append: ',' | append: attribute_key
       endunless
@@ -72,31 +132,23 @@
   endfor
   assign clear_keys = clear | remove_first: ',' | split: ','
   assign set_json = set_pairs | remove_first: ','
+  assign updates_json = updates | remove_first: ','
+  assign adds_json = adds | remove_first: ','
 -%}
 {%- assign ready_seen = 0 -%}
 {%- for tier_text in tiers -%}
-  {%- liquid
-    assign tier = tier_text | plus: 0
-    assign tier_money = tier | money_without_trailing_zeros
-    assign key = prefix | append: tier_money
-    assign show = false
-    if gift_total >= tier
-      assign option_count = 0
-      for gift in shop.metaobjects.cart_gift.values
-        assign minimum = gift.minimum_total.value | times: 100 | round
+  {%- assign wrapped = '|' | append: tier_text | append: '|' -%}
+  {%- if ready contains wrapped -%}
+    {%- liquid
+      assign tier = tier_text | plus: 0
+      for each in copy_tiers
+        assign minimum = each.minimum | times: 100 | round
         if minimum == tier
-          assign option_count = option_count | plus: 1
+          assign key = each.attribute
+          break
         endif
       endfor
-      if option_count > 1
-        if cart.attributes[key] == blank or clear_keys contains key
-          assign show = true
-        endif
-      endif
-    endif
-  -%}
-  {%- if show -%}
-    {%- liquid
+      assign tier_money = tier | money_without_trailing_zeros
       assign ready_seen = ready_seen | plus: 1
       assign title_id = 'CartGiftTitle-' | append: context | append: '-' | append: tier
       if ready_count > 1
@@ -131,10 +183,12 @@
     </section>
   {%- endif -%}
 {%- endfor -%}
-{%- if clear_keys.size > 0 or set_json != blank -%}
+{%- if clear_keys.size > 0 or set_json != blank or updates_json != blank or adds_json != blank -%}
   <cart-gift-sync
     {% if clear_keys.size > 0 %}data-clear="{{ clear_keys | json | escape }}"{% endif %}
     {% if set_json != blank %}data-set="[{{ set_json | escape }}]"{% endif %}
+    {% if updates_json != blank %}data-updates="{{ '{' | append: updates_json | append: '}' | escape }}"{% endif %}
+    {% if adds_json != blank %}data-add="[{{ adds_json | escape }}]"{% endif %}
     hidden
   ></cart-gift-sync>
 {%- endif -%}

@@ -1,9 +1,10 @@
 {% doc %}
-  Prints what a gift tier offers, as the rewards bar names it: the one available gift's name, two or three names as a
-  choice (Club Socks or Point Tape; Club Socks, Point Tape, or Grip Tape), or Choice of 4 gifts from four on, so a tier with many gifts stays short. With
-  `message`, it words the same for the bar's message: a free Journal, free Point Protectors for a gift of more than one
-  item (its `item_count`), a free gift: Club Socks or Point Tape, or a choice of 4 free gifts. Names show as typed.
-  Prints nothing when the tier has no available gift. The text isn't escaped.
+  Prints what a gift tier in Merchant Kit's Rewards copy offers, as the rewards bar names it: the one gift's name, two
+  or three names as a choice (Club Socks or Point Tape; Club Socks, Point Tape, or Grip Tape), or Choice of 4 gifts
+  from four on, so a tier with many gifts stays short. With `message`, it words the same for the bar's message: a free
+  Journal, free Point Protectors for a gift of more than one item (its `count` on the Rewards page), a free gift: Club
+  Socks or Point Tape, or a choice of 4 free gifts. Names show as typed, and only gifts that can be given count
+  (`cart-gift-stocked`). Prints nothing when the tier has none. The text isn't escaped.
 
   @param {number} amount - The tier's minimum total, in cents.
   @param {boolean} [message] - Word it for the rewards message.
@@ -15,14 +16,24 @@
   assign names = ''
   assign count = 0
   assign items = 1
-  for gift in shop.metaobjects.cart_gift.values
-    assign minimum = gift.minimum_total.value | times: 100 | round
-    if minimum == amount and gift.available.value != false
-      assign count = count | plus: 1
-      assign names = names | append: '|~|' | append: gift.name.value
-      if gift.item_count.value > 1
-        assign items = gift.item_count.value
-      endif
+  for tier in shop.metafields['app--459324915713']['storefront-rewards'].value.gifts.tiers
+    assign minimum = tier.minimum | times: 100 | round
+    if minimum == amount
+      for gift in tier.gifts
+        capture stocked
+          render 'cart-gift-stocked', gift: gift
+        endcapture
+        if stocked == 'true'
+          capture name
+            render 'cart-gift-name', gift: gift
+          endcapture
+          assign count = count | plus: 1
+          assign names = names | append: '|~|' | append: name
+          if gift.count > 1
+            assign items = gift.count
+          endif
+        endif
+      endfor
     endif
   endfor
 

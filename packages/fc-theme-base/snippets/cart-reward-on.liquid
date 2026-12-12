@@ -1,0 +1,51 @@
+{% doc %}
+  Prints true when a reward in Merchant Kit's Rewards copy runs for this shopper now: within its dates, and allowed by
+  its customer rule, where a guest has no tags. With gifts set to one order per customer, a customer tagged Rewards gift
+  gets no more gifts. Checkout checks the same, so the cart never offers what checkout would stop.
+
+  @param {object} reward - The copy's `freeShipping` or `gifts`, or nil when that reward is off.
+
+  @example
+  {% capture offered %}{% render 'cart-reward-on', reward: gifts %}{% endcapture %}
+{% enddoc %}
+{%- liquid
+  assign offered = false
+  if reward
+    assign offered = true
+    assign now = 'now' | date: '%s' | plus: 0
+    if reward.startsAt
+      assign starts = reward.startsAt | date: '%s' | plus: 0
+      if now < starts
+        assign offered = false
+      endif
+    endif
+    if reward.endsAt
+      assign ends = reward.endsAt | date: '%s' | plus: 0
+      if now >= ends
+        assign offered = false
+      endif
+    endif
+    if reward.customers
+      assign tagged = false
+      if customer
+        for tag in reward.customers.tags
+          if customer.tags contains tag
+            assign tagged = true
+            break
+          endif
+        endfor
+      endif
+      if reward.customers.match == 'any'
+        unless tagged
+          assign offered = false
+        endunless
+      elsif tagged
+        assign offered = false
+      endif
+    endif
+    if reward.oncePerCustomer and customer.tags contains 'Rewards gift'
+      assign offered = false
+    endif
+  endif
+  echo offered
+-%}

@@ -1,0 +1,19 @@
+{% doc %}
+  Prints true when a Rewards gift can be given: a custom gift always, a product gift while its variant is available.
+
+  @param {object} gift - A gift from a tier in Merchant Kit's Rewards copy.
+
+  @example
+  {% capture stocked %}{% render 'cart-gift-stocked', gift: gift %}{% endcapture %}
+{% enddoc %}
+{%- liquid
+  assign stocked = true
+  if gift.type == 'product'
+    assign variant_id = gift.variantId | plus: 0
+    assign variant = all_products[gift.handle].variants | where: 'id', variant_id | first
+    unless variant.available
+      assign stocked = false
+    endunless
+  endif
+  echo stocked
+-%}

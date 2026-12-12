@@ -1,31 +1,32 @@
 {% doc %}
-  Prints the gift tier minimums in cents, lowest first and comma separated, or nothing when gifts are off.
-  Each Cart gift entry's minimum total is its tier, and gifts with the same minimum share one tier. Only available
-  gifts make a tier, so a tier whose gifts are all switched off disappears. Minimums are in the store currency, so
-  carts in another currency get no gifts.
+  Prints the gift tier minimums in cents, lowest first and comma separated, or nothing when gifts are off. Tiers come
+  from Merchant Kit's Rewards copy (the `storefront-rewards` app metafield), only while gifts run for this shopper
+  (`cart-reward-on`). A tier needs a gift to give: a custom gift, or a product gift whose variant is available, so a
+  tier whose gifts are all sold out disappears. Minimums are in the store currency, so carts in another currency get no
+  gifts.
 {% enddoc %}
 {%- liquid
   assign tiers = ''
-  if cart.currency.iso_code == shop.currency
-    assign padded = ''
-    for gift in shop.metaobjects.cart_gift.values
-      assign minimum = gift.minimum_total.value | times: 100 | round
-      if minimum > 0 and gift.available.value != false
-        comment
-          Padding every amount to the same length lets a text sort put them in number order.
-        endcomment
-        assign padded_amount = minimum | plus: 1000000000
-        assign padded = padded | append: ',' | append: padded_amount
-      endif
-    endfor
-    assign sorted = padded | remove_first: ',' | split: ',' | sort | uniq
-    for amount in sorted
-      if amount != blank
-        assign tier = amount | minus: 1000000000
-        assign tiers = tiers | append: ',' | append: tier
-      endif
-    endfor
-    assign tiers = tiers | remove_first: ','
+  assign gifts = shop.metafields['app--459324915713']['storefront-rewards'].value.gifts
+  if gifts and cart.currency.iso_code == shop.currency
+    capture offered
+      render 'cart-reward-on', reward: gifts
+    endcapture
+    if offered == 'true'
+      for tier in gifts.tiers
+        for gift in tier.gifts
+          capture stocked
+            render 'cart-gift-stocked', gift: gift
+          endcapture
+          if stocked == 'true'
+            assign minimum = tier.minimum | times: 100 | round
+            assign tiers = tiers | append: ',' | append: minimum
+            break
+          endif
+        endfor
+      endfor
+      assign tiers = tiers | remove_first: ','
+    endif
   endif
   echo tiers
 -%}

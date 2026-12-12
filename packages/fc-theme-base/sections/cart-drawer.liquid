@@ -33,7 +33,7 @@
   <script src="{{ 'cart-controls.js' | asset_url }}" defer="defer"></script>
   <script src="{{ 'cart-drawer.js' | asset_url }}" defer="defer"></script>
   {%- capture trust_lines -%}{%- content_for 'block', type: '_cart-trust', id: 'trust' -%}{%- endcapture -%}
-  <cart-drawer class="drawer fc-cart-panel" data-section-id="{{ section.id }}" data-cart-state="{{ cart_state }}"{% if settings.cart_add_action == 'drawer' %} data-open-on-add{% endif %}>
+  <cart-drawer class="drawer fc-cart-panel" data-section-id="{{ section.id }}" data-rewards-theme data-cart-state="{{ cart_state }}"{% if settings.cart_add_action == 'drawer' %} data-open-on-add{% endif %}>
     <div id="CartDrawer" class="fc-flyout__frame">
       <div id="CartDrawer-Overlay" class="fc-flyout__overlay"></div>
       <div class="drawer__inner fc-flyout" role="dialog" aria-modal="true" aria-labelledby="CartDrawer-Title" tabindex="-1">
