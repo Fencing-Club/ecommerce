@@ -12,6 +12,10 @@ type CartLine = Cart["lines"][number]
 /** A gift's cart line carries its tier's ID in the `_reward` line property. */
 const tierOf = (line: CartLine) => line.reward?.value ?? null
 
+/** Gifts ship with the order, so gift cards don't count toward them. */
+const isGiftCard = (line: CartLine) =>
+  line.merchandise.__typename === "ProductVariant" && line.merchandise.product.isGiftCard
+
 /** The custom gift a shopper chose for the tier at this index, from the attribute its input variable names. */
 const customGiftAt = (cart: Cart, index: number) =>
   [
@@ -65,7 +69,7 @@ export function cartValidationsGenerateRun(input: CartInput): CartValidationsGen
     qualifies(config.match, customer?.inRule ?? false) && !customer?.limited && input.shop.localTime.inDates
   const rate = Number(input.presentmentCurrencyRate)
   const subtotal = cart.lines
-    .filter((line) => tierOf(line) === null)
+    .filter((line) => tierOf(line) === null && !isGiftCard(line))
     .reduce((sum, line) => sum + toCents(line.cost.subtotalAmount.amount), 0)
   const reaches = (minimum: number) => subtotal >= toCents(minimum, rate)
 

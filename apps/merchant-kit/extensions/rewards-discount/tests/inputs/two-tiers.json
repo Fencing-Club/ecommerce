@@ -8,21 +8,33 @@
         "quantity": 2,
         "reward": null,
         "cost": { "subtotalAmount": { "amount": "300.0" } },
-        "merchandise": { "__typename": "ProductVariant", "id": "gid://shopify/ProductVariant/1" }
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/1",
+          "product": { "isGiftCard": false }
+        }
       },
       {
         "id": "gid://shopify/CartLine/2",
         "quantity": 1,
         "reward": { "value": "t1" },
         "cost": { "subtotalAmount": { "amount": "15.0" } },
-        "merchandise": { "__typename": "ProductVariant", "id": "gid://shopify/ProductVariant/11" }
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/11",
+          "product": { "isGiftCard": false }
+        }
       },
       {
         "id": "gid://shopify/CartLine/3",
         "quantity": 2,
         "reward": { "value": "t2" },
         "cost": { "subtotalAmount": { "amount": "50.0" } },
-        "merchandise": { "__typename": "ProductVariant", "id": "gid://shopify/ProductVariant/21" }
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/21",
+          "product": { "isGiftCard": false }
+        }
       }
     ]
   },

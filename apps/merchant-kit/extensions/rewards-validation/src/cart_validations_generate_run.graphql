@@ -90,6 +90,7 @@ query CartInput(
           id
           product {
             title
+            isGiftCard
           }
         }
       }

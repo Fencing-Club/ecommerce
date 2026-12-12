@@ -22,6 +22,9 @@ query CartInput($customerTags: [String!], $limitTags: [String!]) {
         __typename
         ... on ProductVariant {
           id
+          product {
+            isGiftCard
+          }
         }
       }
     }

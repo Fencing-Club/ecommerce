@@ -2,8 +2,8 @@
 
 Being built. Checkout's three functions and the settings they read are in (`shared/rewards.ts`,
 `shared/rewardsCheckout.ts` and `extensions/rewards-*`), and so are [the Rewards page](rewards-page.md) and the
-storefront copy, which the page and [the sync Worker](sync-worker.md) keep in step. The theme blocks and Results come
-next.
+storefront copy, which the page and [the sync Worker](sync-worker.md) keep in step, and
+[the theme app extension](rewards-storefront.md). Results and the Rewards page's theme banner come next.
 This page is the spec for what Rewards does; [the Rewards page](rewards-page.md) covers the admin page staff set it on.
 
 Rewards gives shoppers free shipping or a free gift once their cart reaches an amount. Staff set both on one Rewards
@@ -114,8 +114,9 @@ can't tell who they are.
 Each reward counts what checkout counts for it, and the storefront counts the same way:
 
 - **Free shipping:** the cart total after discounts and before tax, as Shopify does for every rate.
-- **Gifts:** the cart's subtotal before discounts, leaving out gift lines. Neither function can see an order discount
-  such as a code, so this is the only total checkout can check for a gift.
+- **Gifts:** the cart's subtotal before discounts, leaving out gift lines and gift cards. Gifts ship with the order,
+  so a gift card alone doesn't earn one. Neither function can see an order discount such as a code, so this is the
+  only total checkout can check for a gift.
 
 So a code can take a cart below free shipping but never below a gift tier. A store that doesn't want a large code to
 earn a gift too sets that code not to combine with product discounts; the shopper then picks the code or the gift.
@@ -290,7 +291,7 @@ The Rewards page reads the live theme, and warns when it has the app embed off a
 Whichever draws it, the bar behaves the same, so it agrees with checkout and with results:
 
 - Free shipping counts the cart total after discounts. Gift progress counts the subtotal before discounts, leaving out
-  gift lines.
+  gift lines and gift cards.
 - It checks each reward's dates and customer rule, and converts amounts to the cart's currency at Shopify's rate.
 - The message names the next reward, worded by its gifts and their `count`:
 
@@ -324,7 +325,8 @@ The theme reads the copy instead of its own settings and entries. Only the snipp
 
 ### The app's blocks
 
-Merchant Kit gets a theme app extension with:
+Merchant Kit's theme app extension has these; [Rewards on the storefront](rewards-storefront.md) covers how they
+work:
 
 - an app embed, **Rewards**, which puts the bar at the top of the theme's cart drawer and cart page, and the gift
   choice under the cart's items. It finds them in Online Store 2.0 themes such as Horizon and Dawn, and updates when
@@ -334,9 +336,9 @@ Merchant Kit gets a theme app extension with:
 - an app block, **Rewards bar**, for any section that takes app blocks, such as the product page's buy box or the cart.
 - an app block, **Gift choice**, for a cart section, where shoppers pick a gift or add a product gift.
 
-A theme with its own code marks the cart it draws with `data-rewards-theme`, and the embed draws nothing inside that
-mark, so the Fencing Club theme never shows two bars with the embed on. The Rewards page finds a theme's own code by
-looking for `storefront-rewards` in the live theme's files, with `read_themes`.
+A theme with its own code marks the cart it draws with `data-rewards-theme`, and with that mark on the page the
+extension does nothing, so the Fencing Club theme never shows two bars or two sets of gift lines with the embed on.
+The Rewards page finds a theme's own code by looking for `storefront-rewards` in the live theme's files, with `read_themes`.
 
 Their default look is the Fencing Club bar: a pale green panel with 12px corners, a gift or truck icon beside the
 message, a 6px track, 32px gift and truck markers with each amount centred under its marker, marker tooltips, and the
@@ -345,11 +347,11 @@ settings change the panel, text, accent and track colours and the corner radius,
 and the embed can be turned off for the cart drawer or the cart page. The embed and the blocks can't share settings,
 so each block's help says "Use the same settings as the Rewards app embed."
 
-- Amounts use the store's money format. In a cart in another currency, the message adds the currency code, such as
-  "Add $65.94 CAD to unlock a free gift", while the marker amounts stay short.
+- Amounts are in the cart's currency, written as the shopper's language writes it. In a cart in another currency, the
+  message adds the currency code, such as "Add $65.94 CAD to unlock a free gift", while the marker amounts stay short.
 - The extension ships locale files for its own words. Gift names show as typed in every language.
 - The embed's script is small and deferred, and never blocks the page from drawing, to stay within Built for Shopify's
-  limit on how far an app can lower a store's Lighthouse score.
+  limit on how far an app can lower a store's Lighthouse score. The gift script loads only once the cart has items.
 
 The Rewards area of the Pen draws the settings and the blocks in a cart drawer before and after a gift is chosen, a
 product page, a cart in another currency and a cart with every reward unlocked. The bar's other states are the "Reward
