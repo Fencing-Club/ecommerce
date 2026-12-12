@@ -1,0 +1,20 @@
+{
+  "extends": "@repo/typescript-config/base.json",
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": [
+    "shared",
+    "extensions/*/src",
+    "extensions/*/generated",
+    "extensions/*/tests",
+    "extensions/*/shopify.d.ts",
+    "tests",
+    "vitest.config.ts"
+  ]
+}

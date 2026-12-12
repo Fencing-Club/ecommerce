@@ -15,7 +15,9 @@ export default defineConfig({
       "apps/copacker/drizzle/meta/**",
       "apps/copacker/.storybook/public/**",
       "**/routeTree.gen.ts",
-      "**/.cloudflare/**"
+      "**/.cloudflare/**",
+      "apps/fc-bundle-discounts/extensions/*/generated/**",
+      "apps/fc-bundle-discounts/extensions/*/shopify.d.ts"
     ]
   },
   fmt: {
@@ -54,6 +56,9 @@ export default defineConfig({
       "**/.cloudflare/**",
       "**/.wrangler/**",
       "**/routeTree.gen.ts",
+      "apps/fc-bundle-discounts/extensions/*/generated/**",
+      "apps/fc-bundle-discounts/extensions/*/shopify.d.ts",
+      "apps/fc-bundle-discounts/extensions/*/schema.graphql",
       "**/mockServiceWorker.js"
     ]
   },

@@ -1,0 +1,31 @@
+# Fencing Club's Bundle and save offers: a discount function and its settings panel. No app server.
+# Dev Dashboard app "FC Bundle Discounts" in the Fencing Club organization that holds the contosocamp dev store.
+# See docs/README.md for releasing it.
+client_id = "476885f07df255b9d144ea84421221c9"
+name = "FC Bundle Discounts"
+application_url = "https://shopify.dev/apps/default-app-home"
+embedded = true
+
+[build]
+include_config_on_deploy = true
+automatically_update_urls_on_dev = true
+
+[webhooks]
+api_version = "2026-10"
+
+[access_scopes]
+# write_discounts: the admin needs it to create and edit the app's discounts, and the settings panel lists every
+# bundle offer with it to rebuild the storefront copy.
+# read_products: the panel's product and collection pickers, and their titles.
+scopes = "read_products,write_discounts"
+
+[auth]
+redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]
+
+# Each offer's settings: the panel saves them on its discount and the function reads them. The admin may only save a
+# metafield in the app's reserved namespace when the app declares it.
+[discount.metafields.app.function-configuration]
+type = "json"
+name = "Bundle and save offer"
+access.admin = "merchant_read_write"
+access.storefront = "none"

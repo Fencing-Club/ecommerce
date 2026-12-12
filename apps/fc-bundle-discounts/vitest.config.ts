@@ -1,0 +1,20 @@
+import { defineConfig } from "vitest/config"
+
+export default defineConfig({
+  test: {
+    environment: "node",
+    include: ["tests/**/*.test.ts", "extensions/*/tests/**/*.test.ts"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json-summary"],
+      include: [
+        "shared/offer.ts",
+        "shared/preview.ts",
+        "shared/storefrontOffers.ts",
+        "extensions/bundle-discount/src/**/*.ts",
+        "extensions/bundle-offer-settings/src/offerDraft.ts",
+        "extensions/offers-home/src/offerIndex.ts"
+      ]
+    }
+  }
+})

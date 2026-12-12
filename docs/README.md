@@ -24,6 +24,7 @@ package's own `docs/` folder, next to its code: its product rules, pages, APIs, 
 - [Copacker CLI](../packages/copacker-cli/docs/README.md), its [API client](../packages/copacker-client/docs/README.md) and [operation contract](../packages/copacker-contract/docs/README.md)
 - [Video: the Copacker ad in Remotion](../apps/video/docs/README.md)
 - [Turbo remote cache on Cloudflare](../apps/turbo-cache/docs/README.md)
+- [Fencing Club bundle discounts: Bundle and save at checkout](../apps/fc-bundle-discounts/docs/README.md)
 - [Fencing Club email and print templates](../packages/fc-templates/README.md)
 - [Fencing Club Shopify theme](../packages/fc-theme/README.md), and its [base theme's docs](../packages/fc-theme-base/docs/README.md)
 - [Shopify emails](../packages/shopify-emails/README.md)

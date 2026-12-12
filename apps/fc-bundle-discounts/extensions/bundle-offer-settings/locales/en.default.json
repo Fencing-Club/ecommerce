@@ -1,0 +1,90 @@
+{
+  "name": "Bundle and save settings",
+  "description": "Edits a Bundle and save offer's packs and the products it covers.",
+  "loading": "Loading offer",
+  "method": {
+    "heading": "Product pages only show automatic offers",
+    "body": "Choose Automatic discount so customers see these packs before checkout. With a code, the discount applies only after a customer enters it."
+  },
+  "packs": {
+    "heading": "Packs",
+    "quantity": "Quantity",
+    "percent": "Percent off",
+    "label": "Badge",
+    "add": "Add pack",
+    "name": "Buy {{quantity}}",
+    "unnamed": "Pack {{number}}",
+    "remove": "Remove {{pack}}"
+  },
+  "preselect": {
+    "label": "Preselected pack",
+    "details": "Product pages select this pack when they open.",
+    "none": "None"
+  },
+  "count": {
+    "label": "Count toward a pack",
+    "variant": {
+      "label": "Each variant on its own",
+      "details": "3 of one size make a 3-pack."
+    },
+    "product": {
+      "label": "A product's variants together",
+      "details": "Sizes and colors of one product count together."
+    },
+    "offer": {
+      "label": "Everything in this offer together",
+      "details": "Any mix of the products below counts together."
+    }
+  },
+  "include": {
+    "heading": "Applies to"
+  },
+  "exclude": {
+    "heading": "Excludes"
+  },
+  "collections": {
+    "label": "Collections",
+    "choose": "Select collections"
+  },
+  "products": {
+    "label": "Products",
+    "choose": "Select products"
+  },
+  "remove": "Remove {{title}}",
+  "preview": {
+    "heading": "Preview",
+    "loading": "Loading preview",
+    "noProduct": "Select a product or collection to preview prices.",
+    "noPacks": "Add a pack to preview prices.",
+    "intro": "{{product}} at {{price}} each, before tax and other discounts."
+  },
+  "prices": {
+    "pack": "Pack",
+    "packName": "Buy {{quantity}}",
+    "each": "Each",
+    "total": "Total",
+    "saving": "Saves",
+    "savingValue": "{{amount}} ({{percent}}%)",
+    "preselected": "Preselected"
+  },
+  "overlap": {
+    "heading": "Another offer covers some of these products",
+    "offer": "{{offer}} also covers {{targets}}.",
+    "body": "Product pages show the newest offer, and checkout gives the bigger discount, so a price can change at checkout."
+  },
+  "sync": {
+    "heading": "Product pages may show old offers",
+    "body": "Shopify didn't save the offer list that product pages read. Reload this page to try again."
+  },
+  "errors": {
+    "summary": "Fix the errors in this offer, then save.",
+    "packQuantity": "Enter a whole number, 2 or more.",
+    "packPercent": "Enter a whole number from 1 to 99.",
+    "packRepeated": "Another pack has this quantity.",
+    "packLabel": "Use 20 characters or fewer.",
+    "noPacks": "Add at least one pack.",
+    "noTargets": "Select at least one collection or product.",
+    "tooManyCollections": "Select 100 collections or fewer.",
+    "tooLarge": "This offer lists too many products. Use a collection instead."
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "cart": {
+    "lines": [
+      {
+        "id": "gid://shopify/CartLine/1",
+        "quantity": 2,
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/11",
+          "product": { "id": "gid://shopify/Product/1", "inIncludedCollection": false, "inExcludedCollection": false }
+        }
+      },
+      {
+        "id": "gid://shopify/CartLine/2",
+        "quantity": 4,
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/12",
+          "product": { "id": "gid://shopify/Product/1", "inIncludedCollection": false, "inExcludedCollection": false }
+        }
+      },
+      {
+        "id": "gid://shopify/CartLine/3",
+        "quantity": 5,
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/21",
+          "product": { "id": "gid://shopify/Product/2", "inIncludedCollection": true, "inExcludedCollection": false }
+        }
+      },
+      {
+        "id": "gid://shopify/CartLine/4",
+        "quantity": 5,
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/31",
+          "product": { "id": "gid://shopify/Product/3", "inIncludedCollection": true, "inExcludedCollection": true }
+        }
+      },
+      {
+        "id": "gid://shopify/CartLine/5",
+        "quantity": 2,
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/51",
+          "product": { "id": "gid://shopify/Product/5", "inIncludedCollection": true, "inExcludedCollection": false }
+        }
+      },
+      {
+        "id": "gid://shopify/CartLine/6",
+        "quantity": 1,
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/51",
+          "product": { "id": "gid://shopify/Product/5", "inIncludedCollection": true, "inExcludedCollection": false }
+        }
+      }
+    ]
+  },
+  "discount": {
+    "discountClasses": ["PRODUCT"],
+    "metafield": {
+      "jsonValue": {
+        "packs": [
+          { "quantity": 2, "percent": 5, "label": "" },
+          { "quantity": 4, "percent": 10, "label": "" }
+        ],
+        "count": "variant",
+        "defaultQuantity": null,
+        "includeCollectionIds": ["gid://shopify/Collection/200"],
+        "includeProductIds": ["gid://shopify/Product/1"],
+        "excludeCollectionIds": ["gid://shopify/Collection/300"],
+        "excludeProductIds": ["gid://shopify/Product/2"]
+      }
+    }
+  }
+}

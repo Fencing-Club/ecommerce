@@ -1,0 +1,74 @@
+{
+  "cart": {
+    "lines": [
+      {
+        "id": "gid://shopify/CartLine/1",
+        "quantity": 2,
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/11",
+          "product": { "id": "gid://shopify/Product/1", "inIncludedCollection": true, "inExcludedCollection": false }
+        }
+      },
+      {
+        "id": "gid://shopify/CartLine/2",
+        "quantity": 2,
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/12",
+          "product": { "id": "gid://shopify/Product/1", "inIncludedCollection": true, "inExcludedCollection": false }
+        }
+      },
+      {
+        "id": "gid://shopify/CartLine/3",
+        "quantity": 10,
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/21",
+          "product": { "id": "gid://shopify/Product/2", "inIncludedCollection": false, "inExcludedCollection": false }
+        }
+      },
+      {
+        "id": "gid://shopify/CartLine/4",
+        "quantity": 6,
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/31",
+          "product": { "id": "gid://shopify/Product/3", "inIncludedCollection": true, "inExcludedCollection": false }
+        }
+      },
+      {
+        "id": "gid://shopify/CartLine/5",
+        "quantity": 2,
+        "merchandise": {
+          "__typename": "ProductVariant",
+          "id": "gid://shopify/ProductVariant/41",
+          "product": { "id": "gid://shopify/Product/4", "inIncludedCollection": true, "inExcludedCollection": false }
+        }
+      },
+      {
+        "id": "gid://shopify/CartLine/6",
+        "quantity": 3,
+        "merchandise": { "__typename": "CustomProduct" }
+      }
+    ]
+  },
+  "discount": {
+    "discountClasses": ["PRODUCT"],
+    "metafield": {
+      "jsonValue": {
+        "packs": [
+          { "quantity": 3, "percent": 10, "label": "" },
+          { "quantity": 5, "percent": 15, "label": "Most popular" },
+          { "quantity": 10, "percent": 20, "label": "Best value" }
+        ],
+        "count": "product",
+        "defaultQuantity": 5,
+        "includeCollectionIds": ["gid://shopify/Collection/100"],
+        "includeProductIds": [],
+        "excludeCollectionIds": [],
+        "excludeProductIds": []
+      }
+    }
+  }
+}

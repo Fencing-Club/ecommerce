@@ -1,0 +1,115 @@
+{
+  "name": "Bundle and save",
+  "heading": "Bundle and save",
+  "create": "Create offer",
+  "allDiscounts": "All discounts",
+  "tryAgain": "Try again",
+  "loadFailed": {
+    "heading": "Offers didn't load",
+    "body": "Shopify didn't return your offers."
+  },
+  "empty": {
+    "heading": "Create your first offer",
+    "body": "Take a percentage off when customers buy more, such as 10% off 3 and 15% off 5. Product pages show the packs, and checkout applies the discount."
+  },
+  "metrics": {
+    "label": "Offer summary",
+    "active": "Active offers",
+    "scheduled": "Scheduled",
+    "orders": "Times used",
+    "automatic": "Automatic discounts",
+    "automaticValue": "{{count}} of {{max}}"
+  },
+  "table": {
+    "label": "Offers",
+    "search": "Search offers",
+    "status": "Status",
+    "offer": "Offer",
+    "packs": "Packs",
+    "appliesTo": "Applies to",
+    "runs": "Dates",
+    "orders": "Times used",
+    "actions": "Actions",
+    "noMatches": "No offers found",
+    "noMatchesBody": "Try a different search or status."
+  },
+  "filters": {
+    "all": "All",
+    "active": "Active",
+    "scheduled": "Scheduled",
+    "expired": "Expired"
+  },
+  "status": {
+    "active": "Active",
+    "scheduled": "Scheduled",
+    "expired": "Expired",
+    "incomplete": "Needs setup"
+  },
+  "packSummary": "{{percent}}% off {{quantity}}+",
+  "packsMissing": "No packs",
+  "appliesTo": {
+    "none": "Nothing selected",
+    "more": "{{first}} and {{count}} more"
+  },
+  "runs": {
+    "range": "{{start}} to {{end}}",
+    "from": "From {{start}}"
+  },
+  "actions": {
+    "label": "Actions for {{title}}",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "delete": "Delete"
+  },
+  "delete": {
+    "heading": "Delete {{title}}?",
+    "body": "Product pages stop showing this offer and checkout stops applying it. This can't be undone.",
+    "confirm": "Delete offer",
+    "cancel": "Cancel"
+  },
+  "toast": {
+    "activated": "{{title}} activated",
+    "deactivated": "{{title}} deactivated",
+    "deleted": "{{title}} deleted",
+    "failed": "Shopify didn't make the change. Try again."
+  },
+  "sync": {
+    "heading": "Product pages may show old offers",
+    "body": "Shopify didn't save the offer list that product pages read."
+  },
+  "limit": {
+    "reachedHeading": "{{max}} automatic discounts are active",
+    "reachedBody": "That's Shopify's limit. Deactivate a discount you no longer need before you start another offer.",
+    "nearHeading": "{{count}} of {{max}} automatic discounts are active",
+    "nearBody": "Shopify allows {{max}} at once, including other apps' discounts. Deactivate offers you no longer need."
+  },
+  "overlap": {
+    "heading": "Some offers cover the same products",
+    "pair": "{{newer}} and {{older}} both cover {{targets}}.",
+    "body": "Product pages show the newer offer, and checkout gives the bigger discount, so a price can change at checkout. Check a product to see what its page shows."
+  },
+  "check": {
+    "heading": "Check a product",
+    "intro": "See which offer a product page shows and what each pack costs.",
+    "search": "Search products",
+    "noResults": "No products match.",
+    "choose": "Check {{title}}",
+    "loading": "Checking product",
+    "shows": "{{product}} shows {{offer}}. Prices start from its cheapest variant, {{price}}, before tax and other discounts.",
+    "none": "No active offer covers {{product}}, so it sells at full price.",
+    "others": {
+      "one": "{{offers}} also covers this product. Checkout gives the bigger discount, so the price can change at checkout.",
+      "other": "{{offers}} also cover this product. Checkout gives the bigger discount, so the price can change at checkout."
+    },
+    "scheduled": "{{offer}} starts {{start}}."
+  },
+  "prices": {
+    "pack": "Pack",
+    "packName": "Buy {{quantity}}",
+    "each": "Each",
+    "total": "Total",
+    "saving": "Saves",
+    "savingValue": "{{amount}} ({{percent}}%)",
+    "preselected": "Preselected"
+  }
+}

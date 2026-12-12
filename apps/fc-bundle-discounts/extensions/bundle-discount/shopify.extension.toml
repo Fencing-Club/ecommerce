@@ -1,0 +1,26 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "t:name"
+description = "t:description"
+handle = "bundle-discount"
+type = "function"
+uid = "208e9edf-8b9b-6b74-3f3a-539fdede2328f859a084"
+
+[[extensions.targeting]]
+target = "cart.lines.discounts.generate.run"
+input_query = "src/cart_lines_discounts_generate_run.graphql"
+# The offer's config, on the discount, also gives the query its collection lists.
+input_variables = { namespace = "$app", key = "function-configuration" }
+export = "cart-lines-discounts-generate-run"
+
+[extensions.build]
+command = ""
+path = "dist/function.wasm"
+# The CLI's own typegen needs a package.json here, which pnpm would treat as a project without the codegen binary.
+# See docs/development.md.
+typegen_command = "pnpm exec graphql-code-generator --config codegen.json"
+
+# Staff edit each offer in this settings panel, on the discount's page.
+[extensions.ui]
+handle = "bundle-offer-settings"
