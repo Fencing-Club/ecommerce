@@ -1,10 +1,11 @@
 {{ 'section-about.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
-<div class="about-section about-section--phase about-timeline" id="how-far-weve-come">
+<div {% render 'section-shell-attributes', class: 'about-section about-section--phase about-timeline' %}>
   {%- content_for 'block', type: 'phase-heading', id: 'phase' -%}
   <div class="about-timeline__body">
     <div class="about-timeline__intro">
-      <div class="about-lead">{%- content_for 'block', type: 'heading', id: 'lead' -%}</div>
+      <div class="about-lead">{%- content_for 'block', type: 'group', id: 'statement' -%}</div>
       {%- comment -%}
         The legend explains the dots, which are hidden from screen readers; each milestone's status pill says the same
         in words.
@@ -20,7 +21,7 @@
           {{- 'sections.about_timeline.planned' | t -}}
         </li>
       </ul>
-      {%- content_for 'block', type: 'text', id: 'note' -%}
+      {%- content_for 'block', type: 'group', id: 'footnote' -%}
     </div>
     <div class="about-timeline__list">{%- content_for 'blocks' -%}</div>
   </div>
@@ -29,11 +30,45 @@
 {% schema %}
 {
   "name": "t:sections.about_timeline.name",
+  "limit": 1,
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "_milestone" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info",
+      "default": "how-far-weve-come"
+    }
+  ],
   "presets": [
     {
       "name": "t:sections.about_timeline.name",
+      "category": "t:categories.about",
       "blocks": [
         {
           "type": "phase-heading",
@@ -42,16 +77,18 @@
           "settings": { "meaning": "Fence", "word": "Allez" }
         },
         {
-          "type": "heading",
-          "id": "lead",
+          "type": "group",
+          "id": "statement",
           "static": true,
-          "settings": { "heading": "We haven't stopped moving since our first allez.", "tag": "h3", "size": "sm" }
+          "blocks": [
+            { "type": "heading", "settings": { "heading": "We haven't stopped moving since our first allez.", "tag": "h3", "size": "sm" } }
+          ]
         },
         {
-          "type": "text",
-          "id": "note",
+          "type": "group",
+          "id": "footnote",
           "static": true,
-          "settings": { "text": "<p>Dates for planned work are targets and may move.</p>", "style": "subtle" }
+          "blocks": [{ "type": "text", "settings": { "text": "<p>Dates for planned work are targets and may move.</p>", "style": "subtle" } }]
         },
         { "type": "_milestone", "settings": { "date": "2023", "title": "Fencing Club is founded", "text": "We open in Woodinville, near Seattle." } },
         { "type": "_milestone", "settings": { "date": "2027", "title": "What comes next", "text": "A milestone still to come.", "status": "planned" } }

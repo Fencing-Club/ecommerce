@@ -1,8 +1,9 @@
 /**
  * `<photo-viewer>`: the photo viewer's dialog (`snippets/photo-viewer.liquid`). `show(index, opener)` opens it at a
- * photo, and the arrow keys move between photos. Close and Escape shut it, and focus goes back to the opener. Videos
- * pause when the photo changes or the viewer closes. `fill(photos)` swaps in other photos, each with an optional
- * caption under it, as Reviews does each time it opens the viewer. The arrows and thumbnails hide with one photo.
+ * photo, and the arrow keys move between photos, from a 3D model too. Close and Escape shut it, and focus goes back to
+ * the opener. Videos pause when the photo changes or the viewer closes. `fill(photos)` swaps in other photos, each
+ * with an optional caption under it, as Reviews does each time it opens the viewer. The arrows and thumbnails hide
+ * with one photo.
  */
 const pauseMedia = (root) => {
   for (const video of root.querySelectorAll('video')) video.pause();
@@ -19,7 +20,8 @@ class PhotoViewer extends HTMLElement {
     this.gallery = this.querySelector('photo-gallery');
     this.captions = [];
     this.addEventListener('click', this.onClick);
-    this.addEventListener('keydown', this.onKeyDown);
+    // Capturing, so the arrow keys reach the viewer before a 3D model, which turns with them, takes them.
+    this.addEventListener('keydown', this.onKeyDown, { capture: true });
     this.addEventListener('photo-gallery:change', this.onChange);
     this.dialog?.addEventListener('close', this.onClose);
     this.updateControls();
@@ -27,7 +29,7 @@ class PhotoViewer extends HTMLElement {
 
   disconnectedCallback() {
     this.removeEventListener('click', this.onClick);
-    this.removeEventListener('keydown', this.onKeyDown);
+    this.removeEventListener('keydown', this.onKeyDown, { capture: true });
     this.removeEventListener('photo-gallery:change', this.onChange);
     this.dialog?.removeEventListener('close', this.onClose);
   }
@@ -95,6 +97,8 @@ class PhotoViewer extends HTMLElement {
     // Video controls and embedded players use the arrow keys themselves.
     if (!(event.target instanceof Element) || event.target.closest('video, iframe')) return;
     event.preventDefault();
+    // Left and right move between photos from a model too, rather than turning it.
+    if (event.target.closest('model-viewer')) event.stopPropagation();
     this.gallery?.step(event.key === 'ArrowRight' ? 1 : -1);
   };
 

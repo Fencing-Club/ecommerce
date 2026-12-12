@@ -302,8 +302,23 @@
             if sold_out
               assign compare_at_price = 0
             endif
+            # The unit price is that of the variant at the price shown. The search row has no room for it.
+            if variant != 'search'
+              for candidate in product.variants
+                if candidate.price == product.price
+                  assign priced_variant = candidate
+                  break
+                endif
+              endfor
+            endif
           -%}
-          {%- render 'ui-price', price: product.price, compare_at_price: compare_at_price, trim: true -%}
+          {%- render 'ui-price',
+            price: product.price,
+            compare_at_price: compare_at_price,
+            unit_price: priced_variant.unit_price,
+            unit_price_measurement: priced_variant.unit_price_measurement,
+            trim: true
+          -%}
         {%- endif -%}
 
         {%- if color_option != blank and variant != 'search' -%}

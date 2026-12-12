@@ -1,0 +1,33 @@
+{% doc %}
+  The article's featured image, cropped to the hero's shape. `image_tag` writes the focal point set in admin as the
+  image's position, so the crop keeps it. Shows nothing when the article has no image.
+{% enddoc %}
+{%- if article.image -%}
+  <div class="article-template__hero-container" {{ block.shopify_attributes }}>
+    <div class="article-template__hero media">
+      {{
+        article.image
+        | image_url: width: 3000
+        | image_tag:
+          widths: '350, 750, 1100, 1500, 2200, 3000',
+          sizes: '(min-width: 1296px) 1248px, (min-width: 990px) calc(100vw - 4.8rem), calc(100vw - 3.2rem)',
+          alt: article.image.alt,
+          loading: 'eager',
+          fetchpriority: 'high'
+      }}
+    </div>
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.article_image.name",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:blocks.article_image.settings.paragraph.content"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.article_image.name" }]
+}
+{% endschema %}

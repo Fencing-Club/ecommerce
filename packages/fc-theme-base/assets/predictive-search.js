@@ -92,6 +92,7 @@ class PredictiveSearch extends SearchForm {
       // Storage is unavailable, so there is nothing cached to clear.
     }
     this.renderRecentSearches();
+    if (!this.hasIdleContent()) this.closeIdle();
     this.input.focus();
   }
 
@@ -152,11 +153,17 @@ class PredictiveSearch extends SearchForm {
     this.idleResults.classList.toggle('predictive-search--idle-no-recent', terms.length === 0);
   }
 
+  // The header's Search block can turn popular collections off, leaving only recent searches, which may be empty.
+  hasIdleContent() {
+    return Boolean(this.idleResults?.querySelector('[data-recent-searches]:not([hidden]), .predictive-search__main'));
+  }
+
   openIdle() {
     if (!this.idleResults) return;
 
     this.dismissed = false;
     this.renderRecentSearches();
+    if (!this.hasIdleContent()) return;
     this.updatePanelGeometry();
     this.idleResults.inert = false;
     this.setAttribute('idle', true);

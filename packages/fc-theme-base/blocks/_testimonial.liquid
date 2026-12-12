@@ -1,13 +1,10 @@
 {%- comment -%}
-  One customer quote with an optional star rating. The section's carousel moves between them.
+  One customer quote with an optional star rating, drawn as on the product page. The section's carousel moves
+  between them.
 {%- endcomment -%}
 <figure class="testimonial" data-carousel-slide {{ block.shopify_attributes }}>
   {%- if block.settings.rating > 0 -%}
-    <span class="testimonial__stars" role="img" aria-label="{{ 'blocks.testimonial.rating' | t: rating: block.settings.rating }}">
-      {%- for star in (1..block.settings.rating) -%}
-        {%- render 'ui-icon', icon: 'star', size: 16 -%}
-      {%- endfor -%}
-    </span>
+    {%- render 'ui-rating', rating: block.settings.rating, stars_only: true, size: 'md' -%}
   {%- endif -%}
   <blockquote class="testimonial__quote">{{ block.settings.quote | escape }}</blockquote>
   <figcaption class="testimonial__by">

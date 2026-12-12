@@ -17,23 +17,22 @@
   padding-bottom: 2.8rem;
 }
 
-.journal-title {
-  margin: 0;
-  font-family: var(--font-heading-family);
+/* The header group keeps the Journal's own scale: its Medium gap matches the hero's, the Extra large heading is the
+   page title's size, and a Lead intro reads at body size in a narrower column. */
+.journal-hero > .shopify-block > .block-group--gap-md {
+  gap: 2rem;
+}
+
+.journal-hero .block-heading--xl {
   font-size: 4.6rem;
-  font-weight: 700;
   line-height: 1.08;
   letter-spacing: 0;
 }
 
-.journal-description {
+.journal-hero .block-text--lead {
   max-width: 64rem;
-  margin: 0;
-  font-family: var(--font-body-family);
   font-size: 1.6rem;
   line-height: 1.55;
-  letter-spacing: 0;
-  color: var(--muted-foreground);
 }
 
 .journal-filters {
@@ -179,11 +178,15 @@
     padding-bottom: 2.8rem;
   }
 
-  .journal-title {
+  .journal-hero > .shopify-block > .block-group--gap-md {
+    gap: 1.6rem;
+  }
+
+  .journal-hero .block-heading--xl {
     font-size: 3.6rem;
   }
 
-  .journal-description {
+  .journal-hero .block-text--lead {
     font-size: 1.5rem;
   }
 

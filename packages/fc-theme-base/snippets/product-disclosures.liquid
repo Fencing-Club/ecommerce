@@ -1,4 +1,14 @@
-{%- assign disclosure_surface = surface | default: 'product_page' -%}
+{% doc %}
+  The product's disclosures for the product page: Shopify's product disclosures (shopify.disclosure) whose display
+  preferences include the product page, in one `<details>` whose summary names each and opens to show their content.
+  `assets/disclosures.js` closes it on a click outside an item's content. Renders nothing when there are none.
+
+  @param {object} product - The product.
+  @param {boolean} [open_by_default] - Starts open.
+
+  @example
+  {% render 'product-disclosures', product: product, open_by_default: false %}
+{% enddoc %}
 {%- assign disclosures = product.metafields.shopify.disclosure.value -%}
 {%- assign summary_html = '' -%}
 {%- assign details_html = '' -%}
@@ -8,7 +18,7 @@
   {%- for disclosure in disclosures -%}
     {%- assign surfaces = disclosure.display_preferences.value.surfaces -%}
 
-    {%- if surfaces contains disclosure_surface -%}
+    {%- if surfaces contains 'product_page' -%}
       {%- assign title = disclosure.title.value -%}
       {%- assign img = disclosure.symbol.value -%}
       {%- assign content = disclosure.content -%}
@@ -70,18 +80,7 @@
 {%- if rendered_disclosures_count > 0 -%}
   {{ 'component-disclosures.css' | asset_url | stylesheet_tag }}
 
-  <div
-    class="disclosures spacing-style"
-    {% if block != blank %}
-      {{ block.shopify_attributes }}
-    {% endif %}
-  >
-    {%- if heading != blank -%}
-      <h3 class="disclosures__heading {{ heading_size }}">
-        {{ heading | escape }}
-      </h3>
-    {%- endif -%}
-
+  <div class="disclosures">
     <details
       class="disclosures__details"
       {% if open_by_default %}

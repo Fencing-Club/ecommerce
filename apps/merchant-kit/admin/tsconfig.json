@@ -1,0 +1,13 @@
+{
+  "extends": "@repo/typescript-config/base.json",
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "types": ["@shopify/app-bridge-types", "@shopify/polaris-types"]
+  },
+  "include": ["src", "tests", "locales", "../shared/**/*.ts", "../shared/**/*.tsx"]
+}

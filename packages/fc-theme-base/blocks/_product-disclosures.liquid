@@ -1,0 +1,50 @@
+{% doc %}
+  The product details section's Disclosures: the product's required safety and regulatory warnings, from Shopify's
+  product disclosures set to show on the product page, in one disclosure that opens to show each, through
+  `snippets/product-disclosures.liquid`. It's left out of the section's links. Renders nothing when the product has
+  none for the product page, or a placeholder in the theme editor.
+{% enddoc %}
+{%- liquid
+  assign heading = block.settings.heading | strip
+  if heading == blank
+    assign heading = 'products.details.disclosures.label' | t
+  endif
+  capture content
+    render 'product-disclosures', product: product, open_by_default: block.settings.open_by_default
+  endcapture
+  assign content = content | strip
+-%}
+{%- if content != blank -%}
+  {%- render 'product-details-part',
+    id: 'product-disclosures',
+    label: heading,
+    content: content,
+    unlisted: true,
+    block: block
+  -%}
+{%- elsif request.design_mode -%}
+  {%- assign text = 'products.details.placeholder.disclosures' | t -%}
+  {%- render 'product-details-placeholder', id: 'product-disclosures', label: heading, text: text, block: block -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.product_disclosures.name",
+  "settings": [
+    { "type": "paragraph", "content": "t:blocks.product_disclosures.settings.source.content" },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:blocks.product_disclosures.settings.heading.label",
+      "default": "Disclosures"
+    },
+    {
+      "type": "checkbox",
+      "id": "open_by_default",
+      "label": "t:blocks.product_disclosures.settings.open_by_default.label",
+      "default": false
+    }
+  ],
+  "presets": [{ "name": "t:blocks.product_disclosures.name" }]
+}
+{% endschema %}

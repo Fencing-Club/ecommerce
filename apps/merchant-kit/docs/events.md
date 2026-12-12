@@ -19,7 +19,7 @@ and `X-Shopify-Shop-Domain`, and its `detail.payload` the webhook's body (`worke
 isn't a Shopify event is logged and dropped. Deliveries over EventBridge carry no HMAC signature; the queue's policy is
 what keeps anyone else from writing to it.
 
-What the Worker does with each topic is in [the sync Worker](sync-worker.md).
+What the Worker does with each topic is in [the sync Worker](sync-worker.md) and [back in stock](back-in-stock.md).
 
 ## Watching it
 

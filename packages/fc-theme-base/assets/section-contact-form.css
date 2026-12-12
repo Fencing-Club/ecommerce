@@ -13,31 +13,28 @@
   padding: 6.4rem var(--page-gutter) 3.6rem;
 }
 
-.contact-page__kicker {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: 0.2rem;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
+/* The header group keeps the hero's own scale: its gap matches the hero's, the eyebrow is smaller, the Extra large
+   heading is the page title's size, and a Lead intro reads at body size in a narrower column. */
+.contact-page__hero > .shopify-block > .block-group {
+  gap: 1.4rem;
 }
 
-.contact-page__hero h1 {
-  margin: 0;
-  font-family: var(--font-heading-family);
+.contact-page__hero .block-text--eyebrow {
+  font-size: 1.2rem;
+  line-height: 1.25;
+  letter-spacing: 0.2rem;
+}
+
+.contact-page__hero .block-heading--xl {
   font-size: 4.4rem;
-  font-weight: 700;
   line-height: 1.1;
   letter-spacing: 0;
 }
 
-.contact-page__hero > p:last-child {
+.contact-page__hero .block-text--lead {
   max-width: 64rem;
-  margin: 0;
   font-size: 1.6rem;
   line-height: 1.5;
-  color: var(--muted-foreground);
 }
 
 .contact-page__intents {
@@ -280,7 +277,7 @@
     padding-top: 4.8rem;
   }
 
-  .contact-page__hero h1 {
+  .contact-page__hero .block-heading--xl {
     font-size: 3.6rem;
   }
 

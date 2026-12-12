@@ -1,5 +1,5 @@
 import { expect } from 'storybook/test';
-import { snippet } from '../liquid.js';
+import { loadStylesheet, snippet } from '../liquid.js';
 
 const woodinville = { available: true, pick_up_enabled: true, location: { address: { city: 'Woodinville', province_code: 'WA' } } };
 // Shopify lists the partner warehouse too, but it offers no pickup.
@@ -16,16 +16,17 @@ const preorder = (shipsBy) => ({
 });
 
 
-const row = snippet('product-ships-line', { stylesheets: ['section-main-product.css'] });
+const row = snippet('product-ships-line');
 
 /**
- * `snippets/product-ships-line.liquid`: the product page's ships row, first among its trust notes. These show the row
- * as Liquid renders it, before the product page's script counts down to the cutoff and adds arrival dates; the main
- * product stories cover those.
+ * `snippets/product-ships-line.liquid`: the product page's ships row, in the list under the buy buttons, where its
+ * block's wrapper is a list item. These show the row as Liquid renders it, before the product page's script counts
+ * down to the cutoff and adds arrival dates; the main product stories cover those.
  */
 export default {
   title: 'Components/Product ships line',
-  render: (args) => `<ul class="product-page__trust list-unstyled">${row(args)}</ul>`,
+  loaders: [loadStylesheet('section-main-product.css')],
+  render: (args) => `<div class="product-page__trust" role="list"><div class="shopify-block" role="listitem">${row(args)}</div></div>`,
 };
 
 export const Woodinville = {

@@ -3,7 +3,6 @@ import { cardProducts, detailsJacket, kitPieces, productPageProduct } from '../f
 import { loadModule } from '../liquid.js';
 import footer from '../sections/footer/footer.stories.js';
 import header from '../sections/header/header.stories.js';
-import disclosures from '../sections/product/disclosures.stories.js';
 import mainProduct from '../sections/product/main-product.stories.js';
 import productDetails from '../sections/product/product-details.stories.js';
 import relatedProducts from '../sections/product/related-products.stories.js';
@@ -34,14 +33,14 @@ const viewedBefore = () => {
 /**
  * The product page as `templates/product.json` stacks it, between the header and footer groups: the breadcrumbs, the
  * buy box with Complete the kit, then Overview, Specifications, Care, Reviews, Questions and Related guides, then You
- * might also like. The product has no disclosures, so that section shows nothing. Recently viewed isn't on the page,
+ * might also like. The product has no disclosures, so the Disclosures part shows nothing. Recently viewed isn't on the page,
  * but the visit still joins its history. You might also like renders Shopify's recommendations as the server would;
  * its script's fetch for fresh ones fails here and leaves them.
  */
 export default {
   title: 'Pages/Product page',
   parameters: { layout: 'fullscreen' },
-  loaders: [...[header, mainProduct, productDetails, disclosures, relatedProducts, footer].flatMap((story) => story.loaders ?? []), loadModule('recently-viewed.js')],
+  loaders: [...[header, mainProduct, productDetails, relatedProducts, footer].flatMap((story) => story.loaders ?? []), loadModule('recently-viewed.js')],
   beforeEach: viewedBefore,
   render: templatePage('product', {
     variables: {
@@ -103,23 +102,37 @@ export const BuyBarAbovePage = {
 };
 
 /**
- * On desktop the header and the buy bar take turns at the top. Scrolling back up brings the header back, which marks
- * itself shopify-section-header-sticky, and the bar slides away until the header hides again. The header's scroll script
- * is inline in its section and doesn't run here, so the story sets the classes the script sets.
+ * On desktop the header and the buy bar take turns at the top. Scrolling down hides the header and the bar slides in.
+ * Scrolling back up brings the header back, and the bar slides away until the header hides again. The page scrolls
+ * smoothly, so the story jumps a few pixels at a time, and the header sees each scroll's direction. It keeps jumping
+ * until the page settles, since the header measures itself and moves on the next frame.
  */
 export const HeaderAndBuyBarTakeTurns = {
-  play: async ({ canvasElement }) => {
+  play: async ({ canvas, canvasElement }) => {
     const bar = canvasElement.querySelector('[data-product-sticky]');
-    const header = canvasElement.querySelector('.section-header');
-    const specs = canvasElement.querySelector('#product-specs');
-    window.scrollTo(0, specs.getBoundingClientRect().top + window.scrollY);
-    await waitFor(() => expect(bar).toBeVisible());
-    header.classList.add('shopify-section-header-sticky');
-    await waitFor(() => expect(bar).not.toBeVisible());
-    header.classList.add('shopify-section-header-hidden');
-    await waitFor(() => expect(bar).toBeVisible());
-    header.classList.remove('shopify-section-header-sticky', 'shopify-section-header-hidden');
-    window.scrollTo(0, 0);
+    const headerOnScreen = () => canvas.getByRole('banner').getBoundingClientRect().bottom > 0;
+    let top = window.scrollY + canvasElement.querySelector('#product-specs').getBoundingClientRect().top;
+    const scrollUntil = (step, check) =>
+      waitFor(
+        () => {
+          window.scrollTo({ top: (top += step), behavior: 'instant' });
+          check();
+        },
+        { timeout: 3000 },
+      );
+    await scrollUntil(4, () => {
+      expect(headerOnScreen()).toBe(false);
+      expect(bar).toBeVisible();
+    });
+    await scrollUntil(-4, () => {
+      expect(headerOnScreen()).toBe(true);
+      expect(bar).not.toBeVisible();
+    });
+    await scrollUntil(4, () => {
+      expect(headerOnScreen()).toBe(false);
+      expect(bar).toBeVisible();
+    });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   },
 };
 

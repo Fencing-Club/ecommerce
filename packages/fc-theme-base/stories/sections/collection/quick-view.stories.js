@@ -1,9 +1,28 @@
 import { expect, waitFor, within } from 'storybook/test';
 import { quickViewProduct } from '../../fixtures.js';
 import { loadModule, loadScript, renderLiquid } from '../../liquid.js';
+import { product as storeProduct } from '../../store.js';
 
 // A US shopper paying in dollars, who gets free shipping.
 const store = { shop: { currency: 'USD' }, cart: { currency: { iso_code: 'USD', symbol: '$' } } };
+
+// The store's floor cable wire, sold by the foot, with a unit price.
+const cableWireUrl = '/products/body-cord-and-floor-cable-wire';
+// Whether the story being shown has size M on sale, so a variant it loads keeps that.
+let mOnSale = false;
+
+/** The protector with size M on sale at $21.95, down from $24.95, when the story being shown asks for it. */
+const protector = (variantId) => {
+  const product = quickViewProduct(variantId);
+  if (!mOnSale) return product;
+  const onSale = (variant) => (variant?.options[1] === 'M' ? { ...variant, compare_at_price: 2495 } : variant);
+  return {
+    ...product,
+    variants: product.variants.map(onSale),
+    selected_variant: onSale(product.selected_variant),
+    selected_or_first_available_variant: onSale(product.selected_or_first_available_variant),
+  };
+};
 
 /**
  * Answers quick view's requests as the store would, by rendering `sections/product-quick-view.liquid` for the product
@@ -18,7 +37,7 @@ const serveQuickView = () => {
     if (url.searchParams.get('section_id') !== 'product-quick-view') return storeFetch(input, init);
     if (url.pathname.includes('missing')) return new Response('', { status: 500 });
     if (url.pathname.includes('loading')) return new Promise(() => {});
-    const product = quickViewProduct(Number(url.searchParams.get('variant')) || undefined);
+    const product = url.pathname === cableWireUrl ? storeProduct('body-cord-and-floor-cable-wire') : protector(Number(url.searchParams.get('variant')) || undefined);
     try {
       return new Response(renderLiquid('product-quick-view', { product }, store), { headers: { 'Content-Type': 'text/html' } });
     } catch (error) {
@@ -42,12 +61,13 @@ export default {
   title: 'Sections/Collection/Quick view',
   parameters: { layout: 'fullscreen' },
   loaders: [loadScript('product-form.js'), loadModule('photo-gallery.js'), loadModule('product-options.js'), loadModule('quick-view.js'), serveQuickView],
-  render: ({ url }) => {
-    const product = { ...quickViewProduct(), url };
+  render: ({ url, m_on_sale = false }) => {
+    mOnSale = m_on_sale;
+    const product = url === cableWireUrl ? storeProduct('body-cord-and-floor-cable-wire') : { ...quickViewProduct(), url };
     const card = renderLiquid('ui-product-card', { product, card_id: 'card-9001', show_price: true, show_add: true, quick_view: true });
     return `<div style="max-width: 23rem; padding: 2.4rem">${card}</div>${renderLiquid('quick-view-dialog', {}, store)}`;
   },
-  args: { url: '/products/novus-underarm-protector' },
+  args: { url: '/products/novus-underarm-protector', m_on_sale: false },
 };
 
 export const PickASize = {
@@ -72,6 +92,34 @@ export const PickASize = {
     await waitFor(() => expect(view.getByRole('group', { name: 'Size M' })).toBeVisible());
     await expect(view.getByRole('radio', { name: 'M' })).toBeChecked();
     await expect(view.getByText('In stock in Woodinville, WA')).toBeVisible();
+    await expect(view.queryByText('Unit price')).toBeNull();
+  },
+};
+
+/** The price follows the size picked: size M is on sale, and size S isn't. */
+export const PriceFollowsTheSize = {
+  args: { m_on_sale: true },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Quick view' }));
+    const view = dialog(canvasElement);
+    await view.findByRole('group', { name: 'Size XS' });
+    await expect(view.queryByText('Regular price')).toBeNull();
+    await userEvent.click(view.getByRole('radio', { name: 'M' }));
+    await waitFor(() => expect(view.getByText('Regular price').parentElement).toHaveTextContent('Regular price$24.95'));
+    await expect(view.getByText('Sale price').parentElement).toHaveTextContent('Sale price$21.95');
+    await userEvent.click(view.getByRole('radio', { name: 'S' }));
+    await waitFor(() => expect(view.queryByText('Regular price')).toBeNull());
+  },
+};
+
+/** A product with a unit price, as the store's floor cable wire has, shows it under the price. */
+export const UnitPrice = {
+  args: { url: cableWireUrl },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Quick view' }));
+    const view = dialog(canvasElement);
+    await view.findByRole('heading', { level: 2, name: 'Body Cord and Floor Cable Wire' });
+    await expect(view.getByText('Unit price').parentElement).toHaveTextContent('Unit price$1.00/ft');
   },
 };
 

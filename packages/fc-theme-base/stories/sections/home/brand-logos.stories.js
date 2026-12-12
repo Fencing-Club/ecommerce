@@ -1,6 +1,6 @@
 import { expect } from 'storybook/test';
 import { brandLogos } from '../../fixtures.js';
-import { section } from '../../liquid.js';
+import { loadStylesheet, section } from '../../liquid.js';
 import { templateSection } from '../../templates.js';
 
 /**
@@ -9,6 +9,7 @@ import { templateSection } from '../../templates.js';
  */
 export default {
   title: 'Sections/Home/Brand logos',
+  loaders: [loadStylesheet('section-shell.css')],
   parameters: { layout: 'fullscreen' },
 };
 

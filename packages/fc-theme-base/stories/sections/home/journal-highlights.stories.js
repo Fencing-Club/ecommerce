@@ -1,4 +1,5 @@
 import { expect } from 'storybook/test';
+import { loadStylesheet } from '../../liquid.js';
 import { templateSection } from '../../templates.js';
 
 /**
@@ -7,6 +8,7 @@ import { templateSection } from '../../templates.js';
  */
 export default {
   title: 'Sections/Home/Journal highlights',
+  loaders: [loadStylesheet('section-shell.css')],
   parameters: { layout: 'fullscreen' },
   render: templateSection('index', 'journal-highlights'),
 };
@@ -28,5 +30,15 @@ export const NoPosts = {
   args: { blog: 'missing' },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('heading')).toBeNull();
+  },
+};
+
+/** In the theme editor, a section with no posts shows its heading and a placeholder, so the merchant can find it. */
+export const NoPostsInEditor = {
+  render: templateSection('index', 'journal-highlights', { globals: { request: { design_mode: true } } }),
+  args: { blog: 'missing' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 2, name: 'From the journal' })).toBeVisible();
+    await expect(canvas.getByText('Choose a blog with posts to show its three latest here.')).toBeVisible();
   },
 };

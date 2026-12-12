@@ -1,60 +1,24 @@
-import { createHmac } from "node:crypto"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import worker, { type Env, handle, receiveEvent } from "../src/index"
 import { type QueueMessage, readQueue } from "../src/queue"
-
-const clientId = "client-id"
-const secret = "client-secret"
-const shop = "fencing-test.myshopify.com"
-const hour = 60 * 60 * 1000
-
-/** A Workers KV namespace in memory. */
-function memoryStore() {
-  const values = new Map<string, string>()
-  return {
-    values,
-    async get(key: string) {
-      const value = values.get(key)
-      return value === undefined ? null : JSON.parse(value)
-    },
-    async put(key: string, value: string) {
-      values.set(key, value)
-    },
-    async delete(key: string) {
-      values.delete(key)
-    },
-    async list({ prefix }: { prefix: string }) {
-      return {
-        keys: [...values.keys()].filter((key) => key.startsWith(prefix)).map((name) => ({ name })),
-        list_complete: true
-      }
-    }
-  }
-}
+import { testDatabase } from "./database"
+import {
+  adminFiles,
+  clientId,
+  eventMessage,
+  fakeRateLimit,
+  hour,
+  memoryStore,
+  secret,
+  shop,
+  idToken as signedIdToken
+} from "./fakes"
 
 let env: Env & { TOKENS: ReturnType<typeof memoryStore> }
 
-const base64Url = (text: string) => Buffer.from(text).toString("base64url")
-
 /** An admin ID token as Shopify signs it, for the shop, valid for a minute from now. */
-function idToken(claims: Record<string, unknown> = {}, signingSecret = secret) {
-  const seconds = Math.floor(Date.now() / 1000)
-  const header = base64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }))
-  const payload = base64Url(
-    JSON.stringify({
-      iss: `https://${shop}/admin`,
-      dest: `https://${shop}`,
-      aud: clientId,
-      sub: "42",
-      exp: seconds + 60,
-      nbf: seconds - 1,
-      iat: seconds - 1,
-      ...claims
-    })
-  )
-  const signature = createHmac("sha256", signingSecret).update(`${header}.${payload}`).digest("base64url")
-  return `${header}.${payload}.${signature}`
-}
+const idToken = (claims: Record<string, unknown> = {}, signingSecret = secret) =>
+  signedIdToken(shop, claims, signingSecret)
 
 /** A shop on Shopify with one Bundle and save offer, its token endpoint, and the storefront copy the Worker writes. */
 function fakeShopify() {
@@ -145,8 +109,16 @@ function fakeShopify() {
 
 let shopify: ReturnType<typeof fakeShopify>
 
-beforeEach(() => {
-  env = { TOKENS: memoryStore(), SHOPIFY_CLIENT_ID: clientId, SHOPIFY_CLIENT_SECRET: secret }
+beforeEach(async () => {
+  env = {
+    ASSETS: adminFiles,
+    TOKENS: memoryStore(),
+    DATA: await testDatabase(),
+    SIGNUP_LIMIT: fakeRateLimit(),
+    SHOPIFY_CLIENT_ID: clientId,
+    SHOPIFY_CLIENT_SECRET: secret,
+    RESEND_API_KEY: "resend-key"
+  }
   shopify = fakeShopify()
   vi.stubGlobal("fetch", shopify.fetch)
 })
@@ -165,26 +137,8 @@ const connect = (token: string | null) =>
     env
   )
 
-/** A Shopify event as it arrives in the queue: the EventBridge event, with the webhook's headers as metadata. */
-const eventMessage = (topic: string, eventShop = shop) =>
-  JSON.stringify({
-    version: "0",
-    id: "4fd0f0e8-0000-0000-0000-000000000000",
-    "detail-type": "shopifyWebhook",
-    source: "aws.partner/shopify.com/459324915713/merchant-kit",
-    detail: {
-      payload: { admin_graphql_api_id: "gid://shopify/DiscountAutomaticNode/1" },
-      metadata: {
-        "Content-Type": "application/json",
-        "X-Shopify-Topic": topic,
-        "X-Shopify-Shop-Domain": eventShop,
-        "X-Shopify-API-Version": "2026-10",
-        "X-Shopify-Webhook-Id": "b54557e4-0000-0000-0000-000000000000"
-      }
-    }
-  })
-
-const event = (topic: string) => receiveEvent(env, eventMessage(topic))
+const event = (topic: string, eventShop = shop) =>
+  receiveEvent(env, eventMessage(topic, { admin_graphql_api_id: "gid://shopify/DiscountAutomaticNode/1" }, eventShop))
 
 const copiedTitles = () =>
   Array.isArray(shopify.state.storefrontCopy) ? shopify.state.storefrontCopy.map((offer) => offer.title) : undefined
@@ -255,18 +209,15 @@ describe("events", () => {
     expect(shopify.state.storefrontCopy).toBeUndefined()
   })
 
-  it.each(["customers/data_request", "customers/redact"])(
-    "needs nothing for %s, as it keeps no customer data",
-    async (topic) => {
-      await event(topic)
-      expect(shopify.fetch).not.toHaveBeenCalled()
-    }
-  )
+  it("only takes a customer's data request, as staff answer it from the Back in stock page", async () => {
+    await event("customers/data_request")
+    expect(shopify.fetch).not.toHaveBeenCalled()
+  })
 
   it.each([
     ["a message that isn't JSON", "not json"],
     ["an event without Shopify's metadata", JSON.stringify({ detail: { payload: {} } })],
-    ["an event for a domain that isn't a shop", eventMessage("discounts/update", "example.com")]
+    ["an event for a domain that isn't a shop", eventMessage("discounts/update", {}, "example.com")]
   ])("drops %s", async (_name, body) => {
     await connect(idToken())
     await expect(receiveEvent(env, body)).resolves.toBeUndefined()
@@ -316,6 +267,34 @@ describe("reading the queue", () => {
     const queue = memoryQueue(Array.from({ length: 105 }, (_, index) => String(index)))
     expect(await readQueue(queue, handled)).toBe(100)
     expect(queue.waiting).toHaveLength(5)
+  })
+})
+
+describe("the embedded admin", () => {
+  const page = (path: string) => handle(new Request(`https://sync.example${path}`), env)
+
+  it("lets only the shop's own admin frame its pages", async () => {
+    const response = await page(`/?shop=${shop}&host=abc&embedded=1`)
+    expect(await response.text()).toBe("<!doctype html>")
+    expect(response.headers.get("content-security-policy")).toBe(
+      `frame-ancestors https://${shop} https://admin.shopify.com;`
+    )
+  })
+
+  it("serves every page path the app's one page", async () => {
+    const response = await page(`/back-in-stock?shop=${shop}`)
+    expect(response.headers.get("content-type")).toBe("text/html")
+    expect(response.headers.get("content-security-policy")).toContain(`https://${shop}`)
+  })
+
+  it("leaves out a shop param that isn't a shop", async () => {
+    const response = await page("/?shop=evil.example")
+    expect(response.headers.get("content-security-policy")).toBe("frame-ancestors https://admin.shopify.com;")
+  })
+
+  it("serves scripts as they are", async () => {
+    const response = await page("/assets/main.js")
+    expect(response.headers.get("content-security-policy")).toBeNull()
   })
 })
 

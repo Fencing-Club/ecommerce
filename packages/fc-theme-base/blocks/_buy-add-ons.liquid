@@ -1,0 +1,28 @@
+{% doc %}
+  Add to your order, one of the buy box's modules (docs/shopify-buy-box-modules.md): extras to tick, through
+  `snippets/product-add-ons.liquid`. It shows while the chosen variant is for sale on a product whose
+  custom.buy_box_module is Add to your order, so it never shows with another module. Its fields join the product form
+  through their `form` attribute.
+{% enddoc %}
+{%- liquid
+  assign current = product.selected_or_first_available_variant
+  assign add_ons = ''
+  if current.available and product.metafields.custom.buy_box_module.value == 'Add to your order'
+    assign form_id = 'ProductForm-' | append: section.id
+    capture add_ons
+      render 'product-add-ons', product: product, variant: current, form_id: form_id
+    endcapture
+    assign add_ons = add_ons | strip
+  endif
+-%}
+{%- if add_ons != blank -%}
+  <div class="product-page__module" {{ block.shopify_attributes }}>{{ add_ons }}</div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.buy_add_ons.name",
+  "settings": [{ "type": "paragraph", "content": "t:blocks.buy_add_ons.settings.source.content" }],
+  "presets": [{ "name": "t:blocks.buy_add_ons.name" }]
+}
+{% endschema %}

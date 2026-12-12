@@ -1,19 +1,54 @@
-{%- comment -%}
-  Renders the panel shown while the search field is focused but empty.
+{% doc %}
+  The panel shown while the search field is focused but empty: the shopper's recent searches beside Theme settings >
+  Popular collections. In the header, the static Search block passes its settings; the search page and the 404 page
+  take the defaults. With both groups off it renders nothing, so the field opens on its own.
 
-  Recent searches are filled in by predictive-search.js from local storage, so the
-  list starts empty and the whole group stays hidden until there is something to show.
+  Recent searches are filled in by predictive-search.js from local storage, so the list starts empty and the whole
+  group stays hidden until there is something to show.
 
-  Accepts:
-  - id_prefix: {String} unique prefix for the ids in this instance (required)
-  - modifier: {String} extra class matching the results panel's positioning variant
-  - within_modal: {Boolean} use a region inside an existing search dialog
+  @param {string} id_prefix - Unique prefix for the ids in this instance.
+  @param {string} [modifier] - Extra class matching the results panel's positioning variant.
+  @param {boolean} [within_modal] - Use a region inside an existing search dialog.
+  @param {boolean} [show_recent] - Shows recent searches. Default true.
+  @param {boolean} [show_popular] - Shows popular collections. Default true.
+  @param {string} [popular_heading] - The popular collections' heading. Default the locale's Popular categories.
+  @param {number} [popular_limit] - How many popular collections show. Default 5.
+  @param {string} [attributes] - Extra attributes for the panel, such as a block's shopify_attributes.
 
-  Usage:
+  @example
   {% render 'predictive-search-idle', id_prefix: 'header-search' %}
-{%- endcomment -%}
-<div id="{{ id_prefix }}-suggestions" class="predictive-search predictive-search--idle {{ modifier }}" data-predictive-search-idle tabindex="-1" role="{% if within_modal %}region{% else %}dialog{% endif %}" aria-label="{{ 'templates.search.popular_categories' | t | escape }}">
+{% enddoc %}
+{%- liquid
+  # false can't be a default, as the default filter treats it as blank, so each group shows unless it's turned off.
+  assign recent = true
+  if show_recent == false
+    assign recent = false
+  endif
+  assign popular = true
+  if show_popular == false
+    assign popular = false
+  endif
+  assign popular_label = 'templates.search.popular_categories' | t
+  if popular_heading != blank
+    assign popular_label = popular_heading
+  endif
+  assign panel_label = popular_label
+  unless popular
+    assign panel_label = 'templates.search.recent_searches' | t
+  endunless
+-%}
+{%- if recent or popular -%}
+<div
+  id="{{ id_prefix }}-suggestions"
+  class="predictive-search predictive-search--idle {{ modifier }}{% unless recent %} predictive-search--idle-no-recent{% endunless %}"
+  data-predictive-search-idle
+  tabindex="-1"
+  role="{% if within_modal %}region{% else %}dialog{% endif %}"
+  aria-label="{{ panel_label | escape }}"
+  {{ attributes }}
+>
   <div class="predictive-search__results-groups-wrapper">
+    {%- if recent -%}
     <div class="predictive-search__rail" data-recent-searches hidden>
       {%- assign recent_heading = 'templates.search.recent_searches' | t -%}
       {%- assign recent_heading_id = id_prefix | append: '-recent-heading' -%}
@@ -30,14 +65,18 @@
         list_attributes: 'data-recent-searches-list'
       -%}
     </div>
+    {%- endif -%}
+    {%- if popular -%}
     <div class="predictive-search__main">
-      {%- assign popular_heading = 'templates.search.popular_categories' | t -%}
       {%- assign category_id_prefix = id_prefix | append: '-popular-category' -%}
       {%- render 'predictive-search-categories',
         variant: 'rows',
-        heading: popular_heading,
-        id_prefix: category_id_prefix
+        heading: popular_label,
+        id_prefix: category_id_prefix,
+        limit: popular_limit
       -%}
     </div>
+    {%- endif -%}
   </div>
 </div>
+{%- endif -%}

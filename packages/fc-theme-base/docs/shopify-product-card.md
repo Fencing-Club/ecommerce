@@ -23,10 +23,12 @@ product page's recommendations all render it, and its stories render the same sn
   content pack makes them from `content/brands-source.json` ([content pack](../content/README.md)).
 - **Name**, up to two lines. Its hover underline runs under both lines.
 - **Price row**: the price, the struck compare price, then up to three color swatches and how many more there are.
-  Card prices drop trailing zeros. A color with its own photo is a button. Pointing at it, or tabbing onto it, shows
-  that photo for as long as the pointer or focus stays; moving on puts the photo back. Clicking it, or Enter or Space,
-  chooses it: the photo stays, the swatch gets the dark ring and the card's links point at that color. A color under the
-  pointer gets a grey ring. Touch screens choose on tap. Colors without their own photo are plain swatches.
+  Card prices drop trailing zeros. When the variant at the card's price has a unit price, it shows under the price,
+  small and muted, as on the [product page](shopify-product-page.md); the predictive search row leaves it out. A color
+  with its own photo is a button. Pointing at it, or tabbing onto it, shows that photo for as long as the pointer or
+  focus stays; moving on puts the photo back. Clicking it, or Enter or Space, chooses it: the photo stays, the swatch
+  gets the dark ring and the card's links point at that color. A color under the pointer gets a grey ring. Touch
+  screens choose on tap. Colors without their own photo are plain swatches.
 
 ## Hover
 

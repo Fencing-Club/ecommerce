@@ -1,15 +1,27 @@
 {% doc %}
-  Checkout button with the reason it is unavailable shown right under it.
+  Checkout button, then Shopify's express checkout buttons, then the reason checkout is unavailable.
   The nearest [data-checkout-state] ancestor sets the state: ready, waiting, opening, blocked or failed.
   Its data-reason-tone is error, or info when the shopper only needs to finish something, such as saving the note.
+  The express buttons are inert, and dimmed, whenever the checkout button is disabled.
   @param {string} form_id - Cart form to submit.
   @param {string} context - Unique cart view name.
   @param {string} [reason] - Why checkout is unavailable.
 {% enddoc %}
+{%- liquid
+  assign checkout_disabled = false
+  if cart == empty or reason != blank
+    assign checkout_disabled = true
+  endif
+-%}
 <div class="fc-checkout" data-cart-checkout>
-  <button type="submit" class="fc-checkout__button" name="checkout" form="{{ form_id }}" id="CartCheckout-{{ context }}" aria-describedby="CartCheckoutReason-{{ context }}" {% if cart == empty or reason != blank %}disabled{% endif %}>
+  <button type="submit" class="fc-checkout__button" name="checkout" form="{{ form_id }}" id="CartCheckout-{{ context }}" aria-describedby="CartCheckoutReason-{{ context }}" {% if checkout_disabled %}disabled{% endif %}>
     <span class="fc-checkout__idle">{% render 'ui-icon', icon: 'lock', size: 16 %}{{ 'sections.cart.checkout' | t }}</span>
     <span class="fc-checkout__busy" aria-hidden="true">{% render 'ui-icon', icon: 'loader-circle', size: 16 %}{{ 'sections.cart.opening_checkout' | t }}</span>
   </button>
+  {%- if additional_checkout_buttons -%}
+    <div class="fc-express" role="group" aria-label="{{ 'sections.cart.express_checkout' | t }}" data-express-checkout{% if checkout_disabled %} inert{% endif %}>
+      {{- content_for_additional_checkout_buttons -}}
+    </div>
+  {%- endif -%}
   <p class="fc-checkout__reason" id="CartCheckoutReason-{{ context }}" role="status"><span class="fc-checkout__icon" data-icon="error">{% render 'ui-icon', icon: 'circle-alert', size: 14 %}</span><span class="fc-checkout__icon" data-icon="info">{% render 'ui-icon', icon: 'info', size: 14 %}</span><span data-checkout-reason>{{ reason }}</span></p>
 </div>
