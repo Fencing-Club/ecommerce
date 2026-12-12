@@ -31,7 +31,8 @@ the product page still adds the product to it.
   options in Shopify, as Dawn does. List Hand before Size in Shopify admin, as the Pen shows them. As in Dawn, every
   option starts on the first variant in stock, so Add to cart always has a variant. Size guide opens the size chart
   drawer (`snippets/size-chart-flyout.liquid`) and is a link to the chart page without JavaScript.
-  Color swatches name their color in a [tooltip](shopify-tooltip.md). An option with only one value has no picker;
+  On phones Right and Left share the row in halves. Color swatches name their color in a
+  [tooltip](shopify-tooltip.md). An option with only one value has no picker;
   Specifications shows it instead.
 - `snippets/product-stock-line.liquid`: a dot and the stock, with how many are left at five or fewer, first in the
   list under the buttons, with the ships row and free returns, so one group says whether it's in stock, when it
@@ -47,7 +48,8 @@ the product page still adds the product to it.
 - `snippets/product-sticky-bar.liquid`: the buy bar, shown once the page's Add to cart scrolls away. Desktop has it
   across the top with the photo, name, choice, price and Add to cart, taking turns with the header there: scrolling
   back up brings the header back and the bar slides away until the header hides again. Phones have it along the
-  bottom with the price, choice and Add to cart.
+  bottom with the price, choice and Add to cart, and it steps aside while the shopper types in a field, so it doesn't
+  ride on the keyboard.
   Sections further down join its links by carrying `data-product-section` with their name and an `id`.
 - The buy row, `snippets/product-buy-row.liquid`, which quick view shares: quantity and Add to cart. While the chosen
   variant is in stock, Shopify's express checkout button follows. It buys only this product, so it hides while the
@@ -67,8 +69,9 @@ the product page still adds the product to it.
   cart as it would be with this variant added, unless it's in the cart already. It's left out without rewards. Here
   it uses the Pen's wording, set by its `named` option: the message names the next reward, as in Add $86 more for free
   point protectors, and under the track each stop's amount sits over its reward's name. Each name's box is as wide as
-  its stretch of the track, so a long name wraps instead of running into the next. Gift names come from the store's
-  Cart gift entries.
+  its stretch of the track, so a long name wraps instead of running into the next. Phones show only the amounts under
+  the track and name the rewards in a sentence after it, as in Point protectors at $175, journal at $275, free US
+  shipping at $375. Gift names come from the store's Cart gift entries.
 
 ## Product details
 

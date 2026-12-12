@@ -335,6 +335,20 @@
   font-size: var(--text-xs);
   line-height: 1.25;
 }
+/* Phones, as the Pen's phone board has it, keep only the amounts under the track and name the rewards in a sentence
+   after it, so long names don't wrap in narrow columns. */
+.product-page__rewards .fc-progress__summary {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+@media screen and (min-width: 750px) {
+  .product-page__rewards .fc-progress__summary { display: none; }
+}
+@media screen and (max-width: 749px) {
+  .product-page__rewards .fc-progress__reward { display: none; }
+}
 
 /* Back in stock: the Pen's Restock Notify panel under a sold-out variant's buttons. */
 .product-restock {

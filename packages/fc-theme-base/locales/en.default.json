@@ -350,7 +350,11 @@
     "rewards": {
       "shipping_remaining_html": "Add {{ amount }} more for free US shipping",
       "gift_remaining_html": "Add {{ amount }} more for free {{ gift }}",
-      "any_gift_remaining_html": "Add {{ amount }} more for a free gift"
+      "any_gift_remaining_html": "Add {{ amount }} more for a free gift",
+      "stop": "{{ reward }} at {{ amount }}",
+      "free_shipping": "free US shipping",
+      "any_gift": "a free gift",
+      "summary": "{{ rewards }}."
     },
     "reviews": {
       "write": "Write a review",

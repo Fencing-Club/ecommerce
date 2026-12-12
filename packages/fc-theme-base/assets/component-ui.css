@@ -2404,6 +2404,10 @@ a.ui-rating__count:hover { color: var(--foreground); }
 }
 .ui-variant-picker--hand .ui-variant-picker__options,
 .ui-variant-picker--swatch .ui-variant-picker__options { display: flex; flex-wrap: wrap; }
+/* On phones Right and Left share the row in halves, as the Pen's phone board has them. */
+@media screen and (max-width: 749px) {
+  .ui-variant-picker--hand .ui-variant-picker__options { display: grid; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+}
 .ui-variant-picker .ui-choice { min-width: 8.6rem; min-height: 4.4rem; padding: 0 2rem; border-radius: var(--radius-md); font-size: var(--text-sm); font-weight: 500; }
 .ui-variant-picker .ui-choice__input[data-unavailable] + .ui-choice { border-color: var(--border); background: var(--muted); color: var(--muted-foreground); text-decoration: line-through; }
 .ui-variant-picker .ui-choice__input:checked + .ui-choice { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }

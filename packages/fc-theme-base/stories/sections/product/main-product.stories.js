@@ -454,3 +454,20 @@ export const BuyBar = {
   },
 };
 
+/** On a phone the bar sits along the bottom, where the keyboard opens, so it steps aside while the shopper types. */
+export const BuyBarWhileTyping = {
+  args: { variant: 9204 },
+  globals: { viewport: { value: 'mobile2' } },
+  play: async ({ canvas, canvasElement }) => {
+    const bar = buyBar(canvasElement);
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await waitFor(() => expect(bar).toBeVisible());
+    const quantity = canvas.getAllByRole('spinbutton', { name: /^Quantity/ })[0];
+    quantity.focus({ preventScroll: true });
+    await waitFor(() => expect(bar).not.toBeVisible());
+    quantity.blur();
+    await waitFor(() => expect(bar).toBeVisible());
+    window.scrollTo(0, 0);
+  },
+};
+
