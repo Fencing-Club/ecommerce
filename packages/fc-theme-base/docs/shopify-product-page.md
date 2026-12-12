@@ -48,6 +48,9 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   A variant link (`?variant=`) whose variant has its own photo opens with that photo first, loading as the first
   photo does; each photo keeps its place in the viewer. Every photo shows whole on the muted tile, multiplied so white backdrops take its color, so a tall blade or a wide
   shot isn't cut off. The buy bar's photo, Complete the kit's pieces, quick view and recently viewed do the same.
+  A product without photos gets one muted square with an image icon in the gallery's place
+  (`snippets/ui-product-placeholder.liquid`). Product cards, quick view, cart lines, the buy bar and Complete the kit
+  show the same tile at their own size.
 - `snippets/product-photo-viewer.liquid`: the product's photos and videos in the shared photo viewer
   (`snippets/photo-viewer.liquid`), full size on a dark dialog with the count, arrows and thumbnails. Arrow keys,
   swipes and arrows move between photos, and a thumbnail shows its photo straight away. Close or Escape returns focus to the photo that opened it.
@@ -92,6 +95,10 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   buy box holds extras it would leave out: ticked add-ons, or Bundle and save's Mix and match rows.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look
   (UI/Express checkout in `assets/component-ui.css`). The stock line, the ships row and the trust lines follow.
+- Quantity rules, for a B2B buyer whose catalog sets them: the quantity starts at the minimum and steps by the
+  increment, and `snippets/product-quantity-rules.liquid` puts one line under the buy row with the rules that apply,
+  such as Minimum of 10, increments of 5, maximum of 100, then Volume pricing with a row per price break. Other
+  shoppers see neither.
 - Gift cards: a Send as a gift checkbox above the buy row opens the recipient fields Shopify emails the card with,
   and the cart line names the recipient. See [Gift card recipient](shopify-gift-card-recipient.md).
 - Back in stock: while the chosen variant is sold out, `snippets/product-restock.liquid` shows the Pen's back-in-stock
@@ -135,8 +142,9 @@ saying what the product is missing and where to add it, left out of the links. S
   date.
 - Disclosures (`_product-disclosures`) shows the product's required safety and regulatory warnings: Shopify's product
   disclosures (`shopify.disclosure`) set to show on the product page, through `snippets/product-disclosures.liquid`, in
-  one disclosure whose summary names each and opens to show them. **Open by default** starts it open. It's left out
-  of the links.
+  one [accordion](shopify-accordion.md). Closed, its summary names each disclosure beside its symbol, if it has one.
+  Open, the summary keeps the first name over that one's text, and each other one follows under its own symbol and
+  name. **Open by default** starts it open. It's left out of the links.
 - A part carries its label and anchor in `data-product-section` and `id`, so the section's links and the buy bar's
   find it. Related guides and Disclosures carry no label, so they have no link. The links scroll smoothly, unless the shopper asks for less motion, and on
   desktop bring the part's top to the buy bar's bottom edge. A buy bar link to a part further up keeps the header from

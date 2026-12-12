@@ -80,7 +80,7 @@
   {% if unavailable %}data-unavailable{% endif %}
 >
   <a class="fc-line__photo" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
-    {%- if item.image -%}{{ item.image | image_url: width: 288 | image_tag: loading: 'lazy', widths: '96, 192, 288', sizes: '96px', alt: '' }}{%- endif -%}
+    {%- if item.image -%}{{ item.image | image_url: width: 288 | image_tag: loading: 'lazy', widths: '96, 192, 288', sizes: '96px', alt: '' }}{%- else -%}{%- render 'ui-product-placeholder' -%}{%- endif -%}
   </a>
   <div class="fc-line__body">
     <div class="fc-line__summary">

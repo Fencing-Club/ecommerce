@@ -15,7 +15,8 @@ html:has(.photo-viewer[open]) { overflow: hidden; }
 .photo-viewer::backdrop { background: #0b0b0c; }
 .photo-viewer[open] { display: flex; }
 .photo-viewer [hidden] { display: none; }
-.photo-viewer__gallery { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+/* No minimum width, so a long thumbnail row scrolls inside the screen instead of widening it past Close. */
+.photo-viewer__gallery { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 
 .photo-viewer__top { display: flex; align-items: center; justify-content: space-between; padding: 1.6rem 2rem; }
 .photo-viewer__counter { margin: 0; font-size: var(--text-sm); font-weight: 600; }
@@ -107,10 +108,11 @@ html:has(.photo-viewer[open]) { overflow: hidden; }
 .photo-viewer__caption { display: flex; justify-content: center; padding: 1.6rem 2rem 0.4rem; }
 .photo-viewer__caption:empty { display: none; }
 
+/* Safe centring starts a row too long for the screen at its first thumbnail, so it scrolls from there. */
 .photo-viewer__thumbs {
   display: flex;
   gap: 0.8rem;
-  justify-content: center;
+  justify-content: safe center;
   padding: 1.2rem 2rem 2rem;
   overflow-x: auto;
 }
