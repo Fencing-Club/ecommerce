@@ -13,8 +13,11 @@ export type ScriptSource = { kind: "theme" } | { kind: "embed" } | { kind: "app"
 
 export type JsonLdNode = Record<string, unknown>
 
-/** One JSON-LD script: its nodes when it's valid JSON, or where it stops being JSON. */
-export type PageScript = { source: ScriptSource; body: string } & (
+/**
+ * One JSON-LD script: its nodes when it's valid JSON, or where it stops being JSON, and the ID of the Shopify section it
+ * came in, such as `template--123__main`, which tells which theme file wrote it.
+ */
+export type PageScript = { source: ScriptSource; body: string; section?: string } & (
   | { nodes: JsonLdNode[]; error?: undefined }
   | { nodes?: undefined; error: JsonError }
 )
@@ -68,6 +71,7 @@ export function pageKind(path: string): PageKind | undefined {
 
 const scriptPattern = /<script\b([^>]*)type=["']?application\/ld\+json["']?([^>]*)>([\s\S]*?)<\/script>/gi
 const appBlockPattern = /<!--\s*(BEGIN|END) app block(?::\s*shopify:\/\/apps\/([a-z0-9-]+)\/)?[^>]*?-->/gi
+const sectionPattern = /<[a-z]+\b[^>]*\bid=["']shopify-section-([^"']+)["']/gi
 
 /** The app whose block surrounds each offset, from Shopify's BEGIN and END app block comments. */
 function appRegions(html: string) {
@@ -102,6 +106,8 @@ function parse(body: string): { nodes: JsonLdNode[] } | { error: JsonError } {
 /** Every JSON-LD script on a page, in order, with where it came from. */
 export function pageScripts(html: string): PageScript[] {
   const regions = appRegions(html)
+  // Sections follow each other, so a script is in the last one that started before it.
+  const sections = [...html.matchAll(sectionPattern)].map((match) => ({ start: match.index, id: match[1] ?? "" }))
   return [...html.matchAll(scriptPattern)].map((match) => {
     const [, before = "", after = "", raw = ""] = match
     const body = raw.trim()
@@ -112,7 +118,8 @@ export function pageScripts(html: string): PageScript[] {
     } else if (region) {
       source = { kind: "app", app: region.app }
     }
-    return { source, body, ...parse(body) }
+    const section = sections.findLast(({ start }) => start < match.index)?.id
+    return { source, body, ...(section ? { section } : {}), ...parse(body) }
   })
 }
 

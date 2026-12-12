@@ -12,7 +12,13 @@ describe("finding where a script stops being JSON", () => {
 
   it("points at a comma with nothing after it", () => {
     const text = '{\n  "price": 18.0,\n  "priceCurrency": "USD",\n}'
-    expect(jsonError(text)).toEqual({ problem: "trailing-comma", offset: text.indexOf('",') + 1, line: 3, column: 25 })
+    expect(jsonError(text)).toEqual({
+      problem: "trailing-comma",
+      offset: text.indexOf('",') + 1,
+      line: 3,
+      column: 25,
+      key: "priceCurrency"
+    })
   })
 
   it("points at the end of a value a comma should follow", () => {
@@ -28,9 +34,33 @@ describe("finding where a script stops being JSON", () => {
     expect(jsonError('{"name": "Foil"')).toMatchObject({ problem: "unexpected-end" })
   })
 
-  it("finds anything else out of place", () => {
-    expect(jsonError("{'name': 'Foil'}")).toMatchObject({ problem: "unexpected", line: 1, column: 2 })
+  it("names a barcode written as a number that starts with 0, by its key", () => {
+    expect(jsonError('{"offers": [{"gtin14": 00850058146294}]}')).toMatchObject({
+      problem: "leading-zero",
+      key: "gtin14",
+      column: 24
+    })
+  })
+
+  it("names a key with nothing after it, such as Liquid that output nothing", () => {
+    expect(jsonError('{"sku": , "price": 1}')).toMatchObject({ problem: "empty-value", key: "sku" })
+    expect(jsonError('{"sameAs": ["a", , "b"]}')).toMatchObject({ problem: "empty-value", key: "sameAs" })
+  })
+
+  it("names text without quotes, and a quote mark that ends a value too soon", () => {
+    expect(jsonError('{"name": Club glove}')).toMatchObject({ problem: "unquoted-text", key: "name" })
+    expect(jsonError('{"name": truest}')).toMatchObject({ problem: "unquoted-text", key: "name" })
+    expect(jsonError('{"name": "12" foil", "sku": "F1"}')).toMatchObject({
+      problem: "unescaped-quote",
+      key: "name",
+      column: 13
+    })
+  })
+
+  it("finds single quotes and anything else out of place", () => {
+    expect(jsonError("{'name': 'Foil'}")).toMatchObject({ problem: "single-quotes", line: 1, column: 2 })
     expect(jsonError('{"a": 1} x')).toMatchObject({ problem: "unexpected" })
+    expect(jsonError("Foil")).toMatchObject({ problem: "unexpected" })
   })
 })
 
@@ -51,6 +81,18 @@ describe("reading a page's scripts", () => {
       [{ kind: "embed" }, ["OnlineStore"]],
       [{ kind: "theme" }, ["WebSite", "BreadcrumbList"]]
     ])
+  })
+
+  it("names the Shopify section each script came in", () => {
+    const html = [
+      '<div id="shopify-section-header" class="shopify-section">',
+      script({ "@type": "Organization" }),
+      '</div><section id="shopify-section-template--123__main" class="shopify-section section">',
+      script({ "@type": "Product" }),
+      "</section>"
+    ].join("\n")
+    expect(pageScripts(html).map(({ section }) => section)).toEqual(["header", "template--123__main"])
+    expect(pageScripts(script({ "@type": "WebSite" }))[0]?.section).toBeUndefined()
   })
 
   it("keeps a script that isn't JSON, with where it breaks", () => {

@@ -41,7 +41,8 @@ const finding = (
   key: "theme",
   openedAt,
   closedAt,
-  sources: [{ kind: "theme", app: null, value: null, currency: null }]
+  sources: [{ kind: "theme", app: null, value: null, currency: null }],
+  files: []
 })
 
 const check = (pageId: number, checkedAt: number, outcome: PageCheckRow["outcome"] = "checked"): PageCheckRow => ({

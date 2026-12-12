@@ -1,7 +1,8 @@
 // Whether the live theme shows Rewards, read from its files, for the Rewards page's theme banner. See
 // docs/rewards-page.md#banners.
 import type { AdminQuery } from "../../../shared/adminApi"
-import { liveThemeFiles, parseThemeJson, type ThemeFile } from "../themeFiles"
+import { parseThemeJson, type ThemeFile } from "../../../shared/themeFiles"
+import { liveThemeFiles } from "../themeFiles"
 
 /** The Rewards app embed's handle, which the theme editor's link turns on. */
 export const rewardsEmbedHandle = "rewards"
