@@ -1,10 +1,17 @@
-query CartInput($customerTags: [String!], $limitTags: [String!]) {
+query CartInput($tags: [String!], $collectionIds: [ID!]) {
   presentmentCurrencyRate
   cart {
     buyerIdentity {
       customer {
-        inRule: hasAnyTag(tags: $customerTags)
-        limited: hasAnyTag(tags: $limitTags)
+        tagged: hasTags(tags: $tags) {
+          tag
+          hasTag
+        }
+      }
+    }
+    cost {
+      subtotalAmount {
+        currencyCode
       }
     }
     lines {
@@ -24,6 +31,7 @@ query CartInput($customerTags: [String!], $limitTags: [String!]) {
           id
           product {
             isGiftCard
+            inCollections: inAnyCollection(ids: $collectionIds)
           }
         }
       }

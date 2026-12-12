@@ -20,10 +20,17 @@ page covers how the extension does it.
 
 ## What Liquid decides
 
-The snippet checks each reward's customer rule against the signed-in customer's tags, and gifts' one order per
-customer tag, so no customer tags reach the page. It picks free shipping's minimum for the shopper's country, or a
-Rest of world zone's. It reads each product gift's name, photo, price, stock and online store status from its product;
-a gift whose product can't be found is left out. The browser checks the dates, since a page can be cached.
+The snippet checks each reward's customer rule, and each tier's own, against the signed-in customer's tags, and gifts'
+one order per customer tag, so no customer tags reach the page. It picks free shipping's minimum for the shopper's
+country, or a Rest of world zone's, and each tier's own amount in the cart's currency, in cents, as `own`. It reads
+each product gift's name, photo, price, stock and online store status from its product; a gift whose product can't be
+found is left out, and a custom gift is available as the copy says. The browser checks the reward and tier dates,
+since a page can be cached.
+
+When only some products count toward tiers, `snippets/rewards-skip.liquid` marks each product in the cart, and the
+page's own product, with whether it's left out, by matching its collections against the copy's. Liquid sees only
+collections the Online Store sells, so a collection that isn't on the Online Store counts at checkout but not in the
+bar.
 
 ## Following the cart
 
@@ -39,6 +46,13 @@ After each change it brings the cart in step with what it has earned, as checkou
 - A tier the cart no longer reaches loses its gift line and its attribute, without a notice; the bar shows the
   distance back.
 - A gift line keeps one unit, a tier keeps one gift, and lines and attributes of tiers that are gone are removed.
+
+A product added since the page was drawn isn't marked yet, so it counts until the gift script asks the app proxy,
+`/apps/merchant-kit/rewards-cart`, which answers with a Liquid template giving each cart product's collection IDs.
+Shopify renders it with the shopper's own cart, so the Worker reads nothing. The script then draws again with the products
+that don't count left out, and the bar's note names the collections, such as "Sale and Clearance items don't count
+toward free gifts." or "Only Weapons and Uniforms items count toward free gifts." The note shows only while the cart
+has a product that doesn't count.
 
 It stops after three rounds of changes in a row, so a cart that won't change can't loop. After changing the cart
 itself, it tells the theme through Horizon's `cart:update` event and Dawn's `cart-update` publish, so the theme's cart
@@ -63,6 +77,7 @@ with a choice. Nothing changes the cart there. With Rewards off, the blocks say 
 ## Tests
 
 `tests/rewardsEmbed.test.ts` runs both scripts without a page and checks what they work out: the
-stops, the fill and the next reward, the gift wording, and the cart changes that keep gifts in step. The look and the
+stops, the fill and the next reward, tier dates and own amounts, products that don't count, the note and what the
+proxy's answer teaches, the gift wording, and the cart changes that keep gifts in step. The look and the
 theme hooks are checked in a browser on a development store. A theme app extension holds only assets, blocks,
 locales and snippets, so the tests stay outside it.

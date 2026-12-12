@@ -17,12 +17,17 @@ const gifts: GiftSettings = {
   startsAt: null,
   endsAt: null,
   customers: null,
+  counting: null,
   oncePerCustomer: false,
   addCustomGiftsToOrders: true,
   tiers: [
     {
       id: "t2",
       minimum: 275,
+      amounts: {},
+      customers: null,
+      startsAt: null,
+      endsAt: null,
       gifts: [
         {
           id: "g2",
@@ -53,6 +58,10 @@ const gifts: GiftSettings = {
     {
       id: "t1",
       minimum: 175,
+      amounts: {},
+      customers: null,
+      startsAt: null,
+      endsAt: null,
       gifts: [
         {
           id: "g1",

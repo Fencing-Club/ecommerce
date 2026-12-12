@@ -1,13 +1,27 @@
 import { type AdminQuery, assertNoUserErrors, numericId, request } from "../../../shared/adminApi"
+import type { GiftStock } from "../../../shared/rewards"
 import type { ResultPeriod, RewardResults } from "../../../shared/rewardsResults"
 import type { AdminApi } from "../adminApi"
-import { workerJson } from "../workerApi"
+import { callWorker, sendJson, workerJson } from "../workerApi"
 
-/** What only the Rewards page reads: customer tags, other discounts, custom gift photos, and results. */
+/** What only the Rewards page reads: customer tags, other discounts, custom gift photos, results and gift stock. */
 
 /** The period's results, from the app's Worker, which records each order that got a reward. */
 export const loadResults = (api: Pick<AdminApi, "idToken">, days: ResultPeriod, signal?: AbortSignal) =>
   workerJson<RewardResults>(api, `/api/rewards/results?days=${days}`, { signal })
+
+/** The custom gifts' stock, from the app's Worker, which takes one for each order and keeps the count. */
+export async function loadGiftStock(api: Pick<AdminApi, "idToken">): Promise<GiftStock> {
+  const { stock } = await workerJson<{ stock: Record<string, number> }>(api, "/api/rewards/stock")
+  return new Map(Object.entries(stock))
+}
+
+/** Sets the counts staff changed, and stops tracking a gift with null. */
+export async function saveGiftStock(api: Pick<AdminApi, "idToken">, changes: Record<string, number | null>) {
+  if (Object.keys(changes).length > 0) {
+    await callWorker(api, "/api/rewards/stock", sendJson("PUT", { stock: changes }))
+  }
+}
 
 const customerTagsQuery = `#graphql
   query RewardsCustomerTags {

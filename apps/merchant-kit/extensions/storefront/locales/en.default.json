@@ -21,6 +21,8 @@
   "rewards": {
     "shipping_remaining": "Add [amount] to unlock free shipping",
     "gift_remaining": "Add [amount] to unlock [gift]",
+    "count_except": "[collections] items don't count toward free gifts.",
+    "count_only": "Only [collections] items count toward free gifts.",
     "unlocked": "Every reward unlocked",
     "free_shipping": "Free shipping",
     "free_gift": "a free [gift]",
