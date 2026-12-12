@@ -74,6 +74,10 @@ export async function fetchShopDetails(query: AdminQuery): Promise<ShopDetails> 
   }
 }
 
+/** The theme editor's app embeds, with Merchant Kit's structured data embed picked out to turn on. */
+export const embedEditorLink = (appId: string) =>
+  `shopify://admin/themes/current/editor?context=apps&activateAppId=${appId}/structured-data`
+
 /** Asks the app's Worker to read the live storefront, as a visitor would. */
 export async function checkStorefront(api: Pick<AdminApi, "idToken">): Promise<StorefrontCheck> {
   const response = await fetch("/api/storefront-check", {

@@ -25,7 +25,8 @@ import {
   openingTimes,
   type ReturnsDraft
 } from "./factsForm"
-import { checkStorefront, fetchShopDetails, type ShopDetails } from "./structuredDataApi"
+import { IssuesCard } from "./issues/IssuesCard"
+import { checkStorefront, embedEditorLink, fetchShopDetails, type ShopDetails } from "./structuredDataApi"
 import { ClosureDialog, CodeDialog, ContactDialog, CountriesDialog, dialogIds } from "./StructuredDataDialogs"
 import { FieldPair, InlineChoices, TimeRange, WeeklyHoursFields } from "./StructuredDataFields"
 import {
@@ -43,7 +44,6 @@ import {
 const saveBarId = "structured-data-save-bar"
 
 /** The block that turns the embed on, by the theme app extension's block file name. */
-const embedHandle = "structured-data"
 
 type Loaded = { facts: StoreFacts; shop: ShopDetails }
 type Translate = (name: string, options?: Record<string, string | number>) => string
@@ -165,7 +165,7 @@ export function StructuredDataPage({ api }: { api: AdminApi }) {
     }
   }
 
-  const embedLink = `shopify://admin/themes/current/editor?context=apps&activateAppId=${api.appId}/${embedHandle}`
+  const embedLink = embedEditorLink(api.appId)
   const themeName = checked?.theme
   const vacation = shop.vacation
   const closureSpans = [...draft.closures, ...(vacation ? [vacation] : [])]
@@ -291,6 +291,7 @@ export function StructuredDataPage({ api }: { api: AdminApi }) {
           embedLink={embedLink}
           onShowCode={setCode}
         />
+        <IssuesCard api={api} timeZone={shop.timeZone} />
         <s-section heading={t("summary.heading")}>
           <s-stack gap="base">
             {summaryLines(api.i18n, preview, shop, storeSeen(checked)).map(({ icon, text }) => (

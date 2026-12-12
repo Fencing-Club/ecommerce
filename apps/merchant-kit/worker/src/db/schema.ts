@@ -1,7 +1,10 @@
-// The Worker's D1 database: each shop's sending address, email templates, back-in-stock settings and requests, and the
-// orders that got a Rewards reward. Every row belongs to one shop, by its myshopify domain. Migrations in
-// worker/migrations are generated from this file; see docs/database.md.
+// The Worker's D1 database: each shop's sending address, email templates, back-in-stock settings and requests, the
+// orders that got a Rewards reward, and its structured data checks and what they found. Every row belongs to one shop,
+// by its myshopify domain, directly or through its page or check. Migrations in worker/migrations are generated from
+// this file; see docs/database.md.
 import { foreignKey, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core"
+import { checkStatuses, checkTriggers } from "../../../shared/issuesApi"
+import { pageKinds } from "../../../shared/pageMarkup"
 import { unknownCostReasons } from "../../../shared/rewardsResults"
 
 const time = (name: string) => integer(name, { mode: "timestamp_ms" })
@@ -125,4 +128,181 @@ export const orderRewards = sqliteTable(
       foreignColumns: [rewardOrders.shop, rewardOrders.orderId]
     }).onDelete("cascade")
   ]
+)
+
+/**
+ * How a shop's structured data checks run and alert. A shop gets a row the first time anything reads its checks. See
+ * docs/structured-data-issues.md.
+ */
+export const structuredDataSettings = sqliteTable("structured_data_settings", {
+  shop: text("shop").primaryKey(),
+  /** Whether staff get an email, at most once a day, when a check finds new errors. */
+  alerts: integer("alerts", { mode: "boolean" }).notNull().default(true),
+  /** Where alerts go. Null sends them to the store's own email. */
+  alertEmail: text("alert_email"),
+  /** The password visitors type while the storefront is closed, which checks use to load its pages. */
+  storefrontPassword: text("storefront_password"),
+  /** The shop's IANA time zone, which the daily check's 6 AM and the chart's days are in. */
+  timeZone: text("time_zone").notNull().default("UTC"),
+  lastAlertAt: time("last_alert_at")
+})
+
+/** A storefront page checks read: the home page, or a product, collection, page or blog post from the sitemap. */
+export const structuredDataPages = sqliteTable(
+  "structured_data_pages",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    shop: text("shop").notNull(),
+    /** The path under the storefront's address, such as `/products/club-glove`. */
+    path: text("path").notNull(),
+    kind: text("kind", { enum: pageKinds }).notNull(),
+    /** The page's title and image, from the sitemap or the page itself. */
+    title: text("title"),
+    imageUrl: text("image_url"),
+    /** The product, collection, page or blog post the page shows, as a global ID, for links into the admin. */
+    resourceId: text("resource_id"),
+    firstSeenAt: time("first_seen_at").notNull(),
+    lastCheckedAt: time("last_checked_at"),
+    /** When the page left the sitemap or answered 404. It comes back if it returns. */
+    removedAt: time("removed_at")
+  },
+  (table) => [uniqueIndex("structured_data_pages_shop_path").on(table.shop, table.path)]
+)
+
+/** One check of a shop's pages: the daily run, Check now, chosen pages, or a theme publish. */
+export const structuredDataChecks = sqliteTable(
+  "structured_data_checks",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    shop: text("shop").notNull(),
+    trigger: text("trigger", { enum: checkTriggers }).notNull(),
+    status: text("status", { enum: checkStatuses }).notNull().default("running"),
+    startedAt: time("started_at").notNull(),
+    finishedAt: time("finished_at"),
+    /** The storefront's address the check read, such as https://fencing.club. */
+    origin: text("origin"),
+    /** The live theme and whether the app embed was on in it, when the check read the home page. */
+    themeName: text("theme_name"),
+    themeId: text("theme_id"),
+    embedOn: integer("embed_on", { mode: "boolean" }),
+    /** Whether the stored storefront password was refused. */
+    wrongPassword: integer("wrong_password", { mode: "boolean" }).notNull().default(false)
+  },
+  (table) => [index("structured_data_checks_shop_started").on(table.shop, table.startedAt)]
+)
+
+/** Where one page stands in one check. */
+export const pageCheckOutcomes = ["pending", "checked", "unreachable", "gone"] as const
+
+/** A page a check reads, and what reading it gave. */
+export const structuredDataPageChecks = sqliteTable(
+  "structured_data_page_checks",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    checkId: integer("check_id")
+      .notNull()
+      .references(() => structuredDataChecks.id, { onDelete: "cascade" }),
+    pageId: integer("page_id")
+      .notNull()
+      .references(() => structuredDataPages.id, { onDelete: "cascade" }),
+    outcome: text("outcome", { enum: pageCheckOutcomes }).notNull().default("pending"),
+    checkedAt: time("checked_at")
+  },
+  (table) => [
+    uniqueIndex("structured_data_page_checks_check_page").on(table.checkId, table.pageId),
+    index("structured_data_page_checks_page").on(table.pageId, table.checkedAt)
+  ]
+)
+
+/**
+ * A problem with a page's structured data, from the check that first found it until one found it gone. A rule on a
+ * page from the same sources is one finding however many checks see it.
+ */
+export const structuredDataFindings = sqliteTable(
+  "structured_data_findings",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    pageId: integer("page_id")
+      .notNull()
+      .references(() => structuredDataPages.id, { onDelete: "cascade" }),
+    rule: text("rule").notNull(),
+    /** The sources the finding is about, such as `theme+app:judge-me`, which issues are grouped by. */
+    sourceKey: text("source_key").notNull(),
+    openedAt: time("opened_at").notNull(),
+    closedAt: time("closed_at")
+  },
+  (table) => [index("structured_data_findings_page").on(table.pageId, table.closedAt)]
+)
+
+/** What each source sent for an open finding, such as both prices, as the latest check found it. */
+export const structuredDataFindingSources = sqliteTable(
+  "structured_data_finding_sources",
+  {
+    findingId: integer("finding_id")
+      .notNull()
+      .references(() => structuredDataFindings.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    kind: text("kind", { enum: ["theme", "embed", "app"] }).notNull(),
+    /** The app's handle, for an app's script. */
+    app: text("app"),
+    value: text("value"),
+    currency: text("currency")
+  },
+  (table) => [primaryKey({ columns: [table.findingId, table.position] })]
+)
+
+/** The structured data scripts a page sent when last read, for View code. */
+export const structuredDataScripts = sqliteTable(
+  "structured_data_scripts",
+  {
+    pageId: integer("page_id")
+      .notNull()
+      .references(() => structuredDataPages.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    kind: text("kind", { enum: ["theme", "embed", "app"] }).notNull(),
+    app: text("app"),
+    body: text("body").notNull()
+  },
+  (table) => [primaryKey({ columns: [table.pageId, table.position] })]
+)
+
+/** The scripts an open finding is about, by their place among the page's scripts. */
+export const structuredDataFindingScripts = sqliteTable(
+  "structured_data_finding_scripts",
+  {
+    findingId: integer("finding_id")
+      .notNull()
+      .references(() => structuredDataFindings.id, { onDelete: "cascade" }),
+    position: integer("position").notNull()
+  },
+  (table) => [primaryKey({ columns: [table.findingId, table.position] })]
+)
+
+/** An issue staff chose to ignore, on one page or on every page. */
+export const structuredDataIgnores = sqliteTable(
+  "structured_data_ignores",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    shop: text("shop").notNull(),
+    rule: text("rule").notNull(),
+    sourceKey: text("source_key").notNull(),
+    pageId: integer("page_id").references(() => structuredDataPages.id, { onDelete: "cascade" }),
+    /** The staff member's name, or empty when Shopify didn't give it. */
+    ignoredBy: text("ignored_by").notNull().default(""),
+    ignoredAt: time("ignored_at").notNull()
+  },
+  (table) => [index("structured_data_ignores_shop").on(table.shop)]
+)
+
+/** A theme published as the live theme, which the chart marks and a publish check follows. */
+export const structuredDataThemePublishes = sqliteTable(
+  "structured_data_theme_publishes",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    shop: text("shop").notNull(),
+    themeId: text("theme_id").notNull(),
+    themeName: text("theme_name").notNull(),
+    publishedAt: time("published_at").notNull()
+  },
+  (table) => [index("structured_data_theme_publishes_shop").on(table.shop, table.publishedAt)]
 )

@@ -1,8 +1,8 @@
 # The sync Worker
 
 The app's one server is a Cloudflare Worker named `merchant-kit-sync` (`worker/`). It serves
-[the embedded admin](embedded-admin.md), it keeps the storefront in step with offers and rewards, and it adds
-Rewards' custom gifts to new orders and records the rewards they got.
+[the embedded admin](embedded-admin.md), it keeps the storefront in step with offers and rewards, it adds Rewards'
+custom gifts to new orders and records the rewards they got, and it checks each store's structured data.
 
 Product pages read [the storefront copy](storefront-copy.md) of offers, and the cart reads the
 [Rewards copy](rewards.md#the-storefront-copy). The admin pages rebuild them when they open and save. A change made
@@ -34,6 +34,9 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
 - **Storefront check:** the Structured data page posts the admin's ID token to `/api/storefront-check`. The Worker fetches
   the shop's home page and one product page, as a visitor would, and answers whether the
   [structured data embed](structured-data.md) is on and what else describes the store or its policies.
+- **Structured data checks:** the hourly cron starts each shop's daily check at 6 AM in its time zone, and
+  `themes/publish` checks one page of each kind when a theme goes live. The `CHECKS` queue reads the pages a few at a
+  time. See [structured data checks](structured-data-issues.md).
 - **Uninstalling:** the `app/uninstalled` event drops the shop's tokens.
 - **Privacy events:** every public app answers Shopify's three. `shop/redact` erases everything the app holds for the
   shop, its results and tokens too. `customers/redact` drops the customer's back-in-stock requests; see
@@ -74,6 +77,7 @@ From `apps/merchant-kit`, signed in with `pnpm exec wrangler login`:
    full access, which sends the app's email and adds each shop's sending domain. See [emails](emails.md).
 5. Once: `pnpm exec wrangler secret put AWS_ACCESS_KEY_ID --config worker/wrangler.jsonc`, then the same for
    `AWS_SECRET_ACCESS_KEY`, pasting an access key of the AWS user that reads the queue; see [events](events.md).
-6. Before deploying a Worker whose database changed, apply its migrations; see [the database](database.md).
+6. Once: `pnpm exec wrangler queues create merchant-kit-checks`, the queue structured data checks run through.
+7. Before deploying a Worker whose database changed, apply its migrations; see [the database](database.md).
 
 Then release the app, which sends Shopify the event subscriptions and the app proxy; see [releasing](releasing.md).
