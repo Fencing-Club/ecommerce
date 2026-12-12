@@ -8,6 +8,7 @@ import {
   giftAttribute,
   localTime,
   type OfferedGifts,
+  orderCustomGifts,
   parseRewardsSettings,
   type ProductGift,
   type RewardsSettings,
@@ -58,6 +59,7 @@ const gifts: GiftSettings = {
   endsAt: null,
   customers: { match: "none", tags: ["Wholesale"] },
   oncePerCustomer: true,
+  addCustomGiftsToOrders: true,
   tiers: [
     { id: "t2", minimum: 275, gifts: [journal] },
     { id: "t1", minimum: 175, gifts: [protectors, socks, towel] }
@@ -95,6 +97,26 @@ describe("parseRewardsSettings", () => {
       ...settings,
       freeShipping: emptyRewardsSettings.freeShipping
     })
+  })
+})
+
+describe("orderCustomGifts", () => {
+  it("names the custom gift the shopper chose for each tier", () => {
+    const attributes = [
+      { key: "Free gift at $175", value: "Club Socks" },
+      { key: "Gift wrap", value: "Yes" }
+    ]
+    expect(orderCustomGifts(gifts, "USD", attributes)).toEqual(["Club Socks"])
+    expect(orderCustomGifts({ ...gifts, addCustomGiftsToOrders: false }, "USD", attributes)).toEqual([])
+  })
+
+  it("leaves out a choice that isn't one of its tier's custom gifts", () => {
+    const attributes = [
+      { key: "Free gift at $100", value: "Club Socks" },
+      { key: "Free gift at $175", value: "Gold Medal" },
+      { key: "Free gift at $275", value: "Training Journal" }
+    ]
+    expect(orderCustomGifts(gifts, "USD", attributes)).toEqual([])
   })
 })
 

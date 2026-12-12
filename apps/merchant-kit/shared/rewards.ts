@@ -39,7 +39,10 @@ type GiftFields = {
 /** A product variant given free. Its name is kept so the page can still say which gift it was if it's deleted. */
 export type ProductGift = GiftFields & { type: "product"; productId: string; variantId: string; name: string }
 
-/** A gift that isn't a product, which whoever packs the order adds. Amounts are in the store's currency. */
+/**
+ * A gift that isn't a product. The sync Worker adds it to the order as a free item, so packing slips and invoices list
+ * it, unless staff turn that off. Amounts are in the store's currency.
+ */
 export type CustomGift = GiftFields & {
   type: "custom"
   name: string
@@ -61,6 +64,8 @@ export type GiftSettings = RewardDates & {
   on: boolean
   customers: CustomerRule | null
   oncePerCustomer: boolean
+  /** Whether the sync Worker adds each custom gift a shopper chose to the order as a free item. On unless turned off. */
+  addCustomGiftsToOrders: boolean
   /** Lowest first. */
   tiers: Tier[]
 }
@@ -76,7 +81,15 @@ export type FreeShippingSettings = RewardDates & {
 export type RewardsSettings = { gifts: GiftSettings; freeShipping: FreeShippingSettings }
 
 export const emptyRewardsSettings: RewardsSettings = {
-  gifts: { on: false, startsAt: null, endsAt: null, customers: null, oncePerCustomer: false, tiers: [] },
+  gifts: {
+    on: false,
+    startsAt: null,
+    endsAt: null,
+    customers: null,
+    oncePerCustomer: false,
+    addCustomGiftsToOrders: true,
+    tiers: []
+  },
   freeShipping: { on: false, startsAt: null, endsAt: null, customers: null, rateIds: [] }
 }
 
@@ -133,6 +146,7 @@ const isGiftSettings = (value: unknown): value is GiftSettings =>
   isDates(value) &&
   isCustomerRule(value.customers) &&
   typeof value.oncePerCustomer === "boolean" &&
+  typeof value.addCustomGiftsToOrders === "boolean" &&
   Array.isArray(value.tiers) &&
   value.tiers.every(isTier)
 
@@ -175,6 +189,26 @@ export function giftAttribute(minimum: number, currency: string) {
     maximumFractionDigits: 2
   }).format(minimum)
   return `Free gift at ${amount}`
+}
+
+/** An order's attribute, as the Admin API gives it: a cart attribute the shopper's cart carried. */
+export type OrderAttribute = { key: string; value: string | null }
+
+/**
+ * The custom gifts an order's shopper chose, by name, to add to the order as free items: one per tier whose attribute
+ * names one of that tier's custom gifts. None while the setting is off. An attribute that names no tier, or a name
+ * that isn't one of the tier's custom gifts, is left alone, since shoppers can set cart attributes themselves.
+ */
+export function orderCustomGifts(settings: GiftSettings, currency: string, attributes: readonly OrderAttribute[]) {
+  if (!settings.addCustomGiftsToOrders) {
+    return []
+  }
+  const chosen = new Map(attributes.map(({ key, value }) => [key, value]))
+  return byMinimum(settings.tiers).flatMap((tier) => {
+    const name = chosen.get(giftAttribute(tier.minimum, currency))
+    const gift = tier.gifts.find((each) => each.type === "custom" && each.name === name)
+    return gift ? [gift.name] : []
+  })
 }
 
 /** A gift checkout gives, and the storefront offers: on, and for a product, still a product. */
