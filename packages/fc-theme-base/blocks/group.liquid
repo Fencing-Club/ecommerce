@@ -11,7 +11,12 @@
     assign classes = classes | append: ' block-group--width-' | append: block.settings.width
   endif
   if block.settings.surface != 'none'
-    assign classes = classes | append: ' block-group--surface-' | append: block.settings.surface
+    # Muted and dark are the shared surfaces in base.css; card is the group's own.
+    if block.settings.surface == 'card'
+      assign classes = classes | append: ' block-group--surface-card'
+    else
+      assign classes = classes | append: ' surface-' | append: block.settings.surface
+    endif
     if block.settings.radius != 'none'
       assign classes = classes | append: ' block-group--radius-' | append: block.settings.radius
     endif
@@ -57,32 +62,11 @@
     max-width: calc(var(--spacing) * 160);
   }
 
-  .block-group--surface-muted { background: var(--muted); }
   .block-group--surface-card {
     border: 1px solid var(--border);
     background: var(--card);
     color: var(--card-foreground);
   }
-  /* Dark, like the About page's dark panels: the roles turn light inside it, so its blocks need no dark variants. A
-     custom property reads the values its own element sets, so the primary button's text color is set one level in. */
-  .block-group--surface-inverted {
-    --background: #09090b; /* zinc-950 */
-    --foreground: var(--primary-foreground);
-    --primary: var(--primary-foreground);
-    --muted: color-mix(in srgb, var(--primary-foreground) 6%, transparent);
-    --muted-foreground: #9f9fa9; /* zinc-400 */
-    --border: color-mix(in srgb, var(--primary-foreground) 12%, transparent);
-    --input: color-mix(in srgb, var(--primary-foreground) 40%, transparent);
-    --accent: color-mix(in srgb, var(--primary-foreground) 8%, transparent);
-    --accent-foreground: var(--primary-foreground);
-    --ring: var(--primary-foreground);
-    background: var(--background);
-    color: var(--foreground);
-  }
-  .block-group--surface-inverted > * {
-    --primary-foreground: #09090b; /* zinc-950 */
-  }
-
   .block-group--radius-sm { border-radius: var(--radius-lg); }
   .block-group--radius-md { border-radius: var(--radius-xl); }
   .block-group--radius-lg { border-radius: var(--radius-3xl); }

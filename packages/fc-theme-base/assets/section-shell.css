@@ -1,38 +1,6 @@
-/* Section shells: the Background, Space above and below, and Anchor settings that block-based section shells share
+/* Section shells: the Space above and below and Anchor settings that block-based section shells share
    (docs/theme-blocks.md). `snippets/section-shell-attributes.liquid` turns a shell's settings into these classes and
-   its id. Each shell links this file beside its page's file, and the About page's dark panels use the dark surface
-   too. */
-
-/* Muted: the muted fill, as on the About page's Principles band. */
-.surface-muted {
-  background: var(--muted);
-}
-
-/* Dark, like the About page's numbers and closing panel. The color roles turn light inside it, so the blocks inside
-   need no dark variants, and a primary button is light with dark text. A custom property reads the values its own
-   element sets, so the button text color is set one level in. */
-.surface-inverted {
-  --background: #09090b; /* zinc-950 */
-  --foreground: var(--primary-foreground);
-  --card: var(--background);
-  --card-foreground: var(--foreground);
-  --primary: var(--primary-foreground);
-  --secondary: #27272a; /* zinc-800 */
-  --secondary-foreground: var(--primary-foreground);
-  --muted: color-mix(in srgb, var(--primary-foreground) 6%, transparent);
-  --muted-foreground: #9f9fa9; /* zinc-400 */
-  --border: color-mix(in srgb, var(--primary-foreground) 12%, transparent);
-  --input: color-mix(in srgb, var(--primary-foreground) 40%, transparent);
-  --accent: color-mix(in srgb, var(--primary-foreground) 8%, transparent);
-  --accent-foreground: var(--primary-foreground);
-  --ring: var(--primary-foreground);
-  background: var(--background);
-  color: var(--foreground);
-}
-
-.surface-inverted > * {
-  --primary-foreground: #09090b; /* zinc-950 */
-}
+   its id, and its Background into the surface classes in base.css. Each shell links this file beside its page's file. */
 
 /* Space above and below: each shell multiplies its own block padding by --section-space, so Compact halves it and
    Loose adds half again, at every screen width. */

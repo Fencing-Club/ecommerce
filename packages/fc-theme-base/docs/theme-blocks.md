@@ -71,8 +71,9 @@ only settings that belong to the whole section, such as a carousel's timing. Eve
   `"limit": 1`.
 - Every homepage and About shell but the two heroes has three settings of its own: Background (none, muted or dark),
   Space above and below (compact, default or loose) and Anchor. The `section-shell-attributes` snippet turns them
-  into the root's classes and id, and their rules are in `assets/section-shell.css`, which each shell links beside its
-  page's file, so a new general section can use them too. Dark swaps the color roles to light ones inside it, so blocks
+  into the root's classes and id. Spacing and anchor rules are in `assets/section-shell.css`, which each shell links
+  beside its page's file, so a new general section can use them too. The muted and dark surfaces are in `base.css`, shared
+  with the Group block's background and the About page's dark panels. Dark swaps the color roles to light ones inside it, so blocks
   need no dark variants. Space scales the shell's own block padding (`--section-space`): compact halves it, loose adds
   half again. The anchor becomes a handle and the root's id, and a link ending in it stops below the header. The
   heroes are photos at a fixed height, dark by design, so they have neither.
