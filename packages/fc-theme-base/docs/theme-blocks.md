@@ -90,6 +90,8 @@ Hero's first slide can hold the page's level 1 heading; a later slide's level 1 
 grid's `_category-card` blocks render through `ui-category-tile` in its card layout, and the testimonials' stars through
 `ui-rating`, as on the product page. In the theme editor, a category card without a collection and Journal highlights
 without posts show a placeholder, as the Product card block does without a product; on the store they're left out.
+Why us puts its photo left or right of the copy (Image position), and Show first on phones and tablets picks whether
+the photo or the copy leads when the two stack below 990px.
 
 So are the announcement bar and header in the header group, and the newsletter band and footer in the footer group.
 The header's utility row links are `_utility-link` blocks; its logo, main menu, selectors and icons come from the
@@ -118,7 +120,8 @@ detail); one with a badge, such as Coming soon, leads with its title on the mute
 which the section stands icon over text, then how we operate: a static row group holding the warehouse photo and a
 column group of copy. The fixed parts of the other chapters are static groups too: Timeline's statement and footnote,
 Stats' summary and Closing's actions. A static group keeps its place in the layout, and merchants move, remove and add
-the ordinary blocks inside it. The story's photo is a section setting, so it can use the full width. The template sets Principles' and Brand logos' Background to muted and
+the ordinary blocks inside it. The story's photo is a section setting, so it can use the full width under the text; Photo position can also set it
+beside the text, left or right, in a taller crop, and Show first on phones and tablets works as on Why us. The template sets Principles' and Brand logos' Background to muted and
 Stats' to dark; the hero, the clubs callout and the closing panel use the same dark surface in their markup. The
 page's shell in `assets/section-about.css` sets its larger heading scale (Large for chapter headings, Medium beside a
 photo or in a panel) and the `about-lead` statement under a phase heading.

@@ -22,3 +22,12 @@ export const Story = {
     await expect(canvas.getByRole('link', { name: 'Returns policy' })).toHaveAttribute('href', '/pages/refund-policy');
   },
 };
+
+/** Image position Right puts the photo after the copy on wide screens; Text first stacks the copy over it below 990px. */
+export const ImageRight = {
+  args: { image_position: 'right', stack_first: 'text' },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Trusted by competitive fencers, clubs, and coaches nationwide' })).toBeVisible();
+    await expect(canvasElement.querySelector('img')).toBeVisible();
+  },
+};

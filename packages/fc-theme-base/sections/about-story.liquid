@@ -2,7 +2,18 @@
 {{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
 {%- comment -%} The anchor is where the hero's "Read our story" button points. {%- endcomment -%}
-<div {% render 'section-shell-attributes', class: 'about-section about-story' %}>
+{%- liquid
+  assign shell_class = 'about-section about-story'
+  assign photo_sizes = '(min-width: 1440px) 1248px, calc(100vw - 4rem)'
+  if section.settings.image_position == 'left' or section.settings.image_position == 'right'
+    assign shell_class = shell_class | append: ' about-story--image-' | append: section.settings.image_position
+    assign photo_sizes = '(min-width: 1440px) 584px, (min-width: 990px) calc(50vw - 8rem), calc(100vw - 4rem)'
+  endif
+  if section.settings.stack_first == 'image'
+    assign shell_class = shell_class | append: ' about-story--image-first'
+  endif
+-%}
+<div {% render 'section-shell-attributes', class: shell_class %}>
   <div class="about-story__text">
     {%- content_for 'block', type: 'group', id: 'header' -%}
     <div class="about-story__body">{%- content_for 'blocks' -%}</div>
@@ -15,7 +26,7 @@
         class: 'about-story__photo',
         alt: section.settings.image.alt,
         widths: '750, 1100, 1500, 2000, 2500',
-        sizes: '(min-width: 1440px) 1248px, calc(100vw - 4rem)',
+        sizes: photo_sizes,
         loading: 'lazy'
     }}
   {%- endif -%}
@@ -33,6 +44,27 @@
       "type": "image_picker",
       "id": "image",
       "label": "t:sections.about_story.settings.image.label"
+    },
+    {
+      "type": "select",
+      "id": "image_position",
+      "label": "t:sections.about_story.settings.image_position.label",
+      "default": "below",
+      "options": [
+        { "value": "below", "label": "t:sections.about_story.settings.image_position.options.below" },
+        { "value": "left", "label": "t:sections.about_story.settings.image_position.options.left" },
+        { "value": "right", "label": "t:sections.about_story.settings.image_position.options.right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "stack_first",
+      "label": "t:sections.about_story.settings.stack_first.label",
+      "default": "text",
+      "options": [
+        { "value": "image", "label": "t:sections.about_story.settings.stack_first.options.image" },
+        { "value": "text", "label": "t:sections.about_story.settings.stack_first.options.text" }
+      ]
     },
     {
       "type": "select",

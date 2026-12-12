@@ -392,6 +392,20 @@
   border-radius: var(--radius-xl);
   background: var(--muted);
 }
+/* Photo position Left or Right sets the photo beside the text, taller, on wide screens. */
+@media (min-width: 990px) {
+  .about-section:is(.about-story--image-left, .about-story--image-right) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+  .about-story--image-left .about-story__photo { order: -1; }
+  :is(.about-story--image-left, .about-story--image-right) .about-story__photo { aspect-ratio: 4 / 5; }
+}
+/* Phones and tablets stack the photo under the text, or over it with Photo first. */
+@media (max-width: 989px) {
+  .about-story--image-first .about-story__photo { order: -1; }
+}
 @media (max-width: 749px) {
   .about-story { gap: var(--spacing-6); }
   .about-story__text,

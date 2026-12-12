@@ -113,14 +113,24 @@
   flex-direction: column;
   gap: var(--spacing-5);
 }
+/* Image position Right swaps the columns. */
+.home-section.why-us--image-right {
+  grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 130);
+}
+@media (min-width: 990px) {
+  .why-us--image-right .why-us__media { order: 1; }
+}
 @media (max-width: 1199px) {
   .home-section.why-us {
     grid-template-columns: calc(var(--spacing) * 100) minmax(0, 1fr);
     gap: var(--spacing-10);
   }
+  .home-section.why-us--image-right { grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 100); }
 }
+/* Phones and tablets stack the photo over the copy, or under it with Text first. */
 @media (max-width: 989px) {
   .home-section.why-us { grid-template-columns: minmax(0, 1fr); }
+  .why-us--text-first .why-us__media { order: 1; }
 }
 @media (max-width: 749px) {
   .home-section.why-us { padding-block: calc(var(--spacing-14) * var(--section-space, 1)); }

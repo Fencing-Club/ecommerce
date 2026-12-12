@@ -1,7 +1,16 @@
 {{ 'section-home.css' | asset_url | stylesheet_tag }}
 {{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
-<div {% render 'section-shell-attributes', class: 'home-section why-us' %}>
+{%- liquid
+  assign shell_class = 'home-section why-us'
+  if section.settings.image_position == 'right'
+    assign shell_class = shell_class | append: ' why-us--image-right'
+  endif
+  if section.settings.stack_first == 'text'
+    assign shell_class = shell_class | append: ' why-us--text-first'
+  endif
+-%}
+<div {% render 'section-shell-attributes', class: shell_class %}>
   <div class="why-us__media">{%- content_for 'block', type: 'image', id: 'image' -%}</div>
   <div class="why-us__content">{%- content_for 'blocks' -%}</div>
 </div>
@@ -13,6 +22,26 @@
   "tag": "section",
   "blocks": [{ "type": "@theme" }],
   "settings": [
+    {
+      "type": "select",
+      "id": "image_position",
+      "label": "t:sections.why_us.settings.image_position.label",
+      "default": "left",
+      "options": [
+        { "value": "left", "label": "t:sections.why_us.settings.image_position.options.left" },
+        { "value": "right", "label": "t:sections.why_us.settings.image_position.options.right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "stack_first",
+      "label": "t:sections.why_us.settings.stack_first.label",
+      "default": "image",
+      "options": [
+        { "value": "image", "label": "t:sections.why_us.settings.stack_first.options.image" },
+        { "value": "text", "label": "t:sections.why_us.settings.stack_first.options.text" }
+      ]
+    },
     {
       "type": "select",
       "id": "surface",

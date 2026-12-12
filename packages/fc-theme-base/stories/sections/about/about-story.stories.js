@@ -23,3 +23,15 @@ export const Story = {
     await expect(canvasElement.querySelector('#our-story')).toContainElement(canvas.getByRole('heading', { level: 2 }));
   },
 };
+
+/**
+ * Photo position Left sets a taller crop of the photo beside the text on wide screens; Photo first stacks it on top
+ * below 990px.
+ */
+export const PhotoLeft = {
+  args: { image_position: 'left', stack_first: 'image' },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('heading', { level: 2, name: "It started in other people's clubs" })).toBeVisible();
+    await expect(canvasElement.querySelector('#our-story img')).toBeVisible();
+  },
+};
