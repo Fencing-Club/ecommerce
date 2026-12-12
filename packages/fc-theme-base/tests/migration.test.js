@@ -82,6 +82,17 @@ describe('Fencing Club migration package', () => {
     expect(() => buildMigrationManifest(sizing, { menus: [] }, {}, [], [], undefined, source)).toThrow('Unknown question: missing');
   });
 
+  it('gives each other brand with a logo an entry under its vendor handle', () => {
+    const brands = { 'Fence With Fun (FWF)': 'media/brands/fwf.png', ATA: null };
+    const manifest = buildMigrationManifest({ charts: [], guides: [], groups: [] }, { menus: [] }, {}, [], [], undefined, undefined, brands);
+    const byKey = new Map(manifest.resources.map((resource) => [resource.key, resource]));
+    const entry = byKey.get('brand.fence-with-fun-fwf');
+    expect(entry.dependsOn).toEqual(['definition.brand']);
+    expect(entry.data).toMatchObject({ type: 'brand', handle: 'fence-with-fun-fwf', fields: { title: 'Fence With Fun (FWF)' } });
+    expect(byKey.get(entry.data.fields.logo.$ref).data).toEqual({ filename: 'fc-brand-fence-with-fun-fwf.png', path: 'media/brands/fwf.png', alt: 'Fence With Fun (FWF)' });
+    expect(manifest.resources.filter((resource) => resource.data.type === 'brand' && resource.kind === 'metaobject')).toHaveLength(1);
+  });
+
   it('rejects an assignment to a missing chart', () => {
     expect(() => buildMigrationManifest({ charts: [], guides: [], groups: [] }, { menus: [] }, { jacket: 'missing' }, [])).toThrow('Unknown chart');
   });

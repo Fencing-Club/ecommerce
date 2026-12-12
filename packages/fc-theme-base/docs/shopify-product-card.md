@@ -16,7 +16,8 @@ product page's recommendations all render it, and its stories render the same sn
   and drops the sale.
 - **Brand logo**, bottom left, for other brands only. It comes from the Brand entry (Content > Metaobjects > Brand)
   whose handle is the vendor's handle: Fence With Fun (FWF) is `fence-with-fun-fwf`. Our own brand has no entry, so it
-  shows none, and a brand without an entry shows none either. Give every other vendor an entry with its logo.
+  shows none, and a brand without an entry shows none either. Give every other vendor an entry with its logo; the
+  content pack makes them from `content/brands-source.json` ([content pack](../content/README.md)).
 - **Name**, up to two lines. Its hover underline runs under both lines.
 - **Price row**: the price, the struck compare price, then up to three color swatches and how many more there are.
   Card prices drop trailing zeros. A color with its own photo is a button. Pointing at it, or tabbing onto it, shows

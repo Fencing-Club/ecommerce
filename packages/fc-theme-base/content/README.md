@@ -43,8 +43,11 @@ The installer creates new collections with their members, unpublished, and keeps
 changes to an existing collection in Shopify too.
 The build stops when the main menu breaks the category rules, and lists products that sit in two menu collections at
 the same depth; see [collection categories](../docs/shopify-collection-categories.md).
-It also defines the Brand metaobject, whose logo shows on product cards for other brands (an entry's handle is its
-vendor's handle), and the product filter fields `custom.weapon` (Weapon), `custom.gender` (Gender),
+It also defines the Brand metaobject, whose logo shows on product cards for other brands. `brands-source.json` names
+every vendor but our own with its logo in `media/brands/`; the pack makes a Brand entry for each one, with the
+vendor's handle as its handle (Fence With Fun (FWF) is `fence-with-fun-fwf`) and its logo as a new file. A vendor
+whose logo is `null` gets no entry until one is added, and the build lists it. The pack defines the product filter
+fields `custom.weapon` (Weapon), `custom.gender` (Gender),
 `custom.skill_level` (Skill Level), `custom.protection_rating` (Safety Level) and `custom.fie_status` (FIE Rating).
 It defines the product page's fields too: the Product feature and Spec metaobjects, `custom.subtitle`, the spec
 fields and `custom.care_symbols`, `custom.care_note`, `custom.features`, `custom.questions` and `custom.articles`; see
