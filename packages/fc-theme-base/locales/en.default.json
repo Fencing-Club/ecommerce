@@ -155,6 +155,7 @@
     "product": {
       "add_to_cart": "Add to cart",
       "added_to_cart": "Added to cart",
+      "added_count": "{{ quantity }} added to cart",
       "added_more": {
         "one": "{{ title }} and {{ count }} more item",
         "other": "{{ title }} and {{ count }} more items"

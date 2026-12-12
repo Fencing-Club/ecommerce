@@ -104,6 +104,199 @@
             "label": "Returns",
             "link": "shopify://pages/refund-policy"
           }
+        },
+        "mega-weapons": {
+          "type": "_mega-menu",
+          "settings": {
+            "title": "Weapons",
+            "layout": "columns"
+          },
+          "blocks": {
+            "weapon-builder": {
+              "type": "_mega-feature",
+              "settings": {
+                "style": "tool",
+                "label": "Interactive tool",
+                "title": "Weapon Builder",
+                "text": "Choose your blade, guard, grip and pommel. We build, wire and test it before it ships.",
+                "link_label": "Build a weapon"
+              }
+            }
+          },
+          "block_order": [
+            "weapon-builder"
+          ]
+        },
+        "mega-masks": {
+          "type": "_mega-menu",
+          "settings": {
+            "title": "Masks",
+            "layout": "columns"
+          }
+        },
+        "mega-clothing": {
+          "type": "_mega-menu",
+          "settings": {
+            "title": "Clothing",
+            "layout": "columns"
+          },
+          "blocks": {
+            "sizing-guide": {
+              "type": "_mega-feature",
+              "settings": {
+                "style": "photo",
+                "title": "Sizing guide",
+                "text": "Measure once, order the right fit.",
+                "link": "shopify://pages/size-charts"
+              }
+            }
+          },
+          "block_order": [
+            "sizing-guide"
+          ]
+        },
+        "mega-footwear": {
+          "type": "_mega-menu",
+          "settings": {
+            "title": "Footwear",
+            "layout": "cards"
+          },
+          "blocks": {
+            "shoes": {
+              "type": "_mega-card",
+              "settings": {
+                "title": "Shoes",
+                "photo": "mega-footwear-shoes",
+                "text": "Grippy soles and lunge support."
+              }
+            },
+            "socks": {
+              "type": "_mega-card",
+              "settings": {
+                "title": "Socks",
+                "photo": "mega-footwear-socks",
+                "text": "Knee-high and moisture-wicking."
+              }
+            }
+          },
+          "block_order": [
+            "shoes",
+            "socks"
+          ]
+        },
+        "mega-bags": {
+          "type": "_mega-menu",
+          "settings": {
+            "title": "Bags",
+            "layout": "cards"
+          },
+          "blocks": {
+            "wheel-bags": {
+              "type": "_mega-card",
+              "settings": {
+                "title": "Wheel Bags",
+                "photo": "mega-bags-wheel",
+                "text": "Rolling bags for a full kit."
+              }
+            },
+            "carry-bags": {
+              "type": "_mega-card",
+              "settings": {
+                "title": "Carry Bags",
+                "photo": "mega-bags-carry",
+                "text": "Carry for a single weapon."
+              }
+            }
+          },
+          "block_order": [
+            "wheel-bags",
+            "carry-bags"
+          ]
+        },
+        "mega-starter-kits": {
+          "type": "_mega-menu",
+          "settings": {
+            "title": "Starter Kits",
+            "layout": "panels"
+          },
+          "blocks": {
+            "practice-kits": {
+              "type": "_mega-panel",
+              "settings": {
+                "title": "Practice Kits",
+                "text": "Everything you need to start training: mask, jacket, glove and a practice weapon."
+              }
+            },
+            "electric-kits": {
+              "type": "_mega-panel",
+              "settings": {
+                "title": "Electric Kits",
+                "text": "Competition-ready electric sets with lamé, body cord and a tested weapon."
+              }
+            },
+            "kit-builder": {
+              "type": "_mega-feature",
+              "settings": {
+                "style": "tool",
+                "label": "Interactive tool",
+                "title": "Build Your Own Kit",
+                "text": "Bundle any weapon, mask, jacket and more into one kit.",
+                "link_label": "Build a kit"
+              }
+            }
+          },
+          "block_order": [
+            "practice-kits",
+            "electric-kits",
+            "kit-builder"
+          ]
+        },
+        "mega-club-gear": {
+          "type": "_mega-menu",
+          "settings": {
+            "title": "Club Gear",
+            "layout": "cards"
+          },
+          "blocks": {
+            "kids": {
+              "type": "_mega-card",
+              "settings": {
+                "title": "Kids",
+                "photo": "mega-club-kids",
+                "text": "Club sets sized for juniors."
+              }
+            },
+            "scoring-systems": {
+              "type": "_mega-card",
+              "settings": {
+                "title": "Scoring Systems",
+                "photo": "mega-club-scoring",
+                "text": "FIE machines and repeaters."
+              }
+            },
+            "reels-and-floor-cables": {
+              "type": "_mega-card",
+              "settings": {
+                "title": "Reels and Floor Cables",
+                "photo": "mega-club-reels",
+                "text": "Reels and floor cabling."
+              }
+            },
+            "repair-tools": {
+              "type": "_mega-card",
+              "settings": {
+                "title": "Repair Tools",
+                "photo": "mega-club-repair",
+                "text": "Testers, tips and spares."
+              }
+            }
+          },
+          "block_order": [
+            "kids",
+            "scoring-systems",
+            "reels-and-floor-cables",
+            "repair-tools"
+          ]
         }
       },
       "block_order": [
@@ -111,7 +304,14 @@
         "about",
         "contact",
         "order-tracking",
-        "returns"
+        "returns",
+        "mega-weapons",
+        "mega-masks",
+        "mega-clothing",
+        "mega-footwear",
+        "mega-bags",
+        "mega-starter-kits",
+        "mega-club-gear"
       ],
       "settings": {
         "menu": "main-menu",

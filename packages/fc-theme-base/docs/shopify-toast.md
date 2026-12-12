@@ -34,8 +34,9 @@ With the page as the cart type, Add to cart goes to the cart page and no toast s
 
 Add to cart, on the product page, product cards and quick view, keeps the cart closed. The drawer takes the new cart
 and the header's count goes up, and the toast shows the photo and name of what went in, with View cart. When the add
-holds several items, such as a kit, the line names the first and counts the rest. View cart opens the drawer, and
-closing the drawer returns focus to the button that added.
+holds several items, such as a kit, the line names the first and counts the rest. When more than one unit goes in,
+the title counts them, such as 3 added to cart. View cart opens the drawer, and closing the drawer returns focus to the
+button that added.
 
 Storybook: `Elements/Toast`. The Pen's design system has it as `UI/Toast`; the product page's Overlays row shows it
 after an add, on desktop and on a phone.
