@@ -201,9 +201,8 @@
         "note": "View quantity rules"
       },
       "volume_pricing": {
-        "title": "Volume Pricing",
-        "note": "Volume pricing available",
-        "price_at_each_html": "at {{ price }}/ea"
+        "title": "Volume pricing",
+        "price_each": "{{ price }} each"
       },
       "price": {
         "regular_price": "Regular price",
