@@ -1,7 +1,6 @@
 import type { ComponentType } from "preact"
 import type { AdminApi } from "./adminApi"
 import { EmailEditor } from "./emails/EmailEditor"
-import { EmailsPage } from "./emails/EmailsPage"
 import { OffersPage } from "./offers/OffersPage"
 import { RestockPage } from "./restock/RestockPage"
 import { matchPath, type Params, usePath } from "./router"
@@ -22,7 +21,6 @@ type Page = {
 export const pages: readonly Page[] = [
   { path: "/", nav: "offers", Page: OffersPage },
   { path: "/back-in-stock", nav: "restock", Page: RestockPage },
-  { path: "/emails", nav: "emails", Page: EmailsPage },
   { path: "/emails/:kind", Page: EmailEditor },
   { path: "/settings", nav: "settings", Page: SettingsPage }
 ]

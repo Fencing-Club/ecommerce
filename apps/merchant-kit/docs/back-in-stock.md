@@ -2,7 +2,7 @@
 
 Shoppers ask for an email on a sold-out variant's product page, and the Worker sends one, from the shop's own domain,
 once the variant can be bought online again. The code is `worker/src/restock.ts`; the email itself is a template staff
-can edit (see [emails](emails.md)).
+edit from its card on the Back in stock page (see [the email editor](email-editor.md)).
 
 ## Taking requests
 

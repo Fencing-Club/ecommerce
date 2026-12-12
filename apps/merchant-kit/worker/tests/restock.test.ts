@@ -289,11 +289,20 @@ describe("sending alerts", () => {
   it("renders the shop's own template", async () => {
     await adminCall(env, "/templates/back-in-stock", {
       method: "PUT",
-      body: { subject: "{{ product.title }} ({{ variant.title }}) is in", html: "<p>{{ shop.name }}</p>" }
+      body: {
+        subject: "{{ product.title }} ({{ variant.title }}) is in",
+        html: '<p>{{ shop.name }}</p><a href="{{ unsubscribe_url }}">Stop</a>',
+        updatedAt: null
+      }
     })
     await ask("first@example.com")
     await stockComesBack()
-    expect(world.state.sent[0]).toMatchObject({ subject: "Kids Sword (Size 0) is in", html: "<p>Fencing Test</p>" })
+    expect(world.state.sent[0]).toMatchObject({
+      subject: "Kids Sword (Size 0) is in",
+      html: expect.stringMatching(
+        /^<p>Fencing Test<\/p><a href="https:\/\/fencing\.test\/apps\/merchant-kit\/unsubscribe\?request=\d+&amp;token=/
+      )
+    })
   })
 })
 

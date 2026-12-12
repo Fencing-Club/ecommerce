@@ -65,13 +65,6 @@ async function resend<Data>(env: Env, path: string, init: { method: string; body
 export const createDomain = (env: Env, name: string) =>
   resend<ResendDomain>(env, "/domains", { method: "POST", body: { name, open_tracking: false, click_tracking: false } })
 
-/** A domain already in the Resend account, found by name, or null. */
-export async function findDomain(env: Env, name: string) {
-  const { data } = await resend<{ data: { id: string; name: string }[] }>(env, "/domains", { method: "GET" })
-  const found = data.find((domain) => domain.name === name)
-  return found ? getDomain(env, found.id) : null
-}
-
 export const getDomain = (env: Env, id: string) =>
   resend<ResendDomain>(env, `/domains/${encodeURIComponent(id)}`, { method: "GET" })
 

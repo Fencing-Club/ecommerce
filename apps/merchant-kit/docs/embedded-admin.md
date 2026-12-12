@@ -29,15 +29,12 @@ headed for the App Store.
    token, which the Worker checks, and throw a `WorkerError` with the Worker's word for a refusal. See
    [the sync Worker](sync-worker.md).
 4. A form saves with the admin's save bar: render a `ui-save-bar` and show it with `api.saveBar` while the form has
-   changes. The save bar keeps staff from leaving with them. The Emails editor and the Settings page show how.
+   changes. The save bar keeps staff from leaving with them. The email editor and the Settings page show how.
 
-## The Emails editor
+## The email editor
 
-`admin/src/emails/EmailEditor.tsx` edits any of the app's emails, listed in `admin/src/emails/emailKinds.ts`. It
-gives each email the same page: the subject, the body in a code editor with Liquid highlighting and completion of the
-email's values, a live preview at desktop or phone width and in light or dark mode, a test send to the store owner,
-and a reset to the default. The code editor is CodeMirror, which loads apart from the rest of the app. See
-[emails](emails.md) for adding an email.
+`admin/src/emails/EmailEditor.tsx` edits any of the app's emails, and `EmailCard.tsx` puts an email on the page it
+belongs to. See [the email editor](email-editor.md).
 
 ## The page's frame
 
