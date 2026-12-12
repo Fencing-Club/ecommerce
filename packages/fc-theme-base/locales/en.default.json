@@ -343,11 +343,11 @@
         "label": "Related guides"
       },
       "placeholder": {
-        "title": "Shoppers don't see this part",
+        "title": "Shoppers don’t see this part",
         "overview": "This product has no description or Features. Add them in admin.",
         "specs": "This product has no specs, such as Safety Level, Weapon or Specs. Add them in admin.",
         "care": "This product has no Care symbols or Care note. Add them in admin.",
-        "reviews": "This product has no reviews yet. Add your reviews app's block here so shoppers can write one.",
+        "reviews": "This product has no reviews yet. Add your reviews app’s block here so shoppers can write one.",
         "questions": "This product has no Questions. Add them in admin.",
         "guides": "This product has no Journal articles. Add them in admin."
       }
@@ -795,7 +795,7 @@
       "title": "Recently viewed",
       "clear": "Clear",
       "placeholder_title": "The products a shopper viewed last show here",
-      "placeholder_text": "Shoppers see this section once they've viewed a product."
+      "placeholder_text": "Shoppers see this section once they’ve viewed a product."
     },
     "guide": {
       "heading": "How to choose {{ title }}",

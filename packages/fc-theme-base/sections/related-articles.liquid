@@ -1,0 +1,89 @@
+{%- comment -%}
+  More articles to read under an article: the latest from its blog, or the latest that share one of its tags, leaving
+  out the article itself. With none to show, the section is left out, except in the theme editor, where a line says so.
+{%- endcomment -%}
+{{ 'section-blog-post.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign shown = 0
+  assign read_label = 'blogs.article.read_more' | t
+-%}
+{%- capture cards -%}
+  {%- for candidate in blog.articles -%}
+    {%- if candidate.id == article.id -%}
+      {%- continue -%}
+    {%- endif -%}
+    {%- if section.settings.source == 'tag' -%}
+      {%- assign shares_tag = false -%}
+      {%- for tag in candidate.tags -%}
+        {%- if article.tags contains tag -%}
+          {%- assign shares_tag = true -%}
+          {%- break -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- unless shares_tag -%}
+        {%- continue -%}
+      {%- endunless -%}
+    {%- endif -%}
+    {%- render 'ui-article-card', article: candidate, read_label: read_label, heading_level: 3 -%}
+    {%- assign shown = shown | plus: 1 -%}
+    {%- if shown >= section.settings.count -%}
+      {%- break -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- if shown > 0 or request.design_mode -%}
+  <section
+    class="related-articles"
+    {% if section.settings.heading != blank %}
+      aria-labelledby="RelatedArticles-{{ section.id }}"
+    {% endif %}
+  >
+    {%- if section.settings.heading != blank -%}
+      <h2 id="RelatedArticles-{{ section.id }}">{{ section.settings.heading | escape }}</h2>
+    {%- endif -%}
+    {%- if shown > 0 -%}
+      <div class="related-articles__grid">{{ cards }}</div>
+    {%- else -%}
+      <p class="related-articles__placeholder">{{ 'sections.related_articles.placeholder' | t }}</p>
+    {%- endif -%}
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.related_articles.name",
+  "limit": 1,
+  "enabled_on": { "templates": ["article"] },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:sections.related_articles.settings.heading.label",
+      "default": "Keep reading"
+    },
+    {
+      "type": "select",
+      "id": "source",
+      "label": "t:sections.related_articles.settings.source.label",
+      "info": "t:sections.related_articles.settings.source.info",
+      "default": "blog",
+      "options": [
+        { "value": "blog", "label": "t:sections.related_articles.settings.source.options.blog" },
+        { "value": "tag", "label": "t:sections.related_articles.settings.source.options.tag" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "count",
+      "label": "t:sections.related_articles.settings.count.label",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "default": 3
+    }
+  ],
+  "presets": [{ "name": "t:sections.related_articles.name" }]
+}
+{% endschema %}

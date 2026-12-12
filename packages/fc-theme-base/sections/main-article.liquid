@@ -61,26 +61,6 @@
     </div>
   </aside>
 
-  {%- assign related_count = 0 -%}
-  <section class="article-template__related" aria-labelledby="RelatedArticles-{{ section.id }}">
-    <h2 id="RelatedArticles-{{ section.id }}">Keep reading</h2>
-    <div class="article-template__related-grid">
-      {%- for related_article in blog.articles -%}
-        {%- if related_article.id == article.id -%}
-          {%- continue -%}
-        {%- endif -%}
-        {%- render 'ui-article-card',
-          article: related_article,
-          read_label: 'Read more',
-          heading_level: 3
-        -%}
-        {%- assign related_count = related_count | plus: 1 -%}
-        {%- if related_count == 3 -%}
-          {%- break -%}
-        {%- endif -%}
-      {%- endfor -%}
-    </div>
-  </section>
   {%- if blog.comments_enabled? -%}
     <div class="article-template__comment-wrapper background-secondary">
       <div

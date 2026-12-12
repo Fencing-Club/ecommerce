@@ -17,8 +17,13 @@ The Blog post section (`main-article`) holds the article's own blocks, which mer
 
 Merchants can add any public block between them, such as a button, an image, text or a product card. Those blocks and
 app blocks sit in the reading column with the content. Under the blocks come a link back to the Journal, the From
-Fencing Club links, Shop by category and Keep reading, all still written into the section, then, when the blog allows
-comments, the comments and the form to leave one.
+Fencing Club links and Shop by category, both still written into the section, then, when the blog allows comments, the
+comments and the form to leave one.
 
 The article's title, tags, author, image and text all come from the blog post in admin; the blocks' paragraph settings
 say so.
+
+**Related articles** (`related-articles`, article templates only) follows with more to read: the latest articles in the
+blog, or the latest that share one of the article's tags, leaving out the article itself. Its heading (Keep reading on
+the store) and how many it shows are settings, and each card links its title and a Read more. With nothing to show the
+section is left out, except in the theme editor, where a line says so.

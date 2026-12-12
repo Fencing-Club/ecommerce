@@ -31,9 +31,18 @@
         "share",
         "content"
       ]
+    },
+    "related_articles": {
+      "type": "related-articles",
+      "settings": {
+        "heading": "Keep reading",
+        "source": "blog",
+        "count": 3
+      }
     }
   },
   "order": [
-    "main"
+    "main",
+    "related_articles"
   ]
 }

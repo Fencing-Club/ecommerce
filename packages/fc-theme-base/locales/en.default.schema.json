@@ -464,6 +464,26 @@
         "options__3": {
           "label": "Large"
         }
+      },
+      "surface": {
+        "label": "Background",
+        "options": {
+          "default": "None",
+          "muted": "Muted",
+          "inverted": "Dark"
+        }
+      },
+      "spacing": {
+        "label": "Space above and below",
+        "options": {
+          "compact": "Compact",
+          "default": "Default",
+          "loose": "Loose"
+        }
+      },
+      "anchor": {
+        "label": "Anchor",
+        "info": "Lets a link ending in #anchor jump here. Use lowercase letters, numbers and hyphens."
       }
     },
     "apps": {
@@ -1251,6 +1271,25 @@
     },
     "product_quick_view": {
       "name": "Quick view"
+    },
+    "related_articles": {
+      "name": "Related articles",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "source": {
+          "label": "Articles",
+          "info": "The article being read is left out.",
+          "options": {
+            "blog": "Latest in the blog",
+            "tag": "Latest that share a tag"
+          }
+        },
+        "count": {
+          "label": "Number of articles"
+        }
+      }
     }
   },
   "blocks": {
@@ -1865,7 +1904,7 @@
         },
         "link": {
           "label": "Link",
-          "info": "The chapter's id, such as #the-numbers"
+          "info": "A chapter section's anchor, such as #the-numbers"
         }
       }
     },
@@ -1961,6 +2000,37 @@
       "settings": {
         "share_label": {
           "label": "Label"
+        }
+      }
+    },
+    "notice": {
+      "name": "Notice",
+      "settings": {
+        "title": {
+          "label": "Message",
+          "default": "Share an update with shoppers"
+        },
+        "body": {
+          "label": "Details"
+        },
+        "tone": {
+          "label": "Type",
+          "options": {
+            "info": "Info",
+            "alert": "Alert"
+          }
+        }
+      }
+    },
+    "breadcrumbs": {
+      "name": "Breadcrumbs",
+      "settings": {
+        "trail_info": {
+          "content": "Shows where the current page sits. Products and collections follow the main menu, and articles their blog and first tag."
+        },
+        "parent_page": {
+          "label": "Parent page",
+          "info": "Optional, for pages only. Shows between Home and the page."
         }
       }
     }
