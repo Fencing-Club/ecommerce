@@ -97,7 +97,24 @@ function fakeStorefront() {
   return { state, visit, login }
 }
 
-/** Shopify's answers to the checks' Admin API queries: the shop's time zone, name and email. */
+/** The live theme's Liquid that writes the product pages' script, as `product` renders it. */
+const productLiquid = [
+  "<div>{{ product.title }}</div>",
+  '<script type="application/ld+json">',
+  '{"@type":"Product","name":{{ product.title | json }},"image":"https://cdn.test/item.jpg",',
+  '"brand":{"@type":"Brand","name":"Leon Paul"},"gtin13":"5012345678900",',
+  '"offers":{"@type":"Offer",{% if price %}"price":{{ price | json }},{% endif %}"priceCurrency":"USD",',
+  '"availability":"https://schema.org/InStock"}}',
+  "</script>"
+].join("\n")
+
+const themeFiles = [
+  { filename: "sections/main-product.liquid", body: { content: productLiquid } },
+  { filename: "snippets/price.liquid", body: { content: "{{ price | money }}" } },
+  { filename: "templates/product.json", body: { content: '{"sections":{"main":{"type":"main-product"}}}' } }
+]
+
+/** Shopify's answers to the checks' Admin API queries: the shop's time zone, name and email, and the theme's files. */
 function adminAnswer(query: string) {
   if (query.includes("query CheckZone")) {
     return shopify.down
@@ -109,6 +126,12 @@ function adminAnswer(query: string) {
   }
   if (query.includes("query SearchConsoleStore")) {
     return Response.json({ data: { shop: { primaryDomain: { url: `${origin}/` } } } })
+  }
+  if (query.includes("query CheckThemeFiles")) {
+    shopify.themeReads += 1
+    return Response.json({
+      data: { theme: { files: { nodes: themeFiles, pageInfo: { hasNextPage: false, endCursor: null } } } }
+    })
   }
   return undefined
 }
@@ -196,11 +219,12 @@ function fakeGoogle() {
   return { state, fetch }
 }
 
-/** Whether Shopify's Admin API is failing. */
-const shopify = { down: false }
+/** Whether Shopify's Admin API is failing, and how many times a check read the theme's files. */
+const shopify = { down: false, themeReads: 0 }
 
 beforeEach(async () => {
   shopify.down = false
+  shopify.themeReads = 0
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-12T18:00:00Z") })
   env = await testEnv([shop, otherShop])
   world = fakeWorld()
@@ -526,6 +550,27 @@ describe("viewing a finding's code", () => {
 
     const elsewhere = await adminCall(env, `/structured-data/code?finding=${findingId}`, {}, otherShop)
     expect(elsewhere.status).toBe(404)
+  })
+
+  it("names the theme file that wrote a script, reading the theme's files again only for changed scripts", async () => {
+    await firstCheck()
+    const [issue] = (await view()).issues
+    expect(issue?.files).toEqual(["sections/main-product.liquid"])
+    const code = await (await adminCall(env, `/structured-data/code?finding=${issue?.pages[0]?.findingId}`)).json()
+    expect(code.scripts[0].file).toBe("sections/main-product.liquid")
+    expect(shopify.themeReads).toBe(1)
+
+    vi.setSystemTime(Date.now() + 60_000)
+    await checkNow()
+    await runChecks()
+    expect(shopify.themeReads).toBe(1)
+
+    store.state.pages.set("/products/sword", html("Club sword", product("Club sword", "0.00")))
+    vi.setSystemTime(Date.now() + 60_000)
+    await checkNow()
+    await runChecks()
+    expect(shopify.themeReads).toBe(2)
+    expect((await view()).issues.map(({ files }) => files)).toEqual([["sections/main-product.liquid"]])
   })
 })
 

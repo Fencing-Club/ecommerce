@@ -48,7 +48,7 @@ describe("an issue's words", () => {
   })
 
   it("names the sources an issue comes from, each once", () => {
-    const issue = { rule: "two-prices" as const, sources: [theme, reviews, theme] }
+    const issue = { rule: "two-prices" as const, sources: [theme, reviews, theme], files: [] }
     expect(sourceLine(t, i18n, issue)).toBe(
       t("sources.from", {
         sources: i18n.formatList([t("sources.theme"), t("sources.app", { app: "Judge Me Reviews" })])
@@ -56,8 +56,15 @@ describe("an issue's words", () => {
     )
   })
 
+  it("names the theme files behind an issue", () => {
+    const files = ["sections/main-product.liquid", "sections/featured-product.liquid"]
+    expect(sourceLine(t, i18n, { rule: "unreadable-script", sources: [theme], files })).toBe(
+      t("sources.from", { sources: t("sources.themeFiles", { files: i18n.formatList(files) }) })
+    )
+  })
+
   it("leaves out the source when the fix is in the store's own data", () => {
-    expect(sourceLine(t, i18n, { rule: "no-barcode", sources: [theme] })).toBeUndefined()
+    expect(sourceLine(t, i18n, { rule: "no-barcode", sources: [theme], files: [] })).toBeUndefined()
   })
 
   it("words a script that isn't JSON by the pages it's on", () => {

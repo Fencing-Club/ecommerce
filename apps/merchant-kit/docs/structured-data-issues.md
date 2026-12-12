@@ -55,6 +55,21 @@ published just before, when there was one.
 Staff can **ignore** an issue on every page or on chosen pages. An ignored issue leaves the counts, the chart and the
 alerts until staff stop ignoring it.
 
+## Theme files
+
+A check names the theme file that wrote each of the theme's scripts (`shared/themeScripts.ts`), so staff know where to
+fix it. Storefront HTML doesn't say which file wrote what, so the Worker reads the live theme's Liquid with the Admin
+API (`read_themes`), by the theme ID `Shopify.theme` gives on each page, and matches each script to the Liquid script
+whose own text the page sent: most of that text must appear (branches not taken are missing), and most of the keys sent
+must be its. When the same Liquid is in two sections, such as a product page's main section and a featured product, the
+Shopify section the script came in decides: its ID ends in its key, which the theme's JSON templates and section groups
+map to a section. A script that is only Shopify's `structured_data` filter matches weakly, to what the filter outputs.
+
+The theme's files are read at most once a queue message, and only for scripts that are new or changed: a script the
+page sent before, unchanged, keeps its file. If the files can't be read, or nothing matches, the script has no file and
+the issue says only "your theme". View code reads the file again from the live theme and finds the lines that wrote the
+marked ones (`writingLines`), using where JSON stops for a script Google can't read.
+
 ## Alerts
 
 When a check finds errors that weren't open before it, and aren't ignored, the Worker emails the store's email (or
@@ -70,22 +85,21 @@ Normalized tables in [the database](database.md), every row tied to a shop direc
 - `structured_data_checks` and `structured_data_page_checks`: each check, and what reading each page gave.
 - `structured_data_findings`, with `structured_data_finding_sources` (what each source sent, such as both prices) and
   `structured_data_finding_scripts`.
-- `structured_data_scripts`: the scripts each page sent when last read, for View code.
+- `structured_data_scripts`: the scripts each page sent when last read, with the theme file that wrote each, for View
+  code.
 - `structured_data_ignores` and `structured_data_theme_publishes`.
 - Search Console's connection, inspections and impressions; see [what's kept](search-console.md#whats-kept).
 
 The daily run drops checks, fixed findings, publishes and pages that left the store after 90 days, the chart's longest
 range. `shop/redact` erases everything.
 
-## Later
-
-- **Theme files:** naming the theme file and line behind a finding needs the theme's files, read with `read_themes`.
-
 ## Where things are
 
 - `worker/src/structuredDataChecks.ts`: reading the storefront, scheduling, the queue's steps, alerts and clean-up.
+- `worker/src/themeScripts.ts`: reading the live theme's JSON-LD scripts, which `shared/themeScripts.ts` matches.
 - `worker/src/structuredDataRows.ts`: a shop's rows as the report logic takes them.
 - `worker/src/structuredDataIssues.ts`: the admin's API under `/api/structured-data`.
 - `shared/issuesApi.ts`: the API's shapes and request checks, which the admin and the Worker share.
 - Tests: `worker/tests/structuredData.test.ts` against a fake storefront, and `tests/checkPlan.test.ts`,
-  `tests/markupRules.test.ts`, `tests/pageMarkup.test.ts` and `tests/issueReport.test.ts` for the logic.
+  `tests/markupRules.test.ts`, `tests/pageMarkup.test.ts`, `tests/themeScripts.test.ts` and `tests/issueReport.test.ts`
+  for the logic.

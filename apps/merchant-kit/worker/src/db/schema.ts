@@ -262,7 +262,9 @@ export const structuredDataScripts = sqliteTable(
     position: integer("position").notNull(),
     kind: text("kind", { enum: ["theme", "embed", "app"] }).notNull(),
     app: text("app"),
-    body: text("body").notNull()
+    body: text("body").notNull(),
+    /** The theme file that wrote a theme's script, such as `sections/main-product.liquid`, when the check found it. */
+    file: text("file")
   },
   (table) => [primaryKey({ columns: [table.pageId, table.position] })]
 )

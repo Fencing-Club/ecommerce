@@ -26,6 +26,7 @@ import {
   pageSummary,
   type ScriptSource
 } from "../../shared/pageMarkup"
+import { sectionNames, writingScript } from "../../shared/themeScripts"
 import { database } from "./db"
 import {
   structuredDataChecks as checks,
@@ -44,6 +45,7 @@ import { inspectPages } from "./searchConsole"
 import { fromHeader, shopSender } from "./sender"
 import { connectedShops, type Env, shopAdmin } from "./shopify"
 import { reportRows } from "./structuredDataRows"
+import { type ThemeScripts, themeScripts } from "./themeScripts"
 
 /** What the checks queue carries: the check to carry on with. */
 export type CheckMessage = { shop: string; checkId: number }
@@ -337,6 +339,7 @@ type PageRead =
       title: string | undefined
       image: string | undefined
       resourceId: string | undefined
+      /** The live theme, which every page names. */
       theme: { name: string; id: string | undefined } | undefined
     }
 
@@ -371,7 +374,7 @@ export async function readPage(storefront: Storefront, page: { path: string; kin
     title: summary.title,
     image: summary.image,
     resourceId: resource && type ? `gid://shopify/${type}/${resource.id}` : undefined,
-    theme: page.kind === "home" ? liveTheme(html) : undefined
+    theme: liveTheme(html)
   }
 }
 
@@ -380,13 +383,65 @@ const sourceColumns = (source: ScriptSource) => ({
   app: source.kind === "app" ? source.app : null
 })
 
+/** The live theme's scripts by the theme's ID, read once a queue message, or undefined when they can't be read. */
+type ThemeReader = (themeId: string) => Promise<ThemeScripts | undefined>
+
+function themeReader(env: Env, shop: string): ThemeReader {
+  const read = new Map<string, Promise<ThemeScripts | undefined>>()
+  return (themeId) => {
+    const found =
+      read.get(themeId) ??
+      shopAdmin(env, shop)
+        .then((admin) => (admin ? themeScripts(admin, themeId) : undefined))
+        .catch((error: unknown) => {
+          console.error(`Reading the theme files of ${shop} failed`, error)
+          return undefined
+        })
+    read.set(themeId, found)
+    return found
+  }
+}
+
+/**
+ * The theme file that wrote each of a page's scripts, or null for another app's, the embed's, or one no file matches.
+ * A script the page sent before, unchanged, keeps its file, so the theme's files are read only for new scripts.
+ */
+async function scriptFiles(
+  env: Env,
+  pageId: number,
+  read: Extract<PageRead, { outcome: "checked" }>,
+  theme: ThemeReader
+) {
+  const before = await database(env)
+    .select({ position: scripts.position, body: scripts.body, file: scripts.file })
+    .from(scripts)
+    .where(eq(scripts.pageId, pageId))
+    .all()
+  return Promise.all(
+    read.scripts.map(async (script, position) => {
+      if (script.source.kind !== "theme") {
+        return null
+      }
+      const kept = before.find((row) => row.position === position && row.body === script.body)?.file
+      if (kept) {
+        return kept
+      }
+      const found = read.theme?.id ? await theme(read.theme.id) : undefined
+      return found
+        ? (writingScript(script.body, found.scripts, sectionNames(script.section, found.sections))?.file ?? null)
+        : null
+    })
+  )
+}
+
 /** Keeps what one read of a page gave: its outcome, its scripts, and its findings opened, kept or closed. */
 async function recordPage(
   env: Env,
   check: { id: number },
-  pageCheck: { id: number; pageId: number },
+  pageCheck: { id: number; pageId: number; kind: PageKind },
   read: PageRead,
-  now: number
+  now: number,
+  theme: ThemeReader
 ) {
   const db = database(env)
   const at = new Date(now)
@@ -408,7 +463,7 @@ async function recordPage(
       ...(read.resourceId ? { resourceId: read.resourceId } : {})
     })
     .where(eq(pages.id, pageCheck.pageId))
-  if (read.theme) {
+  if (read.theme && pageCheck.kind === "home") {
     await db
       .update(checks)
       .set({
@@ -418,11 +473,16 @@ async function recordPage(
       })
       .where(eq(checks.id, check.id))
   }
+  const files = await scriptFiles(env, pageCheck.pageId, read, theme)
   await db.delete(scripts).where(eq(scripts.pageId, pageCheck.pageId))
   for (const [position, script] of read.scripts.entries()) {
-    await db
-      .insert(scripts)
-      .values({ pageId: pageCheck.pageId, position, ...sourceColumns(script.source), body: script.body })
+    await db.insert(scripts).values({
+      pageId: pageCheck.pageId,
+      position,
+      ...sourceColumns(script.source),
+      body: script.body,
+      file: files[position] ?? null
+    })
   }
   const open = await db
     .select({ id: findings.id, rule: findings.rule, sourceKey: findings.sourceKey })
@@ -531,10 +591,11 @@ export async function continueCheck(env: Env, message: CheckMessage, now = Date.
     .limit(pagesPerMessage)
     .all()
   const reads = await inTurns(next, pagesAtOnce, (page) => readPage(storefront, page))
+  const theme = themeReader(env, check.shop)
   for (const [index, page] of next.entries()) {
     const read = reads[index]
     if (read) {
-      await recordPage(env, check, page, read, now)
+      await recordPage(env, check, page, read, now, theme)
     }
   }
   // Google's verdict on the pages that loaded, for a shop that connected Search Console. It never fails the check.
