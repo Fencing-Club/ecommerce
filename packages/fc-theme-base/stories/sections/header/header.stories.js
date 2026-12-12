@@ -60,6 +60,19 @@ export const OverHeroPhoto = {
   },
 };
 
+/**
+ * Without a menu, the header renders a second search beside the menu button, and both hold the Search block's
+ * suggestions. Every id on the page stays unique, so each field's label and panel point at their own copy.
+ */
+export const WithoutMenu = {
+  args: { menu: '' },
+  play: async ({ canvasElement, canvas }) => {
+    await expect(canvas.getAllByRole('search', { hidden: true })).toHaveLength(2);
+    const ids = [...canvasElement.querySelectorAll('[id]')].map((element) => element.id);
+    await expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+  },
+};
+
 /** With both selectors switched off, neither the utility row nor the menu offers a language or currency. */
 export const WithoutSelectors = {
   args: { enable_language_selector: false, enable_country_selector: false },

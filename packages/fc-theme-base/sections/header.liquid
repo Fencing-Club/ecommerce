@@ -149,11 +149,16 @@
       panel is the static Search block, rendered for that copy's field.
     {%- endcomment -%}
     {%- unless section.settings.menu != blank and shop.customer_accounts_enabled -%}
+      {%- comment -%}
+        Shopify gives the block's wrapper an id, and the copy by the cart renders the same block, so this copy's
+        wrapper drops it. The theme editor finds the block through the other copy.
+      {%- endcomment -%}
       {%- capture search_suggestions -%}
         {%- if settings.predictive_search_enabled -%}
           {%- content_for 'block', type: '_header-search', id: 'search', input_id: 'Search-In-Modal-1' -%}
         {%- endif -%}
       {%- endcapture -%}
+      {%- assign search_suggestions = search_suggestions | replace_first: '<div id="shopify-block-', '<div data-block-copy="' -%}
       {%- render 'header-search', input_id: 'Search-In-Modal-1', suggestions: search_suggestions -%}
     {%- endunless -%}
 
