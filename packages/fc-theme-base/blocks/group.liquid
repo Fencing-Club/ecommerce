@@ -1,11 +1,24 @@
 {% doc %}
-  Lays out the blocks inside it in a column or a row. Rows wrap when they run out of room.
+  Lays out the blocks inside it in a column or a row. Rows wrap when they run out of room. A background, padding and
+  corner radius turn it into a panel or card; by default it has none, so it only arranges its blocks.
 {% enddoc %}
 {%- liquid
   assign classes = 'block-group block-group--' | append: block.settings.direction
   assign classes = classes | append: ' block-group--gap-' | append: block.settings.gap
   assign classes = classes | append: ' block-group--align-' | append: block.settings.align
   assign classes = classes | append: ' block-group--justify-' | append: block.settings.justify
+  if block.settings.width != 'fill'
+    assign classes = classes | append: ' block-group--width-' | append: block.settings.width
+  endif
+  if block.settings.surface != 'none'
+    assign classes = classes | append: ' block-group--surface-' | append: block.settings.surface
+    if block.settings.radius != 'none'
+      assign classes = classes | append: ' block-group--radius-' | append: block.settings.radius
+    endif
+  endif
+  if block.settings.padding != 'none'
+    assign classes = classes | append: ' block-group--padding-' | append: block.settings.padding
+  endif
 -%}
 <div class="{{ classes }}" {{ block.shopify_attributes }}>
   {%- content_for 'blocks' -%}
@@ -33,6 +46,55 @@
   .block-group--justify-center { justify-content: center; }
   .block-group--justify-end { justify-content: flex-end; }
   .block-group--justify-between { justify-content: space-between; }
+
+  /* Width sizes Shopify's block wrapper, the element the parent lays out, so the parent's alignment still places it. */
+  .shopify-block:has(> .block-group--width-fit) {
+    width: fit-content;
+    max-width: 100%;
+  }
+  .shopify-block:has(> .block-group--width-narrow) {
+    width: 100%;
+    max-width: calc(var(--spacing) * 160);
+  }
+
+  .block-group--surface-muted { background: var(--muted); }
+  .block-group--surface-card {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--card-foreground);
+  }
+  /* Dark, like the About page's dark panels: the roles turn light inside it, so its blocks need no dark variants. A
+     custom property reads the values its own element sets, so the primary button's text color is set one level in. */
+  .block-group--surface-inverted {
+    --background: #09090b; /* zinc-950 */
+    --foreground: var(--primary-foreground);
+    --primary: var(--primary-foreground);
+    --muted: color-mix(in srgb, var(--primary-foreground) 6%, transparent);
+    --muted-foreground: #9f9fa9; /* zinc-400 */
+    --border: color-mix(in srgb, var(--primary-foreground) 12%, transparent);
+    --input: color-mix(in srgb, var(--primary-foreground) 40%, transparent);
+    --accent: color-mix(in srgb, var(--primary-foreground) 8%, transparent);
+    --accent-foreground: var(--primary-foreground);
+    --ring: var(--primary-foreground);
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .block-group--surface-inverted > * {
+    --primary-foreground: #09090b; /* zinc-950 */
+  }
+
+  .block-group--radius-sm { border-radius: var(--radius-lg); }
+  .block-group--radius-md { border-radius: var(--radius-xl); }
+  .block-group--radius-lg { border-radius: var(--radius-3xl); }
+
+  .block-group--padding-sm { padding: var(--spacing-4); }
+  .block-group--padding-md { padding: var(--spacing-6); }
+  .block-group--padding-lg { padding: var(--spacing-8); }
+  .block-group--padding-xl { padding: var(--spacing-12); }
+  @media (max-width: 749px) {
+    .block-group--padding-lg { padding: var(--spacing-6); }
+    .block-group--padding-xl { padding: var(--spacing-8); }
+  }
 {% endstylesheet %}
 
 {% schema %}
@@ -86,6 +148,57 @@
         { "value": "center", "label": "t:blocks.group.settings.position.center" },
         { "value": "end", "label": "t:blocks.group.settings.position.end" },
         { "value": "between", "label": "t:blocks.group.settings.position.between" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "width",
+      "label": "t:blocks.group.settings.width.label",
+      "info": "t:blocks.group.settings.width.info",
+      "default": "fill",
+      "options": [
+        { "value": "fill", "label": "t:blocks.group.settings.width.options.fill" },
+        { "value": "fit", "label": "t:blocks.group.settings.width.options.fit" },
+        { "value": "narrow", "label": "t:blocks.group.settings.width.options.narrow" }
+      ]
+    },
+    { "type": "header", "content": "t:blocks.group.settings.panel.content" },
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:blocks.group.settings.surface.label",
+      "default": "none",
+      "options": [
+        { "value": "none", "label": "t:blocks.all.none" },
+        { "value": "muted", "label": "t:blocks.group.settings.surface.options.muted" },
+        { "value": "card", "label": "t:blocks.group.settings.surface.options.card" },
+        { "value": "inverted", "label": "t:blocks.group.settings.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "padding",
+      "label": "t:blocks.group.settings.padding.label",
+      "default": "none",
+      "options": [
+        { "value": "none", "label": "t:blocks.all.none" },
+        { "value": "sm", "label": "t:blocks.all.size.options.sm" },
+        { "value": "md", "label": "t:blocks.all.size.options.md" },
+        { "value": "lg", "label": "t:blocks.all.size.options.lg" },
+        { "value": "xl", "label": "t:blocks.all.size.options.xl" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "radius",
+      "label": "t:blocks.group.settings.radius.label",
+      "default": "none",
+      "visible_if": "{{ block.settings.surface != 'none' }}",
+      "options": [
+        { "value": "none", "label": "t:blocks.all.none" },
+        { "value": "sm", "label": "t:blocks.all.size.options.sm" },
+        { "value": "md", "label": "t:blocks.all.size.options.md" },
+        { "value": "lg", "label": "t:blocks.all.size.options.lg" }
       ]
     }
   ],

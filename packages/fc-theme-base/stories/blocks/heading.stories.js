@@ -32,3 +32,13 @@ export const Small = {
     await expect(canvas.getByRole('heading', { name: 'Shipping and returns', level: 3 })).toBeVisible();
   },
 };
+
+/** With a link, the heading's text is the link. */
+export const WithLink = {
+  args: { heading: 'From the Journal', link: '/blogs/journal' },
+  play: async ({ canvas }) => {
+    const heading = canvas.getByRole('heading', { name: 'From the Journal', level: 2 });
+    await expect(heading).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'From the Journal' })).toHaveAttribute('href', '/blogs/journal');
+  },
+};

@@ -1,5 +1,5 @@
 {% doc %}
-  A heading at the level and size its settings choose, aligned as set.
+  A heading at the level and size its settings choose, aligned as set. With a link, its text is the link.
 {% enddoc %}
 {%- liquid
   assign tag = block.settings.tag | default: 'h2'
@@ -7,7 +7,11 @@
 -%}
 {%- if block.settings.heading != blank -%}
   <{{ tag }} class="{{ classes }}" {{ block.shopify_attributes }}>
-    {{- block.settings.heading | escape -}}
+    {%- if block.settings.link != blank -%}
+      <a class="block-heading__link" href="{{ block.settings.link }}">{{ block.settings.heading | escape }}</a>
+    {%- else -%}
+      {{- block.settings.heading | escape -}}
+    {%- endif -%}
   </{{ tag }}>
 {%- endif -%}
 
@@ -28,6 +32,11 @@
   @media (min-width: 990px) {
     .block-heading--xl { font-size: var(--text-5xl); }
   }
+  .block-heading__link {
+    color: inherit;
+    text-decoration: none;
+  }
+  .block-heading__link:hover { text-decoration: underline; }
   .block-heading--left { text-align: start; }
   .block-heading--center { text-align: center; }
   .block-heading--right { text-align: end; }
@@ -42,6 +51,11 @@
       "id": "heading",
       "label": "t:blocks.heading.settings.heading.label",
       "default": "t:blocks.heading.settings.heading.default"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "t:blocks.heading.settings.link.label"
     },
     {
       "type": "select",

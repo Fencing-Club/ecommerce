@@ -1,8 +1,12 @@
 {% doc %}
-  Rich text in one of the theme's text styles: body, lead, subtle, eyebrow or quote, aligned as set.
+  Rich text in one of the theme's text styles: body, lead, subtle, eyebrow or quote, aligned as set. A width limit
+  keeps its lines short; centered or right-aligned text sits in the middle or at the end of the space.
 {% enddoc %}
 {%- liquid
   assign classes = 'block-text block-text--' | append: block.settings.style | append: ' block-text--' | append: block.settings.alignment
+  if block.settings.max_width != 'default'
+    assign classes = classes | append: ' block-text--width-' | append: block.settings.max_width
+  endif
 -%}
 {%- if block.settings.text != blank -%}
   <div class="{{ classes }}" {{ block.shopify_attributes }}>
@@ -65,6 +69,11 @@
   .block-text--left { text-align: start; }
   .block-text--center { text-align: center; }
   .block-text--right { text-align: end; }
+  .block-text--width-narrow { max-width: calc(var(--spacing) * 120); }
+  .block-text--width-medium { max-width: calc(var(--spacing) * 160); }
+  .block-text--width-wide { max-width: calc(var(--spacing) * 205); }
+  .block-text--center[class*='block-text--width-'] { margin-inline: auto; }
+  .block-text--right[class*='block-text--width-'] { margin-inline-start: auto; }
 {% endstylesheet %}
 
 {% schema %}
@@ -95,6 +104,19 @@
       "id": "alignment",
       "label": "t:blocks.all.alignment.label",
       "default": "left"
+    },
+    {
+      "type": "select",
+      "id": "max_width",
+      "label": "t:blocks.text.settings.max_width.label",
+      "info": "t:blocks.text.settings.max_width.info",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:blocks.text.settings.max_width.options.default" },
+        { "value": "narrow", "label": "t:blocks.text.settings.max_width.options.narrow" },
+        { "value": "medium", "label": "t:blocks.text.settings.max_width.options.medium" },
+        { "value": "wide", "label": "t:blocks.text.settings.max_width.options.wide" }
+      ]
     }
   ],
   "presets": [{ "name": "t:blocks.text.name" }]
