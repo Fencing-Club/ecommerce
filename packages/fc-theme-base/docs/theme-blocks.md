@@ -48,6 +48,9 @@ Shared blocks live in `blocks/`. A section lists the blocks it accepts in its sc
   block or the Breadcrumbs section. The collection banner renders it as a static block.
 - **Trust line** (`trust-line.liquid`): an icon and a short sentence with an optional detail, or the free shipping
   line that reads the cart's minimum, through `ui-trust-line`. See [trust line](shopify-trust-line.md).
+- **Support band** (`support-band.liquid`): the dark band asking shoppers to get in touch, through
+  `ui-support-band`, with a heading, text and up to two buttons. The 404, FAQ and search pages render it as a static
+  block, and the Support band section holds one for any other page. See [support band](shopify-support-band.md).
 
 ## Section shells
 
@@ -86,7 +89,11 @@ only settings that belong to the whole section, such as a carousel's timing. Eve
 
 The homepage sections are built this way: Hero, Featured picks, Category grid, Best sellers, Why us, Testimonials,
 Brand logos and Journal highlights. Their shared shell and carousel dots are in `assets/section-home.css`. Only the
-Hero's first slide can hold the page's level 1 heading; a later slide's level 1 heading renders as level 2. Category
+Hero's first slide can hold the page's level 1 heading; a later slide's level 1 heading renders as level 2. Each
+slide can take a phone image with its own focal point, set its copy left, centered or right, darken the photo in three
+steps of Overlay (the fade follows the copy's side, and covers evenly behind centered copy) and link the whole photo.
+The slide link stays out of the tab order and the accessibility tree, so the slide's own buttons carry the link for
+keyboard and screen reader users; over the photo, only those take clicks. Category
 grid's `_category-card` blocks render through `ui-category-tile` in its card layout, and the testimonials' stars through
 `ui-rating`, as on the product page. In the theme editor, a category card without a collection and Journal highlights
 without posts show a placeholder, as the Product card block does without a product; on the store they're left out.
@@ -104,9 +111,9 @@ brand and contact columns are the static `_footer-brand` and `_footer-contact` b
 `_footer-menu` blocks between them. Brand reads the logo and tagline from the theme's brand settings, and contact reads
 Shopify's store details.
 
-The FAQ page has no blocks: its topics and questions are [Question entries](shopify-questions.md) the page links,
-shown through `ui-faq-item`. The page heading and the contact card are section settings. The breadcrumbs above it are the
-shared Breadcrumbs section, the template's first section.
+The FAQ page's topics and questions are [Question entries](shopify-questions.md) the page links, shown through
+`ui-faq-item`. The page heading is a section setting, and the contact band under the questions is a static Support
+band block. The breadcrumbs above it are the shared Breadcrumbs section, the template's first section.
 
 The About page (`templates/page.about.json`) follows the About Us board in the Pen. Five of its sections are
 chapters named after the calls of a bout, each opening with a static Phase heading: About hero (En garde), Principles

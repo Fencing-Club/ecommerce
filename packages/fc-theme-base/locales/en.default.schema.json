@@ -1520,6 +1520,31 @@
         "image": {
           "label": "Image",
           "info": "Set a focal point on the image to choose how it crops."
+        },
+        "mobile_image": {
+          "label": "Phone image",
+          "info": "Shows instead of the image above on screens under 750px wide. It keeps its own focal point."
+        },
+        "alignment": {
+          "label": "Content position",
+          "options": {
+            "left": "Left",
+            "center": "Center",
+            "right": "Right"
+          }
+        },
+        "overlay": {
+          "label": "Overlay",
+          "info": "Darkens the photo behind the text so it stays readable.",
+          "options": {
+            "light": "Light",
+            "medium": "Medium",
+            "strong": "Strong"
+          }
+        },
+        "link": {
+          "label": "Slide link",
+          "info": "Makes the whole photo a link. Keep a button in the slide too, so keyboard users can reach it."
         }
       }
     },
@@ -1935,7 +1960,7 @@
         },
         "parent_page": {
           "label": "Parent page",
-          "info": "Optional, for pages only. Shows between Home and the page."
+          "info": "For pages only. Shows between Home and the page."
         }
       }
     },
@@ -1980,7 +2005,7 @@
         },
         "detail": {
           "label": "Detail",
-          "info": "Optional. Follows the text, which then reads as a title."
+          "info": "Follows the text, which then reads as a title."
         }
       }
     },

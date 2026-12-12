@@ -37,6 +37,7 @@
 .home-hero__track {
   position: absolute;
   inset: 0;
+  isolation: isolate;
 }
 /* Light controls over the photo. */
 .home-hero__controls {
@@ -215,7 +216,29 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide {
     opacity 700ms var(--ease-in-out),
     visibility 0s;
 }
-/* Behind the copy: a scrim along the top, where the header floats, and a fade from the left, where the copy sits. */
+/* Behind the copy: a scrim along the top, where the header floats, and the overlay, which fades from the side the
+   copy sits on, or covers the photo evenly behind centered copy. Overlay sets how dark it is. */
+.hero-slide {
+  --overlay-from: 90%;
+  --overlay-to: 40%;
+  --overlay-even: 65%;
+  --overlay-direction: to right;
+}
+.hero-slide--overlay-light {
+  --overlay-from: 70%;
+  --overlay-to: 15%;
+  --overlay-even: 40%;
+}
+.hero-slide--overlay-strong {
+  --overlay-from: 95%;
+  --overlay-to: 70%;
+  --overlay-even: 82%;
+}
+.hero-slide.hero-slide--right { --overlay-direction: to left; }
+.hero-slide.hero-slide--center {
+  --overlay-from: var(--overlay-even);
+  --overlay-to: var(--overlay-even);
+}
 .hero-slide::after {
   content: '';
   position: absolute;
@@ -224,9 +247,9 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide {
     linear-gradient(to bottom, color-mix(in srgb, var(--primary) 80%, transparent), transparent) no-repeat top /
       100% calc(var(--spacing) * 62),
     linear-gradient(
-      to right,
-      color-mix(in srgb, var(--primary) 90%, transparent),
-      color-mix(in srgb, var(--primary) 40%, transparent)
+      var(--overlay-direction),
+      color-mix(in srgb, var(--primary) var(--overlay-from), transparent),
+      color-mix(in srgb, var(--primary) var(--overlay-to), transparent)
     );
 }
 .hero-slide__image {
@@ -236,7 +259,11 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide {
   height: 100%;
   object-fit: cover;
   /* People sit in the upper part of these photos. A focal point set in admin overrides this inline. */
-  object-position: 50% 30%;
+  object-position: var(--focal, 50% 30%);
+}
+/* A phone image has its own focal point, or none. */
+@media (max-width: 749px) {
+  .hero-slide--phone-image .hero-slide__image { object-position: var(--focal-phone, 50% 30%); }
 }
 /* Hidden slides still sit in the viewport, where lazy photos load right away. Until the page has loaded or the
    shopper changes slides, they stay out of layout so the first photo downloads alone. */
@@ -274,6 +301,25 @@ fc-carousel:not([data-slides-ready]) .hero-slide__image[loading='lazy'] {
   gap: var(--spacing-5);
   align-items: flex-start;
   max-width: calc(var(--spacing) * 155);
+}
+/* Content position Center or Right moves the copy, and the text of blocks left aligned, to match. */
+.hero-slide--center .hero-slide__content { justify-content: center; }
+.hero-slide--center .hero-slide__inner { align-items: center; text-align: center; }
+.hero-slide--center .hero-slide__inner :is(.block-text--left, .block-heading--left) { text-align: center; }
+.hero-slide--right .hero-slide__content { justify-content: flex-end; }
+.hero-slide--right .hero-slide__inner { align-items: flex-end; text-align: end; }
+.hero-slide--right .hero-slide__inner :is(.block-text--left, .block-heading--left) { text-align: end; }
+/* The slide link covers the photo; over it, only the copy's own controls take clicks. It's empty, so it overrides
+   base.css hiding empty links. */
+.hero-slide > .hero-slide__link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+}
+.hero-slide:has(> .hero-slide__link) .hero-slide__content { pointer-events: none; }
+.hero-slide:has(> .hero-slide__link) .hero-slide__content :is(a, button, input, select, textarea, summary, label) {
+  pointer-events: auto;
 }
 /* The short bar above the copy. */
 .hero-slide__inner::before {
