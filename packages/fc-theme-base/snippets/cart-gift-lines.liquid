@@ -60,6 +60,7 @@
         capture gift_name
           render 'cart-gift-name', gift: match
         endcapture
+        assign gift_name = gift_name | strip
         if match.type == 'product'
           assign variant_id = match.variantId | plus: 0
           assign gift_variant = all_products[match.handle].variants | where: 'id', variant_id | first

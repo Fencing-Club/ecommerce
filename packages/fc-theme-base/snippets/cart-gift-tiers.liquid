@@ -12,12 +12,14 @@
     capture offered
       render 'cart-reward-on', reward: gifts
     endcapture
+    assign offered = offered | strip
     if offered == 'true'
       for tier in gifts.tiers
         for gift in tier.gifts
           capture stocked
             render 'cart-gift-stocked', gift: gift
           endcapture
+          assign stocked = stocked | strip
           if stocked == 'true'
             assign minimum = tier.minimum | times: 100 | round
             assign tiers = tiers | append: ',' | append: minimum

@@ -23,10 +23,12 @@
         capture stocked
           render 'cart-gift-stocked', gift: gift
         endcapture
+        assign stocked = stocked | strip
         if stocked == 'true'
           capture name
             render 'cart-gift-name', gift: gift
           endcapture
+          assign name = name | strip
           assign count = count | plus: 1
           assign names = names | append: '|~|' | append: name
           if gift.count > 1

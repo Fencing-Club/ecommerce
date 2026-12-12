@@ -12,6 +12,7 @@
     capture offered
       render 'cart-reward-on', reward: shipping
     endcapture
+    assign offered = offered | strip
     if offered == 'true'
       assign country = localization.country.iso_code
       assign minimum = nil

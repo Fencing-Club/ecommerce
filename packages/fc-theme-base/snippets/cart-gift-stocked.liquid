@@ -1,10 +1,13 @@
 {% doc %}
   Prints true when a Rewards gift can be given: a custom gift always, a product gift while its variant is available.
 
+  Shopify puts a line break before a rendered snippet's output, so strip what you capture.
+
   @param {object} gift - A gift from a tier in Merchant Kit's Rewards copy.
 
   @example
   {% capture stocked %}{% render 'cart-gift-stocked', gift: gift %}{% endcapture %}
+  {% assign stocked = stocked | strip %}
 {% enddoc %}
 {%- liquid
   assign stocked = true

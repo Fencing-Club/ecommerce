@@ -187,7 +187,7 @@
   <cart-gift-sync
     {% if clear_keys.size > 0 %}data-clear="{{ clear_keys | json | escape }}"{% endif %}
     {% if set_json != blank %}data-set="[{{ set_json | escape }}]"{% endif %}
-    {% if updates_json != blank %}data-updates="{{ '{' | append: updates_json | append: '}' | escape }}"{% endif %}
+    {% if updates_json != blank %}{% assign updates_attr = updates_json | prepend: '{' | append: '}' %}data-updates="{{ updates_attr | escape }}"{% endif %}
     {% if adds_json != blank %}data-add="[{{ adds_json | escape }}]"{% endif %}
     hidden
   ></cart-gift-sync>

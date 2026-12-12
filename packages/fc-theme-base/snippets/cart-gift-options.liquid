@@ -51,9 +51,11 @@
         capture gift_name
           render 'cart-gift-name', gift: gift
         endcapture
+        assign gift_name = gift_name | strip
         capture stocked
           render 'cart-gift-stocked', gift: gift
         endcapture
+        assign stocked = stocked | strip
         assign checked = false
         if gift.type == 'product'
           assign variant_id = gift.variantId | plus: 0
