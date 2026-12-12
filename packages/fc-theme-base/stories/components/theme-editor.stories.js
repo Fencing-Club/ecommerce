@@ -40,8 +40,9 @@ export const HeroSlides = {
   render: hero,
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const tab = (number) => canvas.getByRole('tab', { name: `Slide ${number}` });
-    // It turns on its own until the editor's script takes over.
-    await waitFor(() => expect(tab(1)).toHaveAttribute('aria-selected', 'false'));
+    // It turns on its own until the editor's script takes over. Story files share one page, so while the others load
+    // its timer can run late: allow a few seconds for the first turn.
+    await waitFor(() => expect(tab(1)).toHaveAttribute('aria-selected', 'false'), { timeout: 3000 });
     let shell = canvasElement.querySelector('.shopify-section');
     editor('section:load', shell, heroSection);
     const shown = canvas.getAllByRole('tab').find((dot) => dot.getAttribute('aria-selected') === 'true');
