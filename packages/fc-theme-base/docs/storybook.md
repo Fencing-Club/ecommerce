@@ -71,7 +71,8 @@ theme's own images ignore their sizes, and there are no section rendering or sto
 only when the template writes the divisor as a whole number, such as `200`, since liquidjs reads `100.0` as `100`.
 liquidjs reads a variable named `size` that nothing set as the number of globals, where Shopify reads nil, so the
 globals set `size` to nothing; without that, `ui-icon`'s `size | default: 16` drew 5px icons. The shop's Brand entries
-are keyed by the vendor's handle, as on the store, so product cards show the logos of the store catalog's vendors.
+are the ones the content pack installs, from `content/brands-source.json` and its logos, keyed by the vendor's handle
+as on the store, so product cards show the logos of the store catalog's vendors.
 Check sections on the contosocamp store before release.
 
 ## Writing stories

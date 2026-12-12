@@ -4,6 +4,7 @@ import locale from '../locales/en.default.json';
 import schemaLocale from '../locales/en.default.schema.json';
 import data from '../config/settings_data.json';
 import schema from '../config/settings_schema.json';
+import brands from '../content/brands-source.json';
 
 const basename = (path) => path.slice(path.lastIndexOf('/') + 1);
 const byName = (files) => Object.fromEntries(Object.entries(files).map(([path, text]) => [basename(path), text]));
@@ -13,6 +14,8 @@ const templates = byName(
   import.meta.glob(['../snippets/*.liquid', '../sections/*.liquid'], { query: '?raw', import: 'default', eager: true }),
 );
 const icons = byName(import.meta.glob('../assets/*.svg', { query: '?raw', import: 'default', eager: true }));
+// The content pack's brand logos, by path.
+const brandLogos = import.meta.glob('../content/media/brands/*', { query: '?url', import: 'default', eager: true });
 // Theme blocks, which `content_for` renders by type.
 const blocks = byName(import.meta.glob('../blocks/*.liquid', { query: '?raw', import: 'default', eager: true }));
 
@@ -39,19 +42,13 @@ const shop = {
   address: { street: '17190 128th Pl NE', city: 'Woodinville', province_code: 'WA', zip: '98072' },
   enabled_payment_types: ['visa', 'master', 'american_express', 'paypal', 'diners_club', 'discover'],
   customer_accounts_enabled: true,
-  // Brand entries other than our own, each with the logo product cards show. As on the store, an entry's handle is
+  // The Brand entries the content pack installs: every other brand with a logo. As on the store, an entry's handle is
   // its vendor's handle.
   metaobjects: {
     brand: Object.fromEntries(
-      [
-        ['Fence With Fun (FWF)', 'fwf'],
-        ['Favero', 'favero'],
-        ['Blaise Freres (BF)', 'blaise'],
-        ['ASICS', 'asics'],
-      ].map(([vendor, logo]) => [
-        engine.filters.handle(vendor),
-        { title: vendor, logo: { value: { src: assetUrl(`${logo}.png`), alt: vendor, width: 240, height: 80 } } },
-      ]),
+      Object.entries(brands)
+        .filter(([, logo]) => logo)
+        .map(([vendor, logo]) => [engine.filters.handle(vendor), { title: vendor, logo: { value: { src: brandLogos[`../content/${logo}`], alt: vendor } } }]),
     ),
   },
 };
