@@ -125,7 +125,6 @@ export function VacationPage({ api }: { api: AdminApi }) {
     return (
       <s-page heading={t("heading")}>
         <s-banner tone="critical" heading={t("loadFailed.heading")}>
-          {t("loadFailed.body")}
           <s-button slot="secondary-actions" onClick={reload}>
             {api.i18n.translate("tryAgain")}
           </s-button>
@@ -257,7 +256,7 @@ export function VacationPage({ api }: { api: AdminApi }) {
 
   function datesHelp() {
     if (away && active) {
-      return t(keep ? "dates.startedKeep" : "dates.startedPause", { start: day(active.startsOn) })
+      return t("dates.started")
     }
     if (!datesSet) {
       return t("dates.pickHelp")
@@ -295,11 +294,7 @@ export function VacationPage({ api }: { api: AdminApi }) {
       ) : null}
       <SaveBar id={saveBarId} t={api.i18n.translate} saving={saving} onSave={() => void save()} onDiscard={discard} />
 
-      {saveFailed ? (
-        <s-banner tone="critical" heading={t("saveFailed.heading")}>
-          {t("saveFailed.body")}
-        </s-banner>
-      ) : null}
+      {saveFailed ? <s-banner tone="critical" heading={t("saveFailed.heading")} /> : null}
       {active?.orders === "keep" && settings.shipDates && !settings.shipDates.enabled ? (
         <s-banner tone="warning" heading={t("shipDatesOff.heading")}>
           {t("shipDatesOff.body")}
@@ -450,7 +445,6 @@ export function VacationPage({ api }: { api: AdminApi }) {
                 {t("checkout.pauseMessage", { end: day(draft.endsOn), back: day(back) })}
               </s-banner>
             ) : null}
-            <s-text color="subdued">{t("checkout.pauseHelp")}</s-text>
           </s-stack>
         )}
       </s-section>
@@ -805,9 +799,7 @@ function SetupGuide(props: {
       case "notice":
         return (
           <>
-            <s-text color="subdued">
-              {settings.theme ? t("guide.notice.off", values) : t("guide.notice.unknown")}
-            </s-text>
+            <s-text color="subdued">{t("guide.notice.body")}</s-text>
             <s-stack direction="inline" gap="small" alignItems="center">
               <s-button variant="primary" href={noticeEditorUrl(api.apiKey)} target="_top">
                 {t("guide.notice.action")}

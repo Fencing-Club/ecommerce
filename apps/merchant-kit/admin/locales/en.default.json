@@ -434,8 +434,7 @@
   "vacation": {
     "heading": "Vacation",
     "loadFailed": {
-      "heading": "Vacation settings didn't load",
-      "body": "Shopify didn't return your vacation settings."
+      "heading": "Vacation settings didn't load"
     },
     "badge": {
       "scheduled": "Scheduled",
@@ -444,27 +443,25 @@
     },
     "empty": {
       "heading": "Plan time away",
-      "body": "Pick your dates. Customers see when their order ships on your store, at checkout and in an email.",
+      "body": "Show customers when orders ship, or pause orders until you're back.",
       "action": "Choose dates"
     },
     "saved": "Vacation saved",
     "saveFailed": {
-      "heading": "Couldn't save your changes",
-      "body": "Nothing changed on your store. Try saving again."
+      "heading": "Couldn't save your changes"
     },
-    "fixErrors": "Fix the errors to save",
-    "actionFailed": "Couldn't update your store. Try again.",
+    "actionFailed": "Couldn't update your store",
     "cancel": {
       "button": "Cancel vacation",
       "heading": "Cancel vacation?",
-      "body": "The storefront notice comes down and checkout won't change.",
+      "body": "This removes the storefront notice. Checkout stays as it is.",
       "done": "Vacation canceled"
     },
     "end": {
       "button": "End vacation",
       "heading": "End vacation now?",
-      "keepBody": "Checkout stops adding ship dates and the storefront notice comes down right away. Orders placed while you were away keep their ship date.",
-      "pauseBody": "Checkout opens and the storefront notice comes down right away.",
+      "keepBody": "This removes the storefront notice and stops adding ship dates at checkout. Orders placed while you were away keep their ship date.",
+      "pauseBody": "This removes the storefront notice and opens checkout.",
       "done": "Vacation ended"
     },
     "keepVacation": "Keep vacation",
@@ -480,23 +477,22 @@
       "startsOn": "First day away",
       "endsOn": "Last day away",
       "shipsOn": "Ship date",
-      "keepHelp": "Pick the first day you can't ship orders. Vacation mode turns on at 12:00 AM on {{start}} and off at 12:00 AM on {{back}}, {{zone}}.",
-      "pauseHelp": "Checkout closes at 12:00 AM on {{start}} and opens again at 12:00 AM on {{back}}, {{zone}}.",
-      "startedKeep": "Started {{start}}. You can still change your last day away and the ship date.",
-      "startedPause": "Started {{start}}. You can still change your last day away.",
-      "pickHelp": "Pick the first day you can't ship orders."
+      "keepHelp": "Your vacation runs from the start of {{start}} to the start of {{back}}, {{zone}}.",
+      "pauseHelp": "Checkout closes at the start of {{start}} and opens again at the start of {{back}}, {{zone}}.",
+      "pickHelp": "Choose the first day you can't ship orders.",
+      "started": "The first day can't change once your vacation starts."
     },
     "away": {
       "heading": "While you're away",
       "orders": "Orders placed",
       "viewOrders": "View orders",
-      "back": "Back",
+      "back": "Back on",
       "paused": "Checkout opens again {{back}}. Gift card and digital orders still come in."
     },
     "orders": {
       "heading": "Orders while you're away",
       "keep": "Keep taking orders",
-      "keepDetails": "Customers see the ship date before they buy, and each order gets an email saying when it ships. Orders wait in Unfulfilled as usual.",
+      "keepDetails": "Customers see the ship date before they buy. Orders wait in Unfulfilled as usual.",
       "pause": "Pause orders",
       "pauseDetails": "Checkout shows a message until you're back. Carts with only gift cards or digital products still check out. Point of sale orders aren't paused."
     },
@@ -525,7 +521,7 @@
     },
     "checkout": {
       "heading": "Checkout",
-      "keepIntro": "Example: how checkout names your rates while you're away",
+      "keepIntro": "While you're away, checkout adds the ship date to each rate name.",
       "rate": "{{rate}}, ships {{date}}",
       "pickup": "{{rate}}, ready {{date}}",
       "free": "Free",
@@ -534,25 +530,24 @@
       "samplePickup": "Store pickup",
       "rateHeader": "Rate",
       "priceHeader": "Price",
-      "keepHelp": "Prices stay the same. Only the names change, and only while you're away.",
+      "keepHelp": "Prices don't change.",
       "pauseIntro": "What customers see when they try to check out",
-      "pauseMessage": "We're away through {{end}}, so checkout is closed. It opens again on {{back}}.",
-      "pauseHelp": "Carts with only gift cards or digital products still check out."
+      "pauseMessage": "We're away through {{end}}, so checkout is closed. It opens again on {{back}}."
     },
     "email": {
       "heading": "Order email",
-      "label": "Email each order placed while you're away",
-      "details": "Sent a few minutes after each order comes in."
+      "label": "Email customers who order while you're away",
+      "details": "Says when their order ships. Sent a few minutes after they order."
     },
     "shipDatesOff": {
       "heading": "Checkout isn't showing ship dates",
-      "body": "Vacation ship dates is turned off in Shipping and delivery.",
+      "body": "The Vacation ship dates customization is off in Shipping and delivery.",
       "action": "Turn on",
       "done": "Ship dates turned on"
     },
     "ruleOff": {
       "heading": "Orders aren't paused",
-      "body": "The Vacation checkout rule is turned off in Checkout settings, so customers can still place orders.",
+      "body": "The Vacation checkout rule is off in Checkout settings.",
       "action": "Turn on",
       "done": "Checkout rule turned on"
     },
@@ -581,10 +576,9 @@
       },
       "notice": {
         "title": "Turn on the storefront notice",
-        "off": "Off in {{theme}}, your live theme.",
-        "unknown": "Customers see it at the top of every page.",
+        "body": "Customers see it at the top of every page.",
         "action": "Turn on",
-        "theme": "My theme shows the notice"
+        "theme": "Use your theme's notice"
       },
       "shipDate": {
         "title": "Add the Ship date block to product pages",
@@ -592,17 +586,17 @@
         "action": "Add block"
       },
       "deliveryDates": {
-        "title": "Turn off delivery dates by {{start}}",
-        "body": "Shopify's delivery dates don't know you're away. We'll remind you to turn them back on {{back}}.",
+        "title": "Turn off delivery dates before {{start}}",
+        "body": "Shopify's delivery dates don't skip your time away. This page reminds you on {{back}} to turn them back on.",
         "action": "Open shipping settings",
         "titleUndated": "Turn off delivery dates before you leave",
-        "bodyUndated": "Shopify's delivery dates don't know you're away.",
+        "bodyUndated": "Shopify's delivery dates don't skip your time away.",
         "titleAway": "Turn off delivery dates"
       }
     },
     "connect": {
       "heading": "Vacation emails can't send",
-      "body": "Merchant Kit's server didn't respond, so orders placed while you're away won't get an email."
+      "body": "Merchant Kit's server didn't respond, so customers who order while you're away won't get an email."
     }
   }
 }
