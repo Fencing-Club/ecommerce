@@ -232,16 +232,12 @@ export const vacationEmail: EmailKindData = {
 
 /**
  * Emails a new order's customer when it ships, when the store was away the day it was placed and something in the order
- * ships. The order's details are read only then, and nothing is sent until the store's sending domain is verified. An
- * order whose event comes again within a day is emailed once: Resend sends a key's email once for 24 hours, and turns
- * the key away with a 409 when the email changed. An address Resend refuses is logged, as sending again can't help;
- * any other failure throws, so the event is tried again.
+ * ships. The order's details are read only then. It comes from the store's verified domain, or the app's address until
+ * the store has one. An order whose event comes again within a day is emailed once: Resend sends a key's email once for
+ * 24 hours, and turns the key away with a 409 when the email changed. An address Resend refuses is logged, as sending
+ * again can't help; any other failure throws, so the event is tried again.
  */
 export async function sendVacationEmail(env: Env, shop: string, query: AdminQuery, orderId: string) {
-  const sender = await shopSender(env, shop)
-  if (!sender?.verified) {
-    return
-  }
   const check = await request<{
     shop: { ianaTimezone: string; vacation: { jsonValue: unknown } | null }
     order: { createdAt: string } | null
@@ -256,11 +252,12 @@ export async function sendVacationEmail(env: Env, shop: string, query: AdminQuer
   if (!order?.email || !order.requiresShipping) {
     return
   }
+  const sender = await shopSender(env, shop)
   const { template } = await shopTemplate(env, shop, "vacation")
   const values = vacationEmailValues(store, { ...orderValues(order), vacation: vacationDates(vacation) })
   const rendered = await renderTemplate(template, values, order.totalPriceSet.presentmentMoney.currencyCode)
   const email = {
-    from: fromHeader(sender, store.name),
+    from: fromHeader(env, sender, store.name),
     to: order.email,
     replyTo: store.contactEmail || store.email,
     subject: rendered.subject,

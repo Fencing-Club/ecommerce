@@ -29,7 +29,7 @@ code editor, which is CodeMirror and loads apart from the rest of the app.
   version.
 - Reset to default fills the editor with the default as an unsaved change and tells screen readers so. Saving keeps
   it; Discard brings back the shop's version.
-- Send test sends what's in the editor to the store owner, with the subject marked as a test. It needs a verified
-  sending domain; the page links to Settings until there is one.
+- Send test sends what's in the editor to the store owner, with the subject marked as a test, from the address
+  shoppers' email comes from.
 
 See [emails](emails.md) for what a template must pass and for adding an email.

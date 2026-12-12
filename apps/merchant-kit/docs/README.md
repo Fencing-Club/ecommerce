@@ -6,8 +6,8 @@ makes it, and Fencing Club is its first store. It runs three features:
 - **Bundle and save offers.** Each offer is an automatic discount made from the app's discount function. Staff set its
   packs and the products it covers in a settings panel on the discount's page, and the function takes the discount
   off at checkout.
-- **Back in stock.** Shoppers ask on a sold-out variant's page, and the app emails them, from the shop's own domain,
-  when it can be bought again.
+- **Back in stock.** Shoppers ask on a sold-out variant's page, and the app emails them when it can be bought
+  again.
 - **Vacation mode.** While the store is away, the storefront, checkout and an order email say when orders ship, or
   checkout closes until it's back.
 

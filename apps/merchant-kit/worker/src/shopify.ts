@@ -45,6 +45,8 @@ export interface Env {
   SHOPIFY_CLIENT_SECRET: string
   /** A Resend API key with full access, which sends email and adds and verifies each shop's sending domain. */
   RESEND_API_KEY: string
+  /** The app's own address, which a shop's email comes from until the shop verifies a domain of its own. */
+  DEFAULT_SENDER: string
   /** The SQS queue Shopify's events wait in. See docs/events.md. */
   SHOPIFY_EVENTS_QUEUE_URL?: string
   /** The keys of the AWS user that reads the queue, set as Worker secrets. */

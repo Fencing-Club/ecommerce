@@ -303,15 +303,6 @@ export function RestockPage({ api }: { api: AdminApi }) {
       />
 
       <s-stack gap="base">
-        {overview.sender?.verified ? null : (
-          <s-banner tone="warning" heading={t("emails.editor.noSender.heading")}>
-            {t("emails.editor.noSender.body")}
-            <s-button slot="secondary-actions" href="/settings">
-              {t("emails.editor.noSender.action")}
-            </s-button>
-          </s-banner>
-        )}
-
         <s-section padding="base" accessibilityLabel={t("restock.metrics.label")}>
           <s-grid gridTemplateColumns="1fr auto 1fr auto 1fr" gap="small">
             <Metric label={t("restock.metrics.waiting")} value={number(counts.waiting + counts.sending)} />
@@ -354,7 +345,6 @@ export function RestockPage({ api }: { api: AdminApi }) {
                         <s-button
                           commandFor={sendModalId}
                           command="--show"
-                          disabled={!overview.sender?.verified}
                           accessibilityLabel={t("restock.send.label", { item: itemName(demand.variantId) })}
                           onClick={() => setPendingSend(demand)}
                         >

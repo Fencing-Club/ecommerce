@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Vacation } from "../../shared/vacation"
 import { awayWhenPlaced } from "../src/vacation"
-import { adminCall, eventCall, type FakeOrder, fakeWorld, testEnv } from "./fakes"
+import { adminCall, defaultSender, eventCall, type FakeOrder, fakeWorld, testEnv } from "./fakes"
 
 const vacation: Vacation = {
   version: 1,
@@ -124,13 +124,13 @@ describe("sending the vacation email", () => {
     expect(world.state.sent).toEqual([])
   })
 
-  it("waits for the store's verified sending domain", async () => {
+  it("comes from the app's address until the store's domain is verified", async () => {
     for (const domain of world.state.domains.values()) {
       domain.status = "pending"
     }
     await adminCall(env, "/sender")
     await orderEvent()
-    expect(world.state.sent).toEqual([])
+    expect(world.state.sent).toEqual([expect.objectContaining({ from: `"Fencing Test" <${defaultSender}>` })])
   })
 
   it("drops an address Resend refuses, and tries again when Resend is down", async () => {

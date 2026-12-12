@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { handle } from "../src/index"
-import { adminCall, fakeWorld, otherShop, proxyCall, testEnv, variant } from "./fakes"
+import { adminCall, defaultSender, fakeWorld, otherShop, proxyCall, testEnv, variant } from "./fakes"
 
 let env: Awaited<ReturnType<typeof testEnv>>
 let world: ReturnType<typeof fakeWorld>
@@ -55,7 +55,7 @@ async function verifiedDomain() {
 describe("an email's template", () => {
   it("is the app's default until the shop saves its own", async () => {
     const answer = await (await template()).json()
-    expect(answer).toMatchObject({ custom: false, canSend: false, updatedAt: null })
+    expect(answer).toMatchObject({ custom: false, updatedAt: null })
     expect(answer.template).toEqual(answer.default)
     expect(answer.template.subject).toBe("It’s back: {{ product.title }}")
   })
@@ -174,7 +174,7 @@ describe("previewing an email", () => {
     expect(answer).toMatchObject({
       subject: "Sample product",
       html: "<p>Fencing Test Medium</p>",
-      from: null,
+      from: `"Fencing Test" <${defaultSender}>`,
       to: "alex.rivera@example.com",
       source: "sample",
       snippet: "Fencing Test Medium"
@@ -274,13 +274,10 @@ describe("sending a test email", () => {
       }
     })
 
-  it("needs a verified sending domain", async () => {
-    expect(await (await sendTest()).json()).toEqual({ error: "no-domain" })
+  it("sends from the app's address until the shop's domain is verified", async () => {
     await adminCall(env, "/sender", { method: "POST", body: { domain: "fencing.test" } })
-    const response = await sendTest()
-    expect(response.status).toBe(409)
-    expect(await response.json()).toEqual({ error: "unverified" })
-    expect(world.state.sent).toEqual([])
+    expect(await (await sendTest()).json()).toEqual({ to: "owner@fencing.test" })
+    expect(world.state.sent).toEqual([expect.objectContaining({ from: `"Fencing Test" <${defaultSender}>` })])
   })
 
   it("sends the draft to the shop owner from the shop's domain, marked as a test", async () => {
@@ -307,15 +304,12 @@ describe("sending a test email", () => {
 })
 
 describe("the editor's view of sending", () => {
-  it("shows who the email comes from once the shop has a sending domain", async () => {
+  it("shows the app's address until the shop's domain is verified, then the shop's", async () => {
     await adminCall(env, "/sender", { method: "POST", body: { domain: "fencing.test" } })
-    const response = await preview({ subject: "Back", html: "<p>Back</p>" })
-    expect((await response.json()).from).toBe('"Fencing Test" <alerts@fencing.test>')
-  })
-
-  it("says the shop can send once its domain is verified", async () => {
+    const from = async () => (await (await preview({ subject: "Back", html: "<p>Back</p>" })).json()).from
+    expect(await from()).toBe(`"Fencing Test" <${defaultSender}>`)
     await verifiedDomain()
-    expect(await (await template()).json()).toMatchObject({ canSend: true })
+    expect(await from()).toBe('"Fencing Test" <alerts@fencing.test>')
   })
 })
 

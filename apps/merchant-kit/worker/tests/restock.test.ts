@@ -1,6 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import worker from "../src/index"
-import { adminCall, eventCall, fakeWorld, hour, proxyCall, shop, testEnv, variant, workContext } from "./fakes"
+import {
+  adminCall,
+  defaultSender,
+  eventCall,
+  fakeWorld,
+  hour,
+  proxyCall,
+  shop,
+  testEnv,
+  variant,
+  workContext
+} from "./fakes"
 
 let env: Awaited<ReturnType<typeof testEnv>>
 let world: ReturnType<typeof fakeWorld>
@@ -112,6 +123,20 @@ describe("asking for an alert on the storefront", () => {
     await ask("again@example.com")
     expect(await requests()).toEqual([expect.objectContaining({ status: "waiting", sentAt: null })])
   })
+
+  it("alerts a shopper again when stock comes back after they asked again", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-12-01T10:00:00Z"))
+    await addVerifiedDomain()
+    await ask("again@example.com")
+    await stockComesBack()
+    restock(0)
+    vi.setSystemTime(new Date("2026-12-01T11:00:00Z"))
+    await ask("again@example.com")
+    await stockComesBack(2)
+    expect(recipients()).toEqual(["again@example.com", "again@example.com"])
+    expect(await requests("?status=sent")).toHaveLength(1)
+  })
 })
 
 describe("sending alerts", () => {
@@ -190,16 +215,6 @@ describe("sending alerts", () => {
     const before = world.state.adminQueries
     await stockComesBack()
     expect(world.state.adminQueries).toBe(before)
-  })
-
-  it("holds alerts until the shop's domain is verified", async () => {
-    for (const domain of world.state.domains.values()) {
-      domain.status = "pending"
-    }
-    await adminCall(env, "/sender")
-    await ask("first@example.com")
-    await stockComesBack()
-    expect(world.state.sent).toEqual([])
   })
 
   it("holds alerts while the shop has them turned off, but still takes requests", async () => {
@@ -307,6 +322,22 @@ describe("sending alerts", () => {
   })
 })
 
+describe("sending before the shop has its own domain", () => {
+  it.each([
+    ["no domain", null],
+    ["a domain that isn't verified yet", false]
+  ])("emails from the app's address, with the shop's name, with %s", async (_, verified) => {
+    if (verified !== null) {
+      await addVerifiedDomain(verified)
+    }
+    await ask("first@example.com")
+    await stockComesBack()
+    expect(world.state.sent).toEqual([
+      expect.objectContaining({ from: `"Fencing Test" <${defaultSender}>`, reply_to: "help@fencing.test" })
+    ])
+  })
+})
+
 describe("unsubscribing", () => {
   beforeEach(async () => {
     world.state.variants.set("gid://shopify/ProductVariant/12", variant(12))
@@ -392,7 +423,6 @@ describe("the Back in stock page's data", () => {
     const summary = await (await adminCall(env, "/restock")).json()
     expect(summary).toMatchObject({
       settings: { enabled: true, minimumStock: 1, alertsPerUnit: null, hoursBetweenRounds: 24 },
-      sender: null,
       counts: { waiting: 3, sending: 0, sent: 0, failed: 0 },
       variants: [
         { variantId: sword.id, waiting: 2 },

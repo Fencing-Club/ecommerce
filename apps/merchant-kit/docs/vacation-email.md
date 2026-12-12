@@ -8,10 +8,10 @@ emails the order when:
 
 - the store has the email turned on,
 - the order was placed on a day away, in the store's time zone,
-- it has an email address,
-- something in it needs shipping, and
-- the store's sending domain is verified.
+- it has an email address, and
+- something in it needs shipping.
 
+It comes from the store's verified domain, or the app's address until the store has one; see [emails](emails.md).
 `sendVacationEmail` in `worker/src/vacation.ts` decides and sends. Orders placed before the store connected to the
 Worker, by opening any Merchant Kit page, get no email. The email's idempotency key is the order's ID, so an event
 that comes again within a day sends nothing new. An address Resend refuses drops the email; any other failure leaves

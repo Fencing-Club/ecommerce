@@ -207,7 +207,6 @@
       "sendTest": "Send test email",
       "settings": "Email settings",
       "edit": "Edit email",
-      "noSender": "Emails go out once you verify a sending domain.",
       "loadFailed": "Couldn't load the email"
     },
     "kinds": {
@@ -319,7 +318,6 @@
         "from": "From",
         "to": "To",
         "subject": "Subject",
-        "noSender": "Add a sending domain",
         "frame": "Email preview",
         "paused": "Preview shows the last version without errors.",
         "failed": "Couldn't load the preview",
@@ -354,11 +352,6 @@
         "sent": "Test sent to {{email}}",
         "tooMany": "Too many tests. Try again in a minute.",
         "failed": "Couldn't send the test"
-      },
-      "noSender": {
-        "heading": "Verify a sending domain to send emails",
-        "body": "Emails go out from your own domain once it's verified.",
-        "action": "Go to Settings"
       }
     }
   },
@@ -704,7 +697,7 @@
     "failed": "Something went wrong. Try again.",
     "domain": {
       "heading": "Sending domain",
-      "intro": "Emails to shoppers go out from a domain you own, so they reach inboxes and show your name.",
+      "intro": "Emails to shoppers come from Merchant Kit's address, with your store's name. Add your own domain to send from it instead.",
       "label": "Domain",
       "placeholder": "mail.yourstore.com",
       "details": "A subdomain keeps these emails apart from your other email.",
@@ -717,7 +710,7 @@
       "verified": "Emails go out from {{address}}.",
       "remove": "Remove domain",
       "removeHeading": "Remove {{domain}}?",
-      "removeBody": "Emails to shoppers stop until you add a domain again.",
+      "removeBody": "Emails to shoppers come from Merchant Kit's address until you add a domain again.",
       "removeConfirm": "Remove domain",
       "cancel": "Cancel",
       "removed": "Domain removed"
@@ -794,8 +787,6 @@
       "none": "Nothing sent. The item isn't for sale online.",
       "held": {
         "disabled": "Turn on back-in-stock emails to send them",
-        "no-domain": "Add a sending domain in Settings first",
-        "unverified": "Verify your sending domain in Settings first",
         "not-connected": "Open Merchant Kit's Bundle and save page, then try again"
       }
     },

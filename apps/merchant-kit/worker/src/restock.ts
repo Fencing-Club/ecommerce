@@ -435,7 +435,7 @@ const sha256Hex = async (text: string) =>
 export type SendResult = {
   sent: number
   failed: number
-  held?: "disabled" | "no-domain" | "unverified" | "not-connected"
+  held?: "disabled" | "not-connected"
 }
 
 type Claimed = typeof restockRequests.$inferSelect
@@ -526,13 +526,6 @@ export async function sendRestockAlerts(
   if (!settings.enabled && !options.manual) {
     return { sent: 0, failed: 0, held: "disabled" }
   }
-  const sender = await shopSender(env, shop)
-  if (!sender) {
-    return { sent: 0, failed: 0, held: "no-domain" }
-  }
-  if (!sender.verified) {
-    return { sent: 0, failed: 0, held: "unverified" }
-  }
   const filters: (SQL | undefined)[] = [eq(restockRequests.shop, shop), isUnclaimed(now)]
   if (options.inventoryItemIds) {
     filters.push(inArray(restockRequests.inventoryItemId, options.inventoryItemIds))
@@ -560,8 +553,8 @@ export async function sendRestockAlerts(
     }
     throw error
   }
-  const { template } = await shopTemplate(env, shop, "back-in-stock")
-  const from = fromHeader(sender, found.shop.name)
+  const [{ template }, sender] = await Promise.all([shopTemplate(env, shop, "back-in-stock"), shopSender(env, shop)])
+  const from = fromHeader(env, sender, found.shop.name)
   const run = crypto.randomUUID()
   const result: SendResult = { sent: 0, failed: 0 }
   for (const variant of found.variants.filter(isBuyableOnline)) {
@@ -618,8 +611,9 @@ async function sendAlerts(
       headers: { "List-Unsubscribe": `<${link}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
     })
   }
-  // The same requests sent again, after a run died before marking them, send nothing new.
-  const key = `restock-${await sha256Hex(batch.map(({ id }) => id).join(","))}`
+  // The same requests sent again, after a run died before marking them, send nothing new. A shopper who asks again
+  // after an alert is a new request, with a new time.
+  const key = `restock-${await sha256Hex(batch.map(({ id, requestedAt }) => `${id}:${requestedAt.getTime()}`).join(","))}`
   await sendBatch(env, emails, key)
 }
 
