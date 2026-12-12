@@ -1,6 +1,6 @@
 query CartInput(
-  $customerTags: [String!]
-  $limitTags: [String!]
+  $tags: [String!]
+  $collectionIds: [ID!]
   $startsAt: DateTimeWithoutTimezone = "2000-01-01T00:00:00"
   $endsAt: DateTimeWithoutTimezone = "2999-12-31T23:59:59"
   $attribute1: String
@@ -26,8 +26,15 @@ query CartInput(
   cart {
     buyerIdentity {
       customer {
-        inRule: hasAnyTag(tags: $customerTags)
-        limited: hasAnyTag(tags: $limitTags)
+        tagged: hasTags(tags: $tags) {
+          tag
+          hasTag
+        }
+      }
+    }
+    cost {
+      subtotalAmount {
+        currencyCode
       }
     }
     custom1: attribute(key: $attribute1) {
@@ -82,6 +89,7 @@ query CartInput(
           product {
             title
             isGiftCard
+            inCollections: inAnyCollection(ids: $collectionIds)
           }
         }
       }

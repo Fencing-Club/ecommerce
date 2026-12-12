@@ -27,7 +27,7 @@ import {
   type ScriptSource
 } from "../../shared/pageMarkup"
 import { sectionNames, writingScript } from "../../shared/themeScripts"
-import { database } from "./db"
+import { chunks, database } from "./db"
 import {
   structuredDataChecks as checks,
   structuredDataFindingScripts as findingScripts,
@@ -64,10 +64,6 @@ const day = 24 * 60 * 60 * 1000
 
 /** Alerts go out at most this often, and daily checks start no closer together. */
 const alertEvery = 20 * 60 * 60 * 1000
-
-/** D1 binds at most 100 values to one query, so long lists go in parts. */
-const chunks = <Item>(items: readonly Item[], size: number) =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size))
 
 const userAgent = "Merchant Kit structured data check"
 

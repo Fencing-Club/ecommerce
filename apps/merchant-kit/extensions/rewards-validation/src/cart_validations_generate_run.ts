@@ -1,4 +1,13 @@
-import { maxTiers, parseValidationConfig, qualifies, toCents } from "../../../shared/rewardsCheckout"
+import {
+  countsTowardTiers,
+  giftsFor,
+  maxTiers,
+  parseValidationConfig,
+  tierCents,
+  tierFor,
+  toCents,
+  type ValidationTier
+} from "../../../shared/rewardsCheckout"
 import {
   BuyerJourneyStep,
   type CartInput,
@@ -12,9 +21,8 @@ type CartLine = Cart["lines"][number]
 /** A gift's cart line carries its tier's ID in the `_reward` line property. */
 const tierOf = (line: CartLine) => line.reward?.value ?? null
 
-/** Gifts ship with the order, so gift cards don't count toward them. */
-const isGiftCard = (line: CartLine) =>
-  line.merchandise.__typename === "ProductVariant" && line.merchandise.product.isGiftCard
+const productOf = (line: CartLine) =>
+  line.merchandise.__typename === "ProductVariant" ? line.merchandise.product : null
 
 /** The custom gift a shopper chose for the tier at this index, from the attribute its input variable names. */
 const customGiftAt = (cart: Cart, index: number) =>
@@ -56,8 +64,9 @@ const checkedSteps = new Set<BuyerJourneyStep | null | undefined>([
 /**
  * The Rewards checkout rule: stops checkout when a gift no longer earns its place. A gift line must be for a gift
  * that's on, in a tier the cart reaches, one unit, and free, which the Rewards discount decides with the dates and the
- * customer rule. A custom gift's cart attribute must name a gift that's on, in a tier the cart reaches, within the
- * dates, for a customer the rule allows. The storefront removes such gifts itself; this is the backstop.
+ * customer rules. A custom gift's cart attribute must name a gift that's on and in stock, in a tier the cart reaches,
+ * within the dates, for a customer the rules allow. A tier outside its own dates offers no gifts in its settings. The
+ * storefront removes such gifts itself; this is the backstop.
  */
 export function cartValidationsGenerateRun(input: CartInput): CartValidationsGenerateRunResult {
   const config = parseValidationConfig(input.validation.metafield?.jsonValue)
@@ -65,14 +74,16 @@ export function cartValidationsGenerateRun(input: CartInput): CartValidationsGen
     return { operations: [] }
   }
   const { cart } = input
-  const customer = cart.buyerIdentity?.customer
-  const earned =
-    qualifies(config.match, customer?.inRule ?? false) && !customer?.limited && input.shop.localTime.inDates
+  const tags = cart.buyerIdentity?.customer?.tagged ?? []
+  const giftsEarned = giftsFor(config, tags) && input.shop.localTime.inDates
   const rate = Number(input.presentmentCurrencyRate)
+  const currency = cart.cost.subtotalAmount.currencyCode
   const subtotal = cart.lines
-    .filter((line) => tierOf(line) === null && !isGiftCard(line))
+    .filter((line) => tierOf(line) === null && countsTowardTiers(config.counting, productOf(line)))
     .reduce((sum, line) => sum + toCents(line.cost.subtotalAmount.amount), 0)
-  const reaches = (minimum: number) => subtotal >= toCents(minimum, rate)
+  /** Whether the cart earns a tier's gift: the gifts' rules, the tier's own rule, and its amount. */
+  const earns = (tier: ValidationTier) =>
+    giftsEarned && tierFor(tier, tags) && subtotal >= tierCents(tier, currency, rate)
 
   const errors: ValidationError[] = []
   const stop = (message: string) => errors.push({ message, target: "$.cart" })
@@ -89,7 +100,7 @@ export function cartValidationsGenerateRun(input: CartInput): CartValidationsGen
       tier !== undefined &&
       line.merchandise.__typename === "ProductVariant" &&
       tier.variantIds.includes(line.merchandise.id)
-    if (!isOffered || !reaches(tier.minimum) || !earned) {
+    if (!isOffered || !earns(tier)) {
       stop(noLonger(name))
     } else if (line.quantity > 1) {
       stop(`Change the quantity of ${name} to 1 to check out.`)
@@ -103,7 +114,7 @@ export function cartValidationsGenerateRun(input: CartInput): CartValidationsGen
     if (chosen === null) {
       return
     }
-    if (!tier.customGifts.includes(chosen) || !reaches(tier.minimum) || !earned) {
+    if (!tier.customGifts.includes(chosen) || !earns(tier)) {
       stop(noLonger(theGift(chosen)))
     }
   })

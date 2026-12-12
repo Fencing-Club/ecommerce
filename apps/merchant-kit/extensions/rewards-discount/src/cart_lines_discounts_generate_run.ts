@@ -1,4 +1,11 @@
-import { parseDiscountConfig, qualifies, toCents } from "../../../shared/rewardsCheckout"
+import {
+  countsTowardTiers,
+  giftsFor,
+  parseDiscountConfig,
+  tierCents,
+  tierFor,
+  toCents
+} from "../../../shared/rewardsCheckout"
 import {
   type CartInput,
   type CartLinesDiscountsGenerateRunResult,
@@ -12,34 +19,35 @@ type CartLine = CartInput["cart"]["lines"][number]
 /** A gift's cart line carries its tier's ID in the `_reward` line property. */
 const tierOf = (line: CartLine) => line.reward?.value ?? null
 
-/** Gifts ship with the order, so gift cards don't count toward them. */
-const isGiftCard = (line: CartLine) =>
-  line.merchandise.__typename === "ProductVariant" && line.merchandise.product.isGiftCard
+const productOf = (line: CartLine) =>
+  line.merchandise.__typename === "ProductVariant" ? line.merchandise.product : null
 
 /**
  * Rewards: for each gift tier the cart reaches, makes one unit of the first gift line for that tier free. A cart
- * reaches a tier with its subtotal before discounts, leaving out gift lines and gift cards, converted to the cart's currency at
- * checkout's rate. The customer rule and the one gift order per customer come from the customer's tags.
+ * reaches a tier with its subtotal before discounts of the lines that count, leaving out gift lines and gift cards,
+ * against the tier's own amount in the cart's currency or its amount converted at checkout's rate. The customer rules
+ * and the one gift order per customer come from the customer's tags.
  */
 export function cartLinesDiscountsGenerateRun(input: CartInput): CartLinesDiscountsGenerateRunResult {
   const config = parseDiscountConfig(input.discount.metafield?.jsonValue)
   if (!config || !input.discount.discountClasses.includes(DiscountClass.Product)) {
     return { operations: [] }
   }
-  const customer = input.cart.buyerIdentity?.customer
-  if (!qualifies(config.match, customer?.inRule ?? false) || customer?.limited) {
+  const tags = input.cart.buyerIdentity?.customer?.tagged ?? []
+  if (!giftsFor(config, tags)) {
     return { operations: [] }
   }
 
   const { lines } = input.cart
   const subtotal = lines
-    .filter((line) => tierOf(line) === null && !isGiftCard(line))
+    .filter((line) => tierOf(line) === null && countsTowardTiers(config.counting, productOf(line)))
     .reduce((sum, line) => sum + toCents(line.cost.subtotalAmount.amount), 0)
   const rate = Number(input.presentmentCurrencyRate)
+  const currency = input.cart.cost.subtotalAmount.currencyCode
 
   const candidates: ProductDiscountCandidate[] = []
   for (const tier of config.tiers) {
-    if (subtotal < toCents(tier.minimum, rate)) {
+    if (!tierFor(tier, tags) || subtotal < tierCents(tier, currency, rate)) {
       continue
     }
     const gift = lines.find(

@@ -16,9 +16,7 @@ const closed = {
   operations: [
     {
       validationAdd: {
-        errors: [
-          { message: "We're away through Jan 4, so checkout is closed. It opens again on Jan 5.", target: "$.cart" }
-        ]
+        errors: [{ message: "We're closed. Checkout opens again Jan 5.", target: "$.cart" }]
       }
     }
   ]

@@ -57,24 +57,31 @@ export function themeSetup(name: string, settingsData: string, productTemplate: 
 
 export type SetupStep = "dates" | "notice" | "shipDate" | "deliveryDates"
 
+/** The storefront parts a theme can draw itself from the vacation metafield, in place of the app's blocks. */
+export type ThemePart = "notice" | "shipDate"
+
+/** Which parts staff said their theme draws itself. */
+export type ThemeDraws = Record<ThemePart, boolean>
+
 type SetupState = {
   /** Whether the store has a vacation saved. */
   saved: boolean
   orders: VacationOrders
   theme: ThemeSetup | null
-  themeNotice: boolean
+  themeDraws: ThemeDraws
   deliveryDatesEnabled: boolean
 }
 
 /**
- * The guide's steps, in order, each done or not. Delivery dates matter only while orders keep coming in: when they're
+ * The guide's steps, in order, each done or not. A theme step is done when the live theme has the app's block, or when
+ * staff said their theme draws that part itself. Delivery dates matter only while orders keep coming in: when they're
  * paused, checkout is closed anyway.
  */
 export function setupSteps(state: SetupState): { step: SetupStep; done: boolean }[] {
   const steps: { step: SetupStep; done: boolean }[] = [
     { step: "dates", done: state.saved },
-    { step: "notice", done: state.themeNotice || state.theme?.notice === true },
-    { step: "shipDate", done: state.theme?.shipDate === true }
+    { step: "notice", done: state.themeDraws.notice || state.theme?.notice === true },
+    { step: "shipDate", done: state.themeDraws.shipDate || state.theme?.shipDate === true }
   ]
   if (state.orders === "keep") {
     steps.push({ step: "deliveryDates", done: !state.deliveryDatesEnabled })

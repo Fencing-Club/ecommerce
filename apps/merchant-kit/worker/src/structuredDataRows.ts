@@ -4,7 +4,7 @@
 import { and, asc, eq, gt, inArray, isNotNull, isNull, ne, or } from "drizzle-orm"
 import type { FindingRow, IgnoreRow, PageCheckRow, PageRow, PublishRow, SourceRow } from "../../shared/issueReport"
 import { isRuleId } from "../../shared/markupRules"
-import { database } from "./db"
+import { chunks, database } from "./db"
 import {
   structuredDataChecks as checks,
   structuredDataFindingScripts as findingScripts,
@@ -19,10 +19,6 @@ import {
 import type { Env } from "./shopify"
 
 const day = 24 * 60 * 60 * 1000
-
-/** D1 binds at most 100 values to one query, so long lists go in parts. */
-const chunks = <Item>(items: readonly Item[], size: number) =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size))
 
 export type ReportRows = {
   pages: PageRow[]

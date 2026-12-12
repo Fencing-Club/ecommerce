@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks"
 import { numericId } from "../../../shared/adminApi"
-import type { CustomGift, Gift, ProductGift } from "../../../shared/rewards"
+import { type CustomGift, type Gift, maxGiftStock, type ProductGift } from "../../../shared/rewards"
 import type { GiftProduct } from "../../../shared/rewardsAdmin"
 import { fetchGiftProducts } from "../../../shared/rewardsAdmin"
 import type { AdminApi } from "../adminApi"
@@ -26,6 +26,8 @@ type Draft = {
   count: string
   value: string
   cost: string
+  trackStock: boolean
+  inStock: string
   on: boolean
 }
 
@@ -42,10 +44,12 @@ const emptyDraft: Draft = {
   count: "1",
   value: "",
   cost: "",
+  trackStock: false,
+  inStock: "",
   on: true
 }
 
-function toDraft(gift: Gift | null, canAddProduct: boolean): Draft {
+function toDraft(gift: Gift | null, canAddProduct: boolean, stock: Record<string, number>): Draft {
   if (!gift) {
     return { ...emptyDraft, type: canAddProduct ? "product" : "custom" }
   }
@@ -59,8 +63,16 @@ function toDraft(gift: Gift | null, canAddProduct: boolean): Draft {
         imageId: gift.imageId,
         image: gift.image,
         value: amountField(gift.value),
-        cost: amountField(gift.cost)
+        cost: amountField(gift.cost),
+        trackStock: gift.id in stock,
+        inStock: gift.id in stock ? String(stock[gift.id]) : ""
       }
+}
+
+/** A stock count as typed: a whole number from 0, or null. */
+function parseStock(value: string) {
+  const count = value.trim() === "" ? Number.NaN : Number(value)
+  return Number.isInteger(count) && count >= 0 && count <= maxGiftStock ? count : null
 }
 
 /** A whole number of things, at least 1. */
@@ -77,6 +89,7 @@ export function GiftDialog({
   productGifts,
   addsToOrders,
   products,
+  stock,
   onProduct,
   onSave,
   onRemove,
@@ -92,9 +105,12 @@ export function GiftDialog({
   /** Whether custom gifts go on orders, so the packer needs no note. */
   addsToOrders: boolean
   products: ReadonlyMap<string, GiftProduct>
+  /** The tracked custom gifts' stock, by gift ID. */
+  stock: Record<string, number>
   /** Keeps a product the picker found, so the page can show it. */
   onProduct: (product: GiftProduct) => void
-  onSave: (gift: Gift) => void
+  /** Keeps the gift and, for a custom gift, its stock: a count, or null when it isn't tracked. */
+  onSave: (gift: Gift, inStock: number | null) => void
   /** Removes the gift being edited, from the dialog's footer when its product was deleted. */
   onRemove: (gift: Gift) => void
   onClose: () => void
@@ -104,17 +120,17 @@ export function GiftDialog({
   const modal = useRef<HTMLElementTagNameMap["s-modal"]>(null)
   const editing = target?.gift ?? null
   const canAddProduct = editing?.type === "product" || productGifts < maxProductGifts
-  const [draft, setDraft] = useState<Draft>(() => toDraft(editing, canAddProduct))
+  const [draft, setDraft] = useState<Draft>(() => toDraft(editing, canAddProduct, stock))
   const [upload, setUpload] = useState<Upload>({ state: "idle" })
   const lastFile = useRef<File | null>(null)
   /** Add gift was pressed during an upload, so the gift is added once the photo is in. */
   const [saveAfterUpload, setSaveAfterUpload] = useState(false)
-  const [errors, setErrors] = useState<{ product?: string; name?: string; photo?: string }>({})
+  const [errors, setErrors] = useState<{ product?: string; name?: string; photo?: string; inStock?: string }>({})
   const [picking, setPicking] = useState(false)
 
   useEffect(() => {
     if (target) {
-      setDraft(toDraft(target.gift, canAddProduct))
+      setDraft(toDraft(target.gift, canAddProduct, stock))
       setUpload({ state: "idle" })
       setSaveAfterUpload(false)
       setErrors({})
@@ -206,11 +222,15 @@ export function GiftDialog({
         productId: product?.productId ?? (editing?.type === "product" ? editing.productId : ""),
         name: shownName
       }
-      onSave(gift)
+      onSave(gift, null)
       return
     }
-    if (draft.name.trim() === "") {
-      setErrors({ name: t("rewards.dialog.enterName") })
+    const inStock = draft.trackStock ? parseStock(draft.inStock) : null
+    if (draft.name.trim() === "" || (draft.trackStock && inStock === null)) {
+      setErrors({
+        name: draft.name.trim() === "" ? t("rewards.dialog.enterName") : undefined,
+        inStock: draft.trackStock && inStock === null ? t("rewards.dialog.enterStock") : undefined
+      })
       return
     }
     const gift: CustomGift = {
@@ -222,7 +242,7 @@ export function GiftDialog({
       value: parseAmount(draft.value),
       cost: parseAmount(draft.cost)
     }
-    onSave(gift)
+    onSave(gift, inStock)
   }
 
   const productDetails = (found: GiftProduct) =>
@@ -406,6 +426,30 @@ export function GiftDialog({
                 onInput={(event) => setDraft({ ...draft, cost: event.currentTarget.value })}
               />
             </s-grid>
+            <s-stack gap="small-200">
+              <s-checkbox
+                label={t("rewards.dialog.trackStock")}
+                checked={draft.trackStock}
+                onChange={(event) => {
+                  setDraft({ ...draft, trackStock: event.currentTarget.checked })
+                  setErrors({ ...errors, inStock: undefined })
+                }}
+              />
+              {draft.trackStock && (
+                <s-box paddingInlineStart="large-100">
+                  <s-number-field
+                    label={t("rewards.dialog.inStock")}
+                    details={t("rewards.dialog.inStockHelp")}
+                    min={0}
+                    max={maxGiftStock}
+                    step={1}
+                    value={draft.inStock}
+                    error={errors.inStock}
+                    onInput={(event) => setDraft({ ...draft, inStock: event.currentTarget.value })}
+                  />
+                </s-box>
+              )}
+            </s-stack>
             {!addsToOrders && <s-banner tone="info">{t("rewards.dialog.packNote")}</s-banner>}
           </>
         )}

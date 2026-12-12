@@ -1,9 +1,91 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7af67b57-f28c-4f23-870a-dbfa6158b312",
+  "id": "8dd49f07-5e50-4a5e-b938-8dcdf375d23b",
   "prevId": "9a7e2c56-4210-4321-b169-2f29c539e0ad",
   "tables": {
+    "custom_gift_stock": {
+      "name": "custom_gift_stock",
+      "columns": {
+        "shop": {
+          "name": "shop",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gift_id": {
+          "name": "gift_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "in_stock": {
+          "name": "in_stock",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "custom_gift_stock_shop_gift_id_pk": {
+          "columns": ["shop", "gift_id"],
+          "name": "custom_gift_stock_shop_gift_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "custom_gift_takes": {
+      "name": "custom_gift_takes",
+      "columns": {
+        "shop": {
+          "name": "shop",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gift_id": {
+          "name": "gift_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "custom_gift_takes_shop_gift_id_custom_gift_stock_shop_gift_id_fk": {
+          "name": "custom_gift_takes_shop_gift_id_custom_gift_stock_shop_gift_id_fk",
+          "tableFrom": "custom_gift_takes",
+          "tableTo": "custom_gift_stock",
+          "columnsFrom": ["shop", "gift_id"],
+          "columnsTo": ["shop", "gift_id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "custom_gift_takes_shop_order_id_gift_id_pk": {
+          "columns": ["shop", "order_id", "gift_id"],
+          "name": "custom_gift_takes_shop_order_id_gift_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "email_templates": {
       "name": "email_templates",
       "columns": {
@@ -348,216 +430,6 @@
         "reward_orders_shop_order_id_pk": {
           "columns": ["shop", "order_id"],
           "name": "reward_orders_shop_order_id_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "search_console_connections": {
-      "name": "search_console_connections",
-      "columns": {
-        "shop": {
-          "name": "shop",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "refresh_token": {
-          "name": "refresh_token",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "site_url": {
-          "name": "site_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "connected_at": {
-          "name": "connected_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "refreshed_at": {
-          "name": "refreshed_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "lost_at": {
-          "name": "lost_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "search_console_impressions": {
-      "name": "search_console_impressions",
-      "columns": {
-        "shop": {
-          "name": "shop",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "date": {
-          "name": "date",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "appearance": {
-          "name": "appearance",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "impressions": {
-          "name": "impressions",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "search_console_impressions_shop_date_appearance_pk": {
-          "columns": ["shop", "date", "appearance"],
-          "name": "search_console_impressions_shop_date_appearance_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "search_console_inspections": {
-      "name": "search_console_inspections",
-      "columns": {
-        "page_id": {
-          "name": "page_id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "inspected_at": {
-          "name": "inspected_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "index_verdict": {
-          "name": "index_verdict",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "last_crawl_at": {
-          "name": "last_crawl_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "rich_verdict": {
-          "name": "rich_verdict",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "search_console_inspections_page_id_structured_data_pages_id_fk": {
-          "name": "search_console_inspections_page_id_structured_data_pages_id_fk",
-          "tableFrom": "search_console_inspections",
-          "tableTo": "structured_data_pages",
-          "columnsFrom": ["page_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "search_console_issues": {
-      "name": "search_console_issues",
-      "columns": {
-        "page_id": {
-          "name": "page_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "type": {
-          "name": "type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "severity": {
-          "name": "severity",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "message": {
-          "name": "message",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "search_console_issues_page_id_search_console_inspections_page_id_fk": {
-          "name": "search_console_issues_page_id_search_console_inspections_page_id_fk",
-          "tableFrom": "search_console_issues",
-          "tableTo": "search_console_inspections",
-          "columnsFrom": ["page_id"],
-          "columnsTo": ["page_id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "search_console_issues_page_id_position_pk": {
-          "columns": ["page_id", "position"],
-          "name": "search_console_issues_page_id_position_pk"
         }
       },
       "uniqueConstraints": {},

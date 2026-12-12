@@ -17,22 +17,24 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
   tried again a minute later.
 - **New orders:** `orders/create` adds the custom gifts a shopper chose to the order as free items, so packing slips
   and invoices list them; see [custom gifts](rewards.md#custom-gifts). It also records the rewards the order got, and
-  what they cost, for [results](rewards.md#results); an event delivered again replaces the record. `orders/cancelled`
-  drops it. While the store is away, it emails the customer when the order ships; see
+  what they cost, for [results](rewards.md#results); an event delivered again replaces the record. It takes tracked
+  custom gifts from their stock; see [custom gifts' stock](rewards.md#custom-gifts-stock). `orders/cancelled` drops
+  the record and puts the stock back. While the store is away, it emails the customer when the order ships; see
   [the vacation email](vacation-email.md). The subscription's `include_fields` limits both events to the order's ID. A
   failure leaves the event in the queue, except an order Shopify won't edit, which gets a warning and no gift items.
 - **Refunds:** `refunds/create` updates a rewarded order's amounts for results, and tags the order
   `Below rewards tier` when refunds took it below a reward it got; see [refunds](rewards.md#refunds). Its
   subscription's `include_fields` limits the event to the order's ID.
 - **The Rewards page:** `/api/rewards/results` answers the page's results for the last 7, 30 or 90 days, with the
-  store's sales over the same days from Shopify's reports (`worker/src/storeSales.ts`). Serving the page itself, the
-  Worker marks it when the shop has had a rewarded order, so its skeleton has a Results card.
+  store's sales over the same days from Shopify's reports (`worker/src/storeSales.ts`), and `/api/rewards/stock` reads
+  and sets custom gifts' stock. Serving the page itself, the Worker marks it when the shop has had a rewarded order, so
+  its skeleton has a Results card.
 - **Daily run:** a cron trigger rebuilds every connected shop's copies each morning, which also catches an offer whose
   start or end time passed. It also refreshes each shop's [store facts](store-facts.md) from its shipping settings.
-- **Free shipping's dates:** every fifth minute, the cron trigger that reads the queue also turns free shipping's rates
-  on when its start comes and off when its end passes, then rebuilds the Rewards copy. Shipping rates have no dates of
-  their own, so a rate changes at most five minutes late. Gifts need no such run: the Rewards discount carries its own
-  dates.
+- **Reward dates:** every fifth minute, the cron trigger that reads the queue also turns free shipping's rates on when
+  its start comes and off when its end passes, then rebuilds the Rewards copy. Shipping rates have no dates of their
+  own, so a rate changes at most five minutes late. The Rewards discount carries the gifts' own dates, but not a
+  tier's, so the same run writes checkout's gift settings again when a tier's dates start or end.
 - **Back in stock:** `inventory_levels/update`, filtered to stock above zero, and an hourly cron trigger send the
   alerts that are due; see [back in stock](back-in-stock.md).
 - **Storefront check:** the Structured data page posts the admin's ID token to `/api/storefront-check`. The Worker fetches
@@ -43,8 +45,8 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
   time. See [structured data checks](structured-data-issues.md).
 - **Uninstalling:** the `app/uninstalled` event drops the shop's tokens.
 - **Privacy events:** every public app answers Shopify's three. `shop/redact` erases everything the app holds for the
-  shop, its results and tokens too. `customers/redact` drops the customer's back-in-stock requests, see
-  [back in stock](back-in-stock.md), and the Rewards results of the orders it names.
+  shop, its results, stock and tokens too. `customers/redact` drops the customer's back-in-stock requests, see
+  [back in stock](back-in-stock.md), and the Rewards results and stock takes of the orders it names.
 - **Logs:** a failed rebuild logs the topic, the shop and the error. Workers Logs keeps them: open the Worker in the
   Cloudflare dashboard, then its Observability tab.
 

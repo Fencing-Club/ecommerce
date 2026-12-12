@@ -911,7 +911,7 @@
       "keepSoon": "Orders placed {{start}} to {{end}} ship {{ships}}.",
       "keepAway": "Orders placed now ship {{ships}}.",
       "pausedSoon": "Checkout closes {{start}} to {{end}}.",
-      "pausedAway": "We're away through {{end}}. Checkout opens again {{back}}.",
+      "pausedAway": "We're closed. Checkout opens again {{back}}.",
       "learnMore": "Learn more",
       "message": "Message",
       "messageHelp": "Shows before the dates.",
@@ -935,7 +935,7 @@
       "priceHeader": "Price",
       "keepHelp": "Prices don't change.",
       "pauseIntro": "What customers see when they try to check out",
-      "pauseMessage": "We're away through {{end}}, so checkout is closed. It opens again on {{back}}."
+      "pauseMessage": "We're closed. Checkout opens again {{back}}."
     },
     "email": {
       "label": "Email customers who order while you're away",
@@ -985,7 +985,10 @@
       "shipDate": {
         "title": "Add the Ship date block to product pages",
         "body": "Customers see when an order ships before they add to cart.",
-        "action": "Add block"
+        "action": "Add block",
+        "theme": "Use your theme's ship date",
+        "themeTitle": "Your theme shows the ship date",
+        "useApp": "Use the app's block instead"
       },
       "deliveryDates": {
         "title": "Turn off delivery dates before {{start}}",
@@ -1996,7 +1999,7 @@
       "cartReaches": "Cart reaches",
       "tier": "{{amount}} tier",
       "newTier": "New tier",
-      "removeTier": "Remove {{tier}}",
+      "removeTier": "Remove tier",
       "addGift": "Add gift",
       "addGiftTo": "Add gift to {{tier}}",
       "noneOffered": "None of these gifts can be offered, so shoppers won't see this tier.",
@@ -2031,6 +2034,17 @@
       "guestsOut": "Guests don't qualify because they have no tags.",
       "guestsIn": "Guests qualify because they have no tags."
     },
+    "counting": {
+      "label": "Counts toward tiers",
+      "all": "All products",
+      "except": "All products except these collections",
+      "only": "Only products in these collections",
+      "collections": "Collections",
+      "browse": "Browse",
+      "browseLabel": "Browse collections",
+      "remove": "Remove {{collection}}",
+      "help": "Free shipping still counts the whole cart."
+    },
     "dates": {
       "set": "Set dates",
       "starts": "Starts",
@@ -2043,7 +2057,28 @@
       "scheduled": "Scheduled",
       "ended": "Ended",
       "startsOn": "Starts {{date}}.",
-      "endedOn": "Ended {{date}}. Change the dates to offer it again."
+      "endedOn": "Ended {{date}}. Change the dates to offer it again.",
+      "range": "{{start}} to {{end}}"
+    },
+    "tierRules": {
+      "set": "Set dates and customers",
+      "heading": "Dates and customers",
+      "intro": "For the {{tier}}, on top of the rules for all gifts.",
+      "sameAsAll": "Same as all gifts",
+      "tagged": "Only customers tagged {{tags}}",
+      "notTagged": "Only customers not tagged {{tags}}",
+      "both": "{{customers}}, {{dates}}",
+      "ended": "Ended {{date}}. Change its dates to offer it again.",
+      "edit": "Edit",
+      "editLabel": "Edit dates and customers for {{tier}}",
+      "outsideGiftDates": "This tier's dates are outside the dates for all gifts, so shoppers won't see it."
+    },
+    "currencies": {
+      "heading": "Other currencies",
+      "currency": "Currency",
+      "amountLabel": "{{currency}} amount for {{tier}}",
+      "block": "{{name}}, {{currency}}",
+      "help": "A blank amount converts from {{currency}} at Shopify's rate for the cart. Free shipping always converts, since Shopify sets a rate's minimum in {{currency}}."
     },
     "summary": {
       "heading": "Summary",
@@ -2061,7 +2096,16 @@
       "ruleNone": "for customers not tagged {{tags}}",
       "ruleAnyAlone": "For customers tagged {{tags}}",
       "ruleNoneAlone": "For customers not tagged {{tags}}",
-      "datesAndRule": "{{dates}}, {{rule}}"
+      "datesAndRule": "{{dates}}, {{rule}}",
+      "tierWithRule": "{{tier}}, {{rule}}",
+      "tierRuleBoth": "{{customers}} {{dates}}",
+      "tierDatesBoth": "from {{start}} to {{end}}",
+      "tierDatesFrom": "from {{start}}",
+      "tierDatesUntil": "until {{end}}",
+      "ownAmounts": {
+        "one": "{{currencies}} has amounts of its own. Other currencies convert from {{currency}}.",
+        "other": "{{currencies}} have amounts of their own. Other currencies convert from {{currency}}."
+      }
     },
     "checks": {
       "heading": {
@@ -2073,10 +2117,13 @@
       "enterRateName": "Enter a rate name",
       "chooseZone": "Choose at least one shipping zone",
       "enterTag": "Enter a tag",
+      "chooseCollection": "Choose a collection",
+      "tooManyTags": "Use 100 tags or fewer across all gifts and tiers",
       "endAfterStart": "Choose an end date after the start date",
       "endInFuture": "Choose an end date in the future",
       "enterAmount": "Enter an amount",
       "uniqueAmount": "Enter an amount no other tier uses",
+      "moreThanTier": "Enter more than {{amount}}, the {{tier}}'s amount",
       "addGift": "Add a gift or remove this tier",
       "addTier": "Add a tier or deselect Offer gifts"
     },
@@ -2185,12 +2232,16 @@
       "valueHelp": "Shown struck through beside Free. Blank shows Free alone.",
       "giftCost": "Cost",
       "giftCostHelp": "Your cost for the whole gift, used in Results.",
+      "trackStock": "Track stock",
+      "inStock": "In stock",
+      "inStockHelp": "Each order with this gift takes one, and a cancelled order puts it back. At 0, shoppers can't choose it.",
       "packNote": "Custom gifts aren't added to orders. Pack them from the shopper's choice under Additional details.",
       "cancel": "Cancel",
       "add": "Add gift",
       "done": "Done",
       "chooseProductError": "Choose a product",
       "enterName": "Enter a name",
+      "enterStock": "Enter a whole number, 0 or more",
       "duplicate": "This product is already a gift in this tier",
       "retry": "Try again",
       "stock": "{{count}} in stock",

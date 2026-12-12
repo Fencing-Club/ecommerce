@@ -11,15 +11,19 @@ type Gift = {
   variantId?: string
   value?: number | null
 }
-type Tier = { id: string; minimum: number; attribute: string; gifts: Gift[] }
 type Reward = { startsAt: string | null; endsAt: string | null }
+/** A tier as Liquid prints it: `own` is its amount in the cart's currency, in cents, when it has one. */
+type Tier = Reward & { id: string; minimum: number; own: number | null; attribute: string; gifts: Gift[] }
+type Counting = { mode: "except" | "only"; ids: string[]; titles: string[]; url: string }
 type Data = {
   rate: number
   shipping: (Reward & { minimum: number }) | null
-  gifts: (Reward & { tiers: Tier[] }) | null
+  gifts: (Reward & { counting: Counting | null; skip: Record<string, boolean>; tiers: Tier[] }) | null
+  text?: Record<string, string>
 }
 type Item = {
   key: string
+  product_id: number
   variant_id: number
   quantity: number
   original_line_price: number
@@ -29,6 +33,14 @@ type Item = {
 type Cart = { total_price: number; items: Item[]; attributes: Record<string, string> }
 type Stop = { kind: string; amount: number; total: number }
 type Plan = { updates: Record<string, number>; attributes: Record<string, string>; add: object[] }
+/** What the gift script's note and lookup read from the page. */
+type Context = {
+  data: Data
+  cart: Cart
+  locale: string
+  escape: (value: string) => string
+  nativeFetch: (url: string) => Promise<{ ok: boolean; json: () => Promise<unknown> }>
+}
 type Api = {
   progress: (data: Data, cart: Cart, now: number) => { stops: Stop[]; next: Stop | null; fill: number }
   giftWords: (gifts: Gift[], text: Record<string, string>, locale: string, forMessage: boolean) => string
@@ -36,6 +48,8 @@ type Api = {
     syncPlan: (data: Data, cart: Cart, now: number) => Plan
     choosePlan: (tier: Tier, gift: Gift, cart: Cart) => Plan
     chosenGift: (tier: Tier, cart: Cart) => Gift | null
+    note: (ctx: Context) => string
+    learn: (ctx: Context) => Promise<boolean>
   }
 }
 
@@ -72,18 +86,29 @@ const protectors: Gift = { id: "g2", type: "custom", name: "Point Protectors", c
 const socks: Gift = { id: "g3", type: "custom", name: "Club Socks", count: 1, available: true, value: null }
 const tape: Gift = { id: "g4", type: "product", name: "Point Tape", count: 1, available: true, variantId: "12" }
 
-const tier175: Tier = { id: "t1", minimum: 175, attribute: "Free gift at $175", gifts: [protectors] }
-const tier275: Tier = { id: "t2", minimum: 275, attribute: "Free gift at $275", gifts: [journal] }
-const choiceTier: Tier = { id: "t3", minimum: 100, attribute: "Free gift at $100", gifts: [socks, tape] }
+const always = { startsAt: null, endsAt: null, own: null }
+const tier175: Tier = { ...always, id: "t1", minimum: 175, attribute: "Free gift at $175", gifts: [protectors] }
+const tier275: Tier = { ...always, id: "t2", minimum: 275, attribute: "Free gift at $275", gifts: [journal] }
+const choiceTier: Tier = { ...always, id: "t3", minimum: 100, attribute: "Free gift at $100", gifts: [socks, tape] }
+
+/** Gifts as Liquid prints them, with these tiers, counting every product. */
+const giftsWith = (tiers: Tier[], startsAt: string | null = null) => ({
+  startsAt,
+  endsAt: null,
+  counting: null,
+  skip: {},
+  tiers
+})
 
 const data = (overrides: Partial<Data> = {}): Data => ({
   rate: 1,
   shipping: { minimum: 375, startsAt: null, endsAt: null },
-  gifts: { startsAt: null, endsAt: null, tiers: [tier175, tier275] },
+  gifts: giftsWith([tier175, tier275]),
   ...overrides
 })
-const item = (key: string, price: number, properties: object = {}, variant = 1): Item => ({
+const item = (key: string, price: number, properties: object = {}, variant = 1, product = variant): Item => ({
   key,
+  product_id: product,
   variant_id: variant,
   quantity: 1,
   original_line_price: price,
@@ -136,10 +161,35 @@ describe("the rewards bar", () => {
   it("leaves out rewards outside their dates and tiers whose gifts are all unavailable", () => {
     const ended = { minimum: 375, startsAt: null, endsAt: "2026-12-01T00:00:00Z" }
     const soldOut = { ...tier275, gifts: [{ ...journal, available: false }] }
-    const gifts = { startsAt: null, endsAt: null, tiers: [tier175, soldOut] }
-    const { stops } = plain(api.progress(data({ shipping: ended, gifts }), cart([item("a", 100)]), now))
+    const { stops } = plain(
+      api.progress(data({ shipping: ended, gifts: giftsWith([tier175, soldOut]) }), cart([item("a", 100)]), now)
+    )
 
     expect(stops.map(({ amount }) => amount)).toEqual([17500])
+  })
+
+  it("leaves out a tier outside its own dates", () => {
+    const later = { ...tier275, startsAt: "2026-12-26T08:00:00Z" }
+    const { stops } = plain(api.progress(data({ shipping: null, gifts: giftsWith([tier175, later]) }), cart([]), now))
+
+    expect(stops.map(({ amount }) => amount)).toEqual([17500])
+  })
+
+  it("uses a tier's own amount in the cart's currency in place of converting", () => {
+    const own = { ...tier175, own: 25000 }
+    const setup = data({ rate: 1.35, shipping: null, gifts: giftsWith([own, tier275]) })
+    const { stops } = plain(api.progress(setup, cart([item("a", 100)]), now))
+
+    expect(stops.map(({ amount }) => amount)).toEqual([25000, 37125])
+  })
+
+  it("leaves products that don't count out of the gifts' total, but not free shipping's", () => {
+    const gifts = { ...giftsWith([tier175]), skip: { "7": true, "1": false } }
+    const lines = [item("a", 10000), item("sale", 20000, {}, 70, 7)]
+    const { stops } = plain(api.progress(data({ gifts }), cart(lines), now))
+
+    expect(stops.find(({ kind }) => kind === "gift")?.total).toBe(10000)
+    expect(stops.find(({ kind }) => kind === "shipping")?.total).toBe(30000)
   })
 
   it.each([
@@ -206,7 +256,7 @@ describe("keeping gifts in step with the cart", () => {
   })
 
   it("waits for the shopper to choose when a reached tier has a choice, and keeps the choice", () => {
-    const setup = data({ gifts: { startsAt: null, endsAt: null, tiers: [choiceTier] } })
+    const setup = data({ gifts: giftsWith([choiceTier]) })
 
     expect(sync([item("a", 15000)], {}, setup)).toEqual({ updates: {}, attributes: {}, add: [] })
     expect(sync([item("a", 15000)], { "Free gift at $100": "Club Socks" }, setup)).toEqual({
@@ -220,7 +270,7 @@ describe("keeping gifts in step with the cart", () => {
   })
 
   it("removes every gift while gifts are outside their dates", () => {
-    const later = data({ gifts: { startsAt: "2027-01-01T00:00:00Z", endsAt: null, tiers: [tier175, tier275] } })
+    const later = data({ gifts: giftsWith([tier175, tier275], "2027-01-01T00:00:00Z") })
     const lines = [item("a", 30000), item("gift", 1500, { _reward: "t2" }, 11)]
 
     expect(sync(lines, { "Free gift at $175": "Point Protectors" }, later)).toEqual({
@@ -228,6 +278,16 @@ describe("keeping gifts in step with the cart", () => {
       attributes: { "Free gift at $175": "" },
       add: []
     })
+  })
+
+  it("removes the gift of a tier outside its own dates, and of a tier products that don't count fall short of", () => {
+    const ended = { ...tier275, endsAt: "2026-12-01T00:00:00Z" }
+    const lines = [item("a", 30000), item("gift", 1500, { _reward: "t2" }, 11)]
+    expect(sync(lines, {}, data({ gifts: giftsWith([ended]) })).updates).toEqual({ gift: 0 })
+
+    const sale = { ...giftsWith([tier275]), skip: { "7": true } }
+    const onSale = [item("a", 30000, {}, 70, 7), item("gift", 1500, { _reward: "t2" }, 11)]
+    expect(sync(onSale, {}, data({ gifts: sale })).updates).toEqual({ gift: 0 })
   })
 
   it("swaps the tier's gift when the shopper chooses another", () => {
@@ -245,5 +305,57 @@ describe("keeping gifts in step with the cart", () => {
       add: [{ id: 12, quantity: 1, properties: { _reward: "t3" } }]
     })
     expect(api.gifts.chosenGift(choiceTier, fromCustom)?.name).toBe("Club Socks")
+  })
+})
+
+describe("what counts toward gifts", () => {
+  const counting = (mode: Counting["mode"]): Counting => ({
+    mode,
+    ids: ["9", "10"],
+    titles: ["Sale", "Clearance"],
+    url: "/apps/merchant-kit/rewards-cart"
+  })
+  const words = {
+    countExcept: "[collections] items don't count toward free gifts.",
+    countOnly: "Only [collections] items count toward free gifts."
+  }
+  const context = (setup: Data, lines: Item[], found: Record<string, number[]> = {}): Context => ({
+    data: setup,
+    cart: cart(lines),
+    locale: "en",
+    escape: (value) => value,
+    nativeFetch: async () => ({ ok: true, json: async () => found })
+  })
+
+  it("notes the collections that don't count while the cart has one of their products", () => {
+    const gifts = { ...giftsWith([tier175]), counting: counting("except"), skip: { "7": true, "1": false } }
+    const setup = data({ gifts, text: words })
+
+    expect(api.gifts.note(context(setup, [item("sale", 2000, {}, 70, 7)]))).toContain(
+      "Sale and Clearance items don't count toward free gifts."
+    )
+    expect(api.gifts.note(context(setup, [item("a", 2000)]))).toBe("")
+  })
+
+  it("notes the only collections that count", () => {
+    const gifts = { ...giftsWith([tier175]), counting: counting("only"), skip: { "1": true } }
+    const note = api.gifts.note(context(data({ gifts, text: words }), [item("a", 2000)]))
+
+    expect(note).toContain("Only Sale and Clearance items count toward free gifts.")
+  })
+
+  it("learns whether products added since the page was drawn count", async () => {
+    const lines = [item("a", 2000), item("sale", 2000, {}, 70, 7), item("mask", 2000, {}, 80, 8)]
+    const found = { "7": [3, 9], "8": [3] }
+    const except = { ...giftsWith([tier175]), counting: counting("except"), skip: { "1": false } }
+    const only = { ...giftsWith([tier175]), counting: counting("only"), skip: { "1": true } }
+
+    const ctx = context(data({ gifts: except }), lines, found)
+    expect(await api.gifts.learn(ctx)).toBe(true)
+    expect(plain(except.skip)).toEqual({ "1": false, "7": true, "8": false })
+    expect(await api.gifts.learn(ctx)).toBe(false)
+
+    await api.gifts.learn(context(data({ gifts: only }), lines, found))
+    expect(plain(only.skip)).toEqual({ "1": true, "7": false, "8": true })
   })
 })

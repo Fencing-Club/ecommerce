@@ -29,7 +29,7 @@ nothing.
 ## Closing checkout
 
 When orders are paused, `extensions/vacation-checkout`, a checkout validation function, stops checkout for any cart with
-something to ship: "We're away through Jan 4, so checkout is closed. It opens again on Jan 5." Every way of ordering
+something to ship: "We're closed. Checkout opens again Jan 5." Every way of ordering
 online runs it, including Buy it now and Shop Pay. Carts with nothing to ship, such as gift cards, check out.
 
 Shopify also runs the rule when items are added to or removed from the cart, and an error there would stop the change.

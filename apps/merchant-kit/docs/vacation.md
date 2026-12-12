@@ -66,8 +66,12 @@ it off; a banner says so when one is off while it's needed.
 
 - **Setup guide:** each step is checked against the store: the vacation saved, the notice switched on in the live
   theme, the Ship date block in the product template, and, while orders keep coming in, Shopify's delivery dates
-  turned off. Its buttons open the theme editor with the block added, or shipping settings. **Use your theme's
-  notice** saves `$app:vacation_theme_notice`, for themes that draw their own, such as Fencing Club's.
+  turned off. Its buttons open the theme editor with the block added, or shipping settings.
+- **Themes that draw their own:** a theme can draw the notice or the ship date itself, as Fencing Club's does, so its
+  steps can't find the app's blocks. **Use your theme's notice** saves `$app:vacation_theme_notice` and **Use your
+  theme's ship date** saves `$app:vacation_theme_ship_date`, each `true`, and the step counts as done. **Use the app's
+  notice instead**, in the notice section, and **Use the app's block instead**, under the done Ship date step, delete
+  them again.
 - **Before the vacation**, **Cancel vacation** deletes the metafield.
 - **While away**, the first day is fixed, and the page shows how many orders have come in. **End vacation** makes
   yesterday the last day, or deletes the vacation on its first day.
