@@ -23,8 +23,8 @@ What the Worker does with each topic is in [the sync Worker](sync-worker.md) and
 
 ## Watching it
 
-- **Failures:** the Worker logs each failed event with its topic and shop, in the Observability tab of the Worker in
-  the Cloudflare dashboard.
+- **Failures:** the Worker logs each failed event with its topic, its shop and the error that failed it, in the
+  Observability tab of the Worker in the Cloudflare dashboard.
 - **Dead letters:** a message in `merchant-kit-shopify-events-dlq` failed 5 times. Read it in the SQS console, fix the
   cause, then use **Start DLQ redrive** to send it back to the queue.
 

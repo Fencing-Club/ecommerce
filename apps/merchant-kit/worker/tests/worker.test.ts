@@ -531,16 +531,17 @@ describe("reading the queue", () => {
     expect(queue.removed).toEqual(["handle-0", "handle-1"])
   })
 
-  it("leaves a message that fails in the queue and handles the rest", async () => {
+  it("leaves a message that fails in the queue, logs why, and handles the rest", async () => {
     const logged = vi.spyOn(console, "error").mockReturnValue()
     const queue = memoryQueue(["a", "fails", "c"])
+    const cause = new Error("Shopify is down")
     await readQueue(queue, async (body) => {
       if (body === "fails") {
-        throw new Error("Shopify is down")
+        throw new Error("The event failed", { cause })
       }
     })
     expect(queue.removed).toEqual(["handle-0", "handle-2"])
-    expect(logged).toHaveBeenCalledOnce()
+    expect(logged).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.any(Error), cause)
   })
 
   it("reads a burst in batches, up to 100 messages a run", async () => {
