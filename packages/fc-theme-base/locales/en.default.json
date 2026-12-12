@@ -265,7 +265,12 @@
       "photo_count": "{{ index }} of {{ count }}",
       "close": "Close photos",
       "previous": "Previous photo",
-      "next": "Next photo"
+      "next": "Next photo",
+      "open_model": "Open 3D model {{ index }} of {{ count }}",
+      "show_model": "Show 3D model {{ index }}",
+      "model_hint": "Drag to turn. Scroll to zoom.",
+      "model_hint_touch": "Drag to turn. Pinch to zoom.",
+      "view_in_space": "View in your space"
     },
     "size_chart": {
       "title": "Size chart: {{ title }}",
@@ -371,6 +376,20 @@
       "disclosures": {
         "label": "Disclosures"
       }
+    },
+    "gift_recipient": {
+      "send_as_gift": "Send as a gift",
+      "email": "Recipient email",
+      "email_missing": "Enter the recipient’s email",
+      "email_invalid": "Enter a valid email address",
+      "name": "Recipient name",
+      "message": "Message",
+      "count": "{{ used }}/{{ max }}",
+      "count_label": "{{ used }} of {{ max }} characters",
+      "send_on": "Send on",
+      "send_on_placeholder": "Pick a date",
+      "send_on_hint": "Leave blank to send it right after checkout.",
+      "send_on_invalid": "Pick a date in the next 90 days"
     },
     "restock": {
       "heading": "Email me when it’s back",
@@ -549,6 +568,7 @@
       "discount_error": "We couldn't check this code.",
       "discount_invalid": "{{ code }} can't be used with this order.",
       "checkout": "Check out",
+      "express_checkout": "Express checkout",
       "empty": "Your cart is empty",
       "product_disclosure": "Product disclosure",
       "product_disclosures": "Product disclosures",
@@ -565,6 +585,9 @@
       "quantity_error": "We couldn't change the quantity.",
       "remove_error": "We couldn't remove this item.",
       "stock_limit": "Only {{ count }} in stock.",
+      "gift_recipient": "To {{ email }}",
+      "gift_recipient_named": "To {{ name }}, {{ email }}",
+      "gift_sends": "Sends {{ date }}",
       "removed": "{{ title }} removed",
       "applying": "Applying",
       "discount_remove_error": "We couldn't remove {{ code }}.",
