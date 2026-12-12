@@ -428,8 +428,8 @@
       "step_amount_text": "Buy several at once with the quantity.",
       "step_recipient_title": "Choose who gets it",
       "step_recipient_text": "Email it to them on a day you pick, or to yourself.",
-      "step_spend_title": "They spend it at checkout",
-      "step_spend_text": "They enter the code at checkout.",
+      "step_spend_title": "They spend it",
+      "step_spend_text": "The email has a code they enter at checkout.",
       "delivery": "Delivered by email",
       "delivery_self": "Right after checkout",
       "delivery_recipient": "On your send date, or right after checkout"

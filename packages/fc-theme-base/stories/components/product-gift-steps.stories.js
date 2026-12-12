@@ -17,7 +17,7 @@ export const ThreeSteps = {
     await expect(steps.map((step) => within(step).getByRole('heading', { level: 3 }).textContent.trim())).toEqual([
       'Pick an amount',
       'Choose who gets it',
-      'They spend it at checkout',
+      'They spend it',
     ]);
     await expect(canvas.getByText('Buy several at once with the quantity.')).toBeVisible();
   },
