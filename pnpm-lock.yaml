@@ -537,6 +537,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 5.0.5
         version: 5.0.5(@vitest/browser@5.0.5)(vitest@5.0.5)
+      liquidjs:
+        specifier: ^10.30.0
+        version: 10.30.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

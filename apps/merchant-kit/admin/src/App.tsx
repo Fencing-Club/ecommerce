@@ -2,6 +2,7 @@ import type { ComponentType } from "preact"
 import type { AdminApi } from "./adminApi"
 import { OffersPage } from "./offers/OffersPage"
 import { RewardsPage } from "./rewards/RewardsPage"
+import { StructuredDataPage } from "./structured-data/StructuredDataPage"
 
 type Page = {
   /** The page's path under the app. */
@@ -18,7 +19,8 @@ type Page = {
  */
 export const pages: readonly Page[] = [
   { path: "/", nav: "offers", Page: OffersPage },
-  { path: "/rewards", nav: "rewards", Page: RewardsPage }
+  { path: "/rewards", nav: "rewards", Page: RewardsPage },
+  { path: "/structured-data", nav: "structuredData", Page: StructuredDataPage }
 ]
 
 export function App({ api, path }: { api: AdminApi; path: string }) {

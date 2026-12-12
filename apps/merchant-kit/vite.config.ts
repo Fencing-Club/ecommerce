@@ -5,10 +5,10 @@ import { defineConfig } from "vite"
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 /**
- * Under `shopify app dev`, the admin loads the dev server through a tunnel: the CLI gives its address and the port to
- * listen on, and live reload goes back through the tunnel too.
+ * Under `shopify app dev`, the admin loads the dev server through a tunnel: the CLI gives its address (`APP_URL`) and
+ * the port to listen on, and live reload goes back through the tunnel too.
  */
-const tunnel = process.env.SHOPIFY_APP_URL ? new URL(process.env.SHOPIFY_APP_URL) : undefined
+const tunnel = process.env.APP_URL ? new URL(process.env.APP_URL) : undefined
 
 // Builds the embedded admin (index.html and admin/) together with the Worker that serves it (worker/) into dist/, and
 // runs both locally with `vite dev`. See docs/development.md.

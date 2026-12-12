@@ -228,11 +228,7 @@ export function RewardsPage({ api }: { api: AdminApi }) {
   const dirty = Boolean(form && saved && (!same(form, saved) || takeOver !== null))
 
   useEffect(() => {
-    if (dirty) {
-      api.saveBar.show(saveBarId)
-    } else {
-      api.saveBar.hide(saveBarId)
-    }
+    void (dirty ? api.saveBar.show(saveBarId) : api.saveBar.hide(saveBarId))
   }, [dirty, api])
 
   const timeZone = loaded?.state.shop.timeZone ?? "UTC"

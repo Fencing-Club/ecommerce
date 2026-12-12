@@ -89,7 +89,7 @@ export function DiscountList({
   // The list's words in the user's language, with each item's place kept so its link can go there.
   const parts = format.listParts(
     links.map((_, place) => String(place)),
-    join
+    { type: join }
   )
   return (
     <>

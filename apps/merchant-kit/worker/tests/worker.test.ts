@@ -7,6 +7,29 @@ const secret = "client-secret"
 const shop = "fencing-test.myshopify.com"
 const hour = 60 * 60 * 1000
 
+/** The live storefront's pages, as a visitor fetches them. A store behind a password sends each to /password. */
+type Storefront = { password: boolean; home: string; product: string }
+
+function storefrontPage(storefront: Storefront, url: string) {
+  const { pathname } = new URL(url)
+  const served = (body: BodyInit, finalUrl: string, status = 200) =>
+    Object.defineProperty(new Response(body, { status }), "url", { value: finalUrl })
+  if (storefront.password) {
+    return served("<form>Enter store password</form>", `https://${shop}/password`)
+  }
+  if (pathname === "/") {
+    return served(storefront.home, url)
+  }
+  if (pathname === "/products.json") {
+    return served(JSON.stringify({ products: [{ handle: "mask" }] }), url)
+  }
+  return pathname === "/products/mask" ? served(storefront.product, url) : served("", url, 404)
+}
+
+const embedScript =
+  '<script>Shopify.theme = {"name":"Dawn","role":"main"};</script>' +
+  '<script type="application/ld+json" id="merchant-kit-structured-data">{"@type":"OnlineStore","name":"Shop"}</script>'
+
 /** A Workers KV namespace in memory. */
 function memoryStore() {
   const values = new Map<string, string>()
@@ -108,6 +131,8 @@ function fakeShopify() {
     tokenRequests: [] as string[],
     discountTitle: "Small parts",
     storefrontCopy: undefined as unknown,
+    storeFacts: undefined as unknown,
+    storefront: { password: false, home: embedScript, product: "" } as Storefront,
     rewardsSettings: rewardsSettings(true) as unknown,
     orderAttributes: [{ key: "Free gift at $175", value: "Club Socks" }],
     orderLines: [
@@ -194,6 +219,9 @@ function fakeShopify() {
   })
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
     const url = String(input)
+    if (url.startsWith(`https://${shop}/`) && !url.includes("/admin/")) {
+      return storefrontPage(state.storefront, url)
+    }
     if (url === `https://${shop}/admin/oauth/access_token`) {
       const params = new URLSearchParams(String(init?.body))
       state.tokenRequests.push(params.get("grant_type") ?? "")
@@ -226,6 +254,23 @@ function fakeShopify() {
       }
       if (query.includes("mutation SetBundleOffers")) {
         state.storefrontCopy = JSON.parse(variables.metafields[0].value)
+        return Response.json({ data: { metafieldsSet: { userErrors: [] } } })
+      }
+      if (query.includes("query StoreFactsSources")) {
+        return Response.json({
+          data: {
+            shop: {
+              id: "gid://shopify/Shop/1",
+              shopAddress: { latitude: null, longitude: null },
+              storeFacts: state.storeFacts === undefined ? null : { jsonValue: state.storeFacts }
+            },
+            deliveryPromiseSettings: { processingTime: "P1D" },
+            deliveryProfiles: { nodes: [] }
+          }
+        })
+      }
+      if (query.includes("mutation SetStoreFacts")) {
+        state.storeFacts = JSON.parse(variables.metafields[0].value)
         return Response.json({ data: { metafieldsSet: { userErrors: [] } } })
       }
       if (query.includes("query OrderGifts") && variables.id === orderId) {
@@ -531,6 +576,65 @@ describe("the daily run", () => {
     await Promise.all(pending)
     expect(shopify.state.tokenRequests.at(-1)).toBe("refresh_token")
     expect(copiedTitles()).toEqual(["Small parts"])
+  })
+
+  it("refreshes every connected shop's store facts from its shipping settings", async () => {
+    await connect(idToken())
+    const pending: Promise<unknown>[] = []
+    worker.scheduled({ cron: dailyCron }, env, { waitUntil: (promise) => pending.push(promise) })
+    await Promise.all(pending)
+    expect(shopify.state.storeFacts).toMatchObject({ version: 1, shipping: { fulfillmentDays: 1, zones: [] } })
+  })
+})
+
+describe("checking the storefront", () => {
+  const check = async (token: string | null = idToken()) => {
+    const response = await handle(
+      new Request("https://sync.example/api/storefront-check", {
+        method: "POST",
+        headers: token === null ? {} : { authorization: `Bearer ${token}` }
+      }),
+      env
+    )
+    return { status: response.status, body: response.status === 200 ? await response.json() : null }
+  }
+
+  it("finds the embed on and nothing else describing the store", async () => {
+    expect(await check()).toEqual({
+      status: 200,
+      body: {
+        status: "checked",
+        embed: JSON.stringify({ "@type": "OnlineStore", name: "Shop" }, null, 2),
+        theme: "Dawn",
+        home: null,
+        product: null
+      }
+    })
+  })
+
+  it("finds the embed off, a second store description and a product page's own return policy", async () => {
+    shopify.state.storefront.home =
+      '<script type="application/ld+json">{"@type":"Organization","name":"Shop",' +
+      '"hasMerchantReturnPolicy":{"merchantReturnDays":14}}</script>'
+    shopify.state.storefront.product =
+      '<script type="application/ld+json">{"@type":"Product","offers":' +
+      '{"hasMerchantReturnPolicy":{"@type":"MerchantReturnPolicy","merchantReturnDays":14}}}</script>'
+    expect((await check()).body).toMatchObject({
+      status: "checked",
+      home: { returnDays: 14, shipping: false },
+      product: { returnDays: 14, shipping: false }
+    })
+    expect((await check()).body).not.toHaveProperty("embed")
+  })
+
+  it("says when the store is behind a password", async () => {
+    shopify.state.storefront.password = true
+    expect((await check()).body).toEqual({ status: "password" })
+  })
+
+  it("refuses a request without the admin's ID token", async () => {
+    expect((await check(null)).status).toBe(401)
+    expect(shopify.fetch).not.toHaveBeenCalled()
   })
 })
 

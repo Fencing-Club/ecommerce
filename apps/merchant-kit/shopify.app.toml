@@ -54,14 +54,16 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 # settings panel lists every bundle offer with it to rebuild the storefront copy.
 # read_products: the panel's product and collection pickers, and their titles, the Offers page's product check, and
 # the Rewards page's gift products.
+# read_legal_policies: whether the store has a refund policy, which the Structured data page shows.
 # read_orders and write_order_edits: the sync Worker reads each new order and adds the custom gifts its shopper chose.
-# write_shipping: Rewards reads the shipping zones and keeps its free rate in them.
+# write_shipping: Rewards keeps its free rate in the shipping zones. It covers reading them too, for the zones, rates
+# and fulfillment time that store facts take from Shopify.
 # write_delivery_customizations: the free shipping rate's customer rule.
 # write_validations: the Rewards checkout rule, which stops gifts a cart hasn't earned.
 # write_files: a custom gift's photo, uploaded to the store's Files.
 # read_inventory: a gift product's stock and cost per item.
 # read_customers: the store's customer tags, which the Rewards page suggests for its customer rules.
-scopes = "read_orders,read_products,write_discounts,write_order_edits,write_shipping,write_delivery_customizations,write_validations,write_files,read_inventory,read_customers"
+scopes = "read_legal_policies,read_orders,read_products,write_discounts,write_order_edits,write_shipping,write_delivery_customizations,write_validations,write_files,read_inventory,read_customers"
 
 [auth]
 redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]
@@ -73,6 +75,14 @@ type = "json"
 name = "Bundle and save offer"
 access.admin = "merchant_read_write"
 access.storefront = "none"
+
+# Store facts: what the Structured data page saves, kept in step with Shopify's shipping settings. The structured data
+# app embed reads them, and so can any theme, as shop.metafields['app--459324915713'].store_facts. Only the app writes
+# them. See docs/store-facts.md.
+[shop.metafields.app.store_facts]
+type = "json"
+name = "Store facts"
+access.admin = "merchant_read"
 
 # Rewards: free shipping and gift tiers. See docs/rewards.md.
 # The Rewards page's settings: the gift tiers, both rewards' dates and customer rules, and the free rates it manages.

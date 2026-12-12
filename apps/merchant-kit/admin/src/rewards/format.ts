@@ -25,17 +25,13 @@ export type Format = {
 
 export function createFormat(i18n: I18n, currency: string, timeZone: string): Format {
   const t = i18n.translate
-  const zoneName =
-    new Intl.DateTimeFormat(undefined, { timeZone, timeZoneName: "longGeneric" })
-      .formatToParts(new Date())
-      .find((part) => part.type === "timeZoneName")?.value ?? timeZone
   return {
     t,
     money: (amount) => i18n.formatCurrency(amount, { currency }),
     dateTime: (time) => i18n.formatDate(new Date(time), { dateStyle: "medium", timeStyle: "short", timeZone }),
     date: (time) => i18n.formatDate(new Date(time), { dateStyle: "medium", timeZone }),
-    or: (items) => i18n.formatList(items, "disjunction"),
-    and: (items) => i18n.formatList(items, "conjunction"),
+    or: (items) => i18n.formatList(items, { type: "disjunction" }),
+    and: (items) => i18n.formatList(items),
     listParts: i18n.listParts,
     countries: (codes) => {
       if (codes.includes("*")) {
@@ -43,9 +39,9 @@ export function createFormat(i18n: I18n, currency: string, timeZone: string): Fo
       }
       return codes.length > 3
         ? t("rewards.freeShipping.manyCountries", { count: codes.length })
-        : i18n.formatList(codes.map(i18n.regionName), "conjunction")
+        : i18n.formatList(codes.map((code) => i18n.formatCountry(code)))
     },
-    timeZoneName: zoneName,
+    timeZoneName: i18n.formatTimeZone(timeZone),
     timeOfDay: (time) => {
       const [hour, minute] = time.split(":").map(Number)
       return i18n.formatDate(new Date(Date.UTC(2000, 0, 1, hour, minute)), { timeStyle: "short", timeZone: "UTC" })
