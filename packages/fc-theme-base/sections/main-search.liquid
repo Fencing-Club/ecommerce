@@ -174,13 +174,16 @@
               {%- for item in product_results -%}
                 {%- liquid
                   assign card_id = 'SearchProduct-' | append: section.id | append: '-' | append: item.id
-                  # The first page's first row shows at load; its first photo is the page's largest image.
+                  # The first page's first row shows at load; its first photo is the page's largest image, so it's
+                  # preloaded.
                   assign card_loading = 'lazy'
                   assign card_fetchpriority = 'auto'
+                  assign card_preload = false
                   if paginate.current_page == 1 and forloop.index <= 4
                     assign card_loading = 'eager'
                     if forloop.first
                       assign card_fetchpriority = 'high'
+                      assign card_preload = true
                     endif
                   endif
                 -%}
@@ -195,7 +198,8 @@
                     image_sizes: '(min-width: 990px) 300px, (min-width: 750px) calc((100vw - 116px) / 2), calc((100vw - 52px) / 2)',
                     image_widths: '300, 450, 600',
                     image_loading: card_loading,
-                    image_fetchpriority: card_fetchpriority
+                    image_fetchpriority: card_fetchpriority,
+                    image_preload: card_preload
                   -%}
                 </li>
               {%- endfor -%}

@@ -70,7 +70,8 @@ export const EveryPart = {
     await expect(within(tom).getByText('Reply from Fencing Club')).toBeVisible();
     await expect(reviews.getByRole('button', { name: 'With photos (3)' })).toBeVisible();
     await expect(reviews.getByRole('button', { name: 'Show all 126 reviews' })).toBeVisible();
-    await expect(canvas.getByText('Reviews from the reviews app')).not.toBeVisible();
+    // Judge.me's own block waits in its template until the shopper reaches for Write a review.
+    await expect(canvas.queryByText('Reviews from the reviews app')).toBeNull();
     const questions = part(canvas, 'Questions');
     await expect(questions.getByText('Can’t find your answer?')).toBeVisible();
     await expect(questions.getByRole('link', { name: 'Ask a question' })).toHaveAttribute('href', '/pages/contact');
@@ -557,6 +558,49 @@ const stubReviewApi = (reviews) => {
     return new Response(JSON.stringify({ reviews: fromApi, pagination: { total_pages: 1 } }), { headers: { 'Content-Type': 'application/json' } });
   };
   return { sent, restore: () => (window.fetch = original) };
+};
+
+/**
+ * Judge.me's app embed, stubbed for a story: its `jdgm` global, and a loader that draws the widget's own Write a review
+ * button and announces its form is set up, as Judge.me's widget does, and counts the button's clicks. The reviews
+ * script runs the loader from `CDN_BASE_URL`, so the stub's loader is a data URL, with `//` turning the loader's file
+ * name into a comment.
+ */
+const stubJudgeme = () => {
+  const original = window.jdgm;
+  const loader = `
+    window.jdgm.opened = 0;
+    const button = document.createElement('button');
+    button.className = 'jm-action-buttons__button';
+    button.addEventListener('click', () => (window.jdgm.opened += 1));
+    document.querySelector('.product-reviews__app').append(button);
+    document.dispatchEvent(new CustomEvent('jdgm.doneSetupReviewForm'));
+  `;
+  window.jdgm = { CDN_BASE_URL: `data:text/javascript,${encodeURIComponent(loader)}//`, _loaderExecuted: true };
+  return { opened: () => window.jdgm.opened ?? 0, restore: () => (window.jdgm = original) };
+};
+
+/** Judge.me's widget goes on the page only when the shopper reaches for Write a review, which opens its form. */
+export const ReviewsWriteAReview = {
+  play: async ({ canvas, userEvent }) => {
+    const judgeme = stubJudgeme();
+    try {
+      const reviews = part(canvas, 'Reviews');
+      await expect(reviews.queryByText('Reviews from the reviews app')).toBeNull();
+      const write = reviews.getByRole('button', { name: 'Write a review' });
+      await userEvent.click(write);
+      await waitFor(() => expect(judgeme.opened()).toBe(1));
+      await expect(reviews.getByText('Reviews from the reviews app')).toBeInTheDocument();
+      await expect(write).not.toHaveAttribute('aria-busy');
+
+      // The widget loads once; Write a review opens its form again at once.
+      await userEvent.click(write);
+      await waitFor(() => expect(judgeme.opened()).toBe(2));
+      await expect(reviews.getAllByText('Reviews from the reviews app')).toHaveLength(1);
+    } finally {
+      judgeme.restore();
+    }
+  },
 };
 
 /** A filter chip loads the matching reviews from Judge.me in place of the list. */
