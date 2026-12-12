@@ -71,8 +71,7 @@ async function templateRoute(request: Request, env: Env, shop: string, kind: str
     return problem("unknown-template", 404)
   }
   if (!action && request.method === "GET") {
-    const [stored, sender] = await Promise.all([shopTemplate(env, shop, kind), shopSender(env, shop)])
-    return json({ ...stored, default: defaultTemplates[kind], canSend: sender?.verified ?? false })
+    return json({ ...(await shopTemplate(env, shop, kind)), default: defaultTemplates[kind] })
   }
   if (action === "recent" && request.method === "GET") {
     return json({ recent: await emailData[kind].recent(env, shop) })
@@ -98,7 +97,7 @@ async function templateRoute(request: Request, env: Env, shop: string, kind: str
     const rendered = await renderTemplate(template, source.values, context.currency)
     return json({
       ...rendered,
-      from: sender ? fromHeader(sender, context.shopName) : null,
+      from: fromHeader(env, sender, context.shopName),
       to: source.to,
       source: id,
       printed: await printedValues(kind, source.values, context.currency),
@@ -106,18 +105,17 @@ async function templateRoute(request: Request, env: Env, shop: string, kind: str
     })
   }
   if (action === "test" && request.method === "POST") {
-    const sender = await shopSender(env, shop)
-    if (!sender?.verified) {
-      return problem(sender ? "unverified" : "no-domain", 409)
-    }
     if (!(await env.SIGNUP_LIMIT.limit({ key: `test:${shop}` })).success) {
       return problem("too-many", 429)
     }
     await checkEmail(env, shop, kind, template)
-    const { context, source } = await previewSource(env, shop, kind, input.source)
+    const [{ context, source }, sender] = await Promise.all([
+      previewSource(env, shop, kind, input.source),
+      shopSender(env, shop)
+    ])
     const rendered = await renderTemplate(template, source.values, context.currency)
     const email = {
-      from: fromHeader(sender, context.shopName),
+      from: fromHeader(env, sender, context.shopName),
       to: context.ownerEmail,
       subject: `[Test] ${rendered.subject}`,
       html: rendered.html
@@ -151,12 +149,7 @@ async function senderRoute(request: Request, env: Env, shop: string, action: str
 async function restockRoute(request: Request, env: Env, shop: string, url: URL, rest: string[]) {
   const [section, id] = rest
   if (!section && request.method === "GET") {
-    const sender = await shopSender(env, shop)
-    return json({
-      settings: await shopRestockSettings(env, shop),
-      sender: sender && { domain: sender.domain, verified: sender.verified },
-      ...(await restockSummary(env, shop))
-    })
+    return json({ settings: await shopRestockSettings(env, shop), ...(await restockSummary(env, shop)) })
   }
   if (section === "settings" && request.method === "PUT") {
     const settings = parseRestockSettings(await body(request))

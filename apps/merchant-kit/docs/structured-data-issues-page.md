@@ -18,8 +18,7 @@ file (Structured data / Desktop / Issues, with its phone board and state cards).
   first found, where it comes from, and the fix: a link to the product or the bulk editor for data, the code editor,
   or View code. Opening one lists its pages, ten at first, each with its value, a Rich Results Test link and its own
   fix. **Page type** narrows the list to one kind of page. **Fixed** and **Ignored** follow, closed.
-- **Alerts**: the daily email for new errors, and where it goes. Without a verified sending domain, it links to the
-  email settings instead.
+- **Alerts**: the daily email for new errors, and where it goes.
 - **What Merchant Kit adds**: what the embed covers that themes leave out.
 
 ## Actions

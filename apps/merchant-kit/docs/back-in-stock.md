@@ -1,7 +1,7 @@
 # Back in stock
 
-Shoppers ask for an email on a sold-out variant's product page, and the Worker sends one, from the shop's own domain,
-once the variant can be bought online again. The code is `worker/src/restock.ts`; the email itself is a template staff
+Shoppers ask for an email on a sold-out variant's product page, and the Worker sends one once the variant can be
+bought online again. The code is `worker/src/restock.ts`; the email itself is a template staff
 edit from its card on the Back in stock page (see [the email editor](email-editor.md)).
 
 ## Taking requests
@@ -32,10 +32,12 @@ the store's myshopify.com address, behind the password the shoppers who asked al
   the next round waits the shop's hours between rounds. Unset, everyone waiting is emailed at once.
 - **On or off.** Staff can also send now for one variant, which skips the minimum and the rounds.
 
-Nothing sends until the shop's sending domain is verified (see [emails](emails.md)).
+Alerts come from the shop's verified domain, or from the app's address until it has one (see [emails](emails.md)).
 
 A run takes its requests in one database statement, so two runs never email the same shopper, and a run that dies
-lets go after 15 minutes. Alerts go to Resend in batches. When Resend refuses an address for good, that request fails
+lets go after 15 minutes. Alerts go to Resend in batches, each with an idempotency key from its requests and when
+each was made, so a batch a dead run already sent sends nothing new, while a shopper who asks again is emailed again.
+When Resend refuses an address for good, that request fails
 with Resend's reason and the rest still send; anything that can work later, such as an outage, goes back in line with
 the reason kept.
 
@@ -54,6 +56,8 @@ first, so mail scanners that follow links don't unsubscribe anyone. Mail apps' o
 same link. Unsubscribing drops every request from that address at that shop.
 
 ## Privacy
+
+What stores and shoppers are told is in [the privacy policy](privacy.md).
 
 - **A customer's redaction** drops their requests.
 - **A customer's data request** needs only an answer from the app. Staff find what it holds for an address on the

@@ -41,6 +41,7 @@ import {
   themePublished
 } from "./structuredDataChecks"
 import { forgetShopTemplates } from "./templates"
+import { sendVacationEmail } from "./vacation"
 
 export type { Env } from "./shopify"
 
@@ -93,8 +94,9 @@ function eventOrder(payload: unknown) {
 }
 
 /**
- * Adds the custom gifts a new order's shopper chose to it, and records the rewards it got. Each runs even when the
- * other fails, and then the first failure is thrown. A shop that never connected has no token, so it's left alone.
+ * Adds the custom gifts a new order's shopper chose to it, records the rewards it got, and sends the vacation email
+ * when the store was away. Each runs even when another fails, and then the first failure is thrown. A shop that never
+ * connected has no token, so it's left alone.
  */
 async function orderCreated(env: Env, shop: string, payload: unknown) {
   const orderId = eventOrder(payload)
@@ -105,7 +107,8 @@ async function orderCreated(env: Env, shop: string, payload: unknown) {
   const query = adminQuery(shop, token)
   const results = await Promise.allSettled([
     addCustomGiftsToOrder(query, orderId),
-    recordRewardOrder(env, shop, query, orderId)
+    recordRewardOrder(env, shop, query, orderId),
+    sendVacationEmail(env, shop, query, orderId)
   ])
   const failed = results.find((result) => result.status === "rejected")
   if (failed) {
@@ -158,7 +161,8 @@ async function stockChanged(env: Env, shop: string, payload: Record<string, unkn
 
 /**
  * A discount or shipping profile change rebuilds the shop's copy, a stock change sends the alerts it makes due, a new
- * order gets its custom gifts and its rewards recorded, and a cancelled one leaves the results. Uninstalling drops the
+ * order gets its custom gifts, its rewards recorded and, while the store is away, the vacation email, and a cancelled
+ * one leaves the results. Uninstalling drops the
  * shop's tokens. Of Shopify's privacy requests, a customer's redaction drops their back-in-stock requests, and the
  * shop's redaction, two days after it uninstalls, erases all it had. A customer's data request needs only an answer: staff find what the app holds for an address on the Back in
  * stock page.

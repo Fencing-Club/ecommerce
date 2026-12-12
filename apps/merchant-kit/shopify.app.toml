@@ -1,7 +1,9 @@
 # Merchant Kit: storefront features that extend Shopify for any store, built for the Shopify App Store. Today it runs
-# Bundle and save offers, a discount function and its settings panel, and back-in-stock alerts, with the app's pages
-# in an embedded admin that its Worker serves. The Worker also keeps product pages in step when offers change outside
-# the app, and sends the alerts.
+# Bundle and save offers, a discount function and its settings panel, back-in-stock alerts, and vacation mode, with
+# the app's pages in an embedded admin that its Worker serves. The Worker also keeps product pages in step when offers
+# change outside the app, and sends the alerts. Vacation mode is a delivery customization function that adds the ship
+# date at checkout while the store is away, a checkout rule that closes checkout when orders are paused, a storefront
+# notice and Ship date blocks, and an email the Worker sends for each order then.
 # Public app "Merchant Kit" in the Fencing Club organization on the Dev Dashboard. See docs/README.md for releasing it.
 client_id = "c8087a9a1300c63084ee7565d4e90bdc"
 name = "Merchant Kit"
@@ -51,9 +53,10 @@ topics = ["inventory_levels/update"]
 uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/459324915713/merchant-kit"
 filter = "available:>0"
 
-# The sync Worker adds the custom gifts a shopper chose to each new order, so packing slips and invoices list them, and
-# records the rewards each order got for the Rewards page's results; a cancelled order leaves them. The events carry
-# only the order's ID; the Worker reads the rest. See docs/rewards.md.
+# The sync Worker adds the custom gifts a shopper chose to each new order, so packing slips and invoices list them,
+# records the rewards each order got for the Rewards page's results, and emails each order placed while the store is
+# away, saying when it ships; a cancelled order leaves the results. The events carry only the order's ID; the Worker
+# reads the rest. See docs/rewards.md and docs/vacation-email.md.
 [[webhooks.subscriptions]]
 topics = ["orders/create", "orders/cancelled"]
 uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/459324915713/merchant-kit"
@@ -73,16 +76,21 @@ uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/4593249157
 # read_inventory: a gift product's stock and cost per item, for the Rewards page and its results, and the stock changes
 # that send back-in-stock alerts.
 # read_legal_policies: whether the store has a refund policy, which the Structured data page shows.
-# read_orders and write_order_edits: the sync Worker reads each new order, adds the custom gifts its shopper chose and
-# records the rewards it got. It reads where an order ships only by country and province, which aren't protected.
+# read_orders and write_order_edits: the sync Worker reads each new order, adds the custom gifts its shopper chose,
+# records the rewards it got, and sends the vacation email. It reads where an order ships only by country and
+# province, which aren't protected.
 # write_shipping: Rewards keeps its free rate in the shipping zones. It covers reading them too, for the other rates
-# that price free shipping in results, and the zones, rates and fulfillment time that store facts take from Shopify.
-# write_delivery_customizations: the free shipping rate's customer rule.
-# write_validations: the Rewards checkout rule, which stops gifts a cart hasn't earned.
+# that price free shipping in results, the zones, rates and fulfillment time that store facts take from Shopify, and
+# the Vacation page's check that checkout shows delivery dates.
+# write_delivery_customizations: the free shipping rate's customer rule, and the function that adds vacation's ship
+# date at checkout.
+# write_validations: the Rewards checkout rule, which stops gifts a cart hasn't earned, and vacation's rule that
+# pauses orders.
 # write_files: a custom gift's photo, uploaded to the store's Files.
 # read_customers: the store's customer tags, which the Rewards page suggests for its customer rules.
-# read_themes: the Trust signals page reads the live theme's templates to show where its blocks are, and the
-# themes/publish event checks the new live theme's structured data.
+# read_themes: the Trust signals page reads the live theme's templates to show where its blocks are, the Vacation page's
+# setup guide checks whether the live theme has the notice and the Ship date block, and the themes/publish event checks
+# the new live theme's structured data.
 # read_locales: the Trust signals page lists the store's published languages for translations.
 # write_app_proxy: Shopify requires it of every app with an app proxy, and stores approve it.
 scopes = "read_legal_policies,read_locales,read_orders,read_products,write_discounts,write_order_edits,write_shipping,write_delivery_customizations,write_validations,write_files,read_inventory,read_customers,read_themes,write_app_proxy"
@@ -108,6 +116,14 @@ type = "json"
 name = "Bundle and save offer"
 access.admin = "merchant_read_write"
 access.storefront = "none"
+
+# The store's vacation: the Vacation page saves it, and checkout's delivery function, the sync Worker and the theme read
+# it. See docs/vacation.md.
+[shop.metafields.app.vacation]
+type = "json"
+name = "Vacation"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
 
 # Store facts: what the Structured data page saves, kept in step with Shopify's shipping settings. The structured data
 # app embed reads them, and so can any theme, as shop.metafields['app--459324915713'].store_facts. Only the app writes

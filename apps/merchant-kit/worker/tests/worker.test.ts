@@ -239,6 +239,10 @@ function fakeShopify() {
         state.storeFacts = JSON.parse(variables.metafields[0].value)
         return Response.json({ data: { metafieldsSet: { userErrors: [] } } })
       }
+      if (query.includes("query VacationOrderCheck(")) {
+        // A store that isn't away, so its orders get no vacation email.
+        return Response.json({ data: { shop: { ianaTimezone: "UTC", vacation: null }, order: null } })
+      }
       if (query.includes("query OrderGifts") && variables.id === orderId) {
         const index = variables.after === null ? 0 : Number(variables.after) + 1
         const lineItems = {
@@ -344,7 +348,8 @@ beforeEach(async () => {
     CHECKS: memoryChecks(),
     SHOPIFY_CLIENT_ID: clientId,
     SHOPIFY_CLIENT_SECRET: secret,
-    RESEND_API_KEY: "resend-key"
+    RESEND_API_KEY: "resend-key",
+    DEFAULT_SENDER: "noreply@mail.app.test"
   }
   shopify = fakeShopify()
   vi.stubGlobal("fetch", shopify.fetch)

@@ -12,6 +12,7 @@ import {
   TemplateError,
   templateProblems
 } from "./templates"
+import { vacationEmail } from "./vacation"
 
 /** The shop's currency for `money`, and its name and owner's address, which test emails go to. */
 export type EmailContext = { currency: string; shopName: string; ownerEmail: string }
@@ -29,7 +30,8 @@ export type EmailKindData = {
 }
 
 export const emailData = {
-  "back-in-stock": backInStockEmail
+  "back-in-stock": backInStockEmail,
+  vacation: vacationEmail
 } satisfies Record<EmailKind, EmailKindData>
 
 /** The data a preview renders with, and its id: the source asked for while it exists, the first sample otherwise. */

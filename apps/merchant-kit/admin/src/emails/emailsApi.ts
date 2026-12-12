@@ -13,13 +13,11 @@ export type LoadedTemplate = {
   /** When the shop saved it, which a save names so it can't replace a later one unseen; null for the default. */
   updatedAt: number | null
   default: EmailTemplate
-  /** Whether the shop has a verified sending domain, which emails and tests need. */
-  canSend: boolean
 }
 
 export type Rendered = EmailTemplate & {
-  /** The From header, or null before the shop adds a sending domain. */
-  from: string | null
+  /** The From header: the shop's verified domain, or the app's address until it has one. */
+  from: string
   to: string
   /** The data it rendered with, which is the first sample once what was asked for is gone. */
   source: string

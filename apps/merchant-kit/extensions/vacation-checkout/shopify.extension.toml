@@ -1,0 +1,21 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "t:name"
+description = "t:description"
+handle = "vacation-checkout"
+uid = "bb4bc4c7-57df-c4bf-432a-d093a582367d804147c1"
+type = "function"
+
+# While the store is away with orders paused, stops checkout until it's back. See docs/vacation.md.
+[[extensions.targeting]]
+target = "cart.validations.generate.run"
+input_query = "src/cart_validations_generate_run.graphql"
+export = "cart-validations-generate-run"
+
+[extensions.build]
+command = ""
+path = "dist/function.wasm"
+# The CLI's own typegen needs a package.json here, which pnpm would treat as a project without the codegen binary.
+# See docs/development.md.
+typegen_command = "pnpm exec graphql-code-generator --config codegen.json"

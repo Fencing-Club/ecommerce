@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 // Each shop's sending address: a domain the shop adds and verifies from the Settings page, and the name and mailbox
-// its email comes from. A domain belongs to the shop that added it, so one shop can never send as another. See
-// docs/emails.md.
+// its email comes from, or the app's own address until then. A domain belongs to the shop that added it, so one shop
+// can never send as another. See docs/emails.md.
 import { isValidFromName, isValidMailbox, normalizeMailbox } from "../../shared/sender"
 import { database } from "./db"
 import { senders } from "./db/schema"
@@ -141,9 +141,12 @@ export async function saveSenderIdentity(env: Env, shop: string, input: { fromNa
   return saved
 }
 
-/** The From header for the shop's email, with the shop's name when staff didn't set one. */
-export function fromHeader(sender: Sender, shopName: string) {
-  const name = (sender.fromName || shopName).replace(/["<>\r\n]/g, "")
-  const address = `${sender.mailbox}@${sender.domain}`
+/**
+ * The From header for the shop's email: its own domain once verified, else the app's address. The name is the one staff
+ * set, else the shop's.
+ */
+export function fromHeader(env: Env, sender: Sender | null, shopName: string) {
+  const name = (sender?.fromName || shopName).replace(/["<>\r\n]/g, "")
+  const address = sender?.verified ? `${sender.mailbox}@${sender.domain}` : env.DEFAULT_SENDER
   return name ? `"${name}" <${address}>` : address
 }

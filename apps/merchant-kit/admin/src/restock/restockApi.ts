@@ -11,8 +11,6 @@ export type Demand = { productId: string; variantId: string; waiting: number; si
 
 export type Overview = {
   settings: RestockSettings
-  /** The shop's sending domain, or null without one. */
-  sender: { domain: string; verified: boolean } | null
   counts: Record<RequestStatus, number>
   /** The variants the most shoppers wait for. */
   variants: Demand[]
@@ -34,7 +32,7 @@ export type RequestFilter = { status?: RequestStatus; email?: string }
 export type SendResult = {
   sent: number
   failed: number
-  held?: "disabled" | "no-domain" | "unverified" | "not-connected"
+  held?: "disabled" | "not-connected"
 }
 
 /** A variant as Shopify has it now. */

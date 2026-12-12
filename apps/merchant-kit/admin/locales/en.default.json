@@ -190,6 +190,7 @@
     "restock": "Back in stock",
     "rewards": "Rewards",
     "settings": "Settings",
+    "vacation": "Vacation",
     "structuredData": "Structured data",
     "trustSignals": "Trust signals"
   },
@@ -206,7 +207,6 @@
       "sendTest": "Send test email",
       "settings": "Email settings",
       "edit": "Edit email",
-      "noSender": "Emails go out once you verify a sending domain.",
       "loadFailed": "Couldn't load the email"
     },
     "kinds": {
@@ -239,6 +239,40 @@
           "sample-no-options": "Sample request, no options"
         },
         "recent": "Recent requests"
+      },
+      "vacation": {
+        "name": "Vacation email",
+        "back": "Vacation",
+        "sentFrom": "Sent from {{address}} to customers who order while you're away.",
+        "variables": {
+          "customer": {
+            "first_name": "The customer's first name, or blank"
+          },
+          "order": {
+            "name": "The order number, such as #1001",
+            "item_count": "How many items the order has",
+            "total_price": "The order's total",
+            "order_status_url": "The order's status page"
+          },
+          "vacation": {
+            "starts_on": "Your first day away",
+            "ends_on": "Your last day away",
+            "ships_on": "The day the order ships"
+          },
+          "shop": {
+            "name": "Your store's name",
+            "url": "Your online store's address",
+            "email": "Your store's contact email"
+          }
+        },
+        "required": {
+          "order_status_url": "Add {{tag}} so customers can check their order."
+        },
+        "samples": {
+          "sample": "Sample order",
+          "sample-no-name": "Sample order, no first name"
+        },
+        "recent": "Recent orders"
       }
     },
     "editor": {
@@ -284,7 +318,6 @@
         "from": "From",
         "to": "To",
         "subject": "Subject",
-        "noSender": "Add a sending domain",
         "frame": "Email preview",
         "paused": "Preview shows the last version without errors.",
         "failed": "Couldn't load the preview",
@@ -319,11 +352,6 @@
         "sent": "Test sent to {{email}}",
         "tooMany": "Too many tests. Try again in a minute.",
         "failed": "Couldn't send the test"
-      },
-      "noSender": {
-        "heading": "Verify a sending domain to send emails",
-        "body": "Emails go out from your own domain once it's verified.",
-        "action": "Go to Settings"
       }
     }
   },
@@ -669,7 +697,7 @@
     "failed": "Something went wrong. Try again.",
     "domain": {
       "heading": "Sending domain",
-      "intro": "Emails to shoppers go out from a domain you own, so they reach inboxes and show your name.",
+      "intro": "Emails to shoppers come from Merchant Kit's address, with your store's name. Add your own domain to send from it instead.",
       "label": "Domain",
       "placeholder": "mail.yourstore.com",
       "details": "A subdomain keeps these emails apart from your other email.",
@@ -682,7 +710,7 @@
       "verified": "Emails go out from {{address}}.",
       "remove": "Remove domain",
       "removeHeading": "Remove {{domain}}?",
-      "removeBody": "Emails to shoppers stop until you add a domain again.",
+      "removeBody": "Emails to shoppers come from Merchant Kit's address until you add a domain again.",
       "removeConfirm": "Remove domain",
       "cancel": "Cancel",
       "removed": "Domain removed"
@@ -759,8 +787,6 @@
       "none": "Nothing sent. The item isn't for sale online.",
       "held": {
         "disabled": "Turn on back-in-stock emails to send them",
-        "no-domain": "Add a sending domain in Settings first",
-        "unverified": "Verify your sending domain in Settings first",
         "not-connected": "Open Merchant Kit's Bundle and save page, then try again"
       }
     },
@@ -811,6 +837,173 @@
   "saveBar": {
     "save": "Save",
     "discard": "Discard"
+  },
+  "vacation": {
+    "heading": "Vacation",
+    "loadFailed": {
+      "heading": "Couldn't load your vacation settings"
+    },
+    "badge": {
+      "scheduled": "Scheduled",
+      "away": "Away",
+      "paused": "Orders paused"
+    },
+    "empty": {
+      "heading": "Plan time away",
+      "body": "Show customers when orders ship, or pause orders until you're back.",
+      "action": "Choose dates"
+    },
+    "saved": "Vacation saved",
+    "saveFailed": {
+      "heading": "Couldn't save your changes"
+    },
+    "actionFailed": "Couldn't update your store",
+    "cancel": {
+      "button": "Cancel vacation",
+      "heading": "Cancel vacation?",
+      "body": "This removes the storefront notice. Checkout stays as it is.",
+      "done": "Vacation canceled"
+    },
+    "end": {
+      "button": "End vacation",
+      "heading": "End vacation now?",
+      "keepBody": "This removes the storefront notice and stops adding ship dates at checkout. Orders placed while you were away keep their ship date.",
+      "pauseBody": "This removes the storefront notice and opens checkout.",
+      "done": "Vacation ended"
+    },
+    "keepVacation": "Keep vacation",
+    "errors": {
+      "missing": "Choose a date.",
+      "past": "Can't be before today.",
+      "beforeStart": "Must be on or after {{date}}.",
+      "notAfterEnd": "Must be after {{date}}.",
+      "days": "Enter a number from 0 to 30."
+    },
+    "dates": {
+      "heading": "Dates",
+      "startsOn": "First day away",
+      "endsOn": "Last day away",
+      "shipsOn": "Ship date",
+      "keepHelp": "Your vacation runs from the start of {{start}} to the start of {{back}}, {{zone}}.",
+      "pauseHelp": "Checkout closes at the start of {{start}} and opens again at the start of {{back}}, {{zone}}.",
+      "pickHelp": "Choose the first day you can't ship orders.",
+      "started": "The first day can't change once your vacation starts."
+    },
+    "away": {
+      "heading": "While you're away",
+      "orders": "Orders placed",
+      "viewOrders": "View orders",
+      "back": "Back on",
+      "paused": "Checkout opens again {{back}}. Gift card and digital orders still come in."
+    },
+    "orders": {
+      "heading": "Orders while you're away",
+      "keep": "Keep taking orders",
+      "keepDetails": "Customers see the ship date before they buy. Orders wait in Unfulfilled as usual.",
+      "pause": "Pause orders",
+      "pauseDetails": "Checkout shows a message until you're back. Carts with only gift cards or digital products still check out. Point of sale orders aren't paused."
+    },
+    "notice": {
+      "heading": "Storefront notice",
+      "off": "Off in {{theme}}, your live theme.",
+      "on": "On in {{theme}}, your live theme.",
+      "theme": "Your theme shows its own notice, with these dates.",
+      "useApp": "Use the app's notice instead",
+      "previewLabel": "Notice preview",
+      "from": "From {{date}}",
+      "during": "{{start}} to {{end}}",
+      "keepSoon": "Orders placed {{start}} to {{end}} ship {{ships}}.",
+      "keepAway": "Orders placed now ship {{ships}}.",
+      "pausedSoon": "Checkout closes {{start}} to {{end}}.",
+      "pausedAway": "We're away through {{end}}. Checkout opens again {{back}}.",
+      "learnMore": "Learn more",
+      "message": "Message",
+      "messageHelp": "Shows before the dates.",
+      "link": "Link",
+      "linkHelp": "Adds a Learn more link.",
+      "days": "Start showing",
+      "daysSuffix": "days before you leave",
+      "daysHelp": "The notice can't be closed, so every visitor sees it.",
+      "daysHelpTheme": "Your theme reads this too."
+    },
+    "checkout": {
+      "heading": "Checkout",
+      "keepIntro": "While you're away, checkout adds the ship date to each rate name.",
+      "rate": "{{rate}}, ships {{date}}",
+      "pickup": "{{rate}}, ready {{date}}",
+      "free": "Free",
+      "sampleGround": "USPS Ground Advantage",
+      "sampleUps": "UPS Ground",
+      "samplePickup": "Store pickup",
+      "rateHeader": "Rate",
+      "priceHeader": "Price",
+      "keepHelp": "Prices don't change.",
+      "pauseIntro": "What customers see when they try to check out",
+      "pauseMessage": "We're away through {{end}}, so checkout is closed. It opens again on {{back}}."
+    },
+    "email": {
+      "label": "Email customers who order while you're away",
+      "details": "Says when their order ships. Sent a few minutes after they order."
+    },
+    "shipDatesOff": {
+      "heading": "Checkout isn't showing ship dates",
+      "body": "The Vacation ship dates customization is off in Shipping and delivery.",
+      "action": "Turn on",
+      "done": "Ship dates turned on"
+    },
+    "ruleOff": {
+      "heading": "Orders aren't paused",
+      "body": "The Vacation checkout rule is off in Checkout settings.",
+      "action": "Turn on",
+      "done": "Checkout rule turned on"
+    },
+    "back": {
+      "heading": "Turn delivery dates back on",
+      "body": "Your vacation ended {{end}}. Set them back the way they were before you left.",
+      "action": "Open shipping settings"
+    },
+    "last": {
+      "heading": "Last vacation",
+      "dates": "{{start}} to {{end}}.",
+      "orders": {
+        "one": "{{count}} order came in while you were away.",
+        "other": "{{count}} orders came in while you were away."
+      },
+      "viewOrders": "View orders",
+      "plan": "Plan another vacation"
+    },
+    "guide": {
+      "heading": "Setup guide",
+      "progress": "{{done}} of {{total}} done",
+      "done": "Done",
+      "notDone": "Not done",
+      "dates": {
+        "title": "Choose your dates"
+      },
+      "notice": {
+        "title": "Turn on the storefront notice",
+        "body": "Customers see it at the top of every page.",
+        "action": "Turn on",
+        "theme": "Use your theme's notice"
+      },
+      "shipDate": {
+        "title": "Add the Ship date block to product pages",
+        "body": "Customers see when an order ships before they add to cart.",
+        "action": "Add block"
+      },
+      "deliveryDates": {
+        "title": "Turn off delivery dates before {{start}}",
+        "body": "Shopify's delivery dates don't skip your time away. This page reminds you on {{back}} to turn them back on.",
+        "action": "Open shipping settings",
+        "titleUndated": "Turn off delivery dates before you leave",
+        "bodyUndated": "Shopify's delivery dates don't skip your time away.",
+        "titleAway": "Turn off delivery dates"
+      }
+    },
+    "connect": {
+      "heading": "Vacation emails can't send",
+      "body": "Merchant Kit's server didn't respond, so customers who order while you're away won't get an email."
+    }
   },
   "structuredData": {
     "heading": "Structured data",
@@ -1550,8 +1743,6 @@
         "label": "Email me when new errors appear",
         "help": "At most 1 email a day. Sent to {{email}}.",
         "change": "Change email",
-        "noSender": "Alerts go out once you verify a sending domain.",
-        "settings": "Email settings",
         "dialog": {
           "heading": "Alert email",
           "label": "Email",

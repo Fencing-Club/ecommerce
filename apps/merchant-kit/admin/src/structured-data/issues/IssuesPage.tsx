@@ -412,21 +412,12 @@ export function IssuesPage({ api }: { api: AdminApi }) {
                 void change(() => saveAlertSettings(api, { alerts }))
               }}
             />
-            {view.settings.alerts && !view.settings.canSend ? (
-              <s-stack direction="inline" gap="small-200" alignItems="center">
-                <s-text color="subdued">{t("alerts.noSender")}</s-text>
-                <s-link href="/settings">{t("alerts.settings")}</s-link>
-              </s-stack>
-            ) : (
-              <s-stack direction="inline" gap="small-200" alignItems="center">
-                <s-text color="subdued">
-                  {t("alerts.help", { email: view.settings.email ?? store?.email ?? "" })}
-                </s-text>
-                <s-link commandFor={issueDialogIds.email} command="--show">
-                  {t("alerts.change")}
-                </s-link>
-              </s-stack>
-            )}
+            <s-stack direction="inline" gap="small-200" alignItems="center">
+              <s-text color="subdued">{t("alerts.help", { email: view.settings.email ?? store?.email ?? "" })}</s-text>
+              <s-link commandFor={issueDialogIds.email} command="--show">
+                {t("alerts.change")}
+              </s-link>
+            </s-stack>
           </s-stack>
         </s-section>
         <s-section heading={t("adds.heading")}>

@@ -1,0 +1,38 @@
+# Vacation at checkout
+
+Two functions read the vacation metafield and the store's local date at checkout. Each acts only while the store is
+away, and only in its own orders mode. Functions have no `Intl`, so their dates read in English, such as "Jan 6".
+
+## Ship dates on delivery options
+
+When the store keeps taking orders, `extensions/vacation-delivery`, a delivery customization function, renames each
+delivery option to say when it happens:
+
+| Option | Reads |
+| --- | --- |
+| Shipping and pickup points | "USPS Ground Advantage, ships Jan 6" |
+| Store pickup | "Pick up in store, ready Jan 6" |
+| Local delivery | "Local delivery, from Jan 6" |
+
+Prices stay the carrier's. Checkout puts the carrier's name in front of the new name.
+
+Fencing Club uses calculated carrier rates, whose transit times the app can't change, and Shopify lets only approved
+delivery promise partners set the fulfillment delay that would push checkout's own dates back. So the app renames the
+options instead, and the setup guide asks staff to turn delivery dates off (**Settings > Shipping and delivery >
+Delivery dates**) while they're away, since checkout doesn't count the days away. The Admin API can read that setting
+but not change it.
+
+Saving the vacation creates the store's **Vacation ship dates** delivery customization (**Settings > Shipping and
+delivery > Delivery customizations**), or turns it back on if staff turned it off. It stays on afterwards, doing
+nothing.
+
+## Closing checkout
+
+When orders are paused, `extensions/vacation-checkout`, a checkout validation function, stops checkout for any cart with
+something to ship: "We're away through Jan 4, so checkout is closed. It opens again on Jan 5." Every way of ordering
+online runs it, including Buy it now and Shop Pay. Carts with nothing to ship, such as gift cards, check out.
+
+Customers can still add to their cart, so the storefront notice and the Ship date block say when checkout opens.
+
+Saving a paused vacation turns on the store's **Vacation checkout rule** (**Settings > Checkout > Checkout rules**), the
+same way.

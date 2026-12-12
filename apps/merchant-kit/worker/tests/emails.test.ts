@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { handle } from "../src/index"
-import { adminCall, fakeWorld, otherShop, proxyCall, testEnv, variant } from "./fakes"
+import { adminCall, defaultSender, fakeWorld, otherShop, proxyCall, testEnv, variant } from "./fakes"
 
 let env: Awaited<ReturnType<typeof testEnv>>
 let world: ReturnType<typeof fakeWorld>
@@ -55,7 +55,7 @@ async function verifiedDomain() {
 describe("an email's template", () => {
   it("is the app's default until the shop saves its own", async () => {
     const answer = await (await template()).json()
-    expect(answer).toMatchObject({ custom: false, canSend: false, updatedAt: null })
+    expect(answer).toMatchObject({ custom: false, updatedAt: null })
     expect(answer.template).toEqual(answer.default)
     expect(answer.template.subject).toBe("It’s back: {{ product.title }}")
   })
@@ -174,7 +174,7 @@ describe("previewing an email", () => {
     expect(answer).toMatchObject({
       subject: "Sample product",
       html: "<p>Fencing Test Medium</p>",
-      from: null,
+      from: `"Fencing Test" <${defaultSender}>`,
       to: "alex.rivera@example.com",
       source: "sample",
       snippet: "Fencing Test Medium"
@@ -274,13 +274,10 @@ describe("sending a test email", () => {
       }
     })
 
-  it("needs a verified sending domain", async () => {
-    expect(await (await sendTest()).json()).toEqual({ error: "no-domain" })
+  it("sends from the app's address until the shop's domain is verified", async () => {
     await adminCall(env, "/sender", { method: "POST", body: { domain: "fencing.test" } })
-    const response = await sendTest()
-    expect(response.status).toBe(409)
-    expect(await response.json()).toEqual({ error: "unverified" })
-    expect(world.state.sent).toEqual([])
+    expect(await (await sendTest()).json()).toEqual({ to: "owner@fencing.test" })
+    expect(world.state.sent).toEqual([expect.objectContaining({ from: `"Fencing Test" <${defaultSender}>` })])
   })
 
   it("sends the draft to the shop owner from the shop's domain, marked as a test", async () => {
@@ -307,14 +304,89 @@ describe("sending a test email", () => {
 })
 
 describe("the editor's view of sending", () => {
-  it("shows who the email comes from once the shop has a sending domain", async () => {
+  it("shows the app's address until the shop's domain is verified, then the shop's", async () => {
     await adminCall(env, "/sender", { method: "POST", body: { domain: "fencing.test" } })
-    const response = await preview({ subject: "Back", html: "<p>Back</p>" })
-    expect((await response.json()).from).toBe('"Fencing Test" <alerts@fencing.test>')
+    const from = async () => (await (await preview({ subject: "Back", html: "<p>Back</p>" })).json()).from
+    expect(await from()).toBe(`"Fencing Test" <${defaultSender}>`)
+    await verifiedDomain()
+    expect(await from()).toBe('"Fencing Test" <alerts@fencing.test>')
+  })
+})
+
+describe("the vacation email", () => {
+  const dates = { version: 1, startsOn: "2026-12-24", endsOn: "2027-01-04", shipsOn: "2027-01-06" }
+  const previewVacation = async (html: string, source?: string) =>
+    (
+      await adminCall(env, "/templates/vacation/preview", {
+        method: "POST",
+        body: { subject: "x", html, source }
+      })
+    ).json()
+
+  it("previews a made-up order with the store's vacation dates", async () => {
+    world.state.vacation = dates
+    const answer = await previewVacation(
+      "{{ customer.first_name }} {{ order.name }} {{ order.total_price | money }} {{ vacation.starts_on }} {{ vacation.ships_on }}"
+    )
+    expect(answer).toMatchObject({ html: "Alex #1001 $48.00 2026-12-24 2027-01-06", to: "alex.rivera@example.com" })
   })
 
-  it("says the shop can send once its domain is verified", async () => {
-    await verifiedDomain()
-    expect(await (await template()).json()).toMatchObject({ canSend: true })
+  it("previews with dates a week out when the store has no vacation", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-12T20:00:00Z"), toFake: ["Date"] })
+    const answer = await previewVacation("{{ vacation.starts_on }} {{ vacation.ends_on }} {{ vacation.ships_on }}")
+    vi.useRealTimers()
+    expect(answer.html).toBe("2026-12-19 2026-12-30 2026-12-31")
+  })
+
+  it("previews with one of the store's latest orders", async () => {
+    world.state.vacation = dates
+    world.state.orders.set("gid://shopify/Order/7", {
+      id: "gid://shopify/Order/7",
+      name: "#1042",
+      createdAt: "2026-12-26T02:00:00Z",
+      email: "sam@example.com",
+      statusPageUrl: "https://fencing.test/orders/7/status",
+      requiresShipping: true,
+      subtotalLineItemsQuantity: 3,
+      billingAddress: null,
+      shippingAddress: { firstName: "Sam" },
+      totalPriceSet: { presentmentMoney: { amount: "120.50", currencyCode: "USD" } }
+    })
+    const { recent } = await (await adminCall(env, "/templates/vacation/recent")).json()
+    expect(recent).toEqual([{ id: "order:gid://shopify/Order/7", label: "#1042, Dec 25" }])
+    const answer = await previewVacation(
+      "{{ customer.first_name }} {{ order.name }} {{ order.item_count }} {{ order.total_price | money }} {{ order.order_status_url }}",
+      recent[0].id
+    )
+    expect(answer).toMatchObject({
+      html: "Sam #1042 3 $120.50 https://fencing.test/orders/7/status",
+      to: "sam@example.com",
+      source: "order:gid://shopify/Order/7"
+    })
+  })
+
+  it("renders its default template with every sample", async () => {
+    world.state.vacation = dates
+    const { template } = await (await adminCall(env, "/templates/vacation")).json()
+    const withName = await previewVacation(template.html)
+    const withoutName = await previewVacation(template.html, "sample-no-name")
+    expect(withName.html).toContain("Thanks for your order, Alex.")
+    expect(withoutName.html).toContain("Thanks for your order. Shipping")
+  })
+
+  it("keeps an edit of the default, and refuses one without the order's status link", async () => {
+    world.state.vacation = dates
+    const { template } = await (await adminCall(env, "/templates/vacation")).json()
+    const save = (html: string) =>
+      adminCall(env, "/templates/vacation", {
+        method: "PUT",
+        body: { subject: "Ships soon", html, updatedAt: null }
+      })
+    expect((await save(template.html)).status).toBe(200)
+    const refused = await save("<p>{{ order.name }}</p>")
+    expect(refused.status).toBe(422)
+    expect((await refused.json()).problems).toEqual([
+      { part: "html", code: "required", name: "order.order_status_url" }
+    ])
   })
 })

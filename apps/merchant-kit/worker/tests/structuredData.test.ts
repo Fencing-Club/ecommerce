@@ -3,7 +3,7 @@ import type { IssuesSummary, IssuesView } from "../../shared/issuesApi"
 import { database } from "../src/db"
 import { structuredDataChecks, structuredDataPages } from "../src/db/schema"
 import worker, { sweepCron } from "../src/index"
-import { adminCall, eventCall, fakeWorld, otherShop, shop, testEnv, workContext } from "./fakes"
+import { adminCall, defaultSender, eventCall, fakeWorld, otherShop, shop, testEnv, workContext } from "./fakes"
 
 let env: Awaited<ReturnType<typeof testEnv>>
 let world: ReturnType<typeof fakeWorld>
@@ -412,13 +412,11 @@ describe("alerts", () => {
     expect((await view()).settings).toMatchObject({ alerts: false, email: null })
   })
 
-  it("wait for a verified sending domain", async () => {
+  it("come from Merchant Kit's address until the shop verifies its own domain", async () => {
     await firstCheck()
-    expect(world.state.sent).toEqual([])
-    expect((await view()).settings.canSend).toBe(false)
 
-    await verifiedDomain()
-    expect((await view()).settings.canSend).toBe(true)
+    expect(world.state.sent).toHaveLength(1)
+    expect(world.state.sent[0]?.from).toBe(`"Fencing Test" <${defaultSender}>`)
   })
 })
 

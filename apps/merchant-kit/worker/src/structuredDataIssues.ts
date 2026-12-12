@@ -38,7 +38,6 @@ import {
   structuredDataScripts as scripts,
   structuredDataSettings as settings
 } from "./db/schema"
-import { shopSender } from "./sender"
 import type { Env } from "./shopify"
 import {
   CheckRunningError,
@@ -108,7 +107,7 @@ export async function issuesView(env: Env, shop: string, range: ChartRange, now 
   const { timeZone } = stored
   const db = database(env)
   const running = await runningCheck(env, shop, now)
-  const [latest, lastEnded, lastHome, lastOn, withOrigin, rows, sender] = await Promise.all([
+  const [latest, lastEnded, lastHome, lastOn, withOrigin, rows] = await Promise.all([
     latestWhere(env, eq(checks.shop, shop), wholeStore, ne(checks.status, "running")),
     db
       .select()
@@ -119,8 +118,7 @@ export async function issuesView(env: Env, shop: string, range: ChartRange, now 
     latestWhere(env, eq(checks.shop, shop), isNotNull(checks.embedOn)),
     latestWhere(env, eq(checks.shop, shop), eq(checks.embedOn, true)),
     latestWhere(env, eq(checks.shop, shop), isNotNull(checks.origin)),
-    reportRows(env, shop, now),
-    shopSender(env, shop)
+    reportRows(env, shop, now)
   ])
   const issues = openIssues(rows.pages, rows.findings, rows.ignores, rows.publishes)
   const results = pageResults(rows.pages, rows.pageChecks, rows.findings, rows.ignores)
@@ -171,8 +169,7 @@ export async function issuesView(env: Env, shop: string, range: ChartRange, now 
     settings: {
       alerts: stored.alerts,
       email: stored.alertEmail,
-      hasPassword: stored.storefrontPassword !== null,
-      canSend: sender?.verified ?? false
+      hasPassword: stored.storefrontPassword !== null
     }
   }
 }

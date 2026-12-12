@@ -581,9 +581,8 @@ export async function alertNewErrors(env: Env, shop: string, startedAt: number, 
   if (newErrors.length === 0) {
     return
   }
-  const sender = await shopSender(env, shop)
   const admin = await shopAdmin(env, shop)
-  if (!sender?.verified || !admin) {
+  if (!admin) {
     return
   }
   const { shop: details } = await request<{ shop: { name: string; email: string } }>(
@@ -595,7 +594,7 @@ export async function alertNewErrors(env: Env, shop: string, startedAt: number, 
     env,
     [
       {
-        from: fromHeader(sender, details.name),
+        from: fromHeader(env, await shopSender(env, shop), details.name),
         to: stored.alertEmail ?? details.email,
         subject: alertSubject(newErrors.length, details.name),
         html: alertHtml(

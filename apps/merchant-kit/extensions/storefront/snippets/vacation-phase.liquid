@@ -1,0 +1,28 @@
+{%- comment -%}
+  Where today falls against the store's vacation, as one word: upcoming, soon (the notice shows ahead of it), away or
+  over. Renders nothing without a vacation. Dates are YYYY-MM-DD in the store's time zone, which Liquid reads them in,
+  like `'now'`; counting from noon keeps a daylight saving change from moving a date to the day before. See
+  docs/vacation.md.
+
+  Accepts:
+  - vacation: the app's vacation metafield value
+{%- endcomment -%}
+{%- if vacation != blank and vacation.version == 1 -%}
+  {%- liquid
+    assign today = 'now' | date: '%Y%m%d' | plus: 0
+    assign starts = vacation.startsOn | remove: '-' | plus: 0
+    assign ends = vacation.endsOn | remove: '-' | plus: 0
+    assign days_before = vacation.notice.daysBefore | default: 7 | at_least: 0 | at_most: 30
+    assign back = days_before | times: 86400 | minus: 43200
+    assign notice_from = vacation.startsOn | date: '%s' | minus: back | date: '%Y%m%d' | plus: 0
+    if today > ends
+      echo 'over'
+    elsif today >= starts
+      echo 'away'
+    elsif today >= notice_from
+      echo 'soon'
+    else
+      echo 'upcoming'
+    endif
+  -%}
+{%- endif -%}

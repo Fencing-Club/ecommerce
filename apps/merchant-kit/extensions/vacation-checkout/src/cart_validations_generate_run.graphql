@@ -1,0 +1,20 @@
+query CartValidationsGenerateRunInput {
+  cart {
+    lines {
+      merchandise {
+        __typename
+        ... on ProductVariant {
+          requiresShipping
+        }
+      }
+    }
+  }
+  shop {
+    localTime {
+      date
+    }
+    vacation: metafield(namespace: "$app", key: "vacation") {
+      jsonValue
+    }
+  }
+}

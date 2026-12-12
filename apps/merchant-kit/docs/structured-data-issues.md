@@ -57,8 +57,8 @@ alerts until staff stop ignoring it.
 ## Alerts
 
 When a check finds errors that weren't open before it, and aren't ignored, the Worker emails the store's email (or
-the address staff choose) at most once a day. Alerts go out from the shop's own verified sending domain, the same one
-as [its emails](emails.md); a shop without one gets none, and the Issues page says so. Staff can turn alerts off.
+the address staff choose) at most once a day. Alerts come from the shop's own verified domain, or from the app's address
+until it has one, like [its other emails](emails.md). Staff can turn alerts off.
 
 ## What's kept
 
