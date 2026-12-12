@@ -21,6 +21,8 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 - [Rewards](rewards.md): the next feature, being built. Free shipping and gift tiers with dates, customer rules and
   results, what checkout enforces, and how the storefront shows them.
 - [The Rewards page](rewards-page.md): the admin page for Rewards, its states, checks and banners.
+- [Rewards on the storefront](rewards-storefront.md): the Rewards app embed and blocks, how they follow the cart and
+  keep gift lines in step, and themes with their own Rewards code.
 
 ## What goes where
 
@@ -29,6 +31,7 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
 - `extensions/rewards-discount`, `extensions/rewards-validation` and `extensions/rewards-delivery`: Rewards' gift
   discount, its checkout rule, and free shipping's customer rule.
+- `extensions/storefront`: the app's one theme app extension, with the Rewards embed, its blocks and their scripts.
 - `shared/rewards.ts` and `shared/rewardsCheckout.ts`: the Rewards settings, the storefront copy, and what each
   Rewards function reads.
 - `shared/rewardsAdmin.ts` and `shared/rewardsShipping.ts`: reading and saving Rewards, its free shipping rates and
