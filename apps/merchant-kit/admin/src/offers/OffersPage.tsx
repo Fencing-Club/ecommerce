@@ -1,4 +1,3 @@
-import type { Api } from "@shopify/ui-extensions/admin.app.home.render"
 import { useEffect, useRef, useState } from "preact/hooks"
 import {
   type BundleDiscount,
@@ -12,6 +11,7 @@ import { isAmountPack, offerCovers, type OfferConfig, type OfferScope, type Pack
 import { type Money, PackPriceTable, type Translate } from "../../../shared/PackPriceTable"
 import { type LiveOffer, liveOffers, syncStorefrontOffers } from "../../../shared/storefrontOffers"
 import { connectSyncWorker } from "../../../shared/syncWorker"
+import type { AdminApi } from "../adminApi"
 import {
   type CheckedProduct,
   deleteOffer,
@@ -74,7 +74,7 @@ const statusTones: Record<OfferStatus, "success" | "info" | "neutral" | "warning
 }
 
 /** Lists every Bundle and save offer, with what product pages show, and starts, ends and deletes them. */
-export function OffersHome({ api }: { api: Api }) {
+export function OffersPage({ api }: { api: AdminApi }) {
   const t: Translate = (key, options) => api.i18n.translate(key, options)
   const money = ({ amount, currencyCode }: Money) => api.i18n.formatCurrency(amount, { currency: currencyCode })
   const date = (iso: string) => api.i18n.formatDate(new Date(iso), { dateStyle: "medium" })
@@ -143,7 +143,7 @@ export function OffersHome({ api }: { api: Api }) {
           syncStorefrontOffers(api.query, discounts)
             .then(() => setSyncFailed(false))
             .catch(() => setSyncFailed(true)),
-          connectSyncWorker(api.auth.idToken)
+          connectSyncWorker(api.idToken, "")
             .then(() => setConnectFailed(false))
             .catch(() => setConnectFailed(true))
         ])
@@ -747,7 +747,7 @@ function PageBanner({ t, loaded, syncFailed, connectFailed, onRetry }: PageBanne
 }
 
 type ProductCheckProps = {
-  api: Api
+  api: AdminApi
   t: Translate
   money: (money: Money) => string
   date: (iso: string) => string

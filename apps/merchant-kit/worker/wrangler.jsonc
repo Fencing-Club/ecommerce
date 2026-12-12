@@ -1,10 +1,13 @@
-// Merchant Kit's sync Worker. Deployed with `pnpm dlx wrangler deploy` from this folder; see
-// ../docs/sync-worker.md.
+// Merchant Kit's Worker: the embedded admin and the server behind it. Built with the admin by `vite build` from
+// apps/merchant-kit and deployed with `wrangler deploy`; see ../docs/sync-worker.md.
 {
   "name": "merchant-kit-sync",
   "main": "src/index.ts",
   "compatibility_date": "2026-09-01",
   "workers_dev": true,
+  // The embedded admin's built files. Every request reaches the Worker first, which adds the per-shop
+  // frame-ancestors header Shopify requires on each page; any other path gets the app's one HTML page.
+  "assets": { "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": true },
   // Each connected shop's expiring offline token and refresh token.
   "kv_namespaces": [{ "binding": "TOKENS", "id": "e96cd460cb28404f83efbe589eacc212" }],
   // The daily rebuild of every connected shop's storefront copy, which also renews its tokens.

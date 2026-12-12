@@ -144,8 +144,18 @@ function fakeShopify() {
 
 let shopify: ReturnType<typeof fakeShopify>
 
+/** The embedded admin's built files: a script, and the one HTML page every other path gets. */
+const adminFiles = {
+  async fetch(request: Request) {
+    if (new URL(request.url).pathname === "/assets/main.js") {
+      return new Response("export {}", { headers: { "content-type": "text/javascript" } })
+    }
+    return new Response("<!doctype html>", { headers: { "content-type": "text/html" } })
+  }
+}
+
 beforeEach(() => {
-  env = { TOKENS: memoryStore(), SHOPIFY_CLIENT_ID: clientId, SHOPIFY_CLIENT_SECRET: secret }
+  env = { ASSETS: adminFiles, TOKENS: memoryStore(), SHOPIFY_CLIENT_ID: clientId, SHOPIFY_CLIENT_SECRET: secret }
   shopify = fakeShopify()
   vi.stubGlobal("fetch", shopify.fetch)
 })
@@ -259,6 +269,34 @@ describe("webhooks", () => {
   it.each(["customers/data_request", "customers/redact"])("answers %s, as it keeps no customer data", async (topic) => {
     expect((await webhook(topic)).status).toBe(200)
     expect(shopify.fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe("the embedded admin", () => {
+  const page = (path: string) => handle(new Request(`https://sync.example${path}`), env)
+
+  it("lets only the shop's own admin frame its pages", async () => {
+    const response = await page(`/?shop=${shop}&host=abc&embedded=1`)
+    expect(await response.text()).toBe("<!doctype html>")
+    expect(response.headers.get("content-security-policy")).toBe(
+      `frame-ancestors https://${shop} https://admin.shopify.com;`
+    )
+  })
+
+  it("serves every page path the app's one page", async () => {
+    const response = await page(`/back-in-stock?shop=${shop}`)
+    expect(response.headers.get("content-type")).toBe("text/html")
+    expect(response.headers.get("content-security-policy")).toContain(`https://${shop}`)
+  })
+
+  it("leaves out a shop param that isn't a shop", async () => {
+    const response = await page("/?shop=evil.example")
+    expect(response.headers.get("content-security-policy")).toBe("frame-ancestors https://admin.shopify.com;")
+  })
+
+  it("serves scripts as they are", async () => {
+    const response = await page("/assets/main.js")
+    expect(response.headers.get("content-security-policy")).toBeNull()
   })
 })
 

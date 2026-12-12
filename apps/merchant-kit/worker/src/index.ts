@@ -1,11 +1,11 @@
-// The sync Worker keeps the storefront copy in step when offers change outside the app, such as an offer deleted or
-// paused on Shopify's Discounts list. Shopify reports each discount change by webhook, and the Worker rebuilds the copy
-// with the app's own code. It also rebuilds every connected shop's copy once a day. See docs/sync-worker.md.
-import type { AdminQuery } from "../../shared/adminApi"
+// Merchant Kit's server. It serves the embedded admin, and keeps the storefront copy in step when offers change outside
+// the app, such as an offer deleted or paused on Shopify's Discounts list: Shopify reports each discount change by
+// webhook, and the Worker rebuilds the copy with the app's own code. It also rebuilds every connected shop's copy once
+// a day. See docs/sync-worker.md and docs/app-home.md.
+import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
 import { syncStorefrontOffers } from "../../shared/storefrontOffers"
 import {
   accessToken,
-  adminApiVersion,
   connectedShops,
   connectShop,
   type Env,
@@ -92,6 +92,23 @@ async function webhook(request: Request, env: Env) {
   return new Response(null, { status: 200 })
 }
 
+/**
+ * The embedded admin's files. A page loads only inside the admin of the shop it's for: Shopify requires every HTML
+ * response to name the shop and the admin in `frame-ancestors`. Any other path gets the app's one HTML page, which
+ * picks the page by its path.
+ */
+async function adminFile(request: Request, env: Env) {
+  const response = await env.ASSETS.fetch(request)
+  if (!response.headers.get("content-type")?.startsWith("text/html")) {
+    return response
+  }
+  const shop = new URL(request.url).searchParams.get("shop") ?? ""
+  const ancestors = shopDomain.test(shop) ? `https://${shop} https://admin.shopify.com` : "https://admin.shopify.com"
+  const page = new Response(response.body, response)
+  page.headers.set("content-security-policy", `frame-ancestors ${ancestors};`)
+  return page
+}
+
 export async function handle(request: Request, env: Env): Promise<Response> {
   const { pathname } = new URL(request.url)
   if (pathname === "/connect" && request.method === "OPTIONS") {
@@ -102,6 +119,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
   if (pathname === "/webhooks" && request.method === "POST") {
     return webhook(request, env)
+  }
+  if (request.method === "GET" || request.method === "HEAD") {
+    return adminFile(request, env)
   }
   return new Response(null, { status: 404 })
 }

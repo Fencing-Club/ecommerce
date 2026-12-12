@@ -17,6 +17,7 @@
     "tests",
     "worker/src",
     "worker/tests",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "vite.config.ts"
   ]
 }

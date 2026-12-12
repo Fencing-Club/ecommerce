@@ -1,14 +1,22 @@
 # Merchant Kit: storefront features that extend Shopify for any store, built for the Shopify App Store. Today it runs
-# Bundle and save offers: a discount function, its settings panel and the Offers page, with a sync Worker that keeps
-# product pages in step when offers change outside the app.
+# Bundle and save offers: a discount function and its settings panel, with the app's pages in an embedded admin that
+# its Worker serves. The Worker also keeps product pages in step when offers change outside the app.
 # Public app "Merchant Kit" in the Fencing Club organization on the Dev Dashboard. See docs/README.md for releasing it.
 client_id = "c8087a9a1300c63084ee7565d4e90bdc"
 name = "Merchant Kit"
-application_url = "https://shopify.dev/apps/default-app-home"
+# The embedded admin, which the Worker serves; see docs/app-home.md. `shopify app dev` points it at the local dev
+# server while it runs.
+application_url = "https://merchant-kit-sync.hoa-preview.workers.dev/"
 embedded = true
 
 [build]
 automatically_update_urls_on_dev = true
+
+# The embedded admin calls the Admin API through App Bridge, as the staff member viewing it, with that person's
+# permissions.
+[access.admin]
+direct_api_mode = "online"
+embedded_app_direct_api_access = true
 
 [webhooks]
 api_version = "2026-10"
@@ -28,7 +36,7 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 [access_scopes]
 # write_discounts: the admin needs it to create and edit the app's discounts, and the settings panel lists every
 # bundle offer with it to rebuild the storefront copy.
-# read_products: the panel's product and collection pickers, and their titles.
+# read_products: the panel's product and collection pickers, and their titles, and the Offers page's product check.
 scopes = "read_products,write_discounts"
 
 [auth]

@@ -54,7 +54,7 @@
       "entry": [
         "extensions/bundle-discount/src/index.ts",
         "extensions/bundle-offer-settings/src/index.tsx",
-        "extensions/offers-home/src/index.tsx",
+        "admin/src/main.tsx",
         "worker/src/index.ts"
       ],
       "ignore": ["extensions/bundle-discount/generated/**"],
