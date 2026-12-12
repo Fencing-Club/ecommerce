@@ -12,7 +12,10 @@ Selection is persistent state, not hover. Add disabled/unavailable, busy, succes
 where meaningful. Disabled controls must not animate as actionable. Preserve readable labels, contrast, 44px touch
 targets, focus return, and layout stability. Decorative badges, prices, skeletons, and progress labels are not buttons.
 
-Disabled buttons and checkbox labels use `cursor: not-allowed`. `ui-button` supports native `disabled` and `busy`
+A disabled control shows at half strength with `cursor: not-allowed`, as shadcn's do, read from the control's native
+`disabled` state, so a control a script disables looks the same as one drawn disabled. A field dims with its label,
+and a checkbox row dims once as a whole. Sold-out swatches keep full strength and show their strike line instead.
+`ui-button` supports native `disabled` and `busy`
 states; disabled link-style buttons omit their destination and are excluded from the tab order. Quantity controls
 use native disabled states at their minimum and maximum. Unavailable variant values are natively disabled in pills,
 swatches, and dropdowns. Their labels use the disabled cursor, and they cannot be selected by pointer or keyboard.

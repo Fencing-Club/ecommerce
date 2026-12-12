@@ -1222,6 +1222,7 @@ button.ui-product-card__swatch .swatch {
 .ui-segmented-control span { display: grid; place-items: center; min-height: 4.4rem; color: var(--muted-foreground); font: 500 1.4rem/1.3 var(--font-body-family); letter-spacing: 0; transition: color 180ms ease; }
 .ui-segmented-control input:checked + span { color: var(--primary-foreground); }
 .ui-segmented-control label:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 3px; box-shadow: 0 0 0 3px var(--background); }
+.ui-segmented-control label:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   .ui-choice, .ui-segmented-control::before, .ui-segmented-control span { transition: none; }
   .ui-choice__input:not(:disabled) + .ui-choice:active, button.ui-choice:not(:disabled):active { transform: none; }
@@ -1359,16 +1360,15 @@ button.ui-product-card__swatch .swatch {
   background: var(--muted);
 }
 
-.ui-field--disabled {
+/* Every control shows its disabled state the same way, as shadcn does (disabled:opacity-50 disabled:cursor-not-allowed):
+   at half strength with a not-allowed cursor, read from the control itself, so it holds whether the control is drawn
+   disabled or a script disables it later. A field dims with its label. */
+.ui-field:has(:is(.ui-text-field__input, .ui-select__input):disabled) {
   opacity: 0.5;
 }
 
-.ui-field--disabled,
-.ui-field--disabled label,
-.ui-field--disabled input,
-.ui-field--disabled textarea,
-.ui-field--disabled select,
-.ui-field--disabled button {
+.ui-field:has(:is(.ui-text-field__input, .ui-select__input):disabled),
+.ui-field:has(:is(.ui-text-field__input, .ui-select__input):disabled) :is(label, input, textarea, select, button) {
   cursor: not-allowed;
 }
 
@@ -1497,6 +1497,9 @@ button.ui-product-card__swatch .swatch {
   border-color: var(--foreground);
   box-shadow: 0 0 0 0.1rem var(--foreground);
 }
+
+.ui-search-form__field:has(.ui-search-form__input:disabled) { opacity: 0.5; }
+.ui-search-form__input:disabled { cursor: not-allowed; }
 
 .ui-search-form__icon {
   display: flex;
@@ -1748,15 +1751,18 @@ input[type='checkbox'].ui-checkbox:checked::after {
 input.ui-radio:checked { border: 2px solid var(--foreground); }
 input.ui-radio:checked::after { content: ''; width: 1rem; height: 1rem; border-radius: 50%; background: var(--foreground); }
 
-.ui-checkbox-field:has(input:disabled) { opacity: 0.5; }
-.ui-checkbox-field--filter:has(input:disabled) { opacity: 1; }
-.ui-checkbox-field--filter > input:disabled,
-.ui-checkbox-field--filter > input:disabled + .ui-checkbox-field__copy { opacity: 0.5; }
-.ui-checkbox-field:has(input:disabled),
+/* A disabled checkbox or radio dims on its own, wherever it sits. In a checkbox field the whole row dims instead, once,
+   and a filter row dims its box and label but keeps its count. */
 input.ui-checkbox:disabled,
 input.ui-radio:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
+.ui-checkbox-field:has(> input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.ui-checkbox-field > input:disabled { opacity: 1; }
+.ui-checkbox-field--filter:has(> input:disabled) { opacity: 1; }
+.ui-checkbox-field--filter > input:disabled,
+.ui-checkbox-field--filter > input:disabled + .ui-checkbox-field__copy { opacity: 0.5; }
 
 .ui-checkbox-field__copy {
   display: flex;
@@ -2261,7 +2267,10 @@ a.ui-rating__count:hover { color: var(--foreground); }
 }
 .ui-quantity-stepper__input::-webkit-inner-spin-button,
 .ui-quantity-stepper__input::-webkit-outer-spin-button { margin: 0; appearance: none; }
-.ui-quantity-stepper__input:disabled { color: var(--muted-foreground); }
+.ui-quantity-stepper__input:disabled { color: var(--muted-foreground); cursor: not-allowed; }
+/* A stepper disabled as a whole dims once, like a field; a button alone at its limit dims on its own. */
+.ui-quantity-stepper:has(.ui-quantity-stepper__input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.ui-quantity-stepper:has(.ui-quantity-stepper__input:disabled) .ui-quantity-stepper__button { opacity: 1; }
 @media (hover: hover) {
   .ui-quantity-stepper__button:not(:disabled):hover { background: var(--accent); color: var(--accent-foreground); }
 }

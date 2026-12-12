@@ -34,9 +34,9 @@ the script each variant's price, options and stock, where the store stops sellin
 ## Complete the kit
 
 `snippets/product-kit.liquid`: a card under the rewards with this product, then the matching
-pieces, ticked, each in the size picked here when it has it. Its outline button adds this product and the ticked
-pieces, and says how many. On phones the card is tighter, as in the Pen's phone board, so a piece's dropdowns fit on
-one line.
+pieces, ticked, each in the size picked here when it has it. Its outline button adds the ticked rows and says how many.
+This product's row starts ticked and can be unticked to add the pieces alone; with nothing ticked the button is off. On
+phones the card is tighter, as in the Pen's phone board, so a piece's dropdowns fit on one line.
 
 ## Add to your order
 

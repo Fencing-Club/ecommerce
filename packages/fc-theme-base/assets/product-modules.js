@@ -208,10 +208,13 @@ class ProductKit extends HTMLElement {
   };
 
   update = () => {
-    const label = this.querySelector('.product-kit__add .ui-button__label');
+    const button = this.querySelector('.product-kit__add');
+    const label = button?.querySelector('.ui-button__label');
     if (!label) return;
-    const count = quantityOf(this.form) + this.querySelectorAll('[data-extra]:checked').length;
-    label.textContent = this.dataset.label.replace('[count]', String(count));
+    const own = this.querySelector('[data-kit-self]')?.checked === false ? 0 : quantityOf(this.form);
+    const count = own + this.querySelectorAll('[data-extra]:checked').length;
+    label.textContent = count > 0 ? this.dataset.label.replace('[count]', String(count)) : this.dataset.emptyLabel;
+    button.disabled = count === 0;
   };
 }
 
