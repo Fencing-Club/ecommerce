@@ -40,7 +40,9 @@
           -%}
           {% render 'ui-text-field', id: 'ContactForm-name', name: 'contact[name]', label: name_label, autocomplete: 'name', value: contact_name, placeholder: section.settings.name_placeholder %}
           {% render 'ui-text-field', id: 'ContactForm-email', name: 'contact[email]', label: email_label, type: 'email', autocomplete: 'email', autocapitalize: 'off', required: true, value: contact_email, placeholder: section.settings.email_placeholder %}
-          {% render 'ui-text-field', id: 'ContactForm-phone', name: 'contact[phone]', label: phone_label, type: 'tel', autocomplete: 'tel', value: contact_phone, placeholder: section.settings.phone_placeholder %}
+          {%- if section.settings.show_phone -%}
+            {% render 'ui-text-field', id: 'ContactForm-phone', name: 'contact[phone]', label: phone_label, type: 'tel', autocomplete: 'tel', value: contact_phone, placeholder: section.settings.phone_placeholder %}
+          {%- endif -%}
           {% render 'ui-text-field', id: 'ContactForm-body', name: 'contact[body]', label: message_label, multiline: true, rows: 4, value: form.body, placeholder: section.settings.message_placeholder %}
           {% render 'ui-button', type: 'submit', variant: 'primary', label: section.settings.submit_label %}
         {%- endform -%}
@@ -121,10 +123,17 @@
       "default": "you@email.com"
     },
     {
+      "type": "checkbox",
+      "id": "show_phone",
+      "label": "t:sections.contact_form.settings.show_phone.label",
+      "default": true
+    },
+    {
       "type": "text",
       "id": "phone_placeholder",
       "label": "t:sections.contact_form.settings.phone_placeholder.label",
-      "default": "+1 (415) 555-0100"
+      "default": "+1 (415) 555-0100",
+      "visible_if": "{{ section.settings.show_phone }}"
     },
     {
       "type": "text",

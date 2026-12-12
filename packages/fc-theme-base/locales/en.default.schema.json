@@ -823,6 +823,9 @@
         },
         "direct_text": {
           "label": "Text"
+        },
+        "show_phone": {
+          "label": "Show phone field"
         }
       }
     },

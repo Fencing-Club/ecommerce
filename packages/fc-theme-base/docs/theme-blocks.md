@@ -158,7 +158,8 @@ The Contact page has two sets of blocks in different places, so each sits in a s
 children: `_contact-topics` holds the `_contact-topic` cards above the form, shown through `ui-contact-intent-card`,
 and `_contact-answers` shows the page's [Question entries](shopify-questions.md) below it as quick answers, through
 `ui-contact-quick-answer`, with its heading and the link to the FAQ page. The form and the direct contact column stay
-section settings, and its breadcrumbs are the Breadcrumbs section too.
+section settings, and its breadcrumbs are the Breadcrumbs section too. The form always asks for a name, email and
+message; Show phone field, on by default, adds a phone field.
 
 The Product section's buy box is private `_buy-*` blocks with the static photos beside them, and takes app blocks and
 the shared Text, Link, Button, Notice, Trust line, Feature and Group blocks between them. Its stock and trust lines
