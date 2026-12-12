@@ -72,7 +72,8 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   across the top with the photo, name, choice, price and Add to cart, taking turns with the header there: scrolling
   back up brings the header back and the bar slides away until the header hides again. Phones have it along the
   bottom with the price, choice and Add to cart, and it steps aside while the shopper types in a field, so it doesn't
-  ride on the keyboard.
+  ride on the keyboard. On sale, the regular price sits struck through above the price, as on cart lines and in
+  Complete the kit.
   Sections further down join its links by carrying `data-product-section` with their name and an `id`.
 - The buy row, `snippets/product-buy-row.liquid`, which quick view shares: quantity and Add to cart. Adding keeps the
   cart closed and shows the Added to cart toast, or opens the cart when the theme settings say so

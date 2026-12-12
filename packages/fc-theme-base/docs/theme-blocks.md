@@ -124,9 +124,13 @@ brand and contact columns are the static `_footer-brand` and `_footer-contact` b
 Shopify's store details. The bottom row is the static `_footer-legal` block: the copyright line, with its own name or
 the store's, and the payment method icons Shopify's payment settings list.
 
+The 404, FAQ, Contact, Size charts and Collections pages open with a static header group, as the homepage sections
+and the Journal do: an eyebrow, heading and intro where the page has them, as Text and Heading blocks merchants edit,
+remove or add to. Each page's CSS sets the group's Extra large heading and Lead and Eyebrow text to the page's own
+sizes, and phones set the 404 page's centered heading and text flush left, as the rest of that page.
+
 The FAQ page's topics and questions are [Question entries](shopify-questions.md) the page links, shown through
-`ui-faq-item`. The page heading is a section setting, and the contact band under the questions is a static Support
-band block. The breadcrumbs above it are the shared Breadcrumbs section, the template's first section.
+`ui-faq-item`. The contact band under the questions is a static Support band block. The breadcrumbs above it are the shared Breadcrumbs section, the template's first section.
 
 The About page (`templates/page.about.json`) follows the About Us board in the Pen. Five of its sections are
 chapters named after the calls of a bout, each opening with a static Phase heading: About hero (En garde), Principles
@@ -152,8 +156,8 @@ photo or in a panel) and the `about-lead` statement under a phase heading.
 The Contact page has two sets of blocks in different places, so each sits in a static block that renders its own
 children: `_contact-topics` holds the `_contact-topic` cards above the form, shown through `ui-contact-intent-card`,
 and `_contact-answers` shows the page's [Question entries](shopify-questions.md) below it as quick answers, through
-`ui-contact-quick-answer`, with its heading and the link to the FAQ page. The page heading, the form and the direct contact column stay section
-settings, and its breadcrumbs are the Breadcrumbs section too.
+`ui-contact-quick-answer`, with its heading and the link to the FAQ page. The form and the direct contact column stay
+section settings, and its breadcrumbs are the Breadcrumbs section too.
 
 The Product section's buy box is private `_buy-*` blocks with the static photos beside them, and takes app blocks and
 the shared Text, Link, Button, Notice, Trust line, Feature and Group blocks between them. Its stock and trust lines

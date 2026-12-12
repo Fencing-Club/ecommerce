@@ -3,8 +3,8 @@ import { snippet } from '../liquid.js';
 
 /**
  * `snippets/ui-price.liquid`: a price, a badge and a unit price. On sale, the sale price leads and the regular price
- * follows it, struck through. Sizes: sm for product cards and the buy bar, md (default) for quick view, lg for the
- * product page.
+ * follows it, struck through, to its right or, with `compare_position: 'above'`, above it, as the buy bar and Complete
+ * the kit have it. Sizes: sm for product cards and the buy bar, md (default) for quick view, lg for the product page.
  */
 export default {
   title: 'Elements/Price',
@@ -46,5 +46,14 @@ export const Large = {
   args: { price: 6995, compare_at_price: 7400, size: 'lg' },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Sale price').closest('.ui-price')).toHaveTextContent(/^Sale price\$69\.95\s*Regular price\$74\.00/);
+  },
+};
+
+export const CompareAbove = {
+  args: { price: 6995, compare_at_price: 7400, size: 'sm', compare_position: 'above' },
+  play: async ({ canvas }) => {
+    // The regular price shows above, but screen readers still hear the sale price first.
+    await expect(canvas.getByText('Sale price').closest('.ui-price')).toHaveTextContent(/^Sale price\$69\.95\s*Regular price\$74\.00/);
+    await expect(canvas.getByText('$74.00')).toBeVisible();
   },
 };

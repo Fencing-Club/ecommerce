@@ -3,6 +3,7 @@
 `sections/main-list-collections.liquid` is the page at `/collections` that lists every collection on the store
 (`templates/list-collections.json`).
 
+- The page's heading is a static header group, as on the homepage sections, set to the theme's page title look.
 - Each collection is a category card through `ui-category-tile` in its card layout, as in the homepage's Shop by
   category: the collection's photo over its name, which is a level 2 heading under the page's level 1. A collection
   without its own photo shows its first product's.

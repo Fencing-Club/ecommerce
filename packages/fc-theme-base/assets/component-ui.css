@@ -2081,7 +2081,8 @@ input:disabled + .ui-checkbox-field__copy {
 }
 
 
-/* UI/Price: on sale, the sale price leads in red and the regular price follows it, struck through. */
+/* UI/Price: on sale, the sale price leads in red and the regular price follows it, struck through: to its right, or
+   above it, lined up on the right. Screen readers hear the sale price first either way. */
 .ui-price { display: flex; flex-direction: column; gap: var(--spacing-0-5); }
 .ui-price__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2-5); }
 .ui-price__amount {
@@ -2110,6 +2111,7 @@ input:disabled + .ui-checkbox-field__copy {
   .ui-price--lg .ui-price__amount { font-size: var(--text-3xl); }
   .ui-price--lg .ui-price__compare { font-size: var(--text-lg); }
 }
+.ui-price--compare-above .ui-price__row { flex-direction: column-reverse; align-items: flex-end; gap: 0; }
 
 /* UI/Accordion: motion.js grows and fades the content. While it closes, [data-closing] keeps the icon closed. */
 .ui-accordion__summary {

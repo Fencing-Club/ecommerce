@@ -256,6 +256,8 @@
 .product-sticky__nav { display: none; }
 .product-sticky__selection { grid-area: selection; margin: 0; overflow: hidden; color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.4; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
 .product-sticky__price { grid-area: price; align-self: end; }
+/* Phones have the price on the left, over the choice, so a struck-through price above it lines up on the left too. */
+.product-sticky__price .ui-price__row { align-items: flex-start; }
 .product-sticky__price .ui-price__amount { font-size: var(--text-base); font-weight: 700; }
 .product-sticky__button { grid-area: button; min-width: 17rem; font-size: var(--text-base); font-weight: 600; }
 
@@ -284,6 +286,7 @@
   .product-sticky__nav[hidden] + .product-sticky__buy { margin-left: auto; }
   .product-sticky__buy { display: flex; flex: none; gap: 1.6rem; align-items: center; }
   .product-sticky__price { align-self: center; }
+  .product-sticky__price .ui-price__row { align-items: flex-end; }
   .product-sticky__price .ui-price__amount { font-size: var(--text-lg); }
   .product-sticky__button { min-width: 16rem; }
   /* The header and the buy bar take turns at the top. Scrolling back up brings the header back, so the bar slides away
@@ -542,13 +545,6 @@
 }
 .product-kit__price {
   flex: none;
-}
-/* On sale, the regular price, struck through, sits over the sale price, as on cart lines, so every piece's price
-   lines up on the right. */
-.product-kit__price .ui-price__row {
-  flex-direction: column-reverse;
-  align-items: flex-end;
-  gap: 0;
 }
 /* The modules' dropdowns (snippets/product-option-selects.liquid) are the design language's 36px compact selects. */
 .product-option-selects {
