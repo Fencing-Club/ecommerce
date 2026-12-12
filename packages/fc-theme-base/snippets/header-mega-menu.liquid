@@ -1,9 +1,14 @@
-{% comment %}
-  Renders a megamenu for the header.
+{% doc %}
+  The header's desktop menu: the top-level items of the header's menu, each with links under it opening a mega menu
+  panel. The panel's body is the item's Mega menu block, picked out of the header's blocks by the item's title. An item
+  without one lists its links in columns when they have links of their own, and as photo cards when they don't.
 
-  Usage:
-  {% render 'header-mega-menu' %}
-{% endcomment %}
+  @param {string} [blocks] - The captured output of the header's `{% content_for 'blocks' %}`.
+  @param {string} [id_prefix] - Keeps ids unique when a page shows the menu more than once.
+
+  @example
+  {% render 'header-mega-menu', blocks: header_blocks %}
+{% enddoc %}
 
 <nav class="header__inline-menu">
   <ul class="list-menu list-menu--inline list-unstyled" role="list">
@@ -41,7 +46,36 @@
 
                   <span class="fc-mega__rule"></span>
 
-                  {%- render 'mega-menu-body', link: link -%}
+                  {%- liquid
+                    assign key = link.title | handle
+                    capture body
+                      render 'mega-menu-slot', blocks: blocks, key: key
+                    endcapture
+                    assign body = body | strip
+
+                    if body == blank
+                      assign columns = false
+                      for childlink in link.links
+                        if childlink.links != blank
+                          assign columns = true
+                          break
+                        endif
+                      endfor
+
+                      if columns
+                        capture body
+                          render 'mega-menu-columns', link: link
+                        endcapture
+                        assign body = '<div class="fc-mega__body">' | append: body | append: '</div>'
+                      else
+                        capture body
+                          render 'mega-menu-cards', link: link
+                        endcapture
+                      endif
+                    endif
+
+                    echo body
+                  -%}
                 </div>
               </div>
             </details>

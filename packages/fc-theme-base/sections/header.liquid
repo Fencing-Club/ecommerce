@@ -121,9 +121,14 @@
       assign language_selector = true
     endif
   -%}
+  {%- comment -%}
+    The header's blocks are its utility links and its Mega menu blocks. Each Mega menu block marks its output with its
+    menu item, so the menu puts it in that item's panel and the utility row takes the rest.
+  {%- endcomment -%}
+  {%- capture header_blocks -%}{%- content_for 'blocks' -%}{%- endcapture -%}
   <div class="header-utility page-width">
     <nav class="header-utility__links" aria-label="{{ 'sections.header.utility_label' | t }}">
-      {%- content_for 'blocks' -%}
+      {%- render 'mega-menu-slot', blocks: header_blocks -%}
     </nav>
     <div class="header-utility__localization header-localization">
       {%- comment -%}Design order: language sits to the left of the currency.{%- endcomment -%}
@@ -251,7 +256,7 @@
     </div>
 
     {%- if section.settings.menu != blank -%}
-      {%- render 'header-mega-menu' -%}
+      {%- render 'header-mega-menu', blocks: header_blocks -%}
     {%- endif -%}
 
     <div class="header__icons">
@@ -286,8 +291,8 @@
   "enabled_on": {
     "groups": ["header"]
   },
-  "max_blocks": 8,
-  "blocks": [{ "type": "_utility-link" }],
+  "max_blocks": 24,
+  "blocks": [{ "type": "_utility-link" }, { "type": "_mega-menu" }],
   "settings": [
     {
       "type": "paragraph",

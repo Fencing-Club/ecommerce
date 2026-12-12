@@ -124,3 +124,93 @@ export const StickyOff = {
     window.scrollTo(0, 0);
   },
 };
+
+// The desktop menu with its script, at a width where it shows. Each item with links opens a mega menu panel whose body
+// is the item's Mega menu block in `sections/header-group.json`.
+const desktopMenu = (blocks) => ({
+  parameters: OverHeroPhoto.parameters,
+  globals: OverHeroPhoto.globals,
+  loaders: [loadScript('details-disclosure.js')],
+  render: templateSection('header-group', 'header', { globals: { request: { page_type: 'collection' } }, blocks }),
+});
+
+/** Opens a top-level item's panel and gives back its `<details>` to look inside. */
+const openMenu = async (canvas, userEvent, name) => {
+  const summary = canvas.getByText(name, { selector: 'summary span' }).closest('summary');
+  await userEvent.click(summary);
+  await waitFor(() => expect(summary).toHaveAttribute('aria-expanded', 'true'));
+  const details = summary.closest('details');
+  await waitFor(() => expect(within(details).getByRole('link', { name: `Shop all ${name}` })).toBeVisible());
+  return within(details);
+};
+
+/**
+ * Mega menu, Columns layout with a Tool feature: Weapons lists its links under their headings beside the Weapon
+ * Builder, whose button goes to the menu item's page. Escape closes the panel and puts focus back on the item.
+ */
+export const MegaMenuColumns = {
+  ...desktopMenu(),
+  play: async ({ canvas, userEvent }) => {
+    const panel = await openMenu(canvas, userEvent, 'Weapons');
+    await expect(panel.getByRole('link', { name: 'Blades' })).toBeVisible();
+    await expect(panel.getByText('Interactive tool')).toBeVisible();
+    await expect(panel.getByText('Weapon Builder')).toBeVisible();
+    await expect(panel.getByRole('link', { name: 'Build a weapon' })).toHaveAttribute('href', '/collections/weapons');
+    await userEvent.keyboard('{Escape}');
+    const summary = canvas.getByText('Weapons', { selector: 'summary span' }).closest('summary');
+    await waitFor(() => expect(summary).toHaveAttribute('aria-expanded', 'false'));
+    await expect(summary).toHaveFocus();
+  },
+};
+
+/** Mega menu, Columns layout with a Photo feature: Clothing's sizing guide links to the size charts page. */
+export const MegaMenuSizingGuide = {
+  ...desktopMenu(),
+  play: async ({ canvas, userEvent }) => {
+    const panel = await openMenu(canvas, userEvent, 'Clothing');
+    await expect(panel.getByRole('link', { name: 'Uniforms' })).toBeVisible();
+    const guide = panel.getByRole('link', { name: /Sizing guide/ });
+    await expect(guide).toHaveAttribute('href', '/pages/size-charts');
+    await expect(guide).toHaveTextContent('Measure once, order the right fit.');
+  },
+};
+
+/** Mega menu, Cards layout: each of Club Gear's links is a card with the photo and line its Card block picks. */
+export const MegaMenuCards = {
+  ...desktopMenu(),
+  play: async ({ canvas, userEvent }) => {
+    const panel = await openMenu(canvas, userEvent, 'Club Gear');
+    const kids = panel.getByRole('link', { name: /^Kids/ });
+    await expect(kids).toHaveTextContent('Club sets sized for juniors.');
+    await expect(kids.querySelector('img')).toHaveAttribute('src', expect.stringContaining('mega-club-kids'));
+    await expect(panel.getByRole('link', { name: /^Repair Tools/ })).toHaveTextContent('Testers, tips and spares.');
+  },
+};
+
+/** Mega menu, Panels layout: Starter Kits lists its kits in both of its panels, beside the kit builder. */
+export const MegaMenuPanels = {
+  ...desktopMenu(),
+  play: async ({ canvas, userEvent }) => {
+    const panel = await openMenu(canvas, userEvent, 'Starter Kits');
+    await expect(panel.getByText('Practice Kits')).toBeVisible();
+    await expect(panel.getByText('Electric Kits')).toBeVisible();
+    await expect(panel.getAllByRole('link', { name: 'Foil Kits' })).toHaveLength(2);
+    await expect(panel.getByRole('link', { name: 'Build a kit' })).toHaveAttribute('href', '/collections/starter-kits');
+  },
+};
+
+/**
+ * A menu item without a Mega menu block still opens: links with their own links show as columns, and the rest as cards
+ * with the collection's image and description, or a placeholder, here where the menu's links carry no collection.
+ */
+export const MegaMenuWithoutBlocks = {
+  ...desktopMenu({ 'mega-weapons': { disabled: true }, 'mega-club-gear': { disabled: true } }),
+  play: async ({ canvas, userEvent }) => {
+    const weapons = await openMenu(canvas, userEvent, 'Weapons');
+    await expect(weapons.getByRole('link', { name: 'Blades' })).toBeVisible();
+    await expect(weapons.queryByText('Weapon Builder')).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    const gear = await openMenu(canvas, userEvent, 'Club Gear');
+    await expect(gear.getByRole('link', { name: /^Kids/ })).not.toHaveTextContent('Club sets sized for juniors.');
+  },
+};

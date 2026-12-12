@@ -10,6 +10,34 @@ in `assets/global.js` then builds the menu and wires its submenus. This keeps se
 Anything that reads the drawer's menu has to wait for it to open, or call `renderContent()` on the `header-drawer`
 first.
 
+## Mega menu panels
+
+Each top-level item with links under it opens a panel with the item's title, Shop all and a body. The body comes from
+the header's **Mega menu** block (`_mega-menu`) whose Menu item matches the item's title, so renaming an item in the
+store's menu means renaming its block too. Its Layout lays out the item's links:
+
+- **Cards**: a photo card for each link. A **Card** block (`_mega-card`) whose title matches a link gives that card its
+  image, or one of the theme's photos, and its line of copy. Without one, the card shows the linked collection's image
+  and the start of its description.
+- **Columns**: each link as a heading over the links under it.
+- **Panels**: a **Panel** block (`_mega-panel`) for each outlined panel, each with its title and copy over the item's
+  links.
+
+A **Feature** block (`_mega-feature`) adds a card after the links: Photo, like Clothing's sizing guide, or Tool, the
+dark card with a button, like the weapon and kit builders. Its link is the menu item's unless it sets one. An item
+without a Mega menu block shows its links as columns when they have links of their own, and as cards when they don't.
+The mega menu card and panel are components (`ui-mega-card`, `ui-mega-panel`); `assets/component-mega-menu.css` styles
+the menu.
+
+A section can't place its blocks one by one, and a block can't take arguments. So the header captures its blocks'
+output once, and each Mega menu block wraps its body in a marker named for its item (`<!--fc-slot:weapons-->`).
+`snippets/mega-menu-slot.liquid` picks a body out by name for its item's panel, and gives the utility row everything
+outside the markers. Card blocks fill their card's slot the same way, and Panel and Feature blocks leave markers for
+the item's links and address, which the Mega menu block fills in. Each block names its variables for itself, since the
+stories' Liquid shares variables between blocks where the store doesn't.
+
+The Sections/Header/Header stories open each layout, and one with no Mega menu blocks.
+
 ## Search and localization
 
 The header renders one search panel, beside the account and cart icons. A second copy beside the menu button only

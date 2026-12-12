@@ -41,6 +41,11 @@
     align-items: center;
   }
 
+  /* Mega menu blocks leave their empty wrappers here when the menu takes their output. */
+  .header-utility__links > .shopify-block:not(:has(> *)) {
+    display: none;
+  }
+
   /* The controls' 6px padding holds their hover fill; pulling the row out by it puts
      the caret on the gutter, over the cart icon's edge. */
   .header-utility__localization {

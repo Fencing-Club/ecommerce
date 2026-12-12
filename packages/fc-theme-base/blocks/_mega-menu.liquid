@@ -1,0 +1,87 @@
+{% doc %}
+  The panel one top-level item of the header's menu opens on desktop, matched by the item's title. Its layout lays
+  out the item's links as photo cards, as columns under their headings, or in the panels it holds; its Card, Feature
+  and Panel blocks add to that.
+
+  A block can't be told where to render, so the output is wrapped in a `mega-menu-slot` marker keyed by the item's
+  title, and `header-mega-menu` puts it in that item's panel. The Panel and Feature blocks it holds can't read the
+  item either, so they leave markers for the item's links and address, which this block fills in.
+{% enddoc %}
+{%- liquid
+  assign mega_key = block.settings.title | handle
+  assign link = nil
+  for item in section.settings.menu.links
+    assign item_key = item.title | handle
+    if item_key == mega_key and item.links != blank
+      assign link = item
+      break
+    endif
+  endfor
+-%}
+{%- if link -%}
+  {%- capture children -%}{%- content_for 'blocks' -%}{%- endcapture -%}
+  {%- capture options -%}
+    {%- for childlink in link.links -%}
+      <li>
+        <a
+          class="ui-mega-panel__option"
+          href="{{ childlink.url }}"
+          {% if childlink.current %}
+            aria-current="page"
+          {% endif %}
+        >
+          <span>{{ childlink.title | escape }}</span>
+          {{- 'icon-arrow.svg' | inline_asset_content -}}
+        </a>
+      </li>
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- liquid
+    assign children = children | replace: '<!--fc-mega-links-->', options | replace: '<!--fc-mega-url-->', link.url
+    capture rest
+      render 'mega-menu-slot', blocks: children
+    endcapture
+  -%}
+  {%- capture body -%}
+    {%- case block.settings.layout -%}
+      {%- when 'columns' -%}
+        <div class="fc-mega__body" {{ block.shopify_attributes }}>
+          {%- render 'mega-menu-columns', link: link -%}
+          {{- rest -}}
+        </div>
+      {%- when 'panels' -%}
+        <div class="fc-mega__body fc-mega__body--panels" {{ block.shopify_attributes }}>{{- rest -}}</div>
+      {%- else -%}
+        {%- render 'mega-menu-cards', link: link, cards: children, attributes: block.shopify_attributes -%}
+    {%- endcase -%}
+  {%- endcapture -%}
+  <!--fc-slot:{{ mega_key }}-->{{- body -}}<!--/fc-slot-->
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.mega_menu.name",
+  "blocks": [{ "type": "_mega-card" }, { "type": "_mega-feature" }, { "type": "_mega-panel" }],
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "t:blocks.mega_menu.settings.title.label",
+      "info": "t:blocks.mega_menu.settings.title.info"
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "t:blocks.mega_menu.settings.layout.label",
+      "info": "t:blocks.mega_menu.settings.layout.info",
+      "options": [
+        { "value": "cards", "label": "t:blocks.mega_menu.settings.layout.options__cards" },
+        { "value": "columns", "label": "t:blocks.mega_menu.settings.layout.options__columns" },
+        { "value": "panels", "label": "t:blocks.mega_menu.settings.layout.options__panels" }
+      ],
+      "default": "cards"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.mega_menu.name" }]
+}
+{% endschema %}

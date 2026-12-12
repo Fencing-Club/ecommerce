@@ -1,0 +1,71 @@
+{% doc %}
+  The photo and line of copy for one card in a Mega menu block's Cards layout, matched to one of the menu item's links
+  by its title. `mega-menu-cards` draws the card: this block only fills its slot with its attributes, photo and copy.
+  The photo is the block's image, or else the theme photo it picks.
+{% enddoc %}
+{%- liquid
+  assign card_key = block.settings.title | handle
+  assign card_image = ''
+  if block.settings.image
+    assign card_image = block.settings.image | image_url: width: 600 | image_tag: loading: 'lazy', alt: ''
+  elsif block.settings.photo != 'none'
+    assign card_photo_url = block.settings.photo | append: '.jpg' | asset_url
+    assign card_image = '<img src="' | append: card_photo_url | append: '" alt="" loading="lazy" width="600" height="420">'
+  endif
+
+  echo '<!--fc-slot:' | append: card_key | append: '-->'
+  echo block.shopify_attributes
+  echo '<!--fc-part-->'
+  echo card_image
+  echo '<!--fc-part-->'
+  echo block.settings.text | escape
+  echo '<!--/fc-slot-->'
+-%}
+
+{% schema %}
+{
+  "name": "t:blocks.mega_card.name",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:blocks.mega_card.settings.paragraph.content"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "t:blocks.mega_card.settings.title.label",
+      "info": "t:blocks.mega_card.settings.title.info"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:blocks.mega_card.settings.image.label"
+    },
+    {
+      "type": "select",
+      "id": "photo",
+      "label": "t:blocks.mega_card.settings.photo.label",
+      "info": "t:blocks.mega_card.settings.photo.info",
+      "options": [
+        { "value": "none", "label": "t:blocks.mega_card.settings.photo.options__none" },
+        { "value": "mega-footwear-shoes", "label": "t:blocks.mega_card.settings.photo.options__shoes" },
+        { "value": "mega-footwear-socks", "label": "t:blocks.mega_card.settings.photo.options__socks" },
+        { "value": "mega-bags-wheel", "label": "t:blocks.mega_card.settings.photo.options__wheel_bags" },
+        { "value": "mega-bags-carry", "label": "t:blocks.mega_card.settings.photo.options__carry_bags" },
+        { "value": "mega-club-kids", "label": "t:blocks.mega_card.settings.photo.options__kids" },
+        { "value": "mega-club-scoring", "label": "t:blocks.mega_card.settings.photo.options__scoring_systems" },
+        { "value": "mega-club-reels", "label": "t:blocks.mega_card.settings.photo.options__reels" },
+        { "value": "mega-club-repair", "label": "t:blocks.mega_card.settings.photo.options__repair_tools" }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "text",
+      "id": "text",
+      "label": "t:blocks.mega_card.settings.text.label",
+      "info": "t:blocks.mega_card.settings.text.info"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.mega_card.name" }]
+}
+{% endschema %}

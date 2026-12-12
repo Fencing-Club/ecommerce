@@ -44,9 +44,17 @@ function labSettings() {
 const labRoutes = { root_url: '/', all_products_collection_url: '#cards', search_url: '/lab/search', account_url: '#account', account_login_url: '#account', account_profile_url: '#account', account_logout_url: '#account' };
 const accountCustomer = { first_name: 'Alex', name: 'Alex Morgan', email: 'alex@example.com' };
 
+// A block's own blocks as a section group sets them up, in their order, each with its own.
+const groupBlocks = entry =>
+  (entry.block_order ?? Object.keys(entry.blocks ?? {}))
+    .filter(id => !entry.blocks[id].static && !entry.blocks[id].disabled)
+    .map(id => ({ id, type: entry.blocks[id].type, settings: entry.blocks[id].settings ?? {}, blocks: groupBlocks(entry.blocks[id]) }));
+
 export async function renderLibrary() {
   const settings = labSettings();
-  const section = { id: 'component-lab', settings: { menu: { links: navigation.menus[0].items.map(menuLink) } } };
+  // The header's menu with its Mega menu blocks, as the header group sets them up.
+  const header = JSON.parse(readFileSync(resolve(themeRoot, 'sections/header-group.json'), 'utf8').replace(/^\s*\/\*[\s\S]*?\*\//, '')).sections.header;
+  const section = { id: 'component-lab', settings: { menu: { links: navigation.menus[0].items.map(menuLink) } }, blocks: groupBlocks(header) };
   return engine.renderFileSync('page', {
     section, settings, products, articles, search_page: { title: 'Size guides', url: '#cards', content: 'Measure before selecting your equipment.' },
     variant: { id: 'lab-quantity', title: 'Practice glove', quantity_rule: { min: 1, max: 5, increment: 1 } },
