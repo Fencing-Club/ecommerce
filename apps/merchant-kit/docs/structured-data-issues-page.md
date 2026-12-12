@@ -15,8 +15,8 @@ file (Structured data / Desktop / Issues, with its phone board and state cards).
   theme publishes marked; **Show as table** gives the same numbers as a table. The chart's days are a slider for the
   keyboard.
 - **Issues**: errors then warnings, worst first, each with its title, what it means, how many pages and when it was
-  first found, where it comes from, and the fix: a link to the product or the bulk editor for data, the code editor,
-  or View code. Opening one lists its pages, ten at first, each with its value, a Rich Results Test link and its own
+  first found, where it comes from (naming the theme files behind it, when the check found them), and the fix: a link
+  to the product or the bulk editor for data, the code editor, or View code. Opening one lists its pages, ten at first, each with its value, a Rich Results Test link and its own
   fix. **Page type** narrows the list to one kind of page. **Fixed** and **Ignored** follow, closed.
 - **Alerts**: the daily email for new errors, and where it goes.
 - **What Merchant Kit adds**: what the embed covers that themes leave out.
@@ -27,7 +27,11 @@ file (Structured data / Desktop / Issues, with its phone board and state cards).
   those. While a check runs the page updates every few seconds, and a toast says what changed when it ends.
 - **Ignore** an issue on its pages or everywhere, and **Stop ignoring** it in the Ignored list.
 - **View code** shows the scripts behind an issue on one page, with the problem lines marked, and copies a report to
-  send a theme developer or an app's support.
+  send a theme developer or an app's support. A script Google can't read says what's wrong in plain words, such as a
+  barcode written as a number that starts with 0. Under a theme's script is the Liquid that wrote it, read from the live
+  theme as the dialog opens, with the lines behind the marked ones marked too; one such line is named in the
+  explanation. **Open code editor** opens that file. If the file no longer writes the script, or can't be read, the
+  dialog shows the page's script alone.
 
 ## Where things are
 

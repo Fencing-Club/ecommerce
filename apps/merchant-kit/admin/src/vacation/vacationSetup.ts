@@ -1,5 +1,6 @@
 // The Vacation page's setup guide: what the live theme has of the app's blocks, and the steps left before the store
 // leaves. See docs/vacation.md.
+import { parseThemeJson } from "../../../shared/themeFiles"
 import type { VacationOrders } from "../../../shared/vacation"
 
 /** What the live theme has of the app's storefront blocks. */
@@ -15,15 +16,6 @@ type Block = { type?: unknown; disabled?: unknown }
 type Blocks = Record<string, Block> | undefined
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
-
-/** A theme JSON file's data. Shopify writes a comment above some of them, which JSON doesn't allow. */
-function parseThemeJson(content: string): unknown {
-  try {
-    return JSON.parse(content.replace(/^\s*\/\*[\s\S]*?\*\//, ""))
-  } catch {
-    return null
-  }
-}
 
 /**
  * Whether blocks include one of the app's, switched on. An app block's type is

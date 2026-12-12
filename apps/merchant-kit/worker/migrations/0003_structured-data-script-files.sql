@@ -1,0 +1,1 @@
+ALTER TABLE `structured_data_scripts` ADD `file` text;

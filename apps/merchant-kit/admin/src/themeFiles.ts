@@ -2,8 +2,7 @@
 // templates and section groups, and its app embeds in its settings. See docs/trust-signals-page.md and
 // docs/rewards-page.md.
 import { type AdminQuery, request } from "../../shared/adminApi"
-
-export type ThemeFile = { filename: string; content: string }
+import type { ThemeFile } from "../../shared/themeFiles"
 
 type ThemeFiles = {
   themes: {
@@ -53,13 +52,4 @@ export async function liveThemeFiles(
     after = theme.files.pageInfo.hasNextPage ? theme.files.pageInfo.endCursor : null
   } while (after)
   return { name, files }
-}
-
-/** A theme's JSON file, or undefined when it isn't valid. Shopify writes a comment above the JSON of files it makes. */
-export function parseThemeJson(content: string): unknown {
-  try {
-    return JSON.parse(content.replace(/^\s*\/\*[\s\S]*?\*\//, ""))
-  } catch {
-    return undefined
-  }
 }
