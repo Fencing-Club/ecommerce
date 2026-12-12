@@ -112,6 +112,7 @@ a { text-decoration: none; }
   .dk-border { border-color: ${darkColor.line} !important; }
   .dk-text, .dk-text a { color: ${color.onDark} !important; }
   .dk-muted, .dk-muted a { color: ${color.onDarkSoft} !important; }
+  .dk-focus { color: ${darkColor.focus} !important; }
   /* A hairline is a filled block, so it takes a background rather than the text or border colour. */
   .dk-rule { background-color: ${color.onDark} !important; }
   .dk-hairline { background-color: ${darkColor.line} !important; }
@@ -130,6 +131,7 @@ a { text-decoration: none; }
 [data-ogsb] .dk-border, [data-ogsc] .dk-border { border-color: ${darkColor.line} !important; }
 [data-ogsc] .dk-text, [data-ogsc] .dk-text a { color: ${color.onDark} !important; }
 [data-ogsc] .dk-muted, [data-ogsc] .dk-muted a { color: ${color.onDarkSoft} !important; }
+[data-ogsc] .dk-focus { color: ${darkColor.focus} !important; }
 [data-ogsb] .dk-rule { background-color: ${color.onDark} !important; }
 [data-ogsb] .dk-hairline { background-color: ${darkColor.line} !important; }
 [data-ogsb] .dk-chip { background-color: ${color.onDark} !important; }

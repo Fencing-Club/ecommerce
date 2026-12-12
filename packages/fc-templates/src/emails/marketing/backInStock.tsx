@@ -13,24 +13,23 @@ export const backInStock = defineTemplate({
   id: "marketing_back_in_stock",
   subject: () => "It’s back: the Elite FIE 1600N Mask",
   render: (vars) => (
-    <EmailDocument preview="Only a limited run came back, and it went fast last time." title="Back in stock">
+    <EmailDocument preview="The Elite FIE 1600N Mask is available again." title="Back in stock">
       <EmailHeader eyebrow="BACK IN STOCK" />
       <MarketingHero
         chip="BACK IN STOCK"
         chipTone="positive"
         headline="It’s back."
-        lead="The mask you had your eye on is available again. We restocked a limited run of the Elite FIE 1600N Mask."
+        lead="The gear you had your eye on is available again."
       >
         <FeaturedProduct
           action="Buy it now"
-          badge="IN STOCK"
           facts={["Size Large"]}
           href="https://fencing.club/products/elite-fie-1600n-mask"
           image={shot("photo-1648500128138-53b62cbb1cf8", 1024, 520)}
           price="$189"
           tag="MASKS / SABRE"
           title="Elite FIE 1600N Mask"
-          urgency="Only 8 left. They sold out fast last time."
+          urgency="Only 8 left."
         />
       </MarketingHero>
       <SupportBand flush>
