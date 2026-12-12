@@ -1,23 +1,10 @@
-{%- liquid
-  assign year = 'now' | date: '%Y'
-  assign copyright_name = section.settings.copyright_name | default: shop.name
--%}
 <footer class="footer">
   <div class="footer__main">
     <div class="footer__brand">{%- content_for 'block', type: '_footer-brand', id: 'brand' -%}</div>
     <nav class="footer__menus" aria-label="{{ 'sections.footer.menus' | t }}">{%- content_for 'blocks' -%}</nav>
     <div class="footer__contact">{%- content_for 'block', type: '_footer-contact', id: 'contact' -%}</div>
   </div>
-  <div class="footer__bottom">
-    <p class="footer__copyright">{{ 'sections.footer.copyright' | t: year: year, name: copyright_name }}</p>
-    {%- if section.settings.payment_enable and shop.enabled_payment_types.size > 0 -%}
-      <ul class="footer__payments" role="list" aria-label="{{ 'sections.footer.payment' | t }}">
-        {%- for type in shop.enabled_payment_types -%}
-          <li>{{ type | payment_type_svg_tag: class: 'footer__payment' }}</li>
-        {%- endfor -%}
-      </ul>
-    {%- endif -%}
-  </div>
+  {%- content_for 'block', type: '_footer-legal', id: 'legal' -%}
 </footer>
 
 {% stylesheet %}
@@ -88,32 +75,6 @@
     min-width: 19rem;
   }
 
-  .footer__bottom {
-    display: flex;
-    gap: var(--spacing-6);
-    align-items: center;
-    justify-content: space-between;
-    padding-block-start: var(--footer-gap);
-    border-block-start: 1px solid var(--border);
-  }
-  .footer__copyright {
-    margin: 0;
-    font-size: 1.3rem;
-    color: var(--muted-foreground);
-  }
-  .footer__payments {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .footer__payment {
-    display: block;
-    width: 3.8rem;
-    height: 2.4rem;
-  }
 
   /* Tablet: the menus across the top, then contact beside the brand, each group under a rule. */
   @media (max-width: 989px) {
@@ -149,7 +110,7 @@
     }
   }
 
-  /* Phone: menus, contact and brand stack under rules, and the payment marks sit above the centred copyright. */
+  /* Phone: menus, contact and brand stack under rules. */
   @media (max-width: 749px) {
     .footer__main {
       grid-template-columns: minmax(0, 1fr);
@@ -166,14 +127,6 @@
       padding-block-end: var(--footer-gap);
       border-block-end: 1px solid var(--border);
     }
-    .footer__bottom {
-      flex-direction: column-reverse;
-      gap: calc(var(--spacing) * 4.5);
-      text-align: center;
-    }
-    .footer__payments {
-      justify-content: center;
-    }
   }
 {% endstylesheet %}
 
@@ -186,27 +139,15 @@
   },
   "max_blocks": 4,
   "blocks": [{ "type": "_footer-menu" }],
-  "settings": [
-    {
-      "type": "text",
-      "id": "copyright_name",
-      "label": "t:sections.footer.settings.copyright_name.label",
-      "info": "t:sections.footer.settings.copyright_name.info"
-    },
-    {
-      "type": "checkbox",
-      "id": "payment_enable",
-      "label": "t:sections.footer.settings.payment_enable.label",
-      "default": true
-    }
-  ],
+  "settings": [],
   "presets": [
     {
       "name": "t:sections.footer.name",
       "blocks": [
         { "type": "_footer-brand", "id": "brand", "static": true },
         { "type": "_footer-menu", "settings": { "heading": "Shop", "menu": "footer" } },
-        { "type": "_footer-contact", "id": "contact", "static": true }
+        { "type": "_footer-contact", "id": "contact", "static": true },
+        { "type": "_footer-legal", "id": "legal", "static": true }
       ]
     }
   ]

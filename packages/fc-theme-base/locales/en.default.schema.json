@@ -397,16 +397,7 @@
       }
     },
     "footer": {
-      "name": "Footer",
-      "settings": {
-        "copyright_name": {
-          "label": "Copyright name",
-          "info": "Uses the store name when empty."
-        },
-        "payment_enable": {
-          "label": "Payment method icons"
-        }
-      }
+      "name": "Footer"
     },
     "header": {
       "name": "Header",
@@ -1095,6 +1086,49 @@
     },
     "support_band": {
       "name": "Support band"
+    },
+    "overlay_group": {
+      "name": "Overlays"
+    },
+    "cart_drawer": {
+      "name": "Cart drawer",
+      "settings": {
+        "source": {
+          "content": "Shows when Theme settings > Cart > Type is Drawer. Trust lines sit under checkout while the cart has items, and popular collections show while it's empty."
+        }
+      }
+    },
+    "content": {
+      "name": "Content",
+      "settings": {
+        "width": {
+          "label": "Width",
+          "info": "Narrow keeps the blocks to a centered column sized for reading.",
+          "options": {
+            "page": "Page width",
+            "narrow": "Narrow"
+          }
+        }
+      }
+    },
+    "media_with_content": {
+      "name": "Media with content",
+      "settings": {
+        "image_position": {
+          "label": "Image position",
+          "options": {
+            "left": "Left",
+            "right": "Right"
+          }
+        },
+        "stack_first": {
+          "label": "Show first on phones and tablets",
+          "options": {
+            "image": "Image",
+            "text": "Text"
+          }
+        }
+      }
     }
   },
   "blocks": {
@@ -2117,6 +2151,38 @@
         },
         "open_by_default": {
           "label": "Open by default"
+        }
+      }
+    },
+    "cart_trust": {
+      "name": "Trust lines",
+      "settings": {
+        "source": {
+          "content": "Shown under checkout, and hidden while checkout is unavailable."
+        }
+      }
+    },
+    "popular_collections": {
+      "name": "Popular collections",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "source": {
+          "content": "Shows the collections chosen in Theme settings > Popular collections."
+        }
+      }
+    },
+    "footer_legal": {
+      "name": "Copyright and payments",
+      "settings": {
+        "copyright_name": {
+          "label": "Copyright name",
+          "info": "Uses the store name when empty."
+        },
+        "payment_enable": {
+          "label": "Payment method icons",
+          "info": "[Manage payment methods](/admin/settings/payments)"
         }
       }
     }

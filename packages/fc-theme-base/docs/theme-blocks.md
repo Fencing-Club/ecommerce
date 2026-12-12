@@ -114,7 +114,8 @@ theme's logo, the section's menu and the store. Where it floats over a hero phot
 shows Theme settings > Logo > Light logo instead, or the theme's own light mark when that's empty. The footer's
 brand and contact columns are the static `_footer-brand` and `_footer-contact` blocks, and its menu columns are
 `_footer-menu` blocks between them. Brand reads the logo and tagline from the theme's brand settings, and contact reads
-Shopify's store details.
+Shopify's store details. The bottom row is the static `_footer-legal` block: the copyright line, with its own name or
+the store's, and the payment method icons Shopify's payment settings list.
 
 The FAQ page's topics and questions are [Question entries](shopify-questions.md) the page links, shown through
 `ui-faq-item`. The page heading is a section setting, and the contact band under the questions is a static Support
