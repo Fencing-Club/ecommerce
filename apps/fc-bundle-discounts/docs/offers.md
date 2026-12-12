@@ -51,9 +51,9 @@ offer excludes something.
 ## Preview
 
 Under the packs, the panel prices each pack for the offer's first product, or the first product in its first
-collection, at that product's lowest price, before tax and other discounts. Checkout rounds a percentage discount to
-the cent once per cart line, so the preview rounds the saving and takes it off the total. **Each** is the total shared
-out, so with a percentage it can be a cent off once multiplied back.
+collection, at that product's lowest price, before tax and other discounts. Checkout takes a percentage off each item
+and rounds it down to the cent, so the preview does too: **Each** is the item's price less its saving, and the total is
+that times the pack's count.
 
 The first row, **Buy 1** in grey, is the regular price. Each pack's saving is in a green badge, or a red one when the
 pack makes the item free.
