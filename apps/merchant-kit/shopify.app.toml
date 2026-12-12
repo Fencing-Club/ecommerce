@@ -49,3 +49,11 @@ type = "json"
 name = "Bundle and save offer"
 access.admin = "merchant_read_write"
 access.storefront = "none"
+
+# The trust signals list: the Trust signals page saves it, and the theme blocks, the Thank you page block and the
+# Fencing Club theme read it. Staff can see it in the admin but change it only on that page. See docs/trust-signals.md.
+[shop.metafields.app.trust_signals]
+type = "json"
+name = "Trust signals"
+access.admin = "merchant_read"
+access.storefront = "public_read"

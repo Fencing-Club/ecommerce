@@ -1,0 +1,86 @@
+{
+  "blocks": {
+    "trust_signals": {
+      "name": "Trust signals",
+      "settings": {
+        "edit_note": {
+          "content": "Signals, their order and where they show are edited on the Trust signals page in Merchant Kit."
+        },
+        "place": {
+          "label": "Place",
+          "info": "This page picks the place from the template the block is on.",
+          "options": {
+            "page": "This page",
+            "product": "Product pages",
+            "collection": "Collection pages",
+            "cart": "Cart",
+            "home": "Home page"
+          }
+        },
+        "layout": {
+          "label": "Layout",
+          "options": {
+            "list": "List",
+            "row": "Row",
+            "grid": "Grid"
+          }
+        },
+        "icons": {
+          "label": "Icons",
+          "options": {
+            "plain": "Plain",
+            "circle": "In a circle",
+            "hidden": "Hidden"
+          }
+        },
+        "details": {
+          "label": "Details",
+          "options": {
+            "beside": "Beside the sentence",
+            "below": "Under the sentence",
+            "hidden": "Hidden"
+          }
+        },
+        "alignment": {
+          "label": "Alignment",
+          "options": {
+            "start": "Left",
+            "center": "Center"
+          }
+        },
+        "icon_size": {
+          "label": "Icon size",
+          "options": {
+            "small": "Small",
+            "medium": "Medium",
+            "large": "Large"
+          }
+        },
+        "payment_icons": {
+          "label": "Show payment icons",
+          "info": "The payment methods your store accepts, from Shopify."
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      }
+    },
+    "trust_signals_bar": {
+      "name": "Trust signals bar",
+      "settings": {
+        "edit_note": {
+          "content": "Shows the signals set to Announcement bar. Signals and their order are edited on the Trust signals page in Merchant Kit."
+        },
+        "background": {
+          "label": "Background"
+        },
+        "text": {
+          "label": "Text"
+        }
+      }
+    }
+  }
+}

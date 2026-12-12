@@ -531,12 +531,24 @@ importers:
       '@shopify/polaris-types':
         specifier: ^2.0.0
         version: 2.0.0
+      '@testing-library/dom':
+        specifier: ^10.4.2
+        version: 10.4.2
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
       '@vitest/coverage-v8':
         specifier: 5.0.5
         version: 5.0.5(@vitest/browser@5.0.5)(vitest@5.0.5)
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+      liquidjs:
+        specifier: ^10.30.0
+        version: 10.30.0
+      lucide-static:
+        specifier: ^1.61.0
+        version: 1.61.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -17286,7 +17298,7 @@ snapshots:
     dependencies:
       '@types/node': 24.19.2
       '@types/whatwg-mimetype': 3.0.2
-      '@types/ws': 8.18.1
+      '@types/ws': 8.18.2
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0

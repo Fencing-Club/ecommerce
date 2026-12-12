@@ -1,0 +1,6 @@
+# The app's blocks for any Online Store 2.0 theme: Trust signals and Trust signals bar. An app has one theme
+# extension, so other storefront blocks belong here too. See docs/trust-signals.md.
+[[extensions]]
+name = "Storefront"
+handle = "storefront"
+type = "theme"
