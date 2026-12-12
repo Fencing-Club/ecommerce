@@ -52,7 +52,7 @@ describe('vacation words', () => {
 
   it('says when checkout closes and opens when orders are paused', () => {
     expect(words('notice', '2026-12-20', vacation('pause'))).toBe('Checkout closes Dec 24 to Jan 4.');
-    expect(words('notice', '2026-12-28', vacation('pause'))).toBe("We're away through Jan 4. Checkout opens again Jan 5.");
+    expect(words('notice', '2026-12-28', vacation('pause'))).toBe("We're closed. Checkout opens again Jan 5.");
   });
 
   it.each(['ships', 'away', 'cart', 'ready', 'delivery'])('leaves the %s words out until the store is away', (text) => {
@@ -62,7 +62,7 @@ describe('vacation words', () => {
 
   it('gives the ship date while away', () => {
     expect(words('ships', '2026-12-24')).toBe('Ships Jan 6');
-    expect(words('away', '2026-12-24')).toBe("We're away through Jan 4");
+    expect(words('away', '2026-12-24')).toBe("We're closed");
     expect(words('cart', '2027-01-04')).toBe('Shipping, ships Jan 6');
   });
 

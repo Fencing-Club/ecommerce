@@ -35,7 +35,7 @@
       if paused and phase == 'soon'
         echo 'general.vacation.paused_soon' | t: starts: starts, ends: ends
       elsif paused
-        echo 'general.vacation.paused_away' | t: ends: ends, opens: opens
+        echo 'general.vacation.paused_away' | t: opens: opens
       elsif phase == 'soon'
         echo 'general.vacation.keep_soon' | t: starts: starts, ends: ends, ships: ships
       else
@@ -50,7 +50,7 @@
             echo 'general.vacation.ships' | t: date: ships
           endif
         when 'away'
-          echo 'general.vacation.away_through' | t: date: ends
+          echo 'general.vacation.closed' | t
         when 'cart'
           if paused
             echo 'general.vacation.opens' | t: date: opens

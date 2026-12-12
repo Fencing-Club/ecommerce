@@ -82,10 +82,10 @@
       "keep_soon": "Orders placed {{ starts }} to {{ ends }} ship {{ ships }}.",
       "keep_away": "Orders placed now ship {{ ships }}.",
       "paused_soon": "Checkout closes {{ starts }} to {{ ends }}.",
-      "paused_away": "We're away through {{ ends }}. Checkout opens again {{ opens }}.",
+      "paused_away": "We're closed. Checkout opens again {{ opens }}.",
       "ships": "Ships {{ date }}",
       "opens": "Checkout opens {{ date }}",
-      "away_through": "We're away through {{ date }}",
+      "closed": "We're closed",
       "cart_ships": "Shipping, ships {{ date }}",
       "ready": "Ready {{ date }}",
       "delivers_from": "From {{ date }}"

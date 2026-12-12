@@ -12,8 +12,8 @@ and nothing outside their phases.
 | Part | When | Keep taking orders | Pause orders |
 | --- | --- | --- | --- |
 | Announcement bar | Soon | "Orders placed Dec 24 to Jan 4 ship Jan 6." | "Checkout closes Dec 24 to Jan 4." |
-| Announcement bar | Away | "Orders placed now ship Jan 6." | "We're away through Jan 4. Checkout opens again Jan 5." |
-| Product page ships row | Away | "Ships Jan 6 / We're away through Jan 4" | "Checkout opens Jan 5 / We're away through Jan 4" |
+| Announcement bar | Away | "Orders placed now ship Jan 6." | "We're closed. Checkout opens again Jan 5." |
+| Product page ships row | Away | "Ships Jan 6 / We're closed" | "Checkout opens Jan 5 / We're closed" |
 | Cart's Shipping row | Away | "Shipping, ships Jan 6" | "Checkout opens Jan 5" |
 | Product page pickup row | Away | "Pick up in Woodinville / Ready Jan 6" | Hidden |
 | Product page local delivery row | Away | "Local delivery within 8 miles / From Jan 6" | Hidden |
