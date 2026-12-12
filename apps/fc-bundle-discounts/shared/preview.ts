@@ -3,29 +3,31 @@ import { isAmountPack, type Pack } from "./offer"
 /** What one pack costs a customer for a product at `unitPrice`, before tax and any other discount. */
 export type PackPrice = { pack: Pack; each: number; total: number; saving: number }
 
-/** Rounds to the cent, half up. The epsilon keeps amounts such as 1.005 from rounding down. */
-const cents = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100
+/** An amount in whole cents, so the arithmetic below stays exact. */
+const toCents = (amount: number) => Math.round(amount * 100)
 
 /**
- * What a pack takes off: a percentage of the pack's price, which checkout rounds to the cent once per cart line, or an
- * amount off each item, never more than the item costs.
+ * What a pack takes off each item, in cents, as checkout takes it: an amount, never more than the item costs, or a
+ * percentage of the item's price rounded down to the cent.
  */
-const packSaving = (pack: Pack, unitPrice: number) =>
-  isAmountPack(pack)
-    ? cents(Math.min(pack.amount, unitPrice) * pack.quantity)
-    : cents((unitPrice * pack.quantity * pack.percent) / 100)
+const itemSaving = (pack: Pack, unitCents: number) =>
+  isAmountPack(pack) ? Math.min(toCents(pack.amount), unitCents) : Math.floor((unitCents * pack.percent) / 100)
 
 /**
- * Prices each pack for a product, smallest pack first. The saving is rounded first and the total follows from it, as
- * at checkout. `each` is the total shared out, so with a percentage it can differ from the total by a cent once
- * multiplied back.
+ * Prices each pack for a product, smallest pack first. Checkout takes the saving off each item, so a pack's total is
+ * its price per item times its count.
  */
 export function packPrices(packs: readonly Pack[], unitPrice: number): PackPrice[] {
+  const unit = toCents(unitPrice)
   return [...packs]
     .sort((a, b) => a.quantity - b.quantity)
     .map((pack) => {
-      const saving = packSaving(pack, unitPrice)
-      const total = cents(unitPrice * pack.quantity - saving)
-      return { pack, each: cents(total / pack.quantity), total, saving }
+      const each = unit - itemSaving(pack, unit)
+      return {
+        pack,
+        each: each / 100,
+        total: (each * pack.quantity) / 100,
+        saving: ((unit - each) * pack.quantity) / 100
+      }
     })
 }

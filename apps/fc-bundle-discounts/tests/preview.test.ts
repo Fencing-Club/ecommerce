@@ -10,14 +10,15 @@ describe("packPrices", () => {
     expect(
       packPrices(packs, 12.99).map(({ pack, each, total, saving }) => [pack.quantity, each, total, saving])
     ).toEqual([
-      [3, 11.69, 35.07, 3.9],
-      [5, 11.04, 55.21, 9.74]
+      [3, 11.7, 35.1, 3.87],
+      [5, 11.05, 55.25, 9.7]
     ])
   })
 
-  it("rounds the saving half up first, as checkout does, so each and total agree", () => {
+  it("takes a percentage off each item rounded down to the cent, as checkout does", () => {
+    // 5% of $36.95 is $1.8475, so checkout takes $1.84 off each and charges $70.22 for two.
     const [price] = packPrices([{ quantity: 2, percent: 5, label: "" }], 36.95)
-    expect(price && [price.each, price.total, price.saving]).toEqual([35.1, 70.2, 3.7])
+    expect(price && [price.each, price.total, price.saving]).toEqual([35.11, 70.22, 3.68])
   })
 
   it("takes an amount off each item, never more than the item costs", () => {
