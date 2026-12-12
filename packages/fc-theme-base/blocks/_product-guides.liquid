@@ -1,7 +1,7 @@
 {% doc %}
   The product details section's Related guides: the Journal articles the product links in custom.articles, each a row
   with its photo, title, excerpt and date that links to the article. It isn't in the section's links or the buy
-  bar's. Renders nothing when the product links no articles.
+  bar's. Renders nothing when the product links no articles, or a placeholder in the theme editor.
 {% enddoc %}
 {%- assign articles = product.metafields.custom.articles.value -%}
 {%- if articles != blank -%}
@@ -36,6 +36,12 @@
     unlisted: true,
     block: block
   -%}
+{%- elsif request.design_mode -%}
+  {%- liquid
+    assign label = 'products.details.guides.label' | t
+    assign text = 'products.details.placeholder.guides' | t
+  -%}
+  {%- render 'product-details-placeholder', id: 'product-guides', label: label, text: text, block: block -%}
 {%- endif -%}
 
 {% schema %}

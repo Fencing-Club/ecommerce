@@ -1,5 +1,5 @@
 import { expect, waitFor } from 'storybook/test';
-import { loadModule } from '../../liquid.js';
+import { loadModule, loadStylesheet } from '../../liquid.js';
 import { squarePhotos, product as storeProduct } from '../../store.js';
 import { templateSection } from '../../templates.js';
 
@@ -75,5 +75,34 @@ export const NothingViewed = {
   beforeEach: history([]),
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('heading', { name: 'Recently viewed' })).toBeNull();
+  },
+};
+
+const themeEditor = { globals: { request: { page_type: 'collection', design_mode: true } } };
+
+/**
+ * In the theme editor a shopper's history isn't there to show, so a placeholder says what shows here and lets the
+ * merchant select the section. Shoppers never get it.
+ */
+export const InTheThemeEditor = {
+  beforeEach: history([]),
+  render: templateSection('collection', 'recently-viewed', themeEditor),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Recently viewed' })).toBeVisible();
+    await expect(canvas.getByText('The products a shopper viewed last show here')).toBeVisible();
+    await expect(canvas.getByText('Shoppers see this section once they’ve viewed a product.')).toBeVisible();
+    await expect(canvas.queryByRole('button', { name: 'Clear' })).toBeNull();
+  },
+};
+
+/** With history in the editor's browser, the list shows in the placeholder's place. */
+export const InTheThemeEditorWithHistory = {
+  beforeEach: history([mask, glove]),
+  loaders: [loadStylesheet('section-recently-viewed.css')],
+  render: templateSection('collection', 'recently-viewed', themeEditor),
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByRole('link', { name: /Novus Epee Mask 350N/ })).toBeVisible());
+    await expect(canvas.getAllByRole('heading', { name: 'Recently viewed' })).toHaveLength(1);
+    await expect(canvas.getByText('The products a shopper viewed last show here')).not.toBeVisible();
   },
 };

@@ -364,6 +364,46 @@ export const NoDetails = {
   },
 };
 
+// The theme editor's preview, where `request.design_mode` is true.
+const renderInEditor = (product) =>
+  section('product-details', {
+    blocks: withoutReviewsApp,
+    variables: { product, pages: { contact: { url: '/pages/contact' } } },
+    globals: { request: { page_type: 'product', design_mode: true } },
+  })({});
+const placeholders = {
+  Specifications: 'This product has no specs, such as Safety Level, Weapon or Specs. Add them in admin.',
+  Care: 'This product has no Care symbols or Care note. Add them in admin.',
+  Reviews: 'This product has no reviews yet. Add your reviews app’s block here so shoppers can write one.',
+  Questions: 'This product has no Questions. Add them in admin.',
+  'Related guides': 'This product has no Journal articles. Add them in admin.',
+};
+
+/**
+ * In the theme editor, a part the product has nothing for shows its heading over a note on what's missing, so the
+ * merchant can see and select every part. Shoppers never get these, and the links leave them out.
+ */
+export const PlaceholdersInTheThemeEditor = {
+  render: () => renderInEditor({ title: 'Blade tape', description: '<p>Cloth tape for the last 6 inches of a blade.</p>', media: [], metafields: {} }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Cloth tape for the last 6 inches of a blade.')).toBeVisible();
+    for (const [heading, text] of Object.entries(placeholders)) {
+      await expect(part(canvas, heading).getByText('Shoppers don’t see this part')).toBeVisible();
+      await expect(part(canvas, heading).getByText(text)).toBeVisible();
+    }
+    await expect(nav(canvas).getAllByRole('link').map((link) => link.textContent)).toEqual(['Overview']);
+  },
+};
+
+/** A product with nothing to show still has the section in the editor, with every part as a placeholder. */
+export const NoDetailsInTheThemeEditor = {
+  render: () => renderInEditor({ title: 'Gift card', description: '', media: [], metafields: {} }),
+  play: async ({ canvas }) => {
+    await expect(part(canvas, 'Overview').getByText('This product has no description or Features. Add them in admin.')).toBeVisible();
+    await expect(canvas.getAllByText('Shoppers don’t see this part')).toHaveLength(6);
+  },
+};
+
 /** Judge.me's review API, stubbed for a story: it answers review lists with `reviews` and records what it's sent. */
 const stubReviewApi = (reviews) => {
   const sent = [];

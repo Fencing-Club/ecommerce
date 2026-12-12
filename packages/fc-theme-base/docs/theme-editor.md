@@ -1,7 +1,7 @@
 # Theme editor
 
-How the theme works in Shopify's theme editor: the preview follows what the merchant selects in the sidebar, and
-components hold still while they edit.
+How the theme works in Shopify's theme editor: the preview follows what the merchant selects in the sidebar,
+components hold still while they edit, and parts that show nothing without data show a placeholder.
 
 ## The editor script
 
@@ -54,9 +54,32 @@ A component sets itself up in `connectedCallback` and undoes it in `disconnected
 `fc-carousel` adds its listeners with one `AbortController` and aborts it on disconnect, so a moved carousel doesn't
 step twice per arrow.
 
+## Placeholders
+
+A section or block that renders nothing without its data can't be seen or clicked in the preview, so the merchant
+can't tell it's there. In the theme editor (`request.design_mode`) it renders a placeholder instead: the same shell
+and heading shoppers would get, with a `ui-notice` saying what shows there and, where the merchant can fix it, where
+to add the data. Shoppers never get a placeholder; outside the editor these render exactly as before.
+
+- **Product card** (`blocks/product-card.liquid`) without a product: an empty card that asks for one.
+- **Recently viewed**: while the shopper's list is hidden, its heading over a note. The editor's own browser history
+  fills the real list when it has some, and the placeholder steps aside.
+- **Related products**: before Shopify's recommendations load, and when there are none, the section's heading over a
+  note.
+- **Product details parts** (`blocks/_product-*`): a part the preview product has no data for shows its heading over
+  a note naming the fields to fill in, through `snippets/product-details-placeholder.liquid`. It's left out of the
+  section's links and the buy bar's, as it would be for shoppers. On phones it's a row like the others.
+
+Placeholder text is a translation key like any other. Shopify escapes a translation and `ui-notice` escapes its text
+again, so a straight apostrophe would show as `&#39;`; write curly apostrophes (’) in it.
+
 ## Stories
 
 `Components/Theme editor` (`stories/components/theme-editor.stories.js`) fires the same events, with the detail
 Shopify sends, on the same elements: the hero holds still, shows the slide or block selected, and keeps working after
 the editor renders it again or moves it; testimonials move to a selected quote; product details opens and closes a
 part's sheet on a phone and leaves the page alone from 750px.
+
+A story sees the editor's placeholders by setting `request.design_mode` in its globals:
+`templateSection(template, key, { globals: { request: { page_type, design_mode: true } } })`, as the Recently viewed,
+Related products and Product details stories do.

@@ -6,7 +6,8 @@ disclosures and related products (**You might also like**) below, all on the pag
 Shopify's related products, or with Recommendation type set to Complementary, the ones paired with the product in the
 Search & Discovery app. The cards in You might also like share rows, so a name that wraps to two lines moves every price in the row down with it. Where the row swipes
 sideways on a touch screen, a swipe on a card's photo moves the row, so each card keeps its first photo and has no
-progress bar. Recently viewed isn't on
+progress bar. In the theme editor, before the products load and when Shopify has none, a placeholder under the
+heading says what shows there. Recently viewed isn't on
 the product page, which keeps the page to this product and one row of alternatives; collection pages show it, and
 the product page still adds the product to it.
 [Product specs](shopify-product-specs.md) lists where each part's data lives.
@@ -83,7 +84,9 @@ the product page still adds the product to it.
 product has its data: Overview, Specifications, Care, Reviews (once the product has a review, see [Reviews](shopify-reviews.md)),
 Questions and Related guides. With none of them, the section renders nothing. `snippets/product-details-part.liquid`
 draws each one: its name as its heading, then its content. The heading matches the part's link and its phone
-row, so Overview doesn't repeat the product title, and no part has an eyebrow.
+row, so Overview doesn't repeat the product title, and no part has an eyebrow. In the theme editor, a part the
+product has no data for shows instead, through `snippets/product-details-placeholder.liquid`: its heading over a note
+saying what the product is missing and where to add it, left out of the links. Shoppers never see these.
 
 - From 750px the parts stack, one under another with space between, under a row of links to each part but Related
   guides. On phones Overview shows, and the others are rows under it, each with its name and a chevron (Reviews adds
@@ -127,4 +130,4 @@ row, so Overview doesn't repeat the product title, and no part has an eyebrow.
 `stories/sections/product/main-product.stories.js` covers picking a size, low stock, partner stock, sold out, the
 photo viewer, Size guide and the buy bar. `product-details.stories.js` covers every part, What the ratings mean,
 features without photos, the phone rows and sheet, a product with only a description, one with nothing to show, Show
-more questions and the Reviews states. `stories/pages/product-page.stories.js` stacks the whole page.
+more questions, the Reviews states and the theme editor's placeholders. `stories/pages/product-page.stories.js` stacks the whole page.

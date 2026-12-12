@@ -6,7 +6,8 @@
   product-reviews.js loads other filters, sorts and pages from Judge.me and sends Helpful votes. The reviews app's own
   block stays on the page, hidden, for its Write a review form and its review markup for search engines. The review
   count from the app's rating_count field goes in the part's name in the section's links; the phone row shows the
-  stars, the rating and the count. With no reviews yet it asks for the first one, or renders nothing without the app.
+  stars, the rating and the count. With no reviews yet it asks for the first one, or renders nothing without the app,
+  or a placeholder in the theme editor.
 {% enddoc %}
 {%- liquid
   assign count = product.metafields.reviews.rating_count.value | default: 0
@@ -154,6 +155,12 @@
     content: content,
     block: block
   -%}
+{%- elsif request.design_mode -%}
+  {%- liquid
+    assign label = 'products.details.reviews.label' | t
+    assign text = 'products.details.placeholder.reviews' | t
+  -%}
+  {%- render 'product-details-placeholder', id: 'product-reviews', label: label, text: text, block: block -%}
 {%- endif -%}
 
 {% schema %}

@@ -2,7 +2,7 @@
   The product details section's Questions: the Question entries from custom.questions, each a question and a rich
   text answer, written once so any page can link to it. Every question shows, with the first one open. Under them, a
   box asks Can't find your answer? beside Ask a question, which goes to the
-  contact page. Renders nothing when the product has no questions.
+  contact page. Renders nothing when the product has no questions, or a placeholder in the theme editor.
 {% enddoc %}
 {%- assign questions = product.metafields.custom.questions.value -%}
 {%- if questions != blank -%}
@@ -51,6 +51,12 @@
     content: content,
     block: block
   -%}
+{%- elsif request.design_mode -%}
+  {%- liquid
+    assign label = 'products.details.questions.label' | t
+    assign text = 'products.details.placeholder.questions' | t
+  -%}
+  {%- render 'product-details-placeholder', id: 'product-questions', label: label, text: text, block: block -%}
 {%- endif -%}
 
 {% schema %}

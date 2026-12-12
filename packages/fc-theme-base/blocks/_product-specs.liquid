@@ -5,7 +5,8 @@
   and value specs. A spec named like one of the product's options has no row, since the option already shows it.
   Protection has What the ratings mean, which opens what each protection rating means. Weight is the chosen variant's,
   in grams and naming its size, and follows the options picked in the buy box; a variant with no weight hides the
-  row. A field that isn't set has no row, and with no rows the part renders nothing.
+  row. A field that isn't set has no row, and with no rows the part renders nothing, or a placeholder in the theme
+  editor.
 {% enddoc %}
 {%- liquid
   assign custom = product.metafields.custom
@@ -182,6 +183,12 @@
     content: content,
     block: block
   -%}
+{%- elsif request.design_mode -%}
+  {%- liquid
+    assign label = 'products.details.specs.label' | t
+    assign text = 'products.details.placeholder.specs' | t
+  -%}
+  {%- render 'product-details-placeholder', id: 'product-specs', label: label, text: text, block: block -%}
 {%- endif -%}
 
 {% schema %}

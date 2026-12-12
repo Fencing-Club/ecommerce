@@ -2,7 +2,8 @@
   The product details section's Overview: the Overview heading, the description, then the
   features from custom.features, each a Product feature entry with a photo, heading and text. Features show their
   photos only when every feature has one; otherwise they all show as text, so the row stays even. It shows on phones
-  too, above the other parts' rows. Renders nothing when the product has neither a description nor features.
+  too, above the other parts' rows. Renders nothing when the product has neither a description nor features, or a
+  placeholder in the theme editor.
 {% enddoc %}
 {%- liquid
   assign features = product.metafields.custom.features.value
@@ -47,6 +48,12 @@
     intro: true,
     block: block
   -%}
+{%- elsif request.design_mode -%}
+  {%- liquid
+    assign label = 'products.details.overview.label' | t
+    assign text = 'products.details.placeholder.overview' | t
+  -%}
+  {%- render 'product-details-placeholder', id: 'product-overview', label: label, text: text, intro: true, block: block -%}
 {%- endif -%}
 
 {% schema %}

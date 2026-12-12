@@ -1,6 +1,6 @@
 {% doc %}
   The product details section's Care: the care symbols from custom.care_symbols, each with what it means, then the
-  note from custom.care_note. Renders nothing when neither is set.
+  note from custom.care_note. Renders nothing when neither is set, or a placeholder in the theme editor.
 {% enddoc %}
 {%- liquid
   assign symbols = product.metafields.custom.care_symbols.value
@@ -32,6 +32,12 @@
     content: content,
     block: block
   -%}
+{%- elsif request.design_mode -%}
+  {%- liquid
+    assign label = 'products.details.care.label' | t
+    assign text = 'products.details.placeholder.care' | t
+  -%}
+  {%- render 'product-details-placeholder', id: 'product-care', label: label, text: text, block: block -%}
 {%- endif -%}
 
 {% schema %}

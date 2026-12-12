@@ -34,3 +34,19 @@ export const BeforeLoading = {
     await expect(canvas.queryByRole('heading', { name: 'You might also like' })).toBeNull();
   },
 };
+
+/**
+ * In the theme editor, before the recommendations load and for a product Shopify has none for, a placeholder under the
+ * heading says what shows here, so the merchant can see the section and select it. Shoppers never get it.
+ */
+export const InTheThemeEditor = {
+  render: templateSection('product', 'related-products', {
+    variables: { product, recommendations: { performed: false, products_count: 0, products: [] } },
+    globals: { request: { page_type: 'product', design_mode: true } },
+  }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 2, name: 'You might also like' })).toBeVisible();
+    await expect(canvas.getByText('Recommended products show here')).toBeVisible();
+    await expect(canvas.getByText('Shoppers see this row only when Shopify has recommendations for the product.')).toBeVisible();
+  },
+};

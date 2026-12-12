@@ -2,6 +2,8 @@
 
 .recently-viewed { display: block; padding-block: 0 6.4rem; }
 .recently-viewed[hidden] { display: none; }
+/* The theme editor's placeholder stands in only while the list is hidden. */
+recently-viewed:not([hidden]) + .recently-viewed--placeholder { display: none; }
 .recently-viewed__inner { display: flex; flex-direction: column; gap: 1.6rem; }
 
 .recently-viewed-section--band { background: var(--muted); }

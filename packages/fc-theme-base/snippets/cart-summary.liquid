@@ -1,6 +1,7 @@
 {% doc %}
   Order summary, the cart's footer at every width: discount and note buttons, summary rows, the total with the checkout
-  note and savings under it, checkout and the trust notes. The checkout note drops shipping once shipping is free.
+  note and savings under it, checkout and the trust notes (ui-trust-line). The checkout note drops shipping once
+  shipping is free.
   @param {string} context - Unique cart view name.
   @param {string} form_id - Cart form to submit.
 {% enddoc %}
@@ -63,8 +64,8 @@
   <div data-cart-region="checkout">{% render 'cart-checkout', form_id: form_id, context: context, reason: checkout_reason %}</div>
   {%- if settings.cart_trust_checkout != blank or settings.cart_trust_returns != blank -%}
     <ul class="fc-trust" role="list">
-      {%- if settings.cart_trust_returns != blank -%}<li>{% render 'ui-icon', icon: 'rotate-ccw', size: 14 %}{{ settings.cart_trust_returns | escape }}</li>{%- endif -%}
-      {%- if settings.cart_trust_checkout != blank -%}<li>{% render 'ui-icon', icon: 'shield-check', size: 14 %}{{ settings.cart_trust_checkout | escape }}</li>{%- endif -%}
+      {%- render 'ui-trust-line', text: settings.cart_trust_returns, icon: 'rotate-ccw', tag: 'li', size: 'sm' -%}
+      {%- render 'ui-trust-line', text: settings.cart_trust_checkout, icon: 'shield-check', tag: 'li', size: 'sm' -%}
     </ul>
   {%- endif -%}
 </div>
