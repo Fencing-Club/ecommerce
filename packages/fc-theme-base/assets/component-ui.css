@@ -179,6 +179,24 @@
   color: var(--foreground);
 }
 
+/* Phones show only the level above the page, as a back link. */
+.ui-breadcrumbs__back {
+  display: none;
+}
+
+@media screen and (max-width: 749px) {
+  .ui-breadcrumbs > :not(.ui-breadcrumbs__back) {
+    display: none;
+  }
+
+  .ui-breadcrumbs > .ui-breadcrumbs__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-1);
+    min-width: 0;
+  }
+}
+
 .ui-pill {
   display: inline-flex;
   align-items: center;

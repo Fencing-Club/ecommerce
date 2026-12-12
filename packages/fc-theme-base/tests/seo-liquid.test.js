@@ -88,7 +88,8 @@ describe('breadcrumb structured data', () => {
   });
   const trail = (variables, extraGlobals = {}) => {
     const { documentFragment, nodes } = jsonLdNodes('collection-category-tree', { style: 'breadcrumbs', ...variables }, { linklists, ...extraGlobals });
-    const visible = [...documentFragment.querySelectorAll('nav a, nav [aria-current]')].map((item) => item.textContent.trim());
+    // The back link phones show instead repeats the level above, so the full trail leaves it out.
+    const visible = [...documentFragment.querySelectorAll('nav a:not(.ui-breadcrumbs__back), nav [aria-current]')].map((item) => item.textContent.trim());
     return { visible, breadcrumbs: nodes[0] };
   };
 

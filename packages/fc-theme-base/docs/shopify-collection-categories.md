@@ -20,7 +20,8 @@ nests up to three levels. Every style reads the same place, so breadcrumbs, tile
   collection's whole top-level branch. The branch holding this collection starts open; others open with their arrow.
 - **Parent**, in an empty collection: one Shop all link to the level above, or to all products from the top level.
 - **Breadcrumbs**, in the hero and above a product: Home, then each level above the page, named as the menu names
-  them. A product's trail ends with its menu collection, then the product.
+  them. A product's trail ends with its menu collection, then the product. On phones only the level above the page
+  shows, as a back link, so the trail never wraps.
 
 Each category shows its product count. Categories with no products are left out, unless one is the current page.
 
