@@ -1,14 +1,29 @@
 import { expect } from 'storybook/test';
 import { block } from '../liquid.js';
 
-// The store's rewards: point protectors, a set of 3, at $175, a journal at $275 and free US shipping at $375.
-const gift = (name, minimum, items = null) => ({ name: { value: name }, minimum_total: { value: minimum }, available: { value: true }, item_count: { value: items } });
-const shop = { currency: 'USD', metaobjects: { cart_gift: { values: [gift('Point Protectors', 175, 3), gift('Journal', 275)] } } };
+// Merchant Kit's Rewards copy, as the storefront-rewards app metafield holds it: free shipping at $375 in the US and
+// these gift tiers. `count` is how many items a gift holds: point protectors come as a set of 3.
+const gift = (name, count = 1) => ({ id: name, type: 'custom', name, image: null, description: '', count, value: null });
+const tier = (minimum, ...gifts) => ({ id: `t${minimum}`, minimum, attribute: `Free gift at $${minimum}`, gifts });
+const rewardsShop = (tiers) => ({
+  currency: 'USD',
+  metafields: {
+    'app--459324915713': {
+      'storefront-rewards': {
+        value: {
+          freeShipping: { startsAt: null, endsAt: null, customers: null, minimums: [{ minimum: 375, countries: ['US'] }] },
+          gifts: { startsAt: null, endsAt: null, customers: null, oncePerCustomer: false, tiers },
+        },
+      },
+    },
+  },
+});
+const shop = rewardsShop([tier(175, gift('Point Protectors', 3)), tier(275, gift('Journal'))]);
 
 // A $40 glove and a $50 gift card, each with one variant.
 const glove = { 'gift_card?': false, selected_or_first_available_variant: { id: 101, price: 4000 } };
 const giftCard = { 'gift_card?': true, selected_or_first_available_variant: { id: 202, price: 5000 } };
-const giftCardLine = { variant_id: 202, final_line_price: 10000, product: { 'gift_card?': true } };
+const giftCardLine = { variant_id: 202, original_line_price: 10000, final_line_price: 10000, properties: {}, product: { 'gift_card?': true } };
 
 const cart = (items = []) => ({
   total_price: items.reduce((total, item) => total + item.final_line_price, 0),

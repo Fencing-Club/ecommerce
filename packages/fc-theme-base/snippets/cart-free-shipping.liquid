@@ -1,13 +1,37 @@
 {% doc %}
-  Prints the free shipping minimum in cents, or 0 when it's off. Progress counts the cart total after discounts.
-  The setting only works with a matching free shipping automatic discount in Shopify admin (docs/shopify-cart.md).
-  Free shipping is US only, so shoppers in another country see none. The amount is in the store currency and isn't
-  converted, so other currencies show no free shipping.
+  Prints the free shipping minimum in cents for the shopper's country, or 0 when there's none. It reads Merchant Kit's
+  Rewards copy (the `storefront-rewards` app metafield), which follows the store's free shipping rate in Shipping and
+  delivery: each zone's minimum, with its dates and customer rule (`cart-reward-on`). A country in no zone takes a Rest
+  of world zone's minimum. Progress counts the cart total after discounts, as the rate does. The amount is in the store
+  currency and isn't converted, so other currencies show no free shipping.
 {% enddoc %}
 {%- liquid
   assign threshold = 0
-  if settings.cart_free_shipping_threshold > 0 and cart.currency.iso_code == shop.currency and localization.country.iso_code == 'US'
-    assign threshold = settings.cart_free_shipping_threshold | times: 100 | round
+  assign shipping = shop.metafields['app--459324915713']['storefront-rewards'].value.freeShipping
+  if shipping and cart.currency.iso_code == shop.currency
+    capture offered
+      render 'cart-reward-on', reward: shipping
+    endcapture
+    assign offered = offered | strip
+    if offered == 'true'
+      assign country = localization.country.iso_code
+      assign minimum = nil
+      assign anywhere = nil
+      for entry in shipping.minimums
+        if entry.countries contains country
+          assign minimum = entry.minimum
+          break
+        elsif anywhere == nil and entry.countries contains '*'
+          assign anywhere = entry.minimum
+        endif
+      endfor
+      if minimum == nil
+        assign minimum = anywhere
+      endif
+      if minimum
+        assign threshold = minimum | times: 100 | round
+      endif
+    endif
   endif
   echo threshold
 -%}

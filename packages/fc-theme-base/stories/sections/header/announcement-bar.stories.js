@@ -69,9 +69,12 @@ export const OutsideTheUs = {
 
 const freeShipping = { id: 'shipping', type: '_announcement', settings: { content: 'free_shipping', tone: 'default', link: '/collections/all', link_label: 'Shop now' } };
 
+// Merchant Kit's Rewards alone, with no trust signals for the bar.
+const rewardsOnly = { 'app--459324915713': { 'storefront-rewards': shop.metafields['app--459324915713']['storefront-rewards'] } };
+
 /** A single announcement, with no trust signals for the bar, has no arrows. */
 export const OneAnnouncement = {
-  render: section('announcement-bar', { blocks: [freeShipping], globals: { ...usStore, shop: { ...usStore.shop, metafields: {} } } }),
+  render: section('announcement-bar', { blocks: [freeShipping], globals: { ...usStore, shop: { ...usStore.shop, metafields: rewardsOnly } } }),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('link', { name: 'Shop now' })).toBeVisible();
     await expect(canvas.queryByRole('button', { name: 'Next announcement' })).toBeNull();

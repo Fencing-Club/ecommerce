@@ -412,8 +412,41 @@ describe('free gifts', () => {
     const options = document.querySelector('cart-gift-options');
     pick(options, 'Standard Socks');
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
-    expect(posts).toEqual([['/cart/update.js', { attributes: { [giftKey]: 'Standard Socks' } }]]);
+    expect(posts).toEqual([['/cart/update.js', { updates: {}, attributes: { [giftKey]: 'Standard Socks' } }]]);
     expect(options.feedback.hidden).toBe(true);
+  });
+
+  it('adds a chosen product gift as a line for its tier, replacing the tier\'s gift', async () => {
+    mount('page', 'gift-product');
+    vi.spyOn(customElements.get('cart-items').prototype, 'onCartUpdate').mockResolvedValue();
+    const posts = [];
+    vi.stubGlobal('fetch', vi.fn(async (url, options) => {
+      const body = JSON.parse(options.body);
+      posts.push([url, body]);
+      return json({ attributes: body.attributes || {} });
+    }));
+    const options = document.querySelector('.fc-gift-change cart-gift-options');
+    pick(options, 'Standard Socks');
+    await vi.waitFor(() => expect(posts.length).toBe(1));
+    expect(posts[0]).toEqual(['/cart/update.js', { updates: { '8071:tape': 0 }, attributes: { [giftKey]: 'Standard Socks' } }]);
+  });
+
+  it('adds a product gift line after clearing the tier\'s custom gift', async () => {
+    mount('page', 'gift-chosen');
+    vi.spyOn(customElements.get('cart-items').prototype, 'onCartUpdate').mockResolvedValue();
+    const posts = [];
+    vi.stubGlobal('fetch', vi.fn(async (url, options) => {
+      const body = JSON.parse(options.body);
+      posts.push([url, body]);
+      return json({ attributes: body.attributes || {} });
+    }));
+    const options = document.querySelector('.fc-gift-change cart-gift-options');
+    pick(options, 'variant-8071');
+    await vi.waitFor(() => expect(posts.length).toBe(2));
+    expect(posts).toEqual([
+      ['/cart/update.js', { updates: {}, attributes: { [giftKey]: '' } }],
+      ['/cart/add.js', { items: [{ id: 8071, quantity: 1, properties: { _reward: 't250' } }] }],
+    ]);
   });
 
   it('puts the earlier choice back and names the gift when a pick fails', async () => {
@@ -433,7 +466,7 @@ describe('free gifts', () => {
     mount('page', 'gift-chosen');
     vi.stubGlobal('fetch', vi.fn(async () => json({ attributes: { [giftKey]: 'Standard Socks' } })));
     const options = document.querySelector('.fc-gift-change cart-gift-options');
-    pick(options, 'Point Tape');
+    pick(options, 'variant-8071');
     await vi.waitFor(() => expect(options.feedback.hidden).toBe(false));
     expect(options.feedback.textContent).toContain("We couldn't switch to Point Tape.");
     expect(options.querySelector('.fc-gift__input:checked').value).toBe('Standard Socks');
@@ -447,7 +480,7 @@ describe('free gifts', () => {
     }));
     mount('flyout', 'gift-removed');
     document.body.append(document.querySelector('cart-gift-sync').cloneNode());
-    await vi.waitFor(() => expect(posts).toEqual([{ attributes: { [giftKey]: '' } }]));
+    await vi.waitFor(() => expect(posts).toEqual([{ attributes: { [giftKey]: '' }, updates: {} }]));
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(posts.length).toBe(1);
   });
@@ -461,7 +494,7 @@ describe('free gifts', () => {
     }));
     mount('flyout', 'gift-added');
     const attributes = { 'Free gift at $175': 'Harut point protectors', 'Free gift at $375': 'The Fencing Journal' };
-    await vi.waitFor(() => expect(posts).toEqual([{ attributes }]));
+    await vi.waitFor(() => expect(posts).toEqual([{ attributes, updates: {} }]));
     expect(refresh).not.toHaveBeenCalled();
     expect(document.querySelectorAll('[data-gift-line]').length).toBe(2);
   });
