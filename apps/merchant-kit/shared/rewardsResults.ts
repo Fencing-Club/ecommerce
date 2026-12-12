@@ -3,8 +3,8 @@ import { byMinimum, giftAttribute, type GiftSettings, type OrderAttribute } from
 /**
  * Results: what each reward cost the store against the sales it came with. When an order comes in, the sync Worker
  * works out which rewards it got and what each cost then, from what the app wrote to the cart and the store's own
- * shipping rates; the Rewards page shows their sums over a period. Amounts are in the store's currency. See
- * docs/rewards.md#results.
+ * shipping rates, and keeps its amounts in step when it's refunded; the Rewards page shows their sums over a period,
+ * beside the whole store's sales. Amounts are in the store's currency. See docs/rewards.md#results.
  */
 
 /** The periods the Rewards page offers, in days. */
@@ -198,6 +198,73 @@ export function freeShippingCost(
   return totals.length === 0 ? { unknown: "no-other-rate" } : { amount: cents(Math.min(...totals)) }
 }
 
+/**
+ * Free shipping's minimum order total for an order, from the free rates Rewards manages in its zones: the highest,
+ * since Shopify offers a rate across profiles only when the order meets every profile's. Null when none has one.
+ */
+export function freeShippingMinimum(zones: readonly ResultZone[], managed: ReadonlySet<string>): number | null {
+  const minimums = zones.flatMap((zone) =>
+    zone.rates.flatMap((rate) =>
+      managed.has(rate.id)
+        ? rate.conditions.flatMap((each) => (each.on === "price" && each.bound === "atLeast" ? [each.value] : []))
+        : []
+    )
+  )
+  return minimums.length === 0 ? null : cents(Math.max(...minimums))
+}
+
+/** The tag the sync Worker adds to an order that refunds took below a reward it got. */
+export const belowTierTag = "Below rewards tier"
+
+/** An order's line as gift tiers count it: units left after refunds, at their price before discounts. */
+export type CountedLine = {
+  /** The tier its `_reward` property names, or null. */
+  reward: string | null
+  giftCard: boolean
+  unitPrice: number
+  quantity: number
+}
+
+/**
+ * What gift tiers count of an order, as checkout does: its subtotal before discounts, leaving out gift lines and gift
+ * cards. With each line's units left after refunds, it's what a refund leaves.
+ */
+export const giftSubtotal = (lines: readonly CountedLine[]) =>
+  cents(
+    lines.reduce(
+      (sum, line) => (line.reward === null && !line.giftCard ? sum + line.unitPrice * line.quantity : sum),
+      0
+    )
+  )
+
+/** An order's amounts as they stand, after any refunds. */
+export type OrderAmounts = {
+  /** Its subtotal after discounts and refunds, before shipping and tax: what free shipping's minimum counts. */
+  sales: number
+  /** What gift tiers count, or null when it isn't known. */
+  giftSubtotal: number | null
+  /** Whether it has had a refund. */
+  refunded: boolean
+}
+
+/** A reward an order got, with the amount it needed then: its tier's, or free shipping's minimum. Null when unknown. */
+export type RecordedReward = { tierMinimum: number | null; shippingMinimum: number | null }
+
+/**
+ * Whether refunds took an order below a reward it got, each by its own measure: a gift's tier by what gift tiers
+ * count, free shipping's minimum by sales. An order no refund touched never is, nor one whose amounts aren't known.
+ */
+export function belowTier(order: OrderAmounts, rewards: readonly RecordedReward[]) {
+  const below = (measure: number | null, minimum: number | null) =>
+    measure !== null && minimum !== null && cents(measure) < cents(minimum)
+  return (
+    order.refunded &&
+    rewards.some(({ tierMinimum, shippingMinimum }) =>
+      tierMinimum === null ? below(order.sales, shippingMinimum) : below(order.giftSubtotal, tierMinimum)
+    )
+  )
+}
+
 /** A row of results: free shipping, or a tier at an amount, with its orders, their sales, and the known cost. */
 export type ResultRow = {
   reward: "free-shipping" | "tier"
@@ -209,6 +276,24 @@ export type ResultRow = {
   cost: number | null
 }
 
+/** How many days before Rewards started the page compares the average order value with. */
+export const daysBeforeRewards = 90
+
+/** The store's own sales over some days, across all its orders, from Shopify's reports. */
+export type StoreSales = {
+  /** Gross sales less discounts, per order, as Shopify reports it. */
+  averageOrderValue: number
+  orders: number
+}
+
+/** What Shopify's reports say about the whole store, rewarded orders or not. */
+export type StoreFigures = {
+  /** The period, with its net sales: after discounts and refunds, before shipping and tax. */
+  period: StoreSales & { netSales: number }
+  /** The 90 days before Rewards started, which is the first order the Worker recorded. */
+  beforeRewards: StoreSales
+}
+
 /** What the Rewards page shows for a period. */
 export type RewardResults = {
   /** Whether the shop has ever had an order that got a reward, so the page shows Results at all. */
@@ -217,6 +302,10 @@ export type RewardResults = {
   rows: ResultRow[]
   /** The period's orders with a cost that couldn't be priced, and how many for each reason. */
   unknown: { orders: number; reasons: { reason: UnknownCostReason; orders: number }[] }
+  /** The period's orders that refunds took below a reward they got. */
+  belowTier: number
+  /** The whole store's sales, or null when the period has no rewarded order or Shopify's reports can't be read. */
+  store: StoreFigures | null
 }
 
 /** A group of recorded rewards, as the database adds them up. */

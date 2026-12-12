@@ -23,10 +23,10 @@ Worker, which serves the app's pages, deploys apart to Cloudflare; see [the sync
 
 Orders are protected customer data, so the sync Worker can read new orders only once the app has access. In the Dev
 Dashboard, open the app, then **Settings**, **Access requests**, and **Manage** beside **Protected customer data**.
-The app needs level 1, and all four fields at level 2 for the vacation email; see
-[the vacation email](vacation-email.md#permissions). The request also needs the data protection details; see
-[data protection](data-protection.md). A development store gets access as soon as it's saved there; other stores get
-it once the App Store review approves it.
+The app needs level 1, and all four fields at level 2: the vacation email needs them (see
+[the vacation email](vacation-email.md#permissions)), and so does ShopifyQL, which Rewards results read the store's
+sales with. The request also needs the data protection details; see [data protection](data-protection.md). A
+development store gets access as soon as it's saved there; other stores get it once the App Store review approves it.
 
 ## Functions and plans
 

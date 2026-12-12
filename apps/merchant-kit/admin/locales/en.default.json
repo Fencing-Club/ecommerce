@@ -1922,7 +1922,22 @@
         "noOtherRate": "{{count}} had no other shipping rate",
         "giftWithoutCost": "{{count}} had a gift with no cost"
       },
-      "empty": "No orders got a reward in the last {{days}} days."
+      "empty": "No orders got a reward in the last {{days}} days.",
+      "averageOrderValue": "Average order value",
+      "orderValue": {
+        "up": "Up {{change}} from {{before}} in the {{days}} days before Rewards",
+        "down": "Down {{change}} from {{before}} in the {{days}} days before Rewards",
+        "same": "No change from {{before}} in the {{days}} days before Rewards",
+        "tooFew": "Too few orders in the last {{days}} days to compare",
+        "noneBefore": "No orders before Rewards to compare"
+      },
+      "rewardCost": "Reward cost",
+      "shareOfSales": "{{share}} of all sales",
+      "belowTier": {
+        "one": "Sales are after refunds, which took {{count}} order below its tier.",
+        "other": "Sales are after refunds, which took {{count}} orders below their tier."
+      },
+      "viewOrders": "View orders"
     },
     "freeShipping": {
       "heading": "Free shipping",

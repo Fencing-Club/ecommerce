@@ -13,11 +13,12 @@ The policy is a commitment the code has to keep. Change the policy in the same c
 stops being true:
 
 - **What's stored.** Only the shop's domain and tokens, its sending address, templates and settings, its structured
-  data checks, shoppers' back-in-stock requests, for each order that got a Rewards reward its ID, date, subtotal and
-  rewards with their costs, with nothing that names the customer, and, for a store that connects Search Console, its
-  Google refresh token and what Google said about its pages ([the database](database.md)). The shop's name
-  and contact email and every other order detail are read from Shopify when needed and never stored by the app. That
-  includes the orders Rewards adds custom gifts to, and the customer tags the Rewards page suggests.
+  data checks, shoppers' back-in-stock requests, for each order that got a Rewards reward its ID, date, subtotals
+  after refunds, whether it was refunded, and rewards with the amounts they needed and their costs, with nothing that
+  names the customer, and, for a store that connects Search Console, its Google refresh token and what Google said
+  about its pages ([the database](database.md)). The shop's name and contact email, its sales totals from Shopify's
+  reports, and every other order detail are read from Shopify when needed and never stored by the app. That includes
+  the orders Rewards adds custom gifts to or tags, and the customer tags the Rewards page suggests.
 - **No tracking.** No cookies, analytics, advertising, tracking or error reporting tools, and no payment details
   seen. Browser storage holds only staff choices with no personal data, such as which Rewards banners staff dismissed.
 - **Use.** Data is used only to run the app's features. It isn't sold, shared for advertising, or used for decisions
