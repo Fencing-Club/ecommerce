@@ -38,6 +38,8 @@
     </ul>
   {%- endif -%}
 {%- endcapture -%}
+{%- comment -%} Shopify starts a rendered snippet's output with a line break, so a place with no signals isn't blank until it's stripped. {%- endcomment -%}
+{%- assign signals = signals | strip -%}
 {%- if signals != blank -%}
   <div
     class="mk-trust-block mk-trust-block--{{ block.settings.alignment }}"
