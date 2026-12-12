@@ -54,6 +54,7 @@ The new Fencing Club Shopify theme, built on Dawn.
 - [Trust signals](shopify-trust-signals.md)
 - [Tooltip](shopify-tooltip.md)
 - [Trust line](shopify-trust-line.md)
+- [Vacation](shopify-vacation.md)
 
 ## Content and rehearsal
 

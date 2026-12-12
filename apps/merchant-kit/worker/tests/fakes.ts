@@ -249,10 +249,14 @@ export function fakeWorld() {
 /** The structured data checks' queue, keeping what was sent so a test can run it. */
 export function memoryChecks() {
   const messages: { shop: string; checkId: number }[] = []
+  /** The delay each message was sent with, in seconds, in the order they were sent. */
+  const delays: (number | undefined)[] = []
   return {
     messages,
-    async send(message: { shop: string; checkId: number }) {
+    delays,
+    async send(message: { shop: string; checkId: number }, options?: { delaySeconds?: number }) {
       messages.push(message)
+      delays.push(options?.delaySeconds)
     }
   }
 }

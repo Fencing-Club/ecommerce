@@ -15,9 +15,15 @@ if (!customElements.get('fc-carousel')) {
     class FcCarousel extends HTMLElement {
       connectedCallback() {
         this.track = this.querySelector('[data-carousel-track]');
-        this.slides = Array.from(this.querySelectorAll('[data-carousel-slide]'));
+        if (!this.track) return;
+        // A slide marked data-carousel-first leads the rotation and one marked data-carousel-only is the only slide, as
+        // the announcement bar's vacation announcement is before and while the store is away (_announcement.liquid).
+        const first = this.track.querySelector('[data-carousel-first]');
+        if (first) this.track.prepend(this.trackItem(first));
+        const only = this.track.querySelector('[data-carousel-only]');
+        this.slides = only ? [only] : Array.from(this.querySelectorAll('[data-carousel-slide]'));
         this.dots = Array.from(this.querySelectorAll('[data-carousel-dot]'));
-        if (!this.track || this.slides.length === 0) return;
+        if (this.slides.length === 0) return;
 
         this.isFade = this.dataset.carousel === 'fade';
         this.index = 0;
@@ -53,6 +59,13 @@ if (!customElements.get('fc-carousel')) {
         }
 
         this.render();
+      }
+
+      /** The track's child that holds `slide`: the slide itself, or on a store the block wrapper around it. */
+      trackItem(slide) {
+        let item = slide;
+        while (item.parentElement !== this.track) item = item.parentElement;
+        return item;
       }
 
       // Slides are theme blocks, which can't know their place, so each gets "2 of 3" from the label template here.

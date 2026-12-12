@@ -1,6 +1,7 @@
 {% doc %}
   A full-width strip with one short message: an optional icon, a bold title, the message and a link. The tone sets
-  its colour.
+  its colour. The title and message can come from the `t` filter, which Shopify has already escaped, so they're
+  escaped only once.
 
   @param {string} [title] - A short lead-in, shown bold and in capitals.
   @param {string} [message] - The message.
@@ -17,10 +18,10 @@
       {%- render 'ui-icon', icon: icon, size: 16 -%}
     {%- endif -%}
     {%- if title != blank -%}
-      <span class="ui-banner__title">{{ title | escape }}</span>
+      <span class="ui-banner__title">{{ title | escape_once }}</span>
     {%- endif -%}
     {%- if message != blank -%}
-      <span class="ui-banner__body">{{ message | escape }}</span>
+      <span class="ui-banner__body">{{ message | escape_once }}</span>
     {%- endif -%}
     {%- if url != blank and link_label != blank -%}
       {%- render 'ui-link',
