@@ -1,6 +1,7 @@
+import { render } from "preact"
 import { type BlockSignal, type Details, detailsFrom, type MetafieldEntry, thankYouSignals } from "./thankYouSignals"
 
-type Signal<T> = { readonly value: T }
+type Signal<T> = { readonly value: T; subscribe: (listener: (value: T) => void) => () => void }
 type Address = Signal<{ countryCode?: string } | undefined>
 
 /** The parts of the Thank you and Order status APIs the block reads. Both pages give them. */
@@ -15,8 +16,27 @@ export type BlockApi = {
 }
 
 /**
- * The trust signals set to the Thank you page, in checkout's own components, as of when the page opened. Renders nothing
- * when none show.
+ * Draws the block into `root`, and again whenever a value it reads changes. Checkout hands an extension its app
+ * metafields after the page opens, so the first drawing has no list to show.
+ *
+ * It subscribes to those few values itself rather than importing `@shopify/ui-extensions/preact`, which would only hand
+ * them over as Preact signals and add the `@preact/signals` package they come from.
+ */
+export function renderTrustSignals(api: BlockApi, root: Element) {
+  const now = new Date()
+  const draw = () => render(<TrustSignalsBlock api={api} now={now} />, root)
+  draw()
+  const { appMetafields, settings, localization, shippingAddress, billingAddress } = api
+  for (const value of [appMetafields, settings, localization.language, localization.country]) {
+    value.subscribe(draw)
+  }
+  shippingAddress?.subscribe(draw)
+  billingAddress?.subscribe(draw)
+}
+
+/**
+ * The trust signals set to the Thank you page, in checkout's own components. Schedules are as of when the page opened.
+ * Renders nothing when none show.
  */
 export function TrustSignalsBlock({ api, now }: { api: BlockApi; now: Date }) {
   const signals = thankYouSignals({

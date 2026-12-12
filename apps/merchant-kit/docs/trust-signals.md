@@ -77,7 +77,8 @@ signal that uses `{free_shipping_minimum}`, `{support_email}` or `{support_phone
 so when one is set to Thank you page.
 
 The block reads the list as an app metafield, which checkout gives only to apps with protected customer data access;
-see [releasing](releasing.md#protected-customer-data). Its name in the checkout editor is plain text in
+see [releasing](releasing.md#protected-customer-data). Checkout hands over app metafields after the page opens, so the
+block draws again whenever the list, its settings, the language or the shopper's country changes. Its name in the checkout editor is plain text in
 `shopify.extension.toml`, because the editor shows a `t:` key there as it is.
 
 ## Themes with their own code
