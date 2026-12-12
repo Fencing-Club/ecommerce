@@ -67,6 +67,13 @@ pack makes the item free.
 
 The panel won't save an offer that breaks a limit or a rule above, and marks what to fix.
 
+## Codes and other order discounts
+
+An offer's Combinations setting decides whether it stacks with order discounts, such as a code for 10% off the order.
+When it doesn't, checkout gives the shopper whichever saves more. Product pages hide Bundle and save while the cart
+has an order discount that saves at least as much on the product as the offer's biggest pack; see the theme's
+[buy box modules](../../../packages/fc-theme-base/docs/shopify-buy-box-modules.md).
+
 ## Offers that overlap
 
 Checkout runs every active offer. Two offers that don't combine on the same product give the customer the bigger

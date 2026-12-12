@@ -12,6 +12,8 @@ import { type OfferConfig, type Pack, type PackCount, parseOfferConfig } from ".
  * One offer in the storefront copy: the shop metafield `custom.bundle_offers`, which the theme reads to show Bundle
  * and save on product pages. The theme checks the dates and the targeting itself, and the first offer that covers a
  * product wins, so the copy lists the newest offer first. Collection and product IDs are numeric, as Liquid has them.
+ * An offer that doesn't combine with order discounts gives way to a bigger one in the cart, such as a code, so product
+ * pages hide it then.
  */
 export type StorefrontOffer = {
   id: string
@@ -22,6 +24,7 @@ export type StorefrontOffer = {
   count: PackCount
   defaultQuantity: number | null
   popularQuantity: number | null
+  combinesWithOrderDiscounts: boolean
   include: { collections: string[]; products: string[] }
   exclude: { collections: string[]; products: string[] }
 }
@@ -40,6 +43,7 @@ const toStorefrontOffer = (discount: BundleDiscount, offer: OfferConfig): Storef
   count: offer.count,
   defaultQuantity: offer.defaultQuantity,
   popularQuantity: offer.popularQuantity,
+  combinesWithOrderDiscounts: discount.combinesWithOrderDiscounts,
   include: {
     collections: offer.includeCollectionIds.map(numericId),
     products: offer.includeProductIds.map(numericId)

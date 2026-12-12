@@ -40,6 +40,7 @@ const discount = (id: number, changes: Partial<BundleDiscount> = {}): BundleDisc
   usageCount: 0,
   functionId: "function",
   combinesWithShipping: true,
+  combinesWithOrderDiscounts: false,
   config: config(),
   ...changes
 })

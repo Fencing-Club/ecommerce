@@ -20,6 +20,7 @@ metafield as JSON with storefront access.
     "count": "product",
     "defaultQuantity": 5,
     "popularQuantity": 5,
+    "combinesWithOrderDiscounts": false,
     "include": { "collections": ["123"], "products": ["456"] },
     "exclude": { "collections": [], "products": ["789"] }
   }
@@ -32,6 +33,9 @@ metafield as JSON with storefront access.
 - `count` is `variant`, `product` or `offer`; see [how items count](offers.md#how-items-count-toward-a-pack). 
   `defaultQuantity` is the preselected pack's quantity and `popularQuantity` the Most popular pack's, each `null` for
   none.
+- `combinesWithOrderDiscounts` is the offer's Combinations setting for order discounts. When it's `false`, checkout
+  gives the shopper whichever is bigger, so the theme hides the offer while a bigger order discount, such as a code,
+  is in the cart.
 - Each pack has `percent`, a whole number off each item's price, or `amount`, an amount off each item in the store's
   currency, such as `{ "quantity": 5, "amount": 2.5 }`. All of an offer's packs have the same one.
 - An offer with an invalid config is left out, since checkout takes nothing off for it.
