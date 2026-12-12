@@ -2660,6 +2660,8 @@ a.ui-rating__count:hover { color: var(--foreground); }
 }
 .ui-variant-picker__name { color: var(--foreground); font-weight: 600; }
 .ui-variant-picker__name::after { content: ':'; }
+/* A label with no chosen value after it, such as a gift card's Amount, drops the colon. */
+.ui-variant-picker__name:last-child::after { content: none; }
 .ui-variant-picker__selected { color: var(--muted-foreground); }
 .ui-variant-picker__guide {
   float: right;

@@ -102,7 +102,8 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   such as Minimum of 10, increments of 5, maximum of 100, then Volume pricing with a row per price break. Other
   shoppers see neither.
 - Gift cards: a Send as a gift checkbox above the buy row opens the recipient fields Shopify emails the card with,
-  and the cart line names the recipient. See [Gift card recipient](shopify-gift-card-recipient.md).
+  and the cart line names the recipient. See [Gift card recipient](shopify-gift-card-recipient.md). Their own
+  template shows a card preview in place of photos; see [Gift card page](shopify-gift-card-page.md).
 - Back in stock: while the chosen variant is sold out, `snippets/product-restock.liquid` shows the Pen's back-in-stock
   form under the buy row: a heading naming the size, one line on what we send, then the email field and Notify me.
   `assets/product-restock.js` sends the email to the store's STOQ app through STOQ's signup endpoint, named by the

@@ -1,7 +1,7 @@
 {% doc %}
   The buy box's price: the chosen variant's price, its unit price when it has one, such as $1.00/ft, Shopify's Shop Pay Installments line, which `payment_terms` draws
-  only on stores that offer them, and Shipping calculated at checkout, with Shipping linking to the shipping policy.
-  A rule follows it.
+  only on stores that offer them, and Shipping calculated at checkout, with Shipping linking to the shipping policy,
+  for a variant that ships, so a gift card leaves it out. A rule follows it.
 {% enddoc %}
 {%- liquid
   assign current = product.selected_or_first_available_variant
@@ -21,13 +21,15 @@
       <input type="hidden" name="id" value="{{ current.id }}">
       {{ form | payment_terms }}
     {%- endform -%}
-    <p class="product-page__shipping-note">
-      {%- if shipping_policy_url != blank -%}
-        {{ 'products.product.shipping_policy_html' | t: link: shipping_policy_url }}
-      {%- else -%}
-        {{ 'products.product.shipping_at_checkout' | t }}
-      {%- endif -%}
-    </p>
+    {%- unless current.requires_shipping == false -%}
+      <p class="product-page__shipping-note">
+        {%- if shipping_policy_url != blank -%}
+          {{ 'products.product.shipping_policy_html' | t: link: shipping_policy_url }}
+        {%- else -%}
+          {{ 'products.product.shipping_at_checkout' | t }}
+        {%- endif -%}
+      </p>
+    {%- endunless -%}
   </div>
   <hr class="product-page__rule">
 </div>

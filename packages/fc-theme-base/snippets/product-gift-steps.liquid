@@ -1,0 +1,54 @@
+{% doc %}
+  How a gift card works, in three steps, as the Pen's Gift card page draws it under the preview: pick an amount, choose
+  who gets it, and spend it at checkout. The first step names the card's amounts from its variants, such as $25, $50,
+  $100 or $200.
+
+  @param {object} product - The gift card.
+
+  @example
+  {% render 'product-gift-steps', product: product %}
+{% enddoc %}
+{%- liquid
+  assign amounts = ''
+  assign last = ''
+  for variant in product.variants
+    assign price = variant.price | money_without_trailing_zeros
+    if forloop.last and forloop.length > 1
+      assign last = price
+    else
+      if amounts != blank
+        assign amounts = amounts | append: ', '
+      endif
+      assign amounts = amounts | append: price
+    endif
+  endfor
+  if last != blank
+    assign amounts = 'products.gift_card.amounts' | t: list: amounts, last: last
+  endif
+-%}
+<div class="gift-steps">
+  <h2 class="gift-steps__heading">{{ 'products.gift_card.steps_heading' | t }}</h2>
+  <ol class="gift-steps__list list-unstyled">
+    <li class="gift-steps__step">
+      <span class="gift-steps__number" aria-hidden="true">1</span>
+      <div class="gift-steps__text">
+        <h3 class="gift-steps__title">{{ 'products.gift_card.step_amount_title' | t }}</h3>
+        <p class="gift-steps__body">{{ 'products.gift_card.step_amount_text' | t: amounts: amounts }}</p>
+      </div>
+    </li>
+    <li class="gift-steps__step">
+      <span class="gift-steps__number" aria-hidden="true">2</span>
+      <div class="gift-steps__text">
+        <h3 class="gift-steps__title">{{ 'products.gift_card.step_recipient_title' | t }}</h3>
+        <p class="gift-steps__body">{{ 'products.gift_card.step_recipient_text' | t }}</p>
+      </div>
+    </li>
+    <li class="gift-steps__step">
+      <span class="gift-steps__number" aria-hidden="true">3</span>
+      <div class="gift-steps__text">
+        <h3 class="gift-steps__title">{{ 'products.gift_card.step_spend_title' | t }}</h3>
+        <p class="gift-steps__body">{{ 'products.gift_card.step_spend_text' | t }}</p>
+      </div>
+    </li>
+  </ol>
+</div>

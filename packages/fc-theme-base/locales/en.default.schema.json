@@ -738,9 +738,17 @@
     "journal_highlights": {
       "name": "Journal highlights",
       "settings": {
+        "source": {
+          "label": "Articles",
+          "info": "On a product page, the product’s articles are the blog posts in its custom.articles metafield.",
+          "options": {
+            "blog": "A blog’s latest posts",
+            "product": "The product’s articles"
+          }
+        },
         "blog": {
           "label": "Blog",
-          "info": "Shows its three latest posts."
+          "info": "Shows its three latest posts when Articles is set to a blog’s latest posts."
         },
         "read_label": {
           "label": "Read more label",
@@ -1920,10 +1928,11 @@
       "settings": {
         "content": {
           "label": "Shows",
-          "info": "Free shipping uses the minimum in Theme settings > Cart and shows only to shoppers who get it.",
+          "info": "Free shipping uses the minimum in Theme settings > Cart and shows only to shoppers who get it. Gift card delivery shows only on gift cards.",
           "options": {
             "custom": "Your own text",
-            "free_shipping": "Free shipping"
+            "free_shipping": "Free shipping",
+            "gift_delivery": "Gift card delivery"
           }
         },
         "icon": {
@@ -1935,7 +1944,8 @@
             "shield": "Shield",
             "returns": "Returns",
             "badge": "Badge",
-            "message": "Message"
+            "message": "Message",
+            "infinity": "Infinity"
           }
         },
         "text": {

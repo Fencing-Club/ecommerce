@@ -2,13 +2,22 @@
   The product page's photos, beside the buy box from tablets up and above it on phones, through
   `snippets/product-gallery.liquid`, with the chosen variant's photo first. The Product section renders it as a static
   block. A product without photos gets one muted tile with an image icon instead (`snippets/ui-product-placeholder.liquid`).
+  A gift card shows its card preview and How it works instead (`snippets/product-gift-preview.liquid` and
+  `snippets/product-gift-steps.liquid`): beside the buy box from tablets up, and on phones the preview above the buy
+  box and the steps under it.
 
   @param {string} viewer_id - The id of the photo viewer the photos open.
 
   @example
   {% content_for 'block', type: '_buy-gallery', id: 'gallery', viewer_id: viewer_id %}
 {% enddoc %}
-{%- if product.media.size > 0 -%}
+{%- if product.gift_card? -%}
+  {{ 'section-gift-card.css' | asset_url | stylesheet_tag }}
+  <div class="product-page__gallery product-page__gallery--gift" {{ block.shopify_attributes }}>
+    {%- render 'product-gift-preview', variant: product.selected_or_first_available_variant -%}
+    {%- render 'product-gift-steps', product: product -%}
+  </div>
+{%- elsif product.media.size > 0 -%}
   <div class="product-page__gallery" {{ block.shopify_attributes }}>
     {%- render 'product-gallery',
       product: product,

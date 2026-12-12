@@ -110,8 +110,10 @@ steps of Overlay (the fade follows the copy's side, and covers evenly behind cen
 The slide link stays out of the tab order and the accessibility tree, so the slide's own buttons carry the link for
 keyboard and screen reader users; over the photo, only those take clicks. Category
 grid's `_category-card` blocks render through `ui-category-tile` in its card layout, and the testimonials' stars through
-`ui-rating`, as on the product page. In the theme editor, a category card without a collection and Journal highlights
-without posts show a placeholder, as the Product card block does without a product; on the store they're left out.
+`ui-rating`, as on the product page. Journal highlights can show a product's linked articles in place of a blog's
+latest posts, as the [gift card page](shopify-gift-card-page.md) does. In the theme editor, a category card without a
+collection and Journal highlights without posts show a placeholder, as the Product card block does without a product;
+on the store they're left out.
 Why us puts its photo left or right of the copy (Image position), and Show first on phones and tablets picks whether
 the photo or the copy leads when the two stack below 990px. Its root is the `media-content-shell` snippet, which Media
 with content shares. Best sellers shows either the Product card blocks the merchant adds or a collection's first

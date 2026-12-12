@@ -409,6 +409,32 @@
       "send_on_hint": "Leave blank to send it right after checkout.",
       "send_on_invalid": "Pick a date in the next 90 days"
     },
+    "gift_card": {
+      "amount": "Amount",
+      "preview_self": "What you get",
+      "preview_recipient": "What {{ name }} gets",
+      "preview_someone": "What they get",
+      "card_label": "Gift card",
+      "card_motto": "En garde. Prêts? Allez!",
+      "self_lead": "We email it to you right after checkout.",
+      "self_note": "Forward it, print it or add it to Apple Wallet.",
+      "to": "To {{ name }}",
+      "emailed_to_on": "Emailed to {{ email }} on {{ date }}",
+      "emailed_to_now": "Emailed to {{ email }} right after checkout",
+      "emailed_on": "Emailed on {{ date }}",
+      "emailed_now": "Emailed right after checkout",
+      "steps_heading": "How it works",
+      "step_amount_title": "Pick an amount",
+      "step_amount_text": "{{ amounts }}. Buy several at once with the quantity.",
+      "amounts": "{{ list }} or {{ last }}",
+      "step_recipient_title": "Choose who gets it",
+      "step_recipient_text": "Tick Send as a gift to email it to them on the day you pick. Leave it unticked and it comes to you, to forward or print.",
+      "step_spend_title": "They spend it at checkout",
+      "step_spend_text": "They enter the code at checkout.",
+      "delivery": "Delivered by email",
+      "delivery_self": "Right after checkout",
+      "delivery_recipient": "On your send date, or right after checkout"
+    },
     "restock": {
       "heading": "Email me when it’s back",
       "heading_size": "Email me when size {{ size }} is back",
@@ -706,7 +732,8 @@
       "chapters": "Chapters"
     },
     "journal_highlights": {
-      "placeholder": "Choose a blog with posts to show its three latest here."
+      "placeholder": "Choose a blog with posts to show its three latest here.",
+      "placeholder_product": "Link articles to this product in its custom.articles metafield to show them here."
     },
     "related_articles": {
       "placeholder": "There are no other articles to show here yet."
