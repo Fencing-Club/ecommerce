@@ -62,6 +62,7 @@ with a choice. Nothing changes the cart there. With Rewards off, the blocks say 
 
 ## Tests
 
-`extensions/storefront/tests/rewards.test.ts` runs both scripts without a page and checks what they work out: the
+`tests/rewardsEmbed.test.ts` runs both scripts without a page and checks what they work out: the
 stops, the fill and the next reward, the gift wording, and the cart changes that keep gifts in step. The look and the
-theme hooks are checked in a browser on a development store.
+theme hooks are checked in a browser on a development store. A theme app extension holds only assets, blocks,
+locales and snippets, so the tests stay outside it.

@@ -41,13 +41,10 @@ function cart(lines: Line[], options: Options = {}): CartInput {
       buyerIdentity: customer ? { customer } : null,
       custom1: custom ? { value: custom } : null,
       lines: lines.map(({ id, amount, reward, variant = id, quantity = 1, free = true, giftCard = false }) => ({
-        id: `gid://shopify/CartLine/${id}`,
         quantity,
         reward: reward ? { value: reward } : null,
-        cost: { amountPerQuantity: { amount }, subtotalAmount: { amount: String(Number(amount) * quantity) } },
-        discountAllocations: free
-          ? [{ discountedAmount: { amount }, discountApplication: { rewards: { type: "json" } } }]
-          : [{ discountedAmount: { amount: "1.0" }, discountApplication: { rewards: null } }],
+        cost: { subtotalAmount: { amount: String(Number(amount) * quantity) } },
+        discountAllocations: [{ discountedAmount: { amount: free ? amount : "1.0" } }],
         merchandise: {
           __typename: "ProductVariant",
           id: `gid://shopify/ProductVariant/${variant}`,
