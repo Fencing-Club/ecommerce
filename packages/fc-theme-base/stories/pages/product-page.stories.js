@@ -56,7 +56,7 @@ export const EveryPart = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 1, name: 'Novus Underarm Protector 350N' })).toBeVisible();
-    await expect(canvas.getByText('Free returns')).toBeVisible();
+    await expect(canvas.getByText('Free 30-day returns')).toBeVisible();
     await expect(canvas.getByRole('list', { name: 'Complete the kit' })).toBeVisible();
     await expect(canvas.getByRole('navigation', { name: 'On this page' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 2, name: 'You might also like' })).toBeVisible();

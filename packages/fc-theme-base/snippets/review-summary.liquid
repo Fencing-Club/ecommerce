@@ -17,7 +17,14 @@
     {%- render 'ui-rating', rating: rating, count: count, size: 'lg' -%}
     {%- if can_write -%}
       {%- assign write_label = 'products.reviews.write' | t -%}
-      {%- render 'ui-button', label: write_label, variant: 'outline', size: 'md', full_width: true, action: 'write-review' -%}
+      {%- render 'ui-button',
+        label: write_label,
+        variant: 'outline',
+        size: 'md',
+        full_width: true,
+        action: 'write-review',
+        spinner: true
+      -%}
     {%- endif -%}
   </div>
   {%- if histogram != blank -%}

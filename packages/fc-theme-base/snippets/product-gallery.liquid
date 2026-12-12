@@ -38,11 +38,14 @@
           assign viewer_index = product.media | find_index: 'id', media.id
           assign loading = 'lazy'
           assign fetchpriority = 'auto'
+          assign photo_preload = false
           assign sizes = '(min-width: 1200px) 352px, (min-width: 990px) 27vw, 90vw'
-          # The first photo is the page's largest image, so it loads first and at high priority.
+          # The first photo is the page's largest image, so it loads first and at high priority, preloaded so the
+          # download starts with the page instead of when the browser reaches it.
           if forloop.first
             assign loading = 'eager'
             assign fetchpriority = 'high'
+            assign photo_preload = true
             assign sizes = '(min-width: 1200px) 720px, (min-width: 990px) 56vw, 90vw'
           endif
           assign alt = media.alt | default: product.title
@@ -68,6 +71,7 @@
                 | image_tag:
                   loading: loading,
                   fetchpriority: fetchpriority,
+                  preload: photo_preload,
                   widths: '360, 540, 720, 1080, 1440',
                   sizes: sizes,
                   alt: alt

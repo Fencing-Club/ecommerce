@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check:types": "tsc --noEmit && tsc --noEmit -p admin",
+    "check:types": "tsc --noEmit && tsc --noEmit -p admin && tsc --noEmit -p extensions/trust-signals-checkout",
     "lint": "vp lint --max-warnings=0",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
@@ -31,9 +31,12 @@
     "@shopify/app-bridge-types": "^0.7.5",
     "@shopify/cli": "^4.9.4",
     "@shopify/polaris-types": "^2.0.0",
+    "@testing-library/dom": "^10.4.2",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "5.0.5",
     "drizzle-kit": "^0.31.11",
+    "happy-dom": "^21.0.4",
+    "lucide-static": "^1.61.0",
     "typescript": "catalog:",
     "vite": "^8.3.5",
     "vitest": "5.0.5",

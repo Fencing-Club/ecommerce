@@ -223,7 +223,10 @@
 .product-page__trust > .shopify-block:not(:has(> *)),
 .product-page__trust:not(:has(> .shopify-block > *)) { display: none; }
 .product-page__trust-item { display: flex; gap: var(--spacing-2-5); align-items: center; font-size: var(--text-sm); line-height: 1.45; }
-.product-page__trust .ui-trust-line { line-height: 1.45; }
+.product-page__trust .ui-trust-line { align-items: flex-start; line-height: 1.45; }
+/* A trust line whose detail wraps on a narrow screen keeps its icon beside the first line. */
+.product-page__trust .ui-trust-line > .ui-icon { margin-block: calc((1lh - 1.6rem) / 2); }
+.product-page__trust .trust-signals { gap: var(--spacing-2-5); }
 .product-page__trust-item .ui-icon { flex: none; }
 /* The stock line leads the list, its dot centred where the other notes have an icon. */
 .product-page__trust .product-stock-line { gap: var(--spacing-2-5); }

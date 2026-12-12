@@ -7,9 +7,10 @@ product page's recommendations all render it, and its stories render the same sn
 
 - **Photo.** Square, on the muted tile, with photos multiplied onto it so white backdrops blend in. A photo that isn't
   square fits whole inside the tile instead of being cut off, as every product photo does (see
-  [the product page](shopify-product-page.md)). All of the product's images; the ones after the first load as they come into view. On pointer screens hovering shows
-  arrows and a progress bar; touch screens swipe and the bar follows, except in a row that itself swipes sideways,
-  such as You might also like, where the card keeps its first photo. `assets/product-card-gallery.js` runs the arrows
+  [the product page](shopify-product-page.md)). All of the product's images; the ones after the first wait until the
+  shopper reaches for them (see [Photo loading](#photo-loading)). On pointer screens hovering shows arrows and a
+  progress bar; touch screens swipe and the bar follows, except in a row that itself swipes sideways, such as You might
+  also like, where the card keeps its first photo. `assets/product-card-gallery.js` runs the arrows
   and the bar.
 - **Protection level**, top left, from `custom.protection_rating` and `custom.fie_status` through
   `snippets/ui-protection-badge.liquid`. Non-FIE adds nothing to the rating.
@@ -48,9 +49,14 @@ The Pen's Product card row draws the Hover and Color hover states, with the timi
 
 ## Photo loading
 
-Photos load when they near the screen. The collection grid and search results load the first row of their first
-page right away, and the first card's photo at high priority (`image_fetchpriority: 'high'`), since it is the
-largest image on screen when the page opens.
+A card's first photo loads when it nears the screen. The collection grid and search results load the first row of
+their first page right away, and the first card's photo at high priority and preloaded (`image_fetchpriority: 'high'`,
+`image_preload: true`), since it is the largest image on screen when the page opens.
+
+The photos after the first render without their source. Pointing at the photos, touching them or tabbing in gives the
+next one its source; an arrow, a swipe or a color among them gives the rest theirs, still lazy, so only the ones near
+the photo in view download. Lazy loading alone isn't enough: the browser loads lazy photos beside the one in view in a
+scroller, so every card on screen would download several photos at once.
 
 ## Quick add and quick view
 

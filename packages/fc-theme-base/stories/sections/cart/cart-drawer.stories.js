@@ -37,8 +37,8 @@ export const Items = {
     await expect(within(panel).getByRole('link', { name: 'Kids Plastic Training Kit (Epee)' })).toBeVisible();
     await expect(within(panel).getByRole('button', { name: /Check out/ })).toBeVisible();
     await expect(within(panel).getByRole('button', { name: 'Close cart' })).toBeVisible();
-    const trust = within(panel).getAllByRole('listitem').filter((item) => item.closest('.fc-summary'));
-    await expect(trust.map((item) => item.textContent.trim())).toEqual(['Free 30-day returns', 'Secure checkout']);
+    const trust = within(panel).getByText('Secure checkout').closest('[role="list"]');
+    await expect(within(trust).getAllByRole('listitem').map((item) => item.textContent.trim())).toEqual(['Free 30-day returns', 'Secure checkout']);
     const express = within(panel).getByRole('group', { name: 'Express checkout' });
     await expect(within(express).getAllByRole('button').map((button) => button.textContent)).toEqual(['Shop Pay', 'Apple Pay', 'Google Pay']);
     await expect(express).not.toHaveAttribute('inert');

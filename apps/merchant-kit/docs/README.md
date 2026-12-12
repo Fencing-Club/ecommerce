@@ -32,6 +32,11 @@ change elsewhere, and sends the emails.
 - [Rewards](rewards.md): the next feature, being built. Free shipping and gift tiers with dates, customer rules and
   results, what checkout enforces, and how the storefront shows them.
 - [The Rewards page](rewards-page.md): the admin page for Rewards, its states, checks and banners.
+- [Trust signals](trust-signals.md): the store's promises in one list that every storefront place reads, its store
+  values, the theme blocks, the Thank you page block and themes that read it in their own code.
+- [The Trust signals page](trust-signals-page.md): the admin page for trust signals, its list, editor and checks.
+- [Rewards on the storefront](rewards-storefront.md): the Rewards app embed and blocks, how they follow the cart and
+  keep gift lines in step, and themes with their own Rewards code.
 
 ## What goes where
 
@@ -41,6 +46,8 @@ change elsewhere, and sends the emails.
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
 - `extensions/rewards-discount`, `extensions/rewards-validation` and `extensions/rewards-delivery`: Rewards' gift
   discount, its checkout rule, and free shipping's customer rule.
+- `extensions/storefront`: the app's one theme app extension, with every storefront block and app embed: structured
+  data, and the Rewards embed with its blocks and their scripts.
 - `shared/rewards.ts` and `shared/rewardsCheckout.ts`: the Rewards settings, the storefront copy, and what each
   Rewards function reads.
 - `shared/rewardsAdmin.ts` and `shared/rewardsShipping.ts`: reading and saving Rewards, its free shipping rates and
@@ -50,11 +57,13 @@ change elsewhere, and sends the emails.
   `admin/src/settings` the Settings page, and `admin/src/structured-data` the Structured data page.
 - `vite.config.ts`: builds the embedded admin and the Worker together. `shopify.web.toml` runs them for
   `shopify app dev`.
-- `extensions/storefront`: the app's one theme app extension, with every storefront block and app embed, such as
-  structured data.
 - `shared/offer.ts`: the offer config every part reads, and its rules. `shared/restockSettings.ts` and
   `shared/sender.ts` are the back-in-stock settings' and sending address's rules, and `shared/emailKinds.ts` the
   emails, their variables and a template's problems, which the admin and the Worker share.
+- `shared/trustSignals.ts` and `shared/trustSignalValues.ts`: the trust signals list and its store values, which the
+  admin page and the checkout block share. `extensions/storefront` is the app's theme extension, with the trust signals
+  blocks, and `extensions/trust-signals-checkout` the Thank you page block. `admin/src/trustSignals` is the Trust
+  signals page.
 - `shared/adminApi.ts`, `shared/storefrontOffers.ts`, `shared/coverage.ts`, `shared/preview.ts` and
   `shared/PackPriceTable.tsx`: the discount list, the storefront copy, the overlap check, and the pack price table,
   which the panel and the Offers page share.

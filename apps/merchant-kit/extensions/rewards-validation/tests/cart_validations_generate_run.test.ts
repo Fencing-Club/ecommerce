@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest"
 import { BuyerJourneyStep, type CartInput } from "../generated/api"
 import { cartValidationsGenerateRun } from "../src/cart_validations_generate_run"
 
-type Line = { id: number; amount: string; reward?: string; variant?: number; quantity?: number; free?: boolean }
+type Line = {
+  id: number
+  amount: string
+  reward?: string
+  variant?: number
+  quantity?: number
+  free?: boolean
+  giftCard?: boolean
+}
 
 const tiers = [
   {
@@ -32,18 +40,15 @@ function cart(lines: Line[], options: Options = {}): CartInput {
     cart: {
       buyerIdentity: customer ? { customer } : null,
       custom1: custom ? { value: custom } : null,
-      lines: lines.map(({ id, amount, reward, variant = id, quantity = 1, free = true }) => ({
-        id: `gid://shopify/CartLine/${id}`,
+      lines: lines.map(({ id, amount, reward, variant = id, quantity = 1, free = true, giftCard = false }) => ({
         quantity,
         reward: reward ? { value: reward } : null,
-        cost: { amountPerQuantity: { amount }, subtotalAmount: { amount: String(Number(amount) * quantity) } },
-        discountAllocations: free
-          ? [{ discountedAmount: { amount }, discountApplication: { rewards: { type: "json" } } }]
-          : [{ discountedAmount: { amount: "1.0" }, discountApplication: { rewards: null } }],
+        cost: { subtotalAmount: { amount: String(Number(amount) * quantity) } },
+        discountAllocations: [{ discountedAmount: { amount: free ? amount : "1.0" } }],
         merchandise: {
           __typename: "ProductVariant",
           id: `gid://shopify/ProductVariant/${variant}`,
-          product: { title: "Point Protectors" }
+          product: { title: "Point Protectors", isGiftCard: giftCard }
         }
       }))
     },
@@ -64,6 +69,10 @@ describe("cartValidationsGenerateRun", () => {
 
   it("never stops the cart itself, only checkout", () => {
     expect(messages(cart([{ id: 1, amount: "20.0" }, gift], { step: BuyerJourneyStep.CartInteraction }))).toEqual([])
+  })
+
+  it("leaves gift cards out of the amount the cart reaches", () => {
+    expect(messages(cart([{ id: 1, amount: "200.0", giftCard: true }, gift]))).toHaveLength(1)
   })
 
   it("stops a gift whose cart dropped below its tier", () => {
