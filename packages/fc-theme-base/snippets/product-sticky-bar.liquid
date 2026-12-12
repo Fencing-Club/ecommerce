@@ -12,7 +12,7 @@
   @example
   {% render 'product-sticky-bar', product: product, variant: current, form_id: form_id, selection: selection %}
 {% enddoc %}
-<div class="product-sticky" data-product-sticky inert>
+<div class="product-sticky" data-product-sticky data-toast-avoid inert>
   <div class="product-sticky__inner">
     <div class="product-sticky__product">
       {%- if product.featured_image -%}

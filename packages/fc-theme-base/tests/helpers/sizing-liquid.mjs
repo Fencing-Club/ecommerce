@@ -46,7 +46,7 @@ export function createSizingLiquid({ cache = false, fs } = {}) {
 
 export function sizingContext(charts = chartFixtures()) {
   return {
-    settings: { size_chart_catalog: charts, size_chart_default_unit: 'cm' },
+    settings: { size_chart_catalog: charts, size_chart_default_unit: 'in' },
     metaobjects: { size_chart: { values: charts } },
     pages: { 'size-charts': { title: 'Size charts', url: '/pages/size-charts' } },
     routes: { root_url: '/' }, request: { design_mode: false },

@@ -55,7 +55,7 @@
         "slide-2": {
           "type": "_hero-slide",
           "settings": {
-            "image": "shopify://shop_images/Hero_Fencing_Field_908d0b99-1d56-45c9-a5b5-eb059014e962.jpg"
+            "image": "shopify://shop_images/home-hero-blade.jpg"
           },
           "blocks": {
             "slide-2-eyebrow": {
@@ -514,7 +514,7 @@
           "type": "image",
           "static": true,
           "settings": {
-            "image": "shopify://shop_images/generated-1783898170501.jpg",
+            "image": "shopify://shop_images/home-why-us-club.jpg",
             "aspect_ratio": "landscape"
           }
         },

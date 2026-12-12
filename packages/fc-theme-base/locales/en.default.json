@@ -145,6 +145,12 @@
     },
     "product": {
       "add_to_cart": "Add to cart",
+      "added_to_cart": "Added to cart",
+      "added_more": {
+        "one": "{{ title }} and {{ count }} more item",
+        "other": "{{ title }} and {{ count }} more items"
+      },
+      "view_cart": "View cart",
       "preorder": "Pre-order",
       "choose_options": "Choose options",
       "colors_available": "{{ count }} colors: {{ colors }}",

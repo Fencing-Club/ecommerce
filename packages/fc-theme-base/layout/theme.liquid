@@ -65,6 +65,7 @@
     <script src="{{ 'pubsub.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'global.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'ui-tooltip.js' | asset_url }}" defer="defer"></script>
+    <script src="{{ 'ui-toast.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'product-card-gallery.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'motion.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'details-disclosure.js' | asset_url }}" defer="defer"></script>
@@ -239,6 +240,10 @@
         minError: `{{ 'sections.cart.min_error' | t: min: '[min]' }}`,
         maxError: `{{ 'sections.cart.max_error' | t: max: '[max]' }}`,
         stepError: `{{ 'sections.cart.step_error' | t: step: '[step]' }}`,
+        added: `{{ 'products.product.added_to_cart' | t }}`,
+        addedMoreOne: `{{ 'products.product.added_more.one' | t: title: '[title]', count: '[count]' }}`,
+        addedMoreOther: `{{ 'products.product.added_more.other' | t: title: '[title]', count: '[count]' }}`,
+        viewCart: `{{ 'products.product.view_cart' | t }}`,
       };
 
       window.variantStrings = {
@@ -254,6 +259,11 @@
     {%- if settings.predictive_search_enabled -%}
       <script src="{{ 'predictive-search.js' | asset_url }}" defer="defer"></script>
     {%- endif -%}
+
+    {%- liquid
+      assign toast_duration = settings.toast_duration | default: 5 | times: 1000
+      render 'ui-toaster', position: settings.toast_position, duration: toast_duration
+    -%}
 
     {%- comment -%}
       The drawer starts closed, so it renders last and the page above it doesn't wait for its markup. The cart page

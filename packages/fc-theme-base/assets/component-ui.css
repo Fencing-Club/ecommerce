@@ -2310,6 +2310,88 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-notice--destructive > .ui-icon { color: var(--destructive); }
 .ui-notice__dismiss { flex: none; margin: calc(var(--spacing-2) * -1) calc(var(--spacing-2) * -1) calc(var(--spacing-2) * -1) 0; }
 
+/* UI/Toast: the toaster holds it at the edge and side the theme settings pick, bottom right by default. Phones show it
+   across that edge. It keeps clear of bars that carry data-toast-avoid, such as the header at the top and the buy bar
+   at the bottom, and stays over them and under the cart panel. Toasts share one grid cell, so a new one arrives over
+   the one leaving instead of pushing it. */
+.ui-toaster {
+  position: fixed;
+  right: var(--gutter);
+  bottom: calc(var(--toast-lift, 0px) + var(--gutter));
+  left: var(--gutter);
+  z-index: 900;
+  display: grid;
+  align-items: end;
+  justify-items: end;
+  pointer-events: none;
+}
+.ui-toaster[data-edge='top'] {
+  top: calc(var(--toast-drop, 0px) + var(--gutter));
+  bottom: auto;
+  align-items: start;
+}
+.ui-toaster[data-side='center'] { justify-items: center; }
+.ui-toaster[data-side='left'] { justify-items: start; }
+.ui-toast {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  width: 100%;
+  max-width: 36rem;
+  padding: var(--spacing-3);
+  /* The site is mostly white, so the card takes the input's darker edge and the panels' deeper shadow to stand off it. */
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--shadow-xl);
+  pointer-events: auto;
+  /* ui-toast.js follows a swipe itself, so the page doesn't scroll under the finger. */
+  touch-action: none;
+}
+.ui-toast__media { position: relative; flex: none; width: 4.4rem; height: 4.4rem; border-radius: var(--radius-md); background: var(--muted); }
+.ui-toast__photo { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: contain; mix-blend-mode: multiply; }
+.ui-toast__badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #008236; /* green-700 */
+  color: var(--primary-foreground);
+}
+/* On a photo the check sits over its top left corner, ringed in the card's white. */
+.ui-toast__media .ui-toast__badge { position: absolute; top: -0.6rem; left: -0.6rem; width: 1.8rem; height: 1.8rem; border: 2px solid var(--background); }
+.ui-toast__content { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--spacing-0-5); min-width: 0; }
+.ui-toast__title,
+.ui-toast__body { margin: 0; font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+.ui-toast__title { font-weight: var(--font-weight-semibold); }
+.ui-toast__body { display: -webkit-box; overflow: hidden; color: var(--muted-foreground); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.ui-toast__action { flex: none; }
+/* It rises into place, or drops in from the top, then its check pops in with a small overshoot. Reduced motion only
+   fades it in. ui-toast.js animates it away. */
+.ui-toast { animation: ui-toast-fade 150ms linear backwards; }
+@media (prefers-reduced-motion: no-preference) {
+  .ui-toast { transform-origin: bottom center; animation: ui-toast-enter 320ms cubic-bezier(0.2, 0, 0, 1) backwards; }
+  .ui-toaster[data-edge='top'] .ui-toast { transform-origin: top center; animation-name: ui-toast-enter-top; }
+  .ui-toast__badge { animation: ui-toast-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) 140ms backwards; }
+}
+@keyframes ui-toast-fade {
+  from { opacity: 0; }
+}
+@keyframes ui-toast-enter {
+  from { opacity: 0; transform: translateY(1.6rem) scale(0.96); }
+}
+@keyframes ui-toast-enter-top {
+  from { opacity: 0; transform: translateY(-1.6rem) scale(0.96); }
+}
+@keyframes ui-toast-pop {
+  from { transform: scale(0); }
+}
+
 /* UI/Quantity stepper */
 .ui-quantity-stepper {
   display: inline-flex;

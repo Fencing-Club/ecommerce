@@ -27,7 +27,7 @@
 <script src="{{ 'cart.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'cart-controls.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'cart-drawer.js' | asset_url }}" defer="defer"></script>
-<cart-drawer class="drawer fc-cart-panel" data-cart-state="{{ cart_state }}">
+<cart-drawer class="drawer fc-cart-panel" data-cart-state="{{ cart_state }}"{% if settings.cart_add_action == 'drawer' %} data-open-on-add{% endif %}>
   <div id="CartDrawer" class="fc-flyout__frame">
     <div id="CartDrawer-Overlay" class="fc-flyout__overlay"></div>
     <div class="drawer__inner fc-flyout" role="dialog" aria-modal="true" aria-labelledby="CartDrawer-Title" tabindex="-1">

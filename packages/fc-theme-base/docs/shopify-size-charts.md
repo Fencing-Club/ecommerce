@@ -52,6 +52,8 @@ chart categories. Empty or invalid groups are not rendered.
 **Charts in display order** optionally limits and orders the candidates for category groups. Leave it empty to use
 active charts automatically. Manual groups use their own selected charts instead. Both pickers support up to 50
 entries. Directory page, default measurement units, and printable-tape visibility remain shared theme settings.
+Charts open in inches by default when they publish imperial values. Imperial values carry their own marks, such as
+`33" - 35"` and `5'4" - 5'7"`.
 
 Always use **Mens**, **Womens**, and **Kids**, without apostrophes, in Fencing Club copy, including chart titles,
 drawer headings, size-entry names, and measurement labels such as **US Mens size**. The main menu, and the collection
