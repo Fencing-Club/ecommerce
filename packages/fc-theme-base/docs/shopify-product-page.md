@@ -54,12 +54,12 @@ the product page still adds the product to it.
   `custom.kit`) is a card under the rewards: this product, then the matching pieces, ticked, in the size picked here
   when they have it. A piece has a dropdown for each option, in the order the piece lists them, such as Hand then Size;
   a value sold out with the options before it can't be picked. An outline button adds this product and the ticked
-  pieces, showing how many and the total. On phones the card is tighter, as in the Pen's phone board, so a piece's
+  pieces, and says how many. On phones the card is tighter, as in the Pen's phone board, so a piece's
   dropdowns fit on one line. Without a kit, Add to your order (`snippets/product-add-ons.liquid`, from
-  `custom.add_ons`) sits above Add to cart: extras to tick, each adding its first available variant, and Add to cart
-  shows the total once one is ticked. Both hide while the chosen variant is sold out. `assets/product-modules.js` keeps
-  the totals current, and `assets/product-form.js` sends the ticked extras in the same add as this product. Bundle and
-  save, for small parts, is designed, not built.
+  `custom.add_ons`) sits above Add to cart: extras to tick, each adding its first available variant. Add to cart keeps
+  its plain label; the rows show the prices. Both hide while the chosen variant is sold out.
+  `assets/product-modules.js` keeps the kit's pieces and count current, and `assets/product-form.js` sends the ticked
+  extras in the same add as this product. Bundle and save, for small parts, is designed, not built.
 - Rewards progress: under the trust notes, on a green box, the cart's rewards bar (`snippets/cart-reward-progress.liquid`) counts the
   cart as it would be with this variant added, unless it's in the cart already. It's left out without rewards. Here
   it uses the Pen's wording, set by its `named` option: the message names the next reward, as in Add $86 more for free

@@ -321,12 +321,11 @@
       "note": "Often bought together",
       "current": "This item",
       "option": "{{ option }} for {{ product }}",
-      "add": "Add {{ count }} to cart, {{ total }}"
+      "add": "Add {{ count }} to cart"
     },
     "add_ons": {
       "heading": "Add to your order",
-      "price": "+{{ price }}",
-      "add": "Add to cart, {{ total }}"
+      "price": "+{{ price }}"
     },
     "rewards": {
       "shipping_remaining_html": "Add {{ amount }} more for free US shipping",

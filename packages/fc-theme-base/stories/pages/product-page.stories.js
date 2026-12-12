@@ -58,7 +58,7 @@ export const EveryPart = {
     await expect(canvas.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 1, name: 'Novus Underarm Protector 350N' })).toBeVisible();
     await expect(canvas.getByText('Free returns')).toBeVisible();
-    await expect(canvas.getByRole('button', { name: 'Add 3 to cart, $179.95' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Add 3 to cart' })).toBeVisible();
     await expect(canvas.getByRole('navigation', { name: 'On this page' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 2, name: 'You might also like' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 2, name: 'Related guides' })).toBeVisible();

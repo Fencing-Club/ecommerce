@@ -1,7 +1,7 @@
 /**
- * The buy box's modules under Add to cart (`snippets/product-kit.liquid`, `snippets/product-add-ons.liquid`). Each
- * keeps its button's count and total current as extras are ticked or changed. `product-form.js` reads the ticked
- * extras, the checkboxes marked `data-extra`, when the form is sent.
+ * Complete the kit (`snippets/product-kit.liquid`): keeps each piece's variant and price matched to its pickers, and
+ * the kit button's count current as pieces are ticked. `product-form.js` reads the ticked pieces, the checkboxes
+ * marked `data-extra`, when the form is sent.
  */
 
 /** Formats cents in the cart's currency, as Liquid's `money` filter does for the store's default format. */
@@ -74,47 +74,15 @@ class ProductKit extends HTMLElement {
     this.markInStock(row);
     const piece = row.querySelector('[data-extra]');
     piece.value = String(variant.id);
-    piece.dataset.price = String(variant.price);
     row.querySelector('[data-kit-price]').textContent = money(variant.price, this.dataset.currency);
   }
 
   update = () => {
-    const quantity = quantityOf(this.form);
-    const pieces = [...this.querySelectorAll('[data-extra]:checked')];
-    const total = pieces.reduce((sum, piece) => sum + Number(piece.dataset.price), Number(this.dataset.price) * quantity);
     const label = this.querySelector('.product-kit__add .ui-button__label');
     if (!label) return;
-    label.textContent = this.dataset.label
-      .replace('[count]', String(quantity + pieces.length))
-      .replace('[total]', money(total, this.dataset.currency));
-  };
-}
-
-/** `<product-add-ons>`: Add to your order. Ticked extras add their total to the form's Add to cart button. */
-class ProductAddOns extends HTMLElement {
-  connectedCallback() {
-    this.form = this.closest('form');
-    this.form?.addEventListener('change', this.update);
-    this.update();
-  }
-
-  disconnectedCallback() {
-    this.form?.removeEventListener('change', this.update);
-  }
-
-  update = () => {
-    const label = this.form?.querySelector('button[name="add"] .ui-button__label');
-    if (!label) return;
-    this.plain ??= label.textContent;
-    const extras = [...this.querySelectorAll('[data-extra]:checked')];
-    if (extras.length === 0) {
-      label.textContent = this.plain;
-      return;
-    }
-    const total = extras.reduce((sum, extra) => sum + Number(extra.dataset.price), Number(this.dataset.price) * quantityOf(this.form));
-    label.textContent = this.dataset.label.replace('[total]', money(total, this.dataset.currency));
+    const count = quantityOf(this.form) + this.querySelectorAll('[data-extra]:checked').length;
+    label.textContent = this.dataset.label.replace('[count]', String(count));
   };
 }
 
 if (!customElements.get('product-kit')) customElements.define('product-kit', ProductKit);
-if (!customElements.get('product-add-ons')) customElements.define('product-add-ons', ProductAddOns);

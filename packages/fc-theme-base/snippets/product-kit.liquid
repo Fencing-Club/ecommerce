@@ -18,15 +18,13 @@
 {%- if pieces.size > 0 -%}
   {%- liquid
     assign heading_id = 'Kit-' | append: product.id
-    assign kit_total = variant.price
     assign kit_count = pieces.size | plus: 1
   -%}
   <product-kit
     class="product-kit"
     data-form="{{ form_id }}"
-    data-price="{{ variant.price }}"
     data-currency="{{ cart.currency.iso_code }}"
-    data-label="{{ 'products.kit.add' | t: count: '[count]', total: '[total]' | escape }}"
+    data-label="{{ 'products.kit.add' | t: count: '[count]' | escape }}"
   >
     <div class="product-kit__head">
       <h2 class="product-kit__heading" id="{{ heading_id }}">{{ 'products.kit.heading' | t }}</h2>
@@ -69,7 +67,6 @@
               endif
             endfor
           endif
-          assign kit_total = kit_total | plus: start.price
         -%}
         <li class="product-kit__item" data-kit-row>
           <input
@@ -80,7 +77,6 @@
             value="{{ start.id }}"
             checked
             data-extra="kit"
-            data-price="{{ start.price }}"
             aria-label="{{ piece.title | escape }}"
           >
           <span class="product-kit__thumb">
@@ -135,8 +131,7 @@
       {%- endfor -%}
     </ul>
     {%- liquid
-      assign kit_money = kit_total | money
-      assign kit_label = 'products.kit.add' | t: count: kit_count, total: kit_money
+      assign kit_label = 'products.kit.add' | t: count: kit_count
       assign kit_props = 'form="' | append: form_id | append: '" data-with-kit'
     -%}
     {%- render 'ui-button',
