@@ -185,3 +185,33 @@ describe("the editor's view of sending", () => {
     expect(await (await template()).json()).toMatchObject({ canSend: true })
   })
 })
+
+describe("the vacation email", () => {
+  const previewVacation = async (html: string) =>
+    (await adminCall(env, "/templates/vacation/preview", { method: "POST", body: { subject: "x", html } })).json()
+
+  it("previews a sample order with the store's vacation dates", async () => {
+    world.state.vacation = { version: 1, startsOn: "2026-12-24", endsOn: "2027-01-04", shipsOn: "2027-01-06" }
+    const answer = await previewVacation(
+      "{{ customer.first_name }} {{ order.name }} {{ order.total_price | money }} {{ vacation.starts_on }} {{ vacation.ships_on }}"
+    )
+    expect(answer.html).toBe("Alex #1001 $48.00 2026-12-24 2027-01-06")
+  })
+
+  it("previews with dates a week out when the store has no vacation", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-12T20:00:00Z"), toFake: ["Date"] })
+    const answer = await previewVacation("{{ vacation.starts_on }} {{ vacation.ends_on }} {{ vacation.ships_on }}")
+    vi.useRealTimers()
+    expect(answer.html).toBe("2026-12-19 2026-12-30 2026-12-31")
+  })
+
+  it("renders its default template", async () => {
+    world.state.vacation = { version: 1, startsOn: "2026-12-24", endsOn: "2027-01-04", shipsOn: "2027-01-06" }
+    const { template } = await (await adminCall(env, "/templates/vacation")).json()
+    const answer = await (
+      await adminCall(env, "/templates/vacation/preview", { method: "POST", body: template })
+    ).json()
+    expect(answer.subject).toMatch(/^Your order #1001 ships /)
+    expect(answer.html).toContain("Thanks for your order, Alex.")
+  })
+})

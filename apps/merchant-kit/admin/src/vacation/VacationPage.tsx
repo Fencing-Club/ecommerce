@@ -461,6 +461,9 @@ export function VacationPage({ api }: { api: AdminApi }) {
               setDraft((current) => ({ ...current, email }))
             }}
           />
+          <s-stack direction="inline">
+            <s-button href="/emails/vacation">{t("email.edit")}</s-button>
+          </s-stack>
         </s-section>
       ) : null}
 

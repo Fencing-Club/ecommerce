@@ -223,6 +223,23 @@
           "variant.image": "The variant's own image address. Empty when it has none.",
           "unsubscribe_url": "The link that stops these emails for the shopper."
         }
+      },
+      "vacation": {
+        "name": "Vacation",
+        "description": "Sent to customers who order while you're away, saying when their order ships.",
+        "values": {
+          "shop.name": "Your store's name.",
+          "shop.url": "Your online store's address.",
+          "shop.email": "Your store's contact email.",
+          "customer.first_name": "The customer's first name. Empty when the order has none.",
+          "order.name": "The order's name, such as #1001.",
+          "order.item_count": "How many items the order has, counting quantities.",
+          "order.total_price": "The order's total. The money filter shows it in your store's currency.",
+          "order.order_status_url": "The order's status page.",
+          "vacation.starts_on": "Your first day away. The date filter formats it.",
+          "vacation.ends_on": "Your last day away. The date filter formats it.",
+          "vacation.ships_on": "The day the order ships. The date filter formats it."
+        }
       }
     },
     "editor": {
@@ -537,7 +554,8 @@
     "email": {
       "heading": "Order email",
       "label": "Email customers who order while you're away",
-      "details": "Says when their order ships. Sent a few minutes after they order."
+      "details": "Says when their order ships. Sent a few minutes after they order.",
+      "edit": "Edit email"
     },
     "shipDatesOff": {
       "heading": "Checkout isn't showing ship dates",

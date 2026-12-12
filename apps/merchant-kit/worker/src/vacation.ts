@@ -1,6 +1,10 @@
 // Vacation mode's side of the sync Worker: on each new order, it checks whether the store was away when the order was
 // placed and, if so, emails the customer when it ships. See docs/vacation.md.
-import { localDate, type Vacation, vacationPhase } from "../../shared/vacation"
+import { request } from "../../shared/adminApi"
+import { addDays, localDate, parseVacation, type Vacation, vacationPhase } from "../../shared/vacation"
+import type { PreviewContext } from "./emails"
+import { NotConnectedError } from "./restock"
+import { type Env, shopAdmin } from "./shopify"
 
 /** The parts of the orders/create webhook's order the vacation email reads. */
 export type OrderPayload = {
@@ -64,4 +68,63 @@ export function vacationEmailFor(order: OrderPayload, vacation: Vacation, timeZo
     vacation: { starts_on: vacation.startsOn, ends_on: vacation.endsOn, ships_on: vacation.shipsOn }
   }
   return { to: order.email, currency: order.currency, variables }
+}
+
+type PreviewShopData = {
+  shop: {
+    name: string
+    email: string
+    currencyCode: string
+    ianaTimezone: string
+    primaryDomain: { url: string }
+    vacation: { jsonValue: unknown } | null
+  }
+}
+
+const previewShopQuery = `#graphql
+  query VacationEmailPreview {
+    shop {
+      name
+      email
+      currencyCode
+      ianaTimezone
+      primaryDomain {
+        url
+      }
+      vacation: metafield(namespace: "$app", key: "vacation") {
+        jsonValue
+      }
+    }
+  }
+`
+
+/** Dates for a preview when the store has no vacation: away from a week from today for twelve days. */
+function sampleDates(today: string) {
+  const startsOn = addDays(today, 7)
+  const endsOn = addDays(startsOn, 11)
+  return { startsOn, endsOn, shipsOn: addDays(endsOn, 1) }
+}
+
+/**
+ * The vacation email's preview values: a sample order, from the store, with the store's vacation dates, or sample
+ * dates when it has none.
+ */
+export async function vacationPreview(env: Env, shop: string): Promise<PreviewContext> {
+  const admin = await shopAdmin(env, shop)
+  if (!admin) {
+    throw new NotConnectedError(`${shop} never connected`)
+  }
+  const { shop: store } = await request<PreviewShopData>(admin, previewShopQuery)
+  const dates = parseVacation(store.vacation?.jsonValue) ?? sampleDates(localDate(new Date(), store.ianaTimezone))
+  const variables: VacationEmailVariables = {
+    order: { name: "#1001", order_status_url: store.primaryDomain.url, total_price: 4800, item_count: 2 },
+    customer: { first_name: "Alex" },
+    vacation: { starts_on: dates.startsOn, ends_on: dates.endsOn, ships_on: dates.shipsOn }
+  }
+  return {
+    values: { shop: { name: store.name, url: store.primaryDomain.url, email: store.email }, ...variables },
+    currency: store.currencyCode,
+    shopName: store.name,
+    ownerEmail: store.email
+  }
 }

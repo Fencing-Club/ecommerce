@@ -33,6 +33,23 @@ export const emailKinds: readonly EmailKind[] = [
       { name: "unsubscribe_url" }
     ],
     preview: "variant"
+  },
+  {
+    kind: "vacation",
+    values: [
+      { name: "shop.name" },
+      { name: "shop.url" },
+      { name: "shop.email" },
+      { name: "customer.first_name" },
+      { name: "order.name" },
+      { name: "order.item_count" },
+      { name: "order.total_price", insert: "{{ order.total_price | money }}" },
+      { name: "order.order_status_url" },
+      { name: "vacation.starts_on", insert: '{{ vacation.starts_on | date: "%B %-d" }}' },
+      { name: "vacation.ends_on", insert: '{{ vacation.ends_on | date: "%B %-d" }}' },
+      { name: "vacation.ships_on", insert: '{{ vacation.ships_on | date: "%B %-d" }}' }
+    ],
+    preview: null
   }
 ]
 

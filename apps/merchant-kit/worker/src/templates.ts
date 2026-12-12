@@ -6,12 +6,14 @@ import { database } from "./db"
 import { emailTemplates } from "./db/schema"
 import type { Env } from "./shopify"
 import { backInStockTemplate } from "./templates/backInStock"
+import { vacationTemplate } from "./templates/vacation"
 
 export type EmailTemplate = { subject: string; html: string }
 
 /** The emails the app sends. Each has a default template, and each shop may keep its own. */
 export const defaultTemplates = {
-  "back-in-stock": backInStockTemplate
+  "back-in-stock": backInStockTemplate,
+  vacation: vacationTemplate
 } satisfies Record<string, EmailTemplate>
 
 export type TemplateKind = keyof typeof defaultTemplates

@@ -98,7 +98,9 @@ export function fakeWorld() {
     batches: [] as { key: string | null; emails: SentEmail[] }[],
     /** Makes Resend answer every batch with this status, as when it's down. */
     resendStatus: null as number | null,
-    adminQueries: 0
+    adminQueries: 0,
+    /** The shop's `$app:vacation` metafield value, or null when it has none. */
+    vacation: null as unknown
   }
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
     const url = String(input)
@@ -114,6 +116,18 @@ export function fakeWorld() {
           inventoryItem: { id: found.inventoryItemId }
         }
         return Response.json({ data: { productVariant: productVariant ?? null } })
+      }
+      if (query.includes("query VacationEmailPreview")) {
+        const vacation = state.vacation === null ? null : { jsonValue: state.vacation }
+        const shopInfo = {
+          name: "Fencing Test",
+          email: "owner@fencing.test",
+          currencyCode: "USD",
+          ianaTimezone: "America/Los_Angeles",
+          primaryDomain: { url: "https://fencing.test" },
+          vacation
+        }
+        return Response.json({ data: { shop: shopInfo } })
       }
       if (query.includes("query RestockVariants(")) {
         const nodes = variables.ids.map((id: string) => {

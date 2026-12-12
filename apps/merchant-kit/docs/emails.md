@@ -43,6 +43,8 @@ email gets the app's default, in `worker/src/templates/`.
 | `variant.image`             | The variant's own image, or nothing.                               |
 | `unsubscribe_url`           | The shopper's unsubscribe link.                                    |
 
+The vacation email's values are in [the vacation email](vacation-email.md#the-template).
+
 ## Editing an email
 
 The Emails page lists each email, and its editor shows the subject and body with a live preview, rendered by the

@@ -15,8 +15,10 @@ Worker, by opening any Merchant Kit page, get no email. An order Shopify reports
 
 ## The template
 
-The email comes from the store's own template, which staff edit on the email's page, or the app's default,
-`worker/src/templates/vacation.ts`. Its values:
+The email comes from the store's own template or the app's default, `worker/src/templates/vacation.ts`. Staff edit it
+in the shared email editor at `/emails/vacation`, which **Edit email** on the Vacation page opens; see
+[emails](emails.md). Its preview is a sample order with the store's vacation dates, or dates a week out when the store
+has none. Its values:
 
 | Value | Holds |
 | --- | --- |
