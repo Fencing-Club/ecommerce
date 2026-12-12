@@ -173,10 +173,12 @@
 }
 
 .product-page__price { display: flex; flex-direction: column; gap: 0.4rem; }
-.product-page__installments { color: var(--muted-foreground); font-size: var(--text-sm); }
+.product-page__installments { color: var(--muted-foreground); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+/* Stores without Shop Pay Installments get only the form's hidden fields, which would add a second gap. */
+.product-page__installments:not(:has(shopify-payment-terms)) { display: none; }
 /* Shipping calculated at checkout, as the Pen has it under the installments line, with Shipping linking to the
    shipping policy. */
-.product-page__shipping-note { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); }
+.product-page__shipping-note { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
 .product-page__shipping-note a { color: inherit; text-decoration: underline; }
 
 @media screen and (min-width: 750px) {
