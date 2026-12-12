@@ -202,8 +202,11 @@ export const PartnerWarehouse = {
   args: { variant: 9206 },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('In stock at our partner warehouse')).toBeVisible();
-    // The ships row leads the trust notes. US shoppers see partner stock's arrival dates, which allow for its dispatch.
-    const [ships, returns] = canvas.getAllByRole('listitem').filter((item) => item.closest('.product-page__trust'));
+    // Under the buttons, the stock line leads the ships row and trust notes. US shoppers see partner stock's arrival
+    // dates, which allow for its dispatch.
+    const [stock, ships, returns] = canvas.getAllByRole('listitem').filter((item) => item.closest('.product-page__trust'));
+    await expect(stock).toHaveTextContent('In stock at our partner warehouse');
+    await expect(canvas.getAllByRole('button', { name: 'Add to cart' })[0].compareDocumentPosition(stock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await expect(ships).toHaveTextContent(/^Arrives \w{3} \d+ to \w{3} \d+$/);
     await expect(returns).toHaveTextContent(/^Free returns\s*30 days in the US$/);
   },
@@ -258,24 +261,27 @@ export const CompleteTheKit = {
   args: { variant: 9204, module: 'Complete the kit', sold_with: kitOnSale, m_on_sale: true },
   play: async ({ canvas, userEvent }) => {
     const kit = within(canvas.getByRole('list', { name: 'Complete the kit' }));
-    // This product leads the list, ticked; both pieces start ticked in the size picked here, and the button counts
-    // this product with them. On sale, it shows its regular price struck through after the sale price.
-    await expect(kit.getAllByRole('listitem')[0]).toHaveTextContent('This item');
-    await expect(within(kit.getAllByRole('listitem')[0]).getByText('$24.95')).toBeVisible();
-    await expect(kit.getByRole('checkbox', { name: 'Novus Underarm Protector 350N' })).toBeChecked();
-    await expect(kit.getByRole('checkbox', { name: 'Novus Mens Jacket 350N' })).toBeChecked();
-    await expect(kit.getByRole('combobox', { name: /^Size for Novus Mens Pants 350N/ })).toHaveTextContent('Size M');
+    // The kit lists the other pieces, none ticked and without pickers, and its button is off until one is.
+    await expect(kit.getAllByRole('listitem')).toHaveLength(2);
+    await expect(kit.queryByText('Novus Underarm Protector 350N')).toBeNull();
+    await expect(kit.getByRole('checkbox', { name: 'Novus Mens Jacket 350N' })).not.toBeChecked();
+    await expect(kit.getByRole('checkbox', { name: 'Novus Mens Pants 350N' })).not.toBeChecked();
+    await expect(kit.queryAllByRole('combobox')).toHaveLength(0);
+    const add = within(canvas.getByRole('list', { name: 'Complete the kit' }).closest('product-kit')).getByRole('button');
+    await expect(add).toBeDisabled();
+
+    // Ticking a piece shows its pickers, in the size picked here, and the button counts it.
+    await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Mens Jacket 350N' }));
     await expect(kit.getByRole('combobox', { name: /^Size for Novus Mens Jacket 350N/ })).toHaveTextContent('Size M');
     await expect(kit.getByRole('combobox', { name: /^Hand for Novus Mens Jacket 350N/ })).toHaveTextContent('Hand Right');
-    await expect(canvas.getByRole('button', { name: 'Add 3 to cart' })).toBeVisible();
-
-    await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Mens Jacket 350N' }));
-    await expect(canvas.getByRole('button', { name: 'Add 2 to cart' })).toBeVisible();
-    await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Mens Jacket 350N' }));
+    await expect(add).toHaveAccessibleName('Add 1 to cart');
+    await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Mens Pants 350N' }));
+    await expect(kit.getByRole('combobox', { name: /^Size for Novus Mens Pants 350N/ })).toHaveTextContent('Size M');
+    await expect(add).toHaveAccessibleName('Add 2 to cart');
 
     // The pickers follow the store's option order, Hand then Size. XS is sold out left-handed, so with XS picked,
     // picking Left moves the jacket to S, and XS can't be picked while Left is.
-    const jacket = within(kit.getAllByRole('listitem')[1]);
+    const jacket = within(kit.getAllByRole('listitem')[0]);
     await expect(jacket.getAllByRole('combobox')[0]).toHaveAccessibleName(/^Hand for Novus Mens Jacket 350N/);
     await userEvent.click(jacket.getByRole('combobox', { name: /^Size for/ }));
     await userEvent.click(canvas.getByRole('option', { name: 'XS' }));
@@ -292,41 +298,21 @@ export const CompleteTheKit = {
     await expect(jacket.getByRole('combobox', { name: /^Hand for/ })).toHaveTextContent('Hand Right');
 
     // A piece's price follows its size, sale price and all: the pants are on sale in L.
-    const pants = within(kit.getAllByRole('listitem')[2]);
+    const pants = within(kit.getAllByRole('listitem')[1]);
     await expect(pants.queryByText('$60.00')).toBeNull();
     await userEvent.click(kit.getByRole('combobox', { name: /^Size for Novus Mens Pants 350N/ }));
     await userEvent.click(canvas.getByRole('option', { name: 'L' }));
     await expect(pants.getByText('$60.00')).toBeVisible();
 
-    // The kit's button adds this product and the ticked pieces in the options chosen, in one go, and shows its progress.
-    const add = canvas.getByRole('button', { name: 'Add 3 to cart' });
+    // The kit's button adds the ticked pieces alone, in the options chosen, in one go, and shows its progress.
     await userEvent.click(add);
-    await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 1], [94010, 1], [94023, 1]]));
+    await waitFor(() => expect(cartAdds.at(-1)).toEqual([[94010, 1], [94023, 1]]));
     await expect(add).toHaveAttribute('aria-disabled', 'true');
     await expect(canvas.getAllByRole('button', { name: 'Add to cart' })[0]).not.toHaveAttribute('aria-disabled');
-  },
-};
 
-/** Unticking this product's own row leaves it out of the kit's add; with nothing ticked, the button is off. */
-export const CompleteTheKitWithoutThisItem = {
-  args: { variant: 9204, module: 'Complete the kit', sold_with: kitPieces },
-  play: async ({ canvas, userEvent }) => {
-    const kit = within(canvas.getByRole('list', { name: 'Complete the kit' }));
-    const add = canvas.getByRole('button', { name: 'Add 3 to cart' });
-    for (const name of ['Novus Underarm Protector 350N', 'Novus Mens Jacket 350N', 'Novus Mens Pants 350N']) {
-      await userEvent.click(kit.getByRole('checkbox', { name }));
-    }
-    await expect(add).toHaveAccessibleName('Add to cart');
-    await expect(add).toBeDisabled();
-
-    await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Mens Jacket 350N' }));
+    // Unticking a piece hides its pickers again.
     await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Mens Pants 350N' }));
-    await expect(add).toHaveAccessibleName('Add 2 to cart');
-    const adds = cartAdds.length;
-    await userEvent.click(add);
-    await waitFor(() => expect(cartAdds).toHaveLength(adds + 1));
-    await expect(cartAdds.at(-1)).toHaveLength(2);
-    await expect(cartAdds.at(-1).map(([id]) => id)).not.toContain(9204);
+    await expect(pants.queryAllByRole('combobox')).toHaveLength(0);
   },
 };
 
@@ -405,7 +391,7 @@ export const BundleUnderTheButtons = {
   args: {
     variant: 9204,
     bundle: true,
-    order: ['price', 'variant_picker', 'add_ons', 'buy_buttons', 'bundle', 'shipping', 'returns', 'rewards', 'kit'],
+    order: ['price', 'variant_picker', 'add_ons', 'buy_buttons', 'bundle', 'stock', 'shipping', 'returns', 'rewards', 'kit'],
   },
   play: async ({ canvas, userEvent }) => {
     const add = canvas.getAllByRole('button', { name: 'Add to cart' })[0];

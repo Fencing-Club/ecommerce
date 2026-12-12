@@ -9,9 +9,9 @@ board. All three hide while the chosen variant is sold out.
 
 The buy box under the product's title is a list of blocks in the Product section (`sections/main-product.liquid`), so
 the theme editor can add, remove and reorder them: Price, Variant picker, Add to your order, Bundle and save, Buy
-buttons, Shipping estimate, Trust note, Rewards progress, Complete the kit, and app blocks. Each module's block shows
-only when its rule above picks it; removing the block hides the module everywhere. Shipping estimates and trust notes
-next to each other share one list.
+buttons, Stock line, Shipping estimate, Trust note, Rewards progress, Complete the kit, and app blocks. Each module's
+block shows only when its rule above picks it; removing the block hides the module everywhere. The stock line, shipping
+estimate and trust notes next to each other share one list.
 
 A module's fields sit outside the product form, which the Buy buttons block holds, and join it through their `form`
 attribute, so a module works above or below the buttons.
@@ -33,10 +33,10 @@ the script each variant's price, options and stock, where the store stops sellin
 
 ## Complete the kit
 
-`snippets/product-kit.liquid`: a card under the rewards with this product, then the matching
-pieces, ticked, each in the size picked here when it has it. Its outline button adds the ticked rows and says how many.
-This product's row starts ticked and can be unticked to add the pieces alone; with nothing ticked the button is off. On
-phones the card is tighter, as in the Pen's phone board, so a piece's dropdowns fit on one line.
+`snippets/product-kit.liquid`: a card under the rewards with the matching pieces, none ticked. A ticked piece shows its
+dropdowns, starting in the size picked here when it has it. Its outline button adds the ticked pieces alone, without
+this product, and says how many; with nothing ticked it's off. On phones the card is tighter, as in the Pen's phone
+board, so a piece's dropdowns fit on one line.
 
 ## Add to your order
 

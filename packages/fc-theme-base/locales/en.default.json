@@ -74,7 +74,8 @@
     },
     "loading": "Loading...",
     "total_reviews": "total reviews",
-    "star_reviews_info": "{{ rating_value }} out of {{ rating_max }} stars"
+    "star_reviews_info": "{{ rating_value }} out of {{ rating_max }} stars",
+    "breadcrumb_levels": "Show hidden levels"
   },
   "blogs": {
     "article": {
@@ -324,7 +325,6 @@
     "kit": {
       "heading": "Complete the kit",
       "note": "Often bought together",
-      "current": "This item",
       "add": "Add {{ count }} to cart"
     },
     "add_ons": {

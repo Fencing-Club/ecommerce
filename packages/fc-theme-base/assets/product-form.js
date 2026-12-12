@@ -128,13 +128,13 @@ if (!customElements.get('product-form')) {
       /**
        * Sends the buy box's extras with this product in one add. They're the form's fields marked `data-extra`, each
        * holding a variant's id: a ticked checkbox, or a field for each row of dropdowns. Kit pieces go only when
-       * Complete the kit's button sent the form, and this product goes with them unless its kit row is unticked.
+       * Complete the kit's button sent the form, and then they go alone, without this product.
        * Bundle and save's rows, there while Mix and match is on, take the place of this product's own line. Rows on the
        * same variant go as one line. This product's line properties, such as Pre-order, stay with its variant's line.
        */
       addExtras(formData, button) {
         const withKit = button.hasAttribute('data-with-kit');
-        const withOwn = !withKit || [...this.form.elements].every((field) => !field.matches('[data-kit-self]') || field.checked);
+        const withOwn = !withKit;
         const extras = [...this.form.elements].filter(
           (field) =>
             field.dataset.extra &&

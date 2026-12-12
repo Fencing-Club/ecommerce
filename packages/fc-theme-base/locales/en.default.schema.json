@@ -670,6 +670,14 @@
         "buy_buttons": {
           "name": "Buy buttons"
         },
+        "stock": {
+          "name": "Stock line",
+          "settings": {
+            "info": {
+              "content": "Whether the chosen variant is in stock and where, when few are left, or that it's on pre-order. Next to the shipping estimate and trust notes, it joins their list."
+            }
+          }
+        },
         "shipping": {
           "name": "Shipping estimate",
           "settings": {

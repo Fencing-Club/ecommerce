@@ -177,8 +177,8 @@ class VariantRows {
 }
 
 /**
- * `<product-kit>`: Complete the kit. Each piece is a row whose dropdowns pick the variant its checkbox adds, and its
- * price follows. The kit button's count follows the ticked pieces and the buy row's quantity.
+ * `<product-kit>`: Complete the kit. Each piece is a row whose dropdowns, shown once it's ticked, pick the variant its
+ * checkbox adds, and its price follows. The kit button counts the ticked pieces and is off with none.
  */
 class ProductKit extends HTMLElement {
   connectedCallback() {
@@ -211,8 +211,7 @@ class ProductKit extends HTMLElement {
     const button = this.querySelector('.product-kit__add');
     const label = button?.querySelector('.ui-button__label');
     if (!label) return;
-    const own = this.querySelector('[data-kit-self]')?.checked === false ? 0 : quantityOf(this.form);
-    const count = own + this.querySelectorAll('[data-extra]:checked').length;
+    const count = this.querySelectorAll('[data-extra]:checked').length;
     label.textContent = count > 0 ? this.dataset.label.replace('[count]', String(count)) : this.dataset.emptyLabel;
     button.disabled = count === 0;
   };

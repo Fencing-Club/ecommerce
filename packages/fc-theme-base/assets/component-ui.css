@@ -152,8 +152,13 @@
   font-size: var(--text-sm);
 }
 
+/* A trail that won't fit on one line folds its middle levels into …, which opens a menu of them. Until
+   assets/breadcrumb-trail.js runs, the trail wraps instead. */
+breadcrumb-trail { display: contents; }
+
 .ui-breadcrumbs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-2);
   font-family: var(--font-body-family);
@@ -179,22 +184,82 @@
   color: var(--foreground);
 }
 
-/* Phones show only the level above the page, as a back link. */
-.ui-breadcrumbs__back {
-  display: none;
+breadcrumb-trail:defined > .ui-breadcrumbs { flex-wrap: nowrap; }
+.ui-breadcrumbs > *, .ui-breadcrumbs__levels > * { flex-shrink: 0; white-space: nowrap; }
+.ui-breadcrumbs__levels { display: contents; }
+.ui-breadcrumbs__more { display: none; }
+.ui-breadcrumbs--folded .ui-breadcrumbs__levels { display: none; }
+.ui-breadcrumbs--folded .ui-breadcrumbs__more { display: contents; }
+
+.ui-breadcrumbs--folded span[aria-current='page'] {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-@media screen and (max-width: 749px) {
-  .ui-breadcrumbs > :not(.ui-breadcrumbs__back) {
-    display: none;
-  }
+.ui-breadcrumbs__toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.8rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
 
-  .ui-breadcrumbs > .ui-breadcrumbs__back {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-1);
-    min-width: 0;
+.ui-breadcrumbs__toggle:hover,
+.ui-breadcrumbs__toggle:focus-visible,
+.ui-breadcrumbs:has(.ui-breadcrumbs__menu:popover-open) .ui-breadcrumbs__toggle {
+  color: var(--foreground);
+}
+
+.ui-breadcrumbs:has(.ui-breadcrumbs__menu:popover-open) .ui-breadcrumbs__toggle { background: var(--muted); }
+
+.ui-breadcrumbs__menu {
+  width: 20rem;
+  max-width: calc(100vw - 3.2rem);
+  margin: auto;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 1.2rem;
+  background: var(--background);
+  box-shadow: var(--shadow-lg);
+  color: var(--foreground);
+}
+
+/* Under the … button where anchor positioning is supported, else in the middle of the screen. */
+@supports (position-anchor: --a) {
+  .ui-breadcrumbs__menu {
+    margin: 0.6rem 0 0;
+    inset: auto;
+    top: anchor(bottom);
+    left: anchor(left);
+    position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
   }
+}
+
+.ui-breadcrumbs__menu ul { display: flex; flex-direction: column; gap: 0.2rem; }
+
+.ui-breadcrumbs .ui-breadcrumbs__menu a {
+  display: block;
+  padding: 0.8rem 1rem;
+  border-radius: 0.8rem;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.ui-breadcrumbs .ui-breadcrumbs__menu a:hover,
+.ui-breadcrumbs .ui-breadcrumbs__menu a:focus-visible {
+  background: var(--muted);
+  text-decoration: none;
 }
 
 .ui-pill {

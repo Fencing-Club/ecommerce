@@ -106,9 +106,9 @@
         -%}
         {%- for block in section.blocks -%}
           {%- liquid
-            # The ships row and trust notes next to each other share one list.
+            # The stock line, ships row and trust notes next to each other share one list.
             assign listed = false
-            if block.type == 'shipping' or block.type == 'trust'
+            if block.type == 'stock' or block.type == 'shipping' or block.type == 'trust'
               assign listed = true
             endif
             if in_list and listed == false
@@ -146,7 +146,6 @@
                     -%}
                   </div>
                 {%- endunless -%}
-                {%- render 'product-stock-line', variant: current, size: chosen_size -%}
               </div>
 
             {%- when 'add_ons' -%}
@@ -197,6 +196,11 @@
               {%- if section.settings.restock_form and current.available == false -%}
                 {%- render 'product-restock', product: product, variant: current, size: chosen_size -%}
               {%- endif -%}
+
+            {%- when 'stock' -%}
+              <li class="product-page__trust-item product-page__trust-item--stock" {{ block.shopify_attributes }}>
+                {%- render 'product-stock-line', variant: current, size: chosen_size -%}
+              </li>
 
             {%- when 'shipping' -%}
               {%- render 'product-ships-line', variant: current, attributes: block.shopify_attributes -%}
@@ -338,6 +342,17 @@
       "name": "t:sections.main-product.blocks.buy_buttons.name",
       "limit": 1,
       "settings": []
+    },
+    {
+      "type": "stock",
+      "name": "t:sections.main-product.blocks.stock.name",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:sections.main-product.blocks.stock.settings.info.content"
+        }
+      ]
     },
     {
       "type": "shipping",

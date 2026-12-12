@@ -27,6 +27,10 @@
           "type": "buy_buttons",
           "settings": {}
         },
+        "stock": {
+          "type": "stock",
+          "settings": {}
+        },
         "shipping": {
           "type": "shipping",
           "settings": {}
@@ -54,6 +58,7 @@
         "add_ons",
         "bundle",
         "buy_buttons",
+        "stock",
         "shipping",
         "returns",
         "rewards",

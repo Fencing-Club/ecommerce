@@ -143,7 +143,6 @@
 /* A block with more than one part, such as the price and its rule, spaces them as the buy box spaces its blocks. */
 .product-page__block { display: flex; flex-direction: column; gap: var(--buy-gap); }
 /* The stock line belongs to the size it describes, so it sits closer to the pickers than to the buy row. */
-.product-page__block > .product-stock-line { margin-block: -0.8rem 0.8rem; }
 /* A module right above the buy buttons sits as close to them as the buy row's own parts. */
 .product-page__module + .product-page__actions { margin-block-start: calc(1rem - var(--buy-gap)); }
 
@@ -194,6 +193,9 @@
 .product-page__trust:empty { display: none; }
 .product-page__trust-item { display: flex; gap: 1rem; align-items: center; font-size: var(--text-sm); line-height: 1.45; }
 .product-page__trust-item .ui-icon { flex: none; }
+/* The stock line leads the list, its dot centred where the other notes have an icon. */
+.product-page__trust .product-stock-line { gap: 1rem; }
+.product-page__trust .product-stock-line__dot { margin-inline: 0.4rem; }
 .product-page__trust-text { display: flex; flex-wrap: wrap; column-gap: 0.6rem; }
 .product-page__trust-title { font-weight: 600; }
 .product-page__trust-detail { color: var(--muted-foreground); }
@@ -430,6 +432,10 @@
 }
 .product-kit__item input:disabled {
   cursor: default;
+}
+/* A piece's pickers show once it's ticked. */
+.product-kit__item:has(> .ui-checkbox:not(:checked)) .product-option-selects {
+  display: none;
 }
 .product-kit__thumb {
   flex: none;

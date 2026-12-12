@@ -17,7 +17,9 @@
   Usage:
   {% render 'ui-breadcrumbs', root_label: 'Home', root_url: routes.root_url, current_label: page.title %}
 
-  On phones only the level above the page shows, as a back link, so the trail never wraps.
+  When the whole trail won't fit on one line, as on phones, the levels between the root and the page fold into …,
+  which opens a menu of them. `<breadcrumb-trail>` (`assets/breadcrumb-trail.js`) checks whenever the trail's width
+  changes; without it the trail wraps.
 
   With structured data turned on, the trail also writes itself as BreadcrumbList JSON-LD, so search results show the
   same trail as the page. Render it once per page. Shopify's json filter escapes the names and links for the script.
@@ -32,43 +34,65 @@
     assign has_parent = true
   endif
 
-  # The level above the page, which phones show as a back link.
-  assign back_label = root_label
-  assign back_url = root_url
-  if has_parent
-    assign back_label = parent_label
-    assign back_url = parent_url
-  elsif has_grandparent
-    assign back_label = grandparent_label
-    assign back_url = grandparent_url
-  elsif ancestors.size > 0
-    assign back_label = ancestors.last.title
-    assign back_url = ancestors.last.url
+  # The levels between the root and the page, which fold into … when the trail won't fit.
+  assign has_levels = false
+  if ancestors.size > 0 or has_grandparent or has_parent
+    assign has_levels = true
   endif
+  assign levels_id = current_label | handle | prepend: 'BreadcrumbLevels-'
 -%}
+<script src="{{ 'breadcrumb-trail.js' | asset_url }}" defer="defer"></script>
+<breadcrumb-trail>
 <nav
   class="ui-breadcrumbs{% if class %} {{ class }}{% endif %}"
   aria-label="{{ aria_label | default: 'Breadcrumb' | escape }}"
 >
   <a href="{{ root_url }}">{{ root_label | escape }}</a>
   {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
-  {%- for ancestor in ancestors -%}
-    <a href="{{ ancestor.url }}">{{ ancestor.title | escape }}</a>
-    {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
-  {%- endfor -%}
-  {%- if has_grandparent -%}
-    <a href="{{ grandparent_url }}">{{ grandparent_label | escape }}</a>
-    {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
-  {%- endif -%}
-  {%- if has_parent -%}
-    <a href="{{ parent_url }}">{{ parent_label | escape }}</a>
-    {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
+  {%- if has_levels -%}
+    <span class="ui-breadcrumbs__more">
+      <button
+        type="button"
+        class="ui-breadcrumbs__toggle"
+        popovertarget="{{ levels_id }}"
+        aria-label="{{ 'accessibility.breadcrumb_levels' | t }}"
+        style="anchor-name: --{{ levels_id }}"
+      >
+        …
+      </button>
+      {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
+    </span>
+    <span class="ui-breadcrumbs__levels">
+      {%- for ancestor in ancestors -%}
+        <a href="{{ ancestor.url }}">{{ ancestor.title | escape }}</a>
+        {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
+      {%- endfor -%}
+      {%- if has_grandparent -%}
+        <a href="{{ grandparent_url }}">{{ grandparent_label | escape }}</a>
+        {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
+      {%- endif -%}
+      {%- if has_parent -%}
+        <a href="{{ parent_url }}">{{ parent_label | escape }}</a>
+        {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
+      {%- endif -%}
+    </span>
   {%- endif -%}
   <span aria-current="page">{{ current_label | escape }}</span>
-  <a class="ui-breadcrumbs__back" href="{{ back_url }}">
-    {%- render 'ui-icon', icon: 'chevron-left', size: 16 -%}
-    {{- back_label | escape -}}
-  </a>
+  {%- if has_levels -%}
+    <div class="ui-breadcrumbs__menu" id="{{ levels_id }}" popover style="position-anchor: --{{ levels_id }}">
+      <ul class="list-unstyled">
+        {%- for ancestor in ancestors -%}
+          <li><a href="{{ ancestor.url }}">{{ ancestor.title | escape }}</a></li>
+        {%- endfor -%}
+        {%- if has_grandparent -%}
+          <li><a href="{{ grandparent_url }}">{{ grandparent_label | escape }}</a></li>
+        {%- endif -%}
+        {%- if has_parent -%}
+          <li><a href="{{ parent_url }}">{{ parent_label | escape }}</a></li>
+        {%- endif -%}
+      </ul>
+    </div>
+  {%- endif -%}
   {%- if settings.structured_data_enabled -%}
     {%- liquid
       # Search engines need absolute links. Later pages of a collection share the first page's trail.
@@ -123,3 +147,4 @@
     </script>
   {%- endif -%}
 </nav>
+</breadcrumb-trail>
