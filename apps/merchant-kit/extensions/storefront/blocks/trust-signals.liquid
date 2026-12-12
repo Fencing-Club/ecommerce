@@ -1,0 +1,158 @@
+{%- comment -%}
+  Trust signals block, for product, collection, cart and home pages: the signals staff set to the place on Merchant
+  Kit's Trust signals page, in the theme's fonts and colors. Its defaults match Fencing Club's trust items. See
+  docs/trust-signals.md.
+{%- endcomment -%}
+{%- liquid
+  assign place = block.settings.place
+  if place == 'page'
+    case template.name
+      when 'product', 'collection', 'cart'
+        assign place = template.name
+      else
+        assign place = 'home'
+    endcase
+  endif
+  assign icon_size = 16
+  case block.settings.icon_size
+    when 'medium'
+      assign icon_size = 20
+    when 'large'
+      assign icon_size = 24
+  endcase
+-%}
+{%- capture signals -%}
+  {%- render 'trust-signals',
+    place: place,
+    layout: block.settings.layout,
+    icons: block.settings.icons,
+    details: block.settings.details,
+    icon_size: icon_size,
+    block_id: block.id
+  -%}
+  {%- if block.settings.payment_icons and shop.enabled_payment_types.size > 0 -%}
+    <ul class="mk-trust__payments" role="list">
+      {%- for type in shop.enabled_payment_types -%}
+        <li class="mk-trust__payment">{{ type | payment_type_svg_tag }}</li>
+      {%- endfor -%}
+    </ul>
+  {%- endif -%}
+{%- endcapture -%}
+{%- if signals != blank -%}
+  <div
+    class="mk-trust-block mk-trust-block--{{ block.settings.alignment }}"
+    style="--mk-pad-top: {{ block.settings.padding_top }}px; --mk-pad-bottom: {{ block.settings.padding_bottom }}px;"
+    {{ block.shopify_attributes }}
+  >
+    {{- signals -}}
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.trust_signals.name",
+  "target": "section",
+  "stylesheet": "trust-signals.css",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:blocks.trust_signals.settings.edit_note.content"
+    },
+    {
+      "type": "select",
+      "id": "place",
+      "label": "t:blocks.trust_signals.settings.place.label",
+      "info": "t:blocks.trust_signals.settings.place.info",
+      "options": [
+        { "value": "page", "label": "t:blocks.trust_signals.settings.place.options.page" },
+        { "value": "product", "label": "t:blocks.trust_signals.settings.place.options.product" },
+        { "value": "collection", "label": "t:blocks.trust_signals.settings.place.options.collection" },
+        { "value": "cart", "label": "t:blocks.trust_signals.settings.place.options.cart" },
+        { "value": "home", "label": "t:blocks.trust_signals.settings.place.options.home" }
+      ],
+      "default": "page"
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "t:blocks.trust_signals.settings.layout.label",
+      "options": [
+        { "value": "list", "label": "t:blocks.trust_signals.settings.layout.options.list" },
+        { "value": "row", "label": "t:blocks.trust_signals.settings.layout.options.row" },
+        { "value": "grid", "label": "t:blocks.trust_signals.settings.layout.options.grid" }
+      ],
+      "default": "list"
+    },
+    {
+      "type": "select",
+      "id": "icons",
+      "label": "t:blocks.trust_signals.settings.icons.label",
+      "options": [
+        { "value": "plain", "label": "t:blocks.trust_signals.settings.icons.options.plain" },
+        { "value": "circle", "label": "t:blocks.trust_signals.settings.icons.options.circle" },
+        { "value": "hidden", "label": "t:blocks.trust_signals.settings.icons.options.hidden" }
+      ],
+      "default": "plain"
+    },
+    {
+      "type": "select",
+      "id": "details",
+      "label": "t:blocks.trust_signals.settings.details.label",
+      "options": [
+        { "value": "beside", "label": "t:blocks.trust_signals.settings.details.options.beside" },
+        { "value": "below", "label": "t:blocks.trust_signals.settings.details.options.below" },
+        { "value": "hidden", "label": "t:blocks.trust_signals.settings.details.options.hidden" }
+      ],
+      "default": "beside"
+    },
+    {
+      "type": "select",
+      "id": "alignment",
+      "label": "t:blocks.trust_signals.settings.alignment.label",
+      "options": [
+        { "value": "start", "label": "t:blocks.trust_signals.settings.alignment.options.start" },
+        { "value": "center", "label": "t:blocks.trust_signals.settings.alignment.options.center" }
+      ],
+      "default": "start"
+    },
+    {
+      "type": "select",
+      "id": "icon_size",
+      "label": "t:blocks.trust_signals.settings.icon_size.label",
+      "options": [
+        { "value": "small", "label": "t:blocks.trust_signals.settings.icon_size.options.small" },
+        { "value": "medium", "label": "t:blocks.trust_signals.settings.icon_size.options.medium" },
+        { "value": "large", "label": "t:blocks.trust_signals.settings.icon_size.options.large" }
+      ],
+      "default": "small"
+    },
+    {
+      "type": "checkbox",
+      "id": "payment_icons",
+      "label": "t:blocks.trust_signals.settings.payment_icons.label",
+      "info": "t:blocks.trust_signals.settings.payment_icons.info",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "t:blocks.trust_signals.settings.padding_top.label",
+      "min": 0,
+      "max": 40,
+      "step": 4,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "t:blocks.trust_signals.settings.padding_bottom.label",
+      "min": 0,
+      "max": 40,
+      "step": 4,
+      "unit": "px",
+      "default": 0
+    }
+  ]
+}
+{% endschema %}

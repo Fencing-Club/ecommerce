@@ -23,11 +23,15 @@ export default defineConfig({
         "shared/storeFacts.ts",
         "shared/storeFactsSync.ts",
         "shared/storefrontCheck.ts",
+        "shared/trustSignals.ts",
+        "shared/trustSignalValues.ts",
         "extensions/bundle-discount/src/**/*.ts",
         "extensions/rewards-*/src/**/*.ts",
         "extensions/bundle-offer-settings/src/offerDraft.ts",
         "admin/src/offers/offerIndex.ts",
         "admin/src/rewards/rewardsForm.ts",
+        "admin/src/trustSignals/{signalRules,storeValues,themeStatus,trustSignalsApi}.ts",
+        "extensions/trust-signals-checkout/src/thankYouSignals.ts",
         "worker/src/**/*.ts"
       ]
     }

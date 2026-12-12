@@ -1,12 +1,13 @@
 import { expect, fireEvent, waitFor, within } from 'storybook/test';
 import { addOnProducts, bundleShop, kitPieces, productPageProduct } from '../../fixtures.js';
-import { loadModule, loadScript, loadStylesheet, section } from '../../liquid.js';
+import { loadModule, loadScript, loadStylesheet, section, shop } from '../../liquid.js';
 import { product as storeProduct } from '../../store.js';
 import { templateSection, templateSectionBlocks } from '../../templates.js';
 
-// A US shopper paying in dollars, so the ships line gives arrival dates.
+// A US shopper paying in dollars, so the ships line gives arrival dates. The trust signals are Merchant Kit's, from
+// `stories/merchant-kit.json`.
 const store = {
-  shop: { currency: 'USD', permanent_domain: 'example.myshopify.com' },
+  shop: { currency: 'USD', permanent_domain: 'example.myshopify.com', metafields: shop.metafields },
   cart: { currency: { iso_code: 'USD', symbol: '$' } },
   localization: { country: { iso_code: 'US' } },
 };
@@ -122,6 +123,12 @@ const withMOnSale = (product) => {
   return { ...product, variants, selected_variant: find(product.selected_variant) ?? null, selected_or_first_available_variant: find(product.selected_or_first_available_variant) };
 };
 
+// The shop with a bundle offer that covers the product, keeping Merchant Kit's trust signals.
+const withBundles = (productId) => {
+  const bundles = bundleShop(productId);
+  return { ...store.shop, ...bundles, metafields: { ...store.shop.metafields, ...bundles.metafields } };
+};
+
 const renderSection = (variantId) => {
   if (storeHandle) return section('main-product', { blocks: buyBox, variables: { product: storeProduct(storeHandle) }, globals: store })({});
   let product = rightHandOnly ? inRightHandOnly(productPageProduct(variantId)) : productPageProduct(variantId);
@@ -133,7 +140,7 @@ const renderSection = (variantId) => {
   return section('main-product', {
     blocks: buyBox,
     variables: { product: { ...product, metafields: { ...product.metafields, custom } } },
-    globals: bundled ? { ...store, shop: { ...store.shop, ...bundleShop(product.id) } } : store,
+    globals: bundled ? { ...store, shop: withBundles(product.id) } : store,
   })({ restock_form: true, sticky_bar: buyBarOn });
 };
 
@@ -219,9 +226,13 @@ export default {
   args: { variant: undefined, module: undefined, sold_with: undefined, order: null, added: [], lines: [], bundle: false, right_hand_only: false, m_on_sale: false, store_product: null, buy_bar: true, model: false, quantity_rules: false, no_photos: false },
 };
 
+/** The lines under the buy buttons. A Trust signals block's wrapper holds a list of its own, so it isn't one. */
+const trustLines = (canvas) =>
+  canvas.getAllByRole('listitem').filter((item) => item.closest('.product-page__trust') && !item.querySelector('.trust-signals'));
+
 /**
- * As `templates/product.json` sets it up, on size M: the shipping note under the price, the free returns line under the
- * buy box and back-in-stock signups.
+ * As `templates/product.json` sets it up, on size M: the shipping note under the price, the trust signals set to
+ * Product pages in Merchant Kit under the buy box, and back-in-stock signups.
  */
 export const Default = {
   render: templateSection('product', 'main-product', { variables: { product: productPageProduct(9204) }, globals: store }),
@@ -232,8 +243,8 @@ export const Default = {
     await expect(canvas.getByText(/calculated at checkout/)).toHaveTextContent('Shipping calculated at checkout');
     await expect(canvas.queryByText('Unit price')).toBeNull();
     await expect(canvas.queryByText('Volume pricing')).toBeNull();
-    await expect(canvas.getByText('Free returns')).toBeVisible();
-    await expect(canvas.getByText('30 days in the US')).toBeVisible();
+    await expect(canvas.getByText('Free 30-day returns')).toBeVisible();
+    await expect(canvas.getByText('Prepaid label on US returns')).toBeVisible();
   },
 };
 
@@ -335,14 +346,14 @@ export const PartnerWarehouse = {
   args: { variant: 9206 },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('In stock at our partner warehouse')).toBeVisible();
-    // Under the buttons, the stock line leads the ships row, pickup and trust notes. US shoppers see partner stock's
+    // Under the buttons, the stock line leads the ships row, pickup and the trust signals. US shoppers see partner stock's
     // arrival dates, which allow for its dispatch. The store doesn't have the size, so there's no pickup.
-    const [stock, ships, pickup, returns] = canvas.getAllByRole('listitem').filter((item) => item.closest('.product-page__trust'));
+    const [stock, ships, pickup, returns] = trustLines(canvas);
     await expect(stock).toHaveTextContent('In stock at our partner warehouse');
     await expect(canvas.getAllByRole('button', { name: 'Add to cart' })[0].compareDocumentPosition(stock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await expect(ships).toHaveTextContent(/^Arrives \w{3} \d+ to \w{3} \d+$/);
     await expect(pickup).toHaveTextContent('No pickup in size L');
-    await expect(returns).toHaveTextContent(/^Free returns\s*30 days in the US$/);
+    await expect(returns).toHaveTextContent(/^Free 30-day returns\s*Prepaid label on US returns$/);
   },
 };
 
@@ -528,7 +539,7 @@ export const BundleUnderTheButtons = {
     const add = canvas.getAllByRole('button', { name: 'Add to cart' })[0];
     const packs = canvas.getByRole('radiogroup', { name: 'Bundle and save' });
     await expect(add.compareDocumentPosition(packs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    await expect(canvas.getByText('Free returns').compareDocumentPosition(packs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(canvas.getByText('Free 30-day returns').compareDocumentPosition(packs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     await userEvent.click(within(packs).getByRole('radio', { name: /^Buy 5 / }));
     await userEvent.click(add);
@@ -551,7 +562,7 @@ export const MerchantBlocks = {
     await expect(canvas.getByText(/calculated at checkout/).compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const link = canvas.getByRole('link', { name: 'How our sizes fit' });
     await expect(link).toHaveAttribute('href', '/pages/size-charts');
-    await expect(canvas.getByText('Free returns').compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(canvas.getByText('Free 30-day returns').compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   },
 };
 
@@ -559,7 +570,7 @@ export const MerchantBlocks = {
 export const FreeShippingLine = {
   args: { variant: 9204, lines: [{ id: 'free_shipping', type: 'trust-line', settings: { content: 'free_shipping', icon: 'truck' } }] },
   play: async ({ canvas }) => {
-    const lines = canvas.getAllByRole('listitem').filter((item) => item.closest('.product-page__trust'));
+    const lines = trustLines(canvas);
     await expect(lines).toHaveLength(5);
     await expect(lines[0]).toHaveTextContent('In stock in Woodinville, WA');
     await expect(lines[4]).toHaveTextContent('Free US shipping over $375');

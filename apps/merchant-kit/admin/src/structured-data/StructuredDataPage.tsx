@@ -13,7 +13,7 @@ import {
 } from "../../../shared/storeFacts"
 import { syncStoreFacts } from "../../../shared/storeFactsSync"
 import type { StorefrontCheck } from "../../../shared/storefrontCheck"
-import type { AdminApi } from "../adminApi"
+import { type AdminApi, saveBarAttributes } from "../adminApi"
 import {
   type Draft,
   type DayHours,
@@ -41,9 +41,6 @@ import {
 } from "./summary"
 
 const saveBarId = "structured-data-save-bar"
-
-/** What App Bridge reads from a save bar's main button, which Preact's button type doesn't list. */
-const saveBarAttributes = (saving: boolean) => ({ variant: "primary", ...(saving ? { loading: "" } : {}) })
 
 /** The block that turns the embed on, by the theme app extension's block file name. */
 const embedHandle = "structured-data"

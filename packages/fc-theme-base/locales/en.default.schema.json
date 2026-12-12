@@ -1958,6 +1958,22 @@
         }
       }
     },
+    "trust_signals": {
+      "name": "Trust signals",
+      "settings": {
+        "place": {
+          "label": "Show signals set to",
+          "options": {
+            "product": "Product pages",
+            "collection": "Collection pages",
+            "cart": "Cart"
+          }
+        },
+        "source": {
+          "content": "Edit these signals on Merchant Kit's Trust signals page."
+        }
+      }
+    },
     "page_link": {
       "name": "Page link",
       "settings": {

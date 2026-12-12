@@ -1,0 +1,42 @@
+{% doc %}
+  The trust signals set to one place in Merchant Kit (snippets/trust-signals.liquid), drawn as trust lines: an icon and
+  a sentence each, with its detail on product pages. It goes in the list under the product page's buy buttons, beside
+  the collection title (up to four) and in the cart's Trust lines. Those lists make each block's wrapper one list
+  item, so the signals are a list of their own inside it. Renders nothing when no signal shows. Staff edit the signals
+  in Merchant Kit, never in the theme editor. Each place has its own render call that names it, which is how Merchant
+  Kit's Trust signals page tells the places this theme shows itself.
+{% enddoc %}
+{%- capture signals -%}
+  {%- case block.settings.place -%}
+    {%- when 'collection' -%}
+      {%- render 'trust-signals', place: 'collection', style: 'line', limit: 4 -%}
+    {%- when 'cart' -%}
+      {%- render 'trust-signals', place: 'cart', style: 'line' -%}
+    {%- else -%}
+      {%- render 'trust-signals', place: 'product', style: 'line', details: true -%}
+  {%- endcase -%}
+{%- endcapture -%}
+{%- if signals != blank -%}
+  <ul class="trust-signals" role="list" {{ block.shopify_attributes }}>{{ signals }}</ul>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.trust_signals.name",
+  "settings": [
+    {
+      "type": "select",
+      "id": "place",
+      "label": "t:blocks.trust_signals.settings.place.label",
+      "default": "product",
+      "options": [
+        { "value": "product", "label": "t:blocks.trust_signals.settings.place.options.product" },
+        { "value": "collection", "label": "t:blocks.trust_signals.settings.place.options.collection" },
+        { "value": "cart", "label": "t:blocks.trust_signals.settings.place.options.cart" }
+      ]
+    },
+    { "type": "paragraph", "content": "t:blocks.trust_signals.settings.source.content" }
+  ],
+  "presets": [{ "name": "t:blocks.trust_signals.name" }]
+}
+{% endschema %}

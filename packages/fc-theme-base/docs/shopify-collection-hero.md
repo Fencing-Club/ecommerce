@@ -9,9 +9,9 @@ categories under this one.
 - The breadcrumbs are a static Breadcrumbs block, which follows the main menu, so a collection three levels down reads
   Home, then each level above it, named as the menu names them. A collection that isn't in the menu shows Home and its
   title. See [collection categories](shopify-collection-categories.md).
-- Trust lines are [Trust line](shopify-trust-line.md) blocks, up to four, beside the title. Phones leave them out,
-  along with the guide link. A line set to show free shipping prints the cart's free US shipping minimum, and only to
-  shoppers who get it (see [cart](shopify-cart.md#free-shipping)).
+- Trust lines sit beside the title: a Trust signals block, with up to four signals set to Collection pages in Merchant
+  Kit ([trust signals](shopify-trust-signals.md)), and any [Trust line](shopify-trust-line.md) blocks, up to four
+  blocks in all. Phones leave them out, along with the guide link.
 - The tiles are the children of this collection in the main menu, each with its photo and product count. They scroll
   sideways on tablets and become pills on phones. See [collection categories](shopify-collection-categories.md).
 

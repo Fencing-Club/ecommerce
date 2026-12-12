@@ -1828,6 +1828,12 @@ button.ui-product-card__swatch .swatch {
   transform: rotate(180deg);
 }
 
+/* A trust signal with a link (snippets/trust-signals.liquid) keeps its line's color and is underlined as a link. */
+.trust-signal__link {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .ui-badge {
   padding: var(--spacing-0-5) var(--spacing-2);
   border-radius: 999px;
@@ -2433,6 +2439,10 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-trust-line__title { font-weight: var(--font-weight-semibold); }
 .ui-trust-line__detail { color: var(--muted-foreground); }
 .ui-trust-line--sm { gap: var(--spacing-1-5); font-size: var(--text-xs); }
+
+/* Trust signals (blocks/_trust-signals.liquid): the signals one block shows, a list of trust lines inside the list item
+   that the block's wrapper is. Each list it sits in sets its gap. */
+.trust-signals { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 
 /* UI/Reward progress: a green box, or a band across the cart drawer, with the message, a track whose markers sit at
    each reward's share of the highest amount, and each amount centred under its marker. Hovering a marker names its
