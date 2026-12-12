@@ -1,6 +1,6 @@
 # The Rewards page
 
-Built, except the theme banner. The design is the Rewards area on the Merchant Kit page of `FencingClubWebsite.pen`. What the settings do is in
+Built. The design is the Rewards area on the Merchant Kit page of `FencingClubWebsite.pen`. What the settings do is in
 [Rewards](rewards.md). The code is in `admin/src/rewards/`, with the reads and saves it shares with the sync Worker in
 `shared/rewardsAdmin.ts` and `shared/rewardsShipping.ts`.
 
@@ -166,8 +166,9 @@ message:
 
 At the top of the page, the first of these that applies:
 
-1. **Your theme doesn't show rewards**: a reward is on, and the live theme has the Rewards app embed off and no code
-   of its own for Rewards. "Shoppers can't see their progress or choose a gift until you turn on the Rewards app
+1. **Your theme doesn't show rewards**: a saved reward is on, and the live theme has the Rewards app embed off, no
+   Rewards bar or Gift choice block, and no code of its own for Rewards: none that reads the storefront copy or marks
+   its cart with `data-rewards-theme`. The page reads the theme when it opens and after each save. "Shoppers can't see their progress or choose a gift until you turn on the Rewards app
    embed. Free shipping still works at checkout." **Turn on app embed** opens the theme editor with it.
 2. **Storefront rewards couldn't be updated**, "Shoppers still see your previous rewards.", with **Try again**.
 3. **Checkout isn't giving gifts**, "The Rewards discount was deleted.": **Turn gifts back on** makes it again from

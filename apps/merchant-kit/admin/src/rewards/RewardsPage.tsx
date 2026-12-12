@@ -34,6 +34,7 @@ import {
   toForm
 } from "./rewardsForm"
 import { Summary } from "./Summary"
+import { loadThemeShowsRewards, rewardsEmbedHandle } from "./themeRewards"
 
 const saveBarId = "rewards-save-bar"
 const problemsId = "rewards-problems"
@@ -107,9 +108,18 @@ function saveResult(
   return null
 }
 
-/** The first of the store's problems that applies, so the page shows one at a time. */
-function storeProblemOf(state: RewardsState, copyFailed: boolean) {
+/** Whether a reward is on in the saved settings, so shoppers should see it. */
+const rewardOn = ({ freeShipping, gifts }: RewardsSettings) => freeShipping.on || (gifts.on && gifts.tiers.length > 0)
+
+/**
+ * The first of the store's problems that applies, so the page shows one at a time. `themeShows` is undefined until the
+ * page has read the live theme.
+ */
+function storeProblemOf(state: RewardsState, copyFailed: boolean, themeShows: boolean | undefined) {
   const { discount, validation } = state.checkout
+  if (rewardOn(state.settings) && themeShows === false) {
+    return "themeHidden"
+  }
   if (copyFailed) {
     return "copyFailed"
   }
@@ -188,6 +198,15 @@ export function RewardsPage({ api }: { api: AdminApi }) {
   /** The period's results: undefined while they first load, null when they couldn't. */
   const [results, setResults] = useState<RewardResults | null>()
   const [resultsLoading, setResultsLoading] = useState(true)
+  /** Whether the live theme shows Rewards, or undefined until the page has read it or when it couldn't. */
+  const [themeShows, setThemeShows] = useState<boolean>()
+
+  /** Reads the live theme again, once a reward is on, for the theme banner. */
+  const checkTheme = (settings: RewardsSettings) => {
+    if (rewardOn(settings)) {
+      loadThemeShowsRewards(api.query).then(setThemeShows, () => setThemeShows(undefined))
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -231,6 +250,7 @@ export function RewardsPage({ api }: { api: AdminApi }) {
       setBlockingDismissed(isDismissed(blockingBanner, others.blockingGifts))
       setTakeOver(null)
       sync(state)
+      checkTheme(state.settings)
     } catch {
       setLoadFailed(true)
     } finally {
@@ -342,6 +362,7 @@ export function RewardsPage({ api }: { api: AdminApi }) {
         setTried(false)
         api.toast.show(t("rewards.saved"))
       }
+      checkTheme(next.settings)
     } catch {
       setSaveError("failed")
       focusLater(saveErrorId)
@@ -376,7 +397,8 @@ export function RewardsPage({ api }: { api: AdminApi }) {
   }
 
   const { validation } = state.checkout
-  const storeProblem = storeProblemOf(state, copyFailed)
+  const storeProblem = storeProblemOf(state, copyFailed, themeShows)
+  const embedLink = `shopify://admin/themes/current/editor?context=apps&activateAppId=${api.appId}/${rewardsEmbedHandle}`
   // Results show once the shop has had a rewarded order, which the Worker also marks on the page it serves.
   const showResults = results ? results.rewarded : results === undefined && servedWithResults()
   // App Bridge reads the save bar's primary button and its busy state from these plain attributes.
@@ -430,6 +452,14 @@ export function RewardsPage({ api }: { api: AdminApi }) {
                 </s-list-item>
               ))}
             </s-unordered-list>
+          </s-banner>
+        )}
+        {storeProblem === "themeHidden" && (
+          <s-banner tone="warning" heading={t("rewards.banners.themeHidden.heading")}>
+            {t("rewards.banners.themeHidden.body")}
+            <s-button slot="secondary-actions" href={embedLink}>
+              {t("rewards.banners.themeHidden.action")}
+            </s-button>
           </s-banner>
         )}
         {storeProblem === "copyFailed" && (

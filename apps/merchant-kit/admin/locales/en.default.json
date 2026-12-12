@@ -1360,6 +1360,11 @@
       }
     },
     "banners": {
+      "themeHidden": {
+        "heading": "Your theme doesn't show rewards",
+        "body": "Shoppers can't see their progress or choose a gift until you turn on the Rewards app embed. Free shipping still works at checkout.",
+        "action": "Turn on app embed"
+      },
       "copyFailed": {
         "heading": "Storefront rewards couldn't be updated",
         "body": "Shoppers still see your previous rewards.",

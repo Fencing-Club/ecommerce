@@ -63,7 +63,7 @@ change elsewhere, and sends the emails.
 - `shared/trustSignals.ts` and `shared/trustSignalValues.ts`: the trust signals list and its store values, which the
   admin page and the checkout block share. `extensions/storefront` is the app's theme extension, with the trust signals
   blocks, and `extensions/trust-signals-checkout` the Thank you page block. `admin/src/trustSignals` is the Trust
-  signals page.
+  signals page. `admin/src/themeFiles.ts` reads the live theme's files, which both pages check to tell what it shows.
 - `shared/adminApi.ts`, `shared/storefrontOffers.ts`, `shared/coverage.ts`, `shared/preview.ts` and
   `shared/PackPriceTable.tsx`: the discount list, the storefront copy, the overlap check, and the pack price table,
   which the panel and the Offers page share.

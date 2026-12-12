@@ -30,7 +30,8 @@ export default defineConfig({
         "extensions/rewards-*/src/**/*.ts",
         "extensions/bundle-offer-settings/src/offerDraft.ts",
         "admin/src/offers/offerIndex.ts",
-        "admin/src/rewards/{rewardsForm,results}.ts",
+        "admin/src/rewards/{rewardsForm,results,themeRewards}.ts",
+        "admin/src/themeFiles.ts",
         "admin/src/trustSignals/{signalRules,storeValues,themeStatus,trustSignalsApi}.ts",
         "extensions/trust-signals-checkout/src/thankYouSignals.ts",
         "worker/src/**/*.ts"

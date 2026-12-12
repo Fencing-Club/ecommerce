@@ -1,12 +1,11 @@
 // What the live theme shows of the trust signals, read from its files: for each place, whether its own code or the
 // app's block shows it, or that the theme can't hold app blocks at all. See docs/trust-signals-page.md#where-signals-show.
+import { parseThemeJson, type ThemeFile } from "../themeFiles"
 
 /** The places a theme shows. The Thank you page is checkout's, which no API reports. */
 export const themePlaces = ["product", "collection", "cart", "home", "announcement"] as const
 export type ThemePlace = (typeof themePlaces)[number]
 export const isThemePlace = (place: string): place is ThemePlace => themePlaces.some((each) => each === place)
-
-export type ThemeFile = { filename: string; content: string }
 
 export type PlaceStatus =
   /** The theme's own code reads the list for the place, as the Fencing Club theme does. */
@@ -47,15 +46,6 @@ function pagePlace(type: string): ThemePlace {
 }
 
 const blockPattern = /\/blocks\/(trust-signals|trust-signals-bar)\//
-
-/** Shopify writes a comment above the JSON of templates it generates. */
-function parseJsonFile(content: string): unknown {
-  try {
-    return JSON.parse(content.replace(/^\s*\/\*[\s\S]*?\*\//, ""))
-  } catch {
-    return undefined
-  }
-}
 
 /**
  * The places the app's blocks in one JSON file show. `templateType` is the template's type, or undefined for a
@@ -129,12 +119,12 @@ export function themeStatus(themeName: string, files: readonly ThemeFile[]): The
   const everyPage = new Set<ThemePlace>()
   for (const { filename, content } of files) {
     if (/^sections\/[^/]+\.json$/.test(filename)) {
-      filePlaces(parseJsonFile(content), undefined).forEach((place) => everyPage.add(place))
+      filePlaces(parseThemeJson(content), undefined).forEach((place) => everyPage.add(place))
     }
   }
   const covered = templates.map(({ filename, content }) => {
     const type = filename.split("/")[1].split(".")[0]
-    return { filename, type, places: filePlaces(parseJsonFile(content), type) }
+    return { filename, type, places: filePlaces(parseThemeJson(content), type) }
   })
 
   const statusFor = (place: ThemePlace): PlaceStatus => {
