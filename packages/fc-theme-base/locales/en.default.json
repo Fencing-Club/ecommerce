@@ -427,7 +427,7 @@
       "step_amount_title": "Pick an amount",
       "step_amount_text": "Buy several at once with the quantity.",
       "step_recipient_title": "Choose who gets it",
-      "step_recipient_text": "Tick Send as a gift to email it to them on the day you pick. Leave it unticked and it comes to you, to forward or print.",
+      "step_recipient_text": "Email it to them on a day you pick, or to yourself.",
       "step_spend_title": "They spend it at checkout",
       "step_spend_text": "They enter the code at checkout.",
       "delivery": "Delivered by email",
