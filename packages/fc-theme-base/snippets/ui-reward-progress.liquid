@@ -69,7 +69,7 @@
         {%- render 'ui-icon', icon: 'gift', size: 16 -%}
         <span>{{ 'general.rewards.unlocked' | t }}</span>
       {%- else -%}
-        {%- assign remaining = next_amount | minus: progress_total | money -%}
+        {%- assign remaining = next_amount | minus: progress_total | money_without_trailing_zeros -%}
         {%- if next_kind == 'shipping' -%}
           {%- render 'ui-icon', icon: 'truck', size: 16 -%}
           <span>{{ 'general.rewards.shipping_remaining_html' | t: amount: remaining }}</span>

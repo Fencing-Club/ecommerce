@@ -29,7 +29,7 @@ export default meta;
 /** Short of the first gift: each stop's amount sits over its reward's name. */
 export const Start = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Add $135.00 to unlock a free gift')).toBeVisible();
+    await expect(canvas.getByText('Add $135 to unlock a free gift')).toBeVisible();
     for (const name of ['$175', 'Point protectors', '$275', 'Journal', '$375', 'Free US shipping']) {
       await expect(canvas.getByText(name)).toBeVisible();
     }
@@ -42,14 +42,14 @@ export const Start = {
 export const GiftUnlocked = {
   args: { total: 20000 },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Add $75.00 to unlock a free gift')).toBeVisible();
+    await expect(canvas.getByText('Add $75 to unlock a free gift')).toBeVisible();
   },
 };
 
 export const NearFreeShipping = {
   args: { total: 30000 },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Add $75.00 to unlock free US shipping')).toBeVisible();
+    await expect(canvas.getByText('Add $75 to unlock free US shipping')).toBeVisible();
   },
 };
 
@@ -65,7 +65,7 @@ export const Band = {
   args: { total: 30000, surface: 'band' },
   decorators: [(story) => `<div style="max-width: 52rem">${story()}</div>`],
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Add $75.00 to unlock free US shipping')).toBeVisible();
+    await expect(canvas.getByText('Add $75 to unlock free US shipping')).toBeVisible();
     await expect(canvas.getByText('Free US shipping')).toBeVisible();
   },
 };
@@ -93,7 +93,7 @@ export const GiftChoice = {
 export const OutsideTheUs = {
   args: { country: 'CA' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Add $135.00 to unlock a free gift')).toBeVisible();
+    await expect(canvas.getByText('Add $135 to unlock a free gift')).toBeVisible();
     await expect(canvas.getByText('$275')).toBeVisible();
     await expect(canvas.queryByText('Free US shipping')).toBeNull();
     await expect(canvas.queryByText('$375')).toBeNull();

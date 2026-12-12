@@ -99,8 +99,8 @@ section when it ships (see [cookie banner](shopify-cookie-banner.md)).
   truck, filled once the total reaches it. Under the track, each amount sits over its reward's name, the gift's own
   name or Free gift when a tier has several to choose from. Each name is as wide as its stretch of the track, so a
   long name wraps.
-- The message says what kind of reward is next, as in Add $86.00 to unlock a free gift, then Every reward unlocked.
-  It never names the gift, so a long gift name can't stretch it.
+- The message says what kind of reward is next, as in Add $86 to unlock a free gift, then Every reward unlocked.
+  It never names the gift, so a long gift name can't stretch it. A whole dollar amount drops the cents.
 - Under 400px wide, as on phones, the names hide and a sentence after the track lists every reward with its amount.
   Screen readers always get that sentence, since the track and names are hidden from them.
 - The fill moves to its new width after each cart change.
