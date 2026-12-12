@@ -11,8 +11,8 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 - [Offers and the settings panel](offers.md): creating an offer, its packs, how items count and what it covers.
 - [The discount function](discount-function.md): how checkout counts items and picks a pack.
 - [The storefront copy](storefront-copy.md): the offer list product pages read, and when it updates.
-- [The sync Worker](sync-worker.md): the app's server, which serves the embedded admin and rebuilds that list when a
-  discount changes, its tokens and deploy.
+- [The sync Worker](sync-worker.md): the app's server, which serves the embedded admin and rebuilds the storefront's
+  offers and rewards when a discount or shipping profile changes, its tokens and deploy.
 - [Structured data](structured-data.md): the app embed that describes the store to search engines.
 - [The Structured data page](structured-data-page.md): the admin page where staff edit what search engines see.
 - [Store facts](store-facts.md): the return, shipping, closure and contact facts the embed and themes read.
@@ -20,7 +20,7 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 - [Releasing](releasing.md): deploying the app and installing it on a store.
 - [Rewards](rewards.md): the next feature, being built. Free shipping and gift tiers with dates, customer rules and
   results, what checkout enforces, and how the storefront shows them.
-- [The Rewards page](rewards-page.md): the planned admin page for Rewards, its states, checks and banners.
+- [The Rewards page](rewards-page.md): the admin page for Rewards, its states, checks and banners.
 - [Trust signals](trust-signals.md): the store's promises in one list that every storefront place reads, its store
   values, the theme blocks, the Thank you page block and themes that read it in their own code.
 - [The Trust signals page](trust-signals-page.md): the admin page for trust signals, its list, editor and checks.
@@ -34,8 +34,10 @@ serves those pages and keeps product pages in step when offers change elsewhere.
   discount, its checkout rule, and free shipping's customer rule.
 - `shared/rewards.ts` and `shared/rewardsCheckout.ts`: the Rewards settings, the storefront copy, and what each
   Rewards function reads.
-- `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page and
-  `admin/src/structured-data` the Structured data page.
+- `shared/rewardsAdmin.ts` and `shared/rewardsShipping.ts`: reading and saving Rewards, its free shipping rates and
+  its storefront copy, which the Rewards page and the sync Worker share.
+- `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page, `admin/src/rewards` the
+  Rewards page and `admin/src/structured-data` the Structured data page.
 - `vite.config.ts`: builds the embedded admin and the Worker together. `shopify.web.toml` runs them for
   `shopify app dev`.
 - `extensions/storefront`: the app's one theme app extension, with every storefront block and app embed, such as

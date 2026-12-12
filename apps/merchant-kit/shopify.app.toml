@@ -21,10 +21,19 @@ embedded_app_direct_api_access = true
 [webhooks]
 api_version = "2026-10"
 
-# The sync Worker rebuilds the storefront copy when any discount changes, and forgets the shop's tokens when the app is
-# uninstalled. See docs/sync-worker.md.
+# The sync Worker rebuilds the storefront copy when any discount or shipping profile changes, and forgets the shop's
+# tokens when the app is uninstalled. Shipping profiles hold the free shipping rate Rewards manages. See
+# docs/sync-worker.md.
 [[webhooks.subscriptions]]
-topics = ["discounts/create", "discounts/update", "discounts/delete", "app/uninstalled"]
+topics = [
+  "discounts/create",
+  "discounts/update",
+  "discounts/delete",
+  "profiles/create",
+  "profiles/update",
+  "profiles/delete",
+  "app/uninstalled"
+]
 uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 
 # The sync Worker adds the custom gifts a shopper chose to each new order, so packing slips and invoices list them. The
@@ -41,15 +50,22 @@ compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"
 uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 
 [access_scopes]
-# write_discounts: the admin needs it to create and edit the app's discounts, and the settings panel lists every
-# bundle offer with it to rebuild the storefront copy.
-# read_products: the panel's product and collection pickers, and their titles, and the Offers page's product check.
-# read_shipping: the shipping zones, rates and fulfillment time that store facts take from Shopify.
+# write_discounts: the admin needs it to create and edit the app's discounts, including the Rewards discount, and the
+# settings panel lists every bundle offer with it to rebuild the storefront copy.
+# read_products: the panel's product and collection pickers, and their titles, the Offers page's product check, and
+# the Rewards page's gift products.
 # read_legal_policies: whether the store has a refund policy, which the Structured data page shows.
 # read_orders and write_order_edits: the sync Worker reads each new order and adds the custom gifts its shopper chose.
+# write_shipping: Rewards keeps its free rate in the shipping zones. It covers reading them too, for the zones, rates
+# and fulfillment time that store facts take from Shopify.
+# write_delivery_customizations: the free shipping rate's customer rule.
+# write_validations: the Rewards checkout rule, which stops gifts a cart hasn't earned.
+# write_files: a custom gift's photo, uploaded to the store's Files.
+# read_inventory: a gift product's stock and cost per item.
+# read_customers: the store's customer tags, which the Rewards page suggests for its customer rules.
 # read_themes: the Trust signals page reads the live theme's templates to show where its blocks are.
 # read_locales: the Trust signals page lists the store's published languages for translations.
-scopes = "read_legal_policies,read_locales,read_orders,read_products,read_shipping,read_themes,write_discounts,write_order_edits"
+scopes = "read_legal_policies,read_locales,read_orders,read_products,write_discounts,write_order_edits,write_shipping,write_delivery_customizations,write_validations,write_files,read_inventory,read_customers,read_themes"
 
 [auth]
 redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]

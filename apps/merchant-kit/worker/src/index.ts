@@ -1,9 +1,11 @@
-// Merchant Kit's server. It serves the embedded admin, and keeps the storefront copy in step when offers change outside
-// the app, such as an offer deleted or paused on Shopify's Discounts list: Shopify reports each discount change by
-// webhook, and the Worker rebuilds the copy with the app's own code. It also adds the custom gifts a shopper chose to
-// each new order, and once a day rebuilds every connected shop's copy and refreshes its store facts from Shopify's
-// shipping settings. See docs/sync-worker.md and docs/app-home.md.
+// Merchant Kit's server. It serves the embedded admin, and keeps the storefront copy in step when offers and rewards
+// change outside the app, such as an offer paused on Shopify's Discounts list or the free shipping rate edited in the
+// shipping settings: Shopify reports each discount and shipping profile change by webhook, and the Worker rebuilds the
+// copy with the app's own code. It also adds the custom gifts a shopper chose to each new order, once a day rebuilds
+// every connected shop's copy and refreshes its store facts from Shopify's shipping settings, and every five minutes
+// turns free shipping's rates on or off at its dates. See docs/sync-worker.md and docs/app-home.md.
 import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
+import { syncFreeShippingDates, syncStorefrontRewards } from "../../shared/rewardsAdmin"
 import { syncStoreFacts } from "../../shared/storeFactsSync"
 import { syncStorefrontOffers } from "../../shared/storefrontOffers"
 import { addCustomGiftsToOrder } from "./orderGifts"
@@ -44,11 +46,25 @@ const adminQuery =
     return response.json()
   }
 
-/** Rebuilds a shop's storefront copy. A shop that never connected has no token, so it's left alone. */
-async function syncShop(env: Env, shop: string) {
+/** A shop's Admin API, or null for a shop that never connected and so has no token. */
+async function shopQuery(env: Env, shop: string) {
   const token = await accessToken(env, shop)
-  if (token) {
-    await syncStorefrontOffers(adminQuery(shop, token))
+  return token ? adminQuery(shop, token) : null
+}
+
+/**
+ * Rebuilds a shop's storefront copy: its offers and its rewards. Each is rebuilt even when the other fails, and then
+ * the first failure is thrown.
+ */
+async function syncShop(env: Env, shop: string) {
+  const query = await shopQuery(env, shop)
+  if (!query) {
+    return
+  }
+  const results = await Promise.allSettled([syncStorefrontOffers(query), syncStorefrontRewards(query)])
+  const failed = results.find((result) => result.status === "rejected")
+  if (failed) {
+    throw failed.reason
   }
 }
 
@@ -87,15 +103,23 @@ async function addOrderGifts(env: Env, shop: string, body: ArrayBuffer) {
   }
 }
 
-const syncTopics = new Set(["discounts/create", "discounts/update", "discounts/delete"])
+/** Discounts hold the offers and the Rewards gifts; shipping profiles hold the free shipping rate. */
+const syncTopics = new Set([
+  "discounts/create",
+  "discounts/update",
+  "discounts/delete",
+  "profiles/create",
+  "profiles/update",
+  "profiles/delete"
+])
 
 /** Uninstalling the app, and Shopify's privacy request to erase the shop's data, drop its tokens. */
 const forgetTopics = new Set(["app/uninstalled", "shop/redact"])
 
 /**
- * A discount change rebuilds the shop's copy, a new order gets its custom gifts, and uninstalling or erasing the shop
- * drops its tokens. The app keeps no customer data, so the customer privacy requests need only an answer. A failure
- * answers 500, so Shopify sends the webhook again.
+ * A discount or shipping profile change rebuilds the shop's copy, a new order gets its custom gifts, and uninstalling
+ * or erasing the shop drops its tokens. The app keeps no customer data, so the customer privacy requests need only an
+ * answer. A failure answers 500, so Shopify sends the webhook again.
  */
 async function webhook(request: Request, env: Env) {
   const body = await request.arrayBuffer()
@@ -178,8 +202,28 @@ async function syncEveryShop(env: Env) {
   }
 }
 
+/**
+ * Turns each connected shop's free shipping rates on when its dates start and off when they end, and rebuilds the copy
+ * when it changed one. A shop's rates change at most five minutes late.
+ */
+async function syncEveryShopDates(env: Env) {
+  for (const shop of await connectedShops(env)) {
+    try {
+      const query = await shopQuery(env, shop)
+      if (query && (await syncFreeShippingDates(query))) {
+        await syncStorefrontRewards(query)
+      }
+    } catch (error) {
+      console.error(`The free shipping dates for ${shop} failed`, error)
+    }
+  }
+}
+
+/** The daily rebuild's schedule in wrangler.jsonc. Any other schedule is the five-minute dates check. */
+export const dailyCron = "17 9 * * *"
+
 export default {
   fetch: handle,
-  scheduled: (_controller: unknown, env: Env, context: { waitUntil(promise: Promise<unknown>): void }) =>
-    context.waitUntil(syncEveryShop(env))
+  scheduled: (controller: { cron: string }, env: Env, context: { waitUntil(promise: Promise<unknown>): void }) =>
+    context.waitUntil(controller.cron === dailyCron ? syncEveryShop(env) : syncEveryShopDates(env))
 }
