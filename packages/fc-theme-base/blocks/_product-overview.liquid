@@ -6,6 +6,13 @@
   placeholder in the theme editor.
 {% enddoc %}
 {%- liquid
+  # The part's name, for its heading, phone row, sheet and links: its Heading setting, or the theme's when blank.
+  assign heading = block.settings.heading | strip
+  if heading == blank
+    assign heading = 'products.details.overview.label' | t
+  endif
+-%}
+{%- liquid
   assign features = product.metafields.custom.features.value
   assign photos = true
   for feature in features
@@ -40,7 +47,7 @@
       </ul>
     {%- endif -%}
   {%- endcapture -%}
-  {%- assign label = 'products.details.overview.label' | t -%}
+  {%- assign label = heading -%}
   {%- render 'product-details-part',
     id: 'product-overview',
     label: label,
@@ -50,7 +57,7 @@
   -%}
 {%- elsif request.design_mode -%}
   {%- liquid
-    assign label = 'products.details.overview.label' | t
+    assign label = heading
     assign text = 'products.details.placeholder.overview' | t
   -%}
   {%- render 'product-details-placeholder', id: 'product-overview', label: label, text: text, intro: true, block: block -%}
@@ -59,7 +66,15 @@
 {% schema %}
 {
   "name": "t:blocks.product_overview.name",
-  "settings": [{ "type": "paragraph", "content": "t:blocks.product_overview.settings.source.content" }],
+  "settings": [
+    { "type": "paragraph", "content": "t:blocks.product_overview.settings.source.content" },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:blocks.product_overview.settings.heading.label",
+      "default": "Overview"
+    }
+  ],
   "presets": [{ "name": "t:blocks.product_overview.name" }]
 }
 {% endschema %}

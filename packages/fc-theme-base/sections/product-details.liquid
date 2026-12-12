@@ -1,7 +1,7 @@
 {%- comment -%}
   The product page's details under the photos and buy box: Overview, Specifications, Care, Reviews, Questions and
-  Related
-  guides, each a block that renders only when the product has its data (docs/shopify-product-specs.md). From 750px
+  Related guides, each a block that renders only when the product has its data (docs/shopify-product-specs.md), plus
+  any custom parts the merchant adds. Each part's Heading setting names it. From 750px
   they all show, one under another, under a row of links to each. On phones Overview shows and the rest are rows in
   one list, each opening its part in a sheet from the bottom. A section can't read its blocks, so the links come from
   the rendered parts: each carries its name and anchor in `data-product-section` and `id`, which the buy bar's links
@@ -52,7 +52,8 @@
     { "type": "_product-care" },
     { "type": "_product-reviews" },
     { "type": "_product-questions" },
-    { "type": "_product-guides" }
+    { "type": "_product-guides" },
+    { "type": "_product-custom" }
   ],
   "settings": [{ "type": "paragraph", "content": "t:sections.product_details.settings.paragraph.content" }],
   "presets": [

@@ -101,7 +101,8 @@ with nothing to show, such as a module the product doesn't use or an empty subti
 `sections/product-details.liquid` holds the parts under the buy box, each a private block that renders only when the
 product has its data: Overview, Specifications, Care, Reviews (once the product has a review, see [Reviews](shopify-reviews.md)),
 Questions and Related guides. With none of them, the section renders nothing. `snippets/product-details-part.liquid`
-draws each one: its name as its heading, then its content. The heading matches the part's link and its phone
+draws each one: its name as its heading, then its content. Each part's **Heading** setting holds its name, which
+starts as the theme's (Overview, Specifications and so on); Reviews adds its count to it in the links. The heading matches the part's link and its phone
 row, so Overview doesn't repeat the product title, and no part has an eyebrow. In the theme editor, a part the
 product has no data for shows instead, through `snippets/product-details-placeholder.liquid`: its heading over a note
 saying what the product is missing and where to add it, left out of the links. Shoppers never see these.
@@ -116,6 +117,10 @@ saying what the product is missing and where to add it, left out of the links. S
   gives, and What the ratings mean beside Protection. It opens the protection ratings popover the collection page
   uses (`snippets/protection-levels-help.liquid`).
 - Questions ends with an Ask box: its title and text are block settings, and Ask a question goes to the contact page.
+- **Custom part** (`_product-custom`) is one of the merchant's own, such as Returns: a heading and rich text, either of
+  which can connect to a product metafield through the theme editor's dynamic sources, so each product can have its
+  own. It draws as the other parts do, with its own link and phone row, and its anchor is `product-custom-` and the
+  block's id. Without text it's left out, or shows the placeholder in the theme editor.
 - Related guides is a row for each Journal article the product links in `custom.articles`: photo, title, excerpt and
   date.
 - A part carries its label and anchor in `data-product-section` and `id`, so the section's links and the buy bar's
@@ -148,4 +153,4 @@ saying what the product is missing and where to add it, left out of the links. S
 `stories/sections/product/main-product.stories.js` covers picking a size, low stock, partner stock, sold out, the
 modules, blocks in another order, a merchant's link and trust line, the photo viewer, Size guide and the buy bar. `product-details.stories.js` covers every part, What the ratings mean,
 features without photos, the phone rows and sheet, a product with only a description, one with nothing to show, Show
-more questions, the Reviews states and the theme editor's placeholders. `stories/pages/product-page.stories.js` stacks the whole page.
+more questions, the Reviews states, the theme editor's placeholders, a custom part and renamed parts. `stories/pages/product-page.stories.js` stacks the whole page.

@@ -9,6 +9,13 @@
   editor.
 {% enddoc %}
 {%- liquid
+  # The part's name, for its heading, phone row, sheet and links: its Heading setting, or the theme's when blank.
+  assign heading = block.settings.heading | strip
+  if heading == blank
+    assign heading = 'products.details.specs.label' | t
+  endif
+-%}
+{%- liquid
   assign custom = product.metafields.custom
   assign rating = custom.protection_rating.value | strip
   assign fie = custom.fie_status.value | strip
@@ -176,7 +183,7 @@
       <tbody>{{ rows }}</tbody>
     </table>
   {%- endcapture -%}
-  {%- assign label = 'products.details.specs.label' | t -%}
+  {%- assign label = heading -%}
   {%- render 'product-details-part',
     id: 'product-specs',
     label: label,
@@ -185,7 +192,7 @@
   -%}
 {%- elsif request.design_mode -%}
   {%- liquid
-    assign label = 'products.details.specs.label' | t
+    assign label = heading
     assign text = 'products.details.placeholder.specs' | t
   -%}
   {%- render 'product-details-placeholder', id: 'product-specs', label: label, text: text, block: block -%}
@@ -194,7 +201,15 @@
 {% schema %}
 {
   "name": "t:blocks.product_specs.name",
-  "settings": [{ "type": "paragraph", "content": "t:blocks.product_specs.settings.source.content" }],
+  "settings": [
+    { "type": "paragraph", "content": "t:blocks.product_specs.settings.source.content" },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:blocks.product_specs.settings.heading.label",
+      "default": "Specifications"
+    }
+  ],
   "presets": [{ "name": "t:blocks.product_specs.name" }]
 }
 {% endschema %}

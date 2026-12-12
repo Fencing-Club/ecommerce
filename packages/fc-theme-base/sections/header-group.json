@@ -115,6 +115,7 @@
       ],
       "settings": {
         "menu": "main-menu",
+        "sticky_header_type": "on-scroll-up",
         "enable_language_selector": true,
         "enable_country_selector": true
       }

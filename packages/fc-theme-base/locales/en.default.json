@@ -333,7 +333,7 @@
         }
       },
       "reviews": {
-        "label_count": "Reviews ({{ count }})",
+        "label_count": "{{ label }} ({{ count }})",
         "label": "Reviews"
       },
       "questions": {
@@ -349,7 +349,11 @@
         "care": "This product has no Care symbols or Care note. Add them in admin.",
         "reviews": "This product has no reviews yet. Add your reviews app’s block here so shoppers can write one.",
         "questions": "This product has no Questions. Add them in admin.",
-        "guides": "This product has no Journal articles. Add them in admin."
+        "guides": "This product has no Journal articles. Add them in admin.",
+        "custom": "This part has no text. Add it in the part’s settings, or connect a product metafield."
+      },
+      "custom": {
+        "label": "More details"
       }
     },
     "restock": {

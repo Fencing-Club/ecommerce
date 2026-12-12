@@ -404,6 +404,60 @@ export const NoDetailsInTheThemeEditor = {
   },
 };
 
+// A custom part the merchant adds, with text, and one left empty.
+const returnsPart = {
+  id: 'returns',
+  type: '_product-custom',
+  settings: { heading: 'Returns', text: '<p>Returns are free within 30 days in the US.</p><p>Send gear back unworn, in its packaging.</p>' },
+};
+const emptyPart = { id: 'sizing', type: '_product-custom', settings: { heading: 'Sizing notes', text: '' } };
+
+/**
+ * A custom part shows its heading and text as the other parts do, with its own link. One without text is left out,
+ * so a part connected to a product metafield shows only on products that fill it in.
+ */
+export const CustomPart = {
+  render: () => render(jacket, [...allParts, returnsPart, emptyPart]),
+  play: async ({ canvas }) => {
+    await expect(nav(canvas).getByRole('link', { name: 'Returns' })).toHaveAttribute('href', '#product-custom-returns');
+    await expect(part(canvas, 'Returns').getByText('Send gear back unworn, in its packaging.')).toBeVisible();
+    await expect(canvas.queryByRole('heading', { name: 'Sizing notes' })).toBeNull();
+  },
+};
+
+/** Each part's Heading setting renames it, in its heading and in the links; Reviews keeps its count. */
+export const CustomHeadings = {
+  render: () =>
+    render(
+      jacket,
+      allParts.map((part) => {
+        if (part.id === 'specs') return { ...part, settings: { heading: 'Specs' } };
+        if (part.id === 'reviews') return { ...part, settings: { heading: 'Ratings' } };
+        return part;
+      }),
+    ),
+  play: async ({ canvas }) => {
+    await expect(nav(canvas).getAllByRole('link').map((link) => link.textContent)).toEqual(['Overview', 'Specs', 'Care', 'Ratings (126)', 'Questions']);
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Specs' })).toBeVisible();
+  },
+};
+
+/** In the theme editor, a custom part without text shows its heading over a note on how to fill it in. */
+export const EmptyCustomPartInTheThemeEditor = {
+  render: () =>
+    section('product-details', {
+      blocks: [...withoutReviewsApp, emptyPart],
+      variables: { product: jacket, pages: { contact: { url: '/pages/contact' } } },
+      globals: { request: { page_type: 'product', design_mode: true } },
+    })({}),
+  play: async ({ canvas }) => {
+    const sizing = part(canvas, 'Sizing notes');
+    await expect(sizing.getByText('Shoppers don’t see this part')).toBeVisible();
+    await expect(sizing.getByText('This part has no text. Add it in the part’s settings, or connect a product metafield.')).toBeVisible();
+    await expect(nav(canvas).queryByRole('link', { name: 'Sizing notes' })).toBeNull();
+  },
+};
+
 /** Judge.me's review API, stubbed for a story: it answers review lists with `reviews` and records what it's sent. */
 const stubReviewApi = (reviews) => {
   const sent = [];
