@@ -1,8 +1,9 @@
 import {
-  embedScriptId,
+  embedCode,
   otherStoreMarkup,
   productPolicyMarkup,
-  type StorefrontCheck
+  type StorefrontCheck,
+  themeName
 } from "../../shared/storefrontCheck"
 
 /** Storefront pages, fetched as a visitor would. A store behind a password sends every page to /password. */
@@ -25,8 +26,8 @@ async function anyProductHandle(shop: string): Promise<string | undefined> {
 }
 
 /**
- * Checks the live storefront, as a visitor would see it: whether the structured data embed is on, and what else on the home page and a product
- * page describes the store or its policies.
+ * Checks the live storefront, as a visitor would see it: the structured data embed's output, the live theme, and what
+ * else on the home page and a product page describes the store or its policies.
  */
 export async function checkStorefront(shop: string): Promise<StorefrontCheck> {
   const home = await page(`https://${shop}/`)
@@ -41,7 +42,8 @@ export async function checkStorefront(shop: string): Promise<StorefrontCheck> {
   const product = handle ? await page(`https://${shop}/products/${encodeURIComponent(handle)}`) : undefined
   return {
     status: "checked",
-    embed: html.includes(`id="${embedScriptId}"`),
+    embed: embedCode(html),
+    theme: themeName(html),
     home: otherStoreMarkup(html),
     product: product?.ok ? productPolicyMarkup(await product.text()) : null
   }

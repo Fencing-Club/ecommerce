@@ -1,5 +1,6 @@
-// What the admin pages use of the Shopify admin: Admin API calls, translations, the loading bar, toasts, Shopify's
-// own forms and the ID token. Each page takes it as `api`, so pages never reach for App Bridge's `shopify` global.
+// What the admin pages use of the Shopify admin: Admin API calls, translations, the loading bar, toasts, the save bar,
+// Shopify's own forms, the ID token and the app's client ID. Each page takes it as `api`, so pages never reach for App
+// Bridge's `shopify` global.
 import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
 import type { Translate } from "../../shared/PackPriceTable"
 import defaultMessages from "../locales/en.default.json"
@@ -11,6 +12,12 @@ export type I18n = {
   formatNumber(value: number, options?: Intl.NumberFormatOptions): string
   formatCurrency(amount: number, options: { currency: string }): string
   formatDate(date: Date, options?: Intl.DateTimeFormatOptions): string
+  /** Items joined as a phrase, such as "mail, in store, and kiosk" in English. */
+  formatList(items: readonly string[], options?: Intl.ListFormatOptions): string
+  /** A country's name from its ISO 3166-1 alpha-2 code. */
+  formatCountry(code: string): string
+  /** A time zone's everyday name, such as Pacific Time, or PT when short, from its IANA name. */
+  formatTimeZone(timeZone: string, length?: "long" | "short"): string
 }
 
 export type AdminApi = {
@@ -23,6 +30,10 @@ export type AdminApi = {
   intents: { invoke?: typeof shopify.intents.invoke }
   /** The admin's ID token, which the app's Worker checks to know the shop. */
   idToken(): Promise<string>
+  /** Shows or hides a page's `ui-save-bar` by its ID. */
+  saveBar: { show(id: string): Promise<void>; hide(id: string): Promise<void> }
+  /** The app's client ID, which deep links to the theme editor name the app embed by. */
+  appId: string
 }
 
 /** A translation file's entry, such as `prices.each`, or undefined. */
@@ -62,7 +73,13 @@ export function createI18n(locale: string, messages: Messages = defaultMessages)
     formatNumber: (value, options) => new Intl.NumberFormat(locale, options).format(value),
     formatCurrency: (amount, { currency }) =>
       new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount),
-    formatDate: (date, options) => new Intl.DateTimeFormat(locale, options).format(date)
+    formatDate: (date, options) => new Intl.DateTimeFormat(locale, options).format(date),
+    formatList: (items, options) => new Intl.ListFormat(locale, { type: "conjunction", ...options }).format(items),
+    formatCountry: (code) => new Intl.DisplayNames(locale, { type: "region" }).of(code) ?? code,
+    formatTimeZone: (timeZone, length = "long") =>
+      new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: length === "long" ? "longGeneric" : "shortGeneric" })
+        .formatToParts(new Date())
+        .find(({ type }) => type === "timeZoneName")?.value ?? timeZone
   }
 }
 
@@ -86,6 +103,8 @@ export function appBridgeApi(): AdminApi {
     loading: (isLoading) => shopify.loading(isLoading),
     toast: { show: (message, options) => void shopify.toast.show(message, options) },
     intents: { invoke: shopify.intents.invoke?.bind(shopify.intents) },
-    idToken: () => shopify.idToken()
+    idToken: () => shopify.idToken(),
+    saveBar: { show: (id) => shopify.saveBar.show(id), hide: (id) => shopify.saveBar.hide(id) },
+    appId: shopify.config.apiKey
   }
 }

@@ -27,6 +27,7 @@ function storefrontPage(storefront: Storefront, url: string) {
 }
 
 const embedScript =
+  '<script>Shopify.theme = {"name":"Dawn","role":"main"};</script>' +
   '<script type="application/ld+json" id="merchant-kit-structured-data">{"@type":"OnlineStore","name":"Shop"}</script>'
 
 /** A Workers KV namespace in memory. */
@@ -379,7 +380,13 @@ describe("checking the storefront", () => {
   it("finds the embed on and nothing else describing the store", async () => {
     expect(await check()).toEqual({
       status: 200,
-      body: { status: "checked", embed: true, home: null, product: null }
+      body: {
+        status: "checked",
+        embed: JSON.stringify({ "@type": "OnlineStore", name: "Shop" }, null, 2),
+        theme: "Dawn",
+        home: null,
+        product: null
+      }
     })
   })
 
@@ -390,12 +397,12 @@ describe("checking the storefront", () => {
     shopify.state.storefront.product =
       '<script type="application/ld+json">{"@type":"Product","offers":' +
       '{"hasMerchantReturnPolicy":{"@type":"MerchantReturnPolicy","merchantReturnDays":14}}}</script>'
-    expect((await check()).body).toEqual({
+    expect((await check()).body).toMatchObject({
       status: "checked",
-      embed: false,
       home: { returnDays: 14, shipping: false },
       product: { returnDays: 14, shipping: false }
     })
+    expect((await check()).body).not.toHaveProperty("embed")
   })
 
   it("says when the store is behind a password", async () => {

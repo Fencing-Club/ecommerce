@@ -14,6 +14,7 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 - [The sync Worker](sync-worker.md): the app's server, which serves the embedded admin and rebuilds that list when a
   discount changes, its tokens and deploy.
 - [Structured data](structured-data.md): the app embed that describes the store to search engines.
+- [The Structured data page](structured-data-page.md): the admin page where staff edit what search engines see.
 - [Store facts](store-facts.md): the return, shipping, closure and contact facts the embed and themes read.
 - [Development](development.md): function types, builds, sample carts and tests.
 - [Releasing](releasing.md): deploying the app and installing it on a store.
@@ -26,7 +27,8 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 - `shopify.app.toml`: the app's config, access scopes, the sync Worker's webhooks and the metafield declarations.
 - `extensions/bundle-discount`: the discount function, its input query, its generated types and its sample carts.
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
-- `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page.
+- `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page and
+  `admin/src/structured-data` the Structured data page.
 - `vite.config.ts`: builds the embedded admin and the Worker together. `shopify.web.toml` runs them for
   `shopify app dev`.
 - `extensions/storefront`: the app's one theme app extension, with every storefront block and app embed, such as

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { jsonLdNodes, otherStoreMarkup, productPolicyMarkup } from "../shared/storefrontCheck"
+import { embedCode, jsonLdNodes, otherStoreMarkup, productPolicyMarkup, themeName } from "../shared/storefrontCheck"
 
 const script = (value: unknown, attributes = "") =>
   `<script type="application/ld+json"${attributes}>${typeof value === "string" ? value : JSON.stringify(value)}</script>`
@@ -24,6 +24,29 @@ describe("reading a page's JSON-LD", () => {
     ].join("\n")
     expect(jsonLdNodes(html).map((node) => node["@type"])).toEqual(["WebSite", "BreadcrumbList", "Product"])
   })
+
+  it("gives the embed's own script laid out to read, and nothing when the embed is off", () => {
+    expect(embedCode(`${script({ "@type": "WebSite" })}\n${embed}`)).toBe(
+      JSON.stringify(
+        {
+          "@context": "https://schema.org",
+          "@type": "OnlineStore",
+          "@id": "https://shop.example/#organization",
+          name: "Shop"
+        },
+        null,
+        2
+      )
+    )
+    expect(embedCode(script({ "@type": "WebSite" }))).toBeUndefined()
+  })
+
+  it("reads the live theme's name from the page", () => {
+    const html =
+      '<script>var Shopify = Shopify || {};\nShopify.theme = {"name":"Fencing Club 2.4","id":12,"role":"main"};</script>'
+    expect(themeName(html)).toBe("Fencing Club 2.4")
+    expect(themeName("<p>No theme here</p>")).toBeUndefined()
+  })
 })
 
 describe("finding another description of the store", () => {
@@ -35,12 +58,26 @@ describe("finding another description of the store", () => {
         name: "Shop",
         hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", merchantReturnDays: 14 }
       })
-    expect(otherStoreMarkup(html)).toEqual({ returnDays: 14, shipping: false })
+    expect(otherStoreMarkup(html)).toEqual({
+      returns: true,
+      returnDays: 14,
+      shipping: false,
+      code: JSON.stringify(
+        {
+          "@type": "Organization",
+          name: "Shop",
+          hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", merchantReturnDays: 14 }
+        },
+        null,
+        2
+      )
+    })
   })
 
   it("finds store types such as ClothingStore, and their shipping service", () => {
     const html = script({ "@type": "ClothingStore", name: "Shop", hasShippingService: { "@type": "ShippingService" } })
-    expect(otherStoreMarkup(html)).toEqual({ shipping: true })
+    expect(otherStoreMarkup(html)).toMatchObject({ returns: false, shipping: true })
+    expect(otherStoreMarkup(html)).not.toHaveProperty("returnDays")
   })
 
   it("leaves out a node that only points at the embed's store", () => {
@@ -57,7 +94,8 @@ describe("finding a product page's own policies", () => {
 
   it("finds a return policy written into the offer", () => {
     const html = product({ hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", merchantReturnDays: 14 } })
-    expect(productPolicyMarkup(html)).toEqual({ returnDays: 14, shipping: false })
+    expect(productPolicyMarkup(html)).toMatchObject({ returns: true, returnDays: 14, shipping: false })
+    expect(JSON.parse(productPolicyMarkup(html)?.code ?? "")).toMatchObject({ "@type": "Product", name: "Mask" })
   })
 
   it("finds shipping details in a product group's variants", () => {
@@ -67,7 +105,7 @@ describe("finding a product page's own policies", () => {
         { "@type": "Product", offers: { shippingDetails: { "@type": "OfferShippingDetails", shippingRate: {} } } }
       ]
     })
-    expect(productPolicyMarkup(html)).toEqual({ shipping: true })
+    expect(productPolicyMarkup(html)).toMatchObject({ returns: false, shipping: true })
   })
 
   it("leaves out offers that point at the store's policies by @id", () => {

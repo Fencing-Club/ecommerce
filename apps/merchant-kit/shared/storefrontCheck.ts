@@ -7,12 +7,23 @@
 /** The `id` of the embed's script, which tells it apart from other JSON-LD on a page. */
 export const embedScriptId = "merchant-kit-structured-data"
 
-/** Another description of the store or its policies, with the return window it gives when it gives one. */
-export type OtherMarkup = { returnDays?: number; shipping: boolean }
+/**
+ * Another description of the store or its policies: the return window it gives when it gives one, whether it describes
+ * shipping, and its JSON-LD, so staff can find where it comes from.
+ */
+export type OtherMarkup = { returns: boolean; returnDays?: number; shipping: boolean; code: string }
 
 export type StorefrontCheck =
   | { status: "password" | "unreachable" }
-  | { status: "checked"; embed: boolean; home: OtherMarkup | null; product: OtherMarkup | null }
+  | {
+      status: "checked"
+      /** The embed's JSON-LD as the home page sends it, or undefined when the embed is off. */
+      embed: string | undefined
+      /** The name of the live theme, which every storefront page gives in `Shopify.theme`. */
+      theme: string | undefined
+      home: OtherMarkup | null
+      product: OtherMarkup | null
+    }
 
 type Node = Record<string, unknown>
 
@@ -28,12 +39,45 @@ function list(value: unknown): unknown[] {
 
 const types = (node: Node) => list(node["@type"]).filter((type): type is string => typeof type === "string")
 
+const jsonLdScripts = (html: string) =>
+  [...html.matchAll(/<script\b([^>]*)type=["']?application\/ld\+json["']?([^>]*)>([\s\S]*?)<\/script>/gi)].map(
+    ([, before, after, body]) => ({ isEmbed: `${before} ${after}`.includes(embedScriptId), body })
+  )
+
+/** JSON, laid out to read, or undefined when it isn't valid. */
+function readable(json: string) {
+  try {
+    return JSON.stringify(JSON.parse(json), null, 2)
+  } catch {
+    return undefined
+  }
+}
+
+/** The embed's JSON-LD on a page, laid out to read, or undefined when the embed is off. */
+export function embedCode(html: string): string | undefined {
+  const script = jsonLdScripts(html).find(({ isEmbed }) => isEmbed)
+  return script ? (readable(script.body) ?? script.body.trim()) : undefined
+}
+
+/** The live theme's name, from the `Shopify.theme` object Shopify adds to every storefront page. */
+export function themeName(html: string): string | undefined {
+  const theme = html.match(/Shopify\.theme\s*=\s*(\{[^\n;]*\})\s*;/)?.[1]
+  if (!theme) {
+    return undefined
+  }
+  try {
+    const { name } = JSON.parse(theme) as { name?: unknown }
+    return typeof name === "string" ? name : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** Every top-level node of a page's JSON-LD, outside the embed's own script. A script that isn't valid JSON is skipped. */
 export function jsonLdNodes(html: string): Node[] {
-  const scripts = html.matchAll(/<script\b([^>]*)type=["']?application\/ld\+json["']?([^>]*)>([\s\S]*?)<\/script>/gi)
-  return [...scripts]
-    .flatMap(([, before, after, body]) => {
-      if (`${before} ${after}`.includes(embedScriptId)) {
+  return jsonLdScripts(html)
+    .flatMap(({ isEmbed, body }) => {
+      if (isEmbed) {
         return []
       }
       try {
@@ -65,17 +109,22 @@ export function otherStoreMarkup(html: string): OtherMarkup | null {
   if (stores.length === 0) {
     return null
   }
-  const days = returnDays(stores.flatMap((store) => list(store.hasMerchantReturnPolicy)))
+  const policies = stores.flatMap((store) => list(store.hasMerchantReturnPolicy))
+  const days = returnDays(policies)
   return {
+    returns: policies.length > 0,
     ...(days === undefined ? {} : { returnDays: days }),
-    shipping: stores.some((store) => store.hasShippingService !== undefined)
+    shipping: stores.some((store) => store.hasShippingService !== undefined),
+    code: JSON.stringify(stores.length === 1 ? stores[0] : stores, null, 2)
   }
 }
 
 /** A product page's own return policy or shipping details, which Google uses ahead of the store's. */
 export function productPolicyMarkup(html: string): OtherMarkup | null {
-  const offers = jsonLdNodes(html)
-    .filter((node) => types(node).some((type) => type === "Product" || type === "ProductGroup"))
+  const products = jsonLdNodes(html).filter((node) =>
+    types(node).some((type) => type === "Product" || type === "ProductGroup")
+  )
+  const offers = products
     .flatMap((product) => [product, ...list(product.hasVariant).filter(isNode)])
     .flatMap((product) => list(product.offers).filter(isNode))
   const policies = offers
@@ -88,7 +137,12 @@ export function productPolicyMarkup(html: string): OtherMarkup | null {
     return null
   }
   const days = returnDays(policies)
-  return { ...(days === undefined ? {} : { returnDays: days }), shipping }
+  return {
+    returns: policies.length > 0,
+    ...(days === undefined ? {} : { returnDays: days }),
+    shipping,
+    code: JSON.stringify(products.length === 1 ? products[0] : products, null, 2)
+  }
 }
 
 /** Shipping details that only point at the store's shipping service. */

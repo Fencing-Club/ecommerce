@@ -184,5 +184,340 @@
     "variant": "Each variant counts alone",
     "product": "A product's variants count together",
     "offer": "Any mix counts together"
+  },
+  "structuredData": {
+    "heading": "Structured data",
+    "loadFailed": {
+      "heading": "Store details didn't load",
+      "body": "Shopify didn't return your store's details."
+    },
+    "fixFields": "Fix the highlighted fields to save.",
+    "saveFailed": "Changes didn't save. Try again.",
+    "save": "Save",
+    "discard": "Discard",
+    "span": "{{from}} to {{to}}",
+    "to": "to",
+    "days": "days",
+    "time": {
+      "midnight": "Midnight"
+    },
+    "actions": {
+      "edit": "Edit",
+      "delete": "Delete",
+      "done": "Done",
+      "cancel": "Cancel"
+    },
+    "banners": {
+      "embedOff": {
+        "heading": "Search engines can't see these details",
+        "body": "Turn on the Merchant Kit app embed in {{theme}}, your live theme.",
+        "bodyNoTheme": "Turn on the Merchant Kit app embed in your live theme."
+      },
+      "home": {
+        "heading": "Your store is described twice",
+        "body": "Your home page has a second description of your store. It comes from your theme or another app, and search engines may use either one. Remove it from your theme code or turn it off in the other app.",
+        "bodyWithDays": {
+          "one": "Your home page has a second description of your store, with a {{count}}-day return window. It comes from your theme or another app, and search engines may use either one. Remove it from your theme code or turn it off in the other app.",
+          "other": "Your home page has a second description of your store, with a {{count}}-day return window. It comes from your theme or another app, and search engines may use either one. Remove it from your theme code or turn it off in the other app."
+        }
+      },
+      "product": {
+        "returnsHeading": "Your product pages have their own return policy",
+        "returnsBody": "Product pages describe their own return policy, and Google uses that instead of this one. It comes from your theme or another app. Remove it from your theme code or turn it off in the other app.",
+        "returnsBodyWithDays": {
+          "one": "Product pages describe a {{count}}-day return window, and Google uses that instead of this one. It comes from your theme or another app. Remove it from your theme code or turn it off in the other app.",
+          "other": "Product pages describe a {{count}}-day return window, and Google uses that instead of this one. It comes from your theme or another app. Remove it from your theme code or turn it off in the other app."
+        },
+        "shippingHeading": "Your product pages have their own shipping details",
+        "shippingBody": "Product pages describe their own shipping, and Google uses that instead of this page. It comes from your theme or another app. Remove it from your theme code or turn it off in the other app.",
+        "bothHeading": "Your product pages have their own return policy and shipping",
+        "bothBody": "Product pages describe their own return policy and shipping, and Google uses those instead of this page. They come from your theme or another app. Remove them from your theme code or turn them off in the other app."
+      },
+      "both": {
+        "heading": "Other markup describes your store and products",
+        "body": "Your home page has a second description of your store, and your product pages have their own return policy or shipping. They come from your theme or another app, and Google may use them instead of this page. Remove them from your theme code or turn them off in the other app."
+      },
+      "viewCode": "View its code"
+    },
+    "store": {
+      "heading": "Store details",
+      "intro": "From Shopify. Search engines use these to recognize your store. Change them where they're set.",
+      "brand": "From Brand settings",
+      "brandLogo": "Logo, from Brand settings",
+      "brandLogoSocial": {
+        "one": "Logo and {{count}} social profile, from Brand settings",
+        "other": "Logo and {{count}} social profiles, from Brand settings"
+      },
+      "brandLink": "Brand",
+      "noEmail": "No store email",
+      "phone": "{{phone}}, from General settings",
+      "noPhone": "No phone number, from General settings",
+      "generalLink": "General",
+      "policies": "Refund and shipping policies",
+      "policiesBody": "Search engines link to these pages",
+      "noPolicies": "No refund or shipping policy",
+      "noPoliciesBody": "Add them so search engines can link to them",
+      "policiesLink": "Policies",
+      "addressSeen": "Store address, from General settings. Search engines see it because customers can visit.",
+      "addressPrivate": "Store address, from General settings. Hidden from search engines."
+    },
+    "returns": {
+      "heading": "Returns",
+      "intro": "Google can show your return window and fees beside your products.",
+      "copy": "Shopify doesn't share return rules with apps, so copy yours here.",
+      "rulesLink": "Return rules",
+      "add": "Add return policy",
+      "accept": "Accept returns",
+      "windows": {
+        "days": "Within a set number of days",
+        "unlimited": "Any time",
+        "none": "No returns"
+      },
+      "window": "Return window",
+      "windowDetails": "Counted from delivery.",
+      "countries": "Countries",
+      "noCountries": "No countries chosen",
+      "countriesDetails": "Where customers can send items back from. Starts as the countries you ship to.",
+      "countriesDetailsMany": "Where customers can send items back from. Starts as your store's country.",
+      "methods": "Return methods",
+      "methodOptions": {
+        "mail": "By mail",
+        "inStore": "In store",
+        "kiosk": "At a kiosk"
+      },
+      "shipping": "Return shipping",
+      "fees": {
+        "free": "Free",
+        "flat": "Flat fee",
+        "customer": "Customer pays"
+      },
+      "flatFee": "Return shipping fee",
+      "label": "Return label",
+      "labels": {
+        "print": "Emailed to print",
+        "inBox": "In the box",
+        "customer": "Customer arranges it"
+      },
+      "defectsFree": "Free returns for faulty items",
+      "restocking": "Restocking fee",
+      "restockingDetails": "Leave empty for no fee.",
+      "refunds": "Refunds",
+      "refundOptions": {
+        "full": "Money back",
+        "exchange": "Exchange",
+        "storeCredit": "Store credit"
+      },
+      "conditions": "Items accepted",
+      "conditionOptions": {
+        "new": "New",
+        "used": "Used",
+        "damaged": "Damaged"
+      },
+      "conditionsDetails": "Unused items in their original condition count as new."
+    },
+    "shipping": {
+      "heading": "Shipping",
+      "intro": "When orders leave and how long they take to arrive. Google uses these for delivery estimates in search results.",
+      "cutoff": "Order cutoff",
+      "noCutoff": "No cutoff",
+      "timeZone": "{{zone}}, your store's time zone.",
+      "days": "Dispatch days",
+      "daysDetails": "Orders placed after the cutoff, or on other days, leave on the next dispatch day.",
+      "fulfillment": "Fulfillment time",
+      "fulfillmentDays": {
+        "one": "{{count}} business day, from Shipping and delivery",
+        "other": "{{count}} business days, from Shipping and delivery"
+      },
+      "fulfillmentUnset": "Not set in Shipping and delivery",
+      "settingsLink": "Shipping and delivery",
+      "zones": "Delivery times by zone",
+      "transit": "Business days in transit",
+      "fastest": "Fewest business days in transit to {{zone}}",
+      "slowest": "Most business days in transit to {{zone}}",
+      "zonesDetails": "Zones and rates come from your general shipping profile. Shopify can't tell apps how long carriers take, so enter the business days for each zone's cheapest rate.",
+      "noZones": "Your general shipping profile has no zones yet. Add them in Shipping and delivery."
+    },
+    "rates": {
+      "free": "Free",
+      "flat": "{{price}} flat",
+      "over": "{{price}} over {{total}}",
+      "under": "{{price}} under {{total}}",
+      "calculatedToo": "Calculated rates at checkout aren't shared",
+      "calculatedOnly": "Calculated rates at checkout, which aren't shared"
+    },
+    "closures": {
+      "heading": "Holidays and closures",
+      "intro": "Days you don't ship or open the shop. Delivery estimates skip them, and your opening hours show them as closed.",
+      "add": "Add closure",
+      "actions": "Actions for {{name}}",
+      "shipsOn": "Orders placed during it ship {{date}}",
+      "vacation": "Vacation",
+      "vacationShips": "Orders placed during it ship {{date}}, from vacation mode",
+      "vacationLink": "Vacation mode"
+    },
+    "closureDialog": {
+      "addHeading": "Add closure",
+      "editHeading": "Edit closure",
+      "name": "Name",
+      "starts": "Starts",
+      "ends": "Ends",
+      "ships": "Orders placed during it ship",
+      "nextDay": "On the next dispatch day, {{date}}",
+      "nextDayUnknown": "On the next dispatch day",
+      "setDate": "On a set date",
+      "shipsOn": "Ship date"
+    },
+    "support": {
+      "heading": "Customer support",
+      "intro": "When customers can reach you, and any other teams they can contact.",
+      "hours": "Support hours",
+      "hoursDetails": "For your store email and phone."
+    },
+    "contacts": {
+      "heading": "Other contacts",
+      "add": "Add contact",
+      "actions": "Actions for {{name}}",
+      "hours": "{{days}}, {{opens}} to {{closes}}"
+    },
+    "contactTypes": {
+      "customerService": "Customer service",
+      "sales": "Sales",
+      "technicalSupport": "Technical support",
+      "billingSupport": "Billing"
+    },
+    "contactDialog": {
+      "addHeading": "Add contact",
+      "editHeading": "Edit contact",
+      "type": "Type",
+      "name": "Name",
+      "nameDetails": "Such as Club and team orders.",
+      "email": "Email",
+      "phone": "Phone",
+      "phoneDetails": "Include the country code.",
+      "hours": "Hours"
+    },
+    "hours": {
+      "heading": "Opening hours",
+      "intro": "When customers can visit your shop.",
+      "visitable": "Customers can visit the shop",
+      "visitableDetails": "Search engines see your store address only when customers can visit.",
+      "closed": "Closed",
+      "anyTime": "Any time",
+      "set": "Set hours",
+      "days": "Days",
+      "opens": "{{day}} opens",
+      "closes": "{{day}} closes"
+    },
+    "countries": {
+      "heading": "Return countries",
+      "search": "Search countries",
+      "noMatches": "No countries found",
+      "shipped": "Countries you ship to",
+      "others": "Other countries",
+      "zoneChosen": {
+        "one": "{{chosen}} of {{count}} chosen",
+        "other": "{{chosen}} of {{count}} chosen"
+      },
+      "count": {
+        "one": "{{count}} country",
+        "other": "{{count}} countries"
+      },
+      "limit": {
+        "one": "Google reads up to {{max}} countries. {{count}} chosen.",
+        "other": "Google reads up to {{max}} countries. {{count}} chosen."
+      },
+      "tooMany": "Choose up to {{max}} countries."
+    },
+    "embed": {
+      "heading": "App embed",
+      "on": "On",
+      "off": "Off",
+      "checking": "Checking your live theme.",
+      "onBody": "Adds this markup to {{theme}}, your live theme. Nothing is added to your theme code.",
+      "onBodyNoTheme": "Adds this markup to your live theme. Nothing is added to your theme code.",
+      "offBody": "Nothing is added to your store while it's off.",
+      "unreachable": "Merchant Kit couldn't reach your store to check it.",
+      "password": "Your store is behind a password, so Merchant Kit can't check it.",
+      "turnOn": "Turn on app embed",
+      "test": "Test with Google",
+      "viewCode": "View code",
+      "saveFirst": "Save first to test your changes."
+    },
+    "code": {
+      "embedHeading": "Markup Merchant Kit adds",
+      "conflictHeading": "Other markup on your store",
+      "copy": "Copy code",
+      "copied": "Code copied"
+    },
+    "summary": {
+      "heading": "What search engines see",
+      "store": "{{name}}, with its {{details}}",
+      "logo": "logo",
+      "social": {
+        "one": "{{count}} social profile",
+        "other": "{{count}} social profiles"
+      },
+      "email": "email",
+      "phone": "phone",
+      "noReturns": "No returns.",
+      "returnsWithin": {
+        "one": "Returns within {{count}} day of delivery, {{methods}}.",
+        "other": "Returns within {{count}} days of delivery, {{methods}}."
+      },
+      "returnsAnyTime": "Returns any time, {{methods}}.",
+      "methods": {
+        "mail": "by mail",
+        "inStore": "in store",
+        "kiosk": "at a kiosk"
+      },
+      "feeFree": "Return shipping is free.",
+      "feeFlat": "Return shipping costs {{price}}.",
+      "feeCustomer": "Customers pay return shipping.",
+      "feeCustomerExceptFaulty": "Customers pay return shipping, except for faulty items.",
+      "orderBy": "Order by {{time}} {{zone}}, {{days}}.",
+      "shipsOn": "Orders leave {{days}}.",
+      "shipsIn": {
+        "one": "Ships in {{count}} business day.",
+        "other": "Ships in {{count}} business days."
+      },
+      "shipsInArrives": {
+        "one": "Ships in {{count}} business day. Delivery takes {{min}} to {{max}} business days in the {{zone}} zone.",
+        "other": "Ships in {{count}} business days. Delivery takes {{min}} to {{max}} business days in the {{zone}} zone."
+      },
+      "arrives": "Delivery takes {{min}} to {{max}} business days in the {{zone}} zone.",
+      "closed": "Closed {{dates}} for {{name}}",
+      "contacts": "{{types}} contacts",
+      "visits": {
+        "one": "Shop open {{count}} day a week",
+        "other": "Shop open {{count}} days a week"
+      },
+      "visitsIn": {
+        "one": "Shop open {{count}} day a week in {{city}}",
+        "other": "Shop open {{count}} days a week in {{city}}"
+      },
+      "noVisits": "No shop to visit, so your address stays hidden",
+      "note": "Google may take a few days to show changes. Merchant Center and Search Console settings come first where both exist."
+    },
+    "errors": {
+      "returnDays": "Enter a number of days from 1 to 365.",
+      "countries": "Choose at least one country.",
+      "methods": "Choose at least one return method.",
+      "refunds": "Choose at least one refund type.",
+      "flatFee": "Enter an amount above 0.",
+      "restocking": "Enter a whole percentage from 1 to 100, or leave it empty.",
+      "transit": "Enter days from 0 to 99, with the fewest first.",
+      "noDays": "Choose at least one day.",
+      "hours": "Choose a closing time after the opening time.",
+      "contactWays": "Add an email or phone number.",
+      "email": "Enter an email address like name@example.com.",
+      "phone": "Enter a phone number with its country code, like +1 555 555 0100.",
+      "closureName": "Enter a name.",
+      "date": "Choose a date.",
+      "endsOn": "Choose an end date on or after the start date.",
+      "shipsOn": "Choose a ship date after the closure ends."
+    }
+  },
+  "nav": {
+    "structuredData": "Structured data"
   }
 }
