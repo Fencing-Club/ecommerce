@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest"
 import type { IssuePage, SourceRow } from "../../shared/issueReport"
+import type { GoogleFinding } from "../../shared/searchConsole"
 import messages from "../locales/en.default.json"
 import { createI18n } from "../src/adminApi"
 import {
+  googleLine,
   issueAction,
   issueBody,
   issueMeta,
   issueTitle,
+  onDayPhrase,
   pagesPhrase,
   recheckPrompt,
   rowAction,
@@ -130,5 +133,49 @@ describe("the fix for an issue", () => {
   it("asks about the change the fix needed before checking again", () => {
     expect(recheckPrompt(t, "no-barcode")).toBe(t("recheck.no-barcode"))
     expect(recheckPrompt(t, "invalid-rating")).toBe(t("recheck.default"))
+  })
+})
+
+describe("Google's line under an issue", () => {
+  const results = (...each: (GoogleFinding | undefined)[]) =>
+    new Map(each.flatMap((result, index) => (result ? [[index + 1, result] as const] : [])))
+
+  it("agrees when Google found the problem on every page it can say about", () => {
+    expect(googleLine(t, pages(4), results("found", "found", "found"))).toEqual({
+      found: true,
+      text: "Google found this too, on 3 products."
+    })
+  })
+
+  it("says how many Google found, and why it missed the rest when it hasn't crawled them since", () => {
+    expect(googleLine(t, pages(2), results("found", "notCrawled"))?.text).toBe(
+      "Google found this on 1 of 2 products. It last crawled the other before the problem started."
+    )
+    expect(googleLine(t, pages(3), results("found", "notCrawled", "notFound"))?.text).toBe(
+      "Google found this on 1 of 3 products."
+    )
+  })
+
+  it("says when Google hasn't crawled the pages since, or didn't find the problem", () => {
+    expect(googleLine(t, pages(2), results("notCrawled", "notCrawled"))).toEqual({
+      found: false,
+      text: "Google hasn't crawled these 2 products since the problem started."
+    })
+    expect(googleLine(t, pages(3), results("notFound", "notCrawled"))?.text).toBe(
+      "Google didn't find this on 1 of 2 products."
+    )
+  })
+
+  it("speaks of the home page by name", () => {
+    expect(googleLine(t, [page(1, "home")], results("found"))?.text).toBe("Google found this too.")
+  })
+
+  it("says nothing when Google can't say about any of the pages", () => {
+    expect(googleLine(t, pages(2), results())).toBeNull()
+  })
+
+  it("says the day Google last answered", () => {
+    expect(onDayPhrase(t, i18n, now, now, timeZone)).toBe("today")
+    expect(onDayPhrase(t, i18n, Date.parse("2026-12-09T18:00:00Z"), now, timeZone)).toBe("on Dec 9")
   })
 })

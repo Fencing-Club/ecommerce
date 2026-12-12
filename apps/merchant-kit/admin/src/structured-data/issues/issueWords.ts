@@ -11,6 +11,7 @@ import {
 } from "../../../../shared/issueReport"
 import { markupRules, type RuleId } from "../../../../shared/markupRules"
 import type { PageKind } from "../../../../shared/pageMarkup"
+import { type GoogleFinding, googleTally } from "../../../../shared/searchConsole"
 import type { I18n } from "../../adminApi"
 
 type Translate = (name: string, options?: Record<string, string | number>) => string
@@ -388,4 +389,54 @@ export function publishMarks(publishes: readonly PublishRow[], timeZone: string)
     date: localDate(publish.publishedAt, timeZone),
     label: shortThemeName(publish.themeName, sorted[index - 1]?.themeName)
   }))
+}
+
+/** "today", "yesterday" or "on Dec 9", for when Google last answered or stopped answering. */
+export function onDayPhrase(t: Translate, i18n: Pick<I18n, "formatDate">, time: number, now: number, timeZone: string) {
+  const day = dayPhrase(t, i18n, time, now, timeZone)
+  return day === t("when.todayShort") || day === t("when.yesterdayShort") ? day : t("when.onDate", { date: day })
+}
+
+/**
+ * The line under an issue saying what Google found on its pages, or null when Google can't say about any of them.
+ * `found` is whether Google found the problem on at least one page.
+ */
+export function googleLine(
+  t: Translate,
+  pages: readonly IssuePage[],
+  results: ReadonlyMap<number, GoogleFinding>
+): { found: boolean; text: string } | null {
+  const judged = pages.filter(({ findingId }) => results.has(findingId))
+  const tally = googleTally(judged.map(({ findingId }) => results.get(findingId)))
+  const total = judged.length
+  if (total === 0) {
+    return null
+  }
+  const home = sharedKind(judged) === "home"
+  if (tally.found === total) {
+    return {
+      found: true,
+      text: home ? t("google.line.foundHome") : t("google.line.foundAll", { pages: pagesPhrase(t, judged) })
+    }
+  }
+  if (tally.found > 0) {
+    const found = judged.filter(({ findingId }) => results.get(findingId) === "found")
+    const rest = tally.notFound === 0 ? ` ${t("google.line.notCrawledRest", { count: tally.notCrawled })}` : ""
+    return { found: true, text: `${t("google.line.foundSome", { pages: pagesPhrase(t, found, total) })}${rest}` }
+  }
+  if (tally.notCrawled === total) {
+    return {
+      found: false,
+      text: home
+        ? t("google.line.notCrawledHome")
+        : t("google.line.notCrawled", { count: total, noun: pagesNoun(t, judged) })
+    }
+  }
+  const missed = judged.filter(({ findingId }) => results.get(findingId) === "notFound")
+  return {
+    found: false,
+    text: home
+      ? t("google.line.notFoundHome")
+      : t("google.line.notFound", { pages: pagesPhrase(t, missed, missed.length < total ? total : undefined) })
+  }
 }

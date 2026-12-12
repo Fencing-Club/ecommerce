@@ -1,7 +1,8 @@
 // Structured data checks: the Worker reads a shop's storefront pages as a visitor would, through a queue a few pages at
 // a time, and keeps what each page's structured data got wrong. Each morning at 6 in the shop's time zone it reads up
 // to 250 pages, a theme publish reads one page of each kind, and staff can check now or check chosen pages. A check
-// that finds new errors emails staff, at most once a day. See docs/structured-data-issues.md.
+// that finds new errors emails staff, at most once a day. A shop that connected Search Console also gets Google's
+// verdict on each page read. See docs/structured-data-issues.md and docs/search-console.md.
 import { and, asc, desc, eq, inArray, isNull, lt } from "drizzle-orm"
 import { request } from "../../shared/adminApi"
 import {
@@ -39,6 +40,7 @@ import {
   structuredDataThemePublishes as publishes
 } from "./db/schema"
 import { sendBatch } from "./resend"
+import { inspectPages } from "./searchConsole"
 import { fromHeader, shopSender } from "./sender"
 import { connectedShops, type Env, shopAdmin } from "./shopify"
 import { reportRows } from "./structuredDataRows"
@@ -535,6 +537,11 @@ export async function continueCheck(env: Env, message: CheckMessage, now = Date.
       await recordPage(env, check, page, read, now)
     }
   }
+  // Google's verdict on the pages that loaded, for a shop that connected Search Console. It never fails the check.
+  const loaded = next.filter((_, index) => reads[index]?.outcome === "checked")
+  await inspectPages(env, check.shop, storefront.origin, loaded, now).catch((error: unknown) =>
+    console.error(`Search Console inspections for ${check.shop} failed`, error)
+  )
   // A theme published meanwhile can add pages to the check, so it looks again before it ends.
   if (await pendingPage(env, check.id)) {
     await env.CHECKS.send(message)

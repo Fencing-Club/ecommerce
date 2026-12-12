@@ -78,6 +78,8 @@ From `apps/merchant-kit`, signed in with `pnpm exec wrangler login`:
 5. Once: `pnpm exec wrangler secret put AWS_ACCESS_KEY_ID --config worker/wrangler.jsonc`, then the same for
    `AWS_SECRET_ACCESS_KEY`, pasting an access key of the AWS user that reads the queue; see [events](events.md).
 6. Once: `pnpm exec wrangler queues create merchant-kit-checks`, the queue structured data checks run through.
-7. Before deploying a Worker whose database changed, apply its migrations; see [the database](database.md).
+7. Once: `pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET --config worker/wrangler.jsonc`, pasting the secret of
+   the app's Google OAuth client; see [Search Console](search-console.md#googles-setup).
+8. Before deploying a Worker whose database changed, apply its migrations; see [the database](database.md).
 
 Then release the app, which sends Shopify the event subscriptions and the app proxy; see [releasing](releasing.md).

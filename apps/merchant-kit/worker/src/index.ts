@@ -4,10 +4,12 @@
 // in the shipping settings. Shopify reports each change as an event, which waits in an SQS queue the Worker reads each
 // minute, and the Worker rebuilds the copy with the app's own code. It also adds the custom gifts a shopper chose to
 // each new order, records the rewards each order got for the Rewards page's results, and checks each shop's structured
-// data, through its own queue. Once a day it rebuilds every connected shop's copy and refreshes its store facts from
-// Shopify's shipping settings, once an hour it sends any alerts left waiting and starts the structured data checks due
-// at 6 AM in each shop's time zone, and every five minutes it turns free shipping's rates on or off at its dates. See
-// docs/sync-worker.md, docs/events.md, docs/app-home.md and docs/structured-data-issues.md.
+// data, through its own queue, with Google's verdict from Search Console for shops that connect it. Once a day it
+// rebuilds every connected shop's copy, refreshes its store facts from Shopify's shipping settings and reads Search
+// Console's rich result impressions, once an hour it sends any alerts left waiting and starts the structured data
+// checks due at 6 AM in each shop's time zone, and every five minutes it turns free shipping's rates on or off at its
+// dates. See docs/sync-worker.md, docs/events.md, docs/app-home.md, docs/structured-data-issues.md and
+// docs/search-console.md.
 import { syncFreeShippingDates, syncStorefrontRewards } from "../../shared/rewardsAdmin"
 import { rewardedOrdersMeta } from "../../shared/rewardsResults"
 import { syncStoreFacts } from "../../shared/storeFactsSync"
@@ -19,6 +21,15 @@ import { addCustomGiftsToOrder } from "./orderGifts"
 import { readQueue, sqsQueue } from "./queue"
 import { forgetCustomer, forgetShopRestock, hasWaitingFor, sendRestockAlerts, sweepRestock } from "./restock"
 import { forgetRewardOrder, forgetShopResults, hasRewardedOrders, recordRewardOrder } from "./rewardResults"
+import {
+  callbackPath,
+  finishSignIn,
+  forgetSearchConsole,
+  pruneImpressions,
+  refreshSearchConsole,
+  searchConsoleShops,
+  startSignIn
+} from "./searchConsole"
 import { removeSendingDomain } from "./sender"
 import {
   accessToken,
@@ -33,11 +44,13 @@ import {
 } from "./shopify"
 import {
   type CheckMessage,
+  CheckRunningError,
   continueCheck,
   forgetShopChecks,
   pruneChecks,
   refreshTimeZone,
   scheduleChecks,
+  startCheck,
   themePublished
 } from "./structuredDataChecks"
 import { forgetShopTemplates } from "./templates"
@@ -130,16 +143,33 @@ const syncTopics = new Set([
 type Context = { waitUntil(promise: Promise<unknown>): void }
 
 /**
- * Erases everything the app holds for a shop: its sending domain, in Resend too, its email, its rewarded orders and
- * its tokens.
+ * Erases everything the app holds for a shop: its sending domain, in Resend too, its email, its rewarded orders, its
+ * structured data checks, its Search Console connection, at Google too, and its tokens.
  */
 async function eraseShop(env: Env, shop: string) {
   await removeSendingDomain(env, shop)
   await forgetShopRestock(env, shop)
   await forgetShopTemplates(env, shop)
   await forgetShopResults(env, shop)
+  await forgetSearchConsole(env, shop)
   await forgetShopChecks(env, shop)
   await forgetShop(env, shop)
+}
+
+/**
+ * Google's sign-in window comes back here. Once a shop connects, a check of the whole store starts, so Google's
+ * verdict on each page comes without waiting for the morning.
+ */
+async function searchConsoleCallback(request: Request, env: Env) {
+  const { shop, page } = await finishSignIn(request, env)
+  if (shop) {
+    await startCheck(env, shop, "manual").catch((error: unknown) => {
+      if (!(error instanceof CheckRunningError)) {
+        console.error(`The check after connecting Search Console for ${shop} didn't start`, error)
+      }
+    })
+  }
+  return page
 }
 
 /**
@@ -262,6 +292,12 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (pathname === "/connect" && request.method === "POST") {
     return connect(request, env)
   }
+  if (pathname === "/google/connect" && request.method === "GET") {
+    return startSignIn(request, env)
+  }
+  if (pathname === callbackPath && request.method === "GET") {
+    return searchConsoleCallback(request, env)
+  }
   if (request.method === "GET" || request.method === "HEAD") {
     return adminFile(request, env)
   }
@@ -278,16 +314,24 @@ async function syncFacts(env: Env, shop: string) {
 
 /**
  * Rebuilds every connected shop's copy and refreshes its store facts and time zone, which also renews each shop's
- * tokens, so a shop that goes 90 days without a discount change or an admin visit keeps its refresh token. Then drops
- * structured data checks older than 90 days.
+ * tokens, so a shop that goes 90 days without a discount change or an admin visit keeps its refresh token, and reads
+ * what Search Console says for each shop that connected it. Then drops structured data checks and Search Console
+ * impressions older than 90 days.
  */
 async function syncEveryShop(env: Env) {
+  const withSearchConsole = new Set(await searchConsoleShops(env))
   for (const shop of await connectedShops(env)) {
     await syncShop(env, shop).catch((error: unknown) => console.error(`The daily sync for ${shop} failed`, error))
     await syncFacts(env, shop).catch((error: unknown) => console.error(`The store facts for ${shop} failed`, error))
     await refreshTimeZone(env, shop).catch((error: unknown) => console.error(`The time zone for ${shop} failed`, error))
+    if (withSearchConsole.has(shop)) {
+      await refreshSearchConsole(env, shop).catch((error: unknown) =>
+        console.error(`Search Console for ${shop} failed`, error)
+      )
+    }
   }
   await pruneChecks(env)
+  await pruneImpressions(env)
 }
 
 /** Reads the events waiting in the queue, once it's set up. */

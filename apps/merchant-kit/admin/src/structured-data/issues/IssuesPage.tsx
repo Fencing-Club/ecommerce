@@ -13,11 +13,15 @@ import {
   type IssuesView
 } from "../../../../shared/issuesApi"
 import { pageKinds } from "../../../../shared/pageMarkup"
+import type { SearchConsoleView } from "../../../../shared/searchConsole"
 import type { AdminApi } from "../../adminApi"
 import { embedEditorLink } from "../structuredDataApi"
+import { GoogleSection } from "./GoogleSection"
 import { AlertEmailDialog, CodeDialog, HowChecksWorkDialog, issueDialogIds } from "./IssueDialogs"
 import { IssueGroups, type ListContext } from "./IssueList"
 import {
+  connectSearchConsole,
+  disconnectSearchConsole,
   fetchFindingCode,
   fetchIssues,
   fetchStaffName,
@@ -36,6 +40,10 @@ type Translate = (name: string, options?: Record<string, string | number>) => st
 
 /** How often the page asks how a running check is going. */
 const pollInterval = 4000
+
+/** While Google's sign-in is open in its own window, the page looks for the result this often, for this long. */
+const signInPoll = 3000
+const signInWait = 5 * 60 * 1000
 
 const pageTypes = ["all", "home", "product", "collection", "page", "article"] as const
 type PageType = (typeof pageTypes)[number]
@@ -99,6 +107,9 @@ export function IssuesPage({ api }: { api: AdminApi }) {
   const [starting, setStarting] = useState(false)
   /** The running check the page last saw, so it can say what the check changed once it ends. */
   const watchedRef = useRef<number | null>(null)
+  /** While Google's sign-in is open: the Search Console state before it, which the page looks for a change from. */
+  const signInRef = useRef<SearchConsoleView["status"] | null>(null)
+  const [signingIn, setSigningIn] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -121,6 +132,10 @@ export function IssuesPage({ api }: { api: AdminApi }) {
             api.toast.show(toast.message, { isError: toast.isError })
           }
           watchedRef.current = found.running?.id ?? null
+          if (signInRef.current !== null && found.searchConsole.status !== signInRef.current) {
+            signInRef.current = null
+            setSigningIn(false)
+          }
         },
         () => {
           if (current && !silent) {
@@ -152,6 +167,34 @@ export function IssuesPage({ api }: { api: AdminApi }) {
     return () => clearInterval(timer)
   }, [runningId])
 
+  // Google's sign-in runs in its own window, which can't tell this page when it's done, so the page looks again every
+  // few seconds, and when staff come back to its tab, until the sign-in could no longer finish.
+  useEffect(() => {
+    if (!signingIn) {
+      return
+    }
+    const until = Date.now() + signInWait
+    const reread = () => {
+      if (Date.now() > until) {
+        signInRef.current = null
+        setSigningIn(false)
+        return
+      }
+      setRead((last) => ({ count: last.count + 1, silent: true }))
+    }
+    const timer = setInterval(reread, signInPoll)
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        reread()
+      }
+    }
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
+  }, [signingIn])
+
   /** Runs a change, then reads the results again; a refused change shows its reason as a toast. */
   const change = async (run: () => Promise<unknown>, done?: string) => {
     try {
@@ -164,6 +207,18 @@ export function IssuesPage({ api }: { api: AdminApi }) {
       api.toast.show(t(running ? "toasts.running" : "toasts.actionFailed"), { isError: !running })
     }
     setRead((last) => ({ count: last.count + 1, silent: true }))
+  }
+
+  /** Opens Google's sign-in in a new window, which can't load in the admin's frame. */
+  const connectGoogle = async (from: SearchConsoleView["status"]) => {
+    try {
+      const { url } = await connectSearchConsole(api)
+      window.open(new URL(url, window.location.origin).href, "_blank")
+      signInRef.current = from
+      setSigningIn(true)
+    } catch {
+      api.toast.show(t("toasts.actionFailed"), { isError: true })
+    }
   }
 
   const check = (pageIds?: readonly number[]) => {
@@ -221,6 +276,13 @@ export function IssuesPage({ api }: { api: AdminApi }) {
     currency: store?.currency ?? null,
     checkedByKind: new Map(pageKinds.map((kind) => [kind, view.pagesByKind[kind] ?? 0])),
     running,
+    google:
+      view.searchConsole.status === "connected"
+        ? {
+            siteUrl: view.searchConsole.siteUrl,
+            results: new Map(view.searchConsole.findings.map(({ findingId, result }) => [findingId, result]))
+          }
+        : null,
     onCheck: (pageIds) => check(pageIds),
     onIgnore: (issue, pageIds) =>
       void change(
@@ -401,6 +463,15 @@ export function IssuesPage({ api }: { api: AdminApi }) {
       </s-paragraph>
 
       <s-stack slot="aside" gap="base">
+        <GoogleSection
+          t={t}
+          i18n={api.i18n}
+          now={now}
+          timeZone={timeZone}
+          view={view.searchConsole}
+          onConnect={() => void connectGoogle(view.searchConsole.status)}
+          onDisconnect={() => void change(() => disconnectSearchConsole(api), t("google.disconnected"))}
+        />
         <s-section heading={t("alerts.heading")}>
           <s-stack gap="small-200">
             <s-checkbox

@@ -1354,7 +1354,8 @@
         "date": "on {{date}} at {{time}}",
         "todayShort": "today",
         "yesterdayShort": "yesterday",
-        "tomorrowShort": "tomorrow"
+        "tomorrowShort": "tomorrow",
+        "onDate": "on {{date}}"
       },
       "status": {
         "checked": "Checked {{count}} pages {{when}}.",
@@ -1798,6 +1799,58 @@
           "page": "Page: {{url}}",
           "problem": "Problem: {{problem}}",
           "script": "Script from {{source}}:"
+        }
+      },
+      "google": {
+        "heading": "Google's own results",
+        "connectBody": "Connect Search Console to see Google's verdict on each page, and how often your products show as rich results.",
+        "connect": "Connect Search Console",
+        "readOnly": "Read-only access",
+        "menu": "Actions for Search Console",
+        "open": "Open Search Console",
+        "disconnect": "Disconnect",
+        "disconnected": "Search Console disconnected.",
+        "impressions": "Times your products showed as rich results in the last 30 days",
+        "pages": {
+          "valid": {
+            "one": "1 page valid for rich results",
+            "other": "{{count}} pages valid for rich results"
+          },
+          "errors": {
+            "one": "1 page with rich result errors",
+            "other": "{{count}} pages with rich result errors"
+          },
+          "notIndexed": {
+            "one": "1 page Google hasn't indexed",
+            "other": "{{count}} pages Google hasn't indexed"
+          },
+          "noMarkup": {
+            "one": "1 page without rich result markup",
+            "other": "{{count}} pages without rich result markup"
+          }
+        },
+        "waiting": "Google's verdict on each page comes as checks read it.",
+        "updated": "From Search Console, updated {{when}}. Google's results can lag a few days behind your changes.",
+        "missing": "{{host}} isn't in this account's Search Console. Add it there, or connect another account.",
+        "another": "Connect another account",
+        "lost": "Merchant Kit lost access to Search Console {{when}}, so Google's results stop there.",
+        "reconnect": "Reconnect",
+        "requestIndexing": "Request indexing",
+        "line": {
+          "foundAll": "Google found this too, on {{pages}}.",
+          "foundHome": "Google found this too.",
+          "foundSome": "Google found this on {{pages}}.",
+          "notCrawledRest": {
+            "one": "It last crawled the other before the problem started.",
+            "other": "It last crawled the others before the problem started."
+          },
+          "notCrawled": {
+            "one": "Google hasn't crawled this {{noun}} since the problem started.",
+            "other": "Google hasn't crawled these {{count}} {{noun}} since the problem started."
+          },
+          "notCrawledHome": "Google hasn't crawled the home page since the problem started.",
+          "notFound": "Google didn't find this on {{pages}}.",
+          "notFoundHome": "Google didn't find this on the home page."
         }
       }
     },

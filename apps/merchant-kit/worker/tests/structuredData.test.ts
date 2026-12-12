@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { IssuesSummary, IssuesView } from "../../shared/issuesApi"
+import { searchConsoleScope } from "../../shared/searchConsole"
 import { database } from "../src/db"
-import { structuredDataChecks, structuredDataPages } from "../src/db/schema"
+import { searchConsoleInspections, structuredDataChecks, structuredDataPages } from "../src/db/schema"
 import worker, { sweepCron } from "../src/index"
 import { adminCall, defaultSender, eventCall, fakeWorld, otherShop, shop, testEnv, workContext } from "./fakes"
 
 let env: Awaited<ReturnType<typeof testEnv>>
 let world: ReturnType<typeof fakeWorld>
 let store: ReturnType<typeof fakeStorefront>
+let google: ReturnType<typeof fakeGoogle>
 
 const origin = "https://fencing.test"
 const admin = `https://${shop}/admin/api/2026-10/graphql.json`
@@ -105,7 +107,93 @@ function adminAnswer(query: string) {
   if (query.includes("query CheckAlert")) {
     return Response.json({ data: { shop: { name: "Fencing Test", email: "owner@fencing.test" } } })
   }
+  if (query.includes("query SearchConsoleStore")) {
+    return Response.json({ data: { shop: { primaryDomain: { url: `${origin}/` } } } })
+  }
   return undefined
+}
+
+/**
+ * Google for one account: its sign-in's token endpoint, the refresh tokens it still takes, and Search Console's
+ * properties, inspections and impressions.
+ */
+function fakeGoogle() {
+  const state = {
+    sites: [{ siteUrl: "sc-domain:fencing.test", permissionLevel: "siteOwner" }],
+    /** The scopes staff allowed on the consent screen. */
+    scope: searchConsoleScope,
+    /** Refresh tokens Google still takes, so dropping one is staff removing Merchant Kit's access. */
+    live: new Set<string>(),
+    issued: 0,
+    revoked: [] as string[],
+    /** The problems Google reports on a page's rich results, by its address. */
+    problems: new Map<string, string[]>(),
+    inspected: [] as string[]
+  }
+  const json = (body: unknown, status = 200) => Response.json(body, { status })
+  function fetch(url: URL, init: RequestInit | undefined) {
+    if (url.href === "https://oauth2.googleapis.com/token") {
+      const form = new URLSearchParams(String(init?.body))
+      if (form.get("grant_type") === "authorization_code") {
+        if (form.get("code") !== "google-code" || !form.get("code_verifier")) {
+          return json({ error: "invalid_grant" }, 400)
+        }
+        state.issued += 1
+        const refreshToken = `google-refresh-${state.issued}`
+        state.live.add(refreshToken)
+        return json({ access_token: "google-access", refresh_token: refreshToken, scope: state.scope })
+      }
+      return state.live.has(form.get("refresh_token") ?? "")
+        ? json({ access_token: "google-access", expires_in: 3599 })
+        : json({ error: "invalid_grant" }, 400)
+    }
+    if (url.href === "https://oauth2.googleapis.com/revoke") {
+      const token = new URLSearchParams(String(init?.body)).get("token") ?? ""
+      state.revoked.push(token)
+      state.live.delete(token)
+      return new Response(null)
+    }
+    if (url.href === "https://www.googleapis.com/webmasters/v3/sites") {
+      return json({ siteEntry: state.sites })
+    }
+    if (url.href === "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect") {
+      const { inspectionUrl } = JSON.parse(String(init?.body))
+      state.inspected.push(inspectionUrl)
+      const problems = state.problems.get(inspectionUrl)
+      return json({
+        inspectionResult: {
+          indexStatusResult: { verdict: "PASS", lastCrawlTime: new Date().toISOString() },
+          ...(problems
+            ? {
+                richResultsResult: {
+                  verdict: problems.length > 0 ? "FAIL" : "PASS",
+                  detectedItems: [
+                    {
+                      richResultType: "Merchant listings",
+                      items: [
+                        { name: "Item", issues: problems.map((issueMessage) => ({ issueMessage, severity: "ERROR" })) }
+                      ]
+                    }
+                  ]
+                }
+              }
+            : {})
+        }
+      })
+    }
+    if (url.pathname.endsWith("/searchAnalytics/query")) {
+      const appearance = JSON.parse(String(init?.body)).dimensionFilterGroups[0].filters[0].expression
+      const impressions = appearance === "PRODUCT_SNIPPETS" ? 30 : 12
+      return json({
+        rows: [
+          { keys: ["2026-12-09"], impressions },
+          { keys: ["2026-12-10"], impressions }
+        ]
+      })
+    }
+    return undefined
+  }
+  return { state, fetch }
 }
 
 /** Whether Shopify's Admin API is failing. */
@@ -117,10 +205,15 @@ beforeEach(async () => {
   env = await testEnv([shop, otherShop])
   world = fakeWorld()
   store = fakeStorefront()
+  google = fakeGoogle()
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (input, init) => {
       const url = new URL(String(input))
+      const fromGoogle = google.fetch(url, init)
+      if (fromGoogle) {
+        return fromGoogle
+      }
       if (url.href === admin) {
         const found = adminAnswer(JSON.parse(String(init?.body)).query)
         if (found) {
@@ -444,5 +537,159 @@ describe("erasing a shop", () => {
 
     expect(await database(env).select().from(structuredDataPages).all()).toEqual([])
     expect(await database(env).select().from(structuredDataChecks).all()).toEqual([])
+  })
+})
+
+describe("Search Console", () => {
+  const app = "https://worker.test"
+
+  /** Staff connect Search Console: the admin opens the Worker's sign-in in a new window, and Google sends it back. */
+  async function connect(answer: (state: string) => string = (state) => `code=google-code&state=${state}`) {
+    const { url } = await (await adminCall(env, "/structured-data/search-console", { method: "POST" })).json()
+    const start = await worker.fetch(new Request(`${app}${url}`), env)
+    const signIn = new URL(start.headers.get("location") ?? "")
+    const callback = await worker.fetch(
+      new Request(`${app}/google/callback?${answer(signIn.searchParams.get("state") ?? "")}`),
+      env
+    )
+    return { url, start, signIn, callback }
+  }
+
+  const searchConsole = async () => (await view()).searchConsole
+
+  it("connects in its own window, finds the store's property and asks Google about each page a check reads", async () => {
+    await firstCheck()
+    const { start, signIn, callback } = await connect()
+
+    expect(start.status).toBe(302)
+    expect(signIn.origin + signIn.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth")
+    expect(Object.fromEntries(signIn.searchParams)).toMatchObject({
+      client_id: "google-client",
+      redirect_uri: `${app}/google/callback`,
+      scope: searchConsoleScope,
+      access_type: "offline",
+      code_challenge_method: "S256"
+    })
+    expect(callback.status).toBe(200)
+    expect(await callback.text()).toContain("Search Console is connected")
+
+    // Connecting starts a check of the whole store, which asks Google about each page it reads.
+    await runChecks()
+    expect(google.state.inspected.toSorted()).toEqual([
+      `${origin}/`,
+      `${origin}/pages/about`,
+      `${origin}/products/mask`,
+      `${origin}/products/sword`
+    ])
+    expect(await searchConsole()).toMatchObject({
+      status: "connected",
+      siteUrl: "sc-domain:fencing.test",
+      impressions: 84,
+      pages: { valid: 0, errors: 0, notIndexed: 0, noMarkup: 4 },
+      findings: [{ result: "notFound" }]
+    })
+  })
+
+  it("puts Google's verdict beside the issue it agrees with", async () => {
+    google.state.problems.set(`${origin}/products/sword`, ['Missing field "price" (in "offers")'])
+    google.state.problems.set(`${origin}/products/mask`, [])
+    await firstCheck()
+    await connect()
+    await runChecks()
+
+    const { issues, searchConsole: google_ } = await view()
+    const sword = issues[0]?.pages[0]?.findingId
+    expect(google_).toMatchObject({
+      status: "connected",
+      pages: { valid: 1, errors: 1, notIndexed: 0, noMarkup: 2 },
+      findings: [{ findingId: sword, result: "found" }]
+    })
+  })
+
+  it("asks Google about a page at most once a day", async () => {
+    await firstCheck()
+    await connect()
+    await runChecks()
+    await checkNow()
+    await runChecks()
+
+    expect(google.state.inspected.filter((url) => url === `${origin}/products/sword`)).toHaveLength(1)
+  })
+
+  it("works once for each window, and not at all for a stale one", async () => {
+    const { url, signIn } = await connect()
+
+    expect((await worker.fetch(new Request(`${app}${url}`), env)).status).toBe(400)
+    const again = await worker.fetch(
+      new Request(`${app}/google/callback?code=google-code&state=${signIn.searchParams.get("state")}`),
+      env
+    )
+    expect(again.status).toBe(400)
+    expect(await again.text()).toContain("expired")
+  })
+
+  it("stays off when staff cancel or don't allow access, and gives back what they allowed", async () => {
+    await connect((state) => `error=access_denied&state=${state}`)
+    expect(await searchConsole()).toEqual({ status: "off" })
+
+    google.state.scope = "openid"
+    const { callback } = await connect()
+    expect(await callback.text()).toContain("needs permission")
+    expect(google.state.revoked).toEqual(["google-refresh-1"])
+    expect(await searchConsole()).toEqual({ status: "off" })
+  })
+
+  it("says when the account has no property for the store, and finds one staff add later", async () => {
+    google.state.sites = [{ siteUrl: "sc-domain:other.test", permissionLevel: "siteOwner" }]
+    await firstCheck()
+    await connect()
+    expect(await searchConsole()).toEqual({ status: "missing", host: "fencing.test" })
+
+    google.state.sites.push({ siteUrl: `${origin}/`, permissionLevel: "siteFullUser" })
+    vi.setSystemTime(Date.now() + 2 * 60_000)
+    expect(await searchConsole()).toMatchObject({ status: "connected", siteUrl: `${origin}/` })
+  })
+
+  it("shows access lost when Google stops taking the token, until staff reconnect", async () => {
+    await firstCheck()
+    await connect()
+    await runChecks()
+    google.state.live.clear()
+    vi.setSystemTime(Date.now() + 21 * 60 * 60_000)
+
+    await checkNow()
+    await runChecks()
+    expect(await searchConsole()).toEqual({ status: "lost", lostAt: Date.now() })
+
+    await connect()
+    expect(await searchConsole()).toMatchObject({ status: "connected" })
+  })
+
+  it("replaces the token when staff connect another account", async () => {
+    await connect()
+    await connect()
+
+    expect(google.state.revoked).toEqual(["google-refresh-1"])
+  })
+
+  it("disconnects at Google too and forgets what Google said", async () => {
+    await firstCheck()
+    await connect()
+    await runChecks()
+
+    const answer = await adminCall(env, "/structured-data/search-console", { method: "DELETE" })
+
+    expect(answer.status).toBe(204)
+    expect(google.state.revoked).toEqual(["google-refresh-1"])
+    expect(await searchConsole()).toEqual({ status: "off" })
+    expect(await database(env).select().from(searchConsoleInspections).all()).toEqual([])
+  })
+
+  it("is forgotten, at Google too, when the shop is erased", async () => {
+    await connect()
+
+    await eventCall(env, "shop/redact", { shop_domain: shop })
+
+    expect(google.state.revoked).toEqual(["google-refresh-1"])
   })
 })

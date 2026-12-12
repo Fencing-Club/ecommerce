@@ -36,6 +36,8 @@ change elsewhere, and sends the emails.
 - [Structured data checks](structured-data-issues.md): the daily check of every page's JSON-LD, what counts as a
   problem, alerts and what's kept.
 - [The Issues page](structured-data-issues-page.md): the admin page where staff see and fix what checks found.
+- [Search Console](search-console.md): connecting a store's Google account, what Google is asked, how its verdicts
+  match the checks', and Google's setup and verification.
 - [Store facts](store-facts.md): the return, shipping, closure and contact facts the embed and themes read.
 - [Development](development.md): function types, builds, sample carts and tests.
 - [Releasing](releasing.md): deploying the app and installing it on a store.

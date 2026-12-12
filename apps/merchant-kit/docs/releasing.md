@@ -39,7 +39,8 @@ address under a personal Cloudflare account, and every part of the app points th
 
 - the embedded admin's `application_url`;
 - the app proxy target in `shopify.app.toml`;
-- `shared/syncWorker.ts`.
+- `shared/syncWorker.ts`;
+- the Google OAuth client's redirect URI and consent screen; see [Search Console](search-console.md#googles-setup).
 
 Shoppers' unsubscribe links go through each storefront's app proxy, so links in emails already sent keep working once
 the app proxy points at the new address. Keep the old address serving for a while after the move, for admin pages already
