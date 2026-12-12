@@ -177,11 +177,7 @@ export function EmailPreview(props: Props) {
           <s-box padding="base">
             <s-grid gridTemplateColumns="auto minmax(0, 1fr)" columnGap="large" rowGap="small-400">
               <s-text color="subdued">{t("emails.editor.preview.from")}</s-text>
-              {rendered.from ? (
-                <s-text>{rendered.from}</s-text>
-              ) : (
-                <s-link href="/settings">{t("emails.editor.preview.noSender")}</s-link>
-              )}
+              <s-text>{rendered.from}</s-text>
               <s-text color="subdued">{t("emails.editor.preview.to")}</s-text>
               <s-text>{rendered.to}</s-text>
               <s-text color="subdued">{t("emails.editor.preview.subject")}</s-text>

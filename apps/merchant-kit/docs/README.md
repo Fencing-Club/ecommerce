@@ -6,8 +6,8 @@ is its first store. It runs two features:
 - **Bundle and save offers.** Each offer is an automatic discount made from the app's discount function. Staff set its
   packs and the products it covers in a settings panel on the discount's page, and the function takes the discount
   off at checkout.
-- **Back in stock.** Shoppers ask on a sold-out variant's page, and the app emails them, from the shop's own domain,
-  when it can be bought again.
+- **Back in stock.** Shoppers ask on a sold-out variant's page, and the app emails them when it can be bought
+  again.
 
 The app's pages live in the admin. A small Cloudflare Worker serves them, keeps product pages in step when offers
 change elsewhere, and sends the emails.

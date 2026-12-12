@@ -342,7 +342,8 @@ beforeEach(async () => {
     SIGNUP_LIMIT: fakeRateLimit(),
     SHOPIFY_CLIENT_ID: clientId,
     SHOPIFY_CLIENT_SECRET: secret,
-    RESEND_API_KEY: "resend-key"
+    RESEND_API_KEY: "resend-key",
+    DEFAULT_SENDER: "noreply@mail.app.test"
   }
   shopify = fakeShopify()
   vi.stubGlobal("fetch", shopify.fetch)
