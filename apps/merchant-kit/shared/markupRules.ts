@@ -74,8 +74,6 @@ export const markupRules = {
 
 export type RuleId = keyof typeof markupRules
 
-export const ruleIds = Object.keys(markupRules).filter((id): id is RuleId => id in markupRules)
-
 export const isRuleId = (value: unknown): value is RuleId => typeof value === "string" && value in markupRules
 
 /** The features a rule affects on the given kinds of page. */
