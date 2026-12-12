@@ -2,43 +2,47 @@
    stacked with a photo carousel on phones, plus the buy bar and the photo viewer. Sizes follow the Pen's P/Main, Gallery and
    Buy box frames. */
 
-.product-page { display: block; padding-block: 0.8rem 2.8rem; }
-.product-page__grid { display: flex; flex-direction: column; gap: 2rem; }
+.product-page { display: block; padding-block: var(--spacing-2) var(--spacing-7); }
+.product-page__grid { display: flex; flex-direction: column; gap: var(--spacing-5); }
+/* Shopify wraps the photos block in a div, which lays out as the photos themselves, so a product without photos leaves
+   no empty column. */
+.product-page__grid > .shopify-block { display: contents; }
 
 /* Photos beside the buy box from tablets up. Tablets split the width evenly so the buy box keeps room for its
    buttons; desktops give the photos the larger share, as the Pen's P/Main does. */
 @media screen and (min-width: 750px) {
-  .product-page { padding-block: 2.4rem 5.6rem; }
+  .product-page { padding-block: var(--spacing-6) var(--spacing-14); }
   .product-page__grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 3.2rem;
+    gap: var(--spacing-8);
     align-items: start;
   }
 }
 
 @media screen and (min-width: 990px) {
-  .product-page { padding-block: 2.4rem 7.2rem; }
+  .product-page { padding-block: var(--spacing-6) calc(var(--spacing) * 18); }
   .product-page__grid {
-    grid-template-columns: minmax(0, 72fr) minmax(36rem, 46.4fr);
-    gap: clamp(3.2rem, 4vw, 6.4rem);
+    grid-template-columns: minmax(0, 72fr) minmax(calc(var(--spacing) * 90), 46.4fr);
+    gap: clamp(var(--spacing-8), 4vw, var(--spacing-16));
   }
 }
 
 /* Gallery: a carousel that peeks at the next photo on phones, then the first photo large over a grid of two. */
-.product-gallery { position: relative; display: flex; flex-direction: column; gap: 1.2rem; }
+.product-gallery { position: relative; display: flex; flex-direction: column; gap: var(--spacing-3); }
 .product-gallery__track {
   display: flex;
-  gap: 0.8rem;
-  margin: 0 calc(-1 * var(--page-gutter));
-  padding: 0 var(--page-gutter);
+  gap: var(--spacing-2);
+  /* The vertical padding, cancelled by the margin, keeps a tile's focus ring inside the scroll box. */
+  margin: calc(-1 * var(--spacing-1)) calc(-1 * var(--page-gutter));
+  padding: var(--spacing-1) var(--page-gutter);
   overflow-x: auto;
   scroll-padding-inline: var(--page-gutter);
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
 .product-gallery__track::-webkit-scrollbar { display: none; }
-.product-gallery__item { position: relative; flex: 0 0 calc(100% - 0.9rem); scroll-snap-align: start; }
+.product-gallery__item { position: relative; flex: 0 0 calc(100% - var(--spacing) * 2.25); scroll-snap-align: start; }
 .product-gallery__item:only-child { flex-basis: 100%; }
 
 .product-gallery__open {
@@ -49,7 +53,7 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 1.4rem;
+  border-radius: var(--radius-xl);
   background: var(--muted);
   cursor: zoom-in;
 }
@@ -64,44 +68,44 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 6.4rem;
-  height: 6.4rem;
+  width: var(--spacing-16);
+  height: var(--spacing-16);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.9);
+  background: rgb(255 255 255 / 0.9); /* white over a video's or 3D model's poster, whatever the page's colors */
   color: var(--foreground);
   transform: translate(-50%, -50%);
 }
 
 .product-gallery__zoom {
   position: absolute;
-  right: 1.6rem;
-  bottom: 1.6rem;
+  right: var(--spacing-4);
+  bottom: var(--spacing-4);
   display: none;
   align-items: center;
   justify-content: center;
-  width: 3.6rem;
-  height: 3.6rem;
+  width: var(--spacing-9);
+  height: var(--spacing-9);
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: #fff;
+  background: var(--background);
   color: var(--foreground);
 }
 
 /* The badges sit over the first photo, which on phones stops short of the edge to show the next one. */
 .product-gallery__badges {
   position: absolute;
-  top: 1.2rem;
-  inset-inline: 1.2rem 2.1rem;
+  top: var(--spacing-3);
+  inset-inline: var(--spacing-3) calc(var(--spacing) * 5.25);
   display: flex;
-  gap: 0.6rem;
+  gap: var(--spacing-1-5);
   align-items: flex-start;
   pointer-events: none;
 }
-.product-gallery:has(.product-gallery__item:only-child) .product-gallery__badges { inset-inline-end: 1.2rem; }
+.product-gallery:has(.product-gallery__item:only-child) .product-gallery__badges { inset-inline-end: var(--spacing-3); }
 .product-gallery__badges > .ui-savings-badge { margin-inline-start: auto; }
 .product-gallery__all { align-self: flex-start; }
 
-.product-gallery__dots { display: flex; gap: 0.6rem; align-items: center; justify-content: center; }
+.product-gallery__dots { display: flex; gap: var(--spacing-1-5); align-items: center; justify-content: center; }
 .product-gallery__dot {
   width: 0.6rem;
   height: 0.6rem;
@@ -114,16 +118,21 @@
 .product-gallery__dot[aria-current='true'] { width: 0.8rem; height: 0.8rem; background: var(--foreground); }
 .product-gallery__dot:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
+/* View in your space shows only on phones, and only once Shopify XR finds they can show the model in AR. Its holder
+   draws no box, so a hidden button leaves no gap under the dots. */
+.product-gallery__ar { display: contents; }
+.product-gallery__xr[data-shopify-xr-hidden] { display: none; }
+
 @media screen and (max-width: 749px) {
   .product-gallery__all { display: none; }
 }
 
 @media screen and (min-width: 750px) {
-  .product-gallery { gap: 1.6rem; }
+  .product-gallery { gap: var(--spacing-4); }
   .product-gallery__track {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.6rem;
+    gap: var(--spacing-4);
     margin: 0;
     padding: 0;
     overflow: visible;
@@ -132,78 +141,135 @@
   .product-gallery__item:nth-child(n + 6) { display: none; }
   .product-gallery__open { border-radius: 1.6rem; }
   .product-gallery__item:first-child .product-gallery__zoom { display: inline-flex; }
-  .product-gallery__badges { top: 1.6rem; inset-inline: 1.6rem; }
-  .product-gallery__dots { display: none; }
+  .product-gallery__badges { top: var(--spacing-4); inset-inline: var(--spacing-4); }
+  .product-gallery__dots,
+  .product-gallery__xr { display: none; }
 }
 
-/* Buy box */
-.product-page__buy { display: flex; flex-direction: column; gap: 2rem; min-width: 0; }
-.product-page__options { --buy-gap: 2rem; display: flex; flex-direction: column; gap: var(--buy-gap); }
-.product-page__options[aria-busy='true'] { opacity: 0.6; }
+/* Buy box: the section's blocks, each in the div Shopify wraps it in. A block with nothing to show, such as a module
+   the product doesn't use, leaves its wrapper empty, and the wrapper hides so the buy box doesn't space around it. */
+.product-page__buy { display: flex; flex-direction: column; gap: var(--spacing-5); min-width: 0; }
+.product-page__options { --buy-gap: var(--spacing-5); display: flex; flex-direction: column; gap: var(--buy-gap); }
+.product-page__options > .shopify-block:not(:has(> *)) { display: none; }
+/* While another variant loads, all but the heading dims. */
+.product-page__options[aria-busy='true'] > .shopify-block:not(:has(> .product-page__head)) { opacity: 0.6; }
 /* A block with more than one part, such as the price and its rule, spaces them as the buy box spaces its blocks. */
 .product-page__block { display: flex; flex-direction: column; gap: var(--buy-gap); }
-/* The stock line belongs to the size it describes, so it sits closer to the pickers than to the buy row. */
-/* A module right above the buy buttons sits as close to them as the buy row's own parts. */
-.product-page__module + .product-page__actions { margin-block-start: calc(1rem - var(--buy-gap)); }
-
-@media screen and (min-width: 750px) {
-  .product-page__buy { position: sticky; top: calc(var(--header-sticky-offset, 0px) + 2.4rem); gap: 2.4rem; }
-  .product-page__options { --buy-gap: 2.4rem; }
+/* A module right above the buy buttons sits as close to them as the buy row's own parts. Empty blocks between them
+   don't count: the buttons follow a module with no block that shows anything in between. */
+.product-page__options > :has(> .product-page__module) ~ :has(> .product-page__buttons):not(:has(> .product-page__module) ~ :has(> :not(.product-page__module)) ~ *) {
+  margin-block-start: calc(var(--spacing-2-5) - var(--buy-gap));
 }
 
-.product-page__head { display: flex; flex-direction: column; gap: 0.8rem; }
-.product-page__title { margin: 0; font-size: var(--text-3xl); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
-.product-page__subtitle { margin: 0; color: var(--muted-foreground); font-size: var(--text-base); line-height: 1.5; }
+@media screen and (min-width: 750px) {
+  .product-page__buy { position: sticky; top: calc(var(--header-sticky-offset, 0px) + var(--spacing-6)); gap: var(--spacing-6); }
+  .product-page__options { --buy-gap: var(--spacing-6); }
+}
+
+.product-page__head { display: flex; flex-direction: column; gap: var(--spacing-2); }
+/* The heading's blocks lay out as its own children, so the brand link keeps its size and an empty subtitle or rating
+   takes no room. */
+.product-page__head > .shopify-block { display: contents; }
+.product-page__rating { display: flex; flex-direction: column; }
+.product-page__title { margin: 0; font-size: var(--text-3xl); font-weight: var(--font-weight-bold); line-height: 1.15; letter-spacing: -0.02em; }
+.product-page__subtitle { margin: 0; color: var(--muted-foreground); font-size: var(--text-base); line-height: var(--text-base--line-height); }
 
 @media screen and (min-width: 750px) {
-  .product-page__head { gap: 1rem; }
+  .product-page__head { gap: var(--spacing-2-5); }
   .product-page__title { font-size: var(--text-4xl); }
 }
 
-.product-page__price { display: flex; flex-direction: column; gap: 0.4rem; }
-.product-page__installments { color: var(--muted-foreground); font-size: var(--text-sm); }
+.product-page__price { display: flex; flex-direction: column; gap: var(--spacing-1); }
+.product-page__installments { color: var(--muted-foreground); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+/* Stores without Shop Pay Installments get only the form's hidden fields, which would add a second gap. */
+.product-page__installments:not(:has(shopify-payment-terms)) { display: none; }
 /* Shipping calculated at checkout, as the Pen has it under the installments line, with Shipping linking to the
    shipping policy. */
-.product-page__shipping-note { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); }
+.product-page__shipping-note { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
 .product-page__shipping-note a { color: inherit; text-decoration: underline; }
 
 @media screen and (min-width: 750px) {
-  .product-page__price { gap: 0.6rem; }
+  .product-page__price { gap: var(--spacing-1-5); }
 }
 
 .product-page__rule { width: 100%; height: 1px; margin: 0; border: 0; background: var(--border); }
 
-.product-page__pickers { display: flex; flex-direction: column; gap: 2rem; }
+.product-page__pickers { display: flex; flex-direction: column; gap: var(--spacing-5); }
 
 @media screen and (min-width: 750px) {
-  .product-page__pickers { gap: 2.4rem; }
+  .product-page__pickers { gap: var(--spacing-6); }
 }
 
-.product-page__actions form { display: flex; flex-direction: column; gap: 1rem; }
+.product-page__actions form { display: flex; flex-direction: column; gap: var(--spacing-2-5); }
 
 /* UI/Express checkout styles Shopify's button; this matches its height to Add to cart's. */
-.product-page__express .shopify-payment-button { --shopify-accelerated-checkout-button-block-size: 5.2rem; }
+.product-page__express .shopify-payment-button { --shopify-accelerated-checkout-button-block-size: calc(var(--spacing) * 13); }
 .product-page__express .shopify-payment-button .shopify-payment-button__button--unbranded { font-size: var(--text-base); }
 /* Shopify's button buys only this product, so it hides while the buy box holds extras it would leave out: ticked
    add-ons, or Bundle and save's Mix and match rows. */
 .product-page__options:has([data-extra='add-on']:checked, :is(product-add-ons, product-bundle) [data-row] [data-extra]) .product-page__express { display: none; }
+/* Shopify's button can't send a gift card's recipient, so it hides while Send as a gift is ticked. */
+.product-page__options:has([data-gift-recipient-toggle]:checked) .product-page__express { display: none; }
 
-.product-page__error { display: flex; gap: 0.8rem; align-items: center; margin: 1rem 0 0; color: var(--destructive); font-size: var(--text-sm); }
+.product-page__error { display: flex; gap: var(--spacing-2); align-items: center; margin: var(--spacing-2-5) 0 0; color: var(--destructive); font-size: var(--text-sm); }
 .product-page__error[hidden] { display: none; }
-.product-page__app:empty { display: none; }
+/* The stock and trust lines block under the buttons lays out as its list. */
+.product-page__buttons > .shopify-block { display: contents; }
 
-/* Trust notes: one line each, the title and its detail side by side, wrapping only when the screen is too narrow. */
-.product-page__trust { display: flex; flex-direction: column; gap: 1rem; margin: 0; }
-.product-page__trust:empty { display: none; }
-.product-page__trust-item { display: flex; gap: 1rem; align-items: center; font-size: var(--text-sm); line-height: 1.45; }
+/* Stock and trust lines: one line each, the title and its detail side by side, wrapping only when the screen is too
+   narrow. Each line's wrapper is a list item; one with nothing to show hides, and so does a list with none. Trust
+   lines are ui-trust-line, set to the same line height as the stock line and ships row. */
+.product-page__trust { display: flex; flex-direction: column; gap: var(--spacing-2-5); margin: 0; }
+.product-page__trust > .shopify-block:not(:has(> *)),
+.product-page__trust:not(:has(> .shopify-block > *)) { display: none; }
+.product-page__trust-item { display: flex; gap: var(--spacing-2-5); align-items: center; font-size: var(--text-sm); line-height: 1.45; }
+.product-page__trust .ui-trust-line { line-height: 1.45; }
+.product-page__trust .trust-signals { gap: var(--spacing-2-5); }
 .product-page__trust-item .ui-icon { flex: none; }
 /* The stock line leads the list, its dot centred where the other notes have an icon. */
-.product-page__trust .product-stock-line { gap: 1rem; }
-.product-page__trust .product-stock-line__dot { margin-inline: 0.4rem; }
-.product-page__trust-text { display: flex; flex-wrap: wrap; column-gap: 0.6rem; }
-.product-page__trust-title { font-weight: 600; }
+.product-page__trust .product-stock-line { gap: var(--spacing-2-5); }
+.product-page__trust .product-stock-line__dot { margin-inline: var(--spacing-1); }
+.product-page__trust-text { display: flex; flex-wrap: wrap; column-gap: var(--spacing-1-5); }
+.product-page__trust-title { font-weight: var(--font-weight-semibold); }
 .product-page__trust-detail { color: var(--muted-foreground); }
 .product-page__trust-detail[hidden] { display: none; }
+/* Pickup: the pickup and local delivery rows share one list item, spaced as the list spaces its items. Store details
+   sits at the end of the pickup row, and the line saying there's no pickup is muted. */
+.product-pickup { display: flex; flex-direction: column; gap: var(--spacing-2-5); }
+.product-pickup ui-drawer { margin-inline-start: auto; }
+.product-pickup__details {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.product-pickup__none { color: var(--muted-foreground); }
+
+/* Store details: the product, then each pickup store with its status and address. */
+.store-details { display: flex; flex-direction: column; gap: var(--spacing-5); }
+.store-details__product { display: flex; gap: var(--spacing-3); align-items: center; padding-block-end: var(--spacing-5); border-block-end: 1px solid var(--border); }
+.store-details__photo { flex: none; width: 5.6rem; height: 5.6rem; overflow: hidden; border-radius: var(--radius-md); background: var(--muted); }
+.store-details__photo img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.store-details__product-text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.store-details__product-name { font-size: var(--text-base); font-weight: var(--font-weight-semibold); line-height: 1.5; }
+.store-details__variant { color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.5; }
+.store-details__stores { display: flex; flex-direction: column; gap: var(--spacing-6); margin: 0; padding: 0; list-style: none; }
+.store-details__store { display: flex; flex-direction: column; gap: var(--spacing-4); }
+.store-details__store + .store-details__store { padding-block-start: var(--spacing-6); border-block-start: 1px solid var(--border); }
+.store-details__heading { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.store-details__name { margin: 0; font-family: inherit; font-size: var(--text-base); font-weight: var(--font-weight-semibold); line-height: 1.5; letter-spacing: 0; }
+.store-details__status { display: flex; gap: var(--spacing-2); margin: 0; font-size: var(--text-sm); line-height: 1.55; }
+/* The icon's box is one line tall, so the icon centres on the status, not on the status and ready time together. */
+.store-details__status-icon { display: flex; flex: none; align-items: center; height: 1.55em; color: #008236; /* green-700 */ }
+.store-details__status--unavailable .store-details__status-icon { color: var(--muted-foreground); }
+.store-details__status-text { display: flex; flex-direction: column; color: var(--muted-foreground); }
+.store-details__status-title { color: var(--foreground); font-weight: var(--font-weight-semibold); }
+.store-details__address { display: flex; flex-direction: column; color: var(--muted-foreground); font-size: var(--text-sm); font-style: normal; line-height: 1.55; }
+.store-details__directions { align-self: flex-start; color: var(--foreground); font-size: var(--text-sm); }
 
 
 /* Buy bar: across the top on desktop with the photo, name, section links, price and Add to cart; along the bottom on
@@ -224,10 +290,10 @@
   display: grid;
   grid-template-areas: 'price button' 'selection button';
   grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 1.2rem;
-  row-gap: 0.2rem;
+  column-gap: var(--spacing-3);
+  row-gap: var(--spacing-0-5);
   align-items: center;
-  padding: 1.2rem var(--page-gutter) calc(2rem + env(safe-area-inset-bottom));
+  padding: var(--spacing-3) var(--page-gutter) calc(var(--spacing-5) + env(safe-area-inset-bottom));
 }
 .product-sticky__product,
 .product-sticky__text,
@@ -237,36 +303,39 @@
 .product-sticky__nav { display: none; }
 .product-sticky__selection { grid-area: selection; margin: 0; overflow: hidden; color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.4; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
 .product-sticky__price { grid-area: price; align-self: end; }
-.product-sticky__price .ui-price__amount { font-size: var(--text-base); font-weight: 700; }
-.product-sticky__button { grid-area: button; min-width: 17rem; font-size: var(--text-base); font-weight: 600; }
+/* Phones have the price on the left, over the choice, so a struck-through price above it lines up on the left too. */
+.product-sticky__price .ui-price__row { align-items: flex-start; }
+.product-sticky__price .ui-price__amount { font-size: var(--text-base); font-weight: var(--font-weight-bold); }
+.product-sticky__button { grid-area: button; min-width: calc(var(--spacing) * 42.5); font-size: var(--text-base); font-weight: var(--font-weight-semibold); }
 
 @media screen and (min-width: 990px) {
   .product-sticky {
     inset: var(--header-sticky-offset, 0px) 0 auto;
     border-top: 0;
     border-bottom: 1px solid var(--border);
-    box-shadow: 0 0.4rem 1.6rem rgb(0 0 0 / 0.1);
+    box-shadow: 0 0.4rem 1.6rem rgb(0 0 0 / 0.1); /* softer than --shadow-lg; no shadow token matches */
     transform: translateY(-100%);
   }
   .product-sticky__inner {
     display: flex;
-    gap: 2.4rem;
-    min-height: 7.2rem;
+    gap: var(--spacing-6);
+    min-height: calc(var(--spacing) * 18);
     padding-block: 0;
   }
-  /* A link to one of the product details' parts brings its top to the bar's bottom edge: 7.2rem and the rule. */
-  [data-product-section] { scroll-margin-top: calc(7.2rem + 1px); }
-  .product-sticky__product { display: flex; flex: 0 1 auto; gap: 1.2rem; align-items: center; min-width: 0; }
-  .product-sticky__photo { display: block; flex: none; width: 4.4rem; height: 4.4rem; overflow: hidden; border-radius: 0.8rem; background: var(--muted); }
+  /* A link to one of the product details' parts brings its top to the bar's bottom edge: its 72px height and the rule. */
+  [data-product-section] { scroll-margin-top: calc(var(--spacing) * 18 + 1px); }
+  .product-sticky__product { display: flex; flex: 0 1 auto; gap: var(--spacing-3); align-items: center; min-width: 0; }
+  .product-sticky__photo { display: block; flex: none; width: var(--spacing-11); height: var(--spacing-11); overflow: hidden; border-radius: var(--radius-md); background: var(--muted); }
   .product-sticky__photo img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
-  .product-sticky__text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-  .product-sticky__title { display: block; margin: 0; overflow: hidden; color: var(--foreground); font-size: var(--text-sm); font-weight: 600; line-height: 1.4; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
-  .product-sticky__nav:not([hidden]) { display: flex; flex: 1 1 auto; gap: 2.8rem; justify-content: center; }
+  .product-sticky__text { display: flex; flex-direction: column; gap: var(--spacing-0-5); min-width: 0; }
+  .product-sticky__title { display: block; margin: 0; overflow: hidden; color: var(--foreground); font-size: var(--text-sm); font-weight: var(--font-weight-semibold); line-height: 1.4; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
+  .product-sticky__nav:not([hidden]) { display: flex; flex: 1 1 auto; gap: var(--spacing-7); justify-content: center; }
   .product-sticky__nav[hidden] + .product-sticky__buy { margin-left: auto; }
-  .product-sticky__buy { display: flex; flex: none; gap: 1.6rem; align-items: center; }
+  .product-sticky__buy { display: flex; flex: none; gap: var(--spacing-4); align-items: center; }
   .product-sticky__price { align-self: center; }
+  .product-sticky__price .ui-price__row { align-items: flex-end; }
   .product-sticky__price .ui-price__amount { font-size: var(--text-lg); }
-  .product-sticky__button { min-width: 16rem; }
+  .product-sticky__button { min-width: calc(var(--spacing) * 40); }
   /* The header and the buy bar take turns at the top. Scrolling back up brings the header back, so the bar slides away
      until the header hides again. The header marks itself shopify-section-header-sticky while it's back on screen. */
   html:has(.section-header.shopify-section-header-sticky:not(.shopify-section-header-hidden)) .product-sticky[data-visible] {
@@ -276,83 +345,45 @@
   }
 }
 
-.product-sticky__link { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: 500; text-decoration: none; }
+.product-sticky__link { color: var(--muted-foreground); font-size: var(--text-sm); font-weight: var(--font-weight-medium); text-decoration: none; }
 .product-sticky__link:hover,
 .product-sticky__link[aria-current='true'] { color: var(--foreground); }
-.product-sticky__link[aria-current='true'] { font-weight: 600; }
+.product-sticky__link[aria-current='true'] { font-weight: var(--font-weight-semibold); }
 
 @media (prefers-reduced-motion: reduce) {
   .product-sticky { transition: none; }
 }
 
-/* Rewards: the cart's reward progress, counting this product, as the Pen's compact meter on a green box: a 6px track
-   with small dots for the stops, then a row of amounts over reward names, each box as wide as its stretch of the
-   track and right-aligned to its dot. */
-.product-page__rewards .fc-progress {
-  gap: 1rem;
-  padding: 1.6rem;
-  border-radius: 1.2rem;
-  background: #f0fdf4; /* green-50 */
-  letter-spacing: 0;
-}
-.product-page__rewards .fc-progress__message {
-  margin: 0;
-  gap: 0.8rem;
-  color: var(--foreground);
-  font-weight: 600;
-}
-.product-page__rewards .fc-progress__message strong { font-weight: inherit; }
-.product-page__rewards .fc-progress__track { height: 1rem; }
-.product-page__rewards .fc-progress__track::before,
-.product-page__rewards .fc-progress__fill {
-  top: 0.2rem;
-  height: 0.6rem;
-  border-radius: 99rem;
-}
-.product-page__rewards .fc-progress__track::before { background: rgb(0 130 54 / 0.15); }
-.product-page__rewards .fc-progress__stop { transform: translateX(-50%); }
-.product-page__rewards .fc-progress__stop:last-child { transform: none; }
-.product-page__rewards .fc-progress__marker {
-  width: 1rem;
-  height: 1rem;
-  border-color: #008236; /* green-700 */
-}
-.product-page__rewards .fc-progress__marker svg { display: none; }
-.product-page__rewards .fc-progress__names { display: flex; }
-.product-page__rewards .fc-progress__named {
+/* Gift card recipient (snippets/product-gift-recipient.liquid): the Pen's Gift card states. Send as a gift opens the
+   recipient fields in a muted panel; the message's count and Send on's hint sit under their fields. */
+.gift-recipient {
   display: flex;
-  flex: 0 0 var(--span);
   flex-direction: column;
-  align-items: flex-end;
-  gap: 0.1rem;
-  min-width: 0;
-  padding-left: 0.8rem;
-  text-align: right;
+  gap: var(--spacing-3-5);
 }
-.product-page__rewards .fc-progress__label {
-  color: var(--foreground);
-  font-weight: 600;
-  line-height: 1.25;
+.gift-recipient__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3-5);
+  padding: var(--spacing-4);
+  border-radius: var(--radius-xl);
+  background: var(--muted);
 }
-.product-page__rewards .fc-progress__reward {
-  color: var(--muted-foreground);
-  font-size: var(--text-xs);
-  line-height: 1.25;
+.gift-recipient__fields[hidden] { display: none; }
+.gift-recipient__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1-5);
 }
-/* Phones, as the Pen's phone board has it, keep only the amounts under the track and name the rewards in a sentence
-   after it, so long names don't wrap in narrow columns. */
-.product-page__rewards .fc-progress__summary {
+.gift-recipient__note {
   margin: 0;
-  color: var(--muted-foreground);
   font-size: var(--text-xs);
-  line-height: 1.4;
+  line-height: var(--text-xs--line-height);
+  color: var(--muted-foreground);
 }
-@media screen and (min-width: 750px) {
-  .product-page__rewards .fc-progress__summary { display: none; }
-}
-@media screen and (max-width: 749px) {
-  .product-page__rewards .fc-progress__reward { display: none; }
-}
+.gift-recipient__note--end { text-align: end; }
+/* Destructive red is under 4.5:1 on muted, so an error's text on the panel takes red-700, as sale prices do. */
+.gift-recipient__fields .ui-field__error-text { color: #c10007; /* red-700 */ }
 
 /* Back in stock: the Pen's Restock Notify panel under a sold-out variant's buttons. */
 .product-restock {
@@ -366,7 +397,7 @@
 .product-restock__heading {
   margin: 0;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--foreground);
 }
 .product-restock__text {
@@ -392,7 +423,7 @@
   color: var(--foreground);
 }
 .product-restock__message--error {
-  color: var(--destructive);
+  color: #c10007; /* red-700: destructive is under 4.5:1 on the muted panel */
 }
 
 /* Buy box modules (snippets/product-kit.liquid, snippets/product-add-ons.liquid, snippets/product-bundle.liquid): the
@@ -404,8 +435,8 @@
   gap: var(--spacing-3);
 }
 .product-kit {
-  gap: 1.2rem;
-  padding: 1.4rem;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3-5);
   border: 1px solid var(--border);
   border-radius: 1.2rem;
 }
@@ -422,7 +453,7 @@
   color: var(--muted-foreground);
 }
 .product-add-ons {
-  gap: 1rem;
+  gap: var(--spacing-2-5);
   margin-block-end: var(--spacing-3);
 }
 .product-add-ons .ui-checkbox-field + .ui-checkbox-field {
@@ -433,19 +464,19 @@
   margin: 0;
   font-family: var(--font-heading-family);
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   line-height: 1.35;
   color: var(--foreground);
 }
 .product-kit__items {
   display: flex;
   flex-direction: column;
-  gap: 1.2rem;
+  gap: var(--spacing-3);
   margin: 0;
 }
 .product-kit__item {
   display: flex;
-  gap: 1rem;
+  gap: var(--spacing-2-5);
   align-items: center;
 }
 .product-kit__item input:disabled {
@@ -458,9 +489,9 @@
 .product-kit__thumb {
   flex: none;
   overflow: hidden;
-  width: 4.8rem;
-  height: 4.8rem;
-  border-radius: 0.8rem;
+  width: var(--spacing-12);
+  height: var(--spacing-12);
+  border-radius: var(--radius-md);
   background: var(--muted);
 }
 .product-kit__thumb img {
@@ -475,15 +506,15 @@
   flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.4rem;
+  gap: var(--spacing-1);
   min-width: 0;
 }
 /* From tablets up the kit card gets the desktop board's roomier spacing, bigger photos and heading. Phones keep the
    Phone board's tighter card, where a piece's Hand and Size pickers stack. */
 @media screen and (min-width: 750px) {
   .product-kit {
-    gap: 1.4rem;
-    padding: 1.6rem;
+    gap: var(--spacing-3-5);
+    padding: var(--spacing-4);
   }
   .product-kit__note {
     font-size: var(--text-sm);
@@ -492,22 +523,22 @@
     font-size: var(--text-lg);
   }
   .product-kit__items {
-    gap: 1.4rem;
+    gap: var(--spacing-3-5);
   }
   .product-kit__item {
-    gap: 1.2rem;
+    gap: var(--spacing-3);
   }
   .product-kit__thumb {
-    width: 5.6rem;
-    height: 5.6rem;
+    width: var(--spacing-14);
+    height: var(--spacing-14);
   }
   .product-kit__info {
-    gap: 0.6rem;
+    gap: var(--spacing-1-5);
   }
 }
 .product-kit__name {
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   line-height: 1.35;
   color: var(--foreground);
   text-decoration: none;
@@ -524,23 +555,16 @@
 .product-kit__price {
   flex: none;
 }
-/* On sale, the regular price, struck through, sits over the sale price, as on cart lines, so every piece's price
-   lines up on the right. */
-.product-kit__price .ui-price__row {
-  flex-direction: column-reverse;
-  align-items: flex-end;
-  gap: 0;
-}
 /* The modules' dropdowns (snippets/product-option-selects.liquid) are the design language's 36px compact selects. */
 .product-option-selects {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: var(--spacing-1-5);
 }
 .product-option-selects .ui-select__input,
 .product-option-selects .ui-select__trigger {
   min-height: var(--spacing-9);
-  padding: 0 3.6rem 0 var(--spacing-3);
+  padding: 0 var(--spacing-9) 0 var(--spacing-3);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
 }
@@ -574,8 +598,8 @@
 .product-add-on {
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
-  padding: 1.2rem 1.4rem;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-3-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   transition: border-color 160ms ease;
@@ -588,10 +612,10 @@
   padding: 0;
 }
 .product-add-on .ui-checkbox-field__label {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 .product-add-on:has(> .ui-checkbox-field input:checked) .ui-checkbox-field__trailing {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--foreground);
 }
 /* The rows line up under the extra's name, past the checkbox. */
@@ -599,7 +623,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.4rem;
+  gap: var(--spacing-1);
   padding-inline-start: calc(1.8rem + var(--spacing-3));
 }
 .product-add-on__choices[hidden] {
@@ -608,23 +632,23 @@
 .product-add-on__rows {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: var(--spacing-1);
   align-self: stretch;
 }
 .product-add-on__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
-  min-height: 2.8rem;
+  gap: var(--spacing-1-5);
+  min-height: var(--spacing-7);
 }
 /* The trash icon sits flush with the price above it. */
 .product-add-on__remove {
   display: grid;
   flex: none;
   place-items: center end;
-  width: 2.8rem;
-  height: 2.8rem;
+  width: var(--spacing-7);
+  height: var(--spacing-7);
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -638,12 +662,12 @@
 .product-add-on__more {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.4rem 0;
+  gap: var(--spacing-1-5);
+  padding: var(--spacing-1) 0;
   border: 0;
   background: none;
   font-size: 1.3rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--foreground);
   cursor: pointer;
 }
@@ -664,7 +688,7 @@
 .product-bundle {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--spacing-2-5);
   margin-block-end: var(--spacing-3);
 }
 .product-bundle__head {
@@ -678,16 +702,16 @@
   margin: 0;
   font-family: var(--font-heading-family);
   font-size: var(--text-base);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   line-height: 1.35;
   color: var(--foreground);
 }
 .product-bundle__mix {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--spacing-1-5);
   font-size: 1.3rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--foreground);
   cursor: pointer;
 }
@@ -700,14 +724,14 @@
 .product-bundle__packs {
   display: flex;
   flex-direction: column;
-  gap: 1.4rem;
+  gap: var(--spacing-3-5);
 }
 .product-bundle__pack {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.2rem 1.4rem;
+  gap: var(--spacing-2-5);
+  padding: var(--spacing-3) var(--spacing-3-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--background);
@@ -733,7 +757,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1.2rem;
+  gap: var(--spacing-3);
   cursor: pointer;
 }
 .product-bundle__pack:has(input:disabled) .product-bundle__choice {
@@ -742,29 +766,29 @@
 .product-bundle__text {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: var(--spacing-0-5);
   min-width: 0;
 }
 .product-bundle__line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.8rem;
+  gap: var(--spacing-2);
   line-height: 1.35;
 }
 .product-bundle__name,
 .product-bundle__total {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   line-height: 1.35;
   color: var(--foreground);
 }
 .product-bundle__save {
-  padding: 0.2rem 0.7rem;
+  padding: var(--spacing-0-5) calc(var(--spacing) * 1.75);
   border-radius: 999px;
   background: #f0fdf4; /* green-50 */
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   line-height: 1.35;
   color: #008236; /* green-700 */
 }
@@ -772,13 +796,13 @@
 .product-bundle__popular {
   position: absolute;
   top: 0;
-  inset-inline-end: calc(1.4rem - 1px); /* 14px from the pack's outer edge, past its 1px border */
+  inset-inline-end: calc(var(--spacing-3-5) - 1px); /* 14px from the pack's outer edge, past its 1px border */
   translate: 0 -50%;
-  padding: 0.2rem 0.8rem;
+  padding: var(--spacing-0-5) var(--spacing-2);
   border-radius: 999px;
   background: var(--foreground);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   line-height: 1.35;
   color: var(--background);
 }
@@ -791,8 +815,8 @@
 .product-bundle__items {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding-inline-start: calc(2rem + 1.2rem);
+  gap: var(--spacing-1-5);
+  padding-inline-start: calc(2rem + var(--spacing-3));
 }
 .product-bundle__items[hidden] {
   display: none;
@@ -800,11 +824,11 @@
 .product-bundle__item {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: var(--spacing-2);
 }
 .product-bundle__number {
   flex: none;
-  width: 1.4rem;
+  width: var(--spacing-3-5);
   font-size: var(--text-xs);
   color: var(--muted-foreground);
 }

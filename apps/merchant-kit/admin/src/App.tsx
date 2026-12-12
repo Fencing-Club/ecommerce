@@ -1,6 +1,7 @@
 import type { ComponentType } from "preact"
 import type { AdminApi } from "./adminApi"
 import { OffersPage } from "./offers/OffersPage"
+import { StructuredDataPage } from "./structured-data/StructuredDataPage"
 import { TrustSignalsPage } from "./trustSignals/TrustSignalsPage"
 
 type Page = {
@@ -17,6 +18,7 @@ type Page = {
  */
 export const pages: readonly Page[] = [
   { path: "/", nav: "offers", Page: OffersPage },
+  { path: "/structured-data", nav: "structuredData", Page: StructuredDataPage },
   { path: "/trust-signals", nav: "trustSignals", Page: TrustSignalsPage }
 ]
 

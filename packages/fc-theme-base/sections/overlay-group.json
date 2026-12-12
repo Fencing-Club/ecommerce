@@ -1,0 +1,34 @@
+{
+  "name": "t:sections.overlay_group.name",
+  "type": "custom.overlays",
+  "sections": {
+    "cart-drawer": {
+      "type": "cart-drawer",
+      "blocks": {
+        "trust": {
+          "type": "_cart-trust",
+          "static": true,
+          "settings": {},
+          "blocks": {
+            "signals": {
+              "type": "_trust-signals",
+              "settings": {
+                "place": "cart"
+              }
+            }
+          },
+          "block_order": ["signals"]
+        },
+        "popular": {
+          "type": "_popular-collections",
+          "static": true,
+          "settings": {
+            "heading": "Popular with new fencers"
+          }
+        }
+      },
+      "settings": {}
+    }
+  },
+  "order": ["cart-drawer"]
+}

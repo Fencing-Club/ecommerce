@@ -58,6 +58,8 @@
           <span class="product-kit__thumb">
             {%- if piece.featured_image -%}
               {{ piece.featured_image | image_url: width: 168 | image_tag: loading: 'lazy', alt: '', widths: '56, 112, 168', sizes: '56px' }}
+            {%- else -%}
+              {%- render 'ui-product-placeholder' -%}
             {%- endif -%}
           </span>
           <span class="product-kit__info">
@@ -70,7 +72,7 @@
             {%- endunless -%}
           </span>
           <div class="product-kit__price" data-price>
-            {%- render 'ui-price', price: start.price, compare_at_price: start.compare_at_price, size: 'sm' -%}
+            {%- render 'ui-price', price: start.price, compare_at_price: start.compare_at_price, size: 'sm', compare_position: 'above' -%}
           </div>
         </li>
       {%- endfor -%}

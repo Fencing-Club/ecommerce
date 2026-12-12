@@ -2,6 +2,29 @@
   "sections": {
     "cart-items": {
       "type": "main-cart-items",
+      "blocks": {
+        "trust": {
+          "type": "_cart-trust",
+          "static": true,
+          "settings": {},
+          "blocks": {
+            "signals": {
+              "type": "_trust-signals",
+              "settings": {
+                "place": "cart"
+              }
+            }
+          },
+          "block_order": ["signals"]
+        },
+        "popular": {
+          "type": "_popular-collections",
+          "static": true,
+          "settings": {
+            "heading": "Popular with new fencers"
+          }
+        }
+      },
       "settings": {}
     }
   },

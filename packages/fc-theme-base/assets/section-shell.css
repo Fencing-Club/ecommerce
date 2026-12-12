@@ -1,0 +1,19 @@
+/* Section shells: the Space above and below and Anchor settings that block-based section shells share
+   (docs/theme-blocks.md). `snippets/section-shell-attributes.liquid` turns a shell's settings into these classes and
+   its id, and its Background into the surface classes in base.css. Each shell links this file beside its page's file. */
+
+/* Space above and below: each shell multiplies its own block padding by --section-space, so Compact halves it and
+   Loose adds half again, at every screen width. */
+.section-spacing-compact {
+  --section-space: 0.5;
+}
+
+.section-spacing-loose {
+  --section-space: 1.5;
+}
+
+/* Links to a shell's anchor, such as the About hero's chapter links, stop below the header that slides back in on
+   the way up. */
+.section-shell[id] {
+  scroll-margin-top: var(--header-height, 0px);
+}

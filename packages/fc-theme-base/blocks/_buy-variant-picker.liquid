@@ -1,0 +1,39 @@
+{% doc %}
+  The buy box's option pickers, through `snippets/product-option-pickers.liquid`, which quick view shares. Size guide
+  opens the section's size chart drawer when the product's size chart is complete. Renders nothing for a product with
+  one variant.
+{% enddoc %}
+{%- unless product.has_only_default_variant -%}
+  {%- liquid
+    assign form_id = 'ProductForm-' | append: section.id
+    assign size_chart = product.metafields.custom.size_chart.value
+    capture size_chart_ready
+      render 'size-chart-validity', chart: size_chart
+    endcapture
+    assign size_guide_url = ''
+    assign size_guide_dialog = ''
+    if size_chart_ready contains 'true'
+      assign size_guide_url = size_chart.system.url
+      assign size_guide_dialog = 'SizeChart-' | append: section.id
+    endif
+  -%}
+  <div class="product-page__block" {{ block.shopify_attributes }}>
+    <div class="product-page__pickers">
+      {%- render 'product-option-pickers',
+        product: product,
+        id_prefix: section.id,
+        form_id: form_id,
+        size_guide_url: size_guide_url,
+        size_guide_dialog: size_guide_dialog
+      -%}
+    </div>
+  </div>
+{%- endunless -%}
+
+{% schema %}
+{
+  "name": "t:blocks.buy_variant_picker.name",
+  "settings": [{ "type": "paragraph", "content": "t:blocks.buy_variant_picker.settings.source.content" }],
+  "presets": [{ "name": "t:blocks.buy_variant_picker.name" }]
+}
+{% endschema %}

@@ -1,0 +1,35 @@
+{% doc %}
+  One picture card in the mega menu: a photo, the title with View beside it, and a short line of copy. The whole card
+  is the link. Styles are in `component-mega-menu.css`.
+
+  @param {string} url - Where the card goes.
+  @param {string} title - The card's title.
+  @param {string} image - The photo: an `<img>`, or a placeholder `<svg>`.
+  @param {string} [text] - The line under the title, escaped.
+  @param {boolean} [compact] - Smaller copy, for four or more cards in a row.
+  @param {boolean} [current] - The card links to the page the shopper is on.
+  @param {string} [attributes] - Attributes for the card, such as a theme block's `shopify_attributes`.
+
+  @example
+  {% render 'ui-mega-card', url: link.url, title: link.title, image: image, text: text, compact: true %}
+{% enddoc %}
+<a
+  class="ui-mega-card{% if compact %} ui-mega-card--compact{% endif %}"
+  href="{{ url }}"
+  {% if current %}
+    aria-current="page"
+  {% endif %}
+  {{ attributes }}
+>
+  <span class="ui-mega-card__media">{{ image }}</span>
+  <span class="ui-mega-card__header">
+    <span class="ui-mega-card__title">{{ title | escape }}</span>
+    <span class="ui-mega-card__view">
+      {{ 'sections.header.mega_menu.view' | t }}
+      {{- 'icon-arrow.svg' | inline_asset_content -}}
+    </span>
+  </span>
+  {%- if text != blank -%}
+    <span class="ui-mega-card__desc">{{ text }}</span>
+  {%- endif -%}
+</a>

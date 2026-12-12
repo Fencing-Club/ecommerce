@@ -3,7 +3,7 @@
 // docs/trust-signals-page.md.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks"
 import { maxSignals, type TrustSignal, type TrustSignalPlace } from "../../../shared/trustSignals"
-import type { AdminApi } from "../adminApi"
+import { type AdminApi, saveBarAttributes } from "../adminApi"
 import { scoped } from "./copy"
 import { FirstVisit } from "./FirstVisit"
 import { addBlockUrl, Preview, StoreValuesSection, valueLink, WhereTheyShow } from "./ListSections"
@@ -24,7 +24,7 @@ import {
   type Suggestion,
   valuesSet
 } from "./signalRules"
-import { countryName, joinNames, sampleValues, valuesIn } from "./storeValues"
+import { sampleValues, valuesIn } from "./storeValues"
 import { type ThemeStatus } from "./themeStatus"
 import {
   loadThemeStatus,
@@ -73,7 +73,6 @@ export function TrustSignalsPage({ api }: { api: AdminApi }) {
   const [saveError, setSaveError] = useState<"failed" | "stale">()
   const [previewPlace, setPreviewPlace] = useState<TrustSignalPlace>("product")
   const [previewCountry, setPreviewCountry] = useState<string>()
-  const saveBar = useRef<UISaveBarElement>(null)
   const [reloads, setReloads] = useState(0)
   const [editorDirty, setEditorDirty] = useState(false)
 
@@ -133,7 +132,7 @@ export function TrustSignalsPage({ api }: { api: AdminApi }) {
         return
       }
       history.pushState({ trustSignals: true }, "", `${location.pathname}${searchFor(now.route)}`)
-      void api.leaveConfirmation().then(() => {
+      void api.saveBar.leaveConfirmation().then(() => {
         ownMoveRef.current = true
         history.back()
       })
@@ -151,13 +150,10 @@ export function TrustSignalsPage({ api }: { api: AdminApi }) {
     setRoute(next)
   }
 
+  const { saveBar } = api
   useEffect(() => {
-    if (dirty) {
-      void saveBar.current?.show()
-    } else {
-      void saveBar.current?.hide()
-    }
-  }, [dirty])
+    void (dirty ? saveBar.show(saveBarId) : saveBar.hide(saveBarId))
+  }, [saveBar, dirty])
 
   if (data === undefined || data === "failed") {
     return (
@@ -197,7 +193,7 @@ export function TrustSignalsPage({ api }: { api: AdminApi }) {
   const known = theme === "checking" || theme === "failed" ? undefined : theme
 
   async function go(next: Route) {
-    await api.leaveConfirmation()
+    await api.saveBar.leaveConfirmation()
     history.pushState({ trustSignals: true }, "", `${location.pathname}${searchFor(next)}`)
     leave(route, next)
     scrollTo(0, 0)
@@ -253,7 +249,6 @@ export function TrustSignalsPage({ api }: { api: AdminApi }) {
         key={route.view === "edit" ? route.id : `new-${route.copyOf ?? ""}`}
         api={api}
         t={t}
-        locale={locale}
         signal={signal}
         isNew={route.view === "new"}
         set={set}
@@ -308,10 +303,7 @@ export function TrustSignalsPage({ api }: { api: AdminApi }) {
     return end ? t("list.until", { end }) : ""
   }
   const conditions = (signal: TrustSignal) => {
-    const countries = joinNames(
-      signal.countries.map((code) => countryName(code, locale, code)),
-      locale
-    )
+    const countries = api.i18n.formatList(signal.countries.map((code) => api.i18n.formatCountry(code)))
     const when = dates(signal)
     return countries && when ? t("list.countriesAndDates", { countries, dates: when }) : countries || when
   }
@@ -360,7 +352,7 @@ export function TrustSignalsPage({ api }: { api: AdminApi }) {
           {t("banner.nothingBody", { place: t(`placesLower.${banner.place}`) })}
           <s-button
             slot="secondary-actions"
-            href={addBlockUrl(api.apiKey, banner.place, banner.template)}
+            href={addBlockUrl(api.appId, banner.place, banner.template)}
             target="_blank"
           >
             {t("banner.nothingAction")}
@@ -374,10 +366,7 @@ export function TrustSignalsPage({ api }: { api: AdminApi }) {
           tone="warning"
           heading={t("banner.valuesTitle", {
             count: banner.count,
-            values: joinNames(
-              banner.values.map((value) => t(`valuesLower.${value}`)),
-              locale
-            )
+            values: api.i18n.formatList(banner.values.map((value) => t(`valuesLower.${value}`)))
           })}
         >
           {[...new Set(banner.values.map((value) => t(`valueSources.${value}`)))].map((source) => {
@@ -409,10 +398,8 @@ export function TrustSignalsPage({ api }: { api: AdminApi }) {
         </s-button>
       )}
 
-      <ui-save-bar id={saveBarId} ref={saveBar}>
-        {/* App Bridge reads the save button's variant and loading attributes. */}
-        {/* oxlint-disable-next-line react/no-unknown-property */}
-        <button variant="primary" loading={saving ? "" : undefined} onClick={() => void saveChanges()}>
+      <ui-save-bar id={saveBarId}>
+        <button {...saveBarAttributes(saving)} onClick={() => void saveChanges()}>
           {t("edit.save")}
         </button>
         <button
@@ -475,15 +462,15 @@ export function TrustSignalsPage({ api }: { api: AdminApi }) {
               })
             }}
           />
-          <WhereTheyShow t={t} locale={locale} apiKey={api.apiKey} signals={list} theme={theme} />
+          <WhereTheyShow t={t} i18n={api.i18n} appId={api.appId} signals={list} theme={theme} />
         </>
       )}
 
       {firstVisit ? null : (
         <Preview
           t={t}
-          locale={locale}
-          apiKey={api.apiKey}
+          i18n={api.i18n}
+          appId={api.appId}
           theme={theme}
           signals={list}
           countries={loaded.countries}
@@ -496,7 +483,7 @@ export function TrustSignalsPage({ api }: { api: AdminApi }) {
           onCountry={setPreviewCountry}
         />
       )}
-      <StoreValuesSection t={t} locale={locale} data={loaded} />
+      <StoreValuesSection t={t} i18n={api.i18n} data={loaded} />
     </s-page>
   )
 }

@@ -13,9 +13,12 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 - [The storefront copy](storefront-copy.md): the offer list product pages read, and when it updates.
 - [The sync Worker](sync-worker.md): the app's server, which serves the embedded admin and rebuilds that list when a
   discount changes, its tokens and deploy.
+- [Structured data](structured-data.md): the app embed that describes the store to search engines.
+- [The Structured data page](structured-data-page.md): the admin page where staff edit what search engines see.
+- [Store facts](store-facts.md): the return, shipping, closure and contact facts the embed and themes read.
 - [Development](development.md): function types, builds, sample carts and tests.
 - [Releasing](releasing.md): deploying the app and installing it on a store.
-- [Rewards](rewards.md): the planned next feature. Free shipping and gift tiers with dates, customer rules and
+- [Rewards](rewards.md): the next feature, being built. Free shipping and gift tiers with dates, customer rules and
   results, what checkout enforces, and how the storefront shows them.
 - [The Rewards page](rewards-page.md): the planned admin page for Rewards, its states, checks and banners.
 - [Trust signals](trust-signals.md): the store's promises in one list that every storefront place reads, its store
@@ -24,13 +27,19 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 
 ## What goes where
 
-- `shopify.app.toml`: the app's config, access scopes, the sync Worker's webhooks, and the declarations of the offer and
-  trust signals metafields.
+- `shopify.app.toml`: the app's config, access scopes, the sync Worker's webhooks and the metafield declarations.
 - `extensions/bundle-discount`: the discount function, its input query, its generated types and its sample carts.
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
-- `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page.
+- `extensions/rewards-discount`, `extensions/rewards-validation` and `extensions/rewards-delivery`: Rewards' gift
+  discount, its checkout rule, and free shipping's customer rule.
+- `shared/rewards.ts` and `shared/rewardsCheckout.ts`: the Rewards settings, the storefront copy, and what each
+  Rewards function reads.
+- `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page and
+  `admin/src/structured-data` the Structured data page.
 - `vite.config.ts`: builds the embedded admin and the Worker together. `shopify.web.toml` runs them for
   `shopify app dev`.
+- `extensions/storefront`: the app's one theme app extension, with every storefront block and app embed, such as
+  structured data.
 - `shared/offer.ts`: the offer config every part reads, and its rules.
 - `shared/trustSignals.ts` and `shared/trustSignalValues.ts`: the trust signals list and its store values, which the
   admin page and the checkout block share. `extensions/storefront` is the app's theme extension, with the trust signals
@@ -39,5 +48,7 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 - `shared/adminApi.ts`, `shared/storefrontOffers.ts`, `shared/coverage.ts`, `shared/preview.ts` and
   `shared/PackPriceTable.tsx`: the discount list, the storefront copy, the overlap check, and the pack price table,
   which the panel and the Offers page share.
+- `shared/storeFacts.ts` and `shared/storeFactsSync.ts`: the store facts' shape and rules, and their sync with
+  Shopify.
 - `worker/`: the sync Worker, its Wrangler config and its tests. `shared/syncWorker.ts` is its address and how the
   panel and the Offers page connect to it.

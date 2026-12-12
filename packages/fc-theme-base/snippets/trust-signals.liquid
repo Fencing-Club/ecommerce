@@ -7,10 +7,10 @@
   Kit's own blocks follow (apps/merchant-kit/docs/trust-signals.md). Renders nothing when no signal shows.
 
   @param {string} place - product, collection, cart or announcement.
-  @param {string} style - The markup: product (a buy box trust item), collection (a hero trust line), cart (a cart
-    summary trust note) or announcement (an announcement bar slide).
+  @param {string} style - The markup: line (a list item drawn as ui-trust-line draws a line) or announcement (an
+    announcement bar slide).
+  @param {boolean} [details] - With line, shows each signal's detail after its sentence, as the product page does.
   @param {number} [limit] - The most signals to show.
-  @param {string} [attributes] - The theme editor attributes of the block that shows them, put on the first.
 {% enddoc %}
 {%- liquid
   # Merchant Kit's app ID, which names its namespace in a theme's own code.
@@ -159,10 +159,6 @@
       if first == '/'
         assign href = root | append: href
       endif
-      assign item_attributes = ''
-      if shown == 0
-        assign item_attributes = attributes
-      endif
       assign shown = shown | plus: 1
     -%}
     {%- capture sentence -%}
@@ -173,23 +169,17 @@
       {%- endif -%}
     {%- endcapture -%}
     {%- case style -%}
-      {%- when 'product' -%}
-        <li class="product-page__trust-item" {{ item_attributes }}>
+      {%- when 'line' -%}
+        <li class="ui-trust-line">
           {%- if signal.icon != blank -%}{%- render 'ui-icon', icon: signal.icon, size: 16 -%}{%- endif -%}
-          <span class="product-page__trust-text">
-            <span class="product-page__trust-title">{{ sentence }}</span>
-            {%- if detail != blank -%}<span class="product-page__trust-detail">{{ detail | escape }}</span>{%- endif -%}
-          </span>
-        </li>
-      {%- when 'collection' -%}
-        <li class="collection-hero__trust-item" {{ item_attributes }}>
-          {%- if signal.icon != blank -%}{%- render 'ui-icon', icon: signal.icon, size: 16 -%}{%- endif -%}
-          <span>{{ sentence }}</span>
-        </li>
-      {%- when 'cart' -%}
-        <li>
-          {%- if signal.icon != blank -%}{%- render 'ui-icon', icon: signal.icon, size: 14 -%}{%- endif -%}
-          <span>{{ sentence }}</span>
+          {%- if details and detail != blank -%}
+            <span class="ui-trust-line__text">
+              <span class="ui-trust-line__title">{{ sentence }}</span>
+              <span class="ui-trust-line__detail">{{ detail | escape }}</span>
+            </span>
+          {%- else -%}
+            <span>{{ sentence }}</span>
+          {%- endif -%}
         </li>
       {%- when 'announcement' -%}
         {%- comment -%}The wrapper stands in for the one Shopify puts around each of the bar's own blocks.{%- endcomment -%}

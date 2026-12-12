@@ -250,7 +250,16 @@ export const sizeChart = {
 
 const quickViewSizes = ['XS', 'S', 'M', 'L', 'XL'];
 const quickViewHands = ['Right', 'Left'];
-const woodinville = { available: true, pick_up_enabled: true, location: { address: { city: 'Woodinville', province_code: 'WA' } } };
+// Our Woodinville store, which offers pickup, as Shopify lists it for a variant it stocks.
+const woodinville = {
+  available: true,
+  pick_up_enabled: true,
+  pick_up_time: 'Usually ready in 1 hour',
+  location: {
+    name: 'Woodinville',
+    address: { address1: '17190 128th Pl NE', city: 'Woodinville', province_code: 'WA', zip: '98072', country: 'United States' },
+  },
+};
 // The store's photos of its Novus underarm protector.
 const protectorPhotos = squarePhotos('novus-fencing-underarm-protector-350n').map((photo, index) => ({ ...photo, id: 9100 + index, media_type: 'image', preview_image: photo }));
 // Every size in both hands. XL is sold out, and M right-handed is the one in our Woodinville store.
@@ -608,6 +617,7 @@ export const detailsParts = [
   { id: 'reviews', type: '_product-reviews', settings: {}, blocks: [reviewsApp] },
   { id: 'questions', type: '_product-questions', settings: {} },
   { id: 'guides', type: '_product-guides', settings: {} },
+  { id: 'disclosures', type: '_product-disclosures', settings: {} },
 ];
 
 /** Shopify's cart, which equals `empty` in Liquid when it holds no items, as the store's does. */

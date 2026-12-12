@@ -15,6 +15,10 @@ A floating layer's `z-index` only counts inside the nearest stacking context aro
 - Give the element that sets the `z-index` a position at all times. The header's section wrapper is
   `position: relative` when it isn't pinned, so its `z-index` always applies.
 
+Layers that float over every page and start closed, such as the cart drawer, are sections of the Overlays group
+(`sections/overlay-group.json`). The layout renders the group last, after the footer group, so nothing positioned later
+on the page paints over them.
+
 Review apps and other embeds add positioned content of their own, so a layer that breaks the rule shows up under
 them first.
 

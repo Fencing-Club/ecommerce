@@ -40,7 +40,7 @@ const facts = { version: 1, returns: { window: 'days', days: 30, countries: ['US
  */
 const shown = (place, signals, { country = 'US', locale = 'en', currency = 'USD', email = 'help@fencing.club', phone = '', customer, root = '/', limit, freeShipping = rewards } = {}) => {
   const container = document.createElement('div');
-  container.innerHTML = engine.renderFileSync('trust-signals', { place, style: place, limit }, {
+  container.innerHTML = engine.renderFileSync('trust-signals', { place, style: place === 'announcement' ? 'announcement' : 'line', details: place === 'product', limit }, {
     globals: {
       shop: {
         currency: 'USD',

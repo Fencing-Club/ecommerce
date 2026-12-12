@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { AdminQuery } from "../../shared/adminApi"
 import type { TrustSignal } from "../../shared/trustSignals"
+import { createI18n } from "../src/adminApi"
 import {
   checkedSuggestions,
   dayOf,
@@ -17,7 +18,7 @@ import {
   typedValues,
   valuesSet
 } from "../src/trustSignals/signalRules"
-import { countryName, freeShippingZones, joinNames, returnWindow, sampleValues } from "../src/trustSignals/storeValues"
+import { countryName, freeShippingZones, returnWindow, sampleValues } from "../src/trustSignals/storeValues"
 import { type ThemeStatus, themeStatus } from "../src/trustSignals/themeStatus"
 import {
   loadThemeStatus,
@@ -262,10 +263,9 @@ describe("store values", () => {
     expect(returnWindow({ version: 2, returns: facts.returns })).toBeUndefined()
   })
 
-  it("names countries and joins them as a sentence would", () => {
-    expect(joinNames(["United States", "Canada", "Mexico"], "en-US")).toBe("United States, Canada, and Mexico")
-    expect(countryName("CA", "en-US", "Other countries")).toBe("Canada")
-    expect(countryName("*", "en-US", "Other countries")).toBe("Other countries")
+  it("names countries, with the rest of the world as other countries", () => {
+    expect(countryName(createI18n("en-US"), "CA", "Other countries")).toBe("Canada")
+    expect(countryName(createI18n("en-US"), "*", "Other countries")).toBe("Other countries")
   })
 
   it("spots an amount or a day count typed out instead of its value", () => {

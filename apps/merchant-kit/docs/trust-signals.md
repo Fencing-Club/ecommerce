@@ -83,9 +83,10 @@ namespace, `shop.metafields['app--<app id>'].trust_signals`, and must apply the 
 store values and current translations.
 
 The page detects this. When a theme file reads `trust_signals`, each `render 'trust-signals', place: '…'` call names a
-place the theme shows itself; code that names no place counts for every place. Fencing Club's theme
-(`packages/fc-theme-base/snippets/trust-signals.liquid`) shows the product, collection, cart and announcement places
-this way. Its home page has no signals yet.
+place the theme shows itself; code that names no place counts for every place. Fencing Club's theme shows
+the product, collection, cart and announcement places this way: its Trust signals block
+(`packages/fc-theme-base/blocks/_trust-signals.liquid`) has a call for each of the first three, and its announcement
+bar one for the last. Its home page has no signals yet.
 
 ## Access scopes
 

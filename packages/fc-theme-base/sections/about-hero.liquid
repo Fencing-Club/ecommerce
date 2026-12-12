@@ -1,10 +1,17 @@
 {{ 'section-about.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
 {%- comment -%}
-  The About page opens on a full-bleed photo, with the header floating over it on wide screens. Breadcrumbs sit at the
-  top; the call, headline, mission and buttons sit at the bottom, over the row of chapter links.
+  The About page opens on a full-bleed photo, with the header floating over it on wide screens while Header over this
+  section is on. A static Breadcrumbs block sits at the top; the call, headline, mission and buttons sit at the bottom,
+  over the row of chapter links.
 {%- endcomment -%}
-<div class="about-dark about-hero">
+<div
+  class="surface-inverted about-hero"
+  {% if section.settings.header_overlay %}
+    data-header-overlay
+  {% endif %}
+>
   {%- if section.settings.image != blank -%}
     {{
       section.settings.image
@@ -18,10 +25,7 @@
         fetchpriority: 'high'
     }}
   {%- endif -%}
-  <div class="about-hero__crumbs">
-    {%- assign home_label = 'general.breadcrumb_home' | t -%}
-    {%- render 'ui-breadcrumbs', root_label: home_label, root_url: routes.root_url, current_label: page.title -%}
-  </div>
+  <div class="about-hero__crumbs">{%- content_for 'block', type: 'breadcrumbs', id: 'breadcrumbs' -%}</div>
   <div class="about-hero__bottom">
     <div class="about-hero__copy">
       {%- content_for 'block', type: 'phase-heading', id: 'phase' -%}
@@ -34,9 +38,18 @@
 {% schema %}
 {
   "name": "t:sections.about_hero.name",
+  "limit": 1,
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "@theme" }],
   "settings": [
+    {
+      "type": "checkbox",
+      "id": "header_overlay",
+      "label": "t:sections.about_hero.settings.header_overlay.label",
+      "info": "t:sections.about_hero.settings.header_overlay.info",
+      "default": true
+    },
     {
       "type": "image_picker",
       "id": "image",
@@ -47,7 +60,9 @@
   "presets": [
     {
       "name": "t:sections.about_hero.name",
+      "category": "t:categories.about",
       "blocks": [
+        { "type": "breadcrumbs", "id": "breadcrumbs", "static": true },
         {
           "type": "phase-heading",
           "id": "phase",

@@ -10,10 +10,11 @@ import {
   type TrustSignalValue
 } from "../../../shared/trustSignals"
 import { formatAmount } from "../../../shared/trustSignalValues"
+import type { I18n } from "../adminApi"
 import { plainSentence, type T } from "./copy"
 import { ShownSignals } from "./SignalParts"
 import { type HiddenReason, hiddenReason } from "./signalRules"
-import { countryName, freeShippingZones, joinNames, returnWindow } from "./storeValues"
+import { countryName, freeShippingZones, returnWindow } from "./storeValues"
 import {
   isThemePlace,
   type PlaceStatus,
@@ -25,17 +26,17 @@ import {
 import type { TrustSignalsData } from "./trustSignalsApi"
 
 /** Where Add block opens the theme editor: the template that's missing the block, with the app's block placed. */
-export function addBlockUrl(apiKey: string, place: ThemePlace, template: string) {
+export function addBlockUrl(appId: string, place: ThemePlace, template: string) {
   const params =
     place === "announcement"
       ? {
           template: "index",
-          addAppBlockId: `${apiKey}/trust-signals-bar`,
+          addAppBlockId: `${appId}/trust-signals-bar`,
           target: "sectionGroup:header"
         }
       : {
           template,
-          addAppBlockId: `${apiKey}/trust-signals`,
+          addAppBlockId: `${appId}/trust-signals`,
           // The home page has no main section, so the block goes in a new Apps section there.
           target: template === "index" || template.startsWith("index.") ? "newAppsSection" : "mainSection"
         }
@@ -46,14 +47,14 @@ export const checkoutEditorUrl = "shopify://admin/settings/checkout/editor?page=
 
 type WhereProps = {
   t: T
-  locale: string
-  apiKey: string
+  i18n: I18n
+  appId: string
   signals: readonly TrustSignal[]
   theme: ThemeStatus | "checking" | "failed"
 }
 
 /** Each place, how many signals it shows, and whether the live theme shows it yet, with a way to add the block. */
-export function WhereTheyShow({ t, locale, apiKey, signals, theme }: WhereProps) {
+export function WhereTheyShow({ t, i18n, appId, signals, theme }: WhereProps) {
   // Signals that are off show nowhere, so they don't count.
   const count = (place: TrustSignalPlace) =>
     signals.filter((signal) => signal.enabled && signal.places.includes(place)).length
@@ -69,18 +70,17 @@ export function WhereTheyShow({ t, locale, apiKey, signals, theme }: WhereProps)
     if (status.kind === "missing") {
       return {
         label: t("where.notAdded"),
-        action: { url: addBlockUrl(apiKey, place, status.template), bar: place === "announcement" }
+        action: { url: addBlockUrl(appId, place, status.template), bar: place === "announcement" }
       }
     }
     return {
       label: t("where.partial", {
         count: status.missing.length,
-        templates: joinNames(
-          status.missing.map((name) => (name === "default" ? t("where.defaultTemplate") : name)),
-          locale
+        templates: i18n.formatList(
+          status.missing.map((name) => (name === "default" ? t("where.defaultTemplate") : name))
         )
       }),
-      action: { url: addBlockUrl(apiKey, place, status.templates[0]), bar: false }
+      action: { url: addBlockUrl(appId, place, status.templates[0]), bar: false }
     }
   }
 
@@ -189,8 +189,8 @@ function PlaceRow({ name, detail, status, action }: PlaceRowProps) {
 
 type PreviewProps = {
   t: T
-  locale: string
-  apiKey: string
+  i18n: I18n
+  appId: string
   theme: ThemeStatus | "checking" | "failed"
   signals: readonly TrustSignal[]
   countries: readonly string[]
@@ -205,24 +205,21 @@ type PreviewProps = {
 
 /** The signals one place shows one shopper, with the ones it leaves out named, so staff can check before saving. */
 export function Preview(props: PreviewProps) {
-  const { t, locale, apiKey, theme, signals, place, country, values, now } = props
+  const { t, i18n, appId, theme, signals, place, country, values, now } = props
   const blocked = placeBlocked(theme, place)
   const shown = signalsFor(signals, place, { country, locale: "", now, values })
   const shownIds = new Set(shown.map(({ id }) => id))
   const left = signals.filter((signal) => signal.enabled && signal.places.includes(place) && !shownIds.has(signal.id))
   const other = t("preview.otherCountries")
-  const name = countryName(country, locale, other)
+  const name = countryName(i18n, country, other)
   const placeName = t(`placesLower.${place}`)
   const day = (iso: string) =>
-    new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: props.timeZone }).format(new Date(iso))
+    i18n.formatDate(new Date(iso), { month: "short", day: "numeric", timeZone: props.timeZone })
   const because = (reason: HiddenReason) => {
     switch (reason.kind) {
       case "country":
         return t("preview.because.country", {
-          countries: joinNames(
-            reason.countries.map((code) => countryName(code, locale, code)),
-            locale
-          )
+          countries: i18n.formatList(reason.countries.map((code) => i18n.formatCountry(code)))
         })
       case "scheduled":
         return t("preview.because.scheduled", { date: day(reason.at) })
@@ -240,7 +237,7 @@ export function Preview(props: PreviewProps) {
   /** The place as a shopper sees it, or why it shows nothing. */
   const canvas = () => {
     if (blocked) {
-      return <BlockedPlace t={t} apiKey={apiKey} place={place} blocked={blocked} />
+      return <BlockedPlace t={t} appId={appId} place={place} blocked={blocked} />
     }
     if (shown.length > 0) {
       return <ShownSignals signals={shown} />
@@ -281,7 +278,7 @@ export function Preview(props: PreviewProps) {
         >
           {[...props.countries, ""].map((code) => (
             <s-option key={code} value={code}>
-              {countryName(code, locale, other)}
+              {countryName(i18n, code, other)}
             </s-option>
           ))}
         </s-select>
@@ -327,12 +324,12 @@ export function placeBlocked(theme: ThemeStatus | "checking" | "failed", place: 
 /** In a preview box: why the place shows nothing, with the block to add when that's the reason. */
 export function BlockedPlace({
   t,
-  apiKey,
+  appId,
   place,
   blocked
 }: {
   t: T
-  apiKey: string
+  appId: string
   place: TrustSignalPlace
   blocked: NonNullable<ReturnType<typeof placeBlocked>>
 }) {
@@ -343,7 +340,7 @@ export function BlockedPlace({
     <s-stack gap="small-200" alignItems="start">
       <s-text color="subdued">{t("reason.noBlockOne", { place: t(`placesLower.${place}`) })}</s-text>
       <s-button
-        href={addBlockUrl(apiKey, place, blocked.template)}
+        href={addBlockUrl(appId, place, blocked.template)}
         target="_blank"
         accessibilityLabel={
           place === "announcement" ? undefined : t("edit.addBlockTo", { place: t(`placesLower.${place}`) })
@@ -365,16 +362,12 @@ const valueLinks: Record<TrustSignalValue, string> = {
 /** Where staff change a store value: Rewards, Structured data, or the store details. */
 export const valueLink = (value: TrustSignalValue) => valueLinks[value]
 
-type StoreValuesProps = { t: T; locale: string; data: TrustSignalsData }
+type StoreValuesProps = { t: T; i18n: I18n; data: TrustSignalsData }
 
 /** The four values sentences can use, what each is now, and where it's changed. */
-export function StoreValuesSection({ t, locale, data }: StoreValuesProps) {
+export function StoreValuesSection({ t, i18n, data }: StoreValuesProps) {
   const other = t("preview.otherCountries")
-  const names = (codes: readonly string[]) =>
-    joinNames(
-      codes.map((code) => countryName(code, locale, other)),
-      locale
-    )
+  const names = (codes: readonly string[]) => i18n.formatList(codes.map((code) => countryName(i18n, code, other)))
 
   const summary = (value: TrustSignalValue): string | undefined => {
     if (value === "free_shipping_minimum") {
@@ -383,7 +376,7 @@ export function StoreValuesSection({ t, locale, data }: StoreValuesProps) {
         return undefined
       }
       // Formatted as sentences show it, so $375 here reads $375 there.
-      const amount = (minimum: number) => formatAmount(minimum, data.currency, locale)
+      const amount = (minimum: number) => formatAmount(minimum, data.currency, i18n.locale)
       const listed = zones.filter((zone) => !zone.countries.includes("*"))
       const rest = zones.find((zone) => zone.countries.includes("*"))
       const parts = listed.map((zone) =>
@@ -394,10 +387,10 @@ export function StoreValuesSection({ t, locale, data }: StoreValuesProps) {
       )
       if (rest) {
         return t("storeValues.shippingEverywhere", {
-          amounts: joinNames([...parts, t("storeValues.restOfWorld", { amount: amount(rest.minimum) })], locale)
+          amounts: i18n.formatList([...parts, t("storeValues.restOfWorld", { amount: amount(rest.minimum) })])
         })
       }
-      return t("storeValues.shipping", { amounts: joinNames(parts, locale) })
+      return t("storeValues.shipping", { amounts: i18n.formatList(parts) })
     }
     if (value === "return_days") {
       const window = returnWindow(data.facts)

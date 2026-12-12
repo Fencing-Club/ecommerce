@@ -1,0 +1,27 @@
+{% doc %}
+  The root Why us and Media with content share: an image column beside a content column, on the homepage's section
+  shell. Image position Right puts the image after the content on wide screens, and Show first on phones and tablets
+  picks which one leads when they stack below 990px. Its rules are in `assets/section-home.css`, which the section
+  links.
+
+  @param {string} media - The image column: the section's static Image block.
+  @param {string} content - The content column: the section's blocks, or its static content group.
+
+  @example
+  {%- capture media -%}{%- content_for 'block', type: 'image', id: 'image' -%}{%- endcapture -%}
+  {%- capture content -%}{%- content_for 'blocks' -%}{%- endcapture -%}
+  {%- render 'media-content-shell', media: media, content: content -%}
+{% enddoc %}
+{%- liquid
+  assign shell_class = 'home-section media-content'
+  if section.settings.image_position == 'right'
+    assign shell_class = shell_class | append: ' media-content--image-right'
+  endif
+  if section.settings.stack_first == 'text'
+    assign shell_class = shell_class | append: ' media-content--text-first'
+  endif
+-%}
+<div {% render 'section-shell-attributes', class: shell_class %}>
+  <div class="media-content__media">{{ media }}</div>
+  <div class="media-content__content">{{ content }}</div>
+</div>

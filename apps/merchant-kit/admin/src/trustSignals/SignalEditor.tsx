@@ -20,7 +20,7 @@ import {
   translationState,
   valueNames
 } from "../../../shared/trustSignals"
-import type { AdminApi } from "../adminApi"
+import { type AdminApi, type I18n, saveBarAttributes } from "../adminApi"
 import { plainSentence, type T } from "./copy"
 import { addBlockUrl, BlockedPlace, checkoutEditorUrl, placeBlocked, valueLink } from "./ListSections"
 import { IconTile, SaveFailedBanner, ShownSignals, SignalIcon } from "./SignalParts"
@@ -34,14 +34,13 @@ import {
   typedValues,
   type ValuesSet
 } from "./signalRules"
-import { countryName, joinNames } from "./storeValues"
+import { countryName } from "./storeValues"
 import { isThemePlace, type ThemeStatus } from "./themeStatus"
 import type { ShopLocale } from "./trustSignalsApi"
 
 type Props = {
   api: AdminApi
   t: T
-  locale: string
   /** The signal as saved, or as Add signal starts it. */
   signal: TrustSignal
   isNew: boolean
@@ -127,7 +126,8 @@ const missingProblems = {
 const fieldInput = (id: string) => document.getElementById(id)?.shadowRoot?.querySelector("input") ?? undefined
 
 export function SignalEditor(props: Props) {
-  const { api, t, locale, set, sample, theme } = props
+  const { api, t, set, sample, theme } = props
+  const { i18n, saveBar } = api
   // The signal as the editor opened it. The page gives Add signal a new ID each time it renders, so changes are measured
   // against this, not the latest props.
   const [start] = useState(props.signal)
@@ -138,7 +138,6 @@ export function SignalEditor(props: Props) {
   const [blockedSaves, setBlockedSaves] = useState(0)
   const [deleteFailed, setDeleteFailed] = useState(false)
   const [failedSaves, setFailedSaves] = useState(0)
-  const saveBar = useRef<UISaveBarElement>(null)
   const deleteModal = useRef<HTMLElementTagNameMap["s-modal"]>(null)
   const problemsBanner = useRef<HTMLDivElement>(null)
   const errorBanner = useRef<HTMLDivElement>(null)
@@ -151,21 +150,16 @@ export function SignalEditor(props: Props) {
   const { onDirtyChange } = props
 
   useEffect(() => {
-    const bar = saveBar.current
-    if (dirty) {
-      void bar?.show()
-    } else {
-      void bar?.hide()
-    }
+    void (dirty ? saveBar.show(saveBarId) : saveBar.hide(saveBarId))
     onDirtyChange(dirty)
-  }, [dirty, onDirtyChange])
-  useEffect(() => {
-    const bar = saveBar.current
-    return () => {
-      void bar?.hide()
+  }, [saveBar, dirty, onDirtyChange])
+  useEffect(
+    () => () => {
+      void saveBar.hide(saveBarId)
       onDirtyChange(false)
-    }
-  }, [onDirtyChange])
+    },
+    [saveBar, onDirtyChange]
+  )
   useEffect(() => {
     if (blockedSaves > 0) {
       problemsBanner.current?.focus()
@@ -206,7 +200,7 @@ export function SignalEditor(props: Props) {
   /** After a save or delete the page leaves for the list, so the save bar goes first or the admin would hold it. */
   async function finish(done: Promise<boolean>) {
     if (await done) {
-      await saveBar.current?.hide()
+      await saveBar.hide(saveBarId)
       props.onDone()
     } else {
       setFailedSaves((count) => count + 1)
@@ -227,7 +221,7 @@ export function SignalEditor(props: Props) {
     setDeleteFailed(false)
     if (await props.onDelete()) {
       deleteModal.current?.hideOverlay()
-      await saveBar.current?.hide()
+      await saveBar.hide(saveBarId)
       props.onDone()
     } else {
       setDeleteFailed(true)
@@ -237,7 +231,7 @@ export function SignalEditor(props: Props) {
   async function discard() {
     if (props.isNew) {
       // The bar goes first, or leaving would ask about the changes staff just discarded.
-      await saveBar.current?.hide()
+      await saveBar.hide(saveBarId)
       props.onBack()
       return
     }
@@ -259,10 +253,8 @@ export function SignalEditor(props: Props) {
         </s-button>
       )}
 
-      <ui-save-bar id={saveBarId} ref={saveBar}>
-        {/* App Bridge reads the save button's variant and loading attributes. */}
-        {/* oxlint-disable-next-line react/no-unknown-property */}
-        <button variant="primary" loading={props.saving ? "" : undefined} onClick={save}>
+      <ui-save-bar id={saveBarId}>
+        <button {...saveBarAttributes(props.saving)} onClick={save}>
           {t("edit.save")}
         </button>
         <button onClick={() => void discard()}>{t("edit.discard")}</button>
@@ -303,15 +295,7 @@ export function SignalEditor(props: Props) {
         </div>
       ) : null}
 
-      <SignalSection
-        t={t}
-        draft={draft}
-        update={update}
-        set={set}
-        sample={sample}
-        errorFor={errorFor}
-        apiKeyLinks={valueLink}
-      />
+      <SignalSection t={t} draft={draft} update={update} set={set} sample={sample} errorFor={errorFor} />
 
       {props.locales.length > 1 ? (
         <TranslationsSection
@@ -336,8 +320,8 @@ export function SignalEditor(props: Props) {
               <PlaceChoice
                 key={place}
                 t={t}
-                locale={locale}
-                apiKey={api.apiKey}
+                i18n={i18n}
+                appId={api.appId}
                 place={place}
                 checked={draft.places.includes(place)}
                 lacks={checkoutLacks(draft)}
@@ -356,7 +340,7 @@ export function SignalEditor(props: Props) {
 
       <CountriesSection
         t={t}
-        locale={locale}
+        i18n={i18n}
         countries={props.countries}
         chosen={draft.countries}
         someCountries={someCountries}
@@ -367,9 +351,8 @@ export function SignalEditor(props: Props) {
 
       <ScheduleSection
         t={t}
-        locale={locale}
+        i18n={i18n}
         timeZone={props.timeZone}
-        now={props.now}
         startsAt={draft.startsAt}
         endsAt={draft.endsAt}
         error={errorFor("endsAt")}
@@ -392,7 +375,6 @@ export function SignalEditor(props: Props) {
       <EditorPreview
         t={t}
         api={api}
-        locale={locale}
         theme={theme}
         timeZone={props.timeZone}
         now={props.now}
@@ -439,7 +421,6 @@ type SignalSectionProps = {
   set: ValuesSet
   sample: StoreValues
   errorFor(field: SignalProblem["field"]): string | undefined
-  apiKeyLinks(value: (typeof trustSignalValues)[number]): string
 }
 
 /** Icon, sentence with its store values, detail and link. */
@@ -635,8 +616,8 @@ function SignalSection({ t, draft, update, set, sample, errorFor }: SignalSectio
  */
 function PlaceChoice({
   t,
-  locale,
-  apiKey,
+  i18n,
+  appId,
   place,
   checked,
   lacks,
@@ -644,8 +625,8 @@ function PlaceChoice({
   onChange
 }: {
   t: T
-  locale: string
-  apiKey: string
+  i18n: I18n
+  appId: string
   place: TrustSignalPlace
   checked: boolean
   /** The store values the signal uses that the Thank you page can't fill in. */
@@ -689,16 +670,15 @@ function PlaceChoice({
             <s-text color="subdued">
               {t("where.partial", {
                 count: status.missing.length,
-                templates: joinNames(
-                  status.missing.map((name) => (name === "default" ? t("where.defaultTemplate") : name)),
-                  locale
+                templates: i18n.formatList(
+                  status.missing.map((name) => (name === "default" ? t("where.defaultTemplate") : name))
                 )
               })}
             </s-text>
           ) : null}
           {addBlock !== undefined && isThemePlace(place) ? (
             <s-button
-              href={addBlockUrl(apiKey, place, addBlock)}
+              href={addBlockUrl(appId, place, addBlock)}
               target="_blank"
               accessibilityLabel={
                 // The bar's button needs no more: there's one bar, and its name keeps the words it shows.
@@ -721,7 +701,7 @@ function PlaceChoice({
 
 type CountriesProps = {
   t: T
-  locale: string
+  i18n: I18n
   countries: readonly string[]
   chosen: readonly string[]
   someCountries: boolean
@@ -732,13 +712,13 @@ type CountriesProps = {
 
 /** Everyone, or shoppers in the countries staff pick from the ones the store ships to. */
 function CountriesSection(props: CountriesProps) {
-  const { t, locale, countries, chosen } = props
+  const { t, i18n, countries, chosen } = props
   const modal = useRef<HTMLElementTagNameMap["s-modal"]>(null)
   const [search, setSearch] = useState("")
   const [picking, setPicking] = useState<string[]>([])
-  const name = (code: string) => countryName(code, locale, code)
+  const name = (code: string) => i18n.formatCountry(code)
   // Countries a signal kept after the store stopped shipping there stay listed, so staff can remove them.
-  const all = [...new Set([...countries, ...chosen])].sort((a, b) => name(a).localeCompare(name(b), locale))
+  const all = [...new Set([...countries, ...chosen])].sort((a, b) => name(a).localeCompare(name(b), i18n.locale))
   const matches = all.filter((code) => name(code).toLowerCase().includes(search.trim().toLowerCase()))
 
   return (
@@ -829,22 +809,17 @@ function CountriesSection(props: CountriesProps) {
 
 type ScheduleProps = {
   t: T
-  locale: string
+  i18n: I18n
   timeZone: string
   startsAt: string | null
   endsAt: string | null
-  /** When the page opened, for the time zone's name, which can change with daylight saving time. */
-  now: Date
   error: string | undefined
   onChange(dates: Pick<TrustSignal, "startsAt" | "endsAt">): void
 }
 
 /** Start and end days in the store's time zone. An end day shows through its last minute. */
-function ScheduleSection({ t, locale, timeZone, now, startsAt, endsAt, error, onChange }: ScheduleProps) {
-  const zone =
-    new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: "longGeneric" })
-      .formatToParts(now)
-      .find((part) => part.type === "timeZoneName")?.value ?? timeZone
+function ScheduleSection({ t, i18n, timeZone, startsAt, endsAt, error, onChange }: ScheduleProps) {
+  const zone = i18n.formatTimeZone(timeZone)
   const startDay = startsAt ? dayOf(startsAt, timeZone) : ""
   const endDay = endsAt ? previousDay(dayOf(endsAt, timeZone)) : ""
   return (
@@ -1063,7 +1038,6 @@ function SourceLines({ t, language, now, then }: { t: T; language: string; now: 
 type EditorPreviewProps = {
   t: T
   api: AdminApi
-  locale: string
   theme: ThemeStatus | "checking" | "failed"
   timeZone: string
   now: Date
@@ -1076,7 +1050,8 @@ type EditorPreviewProps = {
 
 /** This signal in each place it's checked for, as a shopper in the chosen country sees it. */
 function EditorPreview(props: EditorPreviewProps) {
-  const { t, api, locale, theme, draft, countries, country, values, onCountry } = props
+  const { t, api, theme, draft, countries, country, values, onCountry } = props
+  const { i18n } = api
   const other = t("preview.otherCountries")
   const day = (iso: string) =>
     api.i18n.formatDate(new Date(iso), { month: "short", day: "numeric", timeZone: props.timeZone })
@@ -1096,7 +1071,7 @@ function EditorPreview(props: EditorPreviewProps) {
   /** The signal in its first place as a shopper sees it, or why it shows nothing there. */
   const canvas = (place: TrustSignalPlace) => {
     if (blocked) {
-      return <BlockedPlace t={t} apiKey={api.apiKey} place={place} blocked={blocked} />
+      return <BlockedPlace t={t} appId={api.appId} place={place} blocked={blocked} />
     }
     if (shown) {
       return <ShownSignals signals={[{ id: draft.id, icon: draft.icon, text, detail, link: draft.link }]} />
@@ -1107,7 +1082,7 @@ function EditorPreview(props: EditorPreviewProps) {
         <s-text color="subdued">
           {country === ""
             ? t("preview.emptyOther", { place: t(`placesLower.${place}`) })
-            : t("preview.empty", { place: t(`placesLower.${place}`), country: countryName(country, locale, other) })}
+            : t("preview.empty", { place: t(`placesLower.${place}`), country: countryName(i18n, country, other) })}
         </s-text>
       </s-stack>
     )
@@ -1122,7 +1097,7 @@ function EditorPreview(props: EditorPreviewProps) {
       >
         {[...countries, ""].map((code) => (
           <s-option key={code} value={code}>
-            {countryName(code, locale, other)}
+            {countryName(i18n, code, other)}
           </s-option>
         ))}
       </s-select>
@@ -1141,10 +1116,7 @@ function EditorPreview(props: EditorPreviewProps) {
       <s-paragraph color="subdued">
         {rest.length > 0
           ? `${t("preview.alsoOn", {
-              places: joinNames(
-                rest.map((place) => t(`placesLower.${place}`)),
-                locale
-              )
+              places: i18n.formatList(rest.map((place) => t(`placesLower.${place}`)))
             })} `
           : ""}
         {t("preview.layoutNote")}

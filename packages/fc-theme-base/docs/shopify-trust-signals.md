@@ -4,15 +4,21 @@ The theme's trust lines come from Merchant Kit's Trust signals page, not from th
 once in the app and pick where it shows: Product pages, Collection pages, Cart and Announcement bar are the places this
 theme draws. Its Home page place is for the home page redesign, so the theme reads it nowhere yet.
 
-`snippets/trust-signals.liquid` reads the app-owned `trust_signals` shop metafield and draws each signal in the markup
-of the place that calls it:
+`snippets/trust-signals.liquid` reads the app-owned `trust_signals` shop metafield and draws each signal for the place
+that calls it. The **Trust signals** block (`blocks/_trust-signals.liquid`) puts a place's signals in the theme editor,
+drawn as [trust lines](shopify-trust-line.md). Its setting picks the place, and the templates set it where the theme's
+trust lines go:
 
-| Place | Caller | What shows |
+| Place | Where | What shows |
 | --- | --- | --- |
-| Product pages | the Product section's Trust signals block | icon, sentence and detail, in the list with the stock line and ships row |
-| Collection pages | `sections/main-collection-banner.liquid` | icon and sentence, up to four, beside the title |
-| Cart | `snippets/cart-summary.liquid` | icon and sentence, in the row under checkout |
+| Product pages | the Trust signals block in the list under the buy buttons | icon, sentence and detail, with the stock line, ships row and pickup |
+| Collection pages | the Trust signals block in the collection banner | icon and sentence, up to four, beside the title |
+| Cart | the Trust signals block in the cart drawer's and cart page's Trust lines | icon and sentence, small, under checkout |
 | Announcement bar | `sections/announcement-bar.liquid` | a slide each after the bar's own announcements: icon, sentence as the title, detail as the message, and Details for a link |
+
+Merchants can add Trust line blocks beside a Trust signals block for a line only this theme shows. The lists under the
+buy buttons and in the cart make each block's wrapper a list item, so a Trust signals block's lines are a list inside
+it.
 
 ## Rules
 

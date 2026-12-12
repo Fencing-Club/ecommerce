@@ -1,0 +1,76 @@
+{% doc %}
+  The article's header: breadcrumbs through the Journal and the article's first tag, the tag, the title, then the
+  author, date and reading time.
+{% enddoc %}
+{%- liquid
+  # About 200 words a minute, rounded up.
+  assign article_words = article.content | strip_html | split: ' ' | size
+  assign reading_minutes = article_words | divided_by: 200 | plus: 1
+  assign home_label = 'general.breadcrumb_home' | t
+  assign tag = article.tags.first
+-%}
+<header class="article-template__header" {{ block.shopify_attributes }}>
+  {%- comment -%} Home, the Journal, the article's first tag, then the article. {%- endcomment -%}
+  {%- if tag != blank -%}
+    {%- assign tag_handle = tag | handle -%}
+    {%- assign tag_url = blog.url | append: '/tagged/' | append: tag_handle -%}
+    {%- render 'ui-breadcrumbs',
+      root_label: home_label,
+      root_url: routes.root_url,
+      grandparent_label: blog.title,
+      grandparent_url: blog.url,
+      parent_label: tag,
+      parent_url: tag_url,
+      current_label: article.title
+    -%}
+    <p class="article-template__tag">{{ tag | upcase | escape }}</p>
+  {%- else -%}
+    {%- render 'ui-breadcrumbs',
+      root_label: home_label,
+      root_url: routes.root_url,
+      parent_label: blog.title,
+      parent_url: blog.url,
+      current_label: article.title
+    -%}
+  {%- endif -%}
+  <h1 class="article-template__title">
+    {{ article.title | escape }}
+  </h1>
+  <div class="article-template__meta">
+    {%- if block.settings.show_author and article.author != blank -%}
+      <span class="article-template__avatar" aria-hidden="true">
+        {{- article.author | slice: 0 | upcase | escape -}}
+      </span>
+      <span class="article-template__author">{{ 'blogs.article.author' | t: author: article.author }}</span>
+    {%- endif -%}
+    {%- if block.settings.show_date -%}
+      <span>{{ article.published_at | time_tag: format: 'date' }}</span>
+    {%- endif -%}
+    <span>{{ 'blogs.article.reading_time' | t: minutes: reading_minutes }}</span>
+  </div>
+</header>
+
+{% schema %}
+{
+  "name": "t:blocks.article_title.name",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:blocks.article_title.settings.paragraph.content"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_date",
+      "label": "t:blocks.article_title.settings.show_date.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_author",
+      "label": "t:blocks.article_title.settings.show_author.label",
+      "default": false
+    }
+  ],
+  "presets": [{ "name": "t:blocks.article_title.name" }]
+}
+{% endschema %}

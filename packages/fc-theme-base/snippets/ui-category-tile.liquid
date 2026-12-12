@@ -1,25 +1,135 @@
 {% doc %}
-  A category under a collection's title: a photo, the category's name and how many products it holds. Phones show
-  a smaller pill with the photo and name.
+  A category's photo, its name and how many products it holds. The tile, under a collection's title, is a small photo
+  beside the name, and phones show it as a smaller pill. The card, as in the homepage's Shop by category, puts a wide
+  photo over the name, with an optional link beside it.
 
   @param {string} url - The category's address.
   @param {string} label - The category's name.
   @param {number} [count] - How many products it holds.
+  @param {string} [count_label] - The count in words, such as 10 items. Default: 10 products.
   @param {object} [image] - The category's photo.
+  @param {string} [layout] - tile (default) or card.
+  @param {string} [link_label] - The card's link beside the name, such as Shop. Screen readers hear it with the name.
+  @param {string} [heading] - The card's name as a heading: h2 where the cards sit right under the page's h1, or h3
+    (default) under a section heading.
+  @param {string} [attributes] - Attributes for the card's root, such as a theme block's shopify_attributes.
 
   @example
   {% render 'ui-category-tile', url: link.url, label: link.title, count: link.object.all_products_count, image: link.object.featured_image %}
+  {% render 'ui-category-tile', layout: 'card', url: collection.url, label: collection.title, image: collection.featured_image, link_label: 'Shop' %}
 {% enddoc %}
-<a class="ui-category-tile" href="{{ url }}">
-  <span class="ui-category-tile__thumb">
-    {%- if image != blank -%}
-      {{ image | image_url: width: 144 | image_tag: loading: 'lazy', alt: '', widths: '48, 96, 144', sizes: '48px' }}
-    {%- endif -%}
-  </span>
-  <span class="ui-category-tile__text">
-    <span class="ui-category-tile__label">{{ label | escape }}</span>
-    {%- if count != blank -%}
-      <span class="ui-category-tile__count">{{ 'products.facets.product_count_simple' | t: count: count }}</span>
-    {%- endif -%}
-  </span>
-</a>
+{%- liquid
+  assign count_text = count_label
+  if count != blank and count_text == blank
+    assign count_text = 'products.facets.product_count_simple' | t: count: count
+  endif
+  assign heading_tag = heading | default: 'h3'
+-%}
+{%- if layout == 'card' -%}
+  <article class="ui-category-tile ui-category-tile--card" {{ attributes }}>
+    {%- comment -%} The photo repeats the name's link, so it's left out of the tab order and screen readers. {%- endcomment -%}
+    <a class="ui-category-tile__media" href="{{ url }}" tabindex="-1" aria-hidden="true">
+      {%- if image != blank -%}
+        {{
+          image
+          | image_url: width: 800
+          | image_tag:
+            class: 'ui-category-tile__image',
+            widths: '400, 600, 800',
+            sizes: '(min-width: 990px) 400px, (min-width: 750px) 50vw, 100vw',
+            alt: '',
+            loading: 'lazy'
+        }}
+      {%- endif -%}
+    </a>
+    <div class="ui-category-tile__info">
+      <div class="ui-category-tile__text">
+        <{{ heading_tag }} class="ui-category-tile__name"><a href="{{ url }}">{{ label | escape }}</a></{{ heading_tag }}>
+        {%- if count_text != blank -%}
+          <p class="ui-category-tile__count">{{ count_text }}</p>
+        {%- endif -%}
+      </div>
+      {%- if link_label != blank -%}
+        {%- assign link_name = link_label | append: ' ' | append: label -%}
+        {%- render 'ui-link', label: link_label, url: url, icon: 'arrow-right', aria_label: link_name -%}
+      {%- endif -%}
+    </div>
+  </article>
+{%- else -%}
+  <a class="ui-category-tile" href="{{ url }}">
+    <span class="ui-category-tile__thumb">
+      {%- if image != blank -%}
+        {{ image | image_url: width: 144 | image_tag: loading: 'lazy', alt: '', widths: '48, 96, 144', sizes: '48px' }}
+      {%- endif -%}
+    </span>
+    <span class="ui-category-tile__text">
+      <span class="ui-category-tile__label">{{ label | escape }}</span>
+      {%- if count_text != blank -%}
+        <span class="ui-category-tile__count">{{ count_text }}</span>
+      {%- endif -%}
+    </span>
+  </a>
+{%- endif -%}
+
+{% stylesheet %}
+  /* The card layout, which the homepage's Shop by category and the collection list use. It sets every property the
+     tile layout sets, since the collection page's stylesheet styles the tile. */
+  .ui-category-tile--card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+    align-items: stretch;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--foreground);
+  }
+  .ui-category-tile--card .ui-category-tile__media {
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background: var(--muted);
+  }
+  .ui-category-tile--card .ui-category-tile__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ui-category-tile--card .ui-category-tile__info {
+    display: flex;
+    gap: var(--spacing-4);
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ui-category-tile--card .ui-category-tile__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-0-5);
+    min-width: 0;
+  }
+  .ui-category-tile--card .ui-category-tile__name {
+    margin: 0;
+    font-family: var(--font-heading-family);
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
+    font-weight: var(--font-weight-semibold);
+  }
+  .ui-category-tile--card .ui-category-tile__name a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .ui-category-tile--card .ui-category-tile__name a:hover,
+  .ui-category-tile--card .ui-category-tile__name a:focus-visible {
+    text-decoration: underline;
+  }
+  .ui-category-tile--card .ui-category-tile__count {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    color: var(--muted-foreground);
+  }
+{% endstylesheet %}

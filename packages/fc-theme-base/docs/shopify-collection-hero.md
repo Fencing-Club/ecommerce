@@ -6,11 +6,12 @@ categories under this one.
 
 - The description shows in full on desktop. Phones clamp it to three lines with Read more
   (`assets/collection-page.js`), which only appears when the text is cut off.
-- The breadcrumbs follow the main menu, so a collection three levels down reads Home, then each level above it, named
-  as the menu names them. A collection that isn't in the menu shows Home and its title. See
-  [collection categories](shopify-collection-categories.md).
-- Trust lines are up to four signals set to Collection pages in Merchant Kit, each an icon and a sentence (see
-  [trust signals](shopify-trust-signals.md)). Phones leave them out, along with the guide link.
+- The breadcrumbs are a static Breadcrumbs block, which follows the main menu, so a collection three levels down reads
+  Home, then each level above it, named as the menu names them. A collection that isn't in the menu shows Home and its
+  title. See [collection categories](shopify-collection-categories.md).
+- Trust lines sit beside the title: a Trust signals block, with up to four signals set to Collection pages in Merchant
+  Kit ([trust signals](shopify-trust-signals.md)), and any [Trust line](shopify-trust-line.md) blocks, up to four
+  blocks in all. Phones leave them out, along with the guide link.
 - The tiles are the children of this collection in the main menu, each with its photo and product count. They scroll
   sideways on tablets and become pills on phones. See [collection categories](shopify-collection-categories.md).
 

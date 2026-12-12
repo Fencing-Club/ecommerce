@@ -6,8 +6,16 @@
   product-reviews.js loads other filters, sorts and pages from Judge.me and sends Helpful votes. The reviews app's own
   block stays on the page, hidden, for its Write a review form and its review markup for search engines. The review
   count from the app's rating_count field goes in the part's name in the section's links; the phone row shows the
-  stars, the rating and the count. With no reviews yet it asks for the first one, or renders nothing without the app.
+  stars, the rating and the count. With no reviews yet it asks for the first one, or renders nothing without the app,
+  or a placeholder in the theme editor.
 {% enddoc %}
+{%- liquid
+  # The part's name, for its heading, phone row, sheet and links: its Heading setting, or the theme's when blank.
+  assign heading = block.settings.heading | strip
+  if heading == blank
+    assign heading = 'products.details.reviews.label' | t
+  endif
+-%}
 {%- liquid
   assign count = product.metafields.reviews.rating_count.value | default: 0
   assign data = product.metafields.judgeme.review_widget_data.value
@@ -19,10 +27,10 @@
 {%- capture app -%}{%- content_for 'blocks' -%}{%- endcapture -%}
 {%- if has_reviews or app != blank -%}
   {%- liquid
-    assign label = 'products.details.reviews.label' | t
+    assign label = heading
     assign part_label = label
     if has_reviews
-      assign part_label = 'products.details.reviews.label_count' | t: count: count
+      assign part_label = 'products.details.reviews.label_count' | t: label: label, count: count
     endif
     assign rating = data.average_rating | times: 1.0
     assign total = data.number_of_reviews | default: count
@@ -154,13 +162,27 @@
     content: content,
     block: block
   -%}
+{%- elsif request.design_mode -%}
+  {%- liquid
+    assign label = heading
+    assign text = 'products.details.placeholder.reviews' | t
+  -%}
+  {%- render 'product-details-placeholder', id: 'product-reviews', label: label, text: text, block: block -%}
 {%- endif -%}
 
 {% schema %}
 {
   "name": "t:blocks.product_reviews.name",
   "blocks": [{ "type": "@app" }],
-  "settings": [],
+  "settings": [
+    { "type": "paragraph", "content": "t:blocks.product_reviews.settings.source.content" },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:blocks.product_reviews.settings.heading.label",
+      "default": "Reviews"
+    }
+  ],
   "presets": [{ "name": "t:blocks.product_reviews.name" }]
 }
 {% endschema %}

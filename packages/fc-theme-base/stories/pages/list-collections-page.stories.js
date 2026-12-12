@@ -9,18 +9,15 @@ import { templatePage } from '../templates.js';
 
 const sections = [announcementBar, header, listCollections, newsletter, footer];
 
-// The first page of the store's collections, A to Z. The photos have no alt text, as on the section's story.
-const firstPage = Object.values(collections)
-  .toSorted((a, b) => a.title.localeCompare(b.title))
-  .slice(0, 30)
-  .map((collection) => ({ ...collection, featured_image: collection.featured_image && { ...collection.featured_image, alt: '' } }));
+// The store's collections, A to Z, as on the section's story.
+const sorted = Object.values(collections).toSorted((a, b) => a.title.localeCompare(b.title));
 
 /** The all collections page as `templates/list-collections.json` lays it out, between the header and footer groups. */
 export default {
   title: 'Pages/Collections list page',
   parameters: { layout: 'fullscreen' },
   loaders: sections.flatMap((story) => story.loaders ?? []),
-  render: templatePage('list-collections', { globals: { collections: firstPage } }),
+  render: templatePage('list-collections', { globals: { collections: sorted } }),
 };
 
 export const Default = {

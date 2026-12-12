@@ -1,5 +1,5 @@
 import { Liquid } from 'liquidjs';
-import { colorSchemeCss, registerShopifyLiquid, schemaDefaults, themeSettings } from '../tests/helpers/shopify-liquid.mjs';
+import { colorSchemeCss, expressCheckoutGlobals, registerShopifyLiquid, schemaDefaults, themeSettings } from '../tests/helpers/shopify-liquid.mjs';
 import locale from '../locales/en.default.json';
 import schemaLocale from '../locales/en.default.schema.json';
 import data from '../config/settings_data.json';
@@ -73,6 +73,8 @@ const globals = {
   localization,
   routes: { root_url: '/', search_url: '/search', cart_url: '/cart' },
   cart: { currency: { symbol: '$' } },
+  // The cart's express checkout row, with the Pen's Shop Pay, Apple Pay and Google Pay as stand-ins.
+  ...expressCheckoutGlobals,
   // liquidjs reads a `size` variable nothing set as the number of globals, where Shopify reads nil, so a snippet's
   // `size | default: 16` drew 5px icons. An empty `size` lets the default apply, as on the store.
   size: undefined,
@@ -112,14 +114,19 @@ export const snippet =
 /**
  * A story `render` function for a theme block: its args become the block's settings, over its schema defaults. The
  * block renders as a section's `{% content_for 'blocks' %}` would, with `blocks` as the blocks nested inside it.
+ * `globals` adds page objects such as `request` or `collection`, or replaces defaults such as `routes`.
  *
  * @param {string} type The block's file name in `blocks/`, without `.liquid`.
- * @param {{ blocks?: object[] }} [options] Nested blocks, each `{ id, type, settings, blocks }`.
+ * @param {{ blocks?: object[], globals?: Record<string, unknown> }} [options] Nested blocks, each `{ id, type, settings, blocks }`.
  */
 export const block =
-  (type, { blocks = [] } = {}) =>
+  (type, { blocks = [], globals: extra = {} } = {}) =>
   (settings) =>
-    engine.parseAndRenderSync("{% content_for 'blocks' %}", { section: { id: 'story', blocks: [{ id: type, type, settings, blocks }] } }, { globals });
+    engine.parseAndRenderSync(
+      "{% content_for 'blocks' %}",
+      { section: { id: 'story', blocks: [{ id: type, type, settings, blocks }] } },
+      { globals: { ...globals, ...extra } },
+    );
 
 /**
  * A story `render` function for a section built on theme blocks: its args become the section's settings, over its

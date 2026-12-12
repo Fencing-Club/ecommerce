@@ -1,6 +1,6 @@
-{%- comment -%}
+{% doc %}
   An email signup form on ui-newsletter-signup. It takes its colours from the section around it.
-{%- endcomment -%}
+{% enddoc %}
 <div class="email-signup" {{ block.shopify_attributes }}>
   {%- render 'ui-newsletter-signup',
     id: block.id,
@@ -33,6 +33,6 @@
       "default": "We respect your privacy. Unsubscribe anytime."
     }
   ],
-  "presets": [{ "name": "t:blocks.email_signup.name" }]
+  "presets": [{ "name": "t:blocks.email_signup.name", "category": "t:categories.forms" }]
 }
 {% endschema %}

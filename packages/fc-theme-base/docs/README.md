@@ -10,6 +10,7 @@ The new Fencing Club Shopify theme, built on Dawn.
 - [Page layout](shopify-page-layout.md): the one page gutter and content width every row uses.
 - [Floating layers](floating-layers.md): how the header, menus and bars stay above the page.
 - [Theme blocks](theme-blocks.md): the shared blocks sections are built from, and the rules for adding one.
+- [Theme editor](theme-editor.md): how the editor's preview follows what the merchant selects.
 - [Theme Check and translations](theme-check.md): the lint gate, and why the theme ships English only for now.
 
 ## Store features
@@ -23,25 +24,34 @@ The new Fencing Club Shopify theme, built on Dawn.
 - [Collection filters](shopify-collection-filters.md)
 - [Collection grid](shopify-collection-grid.md)
 - [Collection hero](shopify-collection-hero.md)
+- [Collection list](shopify-collection-list.md)
+- [Cookie banner](shopify-cookie-banner.md)
 - [Drawers](shopify-drawers.md)
+- [Gift card recipient](shopify-gift-card-recipient.md)
 - [Header menu](shopify-header-menu.md)
 - [Interaction states](shopify-interaction-states.md)
+- [Journal](shopify-journal.md)
 - [Meta tags](shopify-meta-tags.md)
 - [Policy pages](shopify-policy-pages.md)
+- [Popular collections](shopify-popular-collections.md)
 - [Product card](shopify-product-card.md)
 - [Product page](shopify-product-page.md)
 - [Buy box modules](shopify-buy-box-modules.md)
+- [Pickup and local delivery](shopify-pickup.md)
 - [Pre-order](shopify-pre-order.md)
 - [Product specs](shopify-product-specs.md)
 - [Questions](shopify-questions.md)
 - [Reviews](shopify-reviews.md)
 - [Quick view](shopify-quick-view.md)
 - [Recently viewed](shopify-recently-viewed.md)
+- [Search page](shopify-search.md)
 - [Size charts](shopify-size-charts.md)
 - [Structured data](shopify-structured-data.md)
+- [Support band](shopify-support-band.md)
 - [Toast](shopify-toast.md)
 - [Trust signals](shopify-trust-signals.md)
 - [Tooltip](shopify-tooltip.md)
+- [Trust line](shopify-trust-line.md)
 
 ## Content and rehearsal
 

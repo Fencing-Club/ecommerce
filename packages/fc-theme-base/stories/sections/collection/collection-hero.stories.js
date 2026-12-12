@@ -3,17 +3,20 @@ import { collectionMenu, collectionPage } from '../../fixtures.js';
 import { loadModule, section, shop } from '../../liquid.js';
 import { templateSection } from '../../templates.js';
 
+// The template's Trust signals block, which shows the signals set to Collection pages in Merchant Kit.
+const blocks = [{ id: 'signals', type: '_trust-signals', settings: { place: 'collection' } }];
+const staticBlocks = [{ id: 'breadcrumbs', type: 'breadcrumbs', settings: {} }];
 // A US shopper paying in dollars, who gets free shipping.
 const usStore = { shop: { ...shop, currency: 'USD' }, cart: { currency: { iso_code: 'USD', symbol: '$' } } };
-const menu = { linklists: collectionMenu.linklists, collections: collectionMenu.collections, routes: collectionMenu.routes };
+const menu = { linklists: collectionMenu.linklists, collections: collectionMenu.collections, routes: collectionMenu.routes, request: { page_type: 'collection' } };
 
 /**
  * `sections/main-collection-banner.liquid` as `templates/collection.json` sets it up, on the Clothing collection: the
- * collection's breadcrumbs, title and description, a link down to the buying guide, the trust lines and the categories
- * under it. The breadcrumbs and categories come from the store's main menu. The trust lines are the trust signals set
- * to Collection pages in Merchant Kit (`stories/merchant-kit.json`); the free shipping one reads its minimum from
- * Merchant Kit's Rewards and shows only to US shoppers. Phones cut the description to three lines with Read more and
- * show the categories as a row of pills.
+ * collection's breadcrumbs (a static Breadcrumbs block), title and description, a link down to the buying guide, the
+ * trust lines and the categories under it. The breadcrumbs and categories come from the store's main menu. The trust
+ * lines are the template's Trust signals block, with the signals set to Collection pages in Merchant Kit
+ * (`stories/merchant-kit.json`); the free shipping one reads its minimum from Merchant Kit's Rewards and shows only to
+ * US shoppers. Phones cut the description to three lines with Read more and show the categories as a row of pills.
  */
 export default {
   title: 'Sections/Collection/Hero',
@@ -42,6 +45,8 @@ export const Default = {
 
 export const NoCategories = {
   render: section('main-collection-banner', {
+    blocks,
+    staticBlocks,
     variables: { collection: collectionPage({ title: 'Fencing clothing' }) },
     globals: { ...menu, ...usStore },
   }),
@@ -55,6 +60,8 @@ export const NoCategories = {
 /** A collection three levels down the menu gets every level above it, named as the menu names them. */
 export const DeepInTheMenu = {
   render: section('main-collection-banner', {
+    blocks,
+    staticBlocks,
     variables: { collection: collectionPage({ handle: 'mens-uniforms', title: 'Mens Uniforms' }) },
     globals: { ...menu, ...usStore },
   }),
@@ -68,6 +75,8 @@ export const DeepInTheMenu = {
 
 export const OutsideTheUs = {
   render: section('main-collection-banner', {
+    blocks,
+    staticBlocks,
     variables: { collection: collectionPage({ title: 'Fencing clothing' }) },
     globals: { ...menu, ...usStore, localization: { country: { iso_code: 'CA', name: 'Canada', currency: { iso_code: 'CAD', symbol: '$' } } } },
   }),

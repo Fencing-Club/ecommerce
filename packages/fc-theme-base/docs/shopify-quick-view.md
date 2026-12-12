@@ -21,7 +21,8 @@ button opens it for products with options.
   sideways. A thumbnail shows its photo straight away. Past the last photo, Next slides the first in from the right as if it came next, and Previous does the
   same the other way. Quick clicks count from the photo a slide is headed to, so two clicks go on two photos. Phones get a sheet from the bottom with a small photo instead.
 - The product page's head: Shop all for the brand, the name and the rating (when the product has `reviews.rating`),
-  whose review count links to the reviews on the product page. Then the price and a short summary.
+  whose review count links to the reviews on the product page. Then the price, with the unit price under it when the
+  variant has one, and a short summary. Both prices follow the variant picked.
 - Every option starts on the first variant in stock, as on the [product page](shopify-product-page.md).
 - The stock line above Add to cart and, for US shoppers, free shipping from the cart's minimum under it (see
   [cart](shopify-cart.md)). Phones hide the quantity.

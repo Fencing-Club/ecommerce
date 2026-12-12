@@ -99,15 +99,21 @@
         </div>
       {%- endif -%}
     </photo-gallery>
+  {%- else -%}
+    <div class="quick-view__gallery">
+      {%- render 'ui-product-placeholder', class: 'ui-product-placeholder--gallery', icon_size: 48 -%}
+    </div>
   {%- endif -%}
 
   <div class="quick-view__details">
     <div class="quick-view__head">
-      {%- if product.featured_image -%}
-        <span class="quick-view__head-photo">
+      <span class="quick-view__head-photo">
+        {%- if product.featured_image -%}
           {{ product.featured_image | image_url: width: 192 | image_tag: loading: 'lazy', alt: '', widths: '64, 128, 192', sizes: '64px' }}
-        </span>
-      {%- endif -%}
+        {%- else -%}
+          {%- render 'ui-product-placeholder' -%}
+        {%- endif -%}
+      </span>
       <div class="quick-view__title-block">
         {%- render 'product-brand', vendor: product.vendor -%}
         <h2 class="quick-view__title" id="{{ title_id }}">{{ product.title | escape }}</h2>
@@ -117,8 +123,14 @@
             {%- render 'ui-rating', rating: rating.rating, max: rating.scale_max, count: rating_count, url: reviews_url, size: 'md' -%}
           </div>
         {%- endif -%}
-        <div class="quick-view__price">
-          {%- render 'ui-price', price: current.price, compare_at_price: current.compare_at_price, trim: true -%}
+        <div class="quick-view__price" data-quick-view-price>
+          {%- render 'ui-price',
+            price: current.price,
+            compare_at_price: current.compare_at_price,
+            unit_price: current.unit_price,
+            unit_price_measurement: current.unit_price_measurement,
+            trim: true
+          -%}
         </div>
         <div class="quick-view__head-badge">{%- render 'ui-protection-badge', product: product -%}</div>
       </div>
@@ -183,7 +195,7 @@
 
 {% schema %}
 {
-  "name": "Quick view",
+  "name": "t:sections.product_quick_view.name",
   "class": "quick-view-section",
   "enabled_on": { "templates": ["product"] }
 }

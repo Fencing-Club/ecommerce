@@ -1,9 +1,12 @@
 // Merchant Kit's server. It serves the embedded admin, and keeps the storefront copy in step when offers change outside
 // the app, such as an offer deleted or paused on Shopify's Discounts list: Shopify reports each discount change by
-// webhook, and the Worker rebuilds the copy with the app's own code. It also rebuilds every connected shop's copy once
-// a day. See docs/sync-worker.md and docs/app-home.md.
+// webhook, and the Worker rebuilds the copy with the app's own code. It also adds the custom gifts a shopper chose to
+// each new order, and once a day rebuilds every connected shop's copy and refreshes its store facts from Shopify's
+// shipping settings. See docs/sync-worker.md and docs/app-home.md.
 import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
+import { syncStoreFacts } from "../../shared/storeFactsSync"
 import { syncStorefrontOffers } from "../../shared/storefrontOffers"
+import { addCustomGiftsToOrder } from "./orderGifts"
 import {
   accessToken,
   connectedShops,
@@ -14,6 +17,7 @@ import {
   isSignedWebhook,
   shopDomain
 } from "./shopify"
+import { checkStorefront } from "./storefront"
 
 export type { Env } from "./shopify"
 
@@ -59,15 +63,39 @@ async function connect(request: Request, env: Env) {
   return new Response(null, { status: 204, headers: corsHeaders })
 }
 
+/** The Structured data page, served from the Worker's own address, checks the live storefront of its shop. */
+async function storefrontCheck(request: Request, env: Env) {
+  const idToken = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1]
+  const shop = idToken ? await idTokenShop(idToken, env) : null
+  if (!shop) {
+    return new Response(null, { status: 401 })
+  }
+  return Response.json(await checkStorefront(shop))
+}
+
+/** Adds the custom gifts a new order's shopper chose to it. A shop that never connected has no token, so it's left alone. */
+async function addOrderGifts(env: Env, shop: string, body: ArrayBuffer) {
+  const order: unknown = JSON.parse(new TextDecoder().decode(body))
+  const orderId =
+    typeof order === "object" && order !== null && "admin_graphql_api_id" in order ? order.admin_graphql_api_id : null
+  if (typeof orderId !== "string") {
+    throw new Error("The order webhook named no order")
+  }
+  const token = await accessToken(env, shop)
+  if (token) {
+    await addCustomGiftsToOrder(adminQuery(shop, token), orderId)
+  }
+}
+
 const syncTopics = new Set(["discounts/create", "discounts/update", "discounts/delete"])
 
 /** Uninstalling the app, and Shopify's privacy request to erase the shop's data, drop its tokens. */
 const forgetTopics = new Set(["app/uninstalled", "shop/redact"])
 
 /**
- * A discount change rebuilds the shop's copy, and uninstalling or erasing the shop drops its tokens. The app keeps no
- * customer data, so the customer privacy requests need only an answer. A failed rebuild answers 500, so Shopify sends
- * the webhook again.
+ * A discount change rebuilds the shop's copy, a new order gets its custom gifts, and uninstalling or erasing the shop
+ * drops its tokens. The app keeps no customer data, so the customer privacy requests need only an answer. A failure
+ * answers 500, so Shopify sends the webhook again.
  */
 async function webhook(request: Request, env: Env) {
   const body = await request.arrayBuffer()
@@ -84,6 +112,8 @@ async function webhook(request: Request, env: Env) {
       await forgetShop(env, shop)
     } else if (syncTopics.has(topic)) {
       await syncShop(env, shop)
+    } else if (topic === "orders/create") {
+      await addOrderGifts(env, shop, body)
     }
   } catch (error) {
     console.error(`The ${topic} webhook for ${shop} failed`, error)
@@ -117,6 +147,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (pathname === "/connect" && request.method === "POST") {
     return connect(request, env)
   }
+  if (pathname === "/api/storefront-check" && request.method === "POST") {
+    return storefrontCheck(request, env)
+  }
   if (pathname === "/webhooks" && request.method === "POST") {
     return webhook(request, env)
   }
@@ -126,13 +159,22 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   return new Response(null, { status: 404 })
 }
 
+/** Refreshes a shop's store facts, so a change to its shipping settings reaches search engines within a day. */
+async function syncFacts(env: Env, shop: string) {
+  const token = await accessToken(env, shop)
+  if (token) {
+    await syncStoreFacts(adminQuery(shop, token))
+  }
+}
+
 /**
- * Rebuilds every connected shop's copy, which also renews each shop's tokens, so a shop that goes 90 days without a
- * discount change or an admin visit keeps its refresh token.
+ * Rebuilds every connected shop's copy and refreshes its store facts, which also renews each shop's tokens, so a shop
+ * that goes 90 days without a discount change or an admin visit keeps its refresh token.
  */
 async function syncEveryShop(env: Env) {
   for (const shop of await connectedShops(env)) {
     await syncShop(env, shop).catch((error: unknown) => console.error(`The daily sync for ${shop} failed`, error))
+    await syncFacts(env, shop).catch((error: unknown) => console.error(`The store facts for ${shop} failed`, error))
   }
 }
 

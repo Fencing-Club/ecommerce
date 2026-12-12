@@ -2,9 +2,13 @@
   "sections": {
     "banner": {
       "type": "main-collection-banner",
+      "blocks": {
+        "breadcrumbs": { "type": "breadcrumbs", "static": true, "settings": {} },
+        "signals": { "type": "_trust-signals", "settings": { "place": "collection" } }
+      },
+      "block_order": ["signals"],
       "settings": {
         "show_guide": true,
-        "guide_anchor": "BuyingGuide",
         "show_categories": true
       }
     },
@@ -19,7 +23,6 @@
         "enable_sorting": true,
         "sort_label": "Sort:",
         "load_more_label": "Load more",
-        "guide_anchor": "BuyingGuide",
         "contact_url": "shopify://pages/contact",
         "padding_top": 0,
         "padding_bottom": 80
@@ -27,13 +30,13 @@
     },
     "recently-viewed": {
       "type": "recently-viewed",
-      "settings": { "limit": 6 }
+      "settings": { "limit": 4 }
     },
     "buying-guide": {
       "type": "collection-buying-guide",
       "blocks": {
         "level-350n": {
-          "type": "level",
+          "type": "_guide-level",
           "settings": {
             "label": "350N",
             "meaning": "Fabric resists 350 newtons.",
@@ -42,7 +45,7 @@
           }
         },
         "level-800n": {
-          "type": "level",
+          "type": "_guide-level",
           "settings": {
             "label": "800N",
             "meaning": "Fabric resists 800 newtons. Not FIE approved.",
@@ -51,7 +54,7 @@
           }
         },
         "level-800n-fie": {
-          "type": "level",
+          "type": "_guide-level",
           "settings": {
             "label": "800N FIE",
             "meaning": "800N fabric, approved by the FIE.",
@@ -60,7 +63,7 @@
           }
         },
         "level-1600n": {
-          "type": "level",
+          "type": "_guide-level",
           "settings": {
             "label": "1600N",
             "meaning": "Mask bibs that resist 1,600 newtons. Not FIE approved.",
@@ -69,7 +72,7 @@
           }
         },
         "level-1600n-fie": {
-          "type": "level",
+          "type": "_guide-level",
           "settings": {
             "label": "1600N FIE",
             "meaning": "Mask bibs that resist 1,600 newtons, approved by the FIE.",
@@ -78,7 +81,7 @@
           }
         },
         "level-fie": {
-          "type": "level",
+          "type": "_guide-level",
           "settings": {
             "label": "FIE",
             "meaning": "Approved by the FIE, with no newton rating.",
@@ -96,7 +99,6 @@
         "level-fie"
       ],
       "settings": {
-        "anchor": "BuyingGuide",
         "eyebrow": "Buying guide",
         "intro": "<p>Every piece of fencing clothing has a protection level. The number is the force, in newtons, the fabric resists before a blade gets through. FIE marks mean the International Fencing Federation has approved the item for its events.</p>",
         "note": "Rules vary by event. Check yours before you buy.",

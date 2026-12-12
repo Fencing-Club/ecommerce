@@ -1,0 +1,56 @@
+{% doc %}
+  The root Best sellers and Product list share: a header over a grid of product cards, on the homepage's section
+  shell. The cards are the section's Product card blocks or, with Products set to From a collection, the collection's
+  first products through `ui-product-card`, as many as Number of products says. Without a collection, the theme editor
+  shows empty cards that ask for one, and the store shows only the header. Products per row sets the columns on wide
+  screens. Its rules are in `assets/section-home.css`, which the section links.
+
+  @param {string} header - The section's static header group.
+  @param {string} [cards] - The section's Product card blocks, when Products is Choose each one.
+
+  @example
+  {%- capture header -%}{%- content_for 'block', type: 'group', id: 'header' -%}{%- endcapture -%}
+  {%- capture cards -%}
+    {%- if section.settings.source != 'collection' -%}{%- content_for 'blocks' -%}{%- endif -%}
+  {%- endcapture -%}
+  {%- render 'product-list-shell', header: header, cards: cards -%}
+{% enddoc %}
+{%- liquid
+  assign from_collection = false
+  if section.settings.source == 'collection'
+    assign from_collection = true
+    assign add_label = 'blocks.product_card.add' | t
+    assign placeholder_title = 'sections.product_list.placeholder' | t
+  endif
+-%}
+{%- if from_collection and section.settings.show_add -%}
+  <script src="{{ 'product-form.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
+
+<div {% render 'section-shell-attributes', class: 'home-section' %}>
+  {{- header -}}
+  <div class="home-grid home-grid--products" style="--home-grid-columns: {{ section.settings.columns }};">
+    {%- if from_collection -%}
+      {%- if section.settings.collection != blank -%}
+        {%- for product in section.settings.collection.products limit: section.settings.product_count -%}
+          {%- assign card_id = 'ProductCardTitle-' | append: section.id | append: '-' | append: product.id -%}
+          {%- render 'ui-product-card',
+            product: product,
+            card_id: card_id,
+            show_price: true,
+            show_add: section.settings.show_add,
+            add_label: add_label,
+            section_id: section.id
+          -%}
+        {%- endfor -%}
+      {%- elsif request.design_mode -%}
+        {%- for i in (1..section.settings.product_count) -%}
+          {%- assign placeholder_id = section.id | append: '-placeholder-' | append: i -%}
+          {%- render 'ui-product-card', card_id: placeholder_id, title: placeholder_title, url: '#' -%}
+        {%- endfor -%}
+      {%- endif -%}
+    {%- else -%}
+      {{- cards -}}
+    {%- endif -%}
+  </div>
+</div>

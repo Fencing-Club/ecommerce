@@ -2,6 +2,7 @@
 // sentence shows in the editor and the preview. See docs/trust-signals-page.md#store-values.
 import { type StoreValues, trustSignalValues } from "../../../shared/trustSignals"
 import { storeValuesFor } from "../../../shared/trustSignalValues"
+import type { I18n } from "../adminApi"
 import type { TrustSignalsData } from "./trustSignalsApi"
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -11,16 +12,8 @@ const isStringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string")
 
 /** A country's name in the admin user's language. An empty code is every country the store doesn't list. */
-export function countryName(code: string, locale: string, otherCountries: string) {
-  if (code === "" || code === "*") {
-    return otherCountries
-  }
-  return new Intl.DisplayNames([locale], { type: "region" }).of(code) ?? code
-}
-
-/** Names joined as a sentence would: United States, Canada and Mexico. */
-export const joinNames = (names: readonly string[], locale: string) =>
-  new Intl.ListFormat(locale, { type: "conjunction" }).format(names)
+export const countryName = (i18n: I18n, code: string, otherCountries: string) =>
+  code === "" || code === "*" ? otherCountries : i18n.formatCountry(code)
 
 /** The free shipping minimums by zone, from Rewards' storefront copy, or undefined when free shipping is off. */
 export function freeShippingZones(rewards: unknown): { minimum: number; countries: string[] }[] | undefined {

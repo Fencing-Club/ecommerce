@@ -5,9 +5,10 @@ Dashboard, which owns the app.
 
 ## Function types
 
-`extensions/bundle-discount/generated/api.ts` holds the input query's TypeScript types, generated from `schema.graphql`
-and the query. Both are committed, because CI can't sign in to Shopify. After changing the query or the API version,
-fetch the schema and generate the types again:
+Each function's `generated/api.ts` holds its input query's TypeScript types, generated from its `schema.graphql` and
+the query. Both are committed, because CI can't sign in to Shopify. The functions are `bundle-discount` and the three
+for [Rewards](rewards.md): `rewards-discount`, `rewards-validation` and `rewards-delivery`. After changing a query or
+the API version, fetch the schema and generate the types again:
 
 ```sh
 pnpm exec shopify app function schema --path extensions/bundle-discount
@@ -31,9 +32,10 @@ extension folder.
 ## Tests
 
 `pnpm test` runs the Vitest unit tests: the offer rules, the function against the sample carts, the panel's checks, the
-embedded admin's translations, the Offers page's list and filters, the pack prices, the overlap check and how it takes products out of an offer, the
-storefront copy's shape, and the sync Worker against a fake Shopify. They run the TypeScript source, not the WebAssembly build, so run a sample cart through
-`function run` after changing the build.
+embedded admin's translations, the Offers page's list and filters, the pack prices, the overlap check and how it takes
+products out of an offer, the storefront copy's shape, the store facts and their sync, the Structured data page's form
+and wording, the structured data embed's JSON-LD, the storefront check, and the sync Worker against a fake Shopify. They run the TypeScript source, not the WebAssembly build, so run
+a sample cart through `function run` after changing the build.
 
 ## The settings panel and the embedded admin
 

@@ -1,6 +1,8 @@
 {% doc %}
-  The product page's photo viewer: every photo and video of the product in the shared photo viewer
-  (`snippets/photo-viewer.liquid`). The gallery's photos open it at that photo.
+  The product page's photo viewer: every photo, video and 3D model of the product in the shared photo viewer
+  (`snippets/photo-viewer.liquid`). The gallery's photos open it at that photo. A model shows live in Shopify's model
+  viewer, which turns as it's dragged and zooms with the scroll wheel or a pinch, with a hint until the first drag
+  (`<product-model>`, `assets/product-model.js`).
 
   @param {object} product - The product.
   @param {string} id - The dialog's id, which the gallery's photos point at.
@@ -13,8 +15,17 @@
   {%- capture slides -%}
     {%- for media in product.media -%}
       {%- assign alt = media.alt | default: product.title -%}
-      <div class="photo-viewer__slide" data-media-id="{{ media.id }}">
+      <div class="photo-viewer__slide{% if media.media_type == 'model' %} photo-viewer__slide--model{% endif %}" data-media-id="{{ media.id }}">
         {%- case media.media_type -%}
+          {%- when 'model' -%}
+            <product-model class="photo-viewer__model">
+              {{ media | model_viewer_tag: image_size: '1024x', alt: alt, interaction-prompt: 'none' }}
+              <p class="photo-viewer__hint" data-model-hint>
+                {%- render 'ui-icon', icon: 'rotate-3d', size: 16 -%}
+                <span class="photo-viewer__hint-text">{{ 'products.gallery.model_hint' | t }}</span>
+                <span class="photo-viewer__hint-text photo-viewer__hint-text--touch">{{ 'products.gallery.model_hint_touch' | t }}</span>
+              </p>
+            </product-model>
           {%- when 'video' -%}
             {{ media | video_tag: controls: true, preload: 'none', image_size: '1600x' }}
           {%- when 'external_video' -%}
@@ -33,11 +44,17 @@
   {%- endcapture -%}
   {%- capture thumbs -%}
     {%- for media in product.media -%}
+      {%- liquid
+        assign show_label = 'products.gallery.show_photo' | t: index: forloop.index
+        if media.media_type == 'model'
+          assign show_label = 'products.gallery.show_model' | t: index: forloop.index
+        endif
+      -%}
       <button
         type="button"
         class="photo-viewer__thumb"
         data-photo-index="{{ forloop.index0 }}"
-        aria-label="{{ 'products.gallery.show_photo' | t: index: forloop.index }}"
+        aria-label="{{ show_label | escape }}"
         {% if forloop.first %}
           aria-current="true"
         {% endif %}

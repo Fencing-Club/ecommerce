@@ -32,6 +32,17 @@ export const Large = {
   },
 };
 
+/** The layout carries the new window message the link points screen readers to. */
+export const NewTab = {
+  render: (args) => `${block('button')(args)}<ul hidden><li id="a11y-new-window-message">Opens in a new window.</li></ul>`,
+  args: { label: 'Club booking form', link: 'https://example.com/booking', new_tab: true },
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole('link', { name: 'Club booking form' });
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAccessibleDescription('Opens in a new window.');
+  },
+};
+
 export const WithoutLink = {
   args: { link: '' },
   play: async ({ canvas }) => {

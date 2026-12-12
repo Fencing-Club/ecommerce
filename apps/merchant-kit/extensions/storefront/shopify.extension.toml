@@ -1,4 +1,8 @@
+# Storefront: every Merchant Kit block and app embed for the online store, as Shopify allows an app one theme app
+# extension. It holds the structured data embed (docs/structured-data.md) and the Trust signals blocks
+# (docs/trust-signals.md).
+[[extensions]]
 name = "Storefront"
-type = "theme"
 handle = "storefront"
 uid = "1ffaaed8-70a7-5b3d-1236-7fca17a7169a238f528e"
+type = "theme"

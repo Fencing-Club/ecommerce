@@ -7,56 +7,108 @@
     "main": {
       "type": "main-product",
       "blocks": {
+        "gallery": {
+          "type": "_buy-gallery",
+          "static": true,
+          "settings": {}
+        },
+        "head": {
+          "type": "_buy-head",
+          "settings": {},
+          "blocks": {
+            "brand": {
+              "type": "_buy-brand",
+              "settings": {}
+            },
+            "title": {
+              "type": "_buy-title",
+              "settings": {}
+            },
+            "subtitle": {
+              "type": "_buy-subtitle",
+              "settings": {}
+            },
+            "rating": {
+              "type": "_buy-rating",
+              "settings": {}
+            }
+          },
+          "block_order": [
+            "brand",
+            "title",
+            "subtitle",
+            "rating"
+          ]
+        },
         "price": {
-          "type": "price",
+          "type": "_buy-price",
           "settings": {}
         },
         "variant_picker": {
-          "type": "variant_picker",
+          "type": "_buy-variant-picker",
           "settings": {}
         },
         "add_ons": {
-          "type": "add_ons",
+          "type": "_buy-add-ons",
           "settings": {}
         },
         "bundle": {
-          "type": "bundle",
+          "type": "_buy-bundle",
           "settings": {}
         },
         "buy_buttons": {
-          "type": "buy_buttons",
-          "settings": {}
-        },
-        "stock": {
-          "type": "stock",
-          "settings": {}
-        },
-        "shipping": {
-          "type": "shipping",
-          "settings": {}
-        },
-        "trust_signals": {
-          "type": "trust_signals",
-          "settings": {}
+          "type": "_buy-buttons",
+          "settings": {},
+          "blocks": {
+            "list": {
+              "type": "_buy-list",
+              "static": true,
+              "settings": {},
+              "blocks": {
+                "stock": {
+                  "type": "_buy-stock",
+                  "settings": {}
+                },
+                "shipping": {
+                  "type": "_buy-shipping",
+                  "settings": {}
+                },
+                "pickup": {
+                  "type": "_buy-pickup",
+                  "settings": {}
+                },
+                "signals": {
+                  "type": "_trust-signals",
+                  "settings": {
+                    "place": "product"
+                  }
+                }
+              },
+              "block_order": [
+                "stock",
+                "shipping",
+                "pickup",
+                "signals"
+              ]
+            }
+          }
         },
         "rewards": {
-          "type": "rewards",
+          "type": "_buy-rewards",
           "settings": {}
         },
         "kit": {
-          "type": "kit",
+          "type": "_buy-kit",
           "settings": {}
         }
       },
       "block_order": [
+        "head",
         "price",
         "variant_picker",
         "add_ons",
         "bundle",
         "buy_buttons",
-        "stock",
-        "shipping",
-        "trust_signals",
         "rewards",
         "kit"
       ],
@@ -104,6 +156,10 @@
         "guides": {
           "type": "_product-guides",
           "settings": {}
+        },
+        "disclosures": {
+          "type": "_product-disclosures",
+          "settings": {}
         }
       },
       "block_order": [
@@ -112,16 +168,10 @@
         "care",
         "reviews",
         "questions",
-        "guides"
+        "guides",
+        "disclosures"
       ],
       "settings": {}
-    },
-    "disclosures": {
-      "type": "disclosures",
-      "settings": {
-        "padding_top": 36,
-        "padding_bottom": 0
-      }
     },
     "related-products": {
       "type": "related-products",
@@ -135,7 +185,6 @@
     "breadcrumbs",
     "main",
     "details",
-    "disclosures",
     "related-products"
   ]
 }

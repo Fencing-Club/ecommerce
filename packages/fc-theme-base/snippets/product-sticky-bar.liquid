@@ -15,11 +15,13 @@
 <div class="product-sticky" data-product-sticky data-toast-avoid inert>
   <div class="product-sticky__inner">
     <div class="product-sticky__product">
-      {%- if product.featured_image -%}
-        <span class="product-sticky__photo">
+      <span class="product-sticky__photo">
+        {%- if product.featured_image -%}
           {{ product.featured_image | image_url: width: 132 | image_tag: loading: 'lazy', alt: '', widths: '44, 88, 132', sizes: '44px' }}
-        </span>
-      {%- endif -%}
+        {%- else -%}
+          {%- render 'ui-product-placeholder', icon_size: 16 -%}
+        {%- endif -%}
+      </span>
       <div class="product-sticky__text">
         <p class="product-sticky__title">{{ product.title | escape }}</p>
         {%- if selection != blank -%}
@@ -30,7 +32,7 @@
     <nav class="product-sticky__nav" aria-label="{{ 'products.product.jump_to_section' | t }}" data-product-sticky-nav hidden></nav>
     <div class="product-sticky__buy">
       <div class="product-sticky__price">
-        {%- render 'ui-price', price: variant.price, compare_at_price: variant.compare_at_price, size: 'sm' -%}
+        {%- render 'ui-price', price: variant.price, compare_at_price: variant.compare_at_price, size: 'sm', compare_position: 'above' -%}
       </div>
       {%- if variant.available -%}
         {%- capture preorder -%}{%- render 'product-preorder', variant: variant -%}{%- endcapture -%}

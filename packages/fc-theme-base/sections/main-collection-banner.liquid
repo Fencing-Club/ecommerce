@@ -3,12 +3,13 @@
 <script src="{{ 'collection-page.js' | asset_url }}" type="module"></script>
 
 {%- comment -%}
-  The collection's breadcrumbs, title, description, the trust signals set to Collection pages in Merchant Kit, and the
-  categories under it. The breadcrumbs and categories come from the main menu, where the collection sits up to three
-  levels deep.
+  The collection's breadcrumbs, title, description, trust lines and the categories under it. The breadcrumbs (a static
+  Breadcrumbs block) and categories come from the main menu, where the collection sits up to three levels deep. The
+  trust lines are Trust signals blocks, which show the signals set to Collection pages in Merchant Kit, and Trust line
+  blocks.
 {%- endcomment -%}
 <header class="collection-hero page-width">
-  {%- render 'collection-category-tree', collection: collection, style: 'breadcrumbs' -%}
+  {%- content_for 'block', type: 'breadcrumbs', id: 'breadcrumbs' -%}
 
   <div class="collection-hero__head">
     <div class="collection-hero__intro">
@@ -30,9 +31,9 @@
               {{- 'collections.hero.read_more' | t -}}
             </button>
           {%- endif -%}
-          {%- if section.settings.show_guide and section.settings.guide_anchor != blank -%}
+          {%- if section.settings.show_guide -%}
             {%- assign guide_title = collection.title | downcase -%}
-            <a class="collection-hero__guide" href="#{{ section.settings.guide_anchor | escape }}">
+            <a class="collection-hero__guide" href="#BuyingGuide">
               {{- 'collections.hero.guide' | t: title: guide_title -}}
               {%- render 'ui-icon', icon: 'arrow-down', size: 14 -%}
             </a>
@@ -41,12 +42,9 @@
       {%- endif -%}
     </div>
 
-    {%- capture trust_signals -%}
-      {%- render 'trust-signals', place: 'collection', style: 'collection', limit: 4 -%}
-    {%- endcapture -%}
-    {%- if trust_signals != blank -%}
-      <ul class="collection-hero__trust list-unstyled">{{ trust_signals }}</ul>
-    {%- endif -%}
+    <div class="collection-hero__trust">
+      {%- content_for 'blocks' -%}
+    </div>
   </div>
 
   {%- if section.settings.show_categories -%}
@@ -58,23 +56,29 @@
 {
   "name": "t:sections.main-collection-banner.name",
   "class": "section",
+  "blocks": [{ "type": "_trust-signals" }, { "type": "trust-line" }],
+  "max_blocks": 4,
   "settings": [
     {
       "type": "checkbox",
       "id": "show_guide",
-      "label": "Link to the buying guide",
-      "info": "Shows How to choose and the collection's name, linking down to the buying guide section.",
+      "label": "t:sections.main-collection-banner.settings.show_guide.label",
+      "info": "t:sections.main-collection-banner.settings.show_guide.info",
       "default": true
     },
-    { "type": "text", "id": "guide_anchor", "label": "Buying guide anchor", "default": "BuyingGuide" },
-    { "type": "checkbox", "id": "show_categories", "label": "Show categories", "default": true },
     {
-      "type": "paragraph",
-      "content": "Categories are the menu items under this collection in the main menu."
+      "type": "checkbox",
+      "id": "show_categories",
+      "label": "t:sections.main-collection-banner.settings.show_categories.label",
+      "default": true
     },
     {
       "type": "paragraph",
-      "content": "t:sections.main-collection-banner.settings.trust_signals.content"
+      "content": "t:sections.main-collection-banner.settings.categories_info.content"
+    },
+    {
+      "type": "paragraph",
+      "content": "t:sections.main-collection-banner.settings.trust_info.content"
     }
   ]
 }

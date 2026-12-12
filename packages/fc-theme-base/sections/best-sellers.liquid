@@ -1,18 +1,101 @@
+{%- comment -%}
+  Products under a heading: the Product card blocks the merchant adds, or the first products of a collection. Its root
+  is `product-list-shell`, which Product list shares.
+{%- endcomment -%}
 {{ 'section-home.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
-<div class="home-section">
-  {%- content_for 'block', type: 'group', id: 'header' -%}
-  <div class="home-grid home-grid--4">{%- content_for 'blocks' -%}</div>
-</div>
+{%- capture header -%}{%- content_for 'block', type: 'group', id: 'header' -%}{%- endcapture -%}
+{%- capture cards -%}
+  {%- if section.settings.source != 'collection' -%}{%- content_for 'blocks' -%}{%- endif -%}
+{%- endcapture -%}
+{%- render 'product-list-shell', header: header, cards: cards -%}
 
 {% schema %}
 {
   "name": "t:sections.best_sellers.name",
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "product-card" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "source",
+      "label": "t:sections.best_sellers.settings.source.label",
+      "info": "t:sections.best_sellers.settings.source.info",
+      "default": "blocks",
+      "options": [
+        { "value": "blocks", "label": "t:sections.best_sellers.settings.source.options.blocks" },
+        { "value": "collection", "label": "t:sections.best_sellers.settings.source.options.collection" }
+      ]
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:sections.best_sellers.settings.collection.label",
+      "info": "t:sections.best_sellers.settings.collection.info"
+    },
+    {
+      "type": "range",
+      "id": "product_count",
+      "label": "t:sections.best_sellers.settings.product_count.label",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "default": 4,
+      "visible_if": "{{ section.settings.source == 'collection' }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_add",
+      "label": "t:blocks.product_card.settings.show_add.label",
+      "info": "t:blocks.product_card.settings.show_add.info",
+      "default": true,
+      "visible_if": "{{ section.settings.source == 'collection' }}"
+    },
+    {
+      "type": "range",
+      "id": "columns",
+      "label": "t:sections.best_sellers.settings.columns.label",
+      "info": "t:sections.best_sellers.settings.columns.info",
+      "min": 2,
+      "max": 5,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info"
+    }
+  ],
   "presets": [
     {
       "name": "t:sections.best_sellers.name",
+      "category": "t:categories.home",
       "blocks": [
         {
           "type": "group",
