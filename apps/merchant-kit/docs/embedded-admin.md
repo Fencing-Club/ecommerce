@@ -8,26 +8,34 @@ headed for the App Store.
 ## How it's put together
 
 - `index.html` loads App Bridge and Polaris from Shopify, as Shopify requires, then `admin/src/main.tsx`.
-- `admin/src/App.tsx` lists the pages: Bundle and save at `/`, the app's home, which the app's name in the admin's
-  menu also opens, and [Rewards](rewards-page.md) at `/rewards`. Every page is listed under the app's name, in
-  `s-app-nav`, the home page included. Choosing one loads the app at that page's path.
+- `admin/src/App.tsx` lists the pages. The first is the app's home, which the app's name in the admin's menu also
+  opens. Every page with a `nav` key is listed under the app's name, in `s-app-nav`, the home page included. A path
+  part such as `:kind` takes any value, which the page gets in `params`. App Bridge moves between pages without
+  reloading, so `admin/src/router.ts` follows the address.
 - Every page takes one `api` prop (`admin/src/adminApi.ts`) and uses nothing else of the admin:
   - Admin API calls go through App Bridge, as the staff member viewing the page, with that person's permissions. This
     is `[access.admin]` in `shopify.app.toml`.
   - Translations come from `admin/locales/`, in the admin user's language. A message with `one` and `other` forms
     picks one by `count`, and `{{name}}` takes an option.
-  - The loading bar, toasts, the save bar, Shopify's product picker, Shopify's own forms (such as the discount form
-    with the app's settings panel) and the admin's ID token.
+  - The loading bar, toasts, the save bar, the variant picker, Shopify's own forms (such as the discount form with the
+    app's settings panel) and the admin's ID token.
 - Tests can hand a page any `api`, so they never need the admin.
 
 ## Adding a page
 
 1. Write the page under `admin/src/<feature>/`, taking `{ api }: { api: AdminApi }`.
-2. Add it to `pages` in `admin/src/App.tsx` with its path and a `nav` key, and add that key's name to
-   `admin/locales/en.default.json`.
-3. Calls to the app's own Worker go to the same address, so a relative path such as `/api/...` works. Send the ID
-   token from `api.idToken()` in the `authorization` header, and the Worker checks it; see
+2. Add it to `pages` in `admin/src/App.tsx` with its path, and a `nav` key when the menu lists it. Add that key's name
+   to `admin/locales/en.default.json`.
+3. Call the app's own Worker with `callWorker` or `workerJson` from `admin/src/workerApi.ts`. They send the admin's ID
+   token, which the Worker checks, and throw a `WorkerError` with the Worker's word for a refusal. See
    [the sync Worker](sync-worker.md).
+4. A form saves with the admin's save bar: render a `ui-save-bar` and show it with `api.saveBar` while the form has
+   changes. The save bar keeps staff from leaving with them. The email editor and the Settings page show how.
+
+## The email editor
+
+`admin/src/emails/EmailEditor.tsx` edits any of the app's emails, and `EmailCard.tsx` puts an email on the page it
+belongs to. See [the email editor](email-editor.md).
 
 ## The page's frame
 

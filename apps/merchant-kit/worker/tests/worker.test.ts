@@ -1,11 +1,14 @@
 import { createHmac } from "node:crypto"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import worker, { dailyCron, type Env, handle } from "../src/index"
+import { testDatabase } from "./database"
+import { adminFiles, clientId, fakeRateLimit, hour, memoryStore, secret, shop, idToken as signedIdToken } from "./fakes"
 
-const clientId = "client-id"
-const secret = "client-secret"
-const shop = "fencing-test.myshopify.com"
-const hour = 60 * 60 * 1000
+let env: Env & { TOKENS: ReturnType<typeof memoryStore> }
+
+/** An admin ID token as Shopify signs it, for the shop, valid for a minute from now. */
+const idToken = (claims: Record<string, unknown> = {}, signingSecret = secret) =>
+  signedIdToken(shop, claims, signingSecret)
 
 /** The live storefront's pages, as a visitor fetches them. A store behind a password sends each to /password. */
 type Storefront = { password: boolean; home: string; product: string }
@@ -29,54 +32,6 @@ function storefrontPage(storefront: Storefront, url: string) {
 const embedScript =
   '<script>Shopify.theme = {"name":"Dawn","role":"main"};</script>' +
   '<script type="application/ld+json" id="merchant-kit-structured-data">{"@type":"OnlineStore","name":"Shop"}</script>'
-
-/** A Workers KV namespace in memory. */
-function memoryStore() {
-  const values = new Map<string, string>()
-  return {
-    values,
-    async get(key: string) {
-      const value = values.get(key)
-      return value === undefined ? null : JSON.parse(value)
-    },
-    async put(key: string, value: string) {
-      values.set(key, value)
-    },
-    async delete(key: string) {
-      values.delete(key)
-    },
-    async list({ prefix }: { prefix: string }) {
-      return {
-        keys: [...values.keys()].filter((key) => key.startsWith(prefix)).map((name) => ({ name })),
-        list_complete: true
-      }
-    }
-  }
-}
-
-let env: Env & { TOKENS: ReturnType<typeof memoryStore> }
-
-const base64Url = (text: string) => Buffer.from(text).toString("base64url")
-
-/** An admin ID token as Shopify signs it, for the shop, valid for a minute from now. */
-function idToken(claims: Record<string, unknown> = {}, signingSecret = secret) {
-  const seconds = Math.floor(Date.now() / 1000)
-  const header = base64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }))
-  const payload = base64Url(
-    JSON.stringify({
-      iss: `https://${shop}/admin`,
-      dest: `https://${shop}`,
-      aud: clientId,
-      sub: "42",
-      exp: seconds + 60,
-      nbf: seconds - 1,
-      iat: seconds - 1,
-      ...claims
-    })
-  )
-  const signature = createHmac("sha256", signingSecret).update(`${header}.${payload}`).digest("base64url")
-  return `${header}.${payload}.${signature}`
-}
 
 const orderId = "gid://shopify/Order/8438"
 
@@ -351,18 +306,16 @@ function fakeShopify() {
 
 let shopify: ReturnType<typeof fakeShopify>
 
-/** The embedded admin's built files: a script, and the one HTML page every other path gets. */
-const adminFiles = {
-  async fetch(request: Request) {
-    if (new URL(request.url).pathname === "/assets/main.js") {
-      return new Response("export {}", { headers: { "content-type": "text/javascript" } })
-    }
-    return new Response("<!doctype html>", { headers: { "content-type": "text/html" } })
+beforeEach(async () => {
+  env = {
+    ASSETS: adminFiles,
+    TOKENS: memoryStore(),
+    DATA: await testDatabase(),
+    SIGNUP_LIMIT: fakeRateLimit(),
+    SHOPIFY_CLIENT_ID: clientId,
+    SHOPIFY_CLIENT_SECRET: secret,
+    RESEND_API_KEY: "resend-key"
   }
-}
-
-beforeEach(() => {
-  env = { ASSETS: adminFiles, TOKENS: memoryStore(), SHOPIFY_CLIENT_ID: clientId, SHOPIFY_CLIENT_SECRET: secret }
   shopify = fakeShopify()
   vi.stubGlobal("fetch", shopify.fetch)
 })
@@ -414,6 +367,24 @@ describe("connecting a shop", () => {
     expect(shopify.state.tokenRequests).toEqual(["urn:ietf:params:oauth:grant-type:token-exchange"])
     expect(await connect(idToken())).toHaveProperty("status", 204)
     expect(shopify.state.tokenRequests).toHaveLength(1)
+  })
+
+  it("connects the shop again from any admin page once Shopify stops taking its refresh token", async () => {
+    await connect(idToken())
+    shopify.state.refreshTokens.clear()
+    vi.useFakeTimers({ now: Date.now() + 2 * hour, toFake: ["Date"] })
+    expect((await webhook("discounts/update")).status).toBe(200)
+    expect(env.TOKENS.values.size).toBe(0)
+    const page = await handle(
+      new Request("https://sync.example/api/sender", { headers: { authorization: `Bearer ${idToken()}` } }),
+      env
+    )
+    expect(page.status).toBe(200)
+    expect(shopify.state.tokenRequests).toEqual([
+      "urn:ietf:params:oauth:grant-type:token-exchange",
+      "refresh_token",
+      "urn:ietf:params:oauth:grant-type:token-exchange"
+    ])
   })
 
   it.each([
