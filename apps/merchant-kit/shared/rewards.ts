@@ -16,12 +16,6 @@ import {
  * the free shipping rates themselves live in the store's shipping profiles. Checkout reads only what each function
  * needs (`rewardsCheckout.ts`), and the storefront reads its own copy (`StorefrontRewards`). See docs/rewards.md.
  */
-export const rewardsSettingsMetafield = { namespace: "$app", key: "rewards-settings" } as const
-export const storefrontRewardsMetafield = { namespace: "$app", key: "storefront-rewards" } as const
-
-/** Up to 20 product gifts across every tier: Liquid looks up at most 20 products by handle on a page. */
-export const maxProductGifts = 20
-
 /** A gift is 1 to 99 items, which only changes how the storefront words it. */
 export const maxGiftCount = 99
 

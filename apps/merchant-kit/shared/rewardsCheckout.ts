@@ -7,11 +7,6 @@
  * match the variable names in each function's input query.
  */
 
-export const rewardsConfigurationKey = "rewards-configuration"
-
-/** The line property that marks a product gift's cart line, set to its tier's ID. */
-export const rewardProperty = "_reward"
-
 /** The tag a customer gets with their first gift order, when gifts are limited to one order per customer. */
 export const rewardedTag = "Rewards gift"
 
