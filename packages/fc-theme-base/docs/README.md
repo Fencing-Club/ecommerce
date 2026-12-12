@@ -31,6 +31,7 @@ The new Fencing Club Shopify theme, built on Dawn.
 - [Journal](shopify-journal.md)
 - [Meta tags](shopify-meta-tags.md)
 - [Policy pages](shopify-policy-pages.md)
+- [Popular collections](shopify-popular-collections.md)
 - [Product card](shopify-product-card.md)
 - [Product page](shopify-product-page.md)
 - [Buy box modules](shopify-buy-box-modules.md)

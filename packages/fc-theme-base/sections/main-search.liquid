@@ -270,13 +270,12 @@
               <p class="search-results__empty-hint">{{ 'templates.search.no_results_hint' | t }}</p>
             </div>
 
-            {%- assign empty_links = linklists[settings.popular_categories_menu].links -%}
-            {%- if empty_links.size > 0 -%}
+            {%- if settings.popular_collections != blank -%}
               <div class="search-results__empty-categories">
                 <p class="search-results__empty-label">{{ section.settings.empty_categories_label | escape }}</p>
                 <ul class="search-results__empty-chips" role="list">
-                  {%- for link in empty_links limit: 6 -%}
-                    <li>{%- render 'ui-pill', label: link.title, url: link.url -%}</li>
+                  {%- for item in settings.popular_collections limit: 6 -%}
+                    <li>{%- render 'ui-pill', label: item.title, url: item.url -%}</li>
                   {%- endfor -%}
                 </ul>
               </div>

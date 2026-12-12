@@ -12,8 +12,8 @@ const results = (search, blocks) => templateSection('search', 'main-search', { v
 /**
  * `sections/main-search.liquid` as `templates/search.json` sets it up: the search form and result count, the matching
  * products with the filter drawer and sort, then pages and Journal articles. Shopify drops pages and articles once a
- * product filter is on, so a notice says so. With no results it suggests the main menu's categories and links to the
- * contact page. Its Support band block, under that, starts hidden.
+ * product filter is on, so a notice says so. With no results it suggests Theme settings > Popular collections and links
+ * to the contact page. Its Support band block, under that, starts hidden.
  */
 export default {
   title: 'Sections/Search/Results',
@@ -59,7 +59,7 @@ export const FiltersOn = {
   },
 };
 
-/** Nothing matches, so the page offers the main menu's categories and a way to ask. */
+/** Nothing matches, so the page offers the popular collections and a way to ask. */
 export const NoResults = {
   render: results(searchPage({ terms: 'trampoline', products: [] })),
   play: async ({ canvas }) => {

@@ -316,13 +316,18 @@
         "default": false,
         "label": "t:settings_schema.search_input.settings.predictive_search_show_price.label",
         "info": "t:settings_schema.search_input.settings.predictive_search_show_price.info"
-      },
+      }
+    ]
+  },
+  {
+    "name": "t:settings_schema.popular_collections.name",
+    "settings": [
       {
-        "type": "link_list",
-        "id": "popular_categories_menu",
-        "label": "t:settings_schema.search_input.settings.popular_categories_menu.label",
-        "info": "t:settings_schema.search_input.settings.popular_categories_menu.info",
-        "default": "main-menu"
+        "type": "collection_list",
+        "id": "popular_collections",
+        "label": "t:settings_schema.popular_collections.settings.popular_collections.label",
+        "info": "t:settings_schema.popular_collections.settings.popular_collections.info",
+        "limit": 8
       }
     ]
   },
@@ -573,21 +578,6 @@
         "id": "cart_popular_heading",
         "label": "t:settings_schema.cart.settings.cart_empty.popular_heading.label",
         "default": "Popular with new fencers"
-      },
-      {
-        "type": "collection",
-        "id": "cart_popular_collection_1",
-        "label": "t:settings_schema.cart.settings.cart_empty.popular_collection_1.label"
-      },
-      {
-        "type": "collection",
-        "id": "cart_popular_collection_2",
-        "label": "t:settings_schema.cart.settings.cart_empty.popular_collection_2.label"
-      },
-      {
-        "type": "collection",
-        "id": "cart_popular_collection_3",
-        "label": "t:settings_schema.cart.settings.cart_empty.popular_collection_3.label"
       }
     ]
   },

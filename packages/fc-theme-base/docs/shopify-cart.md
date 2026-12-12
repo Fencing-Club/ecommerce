@@ -27,8 +27,8 @@ notification popup is gone too.
   notes (returns and secure checkout, from the theme's cart settings), small [trust lines](shopify-trust-line.md). The items subtotal shows only when it differs from the total, and the Shipping row only when shipping is free.
   The checkout note says shipping and taxes are calculated at checkout, or only taxes once shipping is free.
 - `cart-message`: the empty cart and the load failed message, each a `ui-message` (an icon in a circle, a heading, a
-  line of text and buttons), which quick view also uses when a product doesn't load. `cart-popular` shows collections chosen in the theme's
-  cart settings under the empty message. `cart-skeleton` draws the loading state.
+  line of text and buttons), which quick view also uses when a product doesn't load. `cart-popular` shows the first three
+  [popular collections](shopify-popular-collections.md) under the empty message. `cart-skeleton` draws the loading state.
 
 ## Behavior
 

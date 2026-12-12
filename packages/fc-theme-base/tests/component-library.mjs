@@ -14,8 +14,8 @@ const themeRoot = resolve(directory, '..');
 const fixtures = resolve(directory, 'component-library');
 const locale = JSON.parse(readFileSync(resolve(themeRoot, 'locales/en.default.json'), 'utf8'));
 const navigation = JSON.parse(readFileSync(resolve(themeRoot, 'content/navigation-source.json'), 'utf8'));
-const popularCategoriesMenu = 'component-lab-categories';
-const linklists = { [popularCategoriesMenu]: { links: navigation.menus[0].items.slice(0, 5).map(item => ({ title: item.title, url: '#browsing' })) } };
+// Theme settings > Popular collections, from the main menu's first collections.
+const popularCollections = navigation.menus[0].items.slice(0, 5).map(item => ({ title: item.title, url: '#browsing' }));
 const engine = new Liquid({ root: [fixtures, resolve(themeRoot, 'snippets'), resolve(themeRoot, 'sections')], extname: '.liquid', cache: process.env.NODE_ENV === 'test' });
 const escapeAttribute = value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 registerShopifyLiquid(engine, { locale, readAsset: name => readFileSync(resolve(themeRoot, 'assets', name), 'utf8') });
@@ -31,7 +31,7 @@ function menuLink(item) {
 function labSettings() {
   const data = JSON.parse(readFileSync(resolve(themeRoot, 'config/settings_data.json'), 'utf8'));
   const schema = JSON.parse(readFileSync(resolve(themeRoot, 'config/settings_schema.json'), 'utf8'));
-  return { ...themeSettings({ schema, data }), popular_categories_menu: popularCategoriesMenu, social_instagram_link: '#utilities', social_facebook_link: '#utilities', predictive_search_enabled: true, predictive_search_show_price: true, size_chart_index_page: { url: '#disclosures' } };
+  return { ...themeSettings({ schema, data }), popular_collections: popularCollections, social_instagram_link: '#utilities', social_facebook_link: '#utilities', predictive_search_enabled: true, predictive_search_show_price: true, size_chart_index_page: { url: '#disclosures' } };
 }
 
 // Account links stay on the lab page; the account menu reads them from the routes global.
@@ -45,7 +45,7 @@ export async function renderLibrary() {
     section, settings, products, articles, search_page: { title: 'Size guides', url: '#cards', content: 'Measure before selecting your equipment.' },
     variant: { id: 'lab-quantity', title: 'Practice glove', quantity_rule: { min: 1, max: 5, increment: 1 } },
     cart: { currency: { symbol: '$' } }, localization, policy, share_block: { id: 'lab-share', settings: { share_label: 'Share' } }, chart: chartFixtures()[0], catalog: catalogFixture(), routes: labRoutes, account_customer: accountCustomer,
-  }, { globals: { section, settings, linklists, localization, cart: { currency: { symbol: '$' } }, routes: labRoutes, pages: {}, collections: {}, shop: { privacy_policy: { url: '#privacy' } } } });
+  }, { globals: { section, settings, localization, cart: { currency: { symbol: '$' } }, routes: labRoutes, pages: {}, collections: {}, shop: { privacy_policy: { url: '#privacy' } } } });
 }
 
 export function renderCartIndex() {
@@ -84,7 +84,7 @@ export function renderSearch(parameters) {
     search.resources.articles = [{ ...articles[0], url: '#cards' }];
     search.resources.pages = [{ title: 'Size guides', url: '#disclosures' }];
   }
-  return `<div id="shopify-section-predictive-search">${engine.renderFileSync('predictive-search', { predictive_search: search }, { globals: { settings: { predictive_search_show_price: true, popular_categories_menu: popularCategoriesMenu }, linklists, routes: { search_url: '/lab/search' }, collections: {} } })}</div>`;
+  return `<div id="shopify-section-predictive-search">${engine.renderFileSync('predictive-search', { predictive_search: search }, { globals: { settings: { predictive_search_show_price: true, popular_collections: popularCollections }, routes: { search_url: '/lab/search' }, collections: {} } })}</div>`;
 }
 
 export function createLibraryServer() {

@@ -99,6 +99,15 @@
       "social_vimeo_link": "",
       "predictive_search_enabled": true,
       "predictive_search_show_price": true,
+      "popular_collections": [
+        "starter-kits",
+        "clothing",
+        "weapons",
+        "masks",
+        "footwear",
+        "bags",
+        "club-gear"
+      ],
       "business_hours": "Mon–Fri, 9am–6pm",
       "structured_data_enabled": true,
       "currency_code_enabled": false,
@@ -107,9 +116,6 @@
       "show_cart_note": true,
       "cart_free_shipping_threshold": 375,
       "cart_empty_link": "shopify://collections/starter-kits",
-      "cart_popular_collection_1": "starter-kits",
-      "cart_popular_collection_2": "clothing",
-      "cart_popular_collection_3": "weapons",
       "sections": {
         "main-password-header": {
           "type": "main-password-header",

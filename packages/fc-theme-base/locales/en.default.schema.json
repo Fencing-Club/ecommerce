@@ -143,10 +143,6 @@
         "predictive_search_show_price": {
           "label": "Product price",
           "info": "Shown when search suggestions enabled"
-        },
-        "popular_categories_menu": {
-          "label": "Popular categories menu",
-          "info": "Shown in the search suggestions panel, the no-results panel, and the search results empty state."
         }
       }
     },
@@ -244,15 +240,6 @@
           },
           "popular_heading": {
             "label": "Collections heading"
-          },
-          "popular_collection_1": {
-            "label": "Collection 1"
-          },
-          "popular_collection_2": {
-            "label": "Collection 2"
-          },
-          "popular_collection_3": {
-            "label": "Collection 3"
           }
         }
       }
@@ -342,6 +329,15 @@
         "corner_radius": {
           "label": "Corner radius",
           "info": "Rounds buttons, fields and cards. Small controls round a little less and large panels a little more."
+        }
+      }
+    },
+    "popular_collections": {
+      "name": "Popular collections",
+      "settings": {
+        "popular_collections": {
+          "label": "Collections",
+          "info": "Shown in the empty cart, in search suggestions and on the search page when nothing matches. The empty cart shows the first 3, search suggestions the first 5 and the search page the first 6."
         }
       }
     }
@@ -598,7 +594,7 @@
           "content": "No results"
         },
         "no_results_info": {
-          "content": "Category shortcuts come from the Popular categories menu in Theme settings > Search behavior."
+          "content": "Category shortcuts come from Theme settings > Popular collections."
         },
         "empty_categories_label": {
           "label": "Popular categories label"
@@ -1755,6 +1751,9 @@
       "settings": {
         "source": {
           "content": "Shows the product's description, then its Features."
+        },
+        "heading": {
+          "label": "Heading"
         }
       }
     },
@@ -1763,6 +1762,9 @@
       "settings": {
         "source": {
           "content": "Shows a row for each spec the product has, such as its protection rating, FIE approval and Specs."
+        },
+        "heading": {
+          "label": "Heading"
         }
       }
     },
@@ -1771,6 +1773,9 @@
       "settings": {
         "source": {
           "content": "Shows the product's Care symbols and Care note."
+        },
+        "heading": {
+          "label": "Heading"
         }
       }
     },
@@ -1779,6 +1784,9 @@
       "settings": {
         "source": {
           "content": "Shows the rating and reviews from the reviews app."
+        },
+        "heading": {
+          "label": "Heading"
         }
       }
     },
@@ -1796,6 +1804,9 @@
         },
         "source": {
           "content": "Shows the product's Questions. The settings below are for the card under them."
+        },
+        "heading": {
+          "label": "Heading"
         }
       }
     },
@@ -1804,6 +1815,9 @@
       "settings": {
         "source": {
           "content": "Shows the articles in the product's Journal articles field."
+        },
+        "heading": {
+          "label": "Heading"
         }
       }
     },
@@ -2083,6 +2097,20 @@
       "settings": {
         "source": {
           "content": "Shows on products whose Buy box module is Complete the kit, with the pieces from Sold with."
+        }
+      }
+    },
+    "product_custom": {
+      "name": "Custom part",
+      "settings": {
+        "source": {
+          "content": "Shows a heading and text of your own. Connect either to a product metafield to give each product its own."
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "text": {
+          "label": "Text"
         }
       }
     }

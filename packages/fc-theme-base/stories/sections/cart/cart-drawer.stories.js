@@ -1,7 +1,7 @@
 import { expect, within } from 'storybook/test';
 import { collectionMenu, storeCart } from '../../fixtures.js';
 import { loadStylesheet, section, settings } from '../../liquid.js';
-import { collections } from '../../store.js';
+import { resolveSetting } from '../../store.js';
 import { withoutScripts } from './cart-items.stories.js';
 
 /**
@@ -12,13 +12,11 @@ import { withoutScripts } from './cart-items.stories.js';
 const open = (html) =>
   withoutScripts(html).replace('<cart-drawer class="drawer fc-cart-panel"', '<cart-drawer class="drawer fc-cart-panel active"');
 
-// The theme settings' popular collections, as the store's own.
+// Theme settings > Popular collections, as the store's own.
 const cartSettings = {
   ...settings,
   cart_empty_link: '/collections/starter-kits',
-  cart_popular_collection_1: collections['starter-kits'],
-  cart_popular_collection_2: collections.clothing,
-  cart_popular_collection_3: collections.weapons,
+  popular_collections: resolveSetting('collection_list', settings.popular_collections),
 };
 const drawer = (cart) => () => open(section('cart-drawer', { globals: { cart, settings: cartSettings, routes: collectionMenu.routes } })({}));
 
