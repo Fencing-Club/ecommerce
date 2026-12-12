@@ -1,7 +1,9 @@
 import { expect } from 'storybook/test';
 import { snippet } from '../liquid.js';
 
-const woodinville = { available: true, location: { address: { city: 'Woodinville', province_code: 'WA' } } };
+const woodinville = { available: true, pick_up_enabled: true, location: { address: { city: 'Woodinville', province_code: 'WA' } } };
+// Shopify lists the partner warehouse too, but it offers no pickup.
+const partnerWarehouse = { available: true, pick_up_enabled: false, location: { address: { city: 'Toronto', province_code: 'ON' } } };
 
 // The product section's Shipping settings, as its schema sets them.
 const dispatch = { cutoff_hour: 14, transit_min: 2, transit_max: 5, partner_min: 1, partner_max: 2 };
@@ -27,7 +29,7 @@ export const Woodinville = {
 };
 
 export const PartnerWarehouse = {
-  args: { variant: { available: true, store_availabilities: [] } },
+  args: { variant: { available: true, store_availabilities: [partnerWarehouse] } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('listitem')).toHaveTextContent('Ships in 1 to 2 business days');
   },

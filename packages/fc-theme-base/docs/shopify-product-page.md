@@ -29,7 +29,8 @@ the product page still adds the product to it.
   Color swatches name their color in a [tooltip](shopify-tooltip.md). An option with only one value has no picker;
   Specifications shows it instead.
 - `snippets/product-stock-line.liquid`: a dot and the stock, with how many are left at five or fewer, above
-  Add to cart.
+  Add to cart. Stock is in Woodinville when the variant is available at a location that offers pickup; Shopify lists
+  locations without pickup, such as the partner warehouse, too, so stock there reads as the partner warehouse.
 - `snippets/product-ships-line.liquid`: the ships row, first among the trust notes under the buttons. Woodinville stock
   counts down to the day's cutoff and ships that business day. Partner warehouse stock ships a set number of business
   days later. US shoppers see the arrival range first, then the countdown or the day Woodinville stock ships; partner

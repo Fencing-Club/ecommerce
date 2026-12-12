@@ -275,7 +275,7 @@ export const sizeChart = {
 
 const quickViewSizes = ['XS', 'S', 'M', 'L', 'XL'];
 const quickViewHands = ['Right', 'Left'];
-const woodinville = { available: true, location: { address: { city: 'Woodinville', province_code: 'WA' } } };
+const woodinville = { available: true, pick_up_enabled: true, location: { address: { city: 'Woodinville', province_code: 'WA' } } };
 const quickViewPhotos = ['collection-underarm-plastron-800n.jpg', 'collection-fie-800n-jacket.jpg', 'collection-aero-competition-jacket.jpg'].map(
   (file, index) => {
     const photo = image(file, `Novus Underarm Protector 350N, photo ${index + 1}`);

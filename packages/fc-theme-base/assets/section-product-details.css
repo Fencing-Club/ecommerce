@@ -89,10 +89,9 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
 @keyframes product-details-sheet-in { from { translate: 0 100%; } }
 @keyframes product-details-fade-in { from { opacity: 0; } }
 
-/* Overview: the description, its first paragraph larger, then the features. */
+/* Overview: the description, every paragraph the same size, then the features. */
 .product-overview__text { display: flex; flex-direction: column; gap: 1.6rem; color: var(--foreground); font-size: var(--text-base); line-height: 1.6; }
 .product-overview__text > * { margin: 0; }
-.product-overview__text > p:first-child { font-size: var(--text-lg); line-height: 1.5; }
 .product-overview__features { display: flex; flex-direction: column; gap: 1.4rem; padding-top: 0.8rem; }
 .product-overview__feature { display: flex; gap: 1.4rem; align-items: center; }
 .product-overview__feature-photo { flex: 0 0 5.6rem; height: 5.6rem; overflow: hidden; border-radius: 1rem; background: var(--muted); }
@@ -283,7 +282,6 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
   .product-details__content { gap: 4rem; }
 
   .product-overview__text { max-width: 72rem; }
-  .product-overview__text > p:first-child { font-size: var(--text-xl); }
   .product-overview__features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.4rem; padding-top: 0; }
   .product-overview__feature { flex-direction: column; gap: 1.4rem; align-items: stretch; }
   .product-overview__feature-photo { flex: none; height: 24rem; border-radius: 1.4rem; }
