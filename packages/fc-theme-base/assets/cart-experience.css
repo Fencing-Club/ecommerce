@@ -45,12 +45,14 @@
 .fc-line__badges { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
 .fc-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: #f0fdf4; /* green-50 */ color: #008236; /* green-700 */ font: 500 var(--text-xs)/1.3 var(--cart-body); }
 .fc-badge--alert { background: var(--cart-alert-soft); color: var(--cart-alert); }
-/* The negative margin keeps the toggle's 2px of padding for taps but gives it a detail line's height. */
-.fc-line__contents > summary { display: flex; align-items: center; gap: 4px; width: fit-content; margin-block: -2px; padding: 2px 0; font: 500 var(--text-sm)/1.4 var(--cart-body); list-style: none; cursor: pointer; }
-.fc-line__contents > summary::-webkit-details-marker { display: none; }
-.fc-line__contents[open] > summary svg { transform: rotate(180deg); }
-.fc-kit { list-style: none; margin: 6px 0 0; padding: 4px 14px; border-radius: 10px; background: var(--muted); }
-.fc-kit li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font: var(--text-sm)/1.4 var(--cart-body); }
+/* Kit contents, a custom weapon's parts and the gift choice open as accordions (ui-accordion), so they move like every
+   other disclosure. As in the Pen, the 13px toggle keeps its chevron beside the label and the panel opens 6px under
+   it. The negative margin keeps the toggle's 2px of padding for taps but gives it a detail line's height. */
+.fc-line__contents > .ui-accordion__summary { justify-content: flex-start; gap: 4px; width: fit-content; margin-block: -2px; padding: 2px 0; font: 500 1.3rem/1.4 var(--cart-body); }
+.fc-line__contents > .ui-accordion__summary .ui-accordion__icon { color: var(--foreground); }
+.fc-line__contents > .ui-accordion__content { padding-top: 6px; }
+.fc-kit { list-style: none; padding: 4px 14px; border-radius: 10px; background: var(--muted); }
+.fc-kit li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font: 1.3rem/1.4 var(--cart-body); }
 .fc-kit li:last-child { border-bottom: 0; }
 .fc-kit svg { flex: none; color: #008236; /* green-700 */ }
 .fc-kit__name { flex: 1; min-width: 0; }
@@ -93,26 +95,9 @@
 cart-gift-options[aria-busy] .fc-gift { cursor: progress; }
 cart-gift-options .fc-feedback { margin-top: 4px; }
 .fc-line__controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 6px; }
-.fc-stepper.quantity { display: inline-flex; align-items: center; width: auto; height: 44px; min-height: 44px; border: 1px solid var(--input); border-radius: 8px; background: var(--background); }
-.fc-stepper.quantity::before,
-.fc-stepper.quantity::after,
-.fc-stepper .quantity__button::before { display: none; }
-/* Two classes beat Dawn's .quantity__button:not(:focus-visible):not(.focused), which paints a background. The
-   buttons fill the 42px inside the border so they never cover it. */
-.fc-stepper.quantity .quantity__button { display: inline-flex; flex: 0 0 42px; align-items: center; justify-content: center; width: 42px; height: 42px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--foreground); cursor: pointer; }
-.fc-stepper .quantity__button:disabled { color: var(--input); cursor: not-allowed; }
-/* global.js reads the clicked button's name, so clicks on the icon must reach the button. */
-.fc-stepper .quantity__button svg { pointer-events: none; }
-.fc-stepper .quantity__input { width: 32px; height: 42px; padding: 0; border: 0; background: none; color: var(--foreground); font: 500 var(--text-sm)/1 var(--cart-body); text-align: center; -moz-appearance: textfield; appearance: textfield; }
-.fc-stepper .quantity__input::-webkit-inner-spin-button,
-.fc-stepper .quantity__input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
 .fc-line__actions { display: flex; align-items: center; gap: 4px; }
 .fc-line__actions cart-remove-button { display: contents; }
-.fc-line[data-state='updating'] .fc-stepper { pointer-events: none; }
-/* The stepper's boundary is the number field's focus indicator, like other fields; its buttons ring inside. */
-:is(.fc-cart-panel, .fc-cart-page) .fc-stepper .quantity__input:focus-visible { outline: none; box-shadow: none; }
-.fc-stepper:has(.quantity__input:focus-visible) { border-color: var(--foreground); outline: 1px solid var(--foreground); }
-:is(.fc-cart-panel, .fc-cart-page) .fc-stepper .quantity__button:focus-visible { border-radius: 6px; outline-offset: -4px; box-shadow: none; }
+.fc-line[data-state='updating'] .ui-quantity-stepper { pointer-events: none; }
 .fc-line:is([data-state='updating'], [data-pending]) .fc-line__price > * { visibility: hidden; }
 .fc-line:is([data-state='updating'], [data-pending]) .fc-line__price::after { content: ''; position: absolute; top: 2px; right: 0; width: 64px; height: 16px; border-radius: 4px; background: var(--border); }
 .fc-line[data-unavailable] .fc-line__photo { opacity: 0.45; }
@@ -377,8 +362,7 @@ body:has(.fc-cart-page) .header__heading-logo { width: 80px; height: 100px; obje
 
 @media (max-width: 749px) {
   /* As in shadcn's input, field text is 16px on phones, so iOS doesn't zoom into the field. */
-  .fc-input,
-  .fc-stepper .quantity__input { font-size: var(--text-base); }
+  .fc-input { font-size: var(--text-base); }
   .fc-flyout { width: 100vw; }
   .fc-flyout__header { height: 56px; padding: 0 4px 0 16px; }
   .fc-flyout .fc-line { padding: 16px; }

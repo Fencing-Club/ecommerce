@@ -116,8 +116,6 @@
   transform: none;
 }
 
-.quantity__button:disabled { cursor: not-allowed; }
-
 .ui-button--ghost .ui-icon {
   opacity: 0.7;
 }
@@ -2138,9 +2136,7 @@ a.ui-rating__count:hover { color: var(--foreground); }
 }
 
 .product-buy-row { display: flex; gap: 1rem; }
-.product-buy-row .ui-quantity-stepper { flex: 0 0 12.4rem; height: 5.2rem; border-radius: var(--radius-md); }
-.product-buy-row .ui-quantity-stepper__button { width: 4rem; }
-.product-buy-row .ui-quantity-stepper__input { flex: 1; min-width: 0; font-size: var(--text-base); font-weight: 600; }
+.product-buy-row .ui-quantity-stepper { flex: 0 0 12.4rem; }
 .ui-button.product-buy-row__add { flex: 1; min-width: 0; min-height: 5.2rem; font-size: var(--text-base); font-weight: 600; }
 .ui-button.product-buy-row__add[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 
@@ -2268,6 +2264,14 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-quantity-stepper__input:disabled { color: var(--muted-foreground); }
 @media (hover: hover) {
   .ui-quantity-stepper__button:not(:disabled):hover { background: var(--accent); color: var(--accent-foreground); }
+}
+/* The large size matches a large button's height; its number takes whatever width the layout gives it. */
+.ui-quantity-stepper--lg { height: calc(var(--spacing) * 13); }
+.ui-quantity-stepper--lg .ui-quantity-stepper__button { width: var(--spacing-10); }
+.ui-quantity-stepper--lg .ui-quantity-stepper__input { flex: 1; font-size: var(--text-base); }
+@media (max-width: 749px) {
+  /* As in shadcn's input, field text is 16px on phones, so iOS doesn't zoom into the field. */
+  .ui-quantity-stepper__input { font-size: var(--text-base); }
 }
 
 /* UI/Variant picker and UI/Swatch */

@@ -4,16 +4,16 @@ import { squarePhotos, product as storeProduct } from '../store.js';
 
 // A Shopify cart line item for one of the store's products, at its lowest price and with its first square photo, with
 // the fields cart-line-item.liquid reads.
-const line = ({ handle, options = [], quantity = 1, available = true, stock = null, components = [] }) => {
+const line = ({ handle, options = [], quantity = 1, available = true, stock = null, components = [], properties = {} }) => {
   const { title, price, compare_at_price: compareAt } = storeProduct(handle);
-  return lineItem({ title, options, price, compareAt, quantity, picture: { ...squarePhotos(handle)[0], alt: '' }, available, stock, components });
+  return lineItem({ title, options, price, compareAt, quantity, picture: { ...squarePhotos(handle)[0], alt: '' }, available, stock, components, properties });
 };
-const lineItem = ({ title, options, price, compareAt, quantity, picture, available, stock, components }) => ({
+const lineItem = ({ title, options, price, compareAt, quantity, picture, available, stock, components, properties }) => ({
   key: `${title}:key`,
   quantity,
   url: '#product',
   url_to_remove: '#remove',
-  properties: {},
+  properties,
   product: { title, has_only_default_variant: options.length === 0 },
   variant: {
     id: 1,
@@ -70,6 +70,40 @@ export const Kit = {
     await userEvent.click(canvas.getByText('3 included items'));
     await expect(canvas.getByText('Kids Plastic Training Mask')).toBeVisible();
     await expect(canvas.getAllByText('Red')).not.toHaveLength(0);
+  },
+};
+
+/** A custom weapon: the weapon builder marks the line with _build, and each other property is a part and its choice. */
+export const CustomWeapon = {
+  args: {
+    item: line({
+      handle: 'standard-electric-epee-pistol',
+      options: [['Hand orientation', 'Right'], ['Blade size', '#5']],
+      properties: { _build: 'weapon', Blade: 'Maraging, size 5', Point: 'German', Guard: 'Aluminium', Grip: 'Pistol, medium, right' },
+    }),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText('4 selected parts'));
+    await expect(canvas.getByText('Blade')).toBeVisible();
+    await expect(canvas.getByText('Maraging, size 5')).toBeVisible();
+    await expect(canvas.getByText('Pistol, medium, right')).toBeVisible();
+    await expect(canvas.queryByText(/Blade:/)).toBeNull();
+    await expect(canvas.queryByText(/_build/)).toBeNull();
+  },
+};
+
+/** Properties on any other line, as an app adds them, show as detail lines. */
+export const LineProperties = {
+  args: {
+    item: line({
+      handle: 'novus-mens-fencing-jacket-350n',
+      options: [['Hand Orientation', 'Right'], ['Size', '48']],
+      properties: { 'Name on back': 'Okafor', _app: 'hidden' },
+    }),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Name on back: Okafor')).toBeVisible();
+    await expect(canvas.queryByText(/_app/)).toBeNull();
   },
 };
 

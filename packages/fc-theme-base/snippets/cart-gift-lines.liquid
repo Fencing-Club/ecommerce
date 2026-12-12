@@ -55,11 +55,20 @@
           </div>
           {%- if match.description.value != blank -%}<p class="fc-line__description">{{ match.description.value | escape }}</p>{%- endif -%}
           {%- if option_count > 1 -%}
-            <details class="fc-line__contents fc-gift-change" id="{{ change_id }}">
-              <summary id="{{ change_id }}-label">{{ 'sections.cart.gift_change' | t }}{% render 'ui-icon', icon: 'chevron-down', size: 16 %}</summary>
-              {%- assign labelled_by = change_id | append: '-label' -%}
-              {% render 'cart-gift-options', tier: tier, key: key, context: context, labelled_by: labelled_by, layout: 'list' %}
-            </details>
+            {%- liquid
+              assign labelled_by = change_id | append: '-label'
+              assign change_label = 'sections.cart.gift_change' | t
+              capture change_summary
+                echo '<span id="' | append: labelled_by | append: '">' | append: change_label | append: '</span>'
+              endcapture
+              capture change_options
+                render 'cart-gift-options', tier: tier, key: key, context: context, labelled_by: labelled_by, layout: 'list'
+              endcapture
+              capture change_attributes
+                echo 'id="' | append: change_id | append: '"'
+              endcapture
+            -%}
+            {% render 'ui-accordion', summary: change_summary, content: change_options, class: 'fc-line__contents fc-gift-change', attributes: change_attributes %}
           {%- endif -%}
         </div>
       </li>

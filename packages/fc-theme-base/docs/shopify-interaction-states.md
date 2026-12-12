@@ -117,7 +117,7 @@ template-owned hooks, never customer-supplied HTML. Callers must provide unique 
 | Icon actions | Header menu/search/account/cart, close, remove, share, copy, gallery controls, filter/reset | Tooltip/accessibility name, pressed, disabled; no hover-only meaning |
 | Links | `ui-link`, breadcrumbs, footer/social/contact links, support-band links | Visited where appropriate, current, download feedback; underline/arrow movement without layout shift |
 | Product options | `ui-variant-picker`, `ui-swatch`, `swatch-input`, `swatch` | Selected, selected-hover, unavailable, unavailable-selected, focus, variant-loading |
-| Quantities | `ui-quantity-stepper`, cart steppers | Min/max, blocked by inventory, busy, rejected/reset; announce accepted quantity and totals |
+| Quantities | `ui-quantity-stepper` on the product page and cart lines | Min/max, blocked by inventory, busy, rejected/reset; announce accepted quantity and totals |
 | Pills and tabs | `ui-pill`, journal filters, search category tabs, size-chart units/sizes | Selected/current, disabled, keyboard navigation appropriate to semantics; do not make static pills clickable |
 | Checkboxes and fields | `ui-checkbox-field`, cookie preferences | Checked, indeterminate where used, disabled, invalid, required, autofill, validation success |
 | Text entry | Search, contact/newsletter, cart note/discount, price range, account forms | Empty, filled, focused, invalid, submitting, saved; errors next to the field, retain input on failure |

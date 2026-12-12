@@ -1,16 +1,20 @@
 {% doc %}
   A quantity field with minus and plus buttons. It runs on the theme's quantity-input element (assets/global.js), which
-  steps the field and fires its change event.
+  steps the field and fires its change event. Product pages and cart lines use this one stepper; size sets its height.
 
   @param {string} id - The field's id.
   @param {string} name - The field's name, such as quantity or updates[].
   @param {number} [value] - The starting quantity. Default: 1.
   @param {number} [min] - The lowest quantity. Default: 1.
+  @param {number} [rule_min] - The variant's minimum order, when min goes below it: a cart line's field goes down to 0,
+    which removes the line, and plus steps from 0 straight to the minimum. Default: min.
   @param {number} [max] - The highest quantity, when there is one.
   @param {number} [step] - The increment. Default: 1.
   @param {string} [product_title] - Names the field and buttons, as in "Quantity for Fencing glove".
   @param {string} [form_id] - The form the field belongs to, when it sits outside it.
   @param {boolean} [disabled] - Disables the field and both buttons.
+  @param {string} [size] - md (44px, the default) for cart lines, or lg (52px) beside a large button.
+  @param {string} [additional_props] - More attributes for the field, such as the data the cart reads.
 {% enddoc %}
 {%- liquid
   assign quantity_value = value | default: 1
@@ -26,7 +30,7 @@
     assign increase_label = 'products.product.quantity.increase' | t: product: field_label
   endif
 -%}
-<quantity-input class="ui-quantity-stepper{% if disabled %} ui-quantity-stepper--disabled{% endif %}">
+<quantity-input class="ui-quantity-stepper{% if size == 'lg' %} ui-quantity-stepper--lg{% endif %}{% if disabled %} ui-quantity-stepper--disabled{% endif %}">
   <button class="ui-quantity-stepper__button" name="minus" type="button" aria-label="{{ decrease_label | escape }}" {% if disabled %}disabled{% endif %}>
     {%- render 'ui-icon', icon: 'minus', size: 16 -%}
   </button>
@@ -37,7 +41,7 @@
     name="{{ name | escape }}"
     value="{{ quantity_value }}"
     min="{{ quantity_min }}"
-    data-min="{{ quantity_min }}"
+    data-min="{{ rule_min | default: quantity_min }}"
     {% if max != blank %}
       max="{{ max }}"
     {% endif %}
@@ -50,6 +54,7 @@
     {% if disabled %}
       disabled
     {% endif %}
+    {{ additional_props }}
   >
   <button class="ui-quantity-stepper__button" name="plus" type="button" aria-label="{{ increase_label | escape }}" {% if disabled %}disabled{% endif %}>
     {%- render 'ui-icon', icon: 'plus', size: 16 -%}
