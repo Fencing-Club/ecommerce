@@ -611,8 +611,8 @@ export const alertSubject = (errors: number, shopName: string) =>
 
 /** The alert's body: how many new errors on how many pages, and a link to the Issues page. */
 export function alertHtml(errors: number, pageCount: number, link: string) {
-  const found = `Merchant Kit found ${plural(errors, "a new error", "# new errors")} in your store's structured data, on ${plural(pageCount, "1 page", "# pages")}.`
-  const effect = "Until they're fixed, Google may not show these pages' price, stock or ratings in search."
+  const found = `Merchant Kit found ${plural(errors, "a new structured data error", "# new structured data errors")} on ${plural(pageCount, "1 of your store's pages", "# of your store's pages")}.`
+  const effect = "Errors can stop Google from showing price, stock or ratings for these pages in search."
   return [
     `<p style="font-family: sans-serif; font-size: 15px; line-height: 22px;">${escapeHtml(found)}</p>`,
     `<p style="font-family: sans-serif; font-size: 15px; line-height: 22px;">${escapeHtml(effect)}</p>`,

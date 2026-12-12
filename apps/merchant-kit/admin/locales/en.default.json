@@ -827,7 +827,7 @@
         "tomorrowShort": "tomorrow"
       },
       "status": {
-        "checked": "Checked {{count}} pages {{when}}",
+        "checked": "Checked {{count}} pages {{when}}.",
         "checkedPart": "Checked {{done}} of {{count}} pages {{when}}.",
         "everyDays": {
           "one": "Every page is checked every day.",
@@ -837,7 +837,7 @@
           "one": "1 page didn't load",
           "other": "{{count}} pages didn't load"
         },
-        "unreachableNote": "Pages that didn't load keep their last result.",
+        "unreachableNote": "Pages that didn't load keep their last result. A page that's gone (404) leaves the list.",
         "checking": "Checking {{done}} of {{count}} pages",
         "firstCheck": {
           "one": "Running your first check. Results in about 1 minute.",
@@ -965,7 +965,7 @@
         },
         "no-brand": {
           "title": "No brand",
-          "body": "Your theme uses each product's vendor as its brand, and these products have no vendor."
+          "body": "Themes usually send each product's vendor as its brand, and these products have no vendor."
         },
         "no-availability": {
           "title": "No stock status",
@@ -1177,7 +1177,7 @@
         "turnOn": "Turn on in theme editor",
         "failed": {
           "heading": "Couldn't check your store today",
-          "body": "Merchant Kit couldn't reach your store. It tries again {{when}}. The results below are from {{date}}.",
+          "body": "Merchant Kit couldn't reach your store. It tries again {{when}}. Your results are from {{date}}.",
           "bodyNoResults": "Merchant Kit couldn't reach your store. It tries again {{when}}."
         }
       },
