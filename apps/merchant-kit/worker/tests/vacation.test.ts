@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Vacation } from "../../shared/vacation"
-import { isOrderPayload, type OrderPayload, vacationEmailFor } from "../src/vacation"
+import { awayWhenPlaced } from "../src/vacation"
+import { adminCall, eventCall, type FakeOrder, fakeWorld, testEnv } from "./fakes"
 
 const vacation: Vacation = {
   version: 1,
@@ -14,66 +15,132 @@ const vacation: Vacation = {
 }
 const timeZone = "America/Los_Angeles"
 
-const order: OrderPayload = {
-  id: 1001,
-  name: "#1001",
-  email: "customer@example.com",
-  created_at: "2026-12-28T10:15:00-08:00",
-  order_status_url: "https://example.com/orders/1001",
-  total_price: "214.00",
-  currency: "USD",
-  customer: { first_name: "Sam" },
-  line_items: [
-    { quantity: 2, requires_shipping: true },
-    { quantity: 1, requires_shipping: false }
-  ]
-}
-
-describe("vacationEmailFor", () => {
-  it("emails an order placed while the store is away, with its dates and totals", () => {
-    expect(vacationEmailFor(order, vacation, timeZone)).toEqual({
-      to: "customer@example.com",
-      currency: "USD",
-      variables: {
-        order: {
-          name: "#1001",
-          order_status_url: "https://example.com/orders/1001",
-          total_price: 21400,
-          item_count: 3
-        },
-        customer: { first_name: "Sam" },
-        vacation: { starts_on: "2026-12-24", ends_on: "2027-01-04", ships_on: "2027-01-06" }
-      }
-    })
-  })
-
-  it("goes by the day in the store's time zone", () => {
+describe("awayWhenPlaced", () => {
+  it("goes by the day the order was placed, in the store's time zone", () => {
     // 11:30 pm on Dec 23 in Los Angeles is already Dec 24 in UTC.
-    expect(vacationEmailFor({ ...order, created_at: "2026-12-24T07:30:00Z" }, vacation, timeZone)).toBeNull()
-    expect(vacationEmailFor({ ...order, created_at: "2026-12-24T08:30:00Z" }, vacation, timeZone)).not.toBeNull()
-    expect(vacationEmailFor({ ...order, created_at: "2027-01-05T07:59:00Z" }, vacation, timeZone)).not.toBeNull()
-    expect(vacationEmailFor({ ...order, created_at: "2027-01-05T08:00:00Z" }, vacation, timeZone)).toBeNull()
+    expect(awayWhenPlaced(vacation, "2026-12-24T07:30:00Z", timeZone)).toBe(false)
+    expect(awayWhenPlaced(vacation, "2026-12-24T08:30:00Z", timeZone)).toBe(true)
+    expect(awayWhenPlaced(vacation, "2027-01-05T07:59:00Z", timeZone)).toBe(true)
+    expect(awayWhenPlaced(vacation, "2027-01-05T08:00:00Z", timeZone)).toBe(false)
   })
 
-  it("sends nothing for an order without an email or with nothing to ship", () => {
-    expect(vacationEmailFor({ ...order, email: null }, vacation, timeZone)).toBeNull()
-    const digital = { ...order, line_items: [{ quantity: 1, requires_shipping: false }] }
-    expect(vacationEmailFor(digital, vacation, timeZone)).toBeNull()
-  })
-
-  it("sends nothing when the store turned the email off", () => {
-    expect(vacationEmailFor(order, { ...vacation, email: false }, timeZone)).toBeNull()
+  it("is false when the store turned the email off", () => {
+    expect(awayWhenPlaced({ ...vacation, email: false }, "2026-12-28T18:15:00Z", timeZone)).toBe(false)
   })
 })
 
-describe("isOrderPayload", () => {
-  it("accepts the order fields the email reads, among the webhook's others", () => {
-    expect(isOrderPayload({ ...order, test: false, admin_graphql_api_id: "gid://shopify/Order/1001" })).toBe(true)
-    expect(isOrderPayload({ ...order, customer: null, order_status_url: null })).toBe(true)
+describe("sending the vacation email", () => {
+  const orderId = "gid://shopify/Order/1001"
+  const order: FakeOrder = {
+    id: orderId,
+    name: "#1001",
+    createdAt: "2026-12-28T18:15:00Z",
+    email: "customer@example.com",
+    statusPageUrl: "https://fencing.test/orders/1001/status",
+    requiresShipping: true,
+    subtotalLineItemsQuantity: 3,
+    billingAddress: { firstName: "Sam" },
+    shippingAddress: null,
+    totalPriceSet: { presentmentMoney: { amount: "214.00", currencyCode: "CAD" } }
+  }
+
+  let env: Awaited<ReturnType<typeof testEnv>>
+  let world: ReturnType<typeof fakeWorld>
+
+  async function verifiedDomain() {
+    await adminCall(env, "/sender", { method: "POST", body: { domain: "fencing.test" } })
+    for (const domain of world.state.domains.values()) {
+      domain.status = "verified"
+    }
+    await adminCall(env, "/sender")
+  }
+
+  const placed = (changes: Partial<FakeOrder> = {}) => world.state.orders.set(orderId, { ...order, ...changes })
+  const orderEvent = () => eventCall(env, "orders/create", { admin_graphql_api_id: orderId })
+
+  beforeEach(async () => {
+    env = await testEnv()
+    world = fakeWorld()
+    vi.stubGlobal("fetch", world.fetch)
+    world.state.vacation = vacation
+    placed()
+    await verifiedDomain()
   })
 
-  it("refuses anything else", () => {
-    expect(isOrderPayload({ ...order, line_items: [{ quantity: "2" }] })).toBe(false)
-    expect(isOrderPayload(null)).toBe(false)
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("emails an order placed while the store is away, from the store, in the order's currency", async () => {
+    const saved = await adminCall(env, "/templates/vacation", {
+      method: "PUT",
+      body: {
+        subject: "{{ order.name }} ships {{ vacation.ships_on }}",
+        html: '<p>{{ customer.first_name }} {{ order.item_count }} {{ order.total_price | money }} <a href="{{ order.order_status_url }}">Status</a></p>',
+        updatedAt: null
+      }
+    })
+    expect(saved.status).toBe(200)
+    await orderEvent()
+    expect(world.state.sent).toEqual([
+      {
+        from: '"Fencing Test" <alerts@fencing.test>',
+        to: ["customer@example.com"],
+        reply_to: "help@fencing.test",
+        subject: "#1001 ships 2027-01-06",
+        html: '<p>Sam 3 CA$214.00 <a href="https://fencing.test/orders/1001/status">Status</a></p>'
+      }
+    ])
+  })
+
+  it("emails an order once, however often its event comes", async () => {
+    await orderEvent()
+    await orderEvent()
+    await adminCall(env, "/templates/vacation", {
+      method: "PUT",
+      body: { subject: "Changed", html: '<a href="{{ order.order_status_url }}">Status</a>', updatedAt: null }
+    })
+    await expect(orderEvent()).resolves.toBeUndefined()
+    expect(world.state.sent).toHaveLength(1)
+  })
+
+  it("reads nothing of the customer for an order placed while the store isn't away", async () => {
+    placed({ createdAt: "2027-01-05T18:00:00Z" })
+    await orderEvent()
+    world.state.vacation = { ...vacation, email: false }
+    placed()
+    await orderEvent()
+    world.state.vacation = null
+    await orderEvent()
+    expect(world.state.sent).toEqual([])
+    expect(world.state.orderReads).toBe(0)
+  })
+
+  it("sends nothing for an order without an email address or with nothing to ship", async () => {
+    placed({ email: null })
+    await orderEvent()
+    placed({ requiresShipping: false })
+    await orderEvent()
+    expect(world.state.sent).toEqual([])
+  })
+
+  it("waits for the store's verified sending domain", async () => {
+    for (const domain of world.state.domains.values()) {
+      domain.status = "pending"
+    }
+    await adminCall(env, "/sender")
+    await orderEvent()
+    expect(world.state.sent).toEqual([])
+  })
+
+  it("drops an address Resend refuses, and tries again when Resend is down", async () => {
+    placed({ email: "bounce@example.com" })
+    await expect(orderEvent()).resolves.toBeUndefined()
+    placed()
+    world.state.resendStatus = 503
+    await expect(orderEvent()).rejects.toThrow("The orders/create event for")
+    world.state.resendStatus = null
+    await orderEvent()
+    expect(world.state.sent).toHaveLength(1)
   })
 })

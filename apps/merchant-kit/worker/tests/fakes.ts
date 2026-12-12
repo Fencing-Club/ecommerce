@@ -92,10 +92,11 @@ export type FakeOrder = {
   createdAt: string
   email: string | null
   statusPageUrl: string
+  requiresShipping: boolean
+  subtotalLineItemsQuantity: number
   billingAddress: { firstName: string | null } | null
   shippingAddress: { firstName: string | null } | null
-  totalPriceSet: { shopMoney: { amount: string } }
-  lineItems: { nodes: { quantity: number }[] }
+  totalPriceSet: { presentmentMoney: { amount: string; currencyCode: string } }
 }
 
 /** An email Resend took, as the Worker sent it. */
@@ -120,8 +121,10 @@ export function fakeWorld() {
     adminQueries: 0,
     /** The shop's `$app:vacation` metafield value, or null when it has none. */
     vacation: null as unknown,
-    /** The shop's orders by ID, newest first, as the vacation email's preview reads them. */
-    orders: new Map<string, FakeOrder>()
+    /** The shop's orders by ID, newest first, as the vacation email and its preview read them. */
+    orders: new Map<string, FakeOrder>(),
+    /** How often an order's customer details were read for the vacation email. */
+    orderReads: 0
   }
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
     const url = String(input)
@@ -141,6 +144,7 @@ export function fakeWorld() {
       const vacationStore = {
         name: "Fencing Test",
         email: "owner@fencing.test",
+        contactEmail: "help@fencing.test",
         currencyCode: "USD",
         ianaTimezone: "America/Los_Angeles",
         primaryDomain: { url: "https://fencing.test" },
@@ -153,8 +157,18 @@ export function fakeWorld() {
         const nodes = [...state.orders.values()].map(({ id, name, createdAt }) => ({ id, name, createdAt }))
         return Response.json({ data: { shop: { ianaTimezone: vacationStore.ianaTimezone }, orders: { nodes } } })
       }
+      if (query.includes("query VacationOrderCheck(")) {
+        const order = state.orders.get(variables.id)
+        const shopCheck = { ianaTimezone: vacationStore.ianaTimezone, vacation: vacationStore.vacation }
+        return Response.json({ data: { shop: shopCheck, order: order ? { createdAt: order.createdAt } : null } })
+      }
       if (query.includes("query VacationEmailOrder(")) {
+        state.orderReads += 1
         return Response.json({ data: { shop: vacationStore, order: state.orders.get(variables.id) ?? null } })
+      }
+      if (query.includes("query OrderGifts(") || query.includes("query RewardsOrder(")) {
+        // A new order's gifts and rewards, which this Shopify knows nothing of.
+        return Response.json({ data: { shop: { currencyCode: "USD", rewardsSettings: null }, order: null } })
       }
       if (query.includes("query RestockVariants(")) {
         const nodes = variables.ids.map((id: string) => {
@@ -214,9 +228,19 @@ export function fakeWorld() {
       if (emails.some((email) => email.to.some((to) => to.includes("bounce")))) {
         return Response.json({ message: "Invalid `to` field." }, { status: 422 })
       }
-      state.batches.push({ key: new Headers(init?.headers).get("idempotency-key"), emails })
+      const key = new Headers(init?.headers).get("idempotency-key")
+      const answer = Response.json({ data: emails.map((_, index) => ({ id: `email-${index}` })) })
+      // Resend answers a key it has seen within a day as it did the first time, and sends nothing; with other emails, it
+      // turns the key away.
+      const seen = key ? state.batches.find((batch) => batch.key === key) : undefined
+      if (seen) {
+        return JSON.stringify(seen.emails) === JSON.stringify(emails)
+          ? answer
+          : Response.json({ name: "invalid_idempotent_request" }, { status: 409 })
+      }
+      state.batches.push({ key, emails })
       state.sent.push(...emails)
-      return Response.json({ data: emails.map((_, index) => ({ id: `email-${index}` })) })
+      return answer
     }
     return new Response(null, { status: 404 })
   }

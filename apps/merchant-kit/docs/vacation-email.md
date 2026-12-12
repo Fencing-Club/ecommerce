@@ -1,17 +1,21 @@
 # The vacation email
 
 When the store keeps taking orders while it's away, each order that has something to ship gets an email saying when it
-ships. Shopify tells the sync Worker about every new order through the `orders/create` topic (see
-[the sync Worker](sync-worker.md)). The Worker reads the store's vacation and time zone with the store's token, and
+ships. Shopify tells the sync Worker about every new order through the `orders/create` event, which carries only the
+order's ID (see [the sync Worker](sync-worker.md)). The Worker first reads the store's vacation, its time zone and when
+the order was placed, and reads the order's email address, name and total only when the store was away that day. It
 emails the order when:
 
 - the store has the email turned on,
 - the order was placed on a day away, in the store's time zone,
-- it has an email address, and
-- at least one of its items needs shipping.
+- it has an email address,
+- something in it needs shipping, and
+- the store's sending domain is verified.
 
-`vacationEmailFor` in `worker/src/vacation.ts` makes that decision. Orders placed before the store connected to the
-Worker, by opening any Merchant Kit page, get no email. An order Shopify reports twice is emailed once.
+`sendVacationEmail` in `worker/src/vacation.ts` decides and sends. Orders placed before the store connected to the
+Worker, by opening any Merchant Kit page, get no email. The email's idempotency key is the order's ID, so an event
+that comes again within a day sends nothing new. An address Resend refuses drops the email; any other failure leaves
+the event in the queue, to be tried again.
 
 ## The template
 
@@ -23,12 +27,12 @@ store's five latest orders, each with the store's vacation dates, or dates a wee
 
 | Value | Holds |
 | --- | --- |
-| `shop.name`, `shop.url`, `shop.email` | The store's name, address and contact email. |
+| `shop.name`, `shop.url`, `shop.email` | The store's name, address and customer contact email, or its own email when it has none. |
 | `order.name` | The order's name, such as `#1001`. |
 | `order.order_status_url` | The order's status page. Required, as a link. |
-| `order.total_price` | The total in cents; `{{ order.total_price \| money }}` formats it in the order's currency. |
-| `order.item_count` | How many items, counting quantities. |
-| `customer.first_name` | The customer's first name, or blank. A recent order's preview takes it from the order's billing or shipping address. |
+| `order.total_price` | The total in cents, in the currency the customer paid in; `{{ order.total_price \| money }}` formats it. |
+| `order.item_count` | How many items were ordered, counting quantities. |
+| `customer.first_name` | The first name on the order's billing or shipping address, or blank. |
 | `vacation.starts_on`, `vacation.ends_on`, `vacation.ships_on` | The dates, as `YYYY-MM-DD`; `{{ vacation.ships_on \| date: "%B %-d" }}` reads "January 6". |
 
 ## Permissions

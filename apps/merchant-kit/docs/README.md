@@ -89,4 +89,4 @@ change elsewhere, and sends the emails.
 - `worker/`: the Worker, its Wrangler config and its tests. `worker/src/queue.ts` reads the event queue and
   `worker/src/events.ts` reads each event. `worker/src/db` is its database schema and `worker/migrations` its
   migrations; `drizzle.config.ts` generates them. `shared/syncWorker.ts` is its address and how the panel and the
-  Offers page connect to it. `worker/src/vacation.ts` decides which orders get the vacation email.
+  Offers page connect to it. `worker/src/vacation.ts` sends the vacation email to the orders that get it.

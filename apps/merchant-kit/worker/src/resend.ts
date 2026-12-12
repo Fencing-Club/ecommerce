@@ -39,6 +39,13 @@ export class ResendError extends Error {
   }
 }
 
+/**
+ * Whether Resend refused a message for good, such as a malformed address. Anything else, such as an outage, a rate
+ * limit or a domain that lost its verification, can work later.
+ */
+export const isRefused = (error: unknown) =>
+  error instanceof ResendError && (error.status === 400 || error.status === 422)
+
 async function resend<Data>(env: Env, path: string, init: { method: string; body?: unknown; headers?: HeadersInit }) {
   const response = await fetch(`${resendApi}${path}`, {
     method: init.method,

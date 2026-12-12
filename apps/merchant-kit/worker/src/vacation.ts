@@ -1,44 +1,14 @@
 // Vacation mode's side of the sync Worker: on each new order, it checks whether the store was away when the order was
 // placed and, if so, emails the customer when it ships. See docs/vacation.md.
-import { request } from "../../shared/adminApi"
+import { type AdminQuery, numericId, request } from "../../shared/adminApi"
 import type { emailKinds } from "../../shared/emailKinds"
 import { addDays, localDate, parseVacation, shortDate, type Vacation, vacationPhase } from "../../shared/vacation"
 import type { EmailContext, EmailKindData, EmailSource } from "./emails"
+import { isRefused, ResendError, sendBatch } from "./resend"
 import { NotConnectedError } from "./restock"
+import { fromHeader, shopSender } from "./sender"
 import { type Env, shopAdmin } from "./shopify"
-
-/** The parts of the orders/create webhook's order the vacation email reads. */
-export type OrderPayload = {
-  id: number
-  name: string
-  email: string | null
-  created_at: string
-  order_status_url: string | null
-  total_price: string
-  currency: string
-  customer: { first_name: string | null } | null
-  line_items: { quantity: number; requires_shipping: boolean }[]
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
-
-const isLineItem = (value: unknown): value is OrderPayload["line_items"][number] =>
-  isRecord(value) && typeof value.quantity === "number" && typeof value.requires_shipping === "boolean"
-
-export const isOrderPayload = (value: unknown): value is OrderPayload =>
-  isRecord(value) &&
-  typeof value.id === "number" &&
-  typeof value.name === "string" &&
-  (value.email === null || typeof value.email === "string") &&
-  typeof value.created_at === "string" &&
-  (value.order_status_url === null || typeof value.order_status_url === "string") &&
-  typeof value.total_price === "string" &&
-  typeof value.currency === "string" &&
-  (value.customer === null ||
-    (isRecord(value.customer) &&
-      (value.customer.first_name === null || typeof value.customer.first_name === "string"))) &&
-  Array.isArray(value.line_items) &&
-  value.line_items.every(isLineItem)
+import { renderTemplate, shopTemplate } from "./templates"
 
 /** What the vacation email's template reads, besides the store. */
 export type VacationEmailVariables = {
@@ -49,31 +19,16 @@ export type VacationEmailVariables = {
 }
 
 /**
- * The vacation email an order gets, or null when it gets none: the store has the email turned off, or wasn't away on
- * the day the order was placed, in the store's time zone, or the order has no email address, or nothing in it ships.
+ * Whether an order placed at `createdAt` gets the vacation email: the store has the email turned on and was away that
+ * day, in the store's time zone.
  */
-export function vacationEmailFor(order: OrderPayload, vacation: Vacation, timeZone: string) {
-  const placedOn = localDate(new Date(order.created_at), timeZone)
-  const ships = order.line_items.some((line) => line.requires_shipping)
-  if (!vacation.email || !order.email || !ships || vacationPhase(vacation, placedOn) !== "away") {
-    return null
-  }
-  const variables: VacationEmailVariables = {
-    order: {
-      name: order.name,
-      order_status_url: order.order_status_url ?? "",
-      total_price: Math.round(Number(order.total_price) * 100),
-      item_count: order.line_items.reduce((count, line) => count + line.quantity, 0)
-    },
-    customer: { first_name: order.customer?.first_name ?? "" },
-    vacation: { starts_on: vacation.startsOn, ends_on: vacation.endsOn, ships_on: vacation.shipsOn }
-  }
-  return { to: order.email, currency: order.currency, variables }
-}
+export const awayWhenPlaced = (vacation: Vacation, createdAt: string, timeZone: string) =>
+  vacation.email && vacationPhase(vacation, localDate(new Date(createdAt), timeZone)) === "away"
 
 type StoreInfo = {
   name: string
   email: string
+  contactEmail: string
   currencyCode: string
   ianaTimezone: string
   primaryDomain: { url: string }
@@ -83,6 +38,7 @@ type StoreInfo = {
 const storeFields = `
   name
   email
+  contactEmail
   currencyCode
   ianaTimezone
   primaryDomain {
@@ -116,6 +72,21 @@ const recentOrdersQuery = `#graphql
   }
 `
 
+/** What decides whether an order gets the email, which reads none of the customer's details. */
+const orderCheckQuery = `#graphql
+  query VacationOrderCheck($id: ID!) {
+    shop {
+      ianaTimezone
+      vacation: metafield(namespace: "$app", key: "vacation") {
+        jsonValue
+      }
+    }
+    order(id: $id) {
+      createdAt
+    }
+  }
+`
+
 const orderQuery = `#graphql
   query VacationEmailOrder($id: ID!) {
     shop {
@@ -125,6 +96,8 @@ const orderQuery = `#graphql
       name
       email
       statusPageUrl
+      requiresShipping
+      subtotalLineItemsQuantity
       billingAddress {
         firstName
       }
@@ -132,13 +105,9 @@ const orderQuery = `#graphql
         firstName
       }
       totalPriceSet {
-        shopMoney {
+        presentmentMoney {
           amount
-        }
-      }
-      lineItems(first: 250) {
-        nodes {
-          quantity
+          currencyCode
         }
       }
     }
@@ -149,11 +118,32 @@ type OrderNode = {
   name: string
   email: string | null
   statusPageUrl: string
+  requiresShipping: boolean
+  subtotalLineItemsQuantity: number
   billingAddress: { firstName: string | null } | null
   shippingAddress: { firstName: string | null } | null
-  totalPriceSet: { shopMoney: { amount: string } }
-  lineItems: { nodes: { quantity: number }[] }
+  totalPriceSet: { presentmentMoney: { amount: string; currencyCode: string } }
 }
+
+/**
+ * What the template reads of an order, as the customer paid: its total in their currency. The first name is the one on
+ * the order's billing or shipping address. Items count with their quantities, as the order was placed.
+ */
+const orderValues = (order: OrderNode): Pick<VacationEmailVariables, "order" | "customer"> => ({
+  order: {
+    name: order.name,
+    order_status_url: order.statusPageUrl,
+    total_price: Math.round(Number(order.totalPriceSet.presentmentMoney.amount) * 100),
+    item_count: order.subtotalLineItemsQuantity
+  },
+  customer: { first_name: order.billingAddress?.firstName ?? order.shippingAddress?.firstName ?? "" }
+})
+
+const vacationDates = (vacation: Vacation): VacationEmailVariables["vacation"] => ({
+  starts_on: vacation.startsOn,
+  ends_on: vacation.endsOn,
+  ships_on: vacation.shipsOn
+})
 
 const sampleAddress = "alex.rivera@example.com"
 
@@ -175,7 +165,7 @@ const emailContext = (store: StoreInfo): EmailContext => ({
 function storeDates(store: StoreInfo): VacationEmailVariables["vacation"] {
   const vacation = parseVacation(store.vacation?.jsonValue)
   if (vacation) {
-    return { starts_on: vacation.startsOn, ends_on: vacation.endsOn, ships_on: vacation.shipsOn }
+    return vacationDates(vacation)
   }
   const startsOn = addDays(localDate(new Date(), store.ianaTimezone), 7)
   const endsOn = addDays(startsOn, 11)
@@ -183,10 +173,10 @@ function storeDates(store: StoreInfo): VacationEmailVariables["vacation"] {
 }
 
 /** Every value the vacation email reads: the store's, besides an order's. */
-export const vacationEmailValues = (
-  store: Pick<StoreInfo, "name" | "email" | "primaryDomain">,
-  variables: VacationEmailVariables
-) => ({ shop: { name: store.name, url: store.primaryDomain.url, email: store.email }, ...variables })
+const vacationEmailValues = (store: StoreInfo, variables: VacationEmailVariables) => ({
+  shop: { name: store.name, url: store.primaryDomain.url, email: store.contactEmail || store.email },
+  ...variables
+})
 
 function vacationSamples(store: StoreInfo) {
   const values = (firstName: string) =>
@@ -234,17 +224,58 @@ export const vacationEmail: EmailKindData = {
     if (!order) {
       return null
     }
-    const values = vacationEmailValues(store, {
-      order: {
-        name: order.name,
-        order_status_url: order.statusPageUrl,
-        total_price: Math.round(Number(order.totalPriceSet.shopMoney.amount) * 100),
-        item_count: order.lineItems.nodes.reduce((count, line) => count + line.quantity, 0)
-      },
-      // The name on the order's addresses: the customer's own needs read_customers, which the app doesn't ask for.
-      customer: { first_name: order.billingAddress?.firstName ?? order.shippingAddress?.firstName ?? "" },
-      vacation: storeDates(store)
-    })
-    return { context: emailContext(store), source: { values, to: order.email ?? sampleAddress } }
+    const values = vacationEmailValues(store, { ...orderValues(order), vacation: storeDates(store) })
+    const context = { ...emailContext(store), currency: order.totalPriceSet.presentmentMoney.currencyCode }
+    return { context, source: { values, to: order.email ?? sampleAddress } }
+  }
+}
+
+/**
+ * Emails a new order's customer when it ships, when the store was away the day it was placed and something in the order
+ * ships. The order's details are read only then, and nothing is sent until the store's sending domain is verified. An
+ * order whose event comes again within a day is emailed once: Resend sends a key's email once for 24 hours, and turns
+ * the key away with a 409 when the email changed. An address Resend refuses is logged, as sending again can't help;
+ * any other failure throws, so the event is tried again.
+ */
+export async function sendVacationEmail(env: Env, shop: string, query: AdminQuery, orderId: string) {
+  const sender = await shopSender(env, shop)
+  if (!sender?.verified) {
+    return
+  }
+  const check = await request<{
+    shop: { ianaTimezone: string; vacation: { jsonValue: unknown } | null }
+    order: { createdAt: string } | null
+  }>(query, orderCheckQuery, { id: orderId })
+  const vacation = parseVacation(check.shop.vacation?.jsonValue)
+  if (!vacation || !check.order || !awayWhenPlaced(vacation, check.order.createdAt, check.shop.ianaTimezone)) {
+    return
+  }
+  const { shop: store, order } = await request<{ shop: StoreInfo; order: OrderNode | null }>(query, orderQuery, {
+    id: orderId
+  })
+  if (!order?.email || !order.requiresShipping) {
+    return
+  }
+  const { template } = await shopTemplate(env, shop, "vacation")
+  const values = vacationEmailValues(store, { ...orderValues(order), vacation: vacationDates(vacation) })
+  const rendered = await renderTemplate(template, values, order.totalPriceSet.presentmentMoney.currencyCode)
+  const email = {
+    from: fromHeader(sender, store.name),
+    to: order.email,
+    replyTo: store.contactEmail || store.email,
+    subject: rendered.subject,
+    html: rendered.html
+  }
+  try {
+    await sendBatch(env, [email], `vacation-${numericId(orderId)}`)
+  } catch (error) {
+    if (error instanceof ResendError && error.status === 409) {
+      // Resend took this order's email already, perhaps rendered from a template saved since.
+      return
+    }
+    if (!isRefused(error)) {
+      throw error
+    }
+    console.warn(`Resend refused the vacation email for order ${numericId(orderId)} at ${shop}`, error)
   }
 }

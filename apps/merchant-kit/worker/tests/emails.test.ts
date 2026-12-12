@@ -352,10 +352,11 @@ describe("the vacation email", () => {
       createdAt: "2026-12-26T02:00:00Z",
       email: "sam@example.com",
       statusPageUrl: "https://fencing.test/orders/7/status",
+      requiresShipping: true,
+      subtotalLineItemsQuantity: 3,
       billingAddress: null,
       shippingAddress: { firstName: "Sam" },
-      totalPriceSet: { shopMoney: { amount: "120.50" } },
-      lineItems: { nodes: [{ quantity: 2 }, { quantity: 1 }] }
+      totalPriceSet: { presentmentMoney: { amount: "120.50", currencyCode: "USD" } }
     })
     const { recent } = await (await adminCall(env, "/templates/vacation/recent")).json()
     expect(recent).toEqual([{ id: "order:gid://shopify/Order/7", label: "#1042, Dec 25" }])
