@@ -50,6 +50,8 @@ export const WhatTheLevelsMean = {
     await userEvent.click(canvas.getByRole('button', { name: 'What the levels mean' }));
     const help = await waitFor(() => canvas.getByRole('dialog', { name: 'Protection levels' }));
     await expect(help).toBeVisible();
+    // Mask bibs come in 1600N for club bouts as well as 1600N FIE.
+    await expect(within(help).getByText('Mask bibs. Not FIE approved.')).toBeVisible();
     await expect(within(help).getByText('Mask bibs for FIE events.')).toBeVisible();
     await expect(within(help).getByRole('link', { name: 'Read the buying guide' })).toHaveAttribute('href', '#BuyingGuide');
     await userEvent.click(within(help).getByRole('button', { name: 'Close' }));

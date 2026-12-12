@@ -1,12 +1,14 @@
 {% doc %}
   The buy row the product page and quick view share: the quantity and Add to cart, or a disabled Sold out while the
-  chosen variant is. Both submit the product form named by `form_id`.
+  chosen variant is. Both submit the product form named by `form_id`. Without the quantity, Bundle and save's packs
+  set it.
 
   @param {object} product - The product.
   @param {object} variant - The chosen variant.
   @param {string} form_id - The product form the row belongs to.
   @param {string} quantity_id - The quantity field's id, unique on the page.
   @param {boolean} [watched] - Lets the product page's buy bar watch the row, to show itself once it scrolls away.
+  @param {boolean} [quantity] - Shows the quantity. Default: true.
 
   @example
   {% render 'product-buy-row', product: product, variant: current, form_id: form_id, quantity_id: 'Quantity' %}
@@ -22,13 +24,15 @@
   endif
 -%}
 <div class="product-buy-row"{% if watched %} data-product-add-row{% endif %}>
-  {%- render 'ui-quantity-stepper',
-    id: quantity_id,
-    name: 'quantity',
-    product_title: product.title,
-    form_id: form_id,
-    disabled: sold_out
-  -%}
+  {%- unless quantity == false -%}
+    {%- render 'ui-quantity-stepper',
+      id: quantity_id,
+      name: 'quantity',
+      product_title: product.title,
+      form_id: form_id,
+      disabled: sold_out
+    -%}
+  {%- endunless -%}
   {%- render 'ui-button',
     label: add_label,
     type: 'submit',

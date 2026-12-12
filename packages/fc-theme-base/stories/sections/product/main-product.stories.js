@@ -288,11 +288,27 @@ export const AddOns = {
     const extras = within(canvas.getByRole('group', { name: 'Add to your order' }));
     await expect(extras.getByRole('checkbox', { name: 'Chest protector +$39.00' })).not.toBeChecked();
 
-    // A ticked extra goes to the cart with this product, and Add to cart keeps its plain label.
+    // The glove follows the protector's hand, so its rows only ask for its own size.
+    await userEvent.click(extras.getByRole('checkbox', { name: 'Grip glove +$45.00' }));
+    await expect(extras.queryByRole('combobox', { name: /^Hand for Grip glove/ })).not.toBeInTheDocument();
+    await userEvent.click(extras.getByRole('button', { name: 'Add another Grip glove' }));
+    await userEvent.click(extras.getByRole('combobox', { name: /^Size for Grip glove, item 2/ }));
+    await userEvent.click(canvas.getByRole('option', { name: '8' }));
+    await expect(extras.getByRole('checkbox', { name: 'Grip glove +$90.00' })).toBeChecked();
     await userEvent.click(extras.getByRole('checkbox', { name: 'Chest protector +$39.00' }));
+
+    // Picking the left hand above keeps the ticks and rows, and the gloves follow it.
+    await userEvent.click(canvas.getByRole('radio', { name: 'Left' }));
+    await waitFor(() => expect(canvas.getByRole('group', { name: 'Hand Left' })).toBeVisible());
+    const kept = within(canvas.getByRole('group', { name: 'Add to your order' }));
+    await expect(kept.getByRole('checkbox', { name: 'Chest protector +$39.00' })).toBeChecked();
+    await expect(kept.getByRole('combobox', { name: /^Size for Grip glove, item 2/ })).toHaveTextContent('Size 8');
+
+    // The extras go to the cart with the protector in one add, each glove row its own item, and Add to cart keeps
+    // its plain label.
     const add = canvas.getAllByRole('button', { name: 'Add to cart' })[0];
     await userEvent.click(add);
-    await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 1], [94110, 1]]));
+    await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9205, 1], [94110, 1], [94131, 1], [94135, 1]]));
     await expect(add).toHaveAttribute('aria-disabled', 'true');
   },
 };

@@ -330,45 +330,75 @@ const productPagePhotos = [
  * @param {number} [variantId]
  */
 /**
- * A product the buy box's modules offer with the main one: a variant for each size, or each size and hand, or a single
- * default variant, with Hand before Size as the store lists them. `soldOut` lists variant titles that are out of stock,
- * such as Left / XS.
+ * A product the buy box's modules offer with the main one: a variant for each mix of `options`, given as `[name,
+ * values]` pairs in the store's order, or a single default variant without any. The first option changes fastest from
+ * one variant to the next. `soldOut` lists variant titles that are out of stock, such as Left / XS.
  */
-const buyBoxProduct = ({ id, title, photo, price, sizes, hands, soldOut = [] }) => {
-  const names = sizes ? (hands ? ['Hand', 'Size'] : ['Size']) : ['Title'];
-  const combos = (sizes ?? ['Default Title']).flatMap((size) => (hands ? hands.map((hand) => [hand, size]) : [[size]]));
-  const variants = combos.map((options, index) => ({
+const buyBoxProduct = ({ id, title, photo, price, options = [], soldOut = [] }) => {
+  const combos = options.reduce((list, [, values]) => values.flatMap((value) => list.map((combo) => [...combo, value])), [[]]);
+  const variants = (options.length > 0 ? combos : [['Default Title']]).map((values, index) => ({
     id: id * 10 + index,
-    title: options.join(' / '),
-    options,
-    available: !soldOut.includes(options.join(' / ')),
+    title: values.join(' / '),
+    options: values,
+    available: !soldOut.includes(values.join(' / ')),
     price,
   }));
-  const options_with_values = sizes ? [hands, sizes].filter(Boolean).map((values, index) => ({ name: names[index], position: index + 1, values: values.map((name) => ({ name })) })) : [];
   return {
     id,
     title,
     url: `/products/${title.toLowerCase().replaceAll(' ', '-')}`,
     available: true,
     featured_image: image(photo, title),
-    has_only_default_variant: !sizes,
-    options: names,
-    options_with_values,
+    has_only_default_variant: options.length === 0,
+    options: options.length > 0 ? options.map(([name]) => name) : ['Title'],
+    options_with_values: options.map(([name, values], index) => ({ name, position: index + 1, values: values.map((value) => ({ name: value })) })),
     variants,
-    selected_or_first_available_variant: variants[0],
+    selected_or_first_available_variant: variants.find((variant) => variant.available),
   };
 };
 
 /** Complete the kit's pieces for the product page story, in the main product's sizes. */
 export const kitPieces = [
-  buyBoxProduct({ id: 9401, title: 'Novus Jacket 350N', photo: 'collection-fie-800n-jacket.jpg', price: 6900, sizes: quickViewSizes, hands: quickViewHands, soldOut: ['Left / XS'] }),
-  buyBoxProduct({ id: 9402, title: 'Knicker Pants 350N', photo: 'collection-knicker-pants-350n.jpg', price: 8900, sizes: quickViewSizes }),
+  buyBoxProduct({
+    id: 9401,
+    title: 'Novus Jacket 350N',
+    photo: 'collection-fie-800n-jacket.jpg',
+    price: 6900,
+    options: [
+      ['Hand', quickViewHands],
+      ['Size', quickViewSizes],
+    ],
+    soldOut: ['Left / XS'],
+  }),
+  buyBoxProduct({ id: 9402, title: 'Knicker Pants 350N', photo: 'collection-knicker-pants-350n.jpg', price: 8900, options: [['Size', quickViewSizes]] }),
 ];
 
-/** Add to your order's extras for the product page story. */
+/**
+ * Add to your order's extras for the product page story: a chest protector with one variant, socks in colors and
+ * sizes, and a glove whose hand follows the protector's while its sizes are its own.
+ */
 export const addOnProducts = [
   buyBoxProduct({ id: 9411, title: 'Chest protector', photo: 'collection-mens-chest-protector.jpg', price: 3900 }),
-  buyBoxProduct({ id: 9412, title: 'Fencing socks', photo: 'collection-fencing-socks-2-pack.jpg', price: 1800 }),
+  buyBoxProduct({
+    id: 9412,
+    title: 'Fencing socks',
+    photo: 'collection-fencing-socks-2-pack.jpg',
+    price: 1800,
+    options: [
+      ['Color', ['White', 'Black']],
+      ['Size', ['S', 'M', 'L']],
+    ],
+  }),
+  buyBoxProduct({
+    id: 9413,
+    title: 'Grip glove',
+    photo: 'collection-grip-fencing-glove.jpg',
+    price: 4500,
+    options: [
+      ['Hand Orientation', quickViewHands],
+      ['Size', ['6', '7', '8', '9']],
+    ],
+  }),
 ];
 
 /**

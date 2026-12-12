@@ -1,0 +1,101 @@
+{% doc %}
+  Bundle and save, inside the buy row's form in place of the quantity: packs to pick from, Buy 1 first, each with its
+  price per item and total, and the saving on the bigger ones. The pack sets how many of the chosen variant go to the
+  cart. Mix and match, for a product with options, gives the chosen pack a row of dropdowns per item instead, each
+  starting on the chosen variant, so one pack can hold several colors or lengths; `assets/product-form.js` then sends
+  the rows' variants in place of this product's own line. `<product-bundle>` (`assets/product-modules.js`) keeps the
+  rows on variants in stock, the quantity and the prices current. The prices show the store's discounts; Shopify
+  applies them in the cart.
+
+  @param {object} product - The product.
+  @param {object} variant - The chosen variant.
+  @param {string} tiers - The packs after Buy 1, as count:percent off pairs, such as 3:10,5:15,10:20.
+  @param {string} id_prefix - Makes the module's ids unique on the page.
+
+  @example
+  {% render 'product-bundle', product: product, variant: current, tiers: '3:10,5:15,10:20', id_prefix: section.id %}
+{% enddoc %}
+{%- liquid
+  assign bundle_id = 'Bundle-' | append: id_prefix
+  assign heading_id = bundle_id | append: '-heading'
+  assign packs = '1:0,' | append: tiers | split: ','
+  assign row_prefix = bundle_id | append: '-item-[number]'
+  assign item_label = 'products.bundle.item' | t: number: '[number]'
+-%}
+{%- comment -%} The rows' dropdowns wait in a template, where `ui-select`'s own script tag doesn't run. {%- endcomment -%}
+<script src="{{ 'ui-select.js' | asset_url }}" defer="defer"></script>
+<product-bundle
+  class="product-bundle"
+  data-variant="{{ variant.id }}"
+  data-currency="{{ cart.currency.iso_code }}"
+  data-each-label="{{ 'products.bundle.each' | t: price: '[price]' | escape }}"
+  data-keep-state="bundle"
+>
+  <div class="product-bundle__head">
+    <h2 class="product-bundle__heading" id="{{ heading_id }}">{{ 'products.bundle.heading' | t }}</h2>
+    {%- unless product.has_only_default_variant -%}
+      <label class="product-bundle__mix">
+        <input type="checkbox" class="ui-checkbox" data-mix>
+        {{- 'products.bundle.mix' | t -}}
+      </label>
+    {%- endunless -%}
+  </div>
+  <div class="product-bundle__packs" role="radiogroup" aria-labelledby="{{ heading_id }}">
+    {%- for pack in packs -%}
+      {%- liquid
+        assign pack_parts = pack | split: ':'
+        assign count = pack_parts[0] | strip | plus: 0
+        assign percent = pack_parts[1] | strip | plus: 0
+        # As Shopify takes a percentage off a cart line: once, off the line's total, to the cent.
+        assign subtotal = variant.price | times: count
+        assign saving = subtotal | times: percent | divided_by: 100.0 | round
+        assign total = subtotal | minus: saving
+        assign each = total | times: 1.0 | divided_by: count | round
+        assign each_money = each | money
+        assign pack_id = bundle_id | append: '-pack-' | append: count
+      -%}
+      <div class="product-bundle__pack" data-pack>
+        {%- comment -%}
+          The radios name no form, so they group with each other but stay out of the product form; the quantity
+          field below carries the pack.
+        {%- endcomment -%}
+        <label class="product-bundle__choice" for="{{ pack_id }}">
+          <input
+            type="radio"
+            class="ui-radio"
+            id="{{ pack_id }}"
+            name="{{ bundle_id }}"
+            form="{{ bundle_id }}-packs"
+            value="{{ count }}"
+            data-percent="{{ percent }}"
+            {% if forloop.first %}checked{% endif %}
+          >
+          <span class="product-bundle__text">
+            <span class="product-bundle__line">
+              <span class="product-bundle__name">{{ 'products.bundle.buy' | t: count: count }}</span>
+              {%- if percent > 0 -%}
+                <span class="product-bundle__save">{{ 'products.bundle.save' | t: percent: percent }}</span>
+              {%- endif -%}
+            </span>
+            <span class="product-bundle__each" data-each>
+              {{- 'products.bundle.each' | t: price: each_money -}}
+            </span>
+          </span>
+          <span class="product-bundle__total" data-total>{{ total | money }}</span>
+        </label>
+      </div>
+    {%- endfor -%}
+  </div>
+  <div class="product-bundle__items" data-rows hidden></div>
+  <input type="hidden" name="quantity" value="1" data-quantity>
+  <template data-row-template>
+    <div class="product-bundle__item" data-row>
+      <span class="product-bundle__number" aria-hidden="true">[number]</span>
+      <input type="hidden" value="{{ variant.id }}" data-extra="bundle">
+      {%- render 'product-option-selects', product: product, variant: variant, id_prefix: row_prefix, item: item_label -%}
+    </div>
+  </template>
+  <script type="application/json" data-variants>
+    {%- render 'product-variants-json', product: product -%}
+  </script>
+</product-bundle>

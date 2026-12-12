@@ -50,16 +50,9 @@ the product page still adds the product to it.
   `assets/product-restock.js` sends the email to the store's STOQ app through STOQ's signup endpoint, named by the
   shop's domain, so signups and restock emails stay in STOQ. The section's **Show the back-in-stock form** setting
   turns it on. Keep STOQ's own app embed off on this theme, or its button shows as well.
-- One module with the buttons, chosen by the product's fields. Complete the kit (`snippets/product-kit.liquid`, from
-  `custom.kit`) is a card under the rewards: this product, then the matching pieces, ticked, in the size picked here
-  when they have it. A piece has a dropdown for each option, in the order the piece lists them, such as Hand then Size;
-  a value sold out with the options before it can't be picked. An outline button adds this product and the ticked
-  pieces, and says how many. On phones the card is tighter, as in the Pen's phone board, so a piece's
-  dropdowns fit on one line. Without a kit, Add to your order (`snippets/product-add-ons.liquid`, from
-  `custom.add_ons`) sits above Add to cart: extras to tick, each adding its first available variant. Add to cart keeps
-  its plain label; the rows show the prices. Both hide while the chosen variant is sold out.
-  `assets/product-modules.js` keeps the kit's pieces and count current, and `assets/product-form.js` sends the ticked
-  extras in the same add as this product. Bundle and save, for small parts, is designed, not built.
+- One module with the buttons at most, chosen by the product's fields: Complete the kit (`custom.kit`) for uniform
+  pieces, Bundle and save for small parts, or Add to your order (`custom.add_ons`) for weapons and masks. See
+  [Buy box modules](shopify-buy-box-modules.md).
 - Rewards progress: under the trust notes, on a green box, the cart's rewards bar (`snippets/cart-reward-progress.liquid`) counts the
   cart as it would be with this variant added, unless it's in the cart already. It's left out without rewards. Here
   it uses the Pen's wording, set by its `named` option: the message names the next reward, as in Add $86 more for free

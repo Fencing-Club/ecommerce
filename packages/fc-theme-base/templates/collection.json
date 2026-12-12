@@ -65,6 +65,15 @@
             "link": ""
           }
         },
+        "level-1600n": {
+          "type": "level",
+          "settings": {
+            "label": "1600N",
+            "meaning": "Mask bibs that resist 1,600 newtons. Not FIE approved.",
+            "where": "Masks for training and club bouts.",
+            "link": ""
+          }
+        },
         "level-1600n-fie": {
           "type": "level",
           "settings": {
@@ -88,6 +97,7 @@
         "level-350n",
         "level-800n",
         "level-800n-fie",
+        "level-1600n",
         "level-1600n-fie",
         "level-fie"
       ],
