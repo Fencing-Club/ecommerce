@@ -25,6 +25,6 @@ export function cartValidationsGenerateRun(input: CartValidationsGenerateRunInpu
   if (!ships) {
     return { operations: [] }
   }
-  const message = `We're away through ${shortDate(vacation.endsOn)}, so checkout is closed. It opens again on ${shortDate(addDays(vacation.endsOn, 1))}.`
+  const message = `We're closed. Checkout opens again ${shortDate(addDays(vacation.endsOn, 1))}.`
   return { operations: [{ validationAdd: { errors: [{ message, target: "$.cart" }] } }] }
 }
