@@ -1,23 +1,27 @@
 # The sync Worker
 
 The app's one server is a Cloudflare Worker named `merchant-kit-sync` (`worker/`). It serves
-[the embedded admin](embedded-admin.md), it keeps product pages in step with offers, and it adds Rewards' custom gifts
-to new orders.
+[the embedded admin](embedded-admin.md), it keeps the storefront in step with offers and rewards, and it adds
+Rewards' custom gifts to new orders.
 
-Product pages read [the storefront copy](storefront-copy.md), which the Offers page and the settings panel rebuild
-when they open. An offer changed anywhere else, such as deleted, paused or rescheduled on Shopify's Discounts list,
-would reach product pages only at the next visit. The Worker closes that gap: it rebuilds the copy with the app's own
-code (`shared/storefrontOffers.ts`).
+Product pages read [the storefront copy](storefront-copy.md) of offers, and the cart reads the
+[Rewards copy](rewards.md#the-storefront-copy). The admin pages rebuild them when they open and save. A change made
+anywhere else, such as an offer paused on Shopify's Discounts list or the free shipping rate edited in Shipping and
+delivery, would reach the storefront only at the next visit. The Worker closes that gap: it rebuilds both copies with
+the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
 
 - **Webhooks:** `shopify.app.toml` subscribes it to `discounts/create`, `discounts/update` and `discounts/delete`, for
-  every discount, so a change to any offer rebuilds the copy within seconds. It writes the copy only when it changed.
-  A rebuild that fails answers 500, and Shopify sends the webhook again, up to 8 times over 4 hours.
+  every discount, and to `profiles/create`, `profiles/update` and `profiles/delete`, for the shipping profiles that
+  hold the free rate. Each rebuilds both copies within seconds, and writes a copy only when it changed. A rebuild that
+  fails answers 500, and Shopify sends the webhook again, up to 8 times over 4 hours.
 - **New orders:** `orders/create` adds the custom gifts a shopper chose to the order as free items, so packing slips
   and invoices list them; see [custom gifts](rewards.md#custom-gifts). The subscription's `include_fields` limits the
   webhook to the order's ID. A failure answers 500, so Shopify sends the webhook again.
-- **Daily run:** a cron trigger rebuilds every connected shop's copy each morning, which catches a webhook Shopify
-  gave up on. It also refreshes each shop's [store facts](store-facts.md) from its shipping settings, which Shopify
-  sends no webhook for.
+- **Daily run:** a cron trigger rebuilds every connected shop's copies each morning, which catches a webhook Shopify
+  gave up on. It also refreshes each shop's [store facts](store-facts.md) from its shipping settings.
+- **Free shipping's dates:** a second cron trigger, every five minutes, turns free shipping's rates on when its start
+  comes and off when its end passes, then rebuilds the Rewards copy. Shipping rates have no dates of their own, so a
+  rate changes at most five minutes late. Gifts need no such run: the Rewards discount carries its own dates.
 - **Storefront check:** the Structured data page posts the admin's ID token to `/api/storefront-check`. The Worker fetches
   the shop's home page and one product page, as a visitor would, and answers whether the
   [structured data embed](structured-data.md) is on and what else describes the store or its policies.
