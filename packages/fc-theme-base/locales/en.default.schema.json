@@ -561,7 +561,7 @@
         },
         "restock_form": {
           "label": "Show the back-in-stock form",
-          "info": "Sends signups to the store's STOQ app. Turn off STOQ's own app embed so its button doesn't show too."
+          "info": "Sends signups to Merchant Kit, which emails shoppers when the item is back."
         },
         "sticky_bar": {
           "label": "Show buy bar on scroll",

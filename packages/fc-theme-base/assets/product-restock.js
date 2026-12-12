@@ -1,10 +1,10 @@
-// STOQ's storefront signup endpoint. It takes no key: the shop domain header names the store whose STOQ app gets the
-// signup. https://docs.stoqapp.com/v1/back-in-stock/create-customer-intent-to-buy-product/
-const SIGNUP_URL = 'https://app.stoqapp.com/api/v1/intents.json';
+// Merchant Kit's signup, through the app proxy on the store's own domain. Shopify signs the request on its way to the
+// app, which names the store. See apps/merchant-kit/docs/back-in-stock.md.
+const SIGNUP_PATH = 'apps/merchant-kit/restock';
 
 /**
  * `<product-restock>`: the back-in-stock form under a sold-out variant's buttons (`snippets/product-restock.liquid`).
- * It signs the email up with the store's STOQ app for that variant, then swaps the form for a thank-you line.
+ * It signs the email up with Merchant Kit for that variant, then swaps the form for a thank-you line.
  */
 class ProductRestock extends HTMLElement {
   connectedCallback() {
@@ -29,24 +29,16 @@ class ProductRestock extends HTMLElement {
     button.classList.add('loading');
     button.querySelector('.loading__spinner')?.classList.remove('hidden');
     try {
-      const response = await fetch(SIGNUP_URL, {
+      const response = await fetch(`${window.Shopify?.routes?.root ?? '/'}${SIGNUP_PATH}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Shopify-Shop-Domain': this.dataset.shop },
-        body: JSON.stringify({
-          intent: {
-            shopify_variant_id: Number(this.dataset.variantId),
-            shopify_product_id: Number(this.dataset.productId),
-            channel: 'email',
-            quantity: 1,
-            source: 'api',
-          },
-          customer: { email: input.value.trim(), locale: document.documentElement.lang },
-          product: { title: this.dataset.productTitle, variant_title: this.dataset.variantTitle },
-        }),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ variant_id: this.dataset.variantId, email: input.value.trim() }),
       });
-      const result = response.ok ? await response.json() : null;
-      // A 200 can still carry errors, so the signup counts only once STOQ returns it.
-      if (!result?.intents?.length) throw new Error('STOQ did not sign the email up.');
+      if (!response.ok) {
+        const { error } = await response.json().catch(() => ({}));
+        if (error === 'invalid-email') return this.fail(this.dataset.invalidMessage, input);
+        throw new Error(`Merchant Kit refused the signup: ${error ?? response.status}`);
+      }
       this.form.remove();
       this.message.textContent = this.dataset.successMessage;
       this.message.classList.remove('product-restock__message--error');
