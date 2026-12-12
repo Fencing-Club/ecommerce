@@ -83,14 +83,14 @@ export const Band = {
   },
 };
 
-/** A tier with two or three gifts to choose from names them as a choice. */
+/** A tier with two or three gifts to choose from names them as a choice, three with a serial comma. */
 export const GiftChoice = {
-  args: { gifts: [gift('Club Socks', 175), gift('Point Tape', 175), gift('Journal', 275)] },
+  args: { gifts: [gift('Club Socks', 175), gift('Point Tape', 175), gift('Grip Tape', 175), gift('Journal', 275)] },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(canvas.getByText('Add $135 to unlock a free gift: Club Socks or Point Tape')).toBeVisible();
-    await expect(canvas.getByText('Club Socks or Point Tape at $175, Journal at $275, Free US shipping at $375.')).toBeInTheDocument();
+    await expect(canvas.getByText('Add $135 to unlock a free gift: Club Socks, Point Tape, or Grip Tape')).toBeVisible();
+    await expect(canvas.getByText('Club Socks, Point Tape, or Grip Tape at $175, Journal at $275, Free US shipping at $375.')).toBeInTheDocument();
     await userEvent.hover(markers(canvasElement)[0]);
-    await waitFor(() => expect(tooltip()).toHaveTextContent('Club Socks or Point Tape'));
+    await waitFor(() => expect(tooltip()).toHaveTextContent('Club Socks, Point Tape, or Grip Tape'));
   },
 };
 
