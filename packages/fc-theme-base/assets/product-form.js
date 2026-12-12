@@ -10,12 +10,9 @@ if (!customElements.get('product-form')) {
         this.form.addEventListener('submit', this.onSubmitHandler.bind(this));
         this.cart = document.querySelector('cart-drawer');
         this.submitButton = this.querySelector('[type="submit"]');
-        this.submitButtonText = this.submitButton.querySelector('span');
         // The theme settings pick what an add does: show a toast (confirmAdd), or open the cart drawer.
         this.opensCart = this.cart?.hasAttribute('data-open-on-add') ?? false;
         if (this.opensCart) this.submitButton.setAttribute('aria-haspopup', 'dialog');
-
-        this.hideErrors = this.dataset.hideErrors === 'true';
       }
 
       onSubmitHandler(evt) {
@@ -23,6 +20,14 @@ if (!customElements.get('product-form')) {
         // Complete the kit's button sends this form from outside it, so the pressed button shows the progress.
         const button = evt.submitter?.matches('[type="submit"]') ? evt.submitter : this.submitButton;
         if (button.getAttribute('aria-disabled') === 'true') return;
+
+        // A required field the form holds, such as a gift card's recipient email, is checked first. One that's wrong
+        // shows its own error (the browser fires `invalid` at it) and takes focus, and nothing is added.
+        const invalid = [...this.form.elements].find((field) => field.required && !field.disabled && !field.checkValidity());
+        if (invalid) {
+          invalid.focus();
+          return;
+        }
 
         this.handleErrorMessage();
 
@@ -46,6 +51,10 @@ if (!customElements.get('product-form')) {
         const variantId = formData.get('id');
         const quantity = parseInt(formData.get('quantity')) || 1;
         this.addExtras(formData, button);
+        // How many units go in, counting every line, for the toast's title.
+        const units = formData.has('items[][quantity]')
+          ? formData.getAll('items[][quantity]').reduce((sum, value) => sum + Number(value), 0)
+          : quantity;
         config.body = formData;
         const linesUpdateDeferred = this.createCartLinesUpdateEvent(variantId, quantity);
 
@@ -59,16 +68,12 @@ if (!customElements.get('product-form')) {
                 errors: response.errors || response.description,
                 message: response.message,
               });
-              this.handleErrorMessage(response.description);
-              this.dispatchCartErrorEvent(response.description || response.message, 'INVALID');
-              linesUpdateDeferred?.reject(new Error(response.description || response.message));
-
-              const soldOutMessage = this.submitButton.querySelector('.sold-out-message');
-              if (!soldOutMessage) return;
-              this.submitButton.setAttribute('aria-disabled', true);
-              this.submitButtonText.classList.add('hidden');
-              soldOutMessage.classList.remove('hidden');
-              this.error = true;
+              // Shopify answers a gift card's recipient errors field by field, such as { email: ['is invalid'] }, and
+              // the recipient fields show those (snippets/product-gift-recipient.liquid); this line shows the rest.
+              const description = typeof response.description === 'string' ? response.description : '';
+              this.handleErrorMessage(description);
+              this.dispatchCartErrorEvent(description || response.message, 'INVALID');
+              linesUpdateDeferred?.reject(new Error(description || response.message));
               return;
             } else if (!this.cart) {
               this.resolveCartLinesUpdate(linesUpdateDeferred);
@@ -79,36 +84,17 @@ if (!customElements.get('product-form')) {
             this.resolveCartLinesUpdate(linesUpdateDeferred);
 
             const startMarker = CartPerformance.createStartingMarker('add:wait-for-subscribers');
-            if (!this.error)
-              await publish(PUB_SUB_EVENTS.cartUpdate, {
-                source: 'product-form',
-                productVariantId: variantId,
-                cartData: response,
-              }).then(() => {
-                CartPerformance.measureFromMarker('add:wait-for-subscribers', startMarker);
-              });
-            this.error = false;
-            const quickAddModal = this.closest('quick-add-modal');
-            if (quickAddModal) {
-              document.body.addEventListener(
-                'modalClosed',
-                () => {
-                  setTimeout(() => {
-                    CartPerformance.measure("add:paint-updated-sections", () => {
-                      this.cart.renderContents(response, { open: this.opensCart });
-                    });
-                    this.confirmAdd(response);
-                  });
-                },
-                { once: true }
-              );
-              quickAddModal.hide(true);
-            } else {
-              CartPerformance.measure("add:paint-updated-sections", () => {
-                this.cart.renderContents(response, { open: this.opensCart });
-              });
-              this.confirmAdd(response);
-            }
+            await publish(PUB_SUB_EVENTS.cartUpdate, {
+              source: 'product-form',
+              productVariantId: variantId,
+              cartData: response,
+            }).then(() => {
+              CartPerformance.measureFromMarker('add:wait-for-subscribers', startMarker);
+            });
+            CartPerformance.measure("add:paint-updated-sections", () => {
+              this.cart.renderContents(response, { open: this.opensCart });
+            });
+            this.confirmAdd(response, units);
           })
           .catch((e) => {
             console.error(e);
@@ -118,7 +104,7 @@ if (!customElements.get('product-form')) {
           })
           .finally(() => {
             button.classList.remove('loading');
-            if (!this.error) button.removeAttribute('aria-disabled');
+            button.removeAttribute('aria-disabled');
             button.querySelector('.loading__spinner')?.classList.add('hidden');
 
             CartPerformance.measureFromEvent("add:user-action", evt);
@@ -166,8 +152,9 @@ if (!customElements.get('product-form')) {
       }
 
       // Unless the theme settings open the cart after an add, it stays closed. A toast shows the photo and name of what
-      // went in, and its View cart button opens the cart; closing the cart then returns focus to the button that added.
-      confirmAdd(response) {
+      // went in, with the number of units in its title when there's more than one, and its View cart button opens the
+      // cart; closing the cart then returns focus to the button that added.
+      confirmAdd(response, units = 1) {
         if (this.opensCart) return;
         const items = response.items ?? [response];
         const [item] = items;
@@ -182,7 +169,7 @@ if (!customElements.get('product-form')) {
           image.searchParams.set('width', '88');
         }
         const toast = toaster.show({
-          title: strings.added,
+          title: units > 1 ? strings.addedCount.replace('[quantity]', units) : strings.added,
           body: more
             ? (more === 1 ? strings.addedMoreOne : strings.addedMoreOther)
                 .replace('[title]', item.product_title)
@@ -201,8 +188,6 @@ if (!customElements.get('product-form')) {
       }
 
       handleErrorMessage(errorMessage = false) {
-        if (this.hideErrors) return;
-
         this.errorMessageWrapper =
           this.errorMessageWrapper || this.querySelector('.product-form__error-message-wrapper');
         if (!this.errorMessageWrapper) return;
@@ -212,16 +197,6 @@ if (!customElements.get('product-form')) {
 
         if (errorMessage) {
           this.errorMessage.textContent = errorMessage;
-        }
-      }
-
-      toggleSubmitButton(disable = true, text) {
-        if (disable) {
-          this.submitButton.setAttribute('disabled', 'disabled');
-          if (text) this.submitButtonText.textContent = text;
-        } else {
-          this.submitButton.removeAttribute('disabled');
-          this.submitButtonText.textContent = window.variantStrings.addToCart;
         }
       }
 

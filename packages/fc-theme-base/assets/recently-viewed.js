@@ -53,7 +53,7 @@ if (!customElements.get('recently-viewed')) {
         writeHandles([]);
         this.hidden = true;
       });
-      const limit = Number(this.dataset.limit) || 6;
+      const limit = Number(this.dataset.limit) || 4;
       const handles = readHandles()
         .filter((handle) => handle !== this.dataset.exclude)
         .slice(0, limit);

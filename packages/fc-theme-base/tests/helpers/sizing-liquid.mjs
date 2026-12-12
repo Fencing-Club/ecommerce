@@ -15,11 +15,24 @@ export function chartFixtures() {
   return source.charts.map((chart) => records.get(`chart.${chart.handle}`));
 }
 
+// A template's blocks as `content_for` reads them: the ones it lists, in order, and its static ones.
+function templateBlocks(container) {
+  const entries = Object.entries(container.blocks ?? {});
+  const convert = ([id, block]) => ({ id, type: block.type, settings: block.settings ?? {}, ...templateBlocks(block), ...(block.disabled ? { disabled: true } : {}) });
+  const order = container.block_order ?? entries.filter(([, block]) => !block.static).map(([id]) => id);
+  return {
+    blocks: order.map((id) => [id, container.blocks[id]]).filter(([, block]) => block && !block.static && !block.disabled).map(convert),
+    static_blocks: entries.filter(([, block]) => block.static).map(convert),
+  };
+}
+
 export function createSizingLiquid({ cache = false, fs } = {}) {
   const engine = new Liquid({ root: [`${themeRoot}/snippets`, `${themeRoot}/sections`], extname: '.liquid', cache, ...(fs ? { fs } : {}) });
   registerShopifyLiquid(engine, {
     readAsset: (name) => readFileSync(resolve(themeRoot, 'assets', name), 'utf8'),
+    readBlock: (type) => readFileSync(resolve(themeRoot, 'blocks', `${type}.liquid`), 'utf8'),
     locale: JSON.parse(readFileSync(resolve(themeRoot, 'locales', 'en.default.json'), 'utf8')),
+    schemaLocale: JSON.parse(readFileSync(resolve(themeRoot, 'locales', 'en.default.schema.json'), 'utf8')),
   });
   return {
     async renderTemplate(name, context) {
@@ -31,7 +44,7 @@ export function createSizingLiquid({ cache = false, fs } = {}) {
         parts.push(await this.renderFile(section.type, {
           ...context,
           request: { ...context.request, page_type: name.startsWith('metaobject/') ? 'metaobject' : 'page' },
-          section: { id, settings: section.settings },
+          section: { id, settings: section.settings, ...templateBlocks(section) },
         }));
       }
       return parts.join('\n');

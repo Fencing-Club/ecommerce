@@ -1,4 +1,4 @@
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, waitFor, within } from 'storybook/test';
 import { addOnProducts, bundleShop, kitPieces, productPageProduct } from '../../fixtures.js';
 import { loadModule, loadScript, loadStylesheet, section } from '../../liquid.js';
 import { product as storeProduct } from '../../store.js';
@@ -11,10 +11,16 @@ const store = {
   localization: { country: { iso_code: 'US' } },
 };
 
-// The buy box's blocks as the product template orders them.
+// The buy box's theme blocks as the product template orders them, each with the blocks it holds.
 const templateBlocks = templateSectionBlocks('product', 'main');
 // The buy box's blocks for the story being shown, in its order, so a variant it loads keeps them.
 let buyBox = templateBlocks;
+
+/** The buy buttons block with more lines at the end of the stock and trust lines under it. */
+const withLines = (buttons, lines) => ({
+  ...buttons,
+  static_blocks: buttons.static_blocks.map((list) => ({ ...list, blocks: [...list.blocks, ...lines] })),
+});
 
 // The product's buy box module fields, which the story being shown sets, so a variant it loads keeps them.
 let moduleFields = {};
@@ -26,6 +32,75 @@ let rightHandOnly = false;
 let mOnSale = false;
 // The store product the story being shown puts on the page in the protector's place, by handle, if any.
 let storeHandle = null;
+// Whether the story being shown has Show buy bar on scroll on, so a variant it loads keeps it.
+let buyBarOn = true;
+// Whether the story being shown gives the protector a 3D model, so a variant it loads keeps it.
+let hasModel = false;
+// Whether the story being shown sells the protector through a B2B catalog's quantity rules, so a variant it loads keeps them.
+let quantityRules = false;
+// Whether the story being shown takes the protector's photos away, so a variant it loads has none either.
+let noPhotos = false;
+
+/** The protector before it has any photos. */
+const withoutPhotos = (product) => {
+  const variants = product.variants.map((variant) => ({ ...variant, featured_media: null, featured_image: null, image: null }));
+  const find = (variant) => variant && variants.find((candidate) => candidate.id === variant.id);
+  return {
+    ...product,
+    media: [],
+    images: [],
+    featured_image: null,
+    featured_media: null,
+    variants,
+    selected_variant: find(product.selected_variant) ?? null,
+    selected_or_first_available_variant: find(product.selected_or_first_available_variant),
+  };
+};
+
+/** The protector as a B2B buyer's catalog sets it: 10 to 100 in fives, $2 off each from 25 and $4 off from 50. */
+const withQuantityRules = (product) => {
+  const variants = product.variants.map((variant) => ({
+    ...variant,
+    quantity_rule: { min: 10, max: 100, increment: 5 },
+    quantity_price_breaks: [
+      { minimum_quantity: 25, price: variant.price - 200 },
+      { minimum_quantity: 50, price: variant.price - 400 },
+    ],
+  }));
+  const find = (variant) => variant && variants.find((candidate) => candidate.id === variant.id);
+  return { ...product, variants, selected_variant: find(product.selected_variant) ?? null, selected_or_first_available_variant: find(product.selected_or_first_available_variant) };
+};
+
+/** The protector with a 3D model third among its photos, posed as its first photo, as Shopify gives a model. */
+const withModel = (product) => {
+  const model = {
+    id: 9190,
+    media_type: 'model',
+    alt: '3D model of the underarm protector',
+    preview_image: product.media[0].preview_image,
+    sources: [{ format: 'glb', mime_type: 'model/gltf-binary', url: 'https://example.com/underarm-protector.glb' }],
+  };
+  return { ...product, media: [...product.media.slice(0, 2), model, ...product.media.slice(2)] };
+};
+
+/**
+ * Shopify XR as a phone with or without AR has it: it takes `data-shopify-xr-hidden` off View in your space only where
+ * the phone can show the model in AR.
+ */
+const shopifyXR = (ar) => () => {
+  window.Shopify ??= {};
+  window.Shopify.loadFeatures = (features) => {
+    for (const feature of features.filter(({ name }) => name === 'shopify-xr')) {
+      window.ShopifyXR = {
+        addModels: () => {},
+        setupXRElements: () => {
+          for (const button of ar ? document.querySelectorAll('[data-shopify-xr]') : []) button.removeAttribute('data-shopify-xr-hidden');
+        },
+      };
+      feature.onLoad();
+    }
+  };
+};
 
 /** The protector in right hand only: its Hand option has one value. */
 const inRightHandOnly = (product) => {
@@ -48,15 +123,18 @@ const withMOnSale = (product) => {
 };
 
 const renderSection = (variantId) => {
-  if (storeHandle) return section('main-product', { sectionBlocks: buyBox, variables: { product: storeProduct(storeHandle) }, globals: store })({});
+  if (storeHandle) return section('main-product', { blocks: buyBox, variables: { product: storeProduct(storeHandle) }, globals: store })({});
   let product = rightHandOnly ? inRightHandOnly(productPageProduct(variantId)) : productPageProduct(variantId);
   if (mOnSale) product = withMOnSale(product);
+  if (hasModel) product = withModel(product);
+  if (quantityRules) product = withQuantityRules(product);
+  if (noPhotos) product = withoutPhotos(product);
   const custom = { ...product.metafields.custom, ...moduleFields };
   return section('main-product', {
-    sectionBlocks: buyBox,
+    blocks: buyBox,
     variables: { product: { ...product, metafields: { ...product.metafields, custom } } },
     globals: bundled ? { ...store, shop: { ...store.shop, ...bundleShop(product.id) } } : store,
-  })({ restock_form: true });
+  })({ restock_form: true, sticky_bar: buyBarOn });
 };
 
 // Back-in-stock signups the stories sent, with STOQ's answer: the email `fail@example.com` gets an error.
@@ -92,10 +170,11 @@ const serveVariants = () => {
 const buyBar = (canvasElement) => canvasElement.querySelector('[data-product-sticky]');
 
 /**
- * `sections/main-product.liquid`: the product page's photos beside the buy box. Every option starts on the first
- * variant in stock, as in Dawn; picking another loads that variant's price, stock and buttons, and brings its photo to the front. The ships line counts down to the
- * day's cutoff. Photos open the photo viewer, Size guide opens the size chart drawer, and the buy bar takes over once
- * Add to cart scrolls away. The tall space after the section is there to scroll into.
+ * `sections/main-product.liquid`: the product page's photos beside the buy box, whose parts are theme blocks. Every
+ * option starts on the first variant in stock, as in Dawn; picking another loads that variant's price, stock and
+ * buttons, and brings its photo to the front. The ships line counts down to the day's cutoff. Photos open the photo
+ * viewer, Size guide opens the size chart drawer, and the buy bar takes over once Add to cart scrolls away. The tall
+ * space after the section is there to scroll into.
  */
 export default {
   title: 'Sections/Product/Main product',
@@ -112,16 +191,23 @@ export default {
     loadModule('product-page.js'),
     loadModule('product-restock.js'),
     loadModule('product-modules.js'),
+    loadModule('product-model.js'),
     loadScript('ui-select.js'),
     serveVariants,
   ],
   // Room below the section lets the buy bar's story scroll past the buy row; the theme hides empty divs, so the
   // space holds a non-breaking space. The product page story renders the section without it.
-  render: ({ variant, module, sold_with, order = null, bundle = false, right_hand_only = false, m_on_sale = false, store_product = null, spacer = true }) => {
+  render: ({ variant, module, sold_with, order = null, added = [], lines = [], bundle = false, right_hand_only = false, m_on_sale = false, store_product = null, buy_bar = true, model = false, quantity_rules = false, no_photos = false, spacer = true }) => {
     storeHandle = store_product;
+    quantityRules = quantity_rules;
+    noPhotos = no_photos;
+    hasModel = model;
+    buyBarOn = buy_bar;
     rightHandOnly = right_hand_only;
     mOnSale = m_on_sale;
-    buyBox = order ? order.map((id) => templateBlocks.find((block) => block.id === id)) : templateBlocks;
+    // `order` lists the template's blocks by id; `added` are blocks a merchant added, placed by their own ids in it.
+    buyBox = order ? order.map((id) => templateBlocks.find((block) => block.id === id) ?? added.find((block) => block.id === id)) : templateBlocks;
+    if (lines.length) buyBox = buyBox.map((block) => (block.id === 'buy_buttons' ? withLines(block, lines) : block));
     bundled = bundle;
     moduleFields = {
       ...(module && { buy_box_module: { value: module } }),
@@ -130,7 +216,7 @@ export default {
     const room = spacer ? '<div style="height: 150vh" aria-hidden="true">&nbsp;</div>' : '';
     return `${renderSection(variant)}${room}`;
   },
-  args: { variant: undefined, module: undefined, sold_with: undefined, order: null, bundle: false, right_hand_only: false, m_on_sale: false, store_product: null },
+  args: { variant: undefined, module: undefined, sold_with: undefined, order: null, added: [], lines: [], bundle: false, right_hand_only: false, m_on_sale: false, store_product: null, buy_bar: true, model: false, quantity_rules: false, no_photos: false },
 };
 
 /**
@@ -144,6 +230,8 @@ export const Default = {
     await expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: /^Add to cart/ })).toBeVisible();
     await expect(canvas.getByText(/calculated at checkout/)).toHaveTextContent('Shipping calculated at checkout');
+    await expect(canvas.queryByText('Unit price')).toBeNull();
+    await expect(canvas.queryByText('Volume pricing')).toBeNull();
     await expect(canvas.getByText('Free returns')).toBeVisible();
     await expect(canvas.getByText('30 days in the US')).toBeVisible();
   },
@@ -160,12 +248,14 @@ export const PickASize = {
     await expect(canvas.getByRole('group', { name: 'Hand Right' })).toBeVisible();
     await expect(canvas.getByRole('group', { name: 'Size XS' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
+    await expect(canvas.getByText('No pickup in size XS')).toBeVisible();
 
     // Picking a size loads that variant, keeps the choice and brings its photo to the front.
     await userEvent.click(canvas.getByRole('radio', { name: 'M' }));
     await waitFor(() => expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible());
     await expect(canvas.getByRole('radio', { name: 'M' })).toBeChecked();
     await expect(canvas.getByText('In stock in Woodinville, WA')).toBeVisible();
+    await expect(canvas.getByText('Pick up in Woodinville')).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
     const photos = within(canvas.getByRole('list', { name: 'Photos' }));
     await expect(photos.getAllByRole('button')[0]).toHaveAccessibleName('Open photo 3 of 3');
@@ -194,6 +284,45 @@ export const OnSale = {
   },
 };
 
+/** A product with a unit price, as the store's floor cable wire has, shows it under the price, above the shipping note. */
+export const UnitPrice = {
+  args: { store_product: 'body-cord-and-floor-cable-wire' },
+  play: async ({ canvas }) => {
+    const unitPrice = canvas.getByText('Unit price').parentElement;
+    await expect(unitPrice).toHaveTextContent('Unit price$1.00/ft');
+    const shipping = canvas.getByText(/calculated at checkout/);
+    await expect(unitPrice.compareDocumentPosition(shipping) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  },
+};
+
+/**
+ * A B2B buyer whose catalog sets quantity rules: the quantity starts at the minimum and steps by the increment, and the
+ * rules and volume pricing show under the buy row.
+ */
+export const QuantityRules = {
+  args: { quantity_rules: true },
+  play: async ({ canvas, userEvent }) => {
+    const quantity = canvas.getAllByRole('spinbutton', { name: /^Quantity/ })[0];
+    await expect(quantity).toHaveValue(10);
+    await userEvent.click(canvas.getAllByRole('button', { name: /^Increase quantity/ })[0]);
+    await expect(quantity).toHaveValue(15);
+    await expect(canvas.getByText('Minimum of 10, increments of 5, maximum of 100')).toBeVisible();
+    const breaks = within(canvas.getByRole('list', { name: 'Volume pricing' })).getAllByRole('listitem');
+    await expect(breaks.map((item) => item.textContent.replace(/\s+/g, ' ').trim())).toEqual(['10+ $21.95 each', '25+ $19.95 each', '50+ $17.95 each']);
+  },
+};
+
+/** A product without photos keeps the gallery's place with one placeholder tile, and the buy box works as usual. */
+export const NoPhotos = {
+  args: { no_photos: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 1, name: 'Novus Underarm Protector 350N' })).toBeVisible();
+    await expect(canvas.queryByRole('list', { name: 'Photos' })).toBeNull();
+    await expect(canvas.queryByRole('button', { name: /^View all/ })).toBeNull();
+    await expect(canvas.getAllByRole('button', { name: /^Add to cart/ })[0]).toBeEnabled();
+  },
+};
+
 export const LowStock = {
   args: { variant: 9202 },
   play: async ({ canvas }) => {
@@ -206,12 +335,13 @@ export const PartnerWarehouse = {
   args: { variant: 9206 },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('In stock at our partner warehouse')).toBeVisible();
-    // Under the buttons, the stock line leads the ships row and trust notes. US shoppers see partner stock's arrival
-    // dates, which allow for its dispatch.
-    const [stock, ships, returns] = canvas.getAllByRole('listitem').filter((item) => item.closest('.product-page__trust'));
+    // Under the buttons, the stock line leads the ships row, pickup and trust notes. US shoppers see partner stock's
+    // arrival dates, which allow for its dispatch. The store doesn't have the size, so there's no pickup.
+    const [stock, ships, pickup, returns] = canvas.getAllByRole('listitem').filter((item) => item.closest('.product-page__trust'));
     await expect(stock).toHaveTextContent('In stock at our partner warehouse');
     await expect(canvas.getAllByRole('button', { name: 'Add to cart' })[0].compareDocumentPosition(stock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await expect(ships).toHaveTextContent(/^Arrives \w{3} \d+ to \w{3} \d+$/);
+    await expect(pickup).toHaveTextContent('No pickup in size L');
     await expect(returns).toHaveTextContent(/^Free returns\s*30 days in the US$/);
   },
 };
@@ -388,23 +518,75 @@ export const BundleAndSave = {
 };
 
 /**
- * The buy box's blocks go in the order the theme editor sets. Here Bundle and save sits under the buttons, above the
- * ships row, and the pack it picks still sets how many go to the cart.
+ * The buy box's blocks go in the order the theme editor sets. Here Bundle and save sits under the buttons and their
+ * stock and trust lines, and the pack it picks still sets how many go to the cart.
  */
 export const BundleUnderTheButtons = {
   args: {
     variant: 9204,
     bundle: true,
-    order: ['price', 'variant_picker', 'add_ons', 'buy_buttons', 'bundle', 'stock', 'shipping', 'returns', 'rewards', 'kit'],
+    order: ['head', 'price', 'variant_picker', 'add_ons', 'buy_buttons', 'bundle', 'rewards', 'kit'],
   },
   play: async ({ canvas, userEvent }) => {
     const add = canvas.getAllByRole('button', { name: 'Add to cart' })[0];
     const packs = canvas.getByRole('radiogroup', { name: 'Bundle and save' });
     await expect(add.compareDocumentPosition(packs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(canvas.getByText('Free returns').compareDocumentPosition(packs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     await userEvent.click(within(packs).getByRole('radio', { name: /^Buy 5 / }));
     await userEvent.click(add);
     await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 5]]));
+  },
+};
+
+/**
+ * Merchants add blocks of their own between the buy box's, such as a link under the buttons. The heading moves as one
+ * block, here under the price.
+ */
+export const MerchantBlocks = {
+  args: {
+    variant: 9204,
+    order: ['price', 'head', 'variant_picker', 'buy_buttons', 'sizing', 'rewards'],
+    added: [{ id: 'sizing', type: 'link', settings: { label: 'How our sizes fit', link: '/pages/size-charts', show_arrow: true } }],
+  },
+  play: async ({ canvas }) => {
+    const title = canvas.getByRole('heading', { level: 1, name: 'Novus Underarm Protector 350N' });
+    await expect(canvas.getByText(/calculated at checkout/).compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const link = canvas.getByRole('link', { name: 'How our sizes fit' });
+    await expect(link).toHaveAttribute('href', '/pages/size-charts');
+    await expect(canvas.getByText('Free returns').compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  },
+};
+
+/** A trust line added to the list under the buttons, here the free shipping line, joins it as one more line. */
+export const FreeShippingLine = {
+  args: { variant: 9204, lines: [{ id: 'free_shipping', type: 'trust-line', settings: { content: 'free_shipping', icon: 'truck' } }] },
+  play: async ({ canvas }) => {
+    const lines = canvas.getAllByRole('listitem').filter((item) => item.closest('.product-page__trust'));
+    await expect(lines).toHaveLength(5);
+    await expect(lines[0]).toHaveTextContent('In stock in Woodinville, WA');
+    await expect(lines[4]).toHaveTextContent('Free US shipping over $375');
+  },
+};
+
+/** A size our Woodinville store has gets a pickup row, whose Store details opens the store's address and directions. */
+export const StoreDetails = {
+  args: { variant: 9204 },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText('Pick up in Woodinville')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Store details' }));
+    const drawer = within(await canvas.findByRole('dialog', { name: 'Store details' }));
+    await waitFor(() => expect(drawer.getByRole('heading', { name: 'Woodinville' })).toBeVisible());
+    await expect(drawer.getByText('Novus Underarm Protector 350N')).toBeVisible();
+    await expect(drawer.getByText('Size M')).toBeVisible();
+    await expect(drawer.getByText('Pickup available')).toBeVisible();
+    await expect(drawer.getByText('Usually ready in 1 hour')).toBeVisible();
+    await expect(drawer.getByText('17190 128th Pl NE')).toBeVisible();
+    const directions = drawer.getByRole('link', { name: 'Get directions. Opens in a new window.' });
+    await expect(directions).toHaveAttribute('href', expect.stringMatching(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=17190/));
+    await expect(directions).toHaveAttribute('target', '_blank');
+    await userEvent.click(drawer.getByRole('button', { name: 'Close store details' }));
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Store details' })).toHaveFocus());
   },
 };
 
@@ -419,6 +601,61 @@ export const Photos = {
     await waitFor(() => expect(viewer.getByText('3 of 3')).toBeVisible());
     await userEvent.click(viewer.getByRole('button', { name: 'Close photos' }));
     await expect(canvas.getByRole('button', { name: 'Open photo 2 of 3' })).toHaveFocus();
+  },
+};
+
+/**
+ * A 3D model sits among the photos with a turn badge and opens in the viewer, which names it from its alt text. A hint
+ * shows until the first drag, and the arrow keys move between photos from the model rather than turning it. Desktop
+ * has no View in your space, even where Shopify XR finds AR.
+ */
+export const Model = {
+  args: { model: true },
+  loaders: [shopifyXR(true)],
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.queryByRole('button', { name: 'View in your space' })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'Open 3D model 3 of 4' }));
+    const dialog = canvas.getByRole('dialog', { name: 'Photos of Novus Underarm Protector 350N' });
+    const viewer = within(dialog);
+    await waitFor(() => expect(viewer.getByText('3 of 4')).toBeVisible());
+    await expect(viewer.getByRole('button', { name: 'Show 3D model 3' })).toHaveAttribute('aria-current', 'true');
+    const model = dialog.querySelector('model-viewer');
+    await expect(model).toHaveAttribute('alt', '3D model of the underarm protector');
+
+    const hint = viewer.getByText('Drag to turn. Scroll to zoom.');
+    await expect(hint).toBeVisible();
+    await userEvent.pointer([{ keys: '[MouseLeft>]', target: model }, { coords: { x: 60, y: 10 }, target: model }, { keys: '[/MouseLeft]' }]);
+    await expect(hint).not.toBeVisible();
+
+    const keysTheModelGot = [];
+    model.addEventListener('keydown', (event) => keysTheModelGot.push(event.key));
+    fireEvent.keyDown(model, { key: 'ArrowRight' });
+    await waitFor(() => expect(viewer.getByText('4 of 4')).toBeVisible());
+    await expect(keysTheModelGot).toEqual([]);
+    await userEvent.click(viewer.getByRole('button', { name: 'Close photos' }));
+    await expect(canvas.getByRole('button', { name: 'Open 3D model 3 of 4' })).toHaveFocus();
+  },
+};
+
+/** On a phone that can show the model in AR, Shopify XR shows View in your space under the dots. */
+export const ModelWithAr = {
+  args: { model: true },
+  globals: { viewport: { value: 'mobile2' } },
+  loaders: [shopifyXR(true)],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Show 3D model 3' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'View in your space' })).toBeVisible();
+  },
+};
+
+/** A phone that can't show the model in AR has no View in your space. */
+export const ModelWithoutAr = {
+  args: { model: true },
+  globals: { viewport: { value: 'mobile2' } },
+  loaders: [shopifyXR(false)],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Show 3D model 3' })).toBeVisible();
+    await expect(canvas.queryByRole('button', { name: 'View in your space' })).not.toBeInTheDocument();
   },
 };
 
@@ -454,6 +691,17 @@ export const BuyBar = {
     await waitFor(() => expect(bar).toBeVisible());
     await expect(within(bar).getByText('Right-handed, size M')).toBeVisible();
     await expect(within(bar).getByRole('button', { name: 'Add to cart' })).toBeVisible();
+    window.scrollTo(0, 0);
+  },
+};
+
+/** With Show buy bar on scroll off, the page has no buy bar, however far it scrolls. */
+export const NoBuyBar = {
+  args: { variant: 9204, buy_bar: false },
+  play: async ({ canvas, canvasElement }) => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await expect(canvasElement.querySelector('[data-product-sticky]')).toBeNull();
+    await expect(canvas.getAllByRole('button', { name: 'Add to cart' })).toHaveLength(1);
     window.scrollTo(0, 0);
   },
 };

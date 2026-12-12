@@ -78,7 +78,47 @@ function idToken(claims: Record<string, unknown> = {}, signingSecret = secret) {
   return `${header}.${payload}.${signature}`
 }
 
-/** A shop on Shopify with one Bundle and save offer, its token endpoint, and the storefront copy the Worker writes. */
+const orderId = "gid://shopify/Order/8438"
+
+/** Rewards settings with one tier, whose custom gift is Club Socks. */
+const rewardsSettings = (addCustomGiftsToOrders: boolean) => ({
+  gifts: {
+    on: true,
+    startsAt: null,
+    endsAt: null,
+    customers: null,
+    oncePerCustomer: false,
+    addCustomGiftsToOrders,
+    tiers: [
+      {
+        id: "t1",
+        minimum: 175,
+        gifts: [
+          {
+            id: "g1",
+            type: "custom",
+            name: "Club Socks",
+            imageId: null,
+            image: null,
+            description: "One pair",
+            count: 1,
+            value: 12,
+            cost: 4,
+            on: true
+          }
+        ]
+      }
+    ]
+  },
+  freeShipping: { on: false, startsAt: null, endsAt: null, customers: null, rateIds: [] }
+})
+
+type OrderLine = { title: string; variant: { id: string } | null; price?: unknown }
+
+/**
+ * A shop on Shopify with one Bundle and save offer, its token endpoint, the storefront copy the Worker writes, and an
+ * order whose shopper chose Club Socks. The order's lines come one per page, so reading them pages through.
+ */
 function fakeShopify() {
   const state = {
     accessTokens: new Set<string>(),
@@ -88,7 +128,15 @@ function fakeShopify() {
     discountTitle: "Small parts",
     storefrontCopy: undefined as unknown,
     storeFacts: undefined as unknown,
-    storefront: { password: false, home: embedScript, product: "" } as Storefront
+    storefront: { password: false, home: embedScript, product: "" } as Storefront,
+    rewardsSettings: rewardsSettings(true) as unknown,
+    orderAttributes: [{ key: "Free gift at $175", value: "Club Socks" }],
+    orderLines: [
+      { title: "Novus Men's Fencing Jacket", variant: { id: "gid://shopify/ProductVariant/1" } }
+    ] as OrderLine[],
+    staged: [] as OrderLine[],
+    edits: 0,
+    editErrors: [] as { message: string }[]
   }
   const issue = () => {
     state.issued += 1
@@ -181,6 +229,33 @@ function fakeShopify() {
         state.storeFacts = JSON.parse(variables.metafields[0].value)
         return Response.json({ data: { metafieldsSet: { userErrors: [] } } })
       }
+      if (query.includes("query OrderGifts") && variables.id === orderId) {
+        const index = variables.after === null ? 0 : Number(variables.after) + 1
+        const lineItems = {
+          pageInfo: { hasNextPage: index + 1 < state.orderLines.length, endCursor: String(index) },
+          nodes: state.orderLines.slice(index, index + 1).map(({ title, variant }) => ({ title, variant }))
+        }
+        return Response.json({
+          data: {
+            shop: { currencyCode: "USD", rewardsSettings: { jsonValue: state.rewardsSettings } },
+            order: { presentmentCurrencyCode: "USD", customAttributes: state.orderAttributes, lineItems }
+          }
+        })
+      }
+      if (query.includes("mutation BeginGiftEdit") && variables.id === orderId) {
+        state.staged = []
+        const calculatedOrder = state.editErrors.length > 0 ? null : { id: "gid://shopify/CalculatedOrder/1" }
+        return Response.json({ data: { orderEditBegin: { calculatedOrder, userErrors: state.editErrors } } })
+      }
+      if (query.includes("mutation AddGift")) {
+        state.staged.push({ title: variables.title, variant: null, price: variables.price })
+        return Response.json({ data: { orderEditAddCustomItem: { userErrors: [] } } })
+      }
+      if (query.includes("mutation CommitGiftEdit")) {
+        state.orderLines.push(...state.staged)
+        state.edits += 1
+        return Response.json({ data: { orderEditCommit: { userErrors: [] } } })
+      }
     }
     return new Response(null, { status: 404 })
   })
@@ -219,9 +294,10 @@ const connect = (token: string | null) =>
     env
   )
 
-/** A webhook as Shopify sends it, signed with the app's secret unless another is given. */
+/** A webhook as Shopify sends it, about a discount unless it's about an order, signed with the app's secret unless another is given. */
 const webhook = (topic: string, signingSecret = secret) => {
-  const body = JSON.stringify({ admin_graphql_api_id: "gid://shopify/DiscountAutomaticNode/1" })
+  const subject = topic.startsWith("orders/") ? orderId : "gid://shopify/DiscountAutomaticNode/1"
+  const body = JSON.stringify({ admin_graphql_api_id: subject })
   return handle(
     new Request("https://sync.example/webhooks", {
       method: "POST",
@@ -314,6 +390,38 @@ describe("webhooks", () => {
   it.each(["customers/data_request", "customers/redact"])("answers %s, as it keeps no customer data", async (topic) => {
     expect((await webhook(topic)).status).toBe(200)
     expect(shopify.fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe("new orders", () => {
+  const customLines = () => shopify.state.orderLines.filter((line) => !line.variant)
+
+  it("adds the custom gift the shopper chose to the order, free", async () => {
+    await connect(idToken())
+    expect((await webhook("orders/create")).status).toBe(200)
+    expect(customLines()).toEqual([{ title: "Club Socks", variant: null, price: { amount: "0", currencyCode: "USD" } }])
+  })
+
+  it("adds a gift once when Shopify sends the webhook again", async () => {
+    await connect(idToken())
+    await webhook("orders/create")
+    expect((await webhook("orders/create")).status).toBe(200)
+    expect(customLines().map((line) => line.title)).toEqual(["Club Socks"])
+    expect(shopify.state.edits).toBe(1)
+  })
+
+  it("leaves the order alone while the setting is off", async () => {
+    await connect(idToken())
+    shopify.state.rewardsSettings = rewardsSettings(false)
+    expect((await webhook("orders/create")).status).toBe(200)
+    expect(shopify.state.edits).toBe(0)
+  })
+
+  it("asks Shopify to send the webhook again when the order can't be edited", async () => {
+    await connect(idToken())
+    shopify.state.editErrors = [{ message: "The order can't be edited." }]
+    expect((await webhook("orders/create")).status).toBe(500)
+    expect(customLines()).toEqual([])
   })
 })
 

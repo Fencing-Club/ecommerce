@@ -1,0 +1,119 @@
+import { expect, waitFor, within } from 'storybook/test';
+import { loadScript, loadStylesheet, snippet } from '../liquid.js';
+import { products } from '../fixtures.js';
+
+const jacket = products[0];
+const address = { address1: '17190 128th Pl NE', city: 'Woodinville', province_code: 'WA', zip: '98072', country: 'United States' };
+// Our Woodinville store with the chosen size, as Shopify lists it.
+const woodinville = { available: true, pick_up_enabled: true, pick_up_time: 'Usually ready in 1 hour', location: { name: 'Woodinville', address } };
+// A second pickup store, out of the chosen size.
+const seattle = {
+  available: false,
+  pick_up_enabled: true,
+  pick_up_time: 'Usually ready in 2 hours',
+  location: { name: 'Seattle', address: { address1: '400 Pine St', city: 'Seattle', province_code: 'WA', zip: '98101', country: 'United States' } },
+};
+// Shopify lists the partner warehouse too, but it offers no pickup.
+const partnerWarehouse = { available: true, pick_up_enabled: false, location: { name: 'Partner warehouse', address } };
+
+const variant = (stores) => ({ id: 4601, title: '46 / Right', available: true, store_availabilities: stores });
+const product = (first = variant([woodinville])) => ({ ...jacket, has_only_default_variant: false, first_available_variant: first });
+
+const rows = snippet('product-pickup');
+
+/**
+ * `snippets/product-pickup.liquid`: the pickup rows in the list under the buy buttons, where its block's wrapper is a
+ * list item, and the Store details drawer the pickup row opens.
+ */
+export default {
+  title: 'Components/Product pickup',
+  loaders: [loadStylesheet('section-main-product.css'), loadScript('ui-drawer.js')],
+  render: (args) => `<div class="product-page__trust" role="list"><div class="shopify-block" role="listitem">${rows(args)}</div></div>`,
+  args: { product: product(), variant: variant([woodinville, partnerWarehouse]), id: 'StoreDetails', size: '46' },
+};
+
+export const PickupAvailable = {
+  play: async ({ canvas, userEvent }) => {
+    // The drawer's closed, so the row is all that shows.
+    await expect(canvas.getByRole('listitem')).toHaveTextContent(/^Pick up in Woodinville Usually ready in 1 hour Store details/);
+    await expect(canvas.queryByText(/Local delivery/)).not.toBeInTheDocument();
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Store details' }));
+    const drawer = within(await canvas.findByRole('dialog', { name: 'Store details' }));
+    await waitFor(() => expect(drawer.getByRole('heading', { name: 'Woodinville' })).toBeVisible());
+    await expect(drawer.getByText('Novus Mens Jacket 350N')).toBeVisible();
+    await expect(drawer.getByText('Size 46')).toBeVisible();
+    // Only stores that offer pickup are listed.
+    await expect(drawer.getAllByRole('listitem')).toHaveLength(1);
+    await expect(drawer.getByText('Woodinville WA 98072')).toBeVisible();
+    await expect(drawer.getByRole('link', { name: 'Get directions. Opens in a new window.' })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/dir/?api=1&destination=17190+128th+Pl+NE%2C+Woodinville%2C+WA+98072',
+    );
+  },
+};
+
+/** With local delivery on, US shoppers see its radius and timing under the pickup row. */
+export const LocalDelivery = {
+  args: { local_delivery: true, delivery_radius: 15, delivery_time: 'Next business day' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Pick up in Woodinville')).toBeVisible();
+    await expect(canvas.getByText('Local delivery within 15 miles')).toBeVisible();
+    await expect(canvas.getByText('Next business day')).toBeVisible();
+  },
+};
+
+/** A size the store doesn't have: one muted line replaces the pickup and local delivery rows. */
+export const NoPickupForThisSize = {
+  args: {
+    variant: variant([{ ...woodinville, available: false }, partnerWarehouse]),
+    size: '52',
+    local_delivery: true,
+    delivery_radius: 15,
+    delivery_time: 'Next business day',
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('listitem')).toHaveTextContent('No pickup or local delivery in size 52');
+    await expect(canvas.queryByRole('button', { name: 'Store details' })).not.toBeInTheDocument();
+  },
+};
+
+/** A size the store never stocked isn't in its list, so the product's first available variant says pickup exists. */
+export const SizeNeverStocked = {
+  args: { variant: variant([partnerWarehouse]), size: '52' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('listitem')).toHaveTextContent('No pickup in size 52');
+  },
+};
+
+/** With more than one pickup store, each lists whether it has the size, with its own directions. */
+export const SeveralStores = {
+  args: { variant: variant([woodinville, seattle]) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Store details' }));
+    const drawer = within(await canvas.findByRole('dialog', { name: 'Store details' }));
+    await waitFor(() => expect(drawer.getByRole('heading', { name: 'Seattle' })).toBeVisible());
+    const [first, second] = drawer.getAllByRole('listitem');
+    await expect(first).toHaveTextContent('Pickup available');
+    await expect(second).toHaveTextContent('Pickup unavailable');
+    await expect(second).toHaveTextContent('Not in stock here');
+    await expect(drawer.getByRole('link', { name: 'Get directions to Seattle Opens in a new window.' })).toBeVisible();
+  },
+};
+
+/** Without a store that offers pickup, or once the size is sold out, there's nothing to show. */
+export const NoPickup = {
+  args: { product: product(variant([partnerWarehouse])), variant: variant([partnerWarehouse]) },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('listitem')).not.toBeInTheDocument();
+    await expect(canvas.queryByText(/pick ?up/i)).not.toBeInTheDocument();
+  },
+};
+
+export const SoldOut = {
+  args: { variant: { ...variant([{ ...woodinville, available: false }]), available: false } },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('listitem')).not.toBeInTheDocument();
+    await expect(canvas.queryByText(/pick ?up/i)).not.toBeInTheDocument();
+  },
+};

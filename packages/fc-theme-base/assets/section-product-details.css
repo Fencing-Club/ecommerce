@@ -95,8 +95,11 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
 @keyframes product-details-fade-in { from { opacity: 0; } }
 
 /* Overview: the description, every paragraph the same size, then the features. */
-.product-overview__text { display: flex; flex-direction: column; gap: 1.6rem; color: var(--foreground); font-size: var(--text-base); line-height: 1.6; }
-.product-overview__text > * { margin: 0; }
+/* A custom part's text reads as the description does. */
+.product-overview__text,
+.product-custom__text { display: flex; flex-direction: column; gap: 1.6rem; color: var(--foreground); font-size: var(--text-base); line-height: 1.6; }
+.product-overview__text > *,
+.product-custom__text > * { margin: 0; }
 .product-overview__features { display: flex; flex-direction: column; gap: 1.4rem; padding-top: 0.8rem; }
 .product-overview__feature { display: flex; gap: 1.4rem; align-items: center; }
 .product-overview__feature-photo { flex: 0 0 5.6rem; height: 5.6rem; overflow: hidden; border-radius: 1rem; background: var(--muted); }
@@ -262,6 +265,29 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
 .product-guides__date { color: var(--muted-foreground); font-size: var(--text-sm); }
 .product-guides__guide > .ui-icon { display: none; flex: none; color: var(--muted-foreground); }
 
+/* Disclosures: one accordion (ui-accordion) between rules. Closed, the summary names every disclosure, one per line on
+   phones. Open, it keeps only the first name, in bold, over that one's text; each other one follows under its own
+   symbol and bold name. A symbol and the chevron sit on the first line, which is --spacing-6 tall. */
+.product-disclosures {
+  border-block: 0.1rem solid var(--border);
+  color: var(--foreground);
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+}
+.product-disclosures > .ui-accordion__summary { align-items: flex-start; padding-block: var(--spacing-4); }
+.product-disclosures > .ui-accordion__summary .ui-accordion__icon { align-items: center; height: var(--spacing-6); }
+.product-disclosures > .ui-accordion__content { padding-bottom: var(--spacing-5); }
+.product-disclosures__names { display: flex; flex: 1; flex-direction: column; gap: var(--spacing-2); min-width: 0; overflow-wrap: anywhere; }
+.product-disclosures[open]:not([data-closing]) .product-disclosures__names > :not(:first-child) { display: none; }
+.product-disclosures[open]:not([data-closing]) .product-disclosures__names > :first-child,
+.product-disclosures__item > .product-disclosures__name { font-weight: var(--font-weight-semibold); }
+.product-disclosures__name { display: flex; gap: var(--spacing-2); align-items: flex-start; }
+.product-disclosures__symbol { flex: none; width: auto; height: var(--spacing-4); margin-block: var(--spacing-1); }
+.product-disclosures__items { display: flex; flex-direction: column; gap: var(--spacing-5); }
+.product-disclosures__item { display: flex; flex-direction: column; gap: var(--spacing-1-5); max-width: 72rem; }
+.product-disclosures__text { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.product-disclosures__text > * { margin: 0; }
+
 /* From tablets up every part shows, one under another, separated by space. The section nav has one rule, under its
    links. */
 @media screen and (min-width: 750px) {
@@ -287,7 +313,8 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
   .product-details__heading { font-size: var(--text-3xl); }
   .product-details__content { gap: 4rem; }
 
-  .product-overview__text { max-width: 72rem; }
+  .product-overview__text,
+  .product-custom__text { max-width: 72rem; }
   .product-overview__features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.4rem; padding-top: 0; }
   .product-overview__feature { flex-direction: column; gap: 1.4rem; align-items: stretch; }
   .product-overview__feature-photo { flex: none; height: 24rem; border-radius: 1.4rem; }
@@ -345,6 +372,9 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
     -webkit-line-clamp: 2;
   }
   .product-guides__guide > .ui-icon { display: block; }
+
+  /* Disclosures: the closed summary's names share a line, wrapping as they need. */
+  .product-disclosures__names { flex-flow: row wrap; column-gap: var(--spacing-6); }
 }
 
 /* Desktop: roomier parts, features four to a row and wider labels. */

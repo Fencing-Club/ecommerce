@@ -1,6 +1,6 @@
-{%- comment -%}
+{% doc %}
   The footer's contact column: a heading over the store's address, email, phone and hours.
-{%- endcomment -%}
+{% enddoc %}
 <div class="footer-contact" {{ block.shopify_attributes }}>
   {%- if block.settings.heading != blank -%}
     <h2 class="footer__heading">{{ block.settings.heading | escape }}</h2>

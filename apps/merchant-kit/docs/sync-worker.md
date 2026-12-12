@@ -1,7 +1,8 @@
 # The sync Worker
 
 The app's one server is a Cloudflare Worker named `merchant-kit-sync` (`worker/`). It serves
-[the embedded admin](embedded-admin.md), and it keeps product pages in step with offers.
+[the embedded admin](embedded-admin.md), it keeps product pages in step with offers, and it adds Rewards' custom gifts
+to new orders.
 
 Product pages read [the storefront copy](storefront-copy.md), which the Offers page and the settings panel rebuild
 when they open. An offer changed anywhere else, such as deleted, paused or rescheduled on Shopify's Discounts list,
@@ -11,6 +12,9 @@ code (`shared/storefrontOffers.ts`).
 - **Webhooks:** `shopify.app.toml` subscribes it to `discounts/create`, `discounts/update` and `discounts/delete`, for
   every discount, so a change to any offer rebuilds the copy within seconds. It writes the copy only when it changed.
   A rebuild that fails answers 500, and Shopify sends the webhook again, up to 8 times over 4 hours.
+- **New orders:** `orders/create` adds the custom gifts a shopper chose to the order as free items, so packing slips
+  and invoices list them; see [custom gifts](rewards.md#custom-gifts). The subscription's `include_fields` limits the
+  webhook to the order's ID. A failure answers 500, so Shopify sends the webhook again.
 - **Daily run:** a cron trigger rebuilds every connected shop's copy each morning, which catches a webhook Shopify
   gave up on. It also refreshes each shop's [store facts](store-facts.md) from its shipping settings, which Shopify
   sends no webhook for.

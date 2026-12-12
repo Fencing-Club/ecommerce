@@ -181,6 +181,7 @@
         "slide-3"
       ],
       "settings": {
+        "header_overlay": true,
         "autoplay": true,
         "autoplay_speed": 6
       }
@@ -193,7 +194,7 @@
           "static": true,
           "settings": {
             "direction": "column",
-            "gap": "md",
+            "gap": "sm",
             "align": "start"
           },
           "blocks": {
@@ -333,7 +334,7 @@
           "static": true,
           "settings": {
             "direction": "column",
-            "gap": "md",
+            "gap": "sm",
             "align": "start"
           },
           "blocks": {
@@ -601,7 +602,7 @@
           "static": true,
           "settings": {
             "direction": "column",
-            "gap": "md",
+            "gap": "sm",
             "align": "start"
           },
           "blocks": {
@@ -678,7 +679,7 @@
           "static": true,
           "settings": {
             "direction": "column",
-            "gap": "md",
+            "gap": "sm",
             "align": "start"
           },
           "blocks": {

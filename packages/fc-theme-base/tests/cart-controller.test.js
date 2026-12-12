@@ -19,7 +19,7 @@ beforeAll(async () => {
   vi.stubGlobal('subscribe', () => () => {});
   vi.stubGlobal('publish', () => {});
   vi.stubGlobal('fetchConfig', () => ({ method: 'POST', headers: {} }));
-  vi.stubGlobal('routes', { cart_url: '/cart', cart_add_url: '/cart/add.js', cart_change_url: '/cart/change.js', cart_update_url: '/cart/update.js' });
+  vi.stubGlobal('routes', { cart_url: '/cart', root_url: '/', cart_add_url: '/cart/add.js', cart_change_url: '/cart/change.js', cart_update_url: '/cart/update.js' });
   window.cartStrings = {
     quantityChangeError: "We couldn't change the quantity.", removeError: "We couldn't remove this item.", stockLimit: 'Only [count] in stock.',
     removed: '[title] removed',
@@ -80,6 +80,33 @@ describe('checkout availability', () => {
     controller().updateCheckoutState();
     expect(holder().dataset.reasonTone).toBe('error');
     expect(holder().querySelector('[data-checkout-reason]').textContent).toBe('Remove 1 unavailable item to check out');
+  });
+
+  it('keeps the express checkout buttons out of reach whenever checkout is disabled', async () => {
+    mount('page');
+    const express = () => holder().querySelector('[data-express-checkout]');
+    expect(express().hasAttribute('inert')).toBe(false);
+    let finish;
+    const request = controller().mutate(() => new Promise(resolve => { finish = resolve; }));
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+    expect(express().hasAttribute('inert')).toBe(true);
+    finish();
+    await request;
+    expect(express().hasAttribute('inert')).toBe(false);
+    const note = document.querySelector('cart-note');
+    note.textarea.value = 'Club pickup';
+    note.textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(express().hasAttribute('inert')).toBe(true);
+    note.textarea.value = '';
+    note.textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    holder().setAttribute('data-opening', '');
+    controller().updateCheckoutState();
+    expect(express().hasAttribute('inert')).toBe(true);
+    holder().removeAttribute('data-opening');
+    holder().setAttribute('data-failed', '');
+    controller().updateCheckoutState();
+    expect(holder().dataset.checkoutState).toBe('failed');
+    expect(express().hasAttribute('inert')).toBe(false);
   });
 
   it('shows why checkout did not open and lets the shopper try again', () => {
@@ -198,9 +225,9 @@ describe('line changes', () => {
   it('starts a new reward fill at the old width so it moves to the new one', () => {
     const view = mount('flyout');
     const region = view.viewRoot.querySelector('[data-cart-region="progress"]');
-    region.querySelector('.fc-progress__fill').style.width = '10%';
+    region.querySelector('[data-reward-fill]').style.width = '10%';
     const html = new DOMParser().parseFromString(view.viewRoot.outerHTML, 'text/html');
-    html.querySelector('[data-cart-region="progress"] .fc-progress__fill').style.width = '60%';
+    html.querySelector('[data-cart-region="progress"] [data-reward-fill]').style.width = '60%';
     const widths = [];
     const measure = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
       widths.push(this.style.width);
@@ -209,7 +236,7 @@ describe('line changes', () => {
     CartItems.applyRegions(view.viewRoot, html);
     measure.mockRestore();
     expect(widths).toEqual(['10%']);
-    expect(region.querySelector('.fc-progress__fill').style.width).toBe('60%');
+    expect(region.querySelector('[data-reward-fill]').style.width).toBe('60%');
   });
 
 });
@@ -228,6 +255,18 @@ describe('refreshing', () => {
     expect(extras.querySelector('textarea').value).toBe('Keep this');
     expect(document.querySelector('.fc-line__contents').open).toBe(true);
     expect(document.querySelector('.fc-line[data-line="3"] .fc-feedback__text').textContent).toBe('Only 2 in stock.');
+  });
+
+  it('renders the drawer by its Overlays group section id at the store root, and the cart page at the cart', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({}, 503)));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const drawer = mount('flyout');
+    document.querySelector('cart-drawer').dataset.sectionId = 'sections--1__cart-drawer';
+    expect(document.querySelector('cart-drawer').getSectionsToRender()[0].id).toBe('sections--1__cart-drawer');
+    await drawer.refresh();
+    expect(fetch).toHaveBeenLastCalledWith('/?sections=sections--1__cart-drawer,cart-icon-bubble');
+    await mount('page').refresh();
+    expect(fetch).toHaveBeenLastCalledWith('/cart?sections=lab-cart,cart-icon-bubble,cart-live-region-text');
   });
 
   it('shows the load failed message on a failed refresh, never the empty cart', async () => {

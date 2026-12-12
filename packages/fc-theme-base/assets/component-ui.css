@@ -454,8 +454,7 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
 
 /* A photo fits whole inside the square tile, so a tall or wide product shot isn't cut off. Multiplying lets photos shot on
    white take the tile color, so every card shows the same tile. */
-.ui-product-card__image,
-.ui-product-card__placeholder {
+.ui-product-card__image {
   display: block;
   flex: 0 0 100%;
   width: 100%;
@@ -465,8 +464,9 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   mix-blend-mode: multiply;
 }
 
-.ui-product-card__placeholder {
-  background: var(--muted);
+.ui-product-placeholder.ui-product-card__placeholder {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
 }
 
 .ui-product-card--sold-out .ui-product-card__image {
@@ -1461,6 +1461,63 @@ button.ui-product-card__swatch .swatch {
   border-color: var(--destructive);
 }
 
+/* A wrong field keeps its error border while it has focus, as shadcn's input does. */
+.ui-text-field__control:has([aria-invalid='true']:focus-visible) { border-color: var(--destructive); }
+
+/* A field's error, under it: the Pen's UI/Text field Message, an alert icon and the text. */
+.ui-field__error {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  margin: 0;
+  color: var(--destructive);
+  font-family: var(--font-body-family);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.ui-field__error[hidden] { display: none; }
+.ui-field__error > .ui-icon { flex: none; }
+
+/* An icon before the value, such as a date field's calendar. */
+.ui-text-field__control > .ui-icon { flex: none; color: var(--muted-foreground); }
+.ui-text-field__control:has(> .ui-icon) { gap: var(--spacing-2); }
+
+/* A date field: the browser's own calendar button covers the field unseen, so a click anywhere opens the picker and
+   the field's icon is the only one drawn. While its script marks it data-empty, the date's blank parts give way to
+   the placeholder until the field takes focus. */
+.ui-text-field__control:has(> [type='date']) { position: relative; }
+.ui-text-field__input[type='date']::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+/* Chrome pads the date's parts, which made the field 2px taller than the others. */
+.ui-text-field__input[type='date']::-webkit-datetime-edit,
+.ui-text-field__input[type='date']::-webkit-datetime-edit-fields-wrapper { padding-block: 0; }
+.ui-text-field__placeholder {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--spacing-3);
+  align-items: center;
+  color: var(--muted-foreground);
+  font-family: var(--font-body-family);
+  font-size: var(--text-base);
+  line-height: 1.4;
+  pointer-events: none;
+}
+.ui-text-field__control:has(> .ui-icon) .ui-text-field__placeholder { inset-inline-start: calc(var(--spacing-3) + 1.8rem + var(--spacing-2)); }
+.ui-text-field__input[data-empty]:not(:focus) { color: transparent; }
+.ui-text-field__input[data-empty]:not(:focus) ~ .ui-text-field__placeholder { display: flex; }
+@media screen and (min-width: 750px) {
+  .ui-text-field__placeholder { font-size: var(--text-sm); }
+}
+
 /* Price filter: a two-handle slider over the lowest and highest price fields. --low and --high are each handle's
    share of the range, from 0 to 1. */
 .ui-price-range {
@@ -2081,7 +2138,8 @@ input:disabled + .ui-checkbox-field__copy {
 }
 
 
-/* UI/Price: on sale, the sale price leads in red and the regular price follows it, struck through. */
+/* UI/Price: on sale, the sale price leads in red and the regular price follows it, struck through: to its right, or
+   above it, lined up on the right. Screen readers hear the sale price first either way. */
 .ui-price { display: flex; flex-direction: column; gap: var(--spacing-0-5); }
 .ui-price__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2-5); }
 .ui-price__amount {
@@ -2106,10 +2164,15 @@ input:disabled + .ui-checkbox-field__copy {
 .ui-price--sm .ui-price__compare { font-size: var(--text-xs); line-height: var(--text-xs--line-height); }
 .ui-price--lg .ui-price__amount { font-size: var(--text-2xl); font-weight: 700; line-height: 1.15; letter-spacing: -0.04rem; }
 .ui-price--lg .ui-price__compare { font-size: var(--text-base); }
+/* The buy box spaces its price, unit price and shipping note evenly, as .product-page__price does. */
+.ui-price--lg { gap: var(--spacing-1); }
+.ui-price--lg .ui-price__unit { font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+@media screen and (min-width: 750px) { .ui-price--lg { gap: var(--spacing-1-5); } }
 @media screen and (min-width: 990px) {
   .ui-price--lg .ui-price__amount { font-size: var(--text-3xl); }
   .ui-price--lg .ui-price__compare { font-size: var(--text-lg); }
 }
+.ui-price--compare-above .ui-price__row { flex-direction: column-reverse; align-items: flex-end; gap: 0; }
 
 /* UI/Accordion: motion.js grows and fades the content. While it closes, [data-closing] keeps the icon closed. */
 .ui-accordion__summary {
@@ -2225,10 +2288,51 @@ a.ui-rating__count:hover { color: var(--foreground); }
   line-height: normal;
 }
 
+/* A product without a photo, wherever its photo would be: a muted tile with an image icon in the middle. */
+.ui-product-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.ui-product-placeholder--gallery { height: auto; aspect-ratio: 1; border-radius: var(--radius-xl); }
+
 .product-buy-row { display: flex; gap: 1rem; }
 .product-buy-row .ui-quantity-stepper { flex: 0 0 12.4rem; }
 .ui-button.product-buy-row__add { flex: 1; min-width: 0; min-height: 5.2rem; font-size: var(--text-base); font-weight: 600; }
 .ui-button.product-buy-row__add[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+
+/* Quantity rules and volume pricing under the buy row, for a B2B buyer whose catalog sets them. */
+.product-quantity-rules { display: flex; flex-direction: column; gap: var(--spacing-4); }
+.product-quantity-rules__line,
+.product-quantity-rules__heading {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  color: var(--muted-foreground);
+}
+.product-quantity-rules__pricing { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.product-quantity-rules__heading { font-weight: var(--font-weight-medium); }
+.product-quantity-rules__breaks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.product-quantity-rules__break {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  padding: var(--spacing-2) var(--spacing-3);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+.product-quantity-rules__break + .product-quantity-rules__break { border-top: 1px solid var(--border); }
+.product-quantity-rules__quantity { font-weight: var(--font-weight-semibold); }
 
 /* UI/Filter chip: a filter in use, with an x that removes it. The text is trimmed to its capitals and baseline, so it
    sits in the middle of the chip whatever the font's ascent and descent. */
@@ -2309,6 +2413,99 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-notice__body { color: var(--muted-foreground); }
 .ui-notice--destructive > .ui-icon { color: var(--destructive); }
 .ui-notice__dismiss { flex: none; margin: calc(var(--spacing-2) * -1) calc(var(--spacing-2) * -1) calc(var(--spacing-2) * -1) 0; }
+
+/* UI/Trust line: an icon beside a short reassurance. It takes its color from where it sits; the cart's small print is
+   muted. */
+.ui-trust-line {
+  display: flex;
+  gap: var(--spacing-2-5);
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.ui-trust-line > .ui-icon { flex: none; }
+.ui-trust-line__text { display: flex; flex-wrap: wrap; column-gap: var(--spacing-1-5); }
+.ui-trust-line__title { font-weight: var(--font-weight-semibold); }
+.ui-trust-line__detail { color: var(--muted-foreground); }
+.ui-trust-line--sm { gap: var(--spacing-1-5); font-size: var(--text-xs); }
+
+/* UI/Reward progress: a green box, or a band across the cart drawer, with the message, a track whose markers sit at
+   each reward's share of the highest amount, and each amount centred under its marker. Hovering a marker names its
+   reward in the theme's tooltip. */
+.ui-reward-progress {
+  --marker: 3.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border-radius: var(--radius-xl);
+  background: #f0fdf4; /* green-50 */
+}
+.ui-reward-progress--band { padding: var(--spacing-4) var(--spacing-6); border-radius: 0; }
+@media screen and (max-width: 749px) {
+  .ui-reward-progress--band { padding-inline: var(--spacing-4); }
+}
+.ui-reward-progress__message {
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: flex-start;
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--text-sm--line-height);
+}
+/* The icon centres on the first line, so a gift name that wraps leaves it there. */
+.ui-reward-progress__message > .ui-icon {
+  flex: none;
+  margin-block: calc((var(--text-sm) * var(--text-sm--line-height) - 1.6rem) / 2);
+  color: #008236; /* green-700 */
+}
+.ui-reward-progress__meter { position: relative; height: var(--marker); }
+.ui-reward-progress__meter::before,
+.ui-reward-progress__fill {
+  position: absolute;
+  top: calc(50% - 0.3rem);
+  left: 0;
+  height: 0.6rem;
+  border-radius: 999px;
+}
+.ui-reward-progress__meter::before { right: 0; background: #b9f8cf; /* green-200 */ content: ''; }
+.ui-reward-progress__fill { background: #008236; /* green-700 */ transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.ui-reward-progress__stop {
+  position: absolute;
+  top: 0;
+  left: clamp(calc(var(--marker) / 2), var(--at), calc(100% - var(--marker) / 2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--marker);
+  height: var(--marker);
+  border: 0.15rem solid #b9f8cf; /* green-200 */
+  border-radius: 50%;
+  background: var(--background);
+  color: #008236; /* green-700 */
+  transform: translateX(-50%);
+}
+.ui-reward-progress__stop[data-reached] { border-color: #008236; /* green-700 */ background: #008236; /* green-700 */ color: var(--background); }
+.ui-reward-progress__stop:last-child { right: 0; left: auto; transform: none; }
+/* Amounts sit centred under their markers, so the same clamp keeps the first and last inside the box. */
+.ui-reward-progress__labels { position: relative; height: calc(var(--text-xs) * var(--leading-tight)); }
+.ui-reward-progress__amount {
+  position: absolute;
+  top: 0;
+  left: clamp(calc(var(--marker) / 2), var(--at), calc(100% - var(--marker) / 2));
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-reward-progress__fill { transition: none; }
+}
 
 /* UI/Toast: the toaster holds it at the edge and side the theme settings pick, bottom right by default. Phones show it
    across that edge. It keeps clear of bars that carry data-toast-avoid, such as the header at the top and the buy bar
@@ -2396,7 +2593,7 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-quantity-stepper {
   display: inline-flex;
   align-items: stretch;
-  height: var(--spacing-11);
+  height: var(--spacing-10);
   border: 1px solid var(--input);
   border-radius: var(--radius-md);
   background: var(--background);
@@ -2407,7 +2604,7 @@ a.ui-rating__count:hover { color: var(--foreground); }
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--spacing-11);
+  width: var(--spacing-10);
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);

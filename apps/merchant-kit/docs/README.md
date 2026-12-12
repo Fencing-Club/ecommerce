@@ -18,7 +18,7 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 - [Store facts](store-facts.md): the return, shipping, closure and contact facts the embed and themes read.
 - [Development](development.md): function types, builds, sample carts and tests.
 - [Releasing](releasing.md): deploying the app and installing it on a store.
-- [Rewards](rewards.md): the planned next feature. Free shipping and gift tiers with dates, customer rules and
+- [Rewards](rewards.md): the next feature, being built. Free shipping and gift tiers with dates, customer rules and
   results, what checkout enforces, and how the storefront shows them.
 - [The Rewards page](rewards-page.md): the planned admin page for Rewards, its states, checks and banners.
 
@@ -27,6 +27,10 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 - `shopify.app.toml`: the app's config, access scopes, the sync Worker's webhooks and the metafield declarations.
 - `extensions/bundle-discount`: the discount function, its input query, its generated types and its sample carts.
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
+- `extensions/rewards-discount`, `extensions/rewards-validation` and `extensions/rewards-delivery`: Rewards' gift
+  discount, its checkout rule, and free shipping's customer rule.
+- `shared/rewards.ts` and `shared/rewardsCheckout.ts`: the Rewards settings, the storefront copy, and what each
+  Rewards function reads.
 - `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page and
   `admin/src/structured-data` the Structured data page.
 - `vite.config.ts`: builds the embedded admin and the Worker together. `shopify.web.toml` runs them for

@@ -1,0 +1,46 @@
+{% doc %}
+  One card in Page links, shown through ui-page-link-card: a title with an arrow, a line of description, and its link.
+  Without a link it shows only in the theme editor, asking for one.
+{% enddoc %}
+{%- if block.settings.link != blank -%}
+  {%- render 'ui-page-link-card',
+    title: block.settings.title,
+    description: block.settings.description,
+    url: block.settings.link,
+    attributes: block.shopify_attributes
+  -%}
+{%- elsif request.design_mode -%}
+  {%- assign placeholder = 'blocks.page_link.placeholder' | t -%}
+  {%- render 'ui-page-link-card',
+    title: block.settings.title,
+    description: placeholder,
+    url: '#',
+    attributes: block.shopify_attributes
+  -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.page_link.name",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "t:blocks.page_link.settings.title.label",
+      "default": "Contact us"
+    },
+    {
+      "type": "text",
+      "id": "description",
+      "label": "t:blocks.page_link.settings.description.label",
+      "default": "Get help choosing the right gear."
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "t:blocks.page_link.settings.link.label"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.page_link.name" }]
+}
+{% endschema %}

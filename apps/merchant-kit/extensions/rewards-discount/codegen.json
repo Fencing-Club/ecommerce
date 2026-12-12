@@ -1,0 +1,25 @@
+{
+  "schema": "schema.graphql",
+  "documents": "src/*.graphql",
+  "generates": {
+    "./generated/api.ts": {
+      "plugins": ["typescript", "typescript-operations"]
+    }
+  },
+  "config": {
+    "omitOperationSuffix": true,
+    "defaultScalarType": "unknown",
+    "scalars": {
+      "Date": "string",
+      "DateTime": "string",
+      "DateTimeWithoutTimezone": "string",
+      "Decimal": "string",
+      "Handle": "string",
+      "ID": "string",
+      "JSON": "unknown",
+      "TimeWithoutTimezone": "string",
+      "URL": "string",
+      "Void": "null"
+    }
+  }
+}

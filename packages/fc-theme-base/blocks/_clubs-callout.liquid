@@ -1,7 +1,7 @@
-{%- comment -%}
+{% doc %}
   The dark band under the About page's clubs, such as the offer to drop orders off at them.
-{%- endcomment -%}
-<div class="about-callout about-dark" {{ block.shopify_attributes }}>
+{% enddoc %}
+<div class="about-callout surface-inverted" {{ block.shopify_attributes }}>
   <span class="about-callout__icon">{%- render 'ui-icon', icon: 'truck', size: 24 -%}</span>
   <div class="about-callout__copy">
     <h3 class="about-callout__title">{{ block.settings.title | escape }}</h3>

@@ -29,7 +29,7 @@
 {%- if directory_groups != blank -%}
   <div class="size-chart-directory{% if is_navigation %} size-chart-directory--navigation{% endif %}">{{ directory_groups }}</div>
 {%- elsif request.design_mode -%}
-  <p>Publish size chart entries or select charts in the theme's Size charts settings.</p>
+  <p>{{ 'products.size_chart.directory_setup' | t }}</p>
 {%- else -%}
-  <p>Size charts are not available yet.</p>
+  <p>{{ 'products.size_chart.directory_empty' | t }}</p>
 {%- endif -%}

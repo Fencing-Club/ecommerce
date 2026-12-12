@@ -1,6 +1,7 @@
-{%- comment -%}
+{% doc %}
   A link styled as the theme's button. Without a link it shows disabled, so the merchant still sees it in the editor.
-{%- endcomment -%}
+  Open in a new tab tells screen readers so through the layout's new window message.
+{% enddoc %}
 {%- liquid
   assign trailing_icon = nil
   if block.settings.show_arrow
@@ -9,6 +10,10 @@
   assign inactive = false
   if block.settings.link == blank
     assign inactive = true
+  endif
+  assign link_attributes = ''
+  if block.settings.new_tab
+    assign link_attributes = 'target="_blank" rel="noopener" aria-describedby="a11y-new-window-message"'
   endif
 -%}
 {%- if block.settings.label != blank -%}
@@ -19,7 +24,8 @@
       variant: block.settings.style,
       size: block.settings.size,
       trailing_icon: trailing_icon,
-      disabled: inactive
+      disabled: inactive,
+      additional_props: link_attributes
     -%}
   </div>
 {%- endif -%}
@@ -42,6 +48,13 @@
       "type": "url",
       "id": "link",
       "label": "t:blocks.button.settings.link.label"
+    },
+    {
+      "type": "checkbox",
+      "id": "new_tab",
+      "label": "t:blocks.button.settings.new_tab.label",
+      "default": false,
+      "visible_if": "{{ block.settings.link != blank }}"
     },
     {
       "type": "select",
@@ -72,6 +85,6 @@
       "default": false
     }
   ],
-  "presets": [{ "name": "t:blocks.button.name" }]
+  "presets": [{ "name": "t:blocks.button.name", "category": "t:categories.basic" }]
 }
 {% endschema %}

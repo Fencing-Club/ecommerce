@@ -5,9 +5,10 @@ Dashboard, which owns the app.
 
 ## Function types
 
-`extensions/bundle-discount/generated/api.ts` holds the input query's TypeScript types, generated from `schema.graphql`
-and the query. Both are committed, because CI can't sign in to Shopify. After changing the query or the API version,
-fetch the schema and generate the types again:
+Each function's `generated/api.ts` holds its input query's TypeScript types, generated from its `schema.graphql` and
+the query. Both are committed, because CI can't sign in to Shopify. The functions are `bundle-discount` and the three
+for [Rewards](rewards.md): `rewards-discount`, `rewards-validation` and `rewards-delivery`. After changing a query or
+the API version, fetch the schema and generate the types again:
 
 ```sh
 pnpm exec shopify app function schema --path extensions/bundle-discount
