@@ -1,4 +1,4 @@
-import { expect } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 import { loadStylesheet } from '../../liquid.js';
 import { templateSection } from '../../templates.js';
 
@@ -19,6 +19,7 @@ export const Categories = {
     for (const name of ['Masks', 'Jackets', 'Weapons', 'Blades', 'Gloves', 'Footwear']) {
       await expect(canvas.getByRole('link', { name: `Shop ${name}` })).toHaveAttribute('href', `/collections/${name.toLowerCase()}`);
     }
-    await expect(canvas.getByText('9 items')).toBeVisible();
+    const masks = canvas.getAllByRole('article').find((card) => within(card).queryByRole('link', { name: 'Shop Masks' }));
+    await expect(within(masks).getByText('10 items')).toBeVisible();
   },
 };
