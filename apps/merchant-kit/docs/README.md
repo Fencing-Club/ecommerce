@@ -23,6 +23,9 @@ change elsewhere, and sends the emails.
 - [The sync Worker](sync-worker.md): the app's server, which serves the embedded admin and rebuilds that list when a
   discount changes, its tokens and deploy.
 - [The database](database.md): the Worker's D1 database, its schema and migrations.
+- [Structured data](structured-data.md): the app embed that describes the store to search engines.
+- [The Structured data page](structured-data-page.md): the admin page where staff edit what search engines see.
+- [Store facts](store-facts.md): the return, shipping, closure and contact facts the embed and themes read.
 - [Development](development.md): function types, builds, sample carts and tests.
 - [Releasing](releasing.md): deploying the app and installing it on a store.
 - [Rewards](rewards.md): the next feature, being built. Free shipping and gift tiers with dates, customer rules and
@@ -31,8 +34,8 @@ change elsewhere, and sends the emails.
 
 ## What goes where
 
-- `shopify.app.toml`: the app's config, access scopes, the Worker's webhooks, the app proxy and the offer metafield's
-  declaration.
+- `shopify.app.toml`: the app's config, access scopes, the Worker's webhooks, the app proxy and the metafield
+  declarations.
 - `extensions/bundle-discount`: the discount function, its input query, its generated types and its sample carts.
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
 - `extensions/rewards-discount`, `extensions/rewards-validation` and `extensions/rewards-delivery`: Rewards' gift
@@ -40,15 +43,20 @@ change elsewhere, and sends the emails.
 - `shared/rewards.ts` and `shared/rewardsCheckout.ts`: the Rewards settings, the storefront copy, and what each
   Rewards function reads.
 - `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page, `admin/src/restock` the Back
-  in stock page, `admin/src/emails` the email editor and email cards, and `admin/src/settings` the Settings page.
+  in stock page, `admin/src/emails` the email editor and email cards, `admin/src/settings` the Settings page, and
+  `admin/src/structured-data` the Structured data page.
 - `vite.config.ts`: builds the embedded admin and the Worker together. `shopify.web.toml` runs them for
   `shopify app dev`.
+- `extensions/storefront`: the app's one theme app extension, with every storefront block and app embed, such as
+  structured data.
 - `shared/offer.ts`: the offer config every part reads, and its rules. `shared/restockSettings.ts` and
   `shared/sender.ts` are the back-in-stock settings' and sending address's rules, and `shared/emailKinds.ts` the
   emails, their variables and a template's problems, which the admin and the Worker share.
 - `shared/adminApi.ts`, `shared/storefrontOffers.ts`, `shared/coverage.ts`, `shared/preview.ts` and
   `shared/PackPriceTable.tsx`: the discount list, the storefront copy, the overlap check, and the pack price table,
   which the panel and the Offers page share.
+- `shared/storeFacts.ts` and `shared/storeFactsSync.ts`: the store facts' shape and rules, and their sync with
+  Shopify.
 - `worker/`: the Worker, its Wrangler config and its tests. `worker/src/db` is its database schema and
   `worker/migrations` its migrations; `drizzle.config.ts` generates them. `shared/syncWorker.ts` is its address and
   how the panel and the Offers page connect to it.

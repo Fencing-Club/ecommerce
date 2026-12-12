@@ -34,6 +34,13 @@ topics = ["inventory_levels/update"]
 uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 filter = "available:>0"
 
+# The sync Worker adds the custom gifts a shopper chose to each new order, so packing slips and invoices list them. The
+# webhook carries only the order's ID; the Worker reads the rest. See docs/rewards.md.
+[[webhooks.subscriptions]]
+topics = ["orders/create"]
+uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
+include_fields = ["admin_graphql_api_id"]
+
 # The privacy webhooks every public app answers. A customer's redaction drops their back-in-stock requests, and a
 # shop's erases everything the app holds for it. See docs/sync-worker.md.
 [[webhooks.subscriptions]]
@@ -46,8 +53,11 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 # read_products: the panel's product and collection pickers, and their titles, the Offers page's product check, and
 # each variant's price, stock and page for back-in-stock alerts.
 # read_inventory: the stock changes that send back-in-stock alerts.
+# read_shipping: the shipping zones, rates and fulfillment time that store facts take from Shopify.
+# read_legal_policies: whether the store has a refund policy, which the Structured data page shows.
+# read_orders and write_order_edits: the sync Worker reads each new order and adds the custom gifts its shopper chose.
 # write_app_proxy: Shopify requires it of every app with an app proxy, and stores approve it.
-scopes = "read_inventory,read_products,write_app_proxy,write_discounts"
+scopes = "read_inventory,read_legal_policies,read_orders,read_products,read_shipping,write_app_proxy,write_discounts,write_order_edits"
 
 # Shoppers ask for back-in-stock alerts, and unsubscribe from them, at /apps/merchant-kit on the shop's own storefront,
 # which Shopify passes to the Worker with a signature. See docs/back-in-stock.md.
@@ -70,6 +80,14 @@ type = "json"
 name = "Bundle and save offer"
 access.admin = "merchant_read_write"
 access.storefront = "none"
+
+# Store facts: what the Structured data page saves, kept in step with Shopify's shipping settings. The structured data
+# app embed reads them, and so can any theme, as shop.metafields['app--459324915713'].store_facts. Only the app writes
+# them. See docs/store-facts.md.
+[shop.metafields.app.store_facts]
+type = "json"
+name = "Store facts"
+access.admin = "merchant_read"
 
 # Rewards: free shipping and gift tiers. See docs/rewards.md.
 # The Rewards page's settings: the gift tiers, both rewards' dates and customer rules, and the free rates it manages.

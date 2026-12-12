@@ -135,6 +135,25 @@
       "show_photo": "Show photo {{ index }}",
       "full_details": "View full details"
     },
+    "pickup": {
+      "pick_up_in": "Pick up in {{ store }}",
+      "local_delivery": {
+        "one": "Local delivery within {{ count }} mile",
+        "other": "Local delivery within {{ count }} miles"
+      },
+      "none": "No pickup for this option",
+      "none_size": "No pickup in size {{ size }}",
+      "none_with_delivery": "No pickup or local delivery for this option",
+      "none_with_delivery_size": "No pickup or local delivery in size {{ size }}",
+      "store_details": "Store details",
+      "close": "Close store details",
+      "size": "Size {{ size }}",
+      "available": "Pickup available",
+      "unavailable": "Pickup unavailable",
+      "not_here": "Not in stock here",
+      "directions": "Get directions",
+      "directions_to": "Get directions to {{ store }}"
+    },
     "stock": {
       "local": "In stock in {{ place }}",
       "partner_stock": "In stock at our partner warehouse",

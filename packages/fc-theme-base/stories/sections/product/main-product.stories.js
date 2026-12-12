@@ -248,12 +248,14 @@ export const PickASize = {
     await expect(canvas.getByRole('group', { name: 'Hand Right' })).toBeVisible();
     await expect(canvas.getByRole('group', { name: 'Size XS' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
+    await expect(canvas.getByText('No pickup in size XS')).toBeVisible();
 
     // Picking a size loads that variant, keeps the choice and brings its photo to the front.
     await userEvent.click(canvas.getByRole('radio', { name: 'M' }));
     await waitFor(() => expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible());
     await expect(canvas.getByRole('radio', { name: 'M' })).toBeChecked();
     await expect(canvas.getByText('In stock in Woodinville, WA')).toBeVisible();
+    await expect(canvas.getByText('Pick up in Woodinville')).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
     const photos = within(canvas.getByRole('list', { name: 'Photos' }));
     await expect(photos.getAllByRole('button')[0]).toHaveAccessibleName('Open photo 3 of 3');
@@ -333,12 +335,13 @@ export const PartnerWarehouse = {
   args: { variant: 9206 },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('In stock at our partner warehouse')).toBeVisible();
-    // Under the buttons, the stock line leads the ships row and trust notes. US shoppers see partner stock's arrival
-    // dates, which allow for its dispatch.
-    const [stock, ships, returns] = canvas.getAllByRole('listitem').filter((item) => item.closest('.product-page__trust'));
+    // Under the buttons, the stock line leads the ships row, pickup and trust notes. US shoppers see partner stock's
+    // arrival dates, which allow for its dispatch. The store doesn't have the size, so there's no pickup.
+    const [stock, ships, pickup, returns] = canvas.getAllByRole('listitem').filter((item) => item.closest('.product-page__trust'));
     await expect(stock).toHaveTextContent('In stock at our partner warehouse');
     await expect(canvas.getAllByRole('button', { name: 'Add to cart' })[0].compareDocumentPosition(stock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await expect(ships).toHaveTextContent(/^Arrives \w{3} \d+ to \w{3} \d+$/);
+    await expect(pickup).toHaveTextContent('No pickup in size L');
     await expect(returns).toHaveTextContent(/^Free returns\s*30 days in the US$/);
   },
 };
@@ -557,9 +560,30 @@ export const FreeShippingLine = {
   args: { variant: 9204, lines: [{ id: 'free_shipping', type: 'trust-line', settings: { content: 'free_shipping', icon: 'truck' } }] },
   play: async ({ canvas }) => {
     const lines = canvas.getAllByRole('listitem').filter((item) => item.closest('.product-page__trust'));
-    await expect(lines).toHaveLength(4);
+    await expect(lines).toHaveLength(5);
     await expect(lines[0]).toHaveTextContent('In stock in Woodinville, WA');
-    await expect(lines[3]).toHaveTextContent('Free US shipping over $375');
+    await expect(lines[4]).toHaveTextContent('Free US shipping over $375');
+  },
+};
+
+/** A size our Woodinville store has gets a pickup row, whose Store details opens the store's address and directions. */
+export const StoreDetails = {
+  args: { variant: 9204 },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText('Pick up in Woodinville')).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Store details' }));
+    const drawer = within(await canvas.findByRole('dialog', { name: 'Store details' }));
+    await waitFor(() => expect(drawer.getByRole('heading', { name: 'Woodinville' })).toBeVisible());
+    await expect(drawer.getByText('Novus Underarm Protector 350N')).toBeVisible();
+    await expect(drawer.getByText('Size M')).toBeVisible();
+    await expect(drawer.getByText('Pickup available')).toBeVisible();
+    await expect(drawer.getByText('Usually ready in 1 hour')).toBeVisible();
+    await expect(drawer.getByText('17190 128th Pl NE')).toBeVisible();
+    const directions = drawer.getByRole('link', { name: 'Get directions. Opens in a new window.' });
+    await expect(directions).toHaveAttribute('href', expect.stringMatching(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=17190/));
+    await expect(directions).toHaveAttribute('target', '_blank');
+    await userEvent.click(drawer.getByRole('button', { name: 'Close store details' }));
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Store details' })).toHaveFocus());
   },
 };
 

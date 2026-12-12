@@ -1,0 +1,53 @@
+{% doc %}
+  The pickup rows in the list under the buy buttons, through `snippets/product-pickup.liquid`: where the chosen variant
+  can be picked up, Shopify's ready time and the Store details drawer, plus local delivery with the radius and timing
+  set here. Renders nothing when no store offers pickup or the variant is sold out.
+{% enddoc %}
+{%- liquid
+  assign current = product.selected_or_first_available_variant
+  capture chosen_size
+    render 'product-chosen-size', product: product, variant: current
+  endcapture
+  assign chosen_size = chosen_size | strip
+  assign drawer_id = 'StoreDetails-' | append: block.id
+-%}
+{%- render 'product-pickup',
+  product: product,
+  variant: current,
+  id: drawer_id,
+  size: chosen_size,
+  local_delivery: block.settings.local_delivery,
+  delivery_radius: block.settings.delivery_radius,
+  delivery_time: block.settings.delivery_time,
+  attributes: block.shopify_attributes
+-%}
+
+{% schema %}
+{
+  "name": "t:blocks.buy_pickup.name",
+  "settings": [
+    { "type": "paragraph", "content": "t:blocks.buy_pickup.settings.source.content" },
+    {
+      "type": "checkbox",
+      "id": "local_delivery",
+      "label": "t:blocks.buy_pickup.settings.local_delivery.label",
+      "info": "t:blocks.buy_pickup.settings.local_delivery.info",
+      "default": false
+    },
+    {
+      "type": "number",
+      "id": "delivery_radius",
+      "label": "t:blocks.buy_pickup.settings.delivery_radius.label",
+      "visible_if": "{{ block.settings.local_delivery }}"
+    },
+    {
+      "type": "text",
+      "id": "delivery_time",
+      "label": "t:blocks.buy_pickup.settings.delivery_time.label",
+      "default": "t:blocks.buy_pickup.settings.delivery_time.default",
+      "visible_if": "{{ block.settings.local_delivery }}"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.buy_pickup.name" }]
+}
+{% endschema %}

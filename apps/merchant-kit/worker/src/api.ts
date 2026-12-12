@@ -25,6 +25,7 @@ import {
   verifySendingDomain
 } from "./sender"
 import { type Env, requestShop } from "./shopify"
+import { checkStorefront } from "./storefront"
 import {
   defaultTemplates,
   type EmailTemplate,
@@ -215,6 +216,9 @@ export async function handleApi(request: Request, env: Env, path: string) {
     }
     if (area === "sender") {
       return await senderRoute(request, env, shop, rest[0])
+    }
+    if (area === "storefront-check" && request.method === "POST") {
+      return json(await checkStorefront(shop))
     }
   } catch (error) {
     if (error instanceof SenderError) {

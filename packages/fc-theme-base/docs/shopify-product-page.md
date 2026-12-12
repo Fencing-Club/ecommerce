@@ -78,6 +78,8 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   days later. US shoppers see the arrival range first, then the countdown or the day Woodinville stock ships; partner
   stock's arrival range stands alone. The theme's Shipping settings hold the cutoff hour and the day ranges, which
   the search engines' shipping details share (see [Structured data](shopify-structured-data.md)).
+- [Pickup and local delivery](shopify-pickup.md): after the ships row, where the chosen variant can be picked up, with
+  Store details, and local delivery's radius and timing, which the block sets.
 - A variant on [pre-order](shopify-pre-order.md) changes the stock line, the ships row and the buttons' label, and
   puts when it ships on the cart line.
 - `snippets/product-sticky-bar.liquid`: the buy bar, shown once the page's Add to cart scrolls away. The section's
@@ -111,7 +113,8 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   [Buy box modules](shopify-buy-box-modules.md).
 - Rewards progress: under the trust lines, the cart's rewards bar (`snippets/ui-reward-progress.liquid`, described
   in [Cart rewards](shopify-cart.md#rewards)) counts the cart as it would be with this variant added, unless it's in
-  the cart already. It's left out without rewards.
+  the cart already. Gift cards in the cart count toward free shipping but not the gifts. A gift card's own buy box
+  leaves it out, as it does when the store has no rewards.
 
 ## Product details
 
