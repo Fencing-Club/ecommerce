@@ -81,7 +81,12 @@ details-modal.header__search > details::details-content {
   content-visibility: hidden;
   transition: content-visibility 160ms allow-discrete;
 }
-details-modal.header__search > details[open]::details-content { content-visibility: visible; }
+/* Only closing waits, so the panel can fade out. Opening shows the panel at once, or the search field can't take
+   focus when it opens. */
+details-modal.header__search > details[open]::details-content {
+  content-visibility: visible;
+  transition: none;
+}
 .header__search .search-panel {
   opacity: 0;
   transform: translateY(-8px);

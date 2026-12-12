@@ -196,3 +196,16 @@ export const HeaderWithoutSuggestions = {
     await expect(within(dialog).queryByText('Popular categories')).toBeNull();
   },
 };
+
+/** Opening the header's search puts the shopper in its field, and Escape takes them back to Search. */
+export const HeaderFocus = {
+  ...headerSearch(),
+  play: async ({ canvas, userEvent }) => {
+    await openSearch(canvas, userEvent);
+    const dialog = await canvas.findByRole('dialog', { name: 'Search' });
+    await waitFor(() => expect(within(dialog).getByRole('searchbox', { name: 'Search' })).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(dialog).not.toBeVisible());
+    await expect(canvas.getByRole('button', { name: 'Search' })).toHaveFocus();
+  },
+};
