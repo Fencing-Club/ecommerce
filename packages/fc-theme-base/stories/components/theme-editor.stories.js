@@ -40,17 +40,17 @@ export const HeroSlides = {
   render: hero,
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const tab = (number) => canvas.getByRole('tab', { name: `Slide ${number}` });
-    // It turns on its own until the editor's script takes over. If it doesn't, the message says what holds it.
+    // It turns on its own until the editor's script takes over. If it doesn't, the failure shows what holds it.
     const carousel = canvasElement.querySelector('fc-carousel');
-    const state = () =>
-      [
-        `data-autoplay ${carousel.dataset.autoplay}`,
-        `timer ${carousel.timer}`,
-        `reduced motion ${matchMedia('(prefers-reduced-motion: reduce)').matches}`,
-        `hovered ${carousel.matches(':hover')}`,
-        `focused ${carousel.matches(':focus-within')}`,
-      ].join(', ');
-    await waitFor(() => expect(tab(1), state()).toHaveAttribute('aria-selected', 'false'), { timeout: 3000 });
+    const state = () => ({
+      firstSlideSelected: tab(1).getAttribute('aria-selected'),
+      autoplay: carousel.dataset.autoplay,
+      timer: String(carousel.timer),
+      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      hovered: carousel.matches(':hover'),
+      focused: carousel.matches(':focus-within'),
+    });
+    await waitFor(() => expect(state()).toEqual(expect.objectContaining({ firstSlideSelected: 'false' })), { timeout: 3000 });
     let shell = canvasElement.querySelector('.shopify-section');
     editor('section:load', shell, heroSection);
     const shown = canvas.getAllByRole('tab').find((dot) => dot.getAttribute('aria-selected') === 'true');
