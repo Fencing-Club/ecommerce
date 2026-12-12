@@ -105,9 +105,10 @@ section when it ships (see [cookie banner](shopify-cookie-banner.md)).
   never crowd each other.
 - Screen readers skip the track and read a hidden sentence instead, as in Point protectors at $175, Journal at $275,
   Free US shipping at $375.
-- The message names the next reward the same way, so phones name it too: Add $86 to unlock free Point protectors, free
-  Club socks or Point tape, a choice of 4 free gifts, or free US shipping, then Every reward unlocked. Gift names keep
-  their own capitals, and a long one wraps with the icon on the first line. A whole dollar amount drops the cents.
+- The message names the next reward, so phones name it too: Add $86 to unlock a free Journal, free Point protectors
+  for a gift of more than one item, a free gift: Club socks or Point tape, a choice of 4 free gifts, or free US
+  shipping, then Every reward unlocked. Gift names keep their own capitals, and a long one wraps with the icon on the
+  first line. A whole dollar amount drops the cents.
 - The fill moves to its new width after each cart change.
 - Progress counts the cart total after discounts, as the Reward progress states in the Pen say. Amounts are in the
   store currency and aren't converted, so a cart in another currency shows no rewards.
@@ -165,6 +166,7 @@ The merchant sets this up in Shopify admin; the theme creates nothing on the sto
    | `value`         | Money                   | Shown struck through beside Free.                                   |
    | `minimum_total` | Decimal                 | The cart total, in the store currency, that earns it. Required.     |
    | `available`     | True or false           | False shows the gift as Unavailable. Blank counts as available.     |
+   | `item_count`    | Integer                 | Items in the gift, such as 3 for a set. Blank counts as 1.          |
 
    Turn on Storefronts access, since the theme reads the entries in Liquid (`shop.metaobjects.cart_gift`).
 2. Content, Metaobjects, Cart gift: add one entry per gift. Give gifts that should be a choice the same minimum

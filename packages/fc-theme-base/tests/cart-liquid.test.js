@@ -141,7 +141,7 @@ describe('free shipping', () => {
   it('marks free shipping reached once the total gets there', () => {
     const page = render('flyout', 'ready');
     const progress = page.querySelector('.ui-reward-progress');
-    expect(text(progress.querySelector('.ui-reward-progress__message'))).toBe('Add $50.20 to unlock free Standard Socks or Point Tape');
+    expect(text(progress.querySelector('.ui-reward-progress__message'))).toBe('Add $50.20 to unlock a free gift: Standard Socks or Point Tape');
     expect([...progress.querySelectorAll('.ui-reward-progress__stop')].map(stop => stop.hasAttribute('data-reached'))).toEqual([true, false, false]);
   });
 
@@ -177,7 +177,7 @@ describe('free gifts', () => {
       expect(text(options.querySelector('.fc-gift__price'))).toBe('Free$11.95');
       expect([...options.querySelectorAll('.fc-gift')].map(option => text(option.querySelector('.fc-gift__description')) || '')).toEqual(['Knee-high socks for training.', '']);
       expect(text(panel.querySelector('.fc-gift-choice__next'))).toBe("Another gift unlocks at $500. You're $224.25 away.");
-      expect(text(page.querySelector('.ui-reward-progress__message'))).toBe('Add $224.25 to unlock free Single Weapon Bag or Epee Rewire Kit (FIE)');
+      expect(text(page.querySelector('.ui-reward-progress__message'))).toBe('Add $224.25 to unlock a free gift: Single Weapon Bag or Epee Rewire Kit (FIE)');
       expect(page.querySelector('[data-gift-line], cart-gift-sync')).toBeNull();
     }
   });

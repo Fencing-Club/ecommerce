@@ -88,9 +88,10 @@ const bothGiftsCart = () => cart([jacket(0, 2), kit(1), glove(2), mask(3), bag(4
 const socks = { 'Free gift at $250': 'Standard Socks' };
 
 // Cart gift metaobject entries, shaped like shop.metaobjects.cart_gift.values.
-const gift = (handle, name, value, minimum, picture, available = true, description = '') => ({
+const gift = (handle, name, value, minimum, picture, available = true, description = '', items = null) => ({
   system: { handle }, name: { value: name }, description: { value: description }, value: { value },
   minimum_total: { value: minimum }, available: { value: available }, image: { value: typeof picture === 'string' ? storePhoto(picture) : picture },
+  item_count: { value: items },
 });
 // Gifts with the same minimum total share a tier: two of the store's products to choose from at $250 and at $500.
 export const cartGifts = (tapeAvailable = true) => [
@@ -101,7 +102,7 @@ export const cartGifts = (tapeAvailable = true) => [
 ];
 // One gift per tier, as the store runs it: each is added without a choice.
 export const singleGifts = () => [
-  gift('harut-point-protectors', 'Harut point protectors', null, 175, labImage('harut-point-protectors.jpg'), true, 'A set of 3 to keep your point safe in your bag.'),
+  gift('harut-point-protectors', 'Harut point protectors', null, 175, labImage('harut-point-protectors.jpg'), true, 'A set of 3 to keep your point safe in your bag.', 3),
   gift('fencing-journal', 'The Fencing Journal', null, 375, labImage('fencing-journal.jpg'), true, 'Log bouts, drills and goals in one place.'),
 ];
 

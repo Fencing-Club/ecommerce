@@ -50,8 +50,10 @@
       "free_shipping": "Free US shipping",
       "or": "or",
       "gift_choice": "Choice of {{ total }} gifts",
-      "free_gift": "free {{ gift }}",
-      "gift_choice_message": "a choice of {{ total }} free gifts",
+      "free_gift": "a free {{ gift }}",
+      "free_gift_set": "free {{ gift }}",
+      "free_gift_choice": "a free gift: {{ gifts }}",
+      "free_gift_choice_many": "a choice of {{ total }} free gifts",
       "stop": "{{ reward }} at {{ amount }}",
       "summary": "{{ rewards }}."
     },
