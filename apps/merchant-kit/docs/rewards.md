@@ -375,7 +375,7 @@ Rewards adds:
 - `read_inventory`, for product gifts' stock and cost per item;
 - `read_customers`, for the customer tags the page suggests, until `write_customers` covers it;
 - `read_themes`, to check the live theme shows rewards, with the theme app extension;
-- `read_orders`, for results;
+- `read_orders` and `write_order_edits`, to add custom gifts to new orders, and `read_orders` for results;
 - `write_customers`, to tag customers who got a gift.
 
 The order webhooks need Shopify's approval for protected customer data, even though the app keeps none. The product
