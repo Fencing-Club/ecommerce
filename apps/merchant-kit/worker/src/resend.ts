@@ -65,13 +65,6 @@ async function resend<Data>(env: Env, path: string, init: { method: string; body
 export const createDomain = (env: Env, name: string) =>
   resend<ResendDomain>(env, "/domains", { method: "POST", body: { name, open_tracking: false, click_tracking: false } })
 
-/** A domain already in the Resend account, found by name, or null. */
-export async function findDomain(env: Env, name: string) {
-  const { data } = await resend<{ data: { id: string; name: string }[] }>(env, "/domains", { method: "GET" })
-  const found = data.find((domain) => domain.name === name)
-  return found ? getDomain(env, found.id) : null
-}
-
 export const getDomain = (env: Env, id: string) =>
   resend<ResendDomain>(env, `/domains/${encodeURIComponent(id)}`, { method: "GET" })
 
@@ -87,7 +80,7 @@ export const batchSize = 100
 
 /**
  * Sends up to 100 messages in one request. The idempotency key makes a repeat of the same batch within a day, such as
- * a webhook Shopify sends twice, send nothing new.
+ * an event the queue delivers twice, send nothing new.
  */
 export async function sendBatch(env: Env, emails: readonly OutgoingEmail[], idempotencyKey: string) {
   await resend<unknown>(env, "/emails/batch", {

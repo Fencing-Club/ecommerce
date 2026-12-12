@@ -156,7 +156,10 @@ describe("sending alerts", () => {
   it.each([
     ["stock is still out", { sellableOnlineQuantity: 0 }],
     ["the product is a draft", { sellableOnlineQuantity: 4, status: "DRAFT" as const }],
-    ["the product isn't on the online store", { sellableOnlineQuantity: 4, onlineStoreUrl: null }]
+    [
+      "the product isn't on the online store",
+      { sellableOnlineQuantity: 4, publishedAt: null, onlineStoreUrl: null, onlineStorePreviewUrl: null }
+    ]
   ])("waits while %s", async (_, changes) => {
     await ask("first@example.com")
     restock(0, changes)
@@ -165,11 +168,19 @@ describe("sending alerts", () => {
     expect(await requests("?status=waiting")).toHaveLength(1)
   })
 
+  it("sends while the store has a password, with a link to the product on the store's own address", async () => {
+    await ask("first@example.com")
+    restock(4, { onlineStoreUrl: null })
+    await eventCall(env, "inventory_levels/update", { inventory_item_id: 11, available: 4 })
+    expect(recipients()).toEqual(["first@example.com"])
+    expect(world.state.sent[0]?.html).toContain("https://fencing-test.myshopify.com/products/item-11?variant=11")
+  })
+
   it("sends for a variant whose stock isn't tracked", async () => {
     await ask("first@example.com")
     restock(0, { tracked: false })
     const context = workContext()
-    await worker.scheduled({ cron: "7 * * * *" }, env, context)
+    await worker.scheduled({ cron: "7 * * * *", scheduledTime: Date.now() }, env, context)
     await context.settled()
     expect(recipients()).toEqual(["first@example.com"])
     expect(world.state.sent[0]?.html).not.toContain("left.")
@@ -238,7 +249,7 @@ describe("sending alerts", () => {
     await ask("first@example.com")
     restock(4)
     const context = workContext()
-    await worker.scheduled({ cron: "7 * * * *" }, env, context)
+    await worker.scheduled({ cron: "7 * * * *", scheduledTime: Date.now() }, env, context)
     await context.settled()
     expect(recipients()).toEqual(["first@example.com"])
   })
@@ -279,11 +290,20 @@ describe("sending alerts", () => {
   it("renders the shop's own template", async () => {
     await adminCall(env, "/templates/back-in-stock", {
       method: "PUT",
-      body: { subject: "{{ product.title }} ({{ variant.title }}) is in", html: "<p>{{ shop.name }}</p>" }
+      body: {
+        subject: "{{ product.title }} ({{ variant.title }}) is in",
+        html: '<p>{{ shop.name }}</p><a href="{{ unsubscribe_url }}">Stop</a>',
+        updatedAt: null
+      }
     })
     await ask("first@example.com")
     await stockComesBack()
-    expect(world.state.sent[0]).toMatchObject({ subject: "Kids Sword (Size 0) is in", html: "<p>Fencing Test</p>" })
+    expect(world.state.sent[0]).toMatchObject({
+      subject: "Kids Sword (Size 0) is in",
+      html: expect.stringMatching(
+        /^<p>Fencing Test<\/p><a href="https:\/\/fencing\.test\/apps\/merchant-kit\/unsubscribe\?request=\d+&amp;token=/
+      )
+    })
   })
 })
 

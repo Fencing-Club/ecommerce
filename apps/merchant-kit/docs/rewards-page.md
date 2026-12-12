@@ -1,16 +1,15 @@
 # The Rewards page
 
-Planned, not built yet. The design is the Rewards area on the Merchant Kit page of `FencingClubWebsite.pen`. What the
-settings do is in [Rewards](rewards.md).
+Built, except Results and the theme banner, which come with the results database and the theme app extension. The
+design is the Rewards area on the Merchant Kit page of `FencingClubWebsite.pen`. What the settings do is in
+[Rewards](rewards.md). The code is in `admin/src/rewards/`, with the reads and saves it shares with the sync Worker in
+`shared/rewardsAdmin.ts` and `shared/rewardsShipping.ts`.
 
 ## Where it lives
 
-Rewards is the app home's second page, beside Bundle and save, under **Apps > Merchant Kit** in the admin's
-navigation (`s-app-nav`). It's built from Polaris web components and uses App Bridge's save bar.
-
-Shopify only lets custom apps build their home as an admin UI extension, so a public app's home is a page the app
-serves itself, embedded in the admin. The app home is moving to one, served by [the sync Worker](sync-worker.md), and
-the Offers page moves with it from its extension on `admin.app.home.render`. Rewards needs that move first.
+Rewards is the [embedded admin](embedded-admin.md)'s second page, at `/rewards`, listed with Bundle and save under
+**Apps > Merchant Kit** in the admin's navigation (`s-app-nav`). It's built from Polaris web components and uses App
+Bridge's save bar and product picker.
 
 ## Layout
 
@@ -39,6 +38,8 @@ the Offers page moves with it from its extension on `admin.app.home.render`. Rew
 - **Set dates** shows a start and an end, each a date and a time in the store's time zone.
 - Gifts also has **Limit to one gift order per customer**: "Customers who get a gift are tagged Rewards gift. Guests
   aren't limited because checkout can't tell who they are."
+- Gifts also has **Add custom gifts to orders**, on by default: "Each custom gift a shopper chooses goes on their
+  order as a free item, so packing slips and invoices list it." See [custom gifts](rewards.md#custom-gifts).
 - A section with dates gets a badge beside its heading: **Scheduled** before it starts and **Ended** after it ends, with
   a line saying when. Its Summary group gets the same badge.
 
@@ -107,9 +108,9 @@ on gift**, and **Remove gift**.
 - **Custom:** a name, a photo, a short description, a value and a cost, "Your cost for the whole gift, used in Results."
   The photo uploads as soon as it's chosen. A file that isn't a JPG, PNG, or WebP under 20 MB isn't sent: "Use a
   JPG, PNG, or WebP under 20 MB." An upload that fails on the way says "club-socks.jpg couldn't upload." with **Try
-  again**. While it uploads, **Add gift** shows it's busy and adds the gift once the photo is in. A
-  note says: "Custom gifts aren't added to the order. Pack them from the shopper's choice under Additional
-  details."
+  again**. While it uploads, **Add gift** shows it's busy and adds the gift once the photo is in. With
+  **Add custom gifts to orders** off, a note says: "Custom gifts aren't added to orders. Pack them from the
+  shopper's choice under Additional details."
 
 Both types also ask for **Items in the gift**, 1 unless changed, which sets how the cart words the gift. The help shows
 this gift's own wording, such as `Shoppers see "a free Training Towel" in the cart.` or `Shoppers see "free Point

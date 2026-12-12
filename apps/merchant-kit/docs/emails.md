@@ -1,8 +1,8 @@
 # Emails
 
 The app's emails go out through Resend, from each shop's own verified domain, and each is a Liquid template staff can
-edit on the Emails page. The code is in `worker/src/templates.ts`, `worker/src/sender.ts`, `worker/src/resend.ts` and
-`worker/src/emails.ts`.
+edit in the [email editor](email-editor.md). The emails and their variables are listed in `shared/emailKinds.ts`; the
+code is in `worker/src/templates.ts`, `worker/src/emails.ts`, `worker/src/sender.ts` and `worker/src/resend.ts`.
 
 ## Sending domains
 
@@ -24,37 +24,47 @@ email gets the app's default, in `worker/src/templates/`.
 
 - The body's output is HTML-escaped, so a product title can't break the markup. `| raw` leaves a value as it is.
 - `| money` formats an amount in cents in the shop's currency, as in Shopify's own templates.
-- A filter Liquid doesn't know is an error, not nothing. A template that doesn't parse, or is too long, is refused
-  when it's saved, with the part, line and column of the problem.
+- A variable or filter the email doesn't have is an error, not nothing.
 - Rendering is capped in time and memory.
 
-### The back-in-stock email's values
+### What a template must pass
 
-| Value                       | What it holds                                                      |
-| --------------------------- | ------------------------------------------------------------------ |
-| `shop.name`, `shop.url`     | The shop's name and its storefront's address.                      |
-| `product.title`             | The product's title.                                               |
-| `product.url`               | The product page.                                                  |
-| `product.featured_image`    | The product's main image, or nothing.                              |
-| `variant.title`             | The variant's title, `Default Title` when the product has no options. |
-| `variant.url`               | The product page with the variant chosen.                          |
-| `variant.price`             | The price in cents, for `money`.                                   |
-| `variant.inventory_quantity` | Units for sale online, or nothing when stock isn't tracked.       |
-| `variant.image`             | The variant's own image, or nothing.                               |
-| `unsubscribe_url`           | The shopper's unsubscribe link.                                    |
+Saving and sending a test check a template first, and refuse it with each part's problem: its line and column when
+Liquid knows them, and a code the editor turns into words (`TemplateProblem` in `shared/emailKinds.ts`).
 
-## Editing an email
+- Neither the subject nor the body is empty, and together they fit `maxTemplateLength`.
+- Both parse, and render with every sample.
+- Each required variable is used as it must be in every sample: a required link is some link's address, so one in an
+  HTML comment or in a branch a sample skips doesn't count, and a shown variable appears in the email.
 
-The Emails page lists each email, and its editor shows the subject and body with a live preview, rendered by the
-Worker as the email would go out. Staff preview it with one of the shop's products or with sample values, at desktop
-or phone width, in light or dark mode, and send it as a test to the store owner. A Liquid error shows on its line.
-Saving keeps the shop's own copy; saving the default, or resetting to it, goes back to following the app's default.
+A save names the version it replaces. When another save got there first, it's refused with that save's time, and the
+next save replaces it. A save that matches the default goes back to following the app's default.
+
+### The back-in-stock email's variables
+
+| Variable                     | What it holds                                                          |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| `shop.name`, `shop.url`      | The shop's name and its storefront's address.                          |
+| `product.title`              | The product's title.                                                   |
+| `variant.title`              | The variant's title, `Default Title` when the product has no options.  |
+| `variant.url`                | The product page with the variant chosen.                              |
+| `variant.price`              | The price in cents, for `money`.                                       |
+| `variant.inventory_quantity` | Units for sale online, or nothing when stock isn't tracked.            |
+| `variant.image`              | The variant's image, else the product's, or nothing.                   |
+| `unsubscribe_url`            | The shopper's unsubscribe link. Required as a link.                    |
+
+Its samples are a variant low on stock and a product without options. Its recent data is the variants shoppers asked
+about last, each with its latest request's address. Previews and tests use an unsubscribe link that stops nothing.
 
 ## Adding an email
 
-1. Write its default template in `worker/src/templates/` and add it to `defaultTemplates` in
+1. Add it to `emailKinds` in `shared/emailKinds.ts`: its variables, which are required, and its samples' ids.
+2. Write its default template in `worker/src/templates/` and add it to `defaultTemplates` in
    `worker/src/templates.ts`.
-2. Add its preview values to `previews` in `worker/src/emails.ts`: what the Emails page renders it with.
-3. Describe it for the Emails page in `admin/src/emails/emailKinds.ts`, with each value it reads.
-4. Where it sends, render it with `renderTemplate` and send it with `sendBatch`, from `fromHeader` of the shop's
+3. Add its data to `emailData` in `worker/src/emails.ts`: each sample's values, its recent data, and the values of
+   one of those.
+4. Add the page it belongs to in `admin/src/emails/emailKinds.ts`, and its words under `emails.kinds.<kind>` in
+   `admin/locales/en.default.json`: its name, its variables' descriptions, why each required one is needed, and its
+   samples' names. Put an `EmailCard` for it on that page.
+5. Where it sends, render it with `renderTemplate` and send it with `sendBatch`, from `fromHeader` of the shop's
    verified sender.

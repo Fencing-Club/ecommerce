@@ -114,10 +114,11 @@ export async function proxyShop(url: URL, secret: string, now = Date.now()): Pro
   return (await isSignedHex(secret, message, signature)) ? shop : null
 }
 
-/** The shop an admin request is for, from the admin's ID token in its `authorization` header, or null. */
+/** The shop an admin request is for, with the admin's ID token from its `authorization` header, or null. */
 export async function requestShop(request: Request, env: Env) {
-  const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1]
-  return token ? idTokenShop(token, env) : null
+  const idToken = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1]
+  const shop = idToken ? await idTokenShop(idToken, env) : null
+  return idToken && shop ? { shop, idToken } : null
 }
 
 /** Admin API calls with the shop's offline token, in the shape the app's shared code takes. */
@@ -233,6 +234,9 @@ async function storedToken(env: Env, shop: string) {
 }
 
 /** Asks Shopify's token endpoint for a shop's offline token, and keeps it. */
+/** Shopify turned down a token request: the ID token or refresh token it was given is no good. */
+class TokenRefusedError extends Error {}
+
 async function requestToken(env: Env, shop: string, params: Record<string, string>, now: number) {
   const response = await fetch(`https://${shop}/admin/oauth/access_token`, {
     method: "POST",
@@ -240,8 +244,11 @@ async function requestToken(env: Env, shop: string, params: Record<string, strin
     body: new URLSearchParams({ client_id: env.SHOPIFY_CLIENT_ID, client_secret: env.SHOPIFY_CLIENT_SECRET, ...params })
   })
   const body: unknown = await response.json().catch(() => null)
+  if (response.status === 400 || response.status === 401) {
+    throw new TokenRefusedError(`Shopify refused a token for ${shop} (${response.status})`)
+  }
   if (!response.ok || !isTokenResponse(body)) {
-    throw new Error(`Shopify refused a token for ${shop} (${response.status})`)
+    throw new Error(`Shopify gave no token for ${shop} (${response.status})`)
   }
   const token: StoredToken = {
     accessToken: body.access_token,
@@ -286,7 +293,8 @@ export async function connectShop(env: Env, shop: string, idToken: string, now =
 
 /**
  * The shop's offline access token, renewed first when it has expired or nearly has, or null when the shop never
- * connected. Each renewal also brings a new refresh token, good for 90 days.
+ * connected. Each renewal also brings a new refresh token, good for 90 days. When Shopify no longer takes the refresh
+ * token, the Worker drops it and answers null, so the admin's next call connects the shop again.
  */
 export async function accessToken(env: Env, shop: string, now = Date.now()) {
   const stored = await storedToken(env, shop)
@@ -301,8 +309,14 @@ export async function accessToken(env: Env, shop: string, now = Date.now()) {
     shop,
     { grant_type: "refresh_token", refresh_token: stored.refreshToken },
     now
-  )
-  return renewed.accessToken
+  ).catch(async (error: unknown) => {
+    if (!(error instanceof TokenRefusedError)) {
+      throw error
+    }
+    await forgetShop(env, shop)
+    return null
+  })
+  return renewed?.accessToken ?? null
 }
 
 /** Drops a shop's tokens, as when it uninstalls the app. */

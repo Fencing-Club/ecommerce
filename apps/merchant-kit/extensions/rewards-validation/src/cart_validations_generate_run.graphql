@@ -1,0 +1,103 @@
+query CartInput(
+  $customerTags: [String!]
+  $limitTags: [String!]
+  $startsAt: DateTimeWithoutTimezone = "2000-01-01T00:00:00"
+  $endsAt: DateTimeWithoutTimezone = "2999-12-31T23:59:59"
+  $attribute1: String
+  $attribute2: String
+  $attribute3: String
+  $attribute4: String
+  $attribute5: String
+  $attribute6: String
+  $attribute7: String
+  $attribute8: String
+  $attribute9: String
+  $attribute10: String
+) {
+  presentmentCurrencyRate
+  buyerJourney {
+    step
+  }
+  shop {
+    localTime {
+      inDates: dateTimeBetween(startDateTime: $startsAt, endDateTime: $endsAt)
+    }
+  }
+  cart {
+    buyerIdentity {
+      customer {
+        inRule: hasAnyTag(tags: $customerTags)
+        limited: hasAnyTag(tags: $limitTags)
+      }
+    }
+    custom1: attribute(key: $attribute1) {
+      value
+    }
+    custom2: attribute(key: $attribute2) {
+      value
+    }
+    custom3: attribute(key: $attribute3) {
+      value
+    }
+    custom4: attribute(key: $attribute4) {
+      value
+    }
+    custom5: attribute(key: $attribute5) {
+      value
+    }
+    custom6: attribute(key: $attribute6) {
+      value
+    }
+    custom7: attribute(key: $attribute7) {
+      value
+    }
+    custom8: attribute(key: $attribute8) {
+      value
+    }
+    custom9: attribute(key: $attribute9) {
+      value
+    }
+    custom10: attribute(key: $attribute10) {
+      value
+    }
+    lines {
+      id
+      quantity
+      reward: attribute(key: "_reward") {
+        value
+      }
+      cost {
+        amountPerQuantity {
+          amount
+        }
+        subtotalAmount {
+          amount
+        }
+      }
+      discountAllocations {
+        discountedAmount {
+          amount
+        }
+        discountApplication {
+          rewards: metafield(namespace: "$app", key: "rewards-configuration") {
+            type
+          }
+        }
+      }
+      merchandise {
+        __typename
+        ... on ProductVariant {
+          id
+          product {
+            title
+          }
+        }
+      }
+    }
+  }
+  validation {
+    metafield(namespace: "$app", key: "rewards-configuration") {
+      jsonValue
+    }
+  }
+}

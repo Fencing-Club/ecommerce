@@ -10,6 +10,10 @@
     render 'cart-gift-tiers'
   endcapture
   assign tiers = tier_list | strip | split: ','
+  capture gift_text
+    render 'cart-gift-total'
+  endcapture
+  assign gift_total = gift_text | plus: 0
 -%}
 {%- capture gift_lines -%}
   {%- for tier_text in tiers -%}
@@ -35,7 +39,7 @@
       if option_count == 1 and only_gift.available.value != false
         assign match = only_gift
       endif
-      if cart.total_price < tier
+      if gift_total < tier
         assign match = nil
       endif
     -%}

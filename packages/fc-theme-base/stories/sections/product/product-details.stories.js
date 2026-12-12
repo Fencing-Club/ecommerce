@@ -417,27 +417,69 @@ const withDisclosures = (...disclosures) => ({
   metafields: { ...jacket.metafields, shopify: { ...jacket.metafields.shopify, disclosure: { value: disclosures } } },
 });
 
+const twoDisclosures = withDisclosures(
+  disclosure('California Proposition 65', 'This product can expose you to chemicals known to the State of California to cause cancer.'),
+  disclosure('Not protective equipment for other sports', 'Use this protector for fencing only, under a jacket rated for your level.'),
+);
+
+// The disclosures' accordion (a native details, whose role is group) and what it shows: the second name is in the
+// summary, then again over its warning.
+const disclosuresIn = (canvas) => {
+  const disclosures = part(canvas, 'Disclosures');
+  const [secondInSummary, secondInContent] = disclosures.getAllByText('Not protective equipment for other sports');
+  return {
+    accordion: disclosures.getByRole('group'),
+    first: disclosures.getByText('California Proposition 65'),
+    secondInSummary,
+    secondInContent,
+    warnings: [disclosures.getByText(/chemicals known to the State of California/), disclosures.getByText(/Use this protector for fencing only/)],
+  };
+};
+const expectClosed = async ({ accordion, first, secondInSummary, secondInContent, warnings }) => {
+  await expect(accordion).not.toHaveAttribute('open');
+  await expect(first).toBeVisible();
+  await expect(secondInSummary).toBeVisible();
+  await expect(secondInContent).not.toBeVisible();
+  for (const warning of warnings) await expect(warning).not.toBeVisible();
+};
+const expectOpen = async ({ accordion, first, secondInSummary, secondInContent, warnings }) => {
+  await expect(accordion).toHaveAttribute('open');
+  await expect(first).toBeVisible();
+  await expect(secondInSummary).not.toBeVisible();
+  await expect(secondInContent).toBeVisible();
+  for (const warning of warnings) await expect(warning).toBeVisible();
+};
+
 /**
- * Disclosures: the product's required safety and regulatory warnings in one disclosure that opens to show each. The
- * links leave it out.
+ * Disclosures: the product's required safety and regulatory warnings in one accordion. Closed, its summary names each;
+ * open, it keeps the first name over that one's warning, and the next follows under its own name. The links leave it
+ * out.
  */
 export const Disclosures = {
+  render: () => render(twoDisclosures),
+  play: async ({ canvas, userEvent }) => {
+    const disclosures = disclosuresIn(canvas);
+    await expectClosed(disclosures);
+    await userEvent.click(disclosures.first);
+    await expectOpen(disclosures);
+    await userEvent.click(disclosures.first);
+    await waitFor(() => expectClosed(disclosures));
+    await expect(nav(canvas).queryByRole('link', { name: 'Disclosures' })).toBeNull();
+  },
+};
+
+/** With Open by default, the disclosures start open, and the summary closes them. */
+export const DisclosuresOpenByDefault = {
   render: () =>
     render(
-      withDisclosures(
-        disclosure('California Proposition 65', 'This product can expose you to chemicals known to the State of California to cause cancer.'),
-        disclosure('Not protective equipment for other sports', 'Use this protector for fencing only, under a jacket rated for your level.'),
-      ),
+      twoDisclosures,
+      allParts.map((block) => (block.type === '_product-disclosures' ? { ...block, settings: { open_by_default: true } } : block)),
     ),
   play: async ({ canvas, userEvent }) => {
-    const disclosures = part(canvas, 'Disclosures');
-    const details = disclosures.getByRole('group');
-    await expect(details).not.toHaveAttribute('open');
-    await userEvent.click(within(details).getAllByText('California Proposition 65')[0]);
-    await expect(details).toHaveAttribute('open');
-    await expect(disclosures.getByText(/chemicals known to the State of California/)).toBeVisible();
-    await expect(disclosures.getByText(/Use this protector for fencing only/)).toBeVisible();
-    await expect(nav(canvas).queryByRole('link', { name: 'Disclosures' })).toBeNull();
+    const disclosures = disclosuresIn(canvas);
+    await expectOpen(disclosures);
+    await userEvent.click(disclosures.first);
+    await waitFor(() => expectClosed(disclosures));
   },
 };
 

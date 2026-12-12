@@ -1,23 +1,32 @@
 {% doc %}
   The buy box's rewards progress: the cart's rewards bar (`snippets/ui-reward-progress.liquid`), counting the cart as it
-  would be with the chosen variant added, unless it's in the cart already. Renders nothing when the store has no cart
-  rewards.
+  would be with the chosen variant added, unless it's in the cart already. Gift cards in the cart count toward free
+  shipping but not the gifts, which ship with the order. A gift card's own page shows no rewards. Renders nothing
+  there, or when the store has no cart rewards.
 {% enddoc %}
 {%- liquid
-  assign current = product.selected_or_first_available_variant
-  assign reward_total = cart.total_price
-  assign in_cart = false
-  for item in cart.items
-    if item.variant_id == current.id
-      assign in_cart = true
-    endif
-  endfor
-  unless in_cart
-    assign reward_total = reward_total | plus: current.price
+  assign rewards = ''
+  unless product.gift_card?
+    assign current = product.selected_or_first_available_variant
+    assign reward_total = cart.total_price
+    capture gift_text
+      render 'cart-gift-total'
+    endcapture
+    assign gift_total = gift_text | plus: 0
+    assign in_cart = false
+    for item in cart.items
+      if item.variant_id == current.id
+        assign in_cart = true
+      endif
+    endfor
+    unless in_cart
+      assign reward_total = reward_total | plus: current.price
+      assign gift_total = gift_total | plus: current.price
+    endunless
+    capture rewards
+      render 'ui-reward-progress', total: reward_total, gift_total: gift_total
+    endcapture
   endunless
-  capture rewards
-    render 'ui-reward-progress', total: reward_total
-  endcapture
 -%}
 {%- if rewards != blank -%}
   <div {{ block.shopify_attributes }}>{{ rewards }}</div>

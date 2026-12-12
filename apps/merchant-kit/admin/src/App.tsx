@@ -1,11 +1,12 @@
 import type { ComponentType } from "preact"
 import type { AdminApi } from "./adminApi"
 import { EmailEditor } from "./emails/EmailEditor"
-import { EmailsPage } from "./emails/EmailsPage"
 import { OffersPage } from "./offers/OffersPage"
 import { RestockPage } from "./restock/RestockPage"
+import { RewardsPage } from "./rewards/RewardsPage"
 import { matchPath, type Params, usePath } from "./router"
 import { SettingsPage } from "./settings/SettingsPage"
+import { StructuredDataPage } from "./structured-data/StructuredDataPage"
 
 type Page = {
   /** The page's path under the app. A part such as `:kind` takes any value, which the page gets in `params`. */
@@ -16,19 +17,18 @@ type Page = {
 }
 
 /**
- * The app's pages. The first is its home, which the app's name in the admin's menu opens; the rest with a `nav` key
- * are listed under it. Choosing one there, or following a link to one, shows it at its path.
+ * The app's pages. The first is its home, which the app's name in the admin's menu also opens. Every page with a `nav`
+ * key is listed under the app's name, the home page included, so Bundle and save has its own entry beside the others.
+ * Choosing one there, or following a link to one, shows it at its path.
  */
 export const pages: readonly Page[] = [
   { path: "/", nav: "offers", Page: OffersPage },
+  { path: "/rewards", nav: "rewards", Page: RewardsPage },
   { path: "/back-in-stock", nav: "restock", Page: RestockPage },
-  { path: "/emails", nav: "emails", Page: EmailsPage },
   { path: "/emails/:kind", Page: EmailEditor },
+  { path: "/structured-data", nav: "structuredData", Page: StructuredDataPage },
   { path: "/settings", nav: "settings", Page: SettingsPage }
 ]
-
-/** Marks the menu's link to the app's home, which the menu doesn't list. Polaris's types don't know App Bridge's `rel`. */
-const homeLink = { rel: "home" }
 
 /** The page at a path, with its parts by name. A path the app doesn't have shows its home. */
 function pageAt(path: string) {
@@ -44,14 +44,10 @@ function pageAt(path: string) {
 export function App({ api }: { api: AdminApi }) {
   const path = usePath()
   const { page, params } = pageAt(path)
-  const [home, ...rest] = pages
   return (
     <>
       <s-app-nav>
-        <s-link href={home.path} {...homeLink}>
-          {api.i18n.translate(`nav.${home.nav}`)}
-        </s-link>
-        {rest.flatMap(({ path, nav }) =>
+        {pages.flatMap(({ path, nav }) =>
           nav
             ? [
                 <s-link key={path} href={path}>

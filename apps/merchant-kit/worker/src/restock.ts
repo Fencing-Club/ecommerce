@@ -1,11 +1,13 @@
-import { and, asc, count, desc, eq, inArray, lt, max, min, or, type SQL, sql } from "drizzle-orm"
-import { numericId, request } from "../../shared/adminApi"
 // Back in stock: shoppers ask on a sold-out variant's product page, and the Worker emails them, from the shop's own
 // domain, once the variant can be bought online again. Each shop sets how many units must be for sale and how fast
 // the alerts go out. See docs/back-in-stock.md.
+import { and, asc, count, desc, eq, inArray, lt, max, min, or, type SQL, sql } from "drizzle-orm"
+import { numericId, request } from "../../shared/adminApi"
+import type { emailKinds } from "../../shared/emailKinds"
 import { defaultRestockSettings, type RestockSettings } from "../../shared/restockSettings"
 import { database } from "./db"
 import { requestStatuses, restockRequests, restockSettings } from "./db/schema"
+import type { EmailContext, EmailKindData, EmailSource } from "./emails"
 import { batchSize, type OutgoingEmail, ResendError, sendBatch } from "./resend"
 import { fromHeader, shopSender } from "./sender"
 import { type Env, isSignedHex, shopAdmin, signHex } from "./shopify"
@@ -181,7 +183,9 @@ const variantsQuery = `#graphql
           id
           title
           status
+          publishedAt
           onlineStoreUrl
+          onlineStorePreviewUrl
           featuredMedia {
             preview {
               image {
@@ -216,7 +220,12 @@ export type VariantInfo = {
     id: string
     title: string
     status: "ACTIVE" | "ARCHIVED" | "DRAFT"
+    /** When the product went on the online store, or null while it isn't on it. */
+    publishedAt: string | null
+    /** Null while the product isn't on the online store, and also while the store has a password. */
     onlineStoreUrl: string | null
+    /** The product's page on the store's own address, which a store with a password still has. */
+    onlineStorePreviewUrl: string | null
     featuredMedia: MediaImage
   }
 }
@@ -248,56 +257,125 @@ export async function fetchVariants(env: Env, shop: string, ids: readonly string
 export const sellableStock = (variant: VariantInfo) =>
   variant.inventoryItem.tracked ? variant.sellableOnlineQuantity : Number.POSITIVE_INFINITY
 
-/** Whether shoppers can buy the variant on the online store now. */
+/**
+ * Whether shoppers can buy the variant on the online store now. A store with a password, such as every development
+ * store, still sells to the shoppers who have it, and they're the ones who asked.
+ */
 export const isBuyableOnline = (variant: VariantInfo) =>
-  variant.product.status === "ACTIVE" && variant.product.onlineStoreUrl !== null && sellableStock(variant) > 0
+  variant.product.status === "ACTIVE" && variant.product.publishedAt !== null && sellableStock(variant) > 0
 
 const imageUrl = (media: MediaImage | undefined) => media?.preview?.image?.url ?? null
 
-/** The values an alert's template reads. See docs/emails.md for each. */
+/** The values an alert's template reads, which shared/emailKinds.ts lists. See docs/emails.md for each. */
 export function alertValues(shop: ShopInfo, variant: VariantInfo, unsubscribeUrl: string) {
-  const productUrl = variant.product.onlineStoreUrl ?? shop.primaryDomain.url
+  const productUrl = variant.product.onlineStoreUrl ?? variant.product.onlineStorePreviewUrl ?? shop.primaryDomain.url
   const stock = sellableStock(variant)
   return {
     shop: { name: shop.name, url: shop.primaryDomain.url },
-    product: {
-      title: variant.product.title,
-      url: productUrl,
-      featured_image: imageUrl(variant.product.featuredMedia)
-    },
+    product: { title: variant.product.title },
     variant: {
       title: variant.title,
       url: `${productUrl}?variant=${numericId(variant.id)}`,
       price: Math.round(Number(variant.price) * 100),
       inventory_quantity: Number.isFinite(stock) ? stock : null,
-      image: imageUrl(variant.media.nodes[0])
+      image: imageUrl(variant.media.nodes[0]) ?? imageUrl(variant.product.featuredMedia)
     },
     unsubscribe_url: unsubscribeUrl
   }
 }
 
-/** Made-up values for previewing an alert before staff pick a product to show in it. */
-const sampleValues = (shop: ShopInfo, unsubscribe: string) => ({
-  shop: { name: shop.name, url: shop.primaryDomain.url },
-  product: { title: "Sample product", url: shop.primaryDomain.url, featured_image: null },
-  variant: { title: "Medium", url: shop.primaryDomain.url, price: 4500, inventory_quantity: 3, image: null },
-  unsubscribe_url: unsubscribe
-})
+/** Who a made-up alert goes to in the preview. */
+const sampleAddress = "alex.rivera@example.com"
 
 /**
- * What the Emails page previews the alert with: the variant staff picked, as Shopify has it now, or sample values.
- * The unsubscribe link goes to the storefront's unsubscribe page without a request, which says the link doesn't work.
+ * The unsubscribe link in previews and tests: the storefront's unsubscribe page without a request, which says the link
+ * doesn't work, so following it from a preview stops nobody's alerts.
  */
-export async function backInStockPreview(env: Env, shop: string, input: Record<string, unknown>) {
-  const id = variantGid(input.variantId)
-  const found = await fetchVariants(env, shop, id ? [id] : [])
-  const variant = found.variants[0]
-  const unsubscribe = `${found.shop.primaryDomain.url}${proxyPath}/unsubscribe`
+const previewUnsubscribeUrl = (shop: ShopInfo) => `${shop.primaryDomain.url}${proxyPath}/unsubscribe`
+
+const emailContext = (shop: ShopInfo): EmailContext => ({
+  currency: shop.currencyCode,
+  shopName: shop.name,
+  ownerEmail: shop.email
+})
+
+/** A variant as the preview's list names it: its product, and its title when the product has options. */
+const variantLabel = (variant: VariantInfo) =>
+  variant.title === "Default Title" ? variant.product.title : `${variant.product.title}, ${variant.title}`
+
+/** The alert's made-up data, with the shop's own name, address and currency: a variant low on stock, and a product without options. */
+function backInStockSamples(shop: ShopInfo) {
+  const url = shop.primaryDomain.url
+  const values = (title: string, quantity: number) => ({
+    shop: { name: shop.name, url },
+    product: { title: "Sample product" },
+    variant: { title, url, price: 4500, inventory_quantity: quantity, image: null },
+    unsubscribe_url: previewUnsubscribeUrl(shop)
+  })
   return {
-    values: variant ? alertValues(found.shop, variant, unsubscribe) : sampleValues(found.shop, unsubscribe),
-    currency: found.shop.currencyCode,
-    shopName: found.shop.name,
-    ownerEmail: found.shop.email
+    sample: { values: values("Medium", 3), to: sampleAddress },
+    "sample-no-options": { values: values("Default Title", 24), to: sampleAddress }
+  } satisfies Record<(typeof emailKinds)["back-in-stock"]["samples"][number], EmailSource>
+}
+
+const requestSource = /^request:(\d+)$/
+const variantSource = /^variant:(gid:\/\/shopify\/ProductVariant\/\d+)$/
+
+/**
+ * What the email editor previews the alert with: made-up samples, the variants shoppers asked about last, each with
+ * its latest request's address, or any variant staff pick, as Shopify has them now.
+ */
+export const backInStockEmail: EmailKindData = {
+  async samples(env, shop) {
+    const found = await fetchVariants(env, shop, [])
+    return { context: emailContext(found.shop), samples: backInStockSamples(found.shop) }
+  },
+  async recent(env, shop) {
+    const latest = await database(env)
+      .select({ id: max(restockRequests.id), variantId: restockRequests.variantId })
+      .from(restockRequests)
+      .where(eq(restockRequests.shop, shop))
+      .groupBy(restockRequests.variantId)
+      .orderBy(desc(max(restockRequests.id)))
+      .limit(5)
+    if (latest.length === 0) {
+      return []
+    }
+    const { variants } = await fetchVariants(
+      env,
+      shop,
+      latest.map(({ variantId }) => variantId)
+    )
+    const byId = new Map(variants.map((variant) => [variant.id, variant]))
+    return latest.flatMap(({ id, variantId }) => {
+      const variant = byId.get(variantId)
+      return variant && id !== null ? [{ id: `request:${id}`, label: variantLabel(variant) }] : []
+    })
+  },
+  async source(env, shop, id) {
+    const requestId = Number(requestSource.exec(id)?.[1])
+    const asked = Number.isSafeInteger(requestId)
+      ? await database(env)
+          .select({ email: restockRequests.email, variantId: restockRequests.variantId })
+          .from(restockRequests)
+          .where(and(eq(restockRequests.shop, shop), eq(restockRequests.id, requestId)))
+          .get()
+      : undefined
+    const variantId = asked?.variantId ?? variantSource.exec(id)?.[1]
+    if (!variantId) {
+      return null
+    }
+    const found = await fetchVariants(env, shop, [variantId])
+    const [variant] = found.variants
+    return variant
+      ? {
+          context: emailContext(found.shop),
+          source: {
+            values: alertValues(found.shop, variant, previewUnsubscribeUrl(found.shop)),
+            to: asked?.email ?? sampleAddress
+          }
+        }
+      : null
   }
 }
 
@@ -551,7 +629,7 @@ async function sendAlerts(
   await sendBatch(env, emails, key)
 }
 
-/** Sends what's due at every shop with shoppers waiting, so a missed webhook never strands a request. */
+/** Sends what's due at every shop with shoppers waiting, so a missed event never strands a request. */
 export async function sweepRestock(env: Env, now = Date.now()) {
   const shops = await database(env)
     .selectDistinct({ shop: restockRequests.shop })

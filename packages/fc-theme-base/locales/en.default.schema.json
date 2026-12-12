@@ -561,7 +561,7 @@
         },
         "restock_form": {
           "label": "Show the back-in-stock form",
-          "info": "Sends signups to the store's STOQ app. Turn off STOQ's own app embed so its button doesn't show too."
+          "info": "Sends signups to Merchant Kit, which emails shoppers when the item is back."
         },
         "sticky_bar": {
           "label": "Show buy bar on scroll",
@@ -2094,6 +2094,25 @@
       "settings": {
         "source": {
           "content": "When the chosen variant ships and, for US shoppers, when it arrives. Theme settings > Shipping sets the cutoff and the days."
+        }
+      }
+    },
+    "buy_pickup": {
+      "name": "Pickup and delivery",
+      "settings": {
+        "source": {
+          "content": "Where the chosen variant can be picked up, from Settings > Shipping and delivery > Local pickup: the stores, their ready time and address."
+        },
+        "local_delivery": {
+          "label": "Show local delivery",
+          "info": "Shopify doesn't share local delivery with themes. Match these to Settings > Shipping and delivery > Local delivery. Shows to US shoppers."
+        },
+        "delivery_radius": {
+          "label": "Delivery radius in miles"
+        },
+        "delivery_time": {
+          "label": "Delivery time",
+          "default": "Next business day"
         }
       }
     },

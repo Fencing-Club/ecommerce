@@ -24,10 +24,19 @@ api_version = "2026-10"
 
 # Every event goes to the app's Amazon EventBridge source, whose rule puts it in the SQS queue the sync Worker reads.
 # See docs/events.md.
-# The sync Worker rebuilds the storefront copy when any discount changes, and forgets the shop's tokens when the app is
-# uninstalled. See docs/sync-worker.md.
+# The sync Worker rebuilds the storefront copy when any discount or shipping profile changes, and forgets the shop's
+# tokens when the app is uninstalled. Shipping profiles hold the free shipping rate Rewards manages. See
+# docs/sync-worker.md.
 [[webhooks.subscriptions]]
-topics = ["discounts/create", "discounts/update", "discounts/delete", "app/uninstalled"]
+topics = [
+  "discounts/create",
+  "discounts/update",
+  "discounts/delete",
+  "profiles/create",
+  "profiles/update",
+  "profiles/delete",
+  "app/uninstalled"
+]
 uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/459324915713/merchant-kit"
 
 # Stock coming back at a location sends the back-in-stock alerts it makes due. See docs/back-in-stock.md.
@@ -36,6 +45,13 @@ topics = ["inventory_levels/update"]
 uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/459324915713/merchant-kit"
 filter = "available:>0"
 
+# The sync Worker adds the custom gifts a shopper chose to each new order, so packing slips and invoices list them. The
+# event carries only the order's ID; the Worker reads the rest. See docs/rewards.md.
+[[webhooks.subscriptions]]
+topics = ["orders/create"]
+uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/459324915713/merchant-kit"
+include_fields = ["admin_graphql_api_id"]
+
 # The privacy events every public app answers. A customer's redaction drops their back-in-stock requests, and a
 # shop's erases everything the app holds for it. See docs/sync-worker.md.
 [[webhooks.subscriptions]]
@@ -43,12 +59,21 @@ compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"
 uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/459324915713/merchant-kit"
 
 [access_scopes]
-# write_discounts: the admin needs it to create and edit the app's discounts, and the settings panel lists every
-# bundle offer with it to rebuild the storefront copy.
-# read_products: the panel's product and collection pickers, and their titles, the Offers page's product check, and
-# each variant's price, stock and page for back-in-stock alerts.
-# read_inventory: the stock changes that send back-in-stock alerts.
-scopes = "read_inventory,read_products,write_discounts"
+# write_discounts: the admin needs it to create and edit the app's discounts, including the Rewards discount, and the
+# settings panel lists every bundle offer with it to rebuild the storefront copy.
+# read_products: the panel's product and collection pickers, and their titles, the Offers page's product check, the
+# Rewards page's gift products, and each variant's price, stock and page for back-in-stock alerts.
+# read_inventory: a gift product's stock and cost per item, and the stock changes that send back-in-stock alerts.
+# read_legal_policies: whether the store has a refund policy, which the Structured data page shows.
+# read_orders and write_order_edits: the sync Worker reads each new order and adds the custom gifts its shopper chose.
+# write_shipping: Rewards keeps its free rate in the shipping zones. It covers reading them too, for the zones, rates
+# and fulfillment time that store facts take from Shopify.
+# write_delivery_customizations: the free shipping rate's customer rule.
+# write_validations: the Rewards checkout rule, which stops gifts a cart hasn't earned.
+# write_files: a custom gift's photo, uploaded to the store's Files.
+# read_customers: the store's customer tags, which the Rewards page suggests for its customer rules.
+# write_app_proxy: Shopify requires it of every app with an app proxy, and stores approve it.
+scopes = "read_legal_policies,read_orders,read_products,write_discounts,write_order_edits,write_shipping,write_delivery_customizations,write_validations,write_files,read_inventory,read_customers,write_app_proxy"
 
 # Shoppers ask for back-in-stock alerts, and unsubscribe from them, at /apps/merchant-kit on the shop's own storefront,
 # which Shopify passes to the Worker with a signature. See docs/back-in-stock.md.
@@ -56,6 +81,10 @@ scopes = "read_inventory,read_products,write_discounts"
 url = "https://merchant-kit-sync.hoa-preview.workers.dev/proxy"
 subpath = "merchant-kit"
 prefix = "apps"
+
+# What the app proxy's pages contact besides the store: nothing. They're plain markup in the store's own theme.
+[network_access]
+allowed_sources = []
 
 [auth]
 redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]
@@ -66,4 +95,47 @@ redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]
 type = "json"
 name = "Bundle and save offer"
 access.admin = "merchant_read_write"
+access.storefront = "none"
+
+# Store facts: what the Structured data page saves, kept in step with Shopify's shipping settings. The structured data
+# app embed reads them, and so can any theme, as shop.metafields['app--459324915713'].store_facts. Only the app writes
+# them. See docs/store-facts.md.
+[shop.metafields.app.store_facts]
+type = "json"
+name = "Store facts"
+access.admin = "merchant_read"
+
+# Rewards: free shipping and gift tiers. See docs/rewards.md.
+# The Rewards page's settings: the gift tiers, both rewards' dates and customer rules, and the free rates it manages.
+[shop.metafields.app.rewards-settings]
+type = "json"
+name = "Rewards settings"
+access.admin = "merchant_read"
+
+# The storefront copy of the rewards, which the app's blocks and a theme's own code read, as
+# shop.metafields['app--459324915713']['storefront-rewards'] in a theme. Only the app writes it.
+[shop.metafields.app.storefront-rewards]
+type = "json"
+name = "Storefront rewards"
+access.admin = "merchant_read"
+access.storefront = "public_read"
+
+# What checkout's three Rewards functions read: the gift tiers on the Rewards discount and the checkout rule, and free
+# shipping's customer rule on its delivery customization. The Rewards page writes them from its settings.
+[discount.metafields.app.rewards-configuration]
+type = "json"
+name = "Rewards gift tiers"
+access.admin = "merchant_read"
+access.storefront = "none"
+
+[validation.metafields.app.rewards-configuration]
+type = "json"
+name = "Rewards checkout rule"
+access.admin = "merchant_read"
+access.storefront = "none"
+
+[delivery_customization.metafields.app.rewards-configuration]
+type = "json"
+name = "Rewards free shipping rule"
+access.admin = "merchant_read"
 access.storefront = "none"

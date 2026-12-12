@@ -1,0 +1,107 @@
+import { maxTiers, parseValidationConfig, qualifies, toCents } from "../../../shared/rewardsCheckout"
+import {
+  BuyerJourneyStep,
+  type CartInput,
+  type CartValidationsGenerateRunResult,
+  type ValidationError
+} from "../generated/api"
+
+type Cart = CartInput["cart"]
+type CartLine = Cart["lines"][number]
+
+/** A gift's cart line carries its tier's ID in the `_reward` line property. */
+const tierOf = (line: CartLine) => line.reward?.value ?? null
+
+/** The custom gift a shopper chose for the tier at this index, from the attribute its input variable names. */
+const customGiftAt = (cart: Cart, index: number) =>
+  [
+    cart.custom1,
+    cart.custom2,
+    cart.custom3,
+    cart.custom4,
+    cart.custom5,
+    cart.custom6,
+    cart.custom7,
+    cart.custom8,
+    cart.custom9,
+    cart.custom10
+  ][index]?.value || null
+
+/** How much the Rewards discount takes off a line, in cents. Its allocations carry the discount's own settings. */
+const rewardDiscount = (line: CartLine) =>
+  line.discountAllocations
+    .filter((allocation) => allocation.discountApplication.rewards)
+    .reduce((sum, allocation) => sum + toCents(allocation.discountedAmount.amount), 0)
+
+/** A gift named as "the free … gift", so plural names such as Point Protectors read well. */
+const theGift = (name: string) => `the free ${name} gift`
+
+const giftName = (line: CartLine) =>
+  line.merchandise.__typename === "ProductVariant" ? theGift(line.merchandise.product.title) : "a free gift"
+
+/** The message for a gift the cart no longer earns. */
+const noLonger = (gift: string) => `Your cart no longer qualifies for ${gift}. Remove the gift to check out.`
+
+/** The steps checkout is checked at. The cart itself is never stopped, so a shopper can always change it. */
+const checkedSteps = new Set<BuyerJourneyStep | null | undefined>([
+  BuyerJourneyStep.CheckoutInteraction,
+  BuyerJourneyStep.CheckoutCompletion
+])
+
+/**
+ * The Rewards checkout rule: stops checkout when a gift no longer earns its place. A gift line must be for a gift
+ * that's on, in a tier the cart reaches, one unit, and free, which the Rewards discount decides with the dates and the
+ * customer rule. A custom gift's cart attribute must name a gift that's on, in a tier the cart reaches, within the
+ * dates, for a customer the rule allows. The storefront removes such gifts itself; this is the backstop.
+ */
+export function cartValidationsGenerateRun(input: CartInput): CartValidationsGenerateRunResult {
+  const config = parseValidationConfig(input.validation.metafield?.jsonValue)
+  if (!config || !checkedSteps.has(input.buyerJourney.step)) {
+    return { operations: [] }
+  }
+  const { cart } = input
+  const customer = cart.buyerIdentity?.customer
+  const earned =
+    qualifies(config.match, customer?.inRule ?? false) && !customer?.limited && input.shop.localTime.inDates
+  const rate = Number(input.presentmentCurrencyRate)
+  const subtotal = cart.lines
+    .filter((line) => tierOf(line) === null)
+    .reduce((sum, line) => sum + toCents(line.cost.subtotalAmount.amount), 0)
+  const reaches = (minimum: number) => subtotal >= toCents(minimum, rate)
+
+  const errors: ValidationError[] = []
+  const stop = (message: string) => errors.push({ message, target: "$.cart" })
+
+  for (const line of cart.lines) {
+    const tierId = tierOf(line)
+    if (tierId === null) {
+      continue
+    }
+    // The Rewards discount checks the dates and the customer rule too, but saying so here names the real reason.
+    const tier = config.tiers.find(({ id }) => id === tierId)
+    const name = giftName(line)
+    const isOffered =
+      tier !== undefined &&
+      line.merchandise.__typename === "ProductVariant" &&
+      tier.variantIds.includes(line.merchandise.id)
+    if (!isOffered || !reaches(tier.minimum) || !earned) {
+      stop(noLonger(name))
+    } else if (line.quantity > 1) {
+      stop(`Change the quantity of ${name} to 1 to check out.`)
+    } else if (rewardDiscount(line) < toCents(line.cost.amountPerQuantity.amount)) {
+      stop(`Your discount code doesn't combine with ${name}. Remove the gift or the code to check out.`)
+    }
+  }
+
+  config.tiers.slice(0, maxTiers).forEach((tier, index) => {
+    const chosen = customGiftAt(cart, index)
+    if (chosen === null) {
+      return
+    }
+    if (!tier.customGifts.includes(chosen) || !reaches(tier.minimum) || !earned) {
+      stop(noLonger(theGift(chosen)))
+    }
+  })
+
+  return errors.length > 0 ? { operations: [{ validationAdd: { errors } }] } : { operations: [] }
+}

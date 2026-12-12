@@ -13,6 +13,10 @@
     render 'cart-gift-tiers'
   endcapture
   assign tiers = tier_list | strip | split: ','
+  capture gift_text
+    render 'cart-gift-total'
+  endcapture
+  assign gift_total = gift_text | plus: 0
   assign prefix = 'Free gift at '
   assign keys = '|'
   assign clear = ''
@@ -39,7 +43,7 @@
         endif
       endif
     endfor
-    if cart.total_price >= tier
+    if gift_total >= tier
       if valid == false
         if option_count == 1
           assign key_json = key | json
@@ -76,7 +80,7 @@
     assign tier_money = tier | money_without_trailing_zeros
     assign key = prefix | append: tier_money
     assign show = false
-    if cart.total_price >= tier
+    if gift_total >= tier
       assign option_count = 0
       for gift in shop.metaobjects.cart_gift.values
         assign minimum = gift.minimum_total.value | times: 100 | round
@@ -104,7 +108,7 @@
       if ready_seen == ready_count
         for later_text in tiers
           assign later = later_text | plus: 0
-          if later > cart.total_price and next_tier == 0
+          if later > gift_total and next_tier == 0
             assign next_tier = later
           endif
         endfor
@@ -121,7 +125,7 @@
       {% render 'cart-gift-options', tier: tier, key: key, context: context, labelled_by: title_id %}
       {%- if next_tier > 0 -%}
         {%- assign next_money = next_tier | money_without_trailing_zeros -%}
-        {%- assign next_remaining = next_tier | minus: cart.total_price | money -%}
+        {%- assign next_remaining = next_tier | minus: gift_total | money -%}
         <p class="fc-gift-choice__next">{% render 'ui-icon', icon: 'lock', size: 14 %}<span>{{ 'sections.cart.gift_next' | t: amount: next_money, remaining: next_remaining }}</span></p>
       {%- endif -%}
     </section>

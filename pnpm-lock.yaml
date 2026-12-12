@@ -512,21 +512,24 @@ importers:
       '@codemirror/autocomplete':
         specifier: ^6.20.4
         version: 6.20.4
+      '@codemirror/commands':
+        specifier: ^6.11.2
+        version: 6.11.2
       '@codemirror/lang-liquid':
         specifier: ^6.3.4
         version: 6.3.4
       '@codemirror/language':
         specifier: ^6.13.1
         version: 6.13.1
-      '@codemirror/lint':
-        specifier: ^6.9.8
-        version: 6.9.8
       '@codemirror/state':
         specifier: ^6.7.6
         version: 6.7.6
       '@codemirror/view':
         specifier: ^6.44.3
         version: 6.44.3
+      '@lezer/highlight':
+        specifier: ^1.2.5
+        version: 1.2.5
       '@shopify/shopify_function':
         specifier: ^2.0.1
         version: 2.0.1(@types/node@24.19.2)(enquirer@2.4.1)(supports-color@10.2.2)
