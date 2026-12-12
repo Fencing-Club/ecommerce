@@ -7,7 +7,7 @@
     "jsxImportSource": "preact",
     "resolveJsonModule": true,
     "noEmit": true,
-    "types": ["@shopify/app-bridge-types", "@shopify/polaris-types"]
+    "types": ["@shopify/app-bridge-types", "@shopify/polaris-types", "vite/client"]
   },
   "include": ["src", "tests", "locales", "../shared/**/*.ts", "../shared/**/*.tsx"]
 }

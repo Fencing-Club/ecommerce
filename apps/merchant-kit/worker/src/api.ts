@@ -1,7 +1,7 @@
 // The embedded admin's calls to the Worker, under /api. Each carries the admin's ID token, which names the shop, so a
 // shop only ever reaches its own data. See docs/embedded-admin.md.
 import { parseRestockSettings } from "../../shared/restockSettings"
-import { previews } from "./emails"
+import { checkEmail, emailData, previewSource } from "./emails"
 import { ResendError, sendBatch } from "./resend"
 import {
   deleteRestockRequest,
@@ -28,13 +28,14 @@ import { type Env, requestShop } from "./shopify"
 import {
   defaultTemplates,
   type EmailTemplate,
+  inboxSnippet,
   isTemplateKind,
+  printedValues,
   renderTemplate,
-  resetTemplate,
   saveTemplate,
   shopTemplate,
-  TemplateError,
-  type TemplateKind
+  TemplateChangedError,
+  TemplateError
 } from "./templates"
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
@@ -53,16 +54,12 @@ function templateInput(input: Record<string, unknown>): EmailTemplate | null {
     : null
 }
 
-/** An email rendered with its preview values, and the shop's name and owner's address for a test send. */
-async function renderPreview(
-  env: Env,
-  shop: string,
-  kind: TemplateKind,
-  template: EmailTemplate,
-  input: Record<string, unknown>
-) {
-  const context = await previews[kind](env, shop, input)
-  return { context, rendered: await renderTemplate(template, context.values, context.currency) }
+/** When the shop saved the version an editor started from: a time, or null for the default. Undefined when it's neither. */
+function savedAt(value: unknown) {
+  if (value === null) {
+    return null
+  }
+  return typeof value === "number" && Number.isSafeInteger(value) ? value : undefined
 }
 
 async function templateRoute(request: Request, env: Env, shop: string, kind: string, action: string | undefined) {
@@ -70,16 +67,11 @@ async function templateRoute(request: Request, env: Env, shop: string, kind: str
     return problem("unknown-template", 404)
   }
   if (!action && request.method === "GET") {
-    const sender = await shopSender(env, shop)
-    return json({
-      ...(await shopTemplate(env, shop, kind)),
-      default: defaultTemplates[kind],
-      canSend: sender?.verified ?? false
-    })
+    const [stored, sender] = await Promise.all([shopTemplate(env, shop, kind), shopSender(env, shop)])
+    return json({ ...stored, default: defaultTemplates[kind], canSend: sender?.verified ?? false })
   }
-  if (!action && request.method === "DELETE") {
-    await resetTemplate(env, shop, kind)
-    return new Response(null, { status: 204 })
+  if (action === "recent" && request.method === "GET") {
+    return json({ recent: await emailData[kind].recent(env, shop) })
   }
   const input = await body(request)
   const template = templateInput(input)
@@ -87,15 +79,27 @@ async function templateRoute(request: Request, env: Env, shop: string, kind: str
     return problem("invalid-template", 400)
   }
   if (!action && request.method === "PUT") {
-    await saveTemplate(env, shop, kind, template)
-    return new Response(null, { status: 204 })
+    const base = savedAt(input.updatedAt)
+    if (base === undefined) {
+      return problem("invalid-template", 400)
+    }
+    await checkEmail(env, shop, kind, template)
+    return json(await saveTemplate(env, shop, kind, template, base))
   }
   if (action === "preview" && request.method === "POST") {
-    const [{ context, rendered }, sender] = await Promise.all([
-      renderPreview(env, shop, kind, template, input),
+    const [{ id, context, source }, sender] = await Promise.all([
+      previewSource(env, shop, kind, input.source),
       shopSender(env, shop)
     ])
-    return json({ ...rendered, from: sender ? fromHeader(sender, context.shopName) : null })
+    const rendered = await renderTemplate(template, source.values, context.currency)
+    return json({
+      ...rendered,
+      from: sender ? fromHeader(sender, context.shopName) : null,
+      to: source.to,
+      source: id,
+      printed: await printedValues(kind, source.values, context.currency),
+      snippet: inboxSnippet(rendered.html)
+    })
   }
   if (action === "test" && request.method === "POST") {
     const sender = await shopSender(env, shop)
@@ -105,8 +109,15 @@ async function templateRoute(request: Request, env: Env, shop: string, kind: str
     if (!(await env.SIGNUP_LIMIT.limit({ key: `test:${shop}` })).success) {
       return problem("too-many", 429)
     }
-    const { context, rendered } = await renderPreview(env, shop, kind, template, input)
-    const email = { from: fromHeader(sender, context.shopName), to: context.ownerEmail, ...rendered }
+    await checkEmail(env, shop, kind, template)
+    const { context, source } = await previewSource(env, shop, kind, input.source)
+    const rendered = await renderTemplate(template, source.values, context.currency)
+    const email = {
+      from: fromHeader(sender, context.shopName),
+      to: context.ownerEmail,
+      subject: `[Test] ${rendered.subject}`,
+      html: rendered.html
+    }
     await sendBatch(env, [email], crypto.randomUUID())
     return json({ to: context.ownerEmail })
   }
@@ -213,7 +224,10 @@ export async function handleApi(request: Request, env: Env, path: string) {
       )
     }
     if (error instanceof TemplateError) {
-      return json(error, 400)
+      return json(error, 422)
+    }
+    if (error instanceof TemplateChangedError) {
+      return json({ error: "changed", updatedAt: error.updatedAt }, 409)
     }
     if (error instanceof NotConnectedError) {
       return problem("not-connected", 409)

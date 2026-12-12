@@ -3,6 +3,7 @@ import type { Translate } from "../../../shared/PackPriceTable"
 import { connectSyncWorker } from "../../../shared/syncWorker"
 import { addDays, isIsoDate, localDate, type Vacation, vacationPhase } from "../../../shared/vacation"
 import type { AdminApi } from "../adminApi"
+import { EmailCard } from "../emails/EmailCard"
 import { SaveBar } from "../SaveBar"
 import {
   clearVacation,
@@ -25,7 +26,6 @@ import {
   vacationOf,
   withDate
 } from "./vacationDraft"
-import { VacationEmailCard } from "./VacationEmailCard"
 import { noticeEditorUrl, type SetupStep, setupSteps, shipDateEditorUrl } from "./vacationSetup"
 
 const saveBarId = "vacation-save-bar"
@@ -451,7 +451,7 @@ export function VacationPage({ api }: { api: AdminApi }) {
       </s-section>
 
       {keep ? (
-        <s-section heading={t("email.heading")}>
+        <EmailCard api={api} t={api.i18n.translate} kind="vacation">
           <s-checkbox
             name="email"
             label={t("email.label")}
@@ -462,8 +462,7 @@ export function VacationPage({ api }: { api: AdminApi }) {
               setDraft((current) => ({ ...current, email }))
             }}
           />
-          <VacationEmailCard api={api} editLabel={t("email.edit")} />
-        </s-section>
+        </EmailCard>
       ) : null}
 
       <SetupGuide

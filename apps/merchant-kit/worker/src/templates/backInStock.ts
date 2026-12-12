@@ -51,11 +51,10 @@ const html = `<!DOCTYPE html>
         <tr>
           <td class="gutter" style="padding: 28px 32px 0;">
             <table class="dark-card" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f4f4f2; border-radius: 14px;">
-              {%- assign image = variant.image | default: product.featured_image -%}
-              {%- if image %}
+              {%- if variant.image %}
               <tr>
                 <td style="padding: 12px 12px 0;">
-                  <a href="{{ variant.url }}"><img src="{{ image }}" alt="{{ product.title }}" width="512" style="width: 100%; height: auto; border-radius: 10px;"></a>
+                  <a href="{{ variant.url }}"><img src="{{ variant.image }}" alt="{{ product.title }}" width="512" style="width: 100%; height: auto; border-radius: 10px;"></a>
                 </td>
               </tr>
               {%- endif %}

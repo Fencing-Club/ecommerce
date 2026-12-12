@@ -25,7 +25,8 @@ change elsewhere, and sends the emails.
   - [The vacation email](vacation-email.md): which orders get it and the values its template reads.
 - [The storefront copy](storefront-copy.md): the offer list product pages read, and when it updates.
 - [Back in stock](back-in-stock.md): taking shoppers' requests, when alerts send, unsubscribing and privacy.
-- [Emails](emails.md): sending domains, Liquid templates and their values, and adding an email.
+- [Emails](emails.md): sending domains, Liquid templates, the checks they pass, their variables, and adding an email.
+- [The email editor](email-editor.md): the page every email is edited on, and its card on the page it belongs to.
 - [The sync Worker](sync-worker.md): the app's server, which serves the embedded admin and rebuilds that list when a
   discount changes, its tokens and deploy.
 - [The database](database.md): the Worker's D1 database, its schema and migrations.
@@ -42,7 +43,7 @@ change elsewhere, and sends the emails.
 - `extensions/bundle-discount`: the discount function, its input query, its generated types and its sample carts.
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
 - `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page, `admin/src/restock` the Back
-  in stock page, `admin/src/emails` the Emails pages and their editor, and `admin/src/settings` the Settings page.
+  in stock page, `admin/src/emails` the email editor and email cards, and `admin/src/settings` the Settings page.
 - `vite.config.ts`: builds the embedded admin and the Worker together. `shopify.web.toml` runs them for
   `shopify app dev`.
 - `admin/src/vacation` is the Vacation page.
@@ -52,8 +53,8 @@ change elsewhere, and sends the emails.
   Ship date block.
 - `shared/vacation.ts`: the vacation every part reads, and its rules.
 - `shared/offer.ts`: the offer config every part reads, and its rules. `shared/restockSettings.ts` and
-  `shared/sender.ts` are the back-in-stock settings' and sending address's rules, which the admin and the Worker
-  share.
+  `shared/sender.ts` are the back-in-stock settings' and sending address's rules, and `shared/emailKinds.ts` the
+  emails, their variables and a template's problems, which the admin and the Worker share.
 - `shared/adminApi.ts`, `shared/storefrontOffers.ts`, `shared/coverage.ts`, `shared/preview.ts` and
   `shared/PackPriceTable.tsx`: the discount list, the storefront copy, the overlap check, and the pack price table,
   which the panel and the Offers page share.

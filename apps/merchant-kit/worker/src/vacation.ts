@@ -1,8 +1,9 @@
 // Vacation mode's side of the sync Worker: on each new order, it checks whether the store was away when the order was
 // placed and, if so, emails the customer when it ships. See docs/vacation.md.
 import { request } from "../../shared/adminApi"
-import { addDays, localDate, parseVacation, type Vacation, vacationPhase } from "../../shared/vacation"
-import type { PreviewContext } from "./emails"
+import type { emailKinds } from "../../shared/emailKinds"
+import { addDays, localDate, parseVacation, shortDate, type Vacation, vacationPhase } from "../../shared/vacation"
+import type { EmailContext, EmailKindData, EmailSource } from "./emails"
 import { NotConnectedError } from "./restock"
 import { type Env, shopAdmin } from "./shopify"
 
@@ -70,61 +71,180 @@ export function vacationEmailFor(order: OrderPayload, vacation: Vacation, timeZo
   return { to: order.email, currency: order.currency, variables }
 }
 
-type PreviewShopData = {
-  shop: {
-    name: string
-    email: string
-    currencyCode: string
-    ianaTimezone: string
-    primaryDomain: { url: string }
-    vacation: { jsonValue: unknown } | null
-  }
+type StoreInfo = {
+  name: string
+  email: string
+  currencyCode: string
+  ianaTimezone: string
+  primaryDomain: { url: string }
+  vacation: { jsonValue: unknown } | null
 }
 
-const previewShopQuery = `#graphql
-  query VacationEmailPreview {
+const storeFields = `
+  name
+  email
+  currencyCode
+  ianaTimezone
+  primaryDomain {
+    url
+  }
+  vacation: metafield(namespace: "$app", key: "vacation") {
+    jsonValue
+  }
+`
+
+const storeQuery = `#graphql
+  query VacationEmailStore {
     shop {
-      name
-      email
-      currencyCode
+      ${storeFields}
+    }
+  }
+`
+
+const recentOrdersQuery = `#graphql
+  query VacationRecentOrders {
+    shop {
       ianaTimezone
-      primaryDomain {
-        url
-      }
-      vacation: metafield(namespace: "$app", key: "vacation") {
-        jsonValue
+    }
+    orders(first: 5, sortKey: CREATED_AT, reverse: true) {
+      nodes {
+        id
+        name
+        createdAt
       }
     }
   }
 `
 
-/** Dates for a preview when the store has no vacation: away from a week from today for twelve days. */
-function sampleDates(today: string) {
-  const startsOn = addDays(today, 7)
-  const endsOn = addDays(startsOn, 11)
-  return { startsOn, endsOn, shipsOn: addDays(endsOn, 1) }
+const orderQuery = `#graphql
+  query VacationEmailOrder($id: ID!) {
+    shop {
+      ${storeFields}
+    }
+    order(id: $id) {
+      name
+      email
+      statusPageUrl
+      billingAddress {
+        firstName
+      }
+      shippingAddress {
+        firstName
+      }
+      totalPriceSet {
+        shopMoney {
+          amount
+        }
+      }
+      lineItems(first: 250) {
+        nodes {
+          quantity
+        }
+      }
+    }
+  }
+`
+
+type OrderNode = {
+  name: string
+  email: string | null
+  statusPageUrl: string
+  billingAddress: { firstName: string | null } | null
+  shippingAddress: { firstName: string | null } | null
+  totalPriceSet: { shopMoney: { amount: string } }
+  lineItems: { nodes: { quantity: number }[] }
 }
 
-/**
- * The vacation email's preview values: a sample order, from the store, with the store's vacation dates, or sample
- * dates when it has none.
- */
-export async function vacationPreview(env: Env, shop: string): Promise<PreviewContext> {
+const sampleAddress = "alex.rivera@example.com"
+
+async function storeAdmin(env: Env, shop: string) {
   const admin = await shopAdmin(env, shop)
   if (!admin) {
     throw new NotConnectedError(`${shop} never connected`)
   }
-  const { shop: store } = await request<PreviewShopData>(admin, previewShopQuery)
-  const dates = parseVacation(store.vacation?.jsonValue) ?? sampleDates(localDate(new Date(), store.ianaTimezone))
-  const variables: VacationEmailVariables = {
-    order: { name: "#1001", order_status_url: store.primaryDomain.url, total_price: 4800, item_count: 2 },
-    customer: { first_name: "Alex" },
-    vacation: { starts_on: dates.startsOn, ends_on: dates.endsOn, ships_on: dates.shipsOn }
+  return admin
+}
+
+const emailContext = (store: StoreInfo): EmailContext => ({
+  currency: store.currencyCode,
+  shopName: store.name,
+  ownerEmail: store.email
+})
+
+/** The store's vacation dates, or, when it has none, dates a week out: twelve days away, shipping the day after. */
+function storeDates(store: StoreInfo): VacationEmailVariables["vacation"] {
+  const vacation = parseVacation(store.vacation?.jsonValue)
+  if (vacation) {
+    return { starts_on: vacation.startsOn, ends_on: vacation.endsOn, ships_on: vacation.shipsOn }
   }
+  const startsOn = addDays(localDate(new Date(), store.ianaTimezone), 7)
+  const endsOn = addDays(startsOn, 11)
+  return { starts_on: startsOn, ends_on: endsOn, ships_on: addDays(endsOn, 1) }
+}
+
+/** Every value the vacation email reads: the store's, besides an order's. */
+export const vacationEmailValues = (
+  store: Pick<StoreInfo, "name" | "email" | "primaryDomain">,
+  variables: VacationEmailVariables
+) => ({ shop: { name: store.name, url: store.primaryDomain.url, email: store.email }, ...variables })
+
+function vacationSamples(store: StoreInfo) {
+  const values = (firstName: string) =>
+    vacationEmailValues(store, {
+      order: { name: "#1001", order_status_url: store.primaryDomain.url, total_price: 4800, item_count: 2 },
+      customer: { first_name: firstName },
+      vacation: storeDates(store)
+    })
   return {
-    values: { shop: { name: store.name, url: store.primaryDomain.url, email: store.email }, ...variables },
-    currency: store.currencyCode,
-    shopName: store.name,
-    ownerEmail: store.email
+    sample: { values: values("Alex"), to: sampleAddress },
+    "sample-no-name": { values: values(""), to: sampleAddress }
+  } satisfies Record<(typeof emailKinds)["vacation"]["samples"][number], EmailSource>
+}
+
+const orderSource = /^order:(gid:\/\/shopify\/Order\/\d+)$/
+
+/**
+ * What the email editor previews the vacation email with: made-up orders, or one of the store's latest orders, each
+ * with the store's vacation dates, or dates a week out when it has none. The order's status page changes nothing.
+ */
+export const vacationEmail: EmailKindData = {
+  async samples(env, shop) {
+    const { shop: store } = await request<{ shop: StoreInfo }>(await storeAdmin(env, shop), storeQuery)
+    return { context: emailContext(store), samples: vacationSamples(store) }
+  },
+  async recent(env, shop) {
+    const found = await request<{
+      shop: { ianaTimezone: string }
+      orders: { nodes: { id: string; name: string; createdAt: string }[] }
+    }>(await storeAdmin(env, shop), recentOrdersQuery)
+    return found.orders.nodes.map((order) => ({
+      id: `order:${order.id}`,
+      label: `${order.name}, ${shortDate(localDate(new Date(order.createdAt), found.shop.ianaTimezone))}`
+    }))
+  },
+  async source(env, shop, id) {
+    const orderId = orderSource.exec(id)?.[1]
+    if (!orderId) {
+      return null
+    }
+    const found = await request<{ shop: StoreInfo; order: OrderNode | null }>(await storeAdmin(env, shop), orderQuery, {
+      id: orderId
+    })
+    const { shop: store, order } = found
+    if (!order) {
+      return null
+    }
+    const values = vacationEmailValues(store, {
+      order: {
+        name: order.name,
+        order_status_url: order.statusPageUrl,
+        total_price: Math.round(Number(order.totalPriceSet.shopMoney.amount) * 100),
+        item_count: order.lineItems.nodes.reduce((count, line) => count + line.quantity, 0)
+      },
+      // The name on the order's addresses: the customer's own needs read_customers, which the app doesn't ask for.
+      customer: { first_name: order.billingAddress?.firstName ?? order.shippingAddress?.firstName ?? "" },
+      vacation: storeDates(store)
+    })
+    return { context: emailContext(store), source: { values, to: order.email ?? sampleAddress } }
   }
 }

@@ -1,59 +1,30 @@
-// The emails the Emails page edits. Each matches a kind in worker/src/templates.ts and lists the values its template
-// reads, which the editor offers as completions and inserts. Their names and descriptions are in
-// locales/en.default.json under `emails.kinds.<kind>`. See docs/emails.md.
+// The emails the editor edits: shared/emailKinds.ts, plus what only the admin needs, which is the page each email
+// belongs to, where the editor's back arrow goes, and whether staff can pick a product to preview it with. Each kind's
+// words are in locales/en.default.json under `emails.kinds.<kind>`. See docs/emails.md.
+import { type EmailKind, emailKinds, type EmailVariable, isEmailKind, variableName } from "../../../shared/emailKinds"
 
-export type EmailValue = {
-  /** The value's name in Liquid, such as `product.title`. */
-  name: string
-  /** What the editor inserts, when it's more than `{{ name }}`, such as the price with its `money` filter. */
-  insert?: string
+export type EditorKind = {
+  kind: EmailKind
+  variables: readonly EmailVariable[]
+  samples: readonly string[]
+  /** The path of the page the email belongs to. */
+  back: string
+  /** What else staff can preview the email with, beyond its samples and recent data. */
+  pick: "variant" | null
 }
 
-export type EmailKind = {
-  kind: string
-  values: readonly EmailValue[]
-  /** What staff pick to preview the email with, when it's about one of the shop's resources. */
-  preview: "variant" | null
+const adminKinds = {
+  "back-in-stock": { back: "/back-in-stock", pick: "variant" },
+  vacation: { back: "/vacation", pick: null }
+} satisfies Record<EmailKind, Pick<EditorKind, "back" | "pick">>
+
+export function findEmailKind(kind: string | undefined): EditorKind | undefined {
+  return kind !== undefined && isEmailKind(kind) ? { kind, ...emailKinds[kind], ...adminKinds[kind] } : undefined
 }
 
-export const emailKinds: readonly EmailKind[] = [
-  {
-    kind: "back-in-stock",
-    values: [
-      { name: "shop.name" },
-      { name: "shop.url" },
-      { name: "product.title" },
-      { name: "product.url" },
-      { name: "product.featured_image" },
-      { name: "variant.title" },
-      { name: "variant.url" },
-      { name: "variant.price", insert: "{{ variant.price | money }}" },
-      { name: "variant.inventory_quantity" },
-      { name: "variant.image" },
-      { name: "unsubscribe_url" }
-    ],
-    preview: "variant"
-  },
-  {
-    kind: "vacation",
-    values: [
-      { name: "shop.name" },
-      { name: "shop.url" },
-      { name: "shop.email" },
-      { name: "customer.first_name" },
-      { name: "order.name" },
-      { name: "order.item_count" },
-      { name: "order.total_price", insert: "{{ order.total_price | money }}" },
-      { name: "order.order_status_url" },
-      { name: "vacation.starts_on", insert: '{{ vacation.starts_on | date: "%B %-d" }}' },
-      { name: "vacation.ends_on", insert: '{{ vacation.ends_on | date: "%B %-d" }}' },
-      { name: "vacation.ships_on", insert: '{{ vacation.ships_on | date: "%B %-d" }}' }
-    ],
-    preview: null
-  }
-]
+/** What Insert puts in a template for a variable. */
+export const variableInsert = ({ expression }: EmailVariable) => `{{ ${expression} }}`
 
-export const findEmailKind = (kind: string | undefined) => emailKinds.find((each) => each.kind === kind)
-
-/** What the editor inserts for a value. */
-export const valueInsert = ({ name, insert }: EmailValue) => insert ?? `{{ ${name} }}`
+/** The translation key under an email's own words for one of its variables, such as `variables.product.title`. */
+export const variableKey = (kind: EmailKind, group: "variables" | "required", { expression }: EmailVariable) =>
+  `emails.kinds.${kind}.${group}.${variableName(expression)}`

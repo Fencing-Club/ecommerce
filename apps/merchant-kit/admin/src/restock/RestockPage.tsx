@@ -10,6 +10,7 @@ import {
   restockLimits
 } from "../../../shared/restockSettings"
 import type { AdminApi } from "../adminApi"
+import { EmailCard } from "../emails/EmailCard"
 import { SaveBar } from "../SaveBar"
 import {
   type Demand,
@@ -436,6 +437,8 @@ export function RestockPage({ api }: { api: AdminApi }) {
             ) : null}
           </s-stack>
         </s-section>
+
+        <EmailCard api={api} t={t} kind="back-in-stock" />
 
         <s-section heading={t("restock.requests.heading")} padding="none">
           <s-table

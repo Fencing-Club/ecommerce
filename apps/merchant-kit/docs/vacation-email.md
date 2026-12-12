@@ -15,19 +15,20 @@ Worker, by opening any Merchant Kit page, get no email. An order Shopify reports
 
 ## The template
 
-The email comes from the store's own template or the app's default, `worker/src/templates/vacation.ts`. Staff edit it
-in the shared email editor at `/emails/vacation`, which **Edit email** on the Vacation page opens; see
-[emails](emails.md). Its preview is a sample order with the store's vacation dates, or dates a week out when the store
-has none. Its values:
+The email comes from the store's own template or the app's default, `worker/src/templates/vacation.ts`. Its card on
+the Vacation page, under the email switch, opens the shared email editor at `/emails/vacation`; see
+[the email editor](email-editor.md). The preview offers two made-up orders, with and without a first name, and the
+store's five latest orders, each with the store's vacation dates, or dates a week out when it has none
+(`vacationEmail` in `worker/src/vacation.ts`). Every template must link to `order.order_status_url`. Its values:
 
 | Value | Holds |
 | --- | --- |
 | `shop.name`, `shop.url`, `shop.email` | The store's name, address and contact email. |
 | `order.name` | The order's name, such as `#1001`. |
-| `order.order_status_url` | The order's status page. |
+| `order.order_status_url` | The order's status page. Required, as a link. |
 | `order.total_price` | The total in cents; `{{ order.total_price \| money }}` formats it in the order's currency. |
 | `order.item_count` | How many items, counting quantities. |
-| `customer.first_name` | The customer's first name, or blank. |
+| `customer.first_name` | The customer's first name, or blank. A recent order's preview takes it from the order's billing or shipping address. |
 | `vacation.starts_on`, `vacation.ends_on`, `vacation.ships_on` | The dates, as `YYYY-MM-DD`; `{{ vacation.ships_on \| date: "%B %-d" }}` reads "January 6". |
 
 ## Permissions

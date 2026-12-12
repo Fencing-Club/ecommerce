@@ -79,6 +79,19 @@ const adminNode = (found: FakeVariant) => ({
   }
 })
 
+/** An order as the Admin API answers it, with the fields the vacation email reads. */
+export type FakeOrder = {
+  id: string
+  name: string
+  createdAt: string
+  email: string | null
+  statusPageUrl: string
+  billingAddress: { firstName: string | null } | null
+  shippingAddress: { firstName: string | null } | null
+  totalPriceSet: { shopMoney: { amount: string } }
+  lineItems: { nodes: { quantity: number }[] }
+}
+
 /** An email Resend took, as the Worker sent it. */
 export type SentEmail = {
   from: string
@@ -100,7 +113,9 @@ export function fakeWorld() {
     resendStatus: null as number | null,
     adminQueries: 0,
     /** The shop's `$app:vacation` metafield value, or null when it has none. */
-    vacation: null as unknown
+    vacation: null as unknown,
+    /** The shop's orders by ID, newest first, as the vacation email's preview reads them. */
+    orders: new Map<string, FakeOrder>()
   }
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
     const url = String(input)
@@ -117,17 +132,23 @@ export function fakeWorld() {
         }
         return Response.json({ data: { productVariant: productVariant ?? null } })
       }
-      if (query.includes("query VacationEmailPreview")) {
-        const vacation = state.vacation === null ? null : { jsonValue: state.vacation }
-        const shopInfo = {
-          name: "Fencing Test",
-          email: "owner@fencing.test",
-          currencyCode: "USD",
-          ianaTimezone: "America/Los_Angeles",
-          primaryDomain: { url: "https://fencing.test" },
-          vacation
-        }
-        return Response.json({ data: { shop: shopInfo } })
+      const vacationStore = {
+        name: "Fencing Test",
+        email: "owner@fencing.test",
+        currencyCode: "USD",
+        ianaTimezone: "America/Los_Angeles",
+        primaryDomain: { url: "https://fencing.test" },
+        vacation: state.vacation === null ? null : { jsonValue: state.vacation }
+      }
+      if (query.includes("query VacationEmailStore")) {
+        return Response.json({ data: { shop: vacationStore } })
+      }
+      if (query.includes("query VacationRecentOrders")) {
+        const nodes = [...state.orders.values()].map(({ id, name, createdAt }) => ({ id, name, createdAt }))
+        return Response.json({ data: { shop: { ianaTimezone: vacationStore.ianaTimezone }, orders: { nodes } } })
+      }
+      if (query.includes("query VacationEmailOrder(")) {
+        return Response.json({ data: { shop: vacationStore, order: state.orders.get(variables.id) ?? null } })
       }
       if (query.includes("query RestockVariants(")) {
         const nodes = variables.ids.map((id: string) => {
