@@ -17,7 +17,7 @@ The **Trust line** block (`blocks/trust-line.liquid`) puts it in the theme edito
 either the merchant's own text and optional detail or the free shipping line. The collection banner takes Trust line
 blocks (see [collection hero](shopify-collection-hero.md)), and so does the list under the product page's buy buttons,
 Free returns by default, where they line up with the stock line and the ships row (see
-[product page](shopify-product-page.md#blocks)). A Trust line block can also go anywhere in the buy box. The cart's two notes stay theme settings for now (see
-[cart](shopify-cart.md)).
+[product page](shopify-product-page.md#blocks)). A Trust line block can also go anywhere in the buy box. The cart drawer and the cart page take Trust line blocks in
+their Trust lines block under checkout, at the small size (see [cart](shopify-cart.md#editing)).
 
 Storybook: `Components/Trust line` and `Blocks/Trust line`.

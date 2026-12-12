@@ -1,12 +1,15 @@
 {% doc %}
-  The first three of Theme settings > Popular collections, suggested when the cart is empty.
+  The first three of Theme settings > Popular collections as photo tiles, suggested when the cart is empty. The
+  Popular collections block renders it.
 
+  @param {string} heading - The heading over the tiles.
   @param {string} [image_sizes] - The tiles' image sizes attribute. Default the drawer's fixed 150px tiles.
+  @param {string} [attributes] - Extra attributes for the root, such as a block's shopify_attributes.
 {% enddoc %}
 {%- assign image_sizes = image_sizes | default: '150px' -%}
 {%- if settings.popular_collections != blank -%}
-  <div class="fc-popular">
-    <h3 class="fc-popular__title">{{ settings.cart_popular_heading | escape }}</h3>
+  <div class="fc-popular" {{ attributes }}>
+    <h3 class="fc-popular__title">{{ heading | escape }}</h3>
     <ul class="fc-popular__tiles" role="list">
       {%- for item in settings.popular_collections limit: 3 -%}
         {%- assign image = item.featured_image | default: item.image -%}

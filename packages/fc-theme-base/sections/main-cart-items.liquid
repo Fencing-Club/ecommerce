@@ -11,6 +11,7 @@
     assign cart_state = 'empty'
   endif
 -%}
+{%- capture trust_lines -%}{%- content_for 'block', type: '_cart-trust', id: 'trust' -%}{%- endcapture -%}
 <cart-items class="fc-cart-page" id="main-cart" data-id="{{ section.id }}" data-cart-state="{{ cart_state }}" view-event-payload="{{ cart | standard_event_data: 'view', context: 'page' | escape }}">
   <header class="fc-cart-page__heading">
     <h1 class="fc-cart-page__title">{{ 'sections.cart.title' | t }}<span class="fc-cart-page__count" data-cart-region="count">{{ 'sections.header.cart_count' | t: count: cart.item_count }}</span></h1>
@@ -26,9 +27,9 @@
       <section class="fc-cart-page__summary" aria-labelledby="CartSummaryHeading">
         <h2 class="fc-cart-page__summary-title" id="CartSummaryHeading">{{ 'sections.cart.order_summary' | t }}</h2>
         <div class="fc-cart-page__card">
-          {%- render 'cart-summary', context: 'page', form_id: 'cart' -%}
+          {%- render 'cart-summary', context: 'page', form_id: 'cart', trust_lines: trust_lines -%}
         </div>
-        {%- for block in section.blocks -%}{%- if block.type == '@app' -%}{% render block %}{%- endif -%}{%- endfor -%}
+        {%- content_for 'blocks' -%}
       </section>
     </form>
     <p class="visually-hidden" id="cart-live-region-text" role="status"></p>
@@ -39,7 +40,9 @@
   </div>
   <div class="fc-cart-page__empty">
     {% render 'cart-message', kind: 'empty', context: 'page' %}
-    {% render 'cart-popular', image_sizes: '(min-width: 750px) min(31vw, 410px), 150px' %}
+    <div class="fc-cart-page__popular">
+      {%- content_for 'block', type: '_popular-collections', id: 'popular', image_sizes: '(min-width: 750px) min(31vw, 410px), 150px' -%}
+    </div>
   </div>
   <div class="fc-cart-page__failed">{% render 'cart-message', kind: 'failed', context: 'page' %}</div>
   <div class="fc-cart-page__loading">

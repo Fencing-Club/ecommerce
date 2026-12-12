@@ -1,0 +1,36 @@
+{% doc %}
+  The collections chosen in Theme settings > Popular collections, under a heading. The cart drawer and the cart page
+  render it as a static block in their empty state, as photo tiles through cart-popular. Hiding it hides them there.
+  In the theme editor, a blank list shows the heading over a note asking for collections.
+
+  @param {string} [image_sizes] - The tiles' image sizes attribute. Default the drawer's fixed 150px tiles.
+
+  @example
+  {% content_for 'block', type: '_popular-collections', id: 'popular' %}
+{% enddoc %}
+{%- if settings.popular_collections != blank -%}
+  {%- render 'cart-popular', heading: block.settings.heading, image_sizes: image_sizes, attributes: block.shopify_attributes -%}
+{%- elsif request.design_mode -%}
+  {%- comment -%} The heading over a note, so the merchant can select the block and find where the list lives. {%- endcomment -%}
+  {%- assign placeholder = 'blocks.popular_collections.placeholder' | t -%}
+  <div class="fc-popular" {{ block.shopify_attributes }}>
+    <h3 class="fc-popular__title">{{ block.settings.heading | escape }}</h3>
+    {%- render 'ui-notice', title: placeholder -%}
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.popular_collections.name",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:blocks.popular_collections.settings.heading.label",
+      "default": "Popular collections"
+    },
+    { "type": "paragraph", "content": "t:blocks.popular_collections.settings.source.content" }
+  ],
+  "presets": [{ "name": "t:blocks.popular_collections.name" }]
+}
+{% endschema %}

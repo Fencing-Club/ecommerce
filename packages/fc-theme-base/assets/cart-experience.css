@@ -193,8 +193,13 @@ cart-discount.fc-editor,
 [data-reason-tone='info'] .fc-checkout__icon[data-icon='error'] { display: none; }
 [data-reason-tone='info'] .fc-checkout__reason { color: var(--muted-foreground); }
 :is([data-checkout-state='blocked'], [data-checkout-state='failed']) .fc-checkout__reason { display: flex; }
-:is([data-checkout-state='blocked'], [data-checkout-state='failed']) .fc-trust { display: none; }
-.fc-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; list-style: none; margin: 0; padding: 0; color: var(--muted-foreground); font: var(--text-xs)/1.3 var(--cart-body); }
+/* The view's Trust lines block. It hides while checkout is unavailable, and when it has no lines. Its Trust line
+   blocks are small print: ui-trust-line's small size. */
+:is([data-checkout-state='blocked'], [data-checkout-state='failed']) .fc-summary__trust,
+.fc-summary__trust:not(:has(.fc-trust)) { display: none; }
+.fc-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin: 0; padding: 0; color: var(--muted-foreground); font: var(--text-xs)/1.3 var(--cart-body); }
+.fc-trust .ui-trust-line { gap: var(--spacing-1-5); font-size: var(--text-xs); }
+.fc-trust .ui-trust-line > .ui-icon { width: 14px; height: 14px; }
 .fc-summary:has([data-shipping-row]:is([data-free], [data-code-free])) [data-shipping-note='paid'],
 .fc-summary:not(:has([data-shipping-row]:is([data-free], [data-code-free]))) [data-shipping-note='free'] { display: none; }
 
@@ -202,7 +207,10 @@ cart-discount.fc-editor,
 
 /* Toast and complementary products */
 
-/* Empty cart collections. The whole-cart messages are UI/Message, in component-ui.css. */
+/* Empty cart collections. The whole-cart messages are UI/Message, in component-ui.css. The Popular collections
+   block's slot spans the empty state, and hides when the block shows nothing. */
+:is(.fc-flyout__popular, .fc-cart-page__popular) { align-self: stretch; }
+:is(.fc-flyout__popular, .fc-cart-page__popular):not(:has(.fc-popular)) { display: none; }
 .fc-popular { display: flex; flex-direction: column; gap: 14px; width: 100%; padding-top: 28px; border-top: 1px solid var(--border); }
 .fc-popular__title { margin: 0; font: 600 var(--text-sm)/1.3 var(--cart-body); }
 .fc-popular__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }

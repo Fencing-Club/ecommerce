@@ -1,7 +1,8 @@
 import { expect, waitFor, within } from 'storybook/test';
-import { detailsJacket, detailsParts } from '../fixtures.js';
+import { collectionMenu, detailsJacket, detailsParts, storeCart } from '../fixtures.js';
 import { loadModule, loadScript, loadStylesheet, section } from '../liquid.js';
 import { templateSection } from '../templates.js';
+import { withoutScripts } from '../sections/cart/cart-items.stories.js';
 
 /** Fires a theme editor event as Shopify does: on the section's or block's element, bubbling to the document. */
 const editor = (type, target, detail) => target.dispatchEvent(new CustomEvent(`shopify:${type}`, { bubbles: true, detail }));
@@ -132,5 +133,51 @@ export const ProductPartOnDesktop = {
     await wait(100);
     await expect(canvas.queryByRole('dialog')).toBeNull();
     await expect(canvas.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
+  },
+};
+
+const cartDrawer = templateSection('overlay-group', 'cart-drawer', { globals: { cart: storeCart(), routes: collectionMenu.routes } });
+const drawerSection = { sectionId: 'sections--overlay-group__cart-drawer' };
+
+/**
+ * The cart drawer, as the Overlays group has it. It opens when the merchant selects its section or one of its blocks,
+ * stays open while they move from one block to the next, and closes when they move on. The cart scripts need Shopify's
+ * standard events, which the store loads from its CDN, so this story stands in for them.
+ */
+export const CartDrawer = {
+  loaders: [
+    loadStylesheet('cart-experience.css'),
+    loadStylesheet('component-cart-items.css'),
+    // Storybook runs loaders together, and cart-drawer.js builds on cart.js, so the scripts load in turn.
+    async () => {
+      window.StandardEvents ??= { createViewEventElement: (Base = HTMLElement) => class extends Base { connectedCallback() {} dispatchViewEvent() {} } };
+      for (const file of ['motion.js', 'cart.js', 'cart-drawer.js']) await loadScript(file)();
+    },
+  ],
+  render: () => withoutScripts(cartDrawer()),
+  play: async ({ canvas, canvasElement }) => {
+    const shell = canvasElement.querySelector('.shopify-section');
+    const dialog = () => canvas.queryByRole('dialog', { name: /Your cart/ });
+    await expect(dialog()).toBeNull();
+
+    const [returns, checkout] = [canvas.getByText('Free 30-day returns', { exact: false }), canvas.getByText('Secure checkout')].map((text) => text.closest('.ui-trust-line'));
+    editor('block:select', checkout, { ...drawerSection, blockId: 'checkout', load: false });
+    await waitFor(() => expect(dialog()).toBeVisible());
+
+    // Moving to another line deselects this one first; the drawer stays open.
+    editor('block:deselect', checkout, { ...drawerSection, blockId: 'checkout' });
+    editor('block:select', returns, { ...drawerSection, blockId: 'returns', load: false });
+    await wait(300);
+    await expect(dialog()).toBeVisible();
+
+    editor('section:deselect', shell, drawerSection);
+    await waitFor(() => expect(dialog()).toBeNull());
+
+    // Before the editor renders the section again, the drawer closes, so the page isn't left locked.
+    editor('section:select', shell, { ...drawerSection, load: false });
+    await waitFor(() => expect(dialog()).toBeVisible());
+    editor('section:unload', shell, drawerSection);
+    await waitFor(() => expect(dialog()).toBeNull());
+    await expect(document.body).not.toHaveClass('overflow-hidden');
   },
 };

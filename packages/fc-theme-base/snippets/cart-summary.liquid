@@ -1,9 +1,9 @@
 {% doc %}
   Order summary, the cart's footer at every width: discount and note buttons, summary rows, the total with the checkout
-  note and savings under it, checkout and the trust notes (ui-trust-line). The checkout note drops shipping once
-  shipping is free.
+  note and savings under it, checkout and the trust lines. The checkout note drops shipping once shipping is free.
   @param {string} context - Unique cart view name.
   @param {string} form_id - Cart form to submit.
+  @param {string} [trust_lines] - The view's Trust lines block, rendered.
 {% enddoc %}
 {%- liquid
   capture savings_cents
@@ -62,10 +62,5 @@
     </div>
   </div>
   <div data-cart-region="checkout">{% render 'cart-checkout', form_id: form_id, context: context, reason: checkout_reason %}</div>
-  {%- if settings.cart_trust_checkout != blank or settings.cart_trust_returns != blank -%}
-    <ul class="fc-trust" role="list">
-      {%- render 'ui-trust-line', text: settings.cart_trust_returns, icon: 'rotate-ccw', tag: 'li', size: 'sm' -%}
-      {%- render 'ui-trust-line', text: settings.cart_trust_checkout, icon: 'shield-check', tag: 'li', size: 'sm' -%}
-    </ul>
-  {%- endif -%}
+  {%- if trust_lines != blank -%}<div class="fc-summary__trust">{{ trust_lines }}</div>{%- endif -%}
 </div>

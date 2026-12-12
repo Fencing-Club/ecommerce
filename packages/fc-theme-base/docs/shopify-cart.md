@@ -1,11 +1,11 @@
 # Shopify Cart
 
-The cart flyout (`snippets/cart-drawer.liquid`) and the cart page (`sections/main-cart-items.liquid`) are built from
+The cart flyout (`sections/cart-drawer.liquid`) and the cart page (`sections/main-cart-items.liquid`) are built from
 the same snippets and follow the Cart flyout and Cart page lanes in `FencingClubWebsite.pen`. The flyout is a 520px
 drawer on tablet and desktop and fills the screen on phones. Its "Your cart" title links to the cart page. The order summary is the footer at every width: it
 sticks to the bottom of the flyout and, on phones, of the cart page. All cart styles live in `cart-experience.css`; the
-Dawn cart stylesheets are gone. The layout renders the flyout last on the page and leaves it off the cart page, which
-already shows the cart. The flyout loads its stylesheets without holding up the page's first paint, with the rule that
+Dawn cart stylesheets are gone. The flyout is the first section of the Overlays group, which the layout renders last on
+the page. It renders nothing on the cart page, which already shows the cart. The flyout loads its stylesheets without holding up the page's first paint, with the rule that
 hides the closed flyout inline beside them, and brings the cart scripts. The cart page loads the same files itself, its
 stylesheets normally. The theme's cart type setting chooses the flyout or the cart page; Dawn's cart
 notification popup is gone too.
@@ -23,17 +23,44 @@ notification popup is gone too.
   `cart-gift-options` draws one tier's gift radios; `cart-gift-lines` draws chosen gifts as free lines after the
   products, with Change gift.
 - `cart-summary`: discount code and order note buttons (`cart-extras`), summary rows (`cart-breakdown`), the total
-  with the checkout note under it on the left and the savings on the right, checkout (`cart-checkout`) and the trust
-  notes (returns and secure checkout, from the theme's cart settings), small [trust lines](shopify-trust-line.md). The items subtotal shows only when it differs from the total, and the Shipping row only when shipping is free.
+  with the checkout note under it on the left and the savings on the right, checkout (`cart-checkout`) and the view's
+  Trust lines block, small [trust lines](shopify-trust-line.md). The items subtotal shows only when it differs from the total, and the Shipping row only when shipping is free.
   The checkout note says shipping and taxes are calculated at checkout, or only taxes once shipping is free.
 - `cart-message`: the empty cart and the load failed message, each a `ui-message` (an icon in a circle, a heading, a
   line of text and buttons), which quick view also uses when a product doesn't load. `cart-popular` shows the first three
   [popular collections](shopify-popular-collections.md) under the empty message. `cart-skeleton` draws the loading state.
 
+## Editing
+
+The flyout's section is Cart drawer, under Overlays in the theme editor (`sections/overlay-group.json`). The cart
+page's Cart section (`templates/cart.json`) has the same two static blocks:
+
+- **Trust lines** (`_cart-trust`): the lines under checkout, [Trust line](shopify-trust-line.md) blocks merchants add,
+  remove and reorder, each with its own icon and text, or the free shipping line. They take the cart's small print
+  size and hide while checkout is unavailable. The store ships Free 30-day returns and Secure checkout.
+- **Popular collections** (`_popular-collections`): its heading over the first three
+  [popular collections](shopify-popular-collections.md), under the empty message. Hiding the block hides them; the
+  collections themselves are chosen in Theme settings > Popular collections. In the theme editor a blank list shows
+  the heading over a note saying where to choose them.
+
+Trust lines show only while the cart has items, and popular collections only while it's empty. The cart page also
+takes app blocks, under the order summary. In the theme editor, selecting the drawer's section or one of its blocks
+opens the drawer (see [theme editor](theme-editor.md)).
+
+The Overlays group holds the layers that float over every page and start closed. The cookie banner joins it as its own
+section when it ships (see [cookie banner](shopify-cookie-banner.md)).
+
 ## Behavior
 
 - Each view marks the parts that change with `data-cart-region`. After a cart request the view renders its section
   again and swaps only those regions, so an open editor, an unsaved note, open kit contents and scroll position stay.
+  The trust lines and popular collections are outside the regions, so they stay as the page rendered them.
+- The Section Rendering API names a section group's section by its group section id (`sections--…__cart-drawer`), not
+  its file name, and only that id renders the drawer's blocks. The drawer carries it in `data-section-id`, and
+  `CartDrawer.sectionId` gives it to product forms, cart changes and refreshes. The cart page uses its template section
+  id the same way.
+- The cart page renders its section at the cart URL. The drawer renders at the store's root (`routes.root_url`)
+  instead, because at `/cart` the page is the cart page and the drawer renders nothing there.
 - Every cart request goes through one queue (`CartItems.mutate`). Checkout waits while a request or the quantity
   debounce is pending, and the total shows a placeholder until it is current.
 - Checkout says why it is unavailable right under the button: an unsaved note (info tone) or unavailable items
@@ -138,7 +165,7 @@ The merchant sets this up in Shopify admin; the theme creates nothing on the sto
 ## Component lab
 
 `/lab/cart` in the component lab (`pnpm --filter @repo/fc-theme-base lab`) renders every cart state with the
-production section, snippets and controllers in frames at tablet, phone and desktop widths. Each frame opens on its
+production sections, with the blocks the Overlays group and the cart template give them, snippets and controllers in frames at tablet, phone and desktop widths. Each frame opens on its
 own at `/lab/cart/frame?view=flyout|page&state=<id>`. States are listed in `tests/component-library/cart-states.mjs`;
 `cart-states.js` applies the ones that only exist in the browser. Reads come from the fixture and every cart change
 fails, so a click on a cart control in the lab shows that control's failure state.

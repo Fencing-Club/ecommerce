@@ -88,7 +88,7 @@ describe('order summary', () => {
     expect(row.querySelector('[data-shipping-codes]')).not.toBeNull();
     expect(row.hasAttribute('data-free')).toBe(false);
     expect(row.hasAttribute('data-code-free')).toBe(false);
-    expect([...page.querySelectorAll('.fc-trust li')].map(text)).toEqual(['Free 30-day returns', 'Secure checkout']);
+    expect([...page.querySelectorAll('.fc-trust [role="listitem"]')].map(text)).toEqual(['Free 30-day returns', 'Secure checkout']);
     const note = page.querySelector('.fc-total__note');
     expect(text(note.querySelector('[data-shipping-note="paid"]'))).toBe('Shipping and taxes calculated at checkout');
     expect(text(note.querySelector('[data-shipping-note="free"]'))).toBe('Taxes calculated at checkout');
@@ -305,7 +305,7 @@ describe('whole-cart messages', () => {
 
 describe('cart sources', () => {
   it('builds the flyout and the cart page from the same parts', async () => {
-    const drawer = await readFile(resolve('snippets/cart-drawer.liquid'), 'utf8');
+    const drawer = await readFile(resolve('sections/cart-drawer.liquid'), 'utf8');
     const page = await readFile(resolve('sections/main-cart-items.liquid'), 'utf8');
     for (const source of [drawer, page]) {
       for (const part of ["render 'cart-lines'", "render 'cart-summary'", "render 'cart-message', kind: 'empty'", "render 'cart-message', kind: 'failed'", "render 'cart-skeleton'"]) expect(source).toContain(part);
@@ -314,7 +314,7 @@ describe('cart sources', () => {
 
   it('uses no dot glyphs as separators and no apostrophes in Mens or Womens', async () => {
     const files = (await readdir(resolve('snippets'))).filter(name => name.startsWith('cart-')).map(name => resolve('snippets', name));
-    files.push(resolve('sections/main-cart-items.liquid'), resolve('assets/cart-experience.css'));
+    files.push(resolve('sections/cart-drawer.liquid'), resolve('sections/main-cart-items.liquid'), resolve('assets/cart-experience.css'));
     const locale = JSON.parse(await readFile(resolve('locales/en.default.json'), 'utf8'));
     const sources = [...(await Promise.all(files.map(file => readFile(file, 'utf8')))), JSON.stringify(locale.sections.cart)];
     for (const source of sources) {

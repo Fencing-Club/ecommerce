@@ -1,1 +1,104 @@
-{%- render 'cart-drawer' -%}
+{%- comment -%}
+  Cart flyout: a 520px drawer on tablet and desktop, full screen with a fixed checkout bar on phones. It's the first
+  section of the Overlays group (sections/overlay-group.json), which the layout renders last on every page, so its
+  trust lines and popular collections are blocks. It shows only when the cart type is the drawer, and never on the cart
+  page, which already shows the cart. The root's data-cart-state is ready or empty; scripts add data-load-state loading
+  or failed while it refreshes. After a cart change the scripts render this section again by its section id
+  (data-section-id) and swap its data-cart-region parts; docs/shopify-cart.md says how.
+{%- endcomment -%}
+{%- if settings.cart_type == 'drawer' and request.page_type != 'cart' -%}
+  {%- liquid
+    assign cart_state = 'ready'
+    if cart == empty
+      assign cart_state = 'empty'
+    endif
+  -%}
+  {%- comment -%}
+    The drawer stays closed until a shopper opens it, so its stylesheets load without holding up the page's first
+    paint. The rule that keeps the closed drawer hidden is inline, so it can't flash before the stylesheets arrive.
+    The cart page loads the same stylesheets and scripts itself, since it has no drawer.
+  {%- endcomment -%}
+  <style>
+    .fc-cart-panel { position: fixed; inset: 0; z-index: 1000; visibility: hidden; }
+  </style>
+  <link rel="stylesheet" href="{{ 'cart-experience.css' | asset_url }}" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="{{ 'component-cart-items.css' | asset_url }}" media="print" onload="this.media='all'">
+  <noscript>
+    {{- 'cart-experience.css' | asset_url | stylesheet_tag -}}
+    {{- 'component-cart-items.css' | asset_url | stylesheet_tag -}}
+  </noscript>
+  <script src="{{ 'cart-disclosure-modal.js' | asset_url }}" defer="defer"></script>
+  <script src="{{ 'cart-disclosure-tooltip.js' | asset_url }}" defer="defer"></script>
+  <script src="{{ 'cart.js' | asset_url }}" defer="defer"></script>
+  <script src="{{ 'cart-controls.js' | asset_url }}" defer="defer"></script>
+  <script src="{{ 'cart-drawer.js' | asset_url }}" defer="defer"></script>
+  {%- capture trust_lines -%}{%- content_for 'block', type: '_cart-trust', id: 'trust' -%}{%- endcapture -%}
+  <cart-drawer class="drawer fc-cart-panel" data-section-id="{{ section.id }}" data-cart-state="{{ cart_state }}"{% if settings.cart_add_action == 'drawer' %} data-open-on-add{% endif %}>
+    <div id="CartDrawer" class="fc-flyout__frame">
+      <div id="CartDrawer-Overlay" class="fc-flyout__overlay"></div>
+      <div class="drawer__inner fc-flyout" role="dialog" aria-modal="true" aria-labelledby="CartDrawer-Title" tabindex="-1">
+        <header class="fc-flyout__header">
+          {%- assign cart_title = 'sections.cart.title' | t -%}
+          <h2 class="fc-flyout__title" id="CartDrawer-Title">{%- render 'ui-link', label: cart_title, url: routes.cart_url, class: 'fc-flyout__title-link' -%}<span class="fc-flyout__count" data-cart-region="count">{{ 'sections.header.cart_count' | t: count: cart.item_count }}</span></h2>
+          <div class="fc-flyout__actions">
+            {%- assign close_label = 'sections.cart.close' | t -%}
+            {%- render 'ui-button', aria_label: close_label, variant: 'icon', icon: 'x', class: 'drawer__close' -%}
+          </div>
+        </header>
+        <cart-drawer-items class="fc-flyout__content" view-event-payload="{{ cart | standard_event_data: 'view', context: 'dialog' | escape }}" view-event-trigger="manual">
+          <form action="{{ routes.cart_url }}" id="CartDrawer-Form" class="fc-flyout__form" method="post" novalidate>
+            <div class="fc-flyout__progress" data-cart-region="progress">{% render 'cart-reward-progress' %}</div>
+            <div class="fc-flyout__scroll" id="CartDrawer-CartItems">
+              <div class="fc-flyout__gifts" data-cart-region="gifts">{% render 'cart-gifts', context: 'drawer' %}</div>
+              <div data-cart-region="lines">{% render 'cart-lines', context: 'drawer' %}</div>
+              <p id="CartDrawer-LiveRegionText" class="visually-hidden" role="status"></p>
+            </div>
+            <div class="fc-flyout__summary">{% render 'cart-summary', context: 'drawer', form_id: 'CartDrawer-Form', trust_lines: trust_lines %}</div>
+          </form>
+          <div class="fc-flyout__empty">
+            {% render 'cart-message', kind: 'empty', context: 'drawer' %}
+            <div class="fc-flyout__popular">{%- content_for 'block', type: '_popular-collections', id: 'popular' -%}</div>
+          </div>
+          <div class="fc-flyout__failed">{% render 'cart-message', kind: 'failed', context: 'drawer' %}</div>
+          <div class="fc-flyout__loading">
+            <p class="visually-hidden">{{ 'sections.cart.loading' | t }}</p>
+            {% render 'cart-skeleton', part: 'progress' %}
+            {% render 'cart-skeleton', part: 'lines' %}
+            <div class="fc-flyout__loading-summary">{% render 'cart-skeleton', part: 'summary' %}</div>
+          </div>
+        </cart-drawer-items>
+      </div>
+    </div>
+  </cart-drawer>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.cart_drawer.name",
+  "enabled_on": { "groups": ["custom.overlays"] },
+  "limit": 1,
+  "settings": [{ "type": "paragraph", "content": "t:sections.cart_drawer.settings.source.content" }],
+  "presets": [
+    {
+      "name": "t:sections.cart_drawer.name",
+      "blocks": [
+        {
+          "type": "_cart-trust",
+          "id": "trust",
+          "static": true,
+          "blocks": [
+            { "type": "trust-line", "settings": { "icon": "rotate-ccw", "text": "Free 30-day returns" } },
+            { "type": "trust-line", "settings": { "icon": "shield-check", "text": "Secure checkout" } }
+          ]
+        },
+        {
+          "type": "_popular-collections",
+          "id": "popular",
+          "static": true,
+          "settings": { "heading": "Popular with new fencers" }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

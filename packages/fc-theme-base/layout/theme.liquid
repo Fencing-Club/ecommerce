@@ -224,6 +224,7 @@
         cart_change_url: '{{ routes.cart_change_url }}',
         cart_update_url: '{{ routes.cart_update_url }}',
         cart_url: '{{ routes.cart_url }}',
+        root_url: '{{ routes.root_url }}',
         predictive_search_url: '{{ routes.predictive_search_url }}',
         search_url: '{{ routes.search_url }}',
         product_recommendations_url: '{{ routes.product_recommendations_url }}',
@@ -269,11 +270,9 @@
     -%}
 
     {%- comment -%}
-      The drawer starts closed, so it renders last and the page above it doesn't wait for its markup. The cart page
-      already shows the cart, so it has no drawer.
+      Layers that float over the page and start closed, such as the cart drawer, render last, so the page above them
+      doesn't wait for their markup. Each is a section in the Overlays group (docs/shopify-cart.md).
     {%- endcomment -%}
-    {%- if settings.cart_type == 'drawer' and request.page_type != 'cart' -%}
-      {%- render 'cart-drawer' -%}
-    {%- endif -%}
+    {% sections 'overlay-group' %}
   </body>
 </html>

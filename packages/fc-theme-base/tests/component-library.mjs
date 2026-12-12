@@ -13,12 +13,18 @@ const directory = dirname(fileURLToPath(import.meta.url));
 const themeRoot = resolve(directory, '..');
 const fixtures = resolve(directory, 'component-library');
 const locale = JSON.parse(readFileSync(resolve(themeRoot, 'locales/en.default.json'), 'utf8'));
+const schemaLocale = JSON.parse(readFileSync(resolve(themeRoot, 'locales/en.default.schema.json'), 'utf8'));
 const navigation = JSON.parse(readFileSync(resolve(themeRoot, 'content/navigation-source.json'), 'utf8'));
 // Theme settings > Popular collections, from the main menu's first collections.
 const popularCollections = navigation.menus[0].items.slice(0, 5).map(item => ({ title: item.title, url: '#browsing' }));
 const engine = new Liquid({ root: [fixtures, resolve(themeRoot, 'snippets'), resolve(themeRoot, 'sections')], extname: '.liquid', cache: process.env.NODE_ENV === 'test' });
 const escapeAttribute = value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-registerShopifyLiquid(engine, { locale, readAsset: name => readFileSync(resolve(themeRoot, 'assets', name), 'utf8') });
+registerShopifyLiquid(engine, {
+  locale,
+  schemaLocale,
+  readAsset: name => readFileSync(resolve(themeRoot, 'assets', name), 'utf8'),
+  readBlock: type => readFileSync(resolve(themeRoot, 'blocks', `${type}.liquid`), 'utf8'),
+});
 
 function menuLink(item) {
   return {
@@ -60,12 +66,31 @@ export function renderCartIndex() {
 
 const cartRoutes = { cart_url: '/lab/cart-store', root_url: '/', all_products_collection_url: '#collection' };
 
+// A section's static blocks as a template or section group sets them up, each with its own blocks in their order.
+const staticBlocks = entry =>
+  Object.entries(entry.blocks ?? {})
+    .filter(([, block]) => block.static)
+    .map(([id, block]) => ({
+      id,
+      type: block.type,
+      settings: block.settings ?? {},
+      blocks: (block.block_order ?? Object.keys(block.blocks ?? {})).filter(child => !block.blocks[child].disabled).map(child => ({ id: child, ...block.blocks[child] })),
+      ...(block.disabled ? { disabled: true } : {}),
+    }));
+const readJson = path => JSON.parse(readFileSync(resolve(themeRoot, path), 'utf8'));
+// The trust lines and popular collections each view shows on the store: the drawer's in the Overlays group, the page's
+// in the cart template.
+const cartBlocks = {
+  flyout: staticBlocks(readJson('sections/overlay-group.json').sections['cart-drawer']),
+  page: staticBlocks(readJson('templates/cart.json').sections['cart-items']),
+};
+
 export function renderCartFrame(parameters) {
   const view = parameters.get('view') === 'page' ? 'page' : 'flyout';
   const state = cartState(parameters.get('state'));
   const { liquid, json } = state.cart();
   const settings = { ...labSettings(), ...cartSettings, cart_type: view === 'page' ? 'page' : 'drawer' };
-  const section = { id: 'lab-cart', blocks: [], settings: {} };
+  const section = { id: 'lab-cart', blocks: [], settings: {}, static_blocks: cartBlocks[view] };
   const cartJson = JSON.stringify(json).replaceAll('</', `<${String.fromCharCode(92)}/`);
   return engine.renderFileSync('cart-frame', { view, state, section, cart_json: cartJson }, { globals: { settings, cart: liquid, routes: cartRoutes, localization, shop: { currency: 'USD', metaobjects: { cart_gift: { values: state.gifts?.() || cartGifts() } } } } });
 }

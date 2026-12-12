@@ -544,22 +544,6 @@
       },
       {
         "type": "header",
-        "content": "t:settings_schema.cart.settings.cart_trust.header"
-      },
-      {
-        "type": "text",
-        "id": "cart_trust_returns",
-        "label": "t:settings_schema.cart.settings.cart_trust.returns.label",
-        "default": "Free 30-day returns"
-      },
-      {
-        "type": "text",
-        "id": "cart_trust_checkout",
-        "label": "t:settings_schema.cart.settings.cart_trust.checkout.label",
-        "default": "Secure checkout"
-      },
-      {
-        "type": "header",
         "content": "t:settings_schema.cart.settings.cart_empty.header"
       },
       {
@@ -572,12 +556,6 @@
         "type": "url",
         "id": "cart_empty_link",
         "label": "t:settings_schema.cart.settings.cart_empty.link.label"
-      },
-      {
-        "type": "text",
-        "id": "cart_popular_heading",
-        "label": "t:settings_schema.cart.settings.cart_empty.popular_heading.label",
-        "default": "Popular with new fencers"
       }
     ]
   },

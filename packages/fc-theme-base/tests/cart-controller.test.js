@@ -19,7 +19,7 @@ beforeAll(async () => {
   vi.stubGlobal('subscribe', () => () => {});
   vi.stubGlobal('publish', () => {});
   vi.stubGlobal('fetchConfig', () => ({ method: 'POST', headers: {} }));
-  vi.stubGlobal('routes', { cart_url: '/cart', cart_add_url: '/cart/add.js', cart_change_url: '/cart/change.js', cart_update_url: '/cart/update.js' });
+  vi.stubGlobal('routes', { cart_url: '/cart', root_url: '/', cart_add_url: '/cart/add.js', cart_change_url: '/cart/change.js', cart_update_url: '/cart/update.js' });
   window.cartStrings = {
     quantityChangeError: "We couldn't change the quantity.", removeError: "We couldn't remove this item.", stockLimit: 'Only [count] in stock.',
     removed: '[title] removed',
@@ -228,6 +228,18 @@ describe('refreshing', () => {
     expect(extras.querySelector('textarea').value).toBe('Keep this');
     expect(document.querySelector('.fc-line__contents').open).toBe(true);
     expect(document.querySelector('.fc-line[data-line="3"] .fc-feedback__text').textContent).toBe('Only 2 in stock.');
+  });
+
+  it('renders the drawer by its Overlays group section id at the store root, and the cart page at the cart', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({}, 503)));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const drawer = mount('flyout');
+    document.querySelector('cart-drawer').dataset.sectionId = 'sections--1__cart-drawer';
+    expect(document.querySelector('cart-drawer').getSectionsToRender()[0].id).toBe('sections--1__cart-drawer');
+    await drawer.refresh();
+    expect(fetch).toHaveBeenLastCalledWith('/?sections=sections--1__cart-drawer,cart-icon-bubble');
+    await mount('page').refresh();
+    expect(fetch).toHaveBeenLastCalledWith('/cart?sections=lab-cart,cart-icon-bubble,cart-live-region-text');
   });
 
   it('shows the load failed message on a failed refresh, never the empty cart', async () => {

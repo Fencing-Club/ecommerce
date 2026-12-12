@@ -24,4 +24,5 @@ the script, so no page downloads them. To switch the banner on:
 3. Turn off Shopify's own banner under Settings > Customer privacy, so only one shows.
 
 Before it ships, its heading, text and policy link should become editable in the theme editor and use translation
-keys, as a section in an overlay section group.
+keys, as a section in the Overlays group (`sections/overlay-group.json`) after the cart drawer, with a `sectionSelect`
+entry in `assets/theme-editor.js` that shows it (see [theme editor](theme-editor.md)).

@@ -217,9 +217,14 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
     customElements.get('cart-discount')?.syncShippingCodes?.();
   }
 
+  /** The page whose context the Section Rendering API renders the view's sections in. */
+  get sectionsUrl() {
+    return routes.cart_url;
+  }
+
   async fetchSections() {
     const entries = this.getSectionsToRender();
-    const response = await fetch(`${routes.cart_url}?sections=${entries.map(entry => entry.section).join(',')}`);
+    const response = await fetch(`${this.sectionsUrl}?sections=${entries.map(entry => entry.section).join(',')}`);
     if (!response.ok) throw new Error(`Cart sections returned ${response.status}`);
     const sections = await response.json();
     if (!entries.every(entry => sections[entry.section])) throw new Error('Cart sections missing');

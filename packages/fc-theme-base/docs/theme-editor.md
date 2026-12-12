@@ -29,6 +29,11 @@ What it does:
   merchant. Selecting a slide, or a block on one, shows that slide; on the testimonials rail, the page it's on.
 - **Product details** on a phone-width preview: selecting a part opens it in the sheet, as tapping its row does, and
   moving on closes it. Overview, and every part from 750px, is already on the page, and the editor scrolls to it.
+- **Cart drawer** (in the Overlays group): selecting its section or one of its blocks opens the drawer, and moving on
+  closes it. The editor deselects a block before it selects the next, so the close waits a moment and a select in the
+  drawer cancels it; moving between its blocks keeps it open. Before the editor renders the section again, the drawer
+  closes, so the page isn't left locked. Trust lines show only while the preview's cart has items, and popular
+  collections only while it's empty.
 
 ## Hooking a component in
 
@@ -47,7 +52,8 @@ the script's `components` list:
   selects or moves on from, with the block's element.
 
 A mega menu that opens a panel when its block is selected would add a `blockSelect` calling the menu's open method
-and a `blockDeselect` calling its close; a cookie banner section would add a `sectionSelect` that shows the banner.
+and a `blockDeselect` calling its close; a cookie banner section in the Overlays group would add a `sectionSelect` that shows the banner, as the cart drawer's
+does.
 
 The editor moves a section's element when the merchant reorders sections, and replaces it when a setting changes.
 A component sets itself up in `connectedCallback` and undoes it in `disconnectedCallback`, so both leave it working.
@@ -78,7 +84,8 @@ again, so a straight apostrophe would show as `&#39;`; write curly apostrophes (
 `Components/Theme editor` (`stories/components/theme-editor.stories.js`) fires the same events, with the detail
 Shopify sends, on the same elements: the hero holds still, shows the slide or block selected, and keeps working after
 the editor renders it again or moves it; testimonials move to a selected quote; product details opens and closes a
-part's sheet on a phone and leaves the page alone from 750px.
+part's sheet on a phone and leaves the page alone from 750px; the cart drawer opens and closes as the merchant moves
+through it.
 
 A story sees the editor's placeholders by setting `request.design_mode` in its globals:
 `templateSection(template, key, { globals: { request: { page_type, design_mode: true } } })`, as the Recently viewed,

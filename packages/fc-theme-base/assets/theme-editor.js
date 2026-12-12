@@ -46,7 +46,32 @@ const components = [
     blockSelect: (details, block) => details.reveal(block),
     blockDeselect: (details, block) => details.close(block),
   },
+  {
+    // The cart drawer opens while the merchant edits its section or one of its blocks, and closes when they move on.
+    // The editor deselects one block before it selects the next, so the close waits a moment and a select in the
+    // drawer cancels it. Before the editor renders the section again, the drawer closes, so the page doesn't stay
+    // locked; the select that follows opens the new one.
+    element: 'cart-drawer',
+    sectionSelect: (drawer) => keepOpen(drawer),
+    blockSelect: (drawer) => keepOpen(drawer),
+    sectionDeselect: (drawer) => closeSoon(drawer),
+    blockDeselect: (drawer) => closeSoon(drawer),
+    unload: (drawer) => drawer.close(),
+  },
 ];
+
+/** Drawers waiting to close after a deselect, each with its timer. */
+const closing = new WeakMap();
+
+function keepOpen(drawer) {
+  clearTimeout(closing.get(drawer));
+  drawer.open();
+}
+
+function closeSoon(drawer) {
+  clearTimeout(closing.get(drawer));
+  closing.set(drawer, setTimeout(() => drawer.close(), 100));
+}
 
 /** Runs each component's `hook` on the elements `find` gives for its name, once that element is defined. */
 function run(hook, find, ...args) {
