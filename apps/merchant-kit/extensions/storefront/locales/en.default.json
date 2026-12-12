@@ -16,7 +16,6 @@
     }
   },
   "trust_signals": {
-    "pause": "Pause announcements",
     "none_here": "No trust signals show here. Choose this place for a signal on the Trust signals page in Merchant Kit."
   },
   "rewards": {

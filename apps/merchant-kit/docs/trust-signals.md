@@ -47,24 +47,19 @@ language only.
 | Place | What shows it |
 | --- | --- |
 | Product pages, Collection pages, Cart, Home page | The Trust signals block, added to that template in the theme editor. |
-| Announcement bar | The Trust signals bar, added to the header group. |
 | Thank you page | The checkout block, added in the checkout editor. It also shows on the Order status page. |
 
 Cart drawers in most themes can't show app blocks, so Cart means the cart page.
 
-## The theme blocks
+## The theme block
 
-`extensions/storefront` is the app's one theme extension, which every feature's storefront blocks share. Both trust
-signals blocks work in any Online Store 2.0 theme and take its fonts and colors.
+`extensions/storefront` is the app's one theme extension, which every feature's storefront blocks share. Its Trust
+signals block works in any Online Store 2.0 theme and takes its fonts and colors. Its Place setting defaults to the page
+it's on, or picks one, so a home page block can show the cart's signals. Settings choose a list, row or grid; icons
+plain, in a circle or hidden; the detail beside, below or hidden; alignment; icon size; padding; and the store's payment
+icons under the list. The defaults match Fencing Club's trust items.
 
-- **Trust signals:** its Place setting defaults to the page it's on, or picks one, so a home page block can show the
-  cart's signals. Settings choose a list, row or grid; icons plain, in a circle or hidden; the detail beside, below or
-  hidden; alignment; icon size; padding; and the store's payment icons under the list. The defaults match Fencing
-  Club's trust items.
-- **Trust signals bar:** the Announcement bar signals, side by side on wider screens and one at a time on phones, with
-  background and text colors. With nothing to show, it takes no space.
-
-Both render `snippets/trust-signals.liquid`, which applies the rules above. Icons are SVGs generated from Lucide by
+The block renders `snippets/trust-signals.liquid`, which applies the rules above. Icons are SVGs generated from Lucide by
 `scripts/trustSignalIcons.ts`, which also writes the admin page's copy, so both show the same shapes.
 
 ## The checkout block
@@ -89,9 +84,8 @@ store values and current translations.
 
 The page detects this. When a theme file reads `trust_signals`, each `render 'trust-signals', place: '…'` call names a
 place the theme shows itself; code that names no place counts for every place. Fencing Club's theme shows
-the product, collection, cart and announcement places this way: its Trust signals block
-(`packages/fc-theme-base/blocks/_trust-signals.liquid`) has a call for each of the first three, and its announcement
-bar one for the last. Its home page has no signals yet.
+the product, collection and cart places this way, with a call for each in its Trust signals block
+(`packages/fc-theme-base/blocks/_trust-signals.liquid`). Its home page has no signals yet.
 
 ## Access scopes
 

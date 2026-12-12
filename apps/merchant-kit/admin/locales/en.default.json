@@ -368,7 +368,6 @@
       "collection": "Collection pages",
       "cart": "Cart",
       "home": "Home page",
-      "announcement": "Announcement bar",
       "thank_you": "Thank you page"
     },
     "placesLower": {
@@ -376,7 +375,6 @@
       "collection": "collection pages",
       "cart": "cart",
       "home": "home page",
-      "announcement": "announcement bar",
       "thank_you": "Thank you page"
     },
     "values": {
@@ -471,11 +469,9 @@
         "other": "{{count}} signals"
       },
       "cartDetail": "{{count}}. Shows on the cart page. Most themes can't show app blocks in the cart drawer.",
-      "announcementDetail": "{{count}}. A bar for your header. Turn off your theme's own announcement bar so only one shows.",
       "thankYouDetail": "{{count}}. Also shows on the Order status page. Add the block to both pages in the checkout editor.",
       "thankYou": "Thank you page",
       "addBlock": "Add block",
-      "addBar": "Add bar",
       "openCheckoutEditor": "Open checkout editor",
       "byTheme": "Shown by your theme"
     },
@@ -545,7 +541,7 @@
       "addNone": "Add signals",
       "howHeading": "How it works",
       "how1": "Add your promises. A sentence can use store values, like your free shipping minimum, so amounts stay current.",
-      "how2": "Choose where each shows: product pages, collection pages, the cart, the home page, the announcement bar or the Thank you page.",
+      "how2": "Choose where each shows: product pages, collection pages, the cart, the home page or the Thank you page.",
       "how3": "Add the Trust signals block in the theme editor, where your theme needs one. It takes your theme's fonts and colors."
     },
     "toast": {

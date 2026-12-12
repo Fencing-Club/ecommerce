@@ -18,7 +18,7 @@ const signal = (changes: Partial<TrustSignal>): TrustSignal => ({
   text: "Free US shipping over {free_shipping_minimum}",
   detail: "Orders ship in 1 business day",
   link: "/policies/shipping-policy",
-  places: ["product", "announcement"],
+  places: ["product", "cart"],
   countries: [],
   startsAt: null,
   endsAt: null,
@@ -56,6 +56,12 @@ describe("parseTrustSignals", () => {
     const stored = toStoredTrustSignals([signal({}), signal({ id: "returns" })])
     const broken = { ...stored, signals: [{ ...stored.signals[0], icon: "dragon" }, stored.signals[1]] }
     expect(parseTrustSignals(broken)?.map((parsed) => parsed.id)).toEqual(["returns"])
+  })
+
+  it("keeps a signal with a place it doesn't know, in the places it does", () => {
+    const stored = toStoredTrustSignals([signal({})])
+    const unknown = { ...stored, signals: [{ ...stored.signals[0], places: ["product", "footer"] }] }
+    expect(parseTrustSignals(unknown)?.[0].places).toEqual(["product"])
   })
 })
 

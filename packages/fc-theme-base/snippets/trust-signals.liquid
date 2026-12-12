@@ -4,12 +4,10 @@
   country, within its dates, and has every store value it uses: the free shipping minimum from Merchant Kit's Rewards
   (left out for a cart in another currency), the return window from its Structured data, and the store's email and
   phone. Shoppers see a translation only while it matches the default language's text. These are the rules Merchant
-  Kit's own blocks follow (apps/merchant-kit/docs/trust-signals.md). Renders nothing when no signal shows.
+  Kit's own blocks follow (apps/merchant-kit/docs/trust-signals.md). Each is a list item drawn as ui-trust-line draws a line. Renders nothing when no signal shows.
 
-  @param {string} place - product, collection, cart or announcement.
-  @param {string} style - The markup: line (a list item drawn as ui-trust-line draws a line) or announcement (an
-    announcement bar slide).
-  @param {boolean} [details] - With line, shows each signal's detail after its sentence, as the product page does.
+  @param {string} place - product, collection or cart.
+  @param {boolean} [details] - Shows each signal's detail after its sentence, as the product page does.
   @param {number} [limit] - The most signals to show.
 {% enddoc %}
 {%- liquid
@@ -85,7 +83,6 @@
     assign root = ''
   endif
 
-  assign details_label = 'sections.announcement_bar.signal_link' | t
   assign shown = 0
 -%}
 {%- if list.version == 1 -%}
@@ -168,38 +165,16 @@
         {{- text | escape -}}
       {%- endif -%}
     {%- endcapture -%}
-    {%- case style -%}
-      {%- when 'line' -%}
-        <li class="ui-trust-line">
-          {%- if signal.icon != blank -%}{%- render 'ui-icon', icon: signal.icon, size: 16 -%}{%- endif -%}
-          {%- if details and detail != blank -%}
-            <span class="ui-trust-line__text">
-              <span class="ui-trust-line__title">{{ sentence }}</span>
-              <span class="ui-trust-line__detail">{{ detail | escape }}</span>
-            </span>
-          {%- else -%}
-            <span>{{ sentence }}</span>
-          {%- endif -%}
-        </li>
-      {%- when 'announcement' -%}
-        {%- comment -%}The wrapper stands in for the one Shopify puts around each of the bar's own blocks.{%- endcomment -%}
-        <div>
-          <div
-            class="announcement"
-            data-carousel-slide
-            role="group"
-            aria-roledescription="{{ 'sections.announcement_bar.slide' | t }}"
-          >
-            {%- render 'ui-banner',
-              icon: signal.icon,
-              title: text,
-              message: detail,
-              link_label: details_label,
-              link_hidden_label: text,
-              url: href
-            -%}
-          </div>
-        </div>
-    {%- endcase -%}
+    <li class="ui-trust-line">
+      {%- if signal.icon != blank -%}{%- render 'ui-icon', icon: signal.icon, size: 16 -%}{%- endif -%}
+      {%- if details and detail != blank -%}
+        <span class="ui-trust-line__text">
+          <span class="ui-trust-line__title">{{ sentence }}</span>
+          <span class="ui-trust-line__detail">{{ detail | escape }}</span>
+        </span>
+      {%- else -%}
+        <span>{{ sentence }}</span>
+      {%- endif -%}
+    </li>
   {%- endfor -%}
 {%- endif -%}
