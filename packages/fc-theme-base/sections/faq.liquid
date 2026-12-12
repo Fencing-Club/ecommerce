@@ -1,12 +1,17 @@
 {{ 'section-faq.css' | asset_url | stylesheet_tag }}
 
 {%- comment -%}
-  The questions come from the page's FAQ topics (`custom.faq_topics`): each topic is a title over a list of Question
-  entries, so a question is written once and can be linked from a product, a collection or another page too. The page's
-  eyebrow, heading and intro are a static header group, as on the homepage sections, and a static Support band block
-  closes the page.
+  The questions come from the page's FAQ topics (`custom.faq_topics`), or from the section's FAQ topics setting when
+  it's set, so the section can go on another page: each topic is a title over a list of Question entries, so a question
+  is written once and can be linked from a product, a collection or another page too. The page's eyebrow, heading and
+  intro are a static header group, as on the homepage sections, and a static Support band block closes the page.
 {%- endcomment -%}
-{%- assign faq_topics = page.metafields.custom.faq_topics.value -%}
+{%- liquid
+  assign faq_topics = section.settings.faq_topics
+  if faq_topics == blank
+    assign faq_topics = page.metafields.custom.faq_topics.value
+  endif
+-%}
 
 <div
   class="faq-page"
@@ -59,7 +64,14 @@
   "tag": "section",
   "class": "section",
   "settings": [
-    { "type": "paragraph", "content": "t:sections.faq.settings.questions_info.content" }
+    { "type": "paragraph", "content": "t:sections.faq.settings.questions_info.content" },
+    {
+      "type": "metaobject_list",
+      "id": "faq_topics",
+      "metaobject_type": "faq_topic",
+      "label": "t:sections.faq.settings.faq_topics.label",
+      "info": "t:sections.faq.settings.faq_topics.info"
+    }
   ],
   "presets": [
     {

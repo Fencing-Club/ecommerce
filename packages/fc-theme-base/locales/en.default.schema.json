@@ -772,6 +772,10 @@
       "settings": {
         "questions_info": {
           "content": "Questions come from the page's FAQ topics, set on the page in admin."
+        },
+        "faq_topics": {
+          "label": "FAQ topics",
+          "info": "Leave empty to use the page's FAQ topics."
         }
       }
     },
