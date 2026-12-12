@@ -104,8 +104,8 @@
             assign found = false
           endif
         elsif application.value_type == 'fixed_amount' and cart.currency.iso_code == shop.currency
-          # Liquid gives a fixed amount in cents.
-          assign order_off = application.value | plus: 0
+          # Liquid gives a fixed amount in the store's currency, such as 20.0 for $20 off.
+          assign order_off = application.value | times: 100 | round
           if order_off >= best_total
             assign found = false
           endif

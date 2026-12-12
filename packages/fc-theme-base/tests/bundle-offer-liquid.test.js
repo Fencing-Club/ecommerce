@@ -144,12 +144,12 @@ describe('an order discount in the cart', () => {
 
   it("hides an offer that doesn't combine with it while it saves at least as much as the offer's best pack", () => {
     expect(packsWith({}, discount('percentage', 10))).toEqual([]);
-    expect(packsWith({}, discount('fixed_amount', 162))).toEqual([]);
+    expect(packsWith({}, discount('fixed_amount', 1.62))).toEqual([]);
   });
 
   it('keeps the offer while the order discount saves less', () => {
     expect(packsWith({}, discount('percentage', 9))).toEqual([1, 3]);
-    expect(packsWith({}, discount('fixed_amount', 161))).toEqual([1, 3]);
+    expect(packsWith({}, discount('fixed_amount', 1.61))).toEqual([1, 3]);
   });
 
   it('keeps an offer that combines with order discounts, or whose setting the copy lacks', () => {
