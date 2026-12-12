@@ -76,6 +76,7 @@
 {% schema %}
 {
   "name": "t:sections.announcement_bar.name",
+  "limit": 1,
   "class": "announcement-bar-section",
   "enabled_on": {
     "groups": ["header"]
@@ -97,7 +98,8 @@
       "max": 10,
       "step": 1,
       "unit": "s",
-      "default": 5
+      "default": 5,
+      "visible_if": "{{ section.settings.autoplay }}"
     }
   ],
   "presets": [

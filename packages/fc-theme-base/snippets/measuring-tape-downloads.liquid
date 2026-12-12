@@ -5,23 +5,27 @@
 {%- liquid
   assign a4_url = 'measuring-tape-a4.pdf' | asset_url
   assign letter_url = 'measuring-tape-letter.pdf' | asset_url
+  assign a4_label = 'products.size_chart.tape_a4' | t
+  assign a4_aria_label = 'products.size_chart.tape_a4_label' | t
+  assign letter_label = 'products.size_chart.tape_letter' | t
+  assign letter_aria_label = 'products.size_chart.tape_letter_label' | t
 -%}
 <details class="size-chart__help measuring-tape-downloads">
-  <summary><h2>Printable measuring tape</h2>{% render 'ui-icon', icon: 'chevron-down', size: 18 %}</summary>
+  <summary><h2>{{ 'products.size_chart.tape_heading' | t }}</h2>{% render 'ui-icon', icon: 'chevron-down', size: 18 %}</summary>
   <div class="measuring-tape-downloads__links">
     {% render 'ui-link',
-      label: 'A4 PDF', url: a4_url, icon: 'arrow-right',
+      label: a4_label, url: a4_url, icon: 'arrow-right',
       class: 'measuring-tape-downloads__link', download: 'fencing-club-measuring-tape-a4.pdf',
-      type: 'application/pdf', aria_label: 'Download A4 PDF measuring tape'
+      type: 'application/pdf', aria_label: a4_aria_label
     %}
     {% render 'ui-link',
-      label: 'US Letter PDF', url: letter_url, icon: 'arrow-right',
+      label: letter_label, url: letter_url, icon: 'arrow-right',
       class: 'measuring-tape-downloads__link', download: 'fencing-club-measuring-tape-letter.pdf',
-      type: 'application/pdf', aria_label: 'Download US Letter PDF measuring tape'
+      type: 'application/pdf', aria_label: letter_aria_label
     %}
   </div>
   <p class="measuring-tape-downloads__note">
-    Print at Actual size (100%). Check the 10 cm line before cutting.
+    {{ 'products.size_chart.tape_note' | t }}
   </p>
 </details>
 

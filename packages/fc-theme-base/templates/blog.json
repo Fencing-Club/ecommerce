@@ -2,9 +2,47 @@
   "sections": {
     "main": {
       "type": "main-blog",
+      "blocks": {
+        "breadcrumbs": {
+          "type": "breadcrumbs",
+          "static": true,
+          "settings": {}
+        },
+        "header": {
+          "type": "group",
+          "static": true,
+          "settings": {
+            "direction": "column",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start"
+          },
+          "blocks": {
+            "heading": {
+              "type": "heading",
+              "settings": {
+                "heading": "The Journal",
+                "tag": "h1",
+                "size": "xl",
+                "alignment": "left"
+              }
+            },
+            "description": {
+              "type": "text",
+              "settings": {
+                "text": "<p>Technique, gear guides, and stories from the piste, from your first lesson to the finals.</p>",
+                "style": "lead",
+                "alignment": "left"
+              }
+            }
+          },
+          "block_order": [
+            "heading",
+            "description"
+          ]
+        }
+      },
       "settings": {
-        "heading": "The Journal",
-        "description": "Technique, gear guides, and stories from the piste, from your first lesson to the finals.",
         "filter_label": "Filter articles by tag",
         "all_label": "All",
         "tag_order": "Technique, Gear, Training, Competition, Club Life",

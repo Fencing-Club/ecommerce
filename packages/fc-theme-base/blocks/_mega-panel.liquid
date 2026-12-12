@@ -1,0 +1,28 @@
+{% doc %}
+  An outlined panel in a Mega menu block's Panels layout: a title and line of copy over the menu item's links. The
+  block can't read the item, so it leaves a marker the Mega menu block replaces with the links.
+{% enddoc %}
+{%- render 'ui-mega-panel', title: block.settings.title, text: block.settings.text, links: '<!--fc-mega-links-->', attributes: block.shopify_attributes -%}
+
+{% schema %}
+{
+  "name": "t:blocks.mega_panel.name",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:blocks.mega_panel.settings.paragraph.content"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "t:blocks.mega_panel.settings.title.label"
+    },
+    {
+      "type": "text",
+      "id": "text",
+      "label": "t:blocks.mega_panel.settings.text.label"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.mega_panel.name" }]
+}
+{% endschema %}

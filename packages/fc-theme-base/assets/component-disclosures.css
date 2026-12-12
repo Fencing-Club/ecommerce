@@ -3,10 +3,6 @@
     --disclosures-icon-height: 1.6rem;
   }
 
-  .disclosures__heading {
-    margin-bottom: 2rem;
-  }
-
   .disclosures__details {
     border-top: 0.1rem solid rgba(var(--color-foreground), 0.08);
     border-bottom: 0.1rem solid rgba(var(--color-foreground), 0.08);

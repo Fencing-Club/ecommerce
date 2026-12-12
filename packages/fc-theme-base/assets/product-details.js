@@ -6,6 +6,9 @@ const WIDE = window.matchMedia('(min-width: 750px)');
  * section's sheet: the content moves into the sheet while it's open and back when it closes, so a part keeps its state,
  * such as a Reviews filter. A link on the page to a part, such as the rating's link to Reviews, opens it the same way.
  * When the buy box's options pick another variant, Specifications shows that variant's weight.
+ *
+ * `reveal()` and `close()` are public: the theme editor script (theme-editor.js) opens the part a merchant selects
+ * and closes it when they move on.
  */
 class ProductDetails extends HTMLElement {
   connectedCallback() {
@@ -69,10 +72,26 @@ class ProductDetails extends HTMLElement {
     if (WIDE.matches || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
     const part = link && link.hash.length > 1 ? this.querySelector(`.product-details__part#${CSS.escape(link.hash.slice(1))}`) : null;
-    if (!part?.querySelector(':scope > [data-part-open]')) return;
-    event.preventDefault();
-    this.open(part);
+    if (part && this.reveal(part)) event.preventDefault();
   };
+
+  /**
+   * On phones, opens the part that holds `element`, such as the part itself or a block inside it, in the sheet, as
+   * tapping its row does, and returns true. From 750px, and for Overview, which shows on the page on phones too, the
+   * part is already on the page, so it does nothing and returns false.
+   */
+  reveal(element) {
+    const part = element.closest('.product-details__part');
+    if (WIDE.matches || !part || !this.contains(part) || !part.querySelector(':scope > [data-part-open]')) return false;
+    this.open(part);
+    return true;
+  }
+
+  /** Closes the sheet. Given an element, only while the sheet shows the part that holds it. */
+  close(element) {
+    if (element && this.current?.part !== element.closest('.product-details__part')) return;
+    this.sheet?.close();
+  }
 
   // The close event comes a moment after the sheet closes. If another part opened the sheet in between, that part
   // stays: open() already gave the last one back.

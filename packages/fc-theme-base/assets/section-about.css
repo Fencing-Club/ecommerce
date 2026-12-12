@@ -4,7 +4,7 @@
 .about-closing__intro .block-group {
   gap: var(--spacing-6);
 }
-/* The invitation and its button share a row; phones stack the button under it. */
+/* The invitation and its actions group share a row; phones stack the actions under it. */
 .about-closing__panel {
   display: grid;
   grid-template-columns: minmax(0, 160fr) minmax(0, 99fr);
@@ -18,7 +18,7 @@
 .about-closing__panel > :first-child {
   justify-self: stretch;
 }
-.about-closing__panel .block-group {
+.about-closing__panel > :first-child > .block-group {
   gap: calc(var(--spacing) * 4.5);
 }
 @media (max-width: 989px) {
@@ -36,7 +36,7 @@
     min-height: 0;
     padding: var(--spacing-8) var(--spacing-6) var(--spacing-7);
   }
-  .about-closing__panel .block-group { gap: var(--spacing-4); }
+  .about-closing__panel > :first-child > .block-group { gap: var(--spacing-4); }
   .about-closing__panel > :last-child { padding-top: var(--spacing-2); }
 }
 
@@ -202,30 +202,37 @@
   font-size: var(--text-base);
   line-height: 1.6;
 }
-/* The warehouse photo beside how we work. */
+/* The operations row: the warehouse photo beside how we operate, the photo the wider. A row group holds them, so
+   merchants can swap them or drop the photo, and the copy then takes the full width. */
 .about-principles__operations {
-  display: grid;
-  grid-template-columns: minmax(0, 62fr) minmax(0, 54fr);
-  gap: var(--spacing-24);
-  align-items: center;
   padding-top: var(--spacing-6);
 }
-.about-principles__photo .block-image {
+.about-principles__operations > * > .block-group--row {
+  flex-wrap: nowrap;
+  gap: var(--spacing-24);
+}
+.about-principles__operations > * > .block-group--row > * {
+  flex: 54 1 0;
+  min-width: 0;
+}
+.about-principles__operations > * > .block-group--row > :has(> .block-image) {
+  flex-grow: 62;
+}
+.about-principles__operations .block-image {
   aspect-ratio: 62 / 52;
 }
-.about-principles__copy {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-6);
-}
-.about-principles__copy .block-text--lead {
+.about-principles__operations .block-text--lead {
   line-height: 1.65;
 }
 @media (max-width: 989px) {
   .about-principles__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .about-principles__operations {
-    grid-template-columns: minmax(0, 1fr);
+  .about-principles__operations > * > .block-group--row {
+    flex-direction: column;
+    align-items: stretch;
     gap: var(--spacing-10);
+  }
+  .about-principles__operations > * > .block-group--row > * {
+    flex: none;
   }
 }
 /* Phones list the principles as rows, icon beside text. */
@@ -246,11 +253,9 @@
   }
   .about-principles__grid .block-feature__text { gap: var(--spacing-1-5); }
   .about-principles__grid .block-feature__label { font-size: calc(var(--spacing) * 4.75); }
-  .about-principles__operations {
-    gap: var(--spacing-6);
-    padding-top: var(--spacing-2);
-  }
-  .about-principles__photo .block-image { aspect-ratio: 35 / 28; }
+  .about-principles__operations { padding-top: var(--spacing-2); }
+  .about-principles__operations > * > .block-group--row { gap: var(--spacing-6); }
+  .about-principles__operations .block-image { aspect-ratio: 35 / 28; }
 }
 
 /* sections/about-programs.liquid */
@@ -386,6 +391,20 @@
   object-fit: cover;
   border-radius: var(--radius-xl);
   background: var(--muted);
+}
+/* Photo position Left or Right sets the photo beside the text, taller, on wide screens. */
+@media (min-width: 990px) {
+  .about-section:is(.about-story--image-left, .about-story--image-right) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+  .about-story--image-left .about-story__photo { order: -1; }
+  :is(.about-story--image-left, .about-story--image-right) .about-story__photo { aspect-ratio: 4 / 5; }
+}
+/* Phones and tablets stack the photo under the text, or over it with Photo first. */
+@media (max-width: 989px) {
+  .about-story--image-first .about-story__photo { order: -1; }
 }
 @media (max-width: 749px) {
   .about-story { gap: var(--spacing-6); }
@@ -926,29 +945,21 @@
   .about-stat__label { font-size: var(--text-sm); }
 }
 
-/* About page section shells. Each section puts its blocks on the page gutter, one under another. */
+/* About page section shells. Each section puts its blocks on the page gutter, one under another. The background, the
+   space above and below and the anchor the hero's chapter links jump to come from the section's settings, through
+   section-shell.css. */
 
 .about-section {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-16);
-  padding: calc(var(--spacing) * 34) var(--page-gutter);
-  background: var(--background);
+  padding: calc(var(--spacing) * 34 * var(--section-space, 1)) var(--page-gutter);
   color: var(--foreground);
-}
-
-.about-section--muted {
-  background: var(--muted);
 }
 
 /* A section that opens with a phase heading sits closer to the section above it. */
 .about-section--phase {
-  padding-top: calc(var(--spacing) * 30);
-}
-
-/* The hero's chapter links jump to these ids, so they clear the header that slides back in on the way up. */
-.about-section[id] {
-  scroll-margin-top: var(--header-height, 0px);
+  padding-top: calc(var(--spacing) * 30 * var(--section-space, 1));
 }
 
 /* The About page is editorial, so its headings run a step larger than the rest of the store: Large is the chapter
@@ -981,28 +992,6 @@
   color: var(--foreground);
 }
 
-/* A dark panel or section, like the support band. Text and borders turn light, and inside it a primary button is
-   light with dark text. A custom property reads the values its own element sets, so the button text is set one
-   level in. */
-.about-dark {
-  --background: #09090b; /* zinc-950 */
-  --foreground: var(--primary-foreground);
-  --primary: var(--primary-foreground);
-  --muted: color-mix(in srgb, var(--primary-foreground) 6%, transparent);
-  --muted-foreground: #9f9fa9; /* zinc-400 */
-  --border: color-mix(in srgb, var(--primary-foreground) 12%, transparent);
-  --input: color-mix(in srgb, var(--primary-foreground) 40%, transparent);
-  --accent: color-mix(in srgb, var(--primary-foreground) 8%, transparent);
-  --accent-foreground: var(--primary-foreground);
-  --ring: var(--primary-foreground);
-  background: var(--background);
-  color: var(--foreground);
-}
-
-.about-dark > * {
-  --primary-foreground: #09090b; /* zinc-950 */
-}
-
 @media (max-width: 989px) {
   .about-section .block-heading--lg {
     font-size: var(--text-5xl);
@@ -1016,11 +1005,11 @@
 @media (max-width: 749px) {
   .about-section {
     gap: var(--spacing-7);
-    padding-block: calc(var(--spacing) * 18);
+    padding-block: calc(var(--spacing) * 18 * var(--section-space, 1));
   }
 
   .about-section--phase {
-    padding-top: calc(var(--spacing) * 18);
+    padding-top: calc(var(--spacing) * 18 * var(--section-space, 1));
   }
 
   .about-section .block-heading--lg {

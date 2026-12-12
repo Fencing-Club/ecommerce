@@ -1,11 +1,12 @@
 import { expect, within } from 'storybook/test';
+import { section } from '../../liquid.js';
 import { blogs } from '../../store.js';
 import { templateSection } from '../../templates.js';
 
 /**
- * `sections/main-blog.liquid` as `templates/blog.json` sets it up, on the store's Journal: tag filters in the
- * template's order, the newest article as the feature, then the rest as cards. A tag's page adds the tag to the
- * breadcrumbs.
+ * `sections/main-blog.liquid` as `templates/blog.json` sets it up, on the store's Journal: the static Breadcrumbs block,
+ * the static header group with the page's heading and intro, tag filters in the template's order, the newest article
+ * as the feature, then the rest as cards. A tag's page adds the tag to the breadcrumbs.
  */
 export default {
   title: 'Sections/Journal/Blog',
@@ -50,5 +51,31 @@ export const Tag = {
     await expect(within(breadcrumb).getByText('Gear')).toHaveAttribute('aria-current', 'page');
     const filters = canvas.getByRole('navigation', { name: 'Filter articles by tag' });
     await expect(within(filters).getByRole('link', { name: 'Gear' })).toHaveAttribute('aria-current', 'page');
+  },
+};
+
+/** The header group takes other blocks too, such as an eyebrow over the heading. */
+export const Eyebrow = {
+  render: section('main-blog', {
+    staticBlocks: [
+      { id: 'breadcrumbs', type: 'breadcrumbs', settings: {} },
+      {
+        id: 'header',
+        type: 'group',
+        settings: { direction: 'column', gap: 'md', align: 'stretch' },
+        blocks: [
+          { id: 'eyebrow', type: 'text', settings: { text: '<p>From the club</p>', style: 'eyebrow' } },
+          { id: 'heading', type: 'heading', settings: { heading: 'The Journal', tag: 'h1', size: 'xl' } },
+        ],
+      },
+    ],
+    variables: { blog: blogs.journal },
+    globals: { request: { page_type: 'blog' } },
+  }),
+  play: async ({ canvas }) => {
+    const heading = canvas.getByRole('heading', { level: 1, name: 'The Journal' });
+    const eyebrow = canvas.getByText('From the club');
+    await expect(eyebrow.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(canvas.queryByText(/Technique, gear guides, and stories/)).toBeNull();
   },
 };

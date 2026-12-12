@@ -1,5 +1,5 @@
 import { expect, waitFor } from 'storybook/test';
-import { loadModule } from '../../liquid.js';
+import { loadModule, loadStylesheet } from '../../liquid.js';
 import { squarePhotos, product as storeProduct } from '../../store.js';
 import { templateSection } from '../../templates.js';
 
@@ -7,13 +7,15 @@ const storageKey = 'fc:recently-viewed';
 const mask = 'novus-epee-fencing-mask-350n';
 const glove = '3-weapon-washable-pro-grip-glove';
 const longName = 'saber-electric-800n-pro-grip-glove-fie';
+const socks = 'standard-socks-2-pack';
+const foil = 'plastic-kids-training-foil';
 
 /** A store product as Shopify's product JSON gives it, with its first square photo. */
 const productJson = (handle) => {
   const { title, url, price } = storeProduct(handle);
   return { handle, title, url, price, featured_image: squarePhotos(handle)[0].src };
 };
-const products = Object.fromEntries([mask, glove, longName].map((handle) => [handle, productJson(handle)]));
+const products = Object.fromEntries([mask, glove, longName, socks, foil].map((handle) => [handle, productJson(handle)]));
 
 /** Stands in for Shopify's product JSON while a story runs, and puts the given handles in this browser's history. */
 const history = (handles) => () => {
@@ -30,7 +32,7 @@ const history = (handles) => () => {
 };
 
 /**
- * `sections/recently-viewed.liquid` as `templates/collection.json` sets it up, with `assets/recently-viewed.js`: up to six
+ * `sections/recently-viewed.liquid` as `templates/collection.json` sets it up, with `assets/recently-viewed.js`: up to four
  * of the products this shopper looked at last, kept
  * in their browser and read from Shopify's product JSON so prices stay current. Hidden until there's one to show. A
  * long name wraps to two lines, then cuts off.
@@ -59,9 +61,48 @@ export const Products = {
   },
 };
 
+/** Products to show caps the row: the newest four of five show. */
+export const NewestFour = {
+  beforeEach: history([mask, glove, longName, socks, foil]),
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByRole('heading', { level: 2, name: 'Recently viewed' })).toBeVisible());
+    await waitFor(() => expect(canvas.getAllByRole('listitem')).toHaveLength(4));
+    await expect(canvas.queryByRole('link', { name: new RegExp(storeProduct(foil).title) })).toBeNull();
+  },
+};
+
 export const NothingViewed = {
   beforeEach: history([]),
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('heading', { name: 'Recently viewed' })).toBeNull();
+  },
+};
+
+const themeEditor = { globals: { request: { page_type: 'collection', design_mode: true } } };
+
+/**
+ * In the theme editor a shopper's history isn't there to show, so a placeholder says what shows here and lets the
+ * merchant select the section. Shoppers never get it.
+ */
+export const InTheThemeEditor = {
+  beforeEach: history([]),
+  render: templateSection('collection', 'recently-viewed', themeEditor),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Recently viewed' })).toBeVisible();
+    await expect(canvas.getByText('The products a shopper viewed last show here')).toBeVisible();
+    await expect(canvas.getByText('Shoppers see this section once they’ve viewed a product.')).toBeVisible();
+    await expect(canvas.queryByRole('button', { name: 'Clear' })).toBeNull();
+  },
+};
+
+/** With history in the editor's browser, the list shows in the placeholder's place. */
+export const InTheThemeEditorWithHistory = {
+  beforeEach: history([mask, glove]),
+  loaders: [loadStylesheet('section-recently-viewed.css')],
+  render: templateSection('collection', 'recently-viewed', themeEditor),
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByRole('link', { name: /Novus Epee Mask 350N/ })).toBeVisible());
+    await expect(canvas.getAllByRole('heading', { name: 'Recently viewed' })).toHaveLength(1);
+    await expect(canvas.getByText('The products a shopper viewed last show here')).not.toBeVisible();
   },
 };

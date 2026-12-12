@@ -15,7 +15,9 @@
 .size-chart { display: block; min-width: 0; container-type: inline-size; }
 .size-charts-page__main { padding: 2.4rem var(--page-gutter) 4rem; }
 .size-charts-page__columns { display: grid; gap: 2.4rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
-.size-charts-page__title { margin: 0 0 3.2rem; font-size: 3.2rem; }
+/* The directory's header group: an Extra large heading at the directory's own size. */
+.size-charts-page__header { margin: 0 0 3.2rem; }
+.size-charts-page__header .block-heading--xl { font-size: 3.2rem; }
 .size-charts-page h1,
 .size-charts-page h2,
 .size-charts-page h3,
@@ -85,7 +87,7 @@
 @media (min-width: 750px) {
   .size-chart-directory { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .size-charts-page__main--columns-1 .size-chart-directory { grid-template-columns: minmax(0, 1fr); }
-  .size-charts-page__title { font-size: 4rem; }
+  .size-charts-page__header .block-heading--xl { font-size: 4rem; }
 }
 @media (min-width: 1100px) {
   .size-charts-page__main--columns-3 .size-chart-directory { grid-template-columns: repeat(3, minmax(0, 1fr)); }

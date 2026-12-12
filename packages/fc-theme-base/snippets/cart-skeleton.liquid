@@ -21,7 +21,7 @@
     </ul>
   {%- when 'progress' -%}
     <div class="fc-skeleton-progress" aria-hidden="true">
-      <span class="fc-skeleton-row"><span class="fc-bone" style="--w: 200px"></span><span class="fc-bone" style="--w: 110px; --h: 12px"></span></span>
+      <span class="fc-bone" style="--w: 240px"></span>
       <span class="fc-bone fc-bone--track"></span>
       <span class="fc-skeleton-row"><span class="fc-bone" style="--w: 36px; --h: 10px"></span><span class="fc-bone" style="--w: 36px; --h: 10px"></span><span class="fc-bone" style="--w: 36px; --h: 10px"></span></span>
     </div>
@@ -38,6 +38,9 @@
         <span class="fc-skeleton-row"><span class="fc-bone" style="--w: 170px; --h: 12px"></span><span class="fc-bone" style="--w: 100px; --h: 12px"></span></span>
       </span>
       <span class="fc-skeleton-checkout">{% render 'ui-icon', icon: 'lock', size: 16 %}{{ 'sections.cart.checkout' | t }}</span>
+      {%- if additional_checkout_buttons -%}
+        <span class="fc-skeleton-row fc-skeleton-row--express"><span class="fc-bone fc-bone--control"></span><span class="fc-bone fc-bone--control"></span><span class="fc-bone fc-bone--control"></span></span>
+      {%- endif -%}
       <span class="fc-skeleton-row fc-skeleton-row--center"><span class="fc-bone" style="--w: 130px; --h: 12px"></span></span>
     </div>
 {%- endcase -%}

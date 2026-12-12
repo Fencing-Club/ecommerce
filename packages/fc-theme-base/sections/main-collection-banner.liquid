@@ -3,11 +3,12 @@
 <script src="{{ 'collection-page.js' | asset_url }}" type="module"></script>
 
 {%- comment -%}
-  The collection's breadcrumbs, title, description, trust lines and the categories under it. The breadcrumbs and
-  categories come from the main menu, where the collection sits up to three levels deep.
+  The collection's breadcrumbs, title, description, trust lines and the categories under it. The breadcrumbs (a static
+  Breadcrumbs block) and categories come from the main menu, where the collection sits up to three levels deep. The
+  trust lines are Trust line blocks.
 {%- endcomment -%}
 <header class="collection-hero page-width">
-  {%- render 'collection-category-tree', collection: collection, style: 'breadcrumbs' -%}
+  {%- content_for 'block', type: 'breadcrumbs', id: 'breadcrumbs' -%}
 
   <div class="collection-hero__head">
     <div class="collection-hero__intro">
@@ -29,9 +30,9 @@
               {{- 'collections.hero.read_more' | t -}}
             </button>
           {%- endif -%}
-          {%- if section.settings.show_guide and section.settings.guide_anchor != blank -%}
+          {%- if section.settings.show_guide -%}
             {%- assign guide_title = collection.title | downcase -%}
-            <a class="collection-hero__guide" href="#{{ section.settings.guide_anchor | escape }}">
+            <a class="collection-hero__guide" href="#BuyingGuide">
               {{- 'collections.hero.guide' | t: title: guide_title -}}
               {%- render 'ui-icon', icon: 'arrow-down', size: 14 -%}
             </a>
@@ -40,35 +41,9 @@
       {%- endif -%}
     </div>
 
-    {%- comment -%}
-      A free shipping line takes its minimum from Theme settings > Cart, as the cart does, and only shoppers who get
-      free shipping see it.
-    {%- endcomment -%}
-    {%- capture trust_lines -%}
-      {%- for block in section.blocks -%}
-        {%- liquid
-          assign text = block.settings.text | escape
-          if block.settings.content == 'free_shipping'
-            capture free_shipping
-              render 'cart-free-shipping'
-            endcapture
-            assign free_shipping = free_shipping | plus: 0
-            if free_shipping == 0
-              continue
-            endif
-            assign amount = free_shipping | money_without_trailing_zeros
-            assign text = 'general.free_shipping' | t: amount: amount
-          endif
-        -%}
-        <li class="collection-hero__trust-item" {{ block.shopify_attributes }}>
-          {%- render 'ui-icon', icon: block.settings.icon, size: 16 -%}
-          <span>{{ text }}</span>
-        </li>
-      {%- endfor -%}
-    {%- endcapture -%}
-    {%- if trust_lines != blank -%}
-      <ul class="collection-hero__trust list-unstyled">{{ trust_lines }}</ul>
-    {%- endif -%}
+    <div class="collection-hero__trust">
+      {%- content_for 'blocks' -%}
+    </div>
   </div>
 
   {%- if section.settings.show_categories -%}
@@ -80,58 +55,29 @@
 {
   "name": "t:sections.main-collection-banner.name",
   "class": "section",
+  "blocks": [{ "type": "trust-line" }],
+  "max_blocks": 4,
   "settings": [
     {
       "type": "checkbox",
       "id": "show_guide",
-      "label": "Link to the buying guide",
-      "info": "Shows How to choose and the collection's name, linking down to the buying guide section.",
+      "label": "t:sections.main-collection-banner.settings.show_guide.label",
+      "info": "t:sections.main-collection-banner.settings.show_guide.info",
       "default": true
     },
-    { "type": "text", "id": "guide_anchor", "label": "Buying guide anchor", "default": "BuyingGuide" },
-    { "type": "checkbox", "id": "show_categories", "label": "Show categories", "default": true },
+    {
+      "type": "checkbox",
+      "id": "show_categories",
+      "label": "t:sections.main-collection-banner.settings.show_categories.label",
+      "default": true
+    },
     {
       "type": "paragraph",
-      "content": "Categories are the menu items under this collection in the main menu."
-    }
-  ],
-  "blocks": [
+      "content": "t:sections.main-collection-banner.settings.categories_info.content"
+    },
     {
-      "type": "trust",
-      "name": "Trust line",
-      "limit": 4,
-      "settings": [
-        {
-          "type": "select",
-          "id": "content",
-          "label": "Shows",
-          "info": "Free shipping uses the minimum in Theme settings > Cart and shows only to shoppers who get it.",
-          "default": "custom",
-          "options": [
-            { "value": "custom", "label": "Your own text" },
-            { "value": "free_shipping", "label": "Free shipping" }
-          ]
-        },
-        {
-          "type": "select",
-          "id": "icon",
-          "label": "Icon",
-          "default": "package-check",
-          "options": [
-            { "value": "truck", "label": "Truck" },
-            { "value": "package-check", "label": "Package" },
-            { "value": "users", "label": "People" },
-            { "value": "shield-check", "label": "Shield" }
-          ]
-        },
-        {
-          "type": "text",
-          "id": "text",
-          "label": "Text",
-          "default": "In stock and packed by our team",
-          "visible_if": "{{ block.settings.content == 'custom' }}"
-        }
-      ]
+      "type": "paragraph",
+      "content": "t:sections.main-collection-banner.settings.trust_info.content"
     }
   ]
 }

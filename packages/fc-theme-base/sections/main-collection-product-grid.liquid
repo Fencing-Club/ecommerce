@@ -35,10 +35,7 @@
       {%- endif -%}
       {%- liquid
         assign filters_id = 'CollectionFilters-' | append: section.id
-        assign guide_url = blank
-        if section.settings.guide_anchor != blank
-          assign guide_url = '#' | append: section.settings.guide_anchor
-        endif
+        assign guide_url = '#BuyingGuide'
         assign toolbar_filters_id = blank
         assign filter_drawer = blank
       -%}
@@ -246,7 +243,13 @@
         }
       ]
     },
-    { "type": "text", "id": "add_label", "label": "Add button label", "default": "Add to cart" },
+    {
+      "type": "text",
+      "id": "add_label",
+      "label": "t:sections.main-collection-product-grid.settings.add_label.label",
+      "default": "Add to cart",
+      "visible_if": "{{ section.settings.quick_add == 'standard' }}"
+    },
     {
       "type": "header",
       "content": "t:sections.main-collection-product-grid.settings.header__1.content"
@@ -264,20 +267,24 @@
       "default": true,
       "label": "t:sections.main-collection-product-grid.settings.enable_sorting.label"
     },
-    { "type": "text", "id": "sort_label", "label": "Sort prefix", "default": "Sort:" },
-    { "type": "text", "id": "load_more_label", "label": "Next page label", "default": "Load more" },
     {
       "type": "text",
-      "id": "guide_anchor",
-      "label": "Buying guide anchor",
-      "info": "The protection levels help links to the buying guide section with this anchor.",
-      "default": "BuyingGuide"
+      "id": "sort_label",
+      "label": "t:sections.main-collection-product-grid.settings.sort_label.label",
+      "default": "Sort:",
+      "visible_if": "{{ section.settings.enable_sorting }}"
+    },
+    {
+      "type": "text",
+      "id": "load_more_label",
+      "label": "t:sections.main-collection-product-grid.settings.load_more_label.label",
+      "default": "Load more"
     },
     {
       "type": "url",
       "id": "contact_url",
-      "label": "Ask us to find it link",
-      "info": "Shown when filters leave nothing. Leave empty to hide the button."
+      "label": "t:sections.main-collection-product-grid.settings.contact_url.label",
+      "info": "t:sections.main-collection-product-grid.settings.contact_url.info"
     },
     {
       "type": "header",

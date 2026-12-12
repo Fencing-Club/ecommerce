@@ -2,6 +2,41 @@
   "sections": {
     "cart-items": {
       "type": "main-cart-items",
+      "blocks": {
+        "trust": {
+          "type": "_cart-trust",
+          "static": true,
+          "settings": {},
+          "blocks": {
+            "returns": {
+              "type": "trust-line",
+              "settings": {
+                "content": "custom",
+                "icon": "rotate-ccw",
+                "text": "Free 30-day returns",
+                "detail": ""
+              }
+            },
+            "checkout": {
+              "type": "trust-line",
+              "settings": {
+                "content": "custom",
+                "icon": "shield-check",
+                "text": "Secure checkout",
+                "detail": ""
+              }
+            }
+          },
+          "block_order": ["returns", "checkout"]
+        },
+        "popular": {
+          "type": "_popular-collections",
+          "static": true,
+          "settings": {
+            "heading": "Popular with new fencers"
+          }
+        }
+      },
       "settings": {}
     }
   },

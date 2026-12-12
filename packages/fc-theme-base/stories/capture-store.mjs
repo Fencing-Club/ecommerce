@@ -72,7 +72,8 @@ try {
     `query($after: String) { products(first: 50, after: $after) { nodes { handle title vendor productType tags
       media(first: 6) { nodes { preview { image { ${imageFields} } } } }
       options { name optionValues { name } }
-      variants(first: 100) { nodes { title price compareAtPrice availableForSale inventoryQuantity selectedOptions { value } } } }
+      variants(first: 100) { nodes { title price compareAtPrice availableForSale inventoryQuantity selectedOptions { value }
+        unitPrice { amount } unitPriceMeasurement { referenceValue referenceUnit } } } }
       pageInfo { hasNextPage endCursor } } }`,
     'products',
   ).map((product) => ({
@@ -90,6 +91,8 @@ try {
       available: variant.availableForSale,
       quantity: variant.inventoryQuantity,
       options: variant.selectedOptions.map((option) => option.value),
+      // Only a variant set to show its unit price has one.
+      ...(variant.unitPrice && { unitPrice: { amount: variant.unitPrice.amount, ...variant.unitPriceMeasurement } }),
     })),
   }));
 

@@ -1,0 +1,19 @@
+{% doc %}
+  The article's text, in the reading column.
+{% enddoc %}
+<div class="article-template__content page-width page-width--narrow rte" {{ block.shopify_attributes }}>
+  {{ article.content }}
+</div>
+
+{% schema %}
+{
+  "name": "t:blocks.article_content.name",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:blocks.article_content.settings.paragraph.content"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.article_content.name" }]
+}
+{% endschema %}
