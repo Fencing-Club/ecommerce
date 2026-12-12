@@ -1,8 +1,9 @@
 api_version = "2026-10"
 
 [[extensions]]
-name = "t:name"
-description = "t:description"
+# The checkout editor lists the block by this name, and shows a translation key here as it is.
+name = "Trust signals"
+description = "Shows the trust signals set to Thank you page in Merchant Kit. Add it to the Thank you and Order status pages."
 handle = "trust-signals-checkout"
 uid = "7318647c-dcf3-ee76-c925-29965fd1e289e69f568c"
 type = "ui_extension"

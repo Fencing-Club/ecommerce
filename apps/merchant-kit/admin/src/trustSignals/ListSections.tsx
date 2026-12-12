@@ -163,26 +163,33 @@ type PlaceRowProps = {
 function PlaceRow({ name, detail, status, action }: PlaceRowProps) {
   return (
     <s-box paddingBlock="small-300" borderStyle="none none solid none" borderWidth="base" borderColor="base">
-      <s-grid gridTemplateColumns="1fr auto" gap="small-300" alignItems="center">
-        <s-stack gap="small-500">
-          <s-text type="strong">{name}</s-text>
-          <s-text color="subdued">{detail}</s-text>
-        </s-stack>
-        <s-stack direction="inline" gap="small-300" alignItems="center" justifyContent="end">
-          {status?.shown ? (
-            <s-stack direction="inline" gap="small-400" alignItems="center">
-              <s-icon type="check-circle" tone="success" />
-              <s-text>{status.label}</s-text>
-            </s-stack>
-          ) : null}
-          {status && !status.shown ? <s-text color="subdued">{status.label}</s-text> : null}
-          {action ? (
-            <s-button href={action.href} target="_blank" accessibilityLabel={action.accessibilityLabel}>
-              {action.label}
-            </s-button>
-          ) : null}
-        </s-stack>
-      </s-grid>
+      {/* On a phone, the status and button go under the place's description so it keeps the row's width. */}
+      <s-query-container>
+        <s-grid
+          gridTemplateColumns="@container (inline-size > 400px) 1fr auto, 1fr"
+          gap="small-300"
+          alignItems="center"
+        >
+          <s-stack gap="small-500">
+            <s-text type="strong">{name}</s-text>
+            <s-text color="subdued">{detail}</s-text>
+          </s-stack>
+          <s-stack direction="inline" gap="small-300" alignItems="center">
+            {status?.shown ? (
+              <s-stack direction="inline" gap="small-400" alignItems="center">
+                <s-icon type="check-circle" tone="success" />
+                <s-text>{status.label}</s-text>
+              </s-stack>
+            ) : null}
+            {status && !status.shown ? <s-text color="subdued">{status.label}</s-text> : null}
+            {action ? (
+              <s-button href={action.href} target="_blank" accessibilityLabel={action.accessibilityLabel}>
+                {action.label}
+              </s-button>
+            ) : null}
+          </s-stack>
+        </s-grid>
+      </s-query-container>
     </s-box>
   )
 }

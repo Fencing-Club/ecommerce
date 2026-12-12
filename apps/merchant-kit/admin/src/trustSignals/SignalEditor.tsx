@@ -651,50 +651,59 @@ function PlaceChoice({
   }
   return (
     <s-box paddingBlock="small-300" borderStyle="none none solid none" borderWidth="base" borderColor="base">
-      <s-grid gridTemplateColumns="1fr auto" gap="small-300" alignItems="center">
-        <s-checkbox
-          label={t(`places.${place}`)}
-          details={details}
-          checked={checked}
-          onChange={(event) => onChange(event.currentTarget.checked)}
-        />
-        <s-stack direction="inline" gap="small-300" alignItems="center" justifyContent="end">
-          {status?.kind === "theme" || status?.kind === "added" ? (
-            <s-stack direction="inline" gap="small-400" alignItems="center">
-              <s-icon type="check-circle" tone="success" />
-              <s-text>{t(status.kind === "theme" ? "where.byTheme" : "where.added")}</s-text>
+      {/* On a phone, the status and button go under the place so its name and details keep the row's width. */}
+      <s-query-container>
+        <s-grid
+          gridTemplateColumns="@container (inline-size > 400px) 1fr auto, 1fr"
+          gap="small-300"
+          alignItems="center"
+        >
+          <s-checkbox
+            label={t(`places.${place}`)}
+            details={details}
+            checked={checked}
+            onChange={(event) => onChange(event.currentTarget.checked)}
+          />
+          {status || place === "thank_you" ? (
+            <s-stack direction="inline" gap="small-300" alignItems="center">
+              {status?.kind === "theme" || status?.kind === "added" ? (
+                <s-stack direction="inline" gap="small-400" alignItems="center">
+                  <s-icon type="check-circle" tone="success" />
+                  <s-text>{t(status.kind === "theme" ? "where.byTheme" : "where.added")}</s-text>
+                </s-stack>
+              ) : null}
+              {status?.kind === "missing" ? <s-text color="subdued">{t("where.notAdded")}</s-text> : null}
+              {status?.kind === "partial" ? (
+                <s-text color="subdued">
+                  {t("where.partial", {
+                    count: status.missing.length,
+                    templates: i18n.formatList(
+                      status.missing.map((name) => (name === "default" ? t("where.defaultTemplate") : name))
+                    )
+                  })}
+                </s-text>
+              ) : null}
+              {addBlock !== undefined && isThemePlace(place) ? (
+                <s-button
+                  href={addBlockUrl(appId, place, addBlock)}
+                  target="_blank"
+                  accessibilityLabel={
+                    // The bar's button needs no more: there's one bar, and its name keeps the words it shows.
+                    place === "announcement" ? undefined : t("edit.addBlockTo", { place: t(`placesLower.${place}`) })
+                  }
+                >
+                  {t(place === "announcement" ? "where.addBar" : "where.addBlock")}
+                </s-button>
+              ) : null}
+              {place === "thank_you" ? (
+                <s-button href={checkoutEditorUrl} target="_blank">
+                  {t("where.openCheckoutEditor")}
+                </s-button>
+              ) : null}
             </s-stack>
           ) : null}
-          {status?.kind === "missing" ? <s-text color="subdued">{t("where.notAdded")}</s-text> : null}
-          {status?.kind === "partial" ? (
-            <s-text color="subdued">
-              {t("where.partial", {
-                count: status.missing.length,
-                templates: i18n.formatList(
-                  status.missing.map((name) => (name === "default" ? t("where.defaultTemplate") : name))
-                )
-              })}
-            </s-text>
-          ) : null}
-          {addBlock !== undefined && isThemePlace(place) ? (
-            <s-button
-              href={addBlockUrl(appId, place, addBlock)}
-              target="_blank"
-              accessibilityLabel={
-                // The bar's button needs no more: there's one bar, and its name keeps the words it shows.
-                place === "announcement" ? undefined : t("edit.addBlockTo", { place: t(`placesLower.${place}`) })
-              }
-            >
-              {t(place === "announcement" ? "where.addBar" : "where.addBlock")}
-            </s-button>
-          ) : null}
-          {place === "thank_you" ? (
-            <s-button href={checkoutEditorUrl} target="_blank">
-              {t("where.openCheckoutEditor")}
-            </s-button>
-          ) : null}
-        </s-stack>
-      </s-grid>
+        </s-grid>
+      </s-query-container>
     </s-box>
   )
 }
@@ -725,6 +734,7 @@ function CountriesSection(props: CountriesProps) {
     <s-section heading={t("edit.shoppers")}>
       <s-choice-list
         id={fieldIds.countries}
+        name="shoppers"
         label={t("edit.shoppers")}
         labelAccessibilityVisibility="exclusive"
         values={[props.someCountries ? "some" : "everyone"]}

@@ -76,6 +76,10 @@ Checkout gives an extension neither the store's currency, its contact email and 
 signal that uses `{free_shipping_minimum}`, `{support_email}` or `{support_phone}` doesn't show there; the page says
 so when one is set to Thank you page.
 
+The block reads the list as an app metafield, which checkout gives only to apps with protected customer data access;
+see [releasing](releasing.md#protected-customer-data). Its name in the checkout editor is plain text in
+`shopify.extension.toml`, because the editor shows a `t:` key there as it is.
+
 ## Themes with their own code
 
 A theme can read the list in its own markup instead of using the blocks. Its code reads the metafield under the app's
