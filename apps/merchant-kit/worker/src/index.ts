@@ -1,19 +1,21 @@
 // Merchant Kit's server. It serves the embedded admin and answers its calls, takes shoppers' back-in-stock requests
 // through the app proxy and emails them when stock comes back, and keeps the storefront copy in step when offers and
 // rewards change outside the app, such as an offer paused on Shopify's Discounts list or the free shipping rate edited
-// in the shipping settings: Shopify reports each discount and shipping profile change by webhook, and the Worker
-// rebuilds the copy with the app's own code. It also adds the custom gifts a shopper chose to each new order, and records
-// the rewards each order got for the Rewards page's results. Once a
-// day it rebuilds every connected shop's copy and refreshes its store facts from Shopify's shipping settings, once an
-// hour it sends any alerts a missed webhook left waiting, and every five minutes it turns free shipping's rates on or
-// off at its dates. See docs/sync-worker.md and docs/app-home.md.
+// in the shipping settings. Shopify reports each change as an event, which waits in an SQS queue the Worker reads each
+// minute, and the Worker rebuilds the copy with the app's own code. It also adds the custom gifts a shopper chose to
+// each new order, and records the rewards each order got for the Rewards page's results. Once a day it rebuilds every
+// connected shop's copy and refreshes its store facts from Shopify's shipping settings, once an hour it sends any
+// alerts left waiting, and every five minutes it turns free shipping's rates on or off at its dates. See
+// docs/sync-worker.md, docs/events.md and docs/app-home.md.
 import { syncFreeShippingDates, syncStorefrontRewards } from "../../shared/rewardsAdmin"
 import { rewardedOrdersMeta } from "../../shared/rewardsResults"
 import { syncStoreFacts } from "../../shared/storeFactsSync"
 import { syncStorefrontOffers } from "../../shared/storefrontOffers"
 import { handleApi } from "./api"
 import { handleAppProxy } from "./appProxy"
+import { type ShopifyEvent, shopifyEvent } from "./events"
 import { addCustomGiftsToOrder } from "./orderGifts"
+import { readQueue, sqsQueue } from "./queue"
 import { forgetCustomer, forgetShopRestock, hasWaitingFor, sendRestockAlerts, sweepRestock } from "./restock"
 import { forgetRewardOrder, forgetShopResults, hasRewardedOrders, recordRewardOrder } from "./rewardResults"
 import { removeSendingDomain } from "./sender"
@@ -25,7 +27,6 @@ import {
   type Env,
   forgetShop,
   idTokenShop,
-  isSignedWebhook,
   shopAdmin,
   shopDomain
 } from "./shopify"
@@ -68,11 +69,15 @@ async function connect(request: Request, env: Env) {
   return new Response(null, { status: 204, headers: corsHeaders })
 }
 
-/** The order an order webhook names: it carries only the order's ID. */
-function webhookOrder(body: ArrayBuffer) {
-  const { admin_graphql_api_id: orderId } = jsonObject(body)
+/** The fields of an event's payload, or of a value in it, or none when it isn't an object. */
+const fields = (value: unknown): Record<string, unknown> =>
+  typeof value === "object" && value !== null ? Object.fromEntries(Object.entries(value)) : {}
+
+/** The order an order event names: it carries only the order's ID. */
+function eventOrder(payload: unknown) {
+  const orderId = fields(payload).admin_graphql_api_id
   if (typeof orderId !== "string") {
-    throw new Error("The order webhook named no order")
+    throw new Error("The order event named no order")
   }
   return orderId
 }
@@ -81,8 +86,8 @@ function webhookOrder(body: ArrayBuffer) {
  * Adds the custom gifts a new order's shopper chose to it, and records the rewards it got. Each runs even when the
  * other fails, and then the first failure is thrown. A shop that never connected has no token, so it's left alone.
  */
-async function orderCreated(env: Env, shop: string, body: ArrayBuffer) {
-  const orderId = webhookOrder(body)
+async function orderCreated(env: Env, shop: string, payload: unknown) {
+  const orderId = eventOrder(payload)
   const token = await accessToken(env, shop)
   if (!token) {
     return
@@ -108,7 +113,7 @@ const syncTopics = new Set([
   "profiles/delete"
 ])
 
-/** What the Worker can hand work that outlasts its answer, so a webhook is answered within Shopify's few seconds. */
+/** What the Worker can hand work that outlasts the scheduled event. */
 type Context = { waitUntil(promise: Promise<unknown>): void }
 
 /**
@@ -123,27 +128,19 @@ async function eraseShop(env: Env, shop: string) {
   await forgetShop(env, shop)
 }
 
-const jsonObject = (body: ArrayBuffer): Record<string, unknown> => {
-  try {
-    const parsed: unknown = JSON.parse(new TextDecoder().decode(body))
-    return typeof parsed === "object" && parsed !== null ? Object.fromEntries(Object.entries(parsed)) : {}
-  } catch {
-    return {}
-  }
-}
-
-/** Sends the alerts a stock change makes due, after answering Shopify, when anyone waits for the item. */
-async function stockChanged(env: Env, shop: string, payload: Record<string, unknown>, context: Context) {
+/**
+ * Sends the alerts a stock change makes due, when anyone waits for the item. A failed send is logged rather than
+ * tried again from the queue: the hourly sweep sends what's left waiting.
+ */
+async function stockChanged(env: Env, shop: string, payload: Record<string, unknown>) {
   const item = payload.inventory_item_id
   if (typeof item !== "number" && typeof item !== "string") {
     return
   }
   const inventoryItemId = `gid://shopify/InventoryItem/${item}`
   if (await hasWaitingFor(env, shop, inventoryItemId)) {
-    context.waitUntil(
-      sendRestockAlerts(env, shop, { inventoryItemIds: [inventoryItemId] }).catch((error: unknown) =>
-        console.error(`Back-in-stock alerts for ${shop} failed`, error)
-      )
+    await sendRestockAlerts(env, shop, { inventoryItemIds: [inventoryItemId] }).catch((error: unknown) =>
+      console.error(`Back-in-stock alerts for ${shop} failed`, error)
     )
   }
 }
@@ -151,46 +148,46 @@ async function stockChanged(env: Env, shop: string, payload: Record<string, unkn
 /**
  * A discount or shipping profile change rebuilds the shop's copy, a stock change sends the alerts it makes due, a new
  * order gets its custom gifts and its rewards recorded, and a cancelled one leaves the results. Uninstalling drops the
- * shop's tokens. Of Shopify's privacy requests, a customer's
- * redaction drops their back-in-stock requests, and the shop's redaction, two days after it uninstalls, erases all it
- * had. A customer's data request needs only an answer: staff find what the app holds for an address on the Back in
- * stock page. A failed webhook answers 500, so Shopify sends it again.
+ * shop's tokens. Of Shopify's privacy requests, a customer's redaction drops their back-in-stock requests, and the
+ * shop's redaction, two days after it uninstalls, erases all it had. A customer's data request needs only an answer: staff find what the app holds for an address on the Back in
+ * stock page.
  */
-async function webhook(request: Request, env: Env, context: Context) {
-  const body = await request.arrayBuffer()
-  if (!(await isSignedWebhook(body, request.headers.get("x-shopify-hmac-sha256"), env.SHOPIFY_CLIENT_SECRET))) {
-    return new Response(null, { status: 401 })
+async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
+  if (topic === "app/uninstalled") {
+    await forgetShop(env, shop)
+  } else if (topic === "shop/redact") {
+    await eraseShop(env, shop)
+  } else if (topic === "customers/redact") {
+    const { email } = fields(fields(payload).customer)
+    if (typeof email === "string") {
+      await forgetCustomer(env, shop, email)
+    }
+  } else if (topic === "inventory_levels/update") {
+    await stockChanged(env, shop, fields(payload))
+  } else if (syncTopics.has(topic)) {
+    await syncShop(env, shop)
+  } else if (topic === "orders/create") {
+    await orderCreated(env, shop, payload)
+  } else if (topic === "orders/cancelled") {
+    await forgetRewardOrder(env, shop, eventOrder(payload))
   }
-  const shop = request.headers.get("x-shopify-shop-domain") ?? ""
-  const topic = request.headers.get("x-shopify-topic") ?? ""
-  if (!shopDomain.test(shop)) {
-    return new Response(null, { status: 400 })
+}
+
+/**
+ * Handles one queue message. One that isn't a Shopify event is logged and dropped, as trying it again can't help. A
+ * failed event throws, so it stays queued and is tried again.
+ */
+export async function receiveEvent(env: Env, body: string) {
+  const event = shopifyEvent(body)
+  if (!event) {
+    console.warn("Dropped a queue message that isn't a Shopify event")
+    return
   }
   try {
-    if (topic === "app/uninstalled") {
-      await forgetShop(env, shop)
-    } else if (topic === "shop/redact") {
-      await eraseShop(env, shop)
-    } else if (topic === "customers/redact") {
-      const { customer } = jsonObject(body)
-      const email = typeof customer === "object" && customer !== null ? Reflect.get(customer, "email") : null
-      if (typeof email === "string") {
-        await forgetCustomer(env, shop, email)
-      }
-    } else if (topic === "inventory_levels/update") {
-      await stockChanged(env, shop, jsonObject(body), context)
-    } else if (syncTopics.has(topic)) {
-      await syncShop(env, shop)
-    } else if (topic === "orders/create") {
-      await orderCreated(env, shop, body)
-    } else if (topic === "orders/cancelled") {
-      await forgetRewardOrder(env, shop, webhookOrder(body))
-    }
+    await handleEvent(env, event)
   } catch (error) {
-    console.error(`The ${topic} webhook for ${shop} failed`, error)
-    return new Response(null, { status: 500 })
+    throw new Error(`The ${event.topic} event for ${event.shop} failed`, { cause: error })
   }
-  return new Response(null, { status: 200 })
 }
 
 /**
@@ -233,10 +230,7 @@ async function adminFile(request: Request, env: Env) {
   return page
 }
 
-/** Without the Worker's own context, work handed on still runs, with nothing waiting for it. */
-const inline: Context = { waitUntil: () => undefined }
-
-export async function handle(request: Request, env: Env, context: Context = inline): Promise<Response> {
+export async function handle(request: Request, env: Env): Promise<Response> {
   const { pathname } = new URL(request.url)
   if (pathname.startsWith("/api/")) {
     return handleApi(request, env, pathname.slice("/api".length))
@@ -249,9 +243,6 @@ export async function handle(request: Request, env: Env, context: Context = inli
   }
   if (pathname === "/connect" && request.method === "POST") {
     return connect(request, env)
-  }
-  if (pathname === "/webhooks" && request.method === "POST") {
-    return webhook(request, env, context)
   }
   if (request.method === "GET" || request.method === "HEAD") {
     return adminFile(request, env)
@@ -278,6 +269,14 @@ async function syncEveryShop(env: Env) {
   }
 }
 
+/** Reads the events waiting in the queue, once it's set up. */
+async function readEvents(env: Env) {
+  const queue = sqsQueue(env)
+  if (queue) {
+    await readQueue(queue, (body) => receiveEvent(env, body))
+  }
+}
+
 /**
  * Turns each connected shop's free shipping rates on when its dates start and off when they end, and rebuilds the copy
  * when it changed one. A shop's rates change at most five minutes late.
@@ -298,22 +297,33 @@ async function syncEveryShopDates(env: Env) {
 /** The daily rebuild's schedule in wrangler.jsonc. */
 export const dailyCron = "17 9 * * *"
 
-/** The hourly back-in-stock sweep's schedule in wrangler.jsonc. Any other schedule is the five-minute dates check. */
+/** The hourly back-in-stock sweep's schedule in wrangler.jsonc. */
 export const sweepCron = "7 * * * *"
 
+/**
+ * The schedule that reads the queue each minute. Every fifth minute it also checks free shipping's dates, which keeps
+ * the Worker to three cron triggers.
+ */
+export const everyMinute = "* * * * *"
+
+/** What a cron trigger tells the Worker: which schedule fired, and the minute it was due. */
+type Controller = { cron: string; scheduledTime: number }
+
 /** The work a schedule starts, by its cron. */
-function scheduledWork(cron: string, env: Env) {
+async function scheduledWork({ cron, scheduledTime }: Controller, env: Env) {
   if (cron === dailyCron) {
     return syncEveryShop(env)
   }
   if (cron === sweepCron) {
     return sweepRestock(env)
   }
-  return syncEveryShopDates(env)
+  await readEvents(env)
+  if (new Date(scheduledTime).getUTCMinutes() % 5 === 0) {
+    await syncEveryShopDates(env)
+  }
 }
 
 export default {
   fetch: handle,
-  scheduled: (controller: { cron: string }, env: Env, context: Context) =>
-    context.waitUntil(scheduledWork(controller.cron, env))
+  scheduled: (controller: Controller, env: Env, context: Context) => context.waitUntil(scheduledWork(controller, env))
 }

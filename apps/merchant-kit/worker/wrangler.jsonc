@@ -22,12 +22,17 @@
   ],
   // At most 5 back-in-stock requests a minute from one address at one shop.
   "ratelimits": [{ "name": "SIGNUP_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
-  // The daily rebuild of every connected shop's storefront copy, which also renews its tokens, the hourly sweep that
-  // sends any back-in-stock alerts a missed webhook left waiting, and the five-minute check that turns free shipping's
-  // rates on and off at its dates. src/index.ts tells them apart by cron.
-  "triggers": { "crons": ["17 9 * * *", "7 * * * *", "*/5 * * * *"] },
-  // The app's client ID. Its secret is the SHOPIFY_CLIENT_SECRET Worker secret; the Resend API key is RESEND_API_KEY.
-  "vars": { "SHOPIFY_CLIENT_ID": "c8087a9a1300c63084ee7565d4e90bdc" },
+  // Reading Shopify's events from the queue each minute, which also turns free shipping's rates on and off at its dates
+  // every fifth minute, the daily rebuild of every connected shop's storefront copy, which also renews its tokens, and
+  // the hourly sweep that sends any back-in-stock alerts left waiting. src/index.ts tells them apart by cron.
+  "triggers": { "crons": ["* * * * *", "17 9 * * *", "7 * * * *"] },
+  "vars": {
+    // The app's client ID. Its secret is the SHOPIFY_CLIENT_SECRET Worker secret; the Resend API key is RESEND_API_KEY.
+    "SHOPIFY_CLIENT_ID": "c8087a9a1300c63084ee7565d4e90bdc",
+    // The SQS queue Shopify's events wait in. The keys that read it are the AWS_ACCESS_KEY_ID and
+    // AWS_SECRET_ACCESS_KEY Worker secrets. See ../docs/events.md.
+    "SHOPIFY_EVENTS_QUEUE_URL": "https://sqs.us-east-1.amazonaws.com/316338643347/merchant-kit-shopify-events"
+  },
   // Keeps the Worker's logs, including failed rebuilds, in the dashboard's Observability tab.
   "observability": { "enabled": true }
 }

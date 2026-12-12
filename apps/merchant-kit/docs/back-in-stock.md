@@ -18,8 +18,9 @@ checks the variant on Shopify and keeps one request per shop, variant and addres
 
 ## Sending
 
-A stock change at any location (the `inventory_levels/update` webhook, filtered to stock above zero) starts a run for
-that item when anyone waits for it. An hourly sweep catches anything a missed webhook left waiting.
+A stock change at any location (the `inventory_levels/update` event, filtered to stock above zero) starts a run for
+that item when anyone waits for it. The event reaches the Worker through a queue; see [events](events.md). An hourly
+sweep sends anything a failed run left waiting.
 
 A run sends for each variant shoppers can buy online now: an active product on the online store, with stock for sale
 at the locations that fulfill online orders, or stock that isn't tracked. A store with a password, such as a

@@ -85,8 +85,8 @@ a custom gift's stock.
 - The Worker adds a gift only when the attribute for its tier names one of that tier's custom gifts, since shoppers
   can set cart attributes themselves.
 - One order edit adds all of an order's gifts, and doesn't email the shopper.
-- A gift the order already has as a custom item isn't added again, so a webhook Shopify sends twice adds it once.
-- The webhook carries only the order's ID. The Worker reads the order from the Admin API and keeps nothing.
+- A gift the order already has as a custom item isn't added again, so an event the queue delivers twice adds it once.
+- The event carries only the order's ID. The Worker reads the order from the Admin API and keeps nothing.
 
 ## Dates
 
@@ -298,7 +298,7 @@ it changed:
 - when anyone opens the Rewards page, and after each save there;
 - through [the sync Worker](sync-worker.md), when any discount changes (`discounts/create`, `discounts/update`,
   `discounts/delete`) or any shipping profile changes (`profiles/create`, `profiles/update`, `profiles/delete`);
-- and once a day, which catches a webhook Shopify gave up on.
+- and once a day, which catches a change no event reported.
 
 ## On the storefront
 
@@ -394,7 +394,7 @@ progress states" board on the Cart page.
 
 Rewards adds:
 
-- `write_shipping`, for the free shipping rates and the profile webhooks;
+- `write_shipping`, for the free shipping rates and the profile events;
 - `write_delivery_customizations`, to hide the free rate from customers a rule leaves out;
 - `write_validations`, to make the validation;
 - `write_files`, to upload custom gift photos;
@@ -405,7 +405,7 @@ Rewards adds:
   read where an order ships only by country and province;
 - `write_customers`, to tag customers who got a gift.
 
-The order webhooks need Shopify's approval for protected customer data, even though the app keeps none. The product
+The order events need Shopify's approval for protected customer data, even though the app keeps none. The product
 picker needs nothing new.
 
 ## Open questions

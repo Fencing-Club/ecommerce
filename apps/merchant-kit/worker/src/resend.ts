@@ -80,7 +80,7 @@ export const batchSize = 100
 
 /**
  * Sends up to 100 messages in one request. The idempotency key makes a repeat of the same batch within a day, such as
- * a webhook Shopify sends twice, send nothing new.
+ * an event the queue delivers twice, send nothing new.
  */
 export async function sendBatch(env: Env, emails: readonly OutgoingEmail[], idempotencyKey: string) {
   await resend<unknown>(env, "/emails/batch", {

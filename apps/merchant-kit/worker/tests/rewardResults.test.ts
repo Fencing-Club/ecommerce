@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { handle } from "../src/index"
-import { adminCall, idToken, otherShop, shop, testEnv, webhookCall } from "./fakes"
+import { adminCall, eventCall, idToken, otherShop, shop, testEnv } from "./fakes"
 
 const day = 24 * 60 * 60 * 1000
 const orderId = "gid://shopify/Order/9100"
@@ -182,8 +182,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const orderWebhook = (topic: string, forShop = shop) =>
-  webhookCall(env, topic, { admin_graphql_api_id: orderId }, undefined, forShop)
+const orderEvent = (topic: string, forShop = shop) => eventCall(env, topic, { admin_graphql_api_id: orderId }, forShop)
 
 const results = async (days: number, forShop = shop) => {
   const response = await adminCall(env, `/rewards/results?days=${days}`, {}, forShop)
@@ -192,7 +191,7 @@ const results = async (days: number, forShop = shop) => {
 
 describe("recording rewarded orders", () => {
   it("records free shipping and the tier's gift, each at its cost, and Results add them up", async () => {
-    expect((await orderWebhook("orders/create")).status).toBe(200)
+    await orderEvent("orders/create")
     expect(await results(30)).toEqual({
       rewarded: true,
       rows: [
@@ -209,7 +208,7 @@ describe("recording rewarded orders", () => {
       { id: "gid://shopify/DeliveryMethodDefinition/3", name: "UPS", price: null }
     ]
     shopify.state.giftCost = null
-    await orderWebhook("orders/create")
+    await orderEvent("orders/create")
     const { rows, unknown } = await results(30)
     expect(rows.map((row: { cost: unknown }) => row.cost)).toEqual([null, null])
     expect(unknown).toEqual({
@@ -221,10 +220,10 @@ describe("recording rewarded orders", () => {
     })
   })
 
-  it("records an order once when Shopify sends the webhook again", async () => {
-    await orderWebhook("orders/create")
+  it("records an order once when the queue delivers the event again", async () => {
+    await orderEvent("orders/create")
     shopify.state.subtotal = 450
-    await orderWebhook("orders/create")
+    await orderEvent("orders/create")
     expect((await results(30)).rows[0]).toMatchObject({ orders: 1, sales: 450 })
   })
 
@@ -232,20 +231,20 @@ describe("recording rewarded orders", () => {
     shopify.state.shippingTitle = "Standard"
     shopify.state.shippingPrice = 12
     shopify.state.giftFree = false
-    await orderWebhook("orders/create")
+    await orderEvent("orders/create")
     expect(await results(30)).toEqual({ rewarded: false, rows: [], unknown: { orders: 0, reasons: [] } })
     expect(shopify.state.zoneReads).toBe(0)
   })
 
   it("drops an order when it's cancelled", async () => {
-    await orderWebhook("orders/create")
-    expect((await orderWebhook("orders/cancelled")).status).toBe(200)
+    await orderEvent("orders/create")
+    await orderEvent("orders/cancelled")
     expect((await results(30)).rows).toEqual([])
   })
 
   it("erases the shop's results when Shopify redacts the shop", async () => {
-    await orderWebhook("orders/create")
-    expect((await webhookCall(env, "shop/redact", { shop_domain: shop })).status).toBe(200)
+    await orderEvent("orders/create")
+    await eventCall(env, "shop/redact", { shop_domain: shop })
     expect((await results(30)).rewarded).toBe(false)
   })
 })
@@ -253,13 +252,13 @@ describe("recording rewarded orders", () => {
 describe("the results API", () => {
   it("counts only the period's orders, while knowing the shop has had one", async () => {
     shopify.state.createdAt = new Date(Date.now() - 10 * day).toISOString()
-    await orderWebhook("orders/create")
+    await orderEvent("orders/create")
     expect(await results(7)).toEqual({ rewarded: true, rows: [], unknown: { orders: 0, reasons: [] } })
     expect((await results(30)).rows).toHaveLength(2)
   })
 
   it("answers each shop with its own orders", async () => {
-    await orderWebhook("orders/create")
+    await orderEvent("orders/create")
     expect((await results(30, otherShop)).rewarded).toBe(false)
   })
 
@@ -280,7 +279,7 @@ describe("serving the page", () => {
 
   it("marks the page for a shop that has had a rewarded order, from the ID token in its address", async () => {
     expect(await (await page(`id_token=${idToken()}`)).text()).not.toContain("merchant-kit-rewarded-orders")
-    await orderWebhook("orders/create")
+    await orderEvent("orders/create")
     expect(await (await page(`id_token=${idToken()}`)).text()).toContain(
       '<meta name="merchant-kit-rewarded-orders" content="true">'
     )
