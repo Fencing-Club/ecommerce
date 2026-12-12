@@ -53,7 +53,7 @@
   endif
 
   assign card_images = product.media | where: 'media_type', 'image'
-  assign photo_count = card_images.size | at_most: 4
+  assign photo_count = card_images.size
   if image_asset != blank or variant == 'search'
     assign photo_count = photo_count | at_most: 1
   endif
