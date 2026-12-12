@@ -58,6 +58,13 @@ const components = [
     blockDeselect: (drawer) => closeSoon(drawer),
     unload: (drawer) => drawer.close(),
   },
+  {
+    // A selected Mega menu block, or a card, panel or feature in one, opens its menu item's panel, and the panel
+    // closes when the merchant moves on. Selecting a block in another item's panel switches to that one.
+    element: 'header-menu',
+    blockSelect: (menu) => menu.open(),
+    blockDeselect: (menu) => menu.close(),
+  },
 ];
 
 /** Drawers waiting to close after a deselect, each with its timer. */

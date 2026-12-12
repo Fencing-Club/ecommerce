@@ -3,6 +3,7 @@ import { collectionMenu, detailsJacket, detailsParts, storeCart } from '../fixtu
 import { loadModule, loadScript, loadStylesheet, section } from '../liquid.js';
 import { templateSection } from '../templates.js';
 import { withoutScripts } from '../sections/cart/cart-items.stories.js';
+import header, { OverHeroPhoto } from '../sections/header/header.stories.js';
 
 /** Fires a theme editor event as Shopify does: on the section's or block's element, bubbling to the document. */
 const editor = (type, target, detail) => target.dispatchEvent(new CustomEvent(`shopify:${type}`, { bubbles: true, detail }));
@@ -179,5 +180,37 @@ export const CartDrawer = {
     editor('section:unload', shell, drawerSection);
     await waitFor(() => expect(dialog()).toBeNull());
     await expect(document.body).not.toHaveClass('overflow-hidden');
+  },
+};
+
+const headerSection = { sectionId: 'sections--header-group__header' };
+
+/**
+ * The header's mega menu at desktop width. Selecting a block in a menu item's panel, such as the Weapon Builder feature,
+ * opens that panel, and moving on closes it. Selecting a block in another item's panel, such as a Club Gear card,
+ * switches to that panel.
+ */
+export const MegaMenu = {
+  parameters: OverHeroPhoto.parameters,
+  globals: OverHeroPhoto.globals,
+  loaders: [...header.loaders, loadScript('details-disclosure.js')],
+  render: templateSection('header-group', 'header', { globals: { request: { page_type: 'collection' } } }),
+  play: async ({ canvas }) => {
+    const item = (name) => canvas.getByText(name, { selector: 'summary span' }).closest('summary');
+    // Each block's element is its root, which carries its shopify_attributes on the store.
+    const builder = canvas.getByText('Weapon Builder').parentElement;
+    editor('block:select', builder, { ...headerSection, blockId: 'weapon-builder', load: false });
+    await waitFor(() => expect(item('Weapons')).toHaveAttribute('aria-expanded', 'true'));
+    await waitFor(() => expect(canvas.getByRole('link', { name: 'Build a weapon' })).toBeVisible());
+
+    const kids = canvas.getByText('Kids', { selector: '.ui-mega-card__title' }).closest('a');
+    editor('block:deselect', builder, { ...headerSection, blockId: 'weapon-builder' });
+    editor('block:select', kids, { ...headerSection, blockId: 'kids', load: false });
+    await waitFor(() => expect(item('Club Gear')).toHaveAttribute('aria-expanded', 'true'));
+    await expect(item('Weapons')).toHaveAttribute('aria-expanded', 'false');
+
+    editor('block:deselect', kids, { ...headerSection, blockId: 'kids' });
+    await waitFor(() => expect(item('Club Gear')).toHaveAttribute('aria-expanded', 'false'));
+    await waitFor(() => expect(canvas.queryByRole('link', { name: /^Kids/ })).toBeNull());
   },
 };

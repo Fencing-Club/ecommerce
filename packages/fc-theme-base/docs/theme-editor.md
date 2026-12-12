@@ -34,6 +34,9 @@ What it does:
   drawer cancels it; moving between its blocks keeps it open. Before the editor renders the section again, the drawer
   closes, so the page isn't left locked. Trust lines show only while the preview's cart has items, and popular
   collections only while it's empty.
+- **Mega menu** (`header-menu`) on a desktop-width preview: selecting a Mega menu block, or a Card, Panel or Feature
+  block in one, opens that menu item's panel, and moving on closes it. Selecting a block in another item's panel
+  switches to it, as hovering the next item does.
 
 ## Hooking a component in
 
@@ -51,9 +54,9 @@ the script's `components` list:
 - `blockSelect(element, block)` and `blockDeselect(element, block)`: run for the one around the block the merchant
   selects or moves on from, with the block's element.
 
-A mega menu that opens a panel when its block is selected would add a `blockSelect` calling the menu's open method
-and a `blockDeselect` calling its close; a cookie banner section in the Overlays group would add a `sectionSelect` that shows the banner, as the cart drawer's
-does.
+The mega menu's entry is the smallest example: a `blockSelect` that calls the menu's `open()` and a `blockDeselect`
+that calls its `close()`. A cookie banner section in the Overlays group would add a `sectionSelect` that shows the
+banner, as the cart drawer's does.
 
 The editor moves a section's element when the merchant reorders sections, and replaces it when a setting changes.
 A component sets itself up in `connectedCallback` and undoes it in `disconnectedCallback`, so both leave it working.
@@ -85,7 +88,7 @@ again, so a straight apostrophe would show as `&#39;`; write curly apostrophes (
 Shopify sends, on the same elements: the hero holds still, shows the slide or block selected, and keeps working after
 the editor renders it again or moves it; testimonials move to a selected quote; product details opens and closes a
 part's sheet on a phone and leaves the page alone from 750px; the cart drawer opens and closes as the merchant moves
-through it.
+through it; the mega menu opens the panel of the block selected and closes it after.
 
 A story sees the editor's placeholders by setting `request.design_mode` in its globals:
 `templateSection(template, key, { globals: { request: { page_type, design_mode: true } } })`, as the Recently viewed,
