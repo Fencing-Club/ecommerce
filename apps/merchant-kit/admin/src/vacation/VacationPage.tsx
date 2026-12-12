@@ -25,6 +25,7 @@ import {
   vacationOf,
   withDate
 } from "./vacationDraft"
+import { VacationEmailCard } from "./VacationEmailCard"
 import { noticeEditorUrl, type SetupStep, setupSteps, shipDateEditorUrl } from "./vacationSetup"
 
 const saveBarId = "vacation-save-bar"
@@ -461,9 +462,7 @@ export function VacationPage({ api }: { api: AdminApi }) {
               setDraft((current) => ({ ...current, email }))
             }}
           />
-          <s-stack direction="inline">
-            <s-button href="/emails/vacation">{t("email.edit")}</s-button>
-          </s-stack>
+          <VacationEmailCard api={api} editLabel={t("email.edit")} />
         </s-section>
       ) : null}
 
