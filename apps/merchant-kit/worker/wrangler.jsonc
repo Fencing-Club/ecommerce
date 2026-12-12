@@ -29,6 +29,9 @@
   "vars": {
     // The app's client ID. Its secret is the SHOPIFY_CLIENT_SECRET Worker secret; the Resend API key is RESEND_API_KEY.
     "SHOPIFY_CLIENT_ID": "c8087a9a1300c63084ee7565d4e90bdc",
+    // Where a shop's email comes from, with the shop's name, until it verifies a domain of its own. Its domain is in
+    // the app's Resend account. See ../docs/emails.md.
+    "DEFAULT_SENDER": "noreply@mail.betterapps.io",
     // The SQS queue Shopify's events wait in. The keys that read it are the AWS_ACCESS_KEY_ID and
     // AWS_SECRET_ACCESS_KEY Worker secrets. See ../docs/events.md.
     "SHOPIFY_EVENTS_QUEUE_URL": "https://sqs.us-east-1.amazonaws.com/316338643347/merchant-kit-shopify-events"

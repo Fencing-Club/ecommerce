@@ -10,7 +10,7 @@ import type { AdminApi } from "../adminApi"
 import { WorkerError } from "../workerApi"
 import { type EmailTemplate, loadTemplate, previewTemplate, type Rendered, sendTestEmail } from "./emailsApi"
 
-type Shown = { template: EmailTemplate; canSend: boolean; rendered: Rendered | null }
+type Shown = { template: EmailTemplate; rendered: Rendered | null }
 
 /** The address in a From header, such as `alerts@fencing.club` in `"Fencing Club" <alerts@fencing.club>`. */
 const fromAddress = (from: string) => /<([^<>]+)>\s*$/.exec(from)?.[1] ?? from
@@ -35,10 +35,10 @@ export function EmailCard({
   useEffect(() => {
     let current = true
     loadTemplate(api, kind)
-      .then(async ({ template, canSend }) => {
+      .then(async ({ template }) => {
         const rendered = await previewTemplate(api, kind, template, sample).catch(() => null)
         if (current) {
-          setShown({ template, canSend, rendered })
+          setShown({ template, rendered })
         }
       })
       .catch(() => {
@@ -74,15 +74,13 @@ export function EmailCard({
       <s-stack gap="base">
         <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small">
           <s-heading>{t(`${words}.name`)}</s-heading>
-          <s-button onClick={() => void sendTest()} disabled={!shown?.canSend} loading={sending}>
+          <s-button onClick={() => void sendTest()} disabled={!shown} loading={sending}>
             {t("emails.card.sendTest")}
           </s-button>
         </s-stack>
         {children}
         <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small">
-          <s-text color="subdued">
-            {from ? t(`${words}.sentFrom`, { address: fromAddress(from) }) : t("emails.card.noSender")}
-          </s-text>
+          <s-text color="subdued">{from ? t(`${words}.sentFrom`, { address: fromAddress(from) }) : null}</s-text>
           <s-link href="/settings">{t("emails.card.settings")}</s-link>
         </s-stack>
         {failed ? <s-banner tone="critical" heading={t("emails.card.loadFailed")} /> : null}

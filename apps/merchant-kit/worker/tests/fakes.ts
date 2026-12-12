@@ -179,7 +179,15 @@ export function fakeWorld() {
       if (emails.some((email) => email.to.some((to) => to.includes("bounce")))) {
         return Response.json({ message: "Invalid `to` field." }, { status: 422 })
       }
-      state.batches.push({ key: new Headers(init?.headers).get("idempotency-key"), emails })
+      const key = new Headers(init?.headers).get("idempotency-key")
+      // Like Resend, a key used again sends nothing: with the same body it answers as before, with another it refuses.
+      const earlier = state.batches.find((batch) => key !== null && batch.key === key)
+      if (earlier) {
+        return JSON.stringify(earlier.emails) === JSON.stringify(emails)
+          ? Response.json({ data: emails.map((_, index) => ({ id: `email-${index}` })) })
+          : Response.json({ message: "This idempotency key has been used with another request body." }, { status: 409 })
+      }
+      state.batches.push({ key, emails })
       state.sent.push(...emails)
       return Response.json({ data: emails.map((_, index) => ({ id: `email-${index}` })) })
     }
@@ -210,6 +218,9 @@ export const adminFiles = {
   }
 }
 
+/** The app's own address, which a shop's email comes from until it verifies a domain. */
+export const defaultSender = "noreply@mail.app.test"
+
 /** A Worker environment with a fresh database, and the shops given connected with tokens good for a day. */
 export async function testEnv(connected: string[] = [shop]) {
   const tokens = memoryStore()
@@ -232,7 +243,8 @@ export async function testEnv(connected: string[] = [shop]) {
     SIGNUP_LIMIT: fakeRateLimit(),
     SHOPIFY_CLIENT_ID: clientId,
     SHOPIFY_CLIENT_SECRET: secret,
-    RESEND_API_KEY: "resend-key"
+    RESEND_API_KEY: "resend-key",
+    DEFAULT_SENDER: defaultSender
   } satisfies Env
   return env
 }
