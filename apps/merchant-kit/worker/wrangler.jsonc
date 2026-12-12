@@ -41,7 +41,10 @@
     "DEFAULT_SENDER": "noreply@mail.betterapps.io",
     // The SQS queue Shopify's events wait in. The keys that read it are the AWS_ACCESS_KEY_ID and
     // AWS_SECRET_ACCESS_KEY Worker secrets. See ../docs/events.md.
-    "SHOPIFY_EVENTS_QUEUE_URL": "https://sqs.us-east-1.amazonaws.com/316338643347/merchant-kit-shopify-events"
+    "SHOPIFY_EVENTS_QUEUE_URL": "https://sqs.us-east-1.amazonaws.com/316338643347/merchant-kit-shopify-events",
+    // The app's Google OAuth client, for connecting Search Console. Its secret is the GOOGLE_CLIENT_SECRET Worker secret.
+    // See ../docs/search-console.md.
+    "GOOGLE_CLIENT_ID": "793366124774-lmro77leiqanm41j1vbg2m77imblfndt.apps.googleusercontent.com"
   },
   // Keeps the Worker's logs, including failed rebuilds, in the dashboard's Observability tab.
   "observability": { "enabled": true }

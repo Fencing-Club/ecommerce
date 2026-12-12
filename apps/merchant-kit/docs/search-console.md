@@ -62,21 +62,20 @@ results stay until then. A property staff lose access to shows as missing on the
 
 ## Google's setup
 
-The app has its own project in Google Cloud, owned by `admin@betterapps.io`, with the Search Console API turned on and
-an OAuth client of the Web application type:
+The app has its own project in Google Cloud, `betterapps-merchant-kit`, owned by `admin@betterapps.io`, with the
+Search Console API turned on and an OAuth client of the Web application type:
 
 - **Redirect URI:** the Worker's address followed by `/google/callback`. Add the new one when the app moves to its own
   domain.
 - **Client ID:** `GOOGLE_CLIENT_ID` in `worker/wrangler.jsonc`. **Client secret:** the Worker secret
   `GOOGLE_CLIENT_SECRET`; see [deploying](sync-worker.md#deploying).
-- **Consent screen:** External, named Merchant Kit, with the privacy policy's address and the `webmasters.readonly`
-  scope.
+- **Consent screen:** External, named Merchant Kit, with the privacy policy's address, its domain among the authorized
+  domains, and the `webmasters.readonly` scope.
 
-`webmasters.readonly` is a sensitive scope, so a public app needs Google's verification. Until then the app stays in
-Testing: only the test users listed on the consent screen can connect, and their refresh tokens expire after 7 days,
-which shows as lost access. Verification needs the app's own domain, verified in Search Console, a home page and the
-privacy policy on it, a justification for the scope, and a video of the connect flow. Submit it once the app has
-[its own domain](releasing.md#a-domain-of-its-own).
+Google lists `webmasters.readonly` as a non-sensitive scope. The app stays in Testing until it has
+[its own domain](releasing.md#a-domain-of-its-own): only the test users listed on the consent screen can connect, and
+their refresh tokens expire after 7 days, which shows as lost access. Publishing it needs a home page and the privacy
+policy on a domain verified in Search Console, and Google's review of the app's branding.
 
 ## What's kept
 
