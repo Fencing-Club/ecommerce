@@ -41,7 +41,7 @@ export type QuickLinksProps = {
 
 export const QuickLinks = ({ kicker = "WHILE YOU’RE HERE", tone = "page" }: QuickLinksProps) => (
   <Section
-    className={tone === "page" ? "px" : "px dk-surface"}
+    className={tone === "page" ? "px dk-page" : "px dk-surface"}
     style={{
       backgroundColor: tone === "page" ? color.bg : color.surface,
       padding: `${sectionGap}px ${gutter}px 0`

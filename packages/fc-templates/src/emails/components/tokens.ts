@@ -37,7 +37,9 @@ export const darkColor = {
   band: "#08080a",
   surface: "#1c1c1f",
   line: "#2e2e33",
-  icon: "#2a2a2e"
+  icon: "#2a2a2e",
+  /* The warning red lifted so it still reads against the dark card. */
+  focus: "#ff8f9b"
 } as const
 
 /** The web font loads where it can; the rest of each stack is what the client falls back to. */

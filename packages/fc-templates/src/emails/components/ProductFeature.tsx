@@ -6,14 +6,12 @@ import { color, font, radius } from "./tokens.ts"
 export type FeaturedProductProps = {
   readonly href: string
   readonly image: string
-  /** The pill above the name, for the fact that made the email worth sending. */
-  readonly badge?: string
   readonly tag: string
   readonly title: string
   /** The short qualifiers under the name, such as a size or a weapon. */
   readonly facts?: readonly string[]
   readonly price?: string
-  /** The tinted line that says why this cannot wait. */
+  /** A short line that says why this cannot wait, such as how few are left. */
   readonly urgency?: ReactNode
   readonly action: string
 }
@@ -22,17 +20,7 @@ export type FeaturedProductProps = {
  * One product given the whole width, for the emails that exist because of it. It carries no gutter
  * of its own, so it can sit inside a hero or a band without doubling the margin.
  */
-export const FeaturedProduct = ({
-  action,
-  badge,
-  facts,
-  href,
-  image,
-  price,
-  tag,
-  title,
-  urgency
-}: FeaturedProductProps) => (
+export const FeaturedProduct = ({ action, facts, href, image, price, tag, title, urgency }: FeaturedProductProps) => (
   <Section
     className="dk-surface"
     style={{ backgroundColor: color.surface, borderRadius: radius, marginTop: 24, padding: 12, textAlign: "left" }}
@@ -48,26 +36,6 @@ export const FeaturedProduct = ({
       />
     </a>
     <Section className="dk-card" style={{ backgroundColor: color.bg, borderRadius: 10, marginTop: 12, padding: 18 }}>
-      {badge !== undefined && (
-        <div style={{ paddingBottom: 10 }}>
-          <span
-            style={{
-              backgroundColor: color.paid,
-              borderRadius: 100,
-              color: color.onDark,
-              display: "inline-block",
-              fontFamily: font.body,
-              fontSize: 10,
-              fontWeight: 700,
-              letterSpacing: 1,
-              lineHeight: "14px",
-              padding: "4px 10px"
-            }}
-          >
-            {badge}
-          </span>
-        </div>
-      )}
       <div
         className="dk-muted"
         style={{
@@ -100,10 +68,10 @@ export const FeaturedProduct = ({
         <Column style={{ paddingTop: 12, verticalAlign: "middle" }}>
           {facts?.map((fact) => (
             <span
-              className="dk-surface dk-text"
+              className="dk-border dk-text"
               key={fact}
               style={{
-                backgroundColor: color.surface,
+                border: `1px solid ${color.line}`,
                 borderRadius: 100,
                 color: color.ink,
                 display: "inline-block",
@@ -132,16 +100,14 @@ export const FeaturedProduct = ({
       </Row>
       {urgency !== undefined && (
         <div
+          className="dk-focus"
           style={{
-            backgroundColor: color.focusSoft,
-            borderRadius: 8,
             color: color.focus,
             fontFamily: font.body,
-            fontSize: 12.5,
+            fontSize: 13,
             fontWeight: 600,
             lineHeight: "18px",
-            marginTop: 14,
-            padding: "9px 12px"
+            paddingTop: 12
           }}
         >
           {urgency}
