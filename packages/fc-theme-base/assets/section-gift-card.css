@@ -42,46 +42,11 @@
   margin-inline: auto;
 }
 
-.gift-preview__card {
+/* The card (snippets/gift-card-face.liquid) sits over the sheet. */
+.gift-preview__face {
   position: relative;
   z-index: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
   width: 88%;
-  aspect-ratio: 480 / 302;
-  padding: 5cqi;
-  border-radius: 3.6cqi;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  box-shadow: var(--shadow-xl);
-}
-
-.gift-preview__card-top,
-.gift-preview__card-bottom {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-}
-
-.gift-preview__card-bottom { align-items: flex-end; }
-.gift-preview__crest { display: block; width: 16.5cqi; height: auto; }
-.gift-preview__card-label { font-size: max(1.2rem, 2.9cqi); font-weight: var(--font-weight-semibold); }
-
-.gift-preview__motto {
-  color: color-mix(in srgb, var(--primary-foreground) 70%, transparent);
-  font-size: max(1rem, 2.1cqi);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.gift-preview__amount {
-  font-family: var(--font-heading-family);
-  font-size: 10.5cqi;
-  font-weight: var(--font-weight-bold);
-  line-height: 1;
 }
 
 .gift-preview__sheet {

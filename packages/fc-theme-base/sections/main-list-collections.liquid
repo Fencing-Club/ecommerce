@@ -43,6 +43,21 @@
       style="--collection-list-columns: {{ section.settings.columns_desktop }}; --collection-list-columns-mobile: {{ section.settings.columns_mobile }};"
       role="list"
     >
+      {%- liquid
+        # Each photo's width at each screen size, from the column counts, the page's gutters and the gaps between
+        # columns, so phones and tablets don't download a photo twice the size they show.
+        assign columns = section.settings.columns_desktop | plus: 0
+        assign columns_mobile = section.settings.columns_mobile | plus: 0
+        assign gaps = columns | minus: 1 | times: 8
+        assign widest = 1248 | minus: gaps | divided_by: columns
+        assign desktop_room = gaps | plus: 48
+        assign mobile_room = columns_mobile | minus: 1 | times: 8 | plus: 32
+        capture card_sizes
+          echo '(min-width: 1296px) ' | append: widest | append: 'px, '
+          echo '(min-width: 990px) calc((100vw - ' | append: desktop_room | append: 'px) / ' | append: columns | append: '), '
+          echo 'calc((100vw - ' | append: mobile_room | append: 'px) / ' | append: columns_mobile | append: ')'
+        endcapture
+      -%}
       {%- for collection in collections -%}
         <li class="collection-list__item">
           {%- render 'ui-category-tile',
@@ -50,7 +65,8 @@
             url: collection.url,
             label: collection.title,
             image: collection.featured_image,
-            heading: 'h2'
+            heading: 'h2',
+            sizes: card_sizes
           -%}
         </li>
       {%- endfor -%}

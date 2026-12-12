@@ -21,8 +21,11 @@
     assign close_label = 'products.size_chart.close' | t
     assign full_chart_label = 'products.size_chart.full_chart' | t
   -%}
+  {%- comment -%} The chart goes in when the drawer first opens, so the product page doesn't carry it until then. {%- endcomment -%}
   {%- capture content -%}
-    {% render 'size-chart-content', chart: chart, instance_id: id, is_flyout: true, full_chart_link_id: full_chart_link_id %}
+    <template data-drawer-later>
+      {%- render 'size-chart-content', chart: chart, instance_id: id, is_flyout: true, full_chart_link_id: full_chart_link_id -%}
+    </template>
   {%- endcapture -%}
   {%- capture footer -%}
     {% render 'ui-link', id: full_chart_link_id, label: full_chart_label, url: chart.system.url, icon: 'arrow-right', class: 'size-chart__full-link' %}

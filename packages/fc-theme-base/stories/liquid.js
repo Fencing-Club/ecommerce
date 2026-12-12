@@ -57,6 +57,32 @@ export const shop = {
   metafields: { 'app--459324915713': Object.fromEntries(Object.entries(merchantKit).map(([key, value]) => [key, { value }])) },
 };
 
+/**
+ * The shop with a vacation set in Merchant Kit (docs/shopify-vacation.md), dated from today so a story always shows
+ * `phase`: `soon`, three days before the first day, while the notice runs, or `away`, on the third day away. `dates`
+ * are its days the short way, as the theme writes them: the first and last day away, the day checkout opens and the
+ * day orders ship.
+ *
+ * @param {'soon' | 'away'} phase
+ * @param {'keep' | 'pause'} [orders]
+ */
+export function vacationShop(phase, orders = 'keep') {
+  const day = (offset) => {
+    const date = new Date();
+    date.setDate(date.getDate() + offset);
+    return date;
+  };
+  const iso = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+  const short = (date) => date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const first = phase === 'soon' ? 3 : -2;
+  const [starts, ends, opens, ships] = [first, first + 11, first + 12, first + 13].map(day);
+  const vacation = { version: 1, startsOn: iso(starts), endsOn: iso(ends), shipsOn: iso(ships), timeZone: 'America/Los_Angeles', orders, notice: { daysBefore: 7, message: '', link: null } };
+  return {
+    shop: { ...shop, metafields: { 'app--459324915713': { ...shop.metafields['app--459324915713'], vacation: { value: vacation } } } },
+    dates: { starts: short(starts), ends: short(ends), opens: short(opens), ships: short(ships) },
+  };
+}
+
 // The shopper's market and language, with a second of each so the header's selectors show.
 const unitedStates = { iso_code: 'US', name: 'United States', currency: { iso_code: 'USD', symbol: '$' } };
 const english = { iso_code: 'en', endonym_name: 'English' };

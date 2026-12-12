@@ -7,10 +7,11 @@
   assign card_key = block.settings.title | handle
   assign card_image = ''
   if block.settings.image
-    assign card_image = block.settings.image | image_url: width: 600 | image_tag: loading: 'lazy', alt: ''
+    assign card_image = block.settings.image | image_url: width: 600 | image_tag: loading: 'lazy', alt: '', widths: '300, 450, 600', sizes: '300px'
   elsif block.settings.photo != 'none'
+    # The theme photos are 600 by 350, twice the card's widest, since Shopify doesn't resize theme files.
     assign card_photo_url = block.settings.photo | append: '.jpg' | asset_url
-    assign card_image = '<img src="' | append: card_photo_url | append: '" alt="" loading="lazy" width="600" height="420">'
+    assign card_image = '<img src="' | append: card_photo_url | append: '" alt="" loading="lazy" width="600" height="350">'
   endif
 
   echo '<!--fc-slot:' | append: card_key | append: '-->'

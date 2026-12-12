@@ -1,0 +1,15 @@
+/* Popular collections as photo tiles (snippets/cart-popular.liquid): the empty cart's and the gift card page's.
+   Phones scroll the tiles sideways. */
+.fc-popular { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+.fc-popular__title { margin: 0; font: 600 var(--text-sm)/1.3 var(--font-body-family); }
+.fc-popular__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.fc-popular__tile { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
+.fc-popular__image { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px; background: var(--muted); }
+.fc-popular__image img { width: 100%; height: 100%; object-fit: cover; }
+.fc-popular__label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fc-popular__name { min-width: 0; font: 600 var(--text-sm)/1.3 var(--font-body-family); overflow-wrap: anywhere; }
+
+@media (max-width: 749px) {
+  .fc-popular .fc-popular__tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 150px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scroll-padding-inline: 16px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .fc-popular__tiles > li { scroll-snap-align: start; }
+}

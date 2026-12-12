@@ -1,7 +1,9 @@
 {% doc %}
   Order summary rows. Codes show as removable chips.
   Subtotal shows only when it differs from the total. The Shipping row shows only when shipping is free: the cart
-  earned it (data-free) or a shipping code is applied (scripts add data-code-free).
+  earned it (data-free) or a shipping code is applied (scripts add data-code-free). While the store is away on a
+  vacation set in Merchant Kit, its label says when orders ship, or when checkout opens if orders are paused
+  (docs/shopify-vacation.md).
   @param {boolean} [shipping_free] - The cart reached the free shipping minimum.
 {% enddoc %}
 <dl class="fc-breakdown" data-cart-breakdown>
@@ -29,8 +31,13 @@
     {%- endif -%}
   {%- endfor -%}
   {%- if cart.requires_shipping -%}
+    {%- capture shipping_label -%}{%- render 'vacation-text', text: 'cart' -%}{%- endcapture -%}
+    {%- assign shipping_label = shipping_label | strip -%}
+    {%- if shipping_label == blank -%}
+      {%- assign shipping_label = 'sections.cart.shipping' | t -%}
+    {%- endif -%}
     <div class="fc-breakdown__row" data-shipping-row{% if shipping_free %} data-free{% endif %}>
-      <dt>{{ 'sections.cart.shipping' | t }}<span class="fc-chips" data-shipping-codes></span></dt>
+      <dt>{{ shipping_label }}<span class="fc-chips" data-shipping-codes></span></dt>
       <dd class="fc-benefit">{{ 'sections.cart.free' | t }}</dd>
     </div>
   {%- endif -%}

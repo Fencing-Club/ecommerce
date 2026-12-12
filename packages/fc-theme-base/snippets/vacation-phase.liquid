@@ -1,0 +1,31 @@
+{% doc %}
+  Where today falls against the vacation set in Merchant Kit, as one word: upcoming, soon (its notice runs ahead of it),
+  away or over. Renders nothing without a vacation. The dates are YYYY-MM-DD in the store's time zone, which Liquid
+  reads them in, like `'now'`; counting from noon keeps a daylight saving change from moving a date to the day before.
+  Merchant Kit's own vacation blocks work it out the same way (apps/merchant-kit/docs/vacation.md). Shopify puts a line
+  break before a rendered snippet's output, so strip what you capture.
+
+  @example
+  {%- capture phase -%}{%- render 'vacation-phase' -%}{%- endcapture -%}
+  {%- assign phase = phase | strip -%}
+{% enddoc %}
+{%- liquid
+  assign vacation = shop.metafields['app--459324915713'].vacation.value
+  if vacation != blank and vacation.version == 1
+    assign today = 'now' | date: '%Y%m%d' | plus: 0
+    assign starts = vacation.startsOn | remove: '-' | plus: 0
+    assign ends = vacation.endsOn | remove: '-' | plus: 0
+    assign days_before = vacation.notice.daysBefore | default: 7 | at_least: 0 | at_most: 30
+    assign back = days_before | times: 86400 | minus: 43200
+    assign notice_from = vacation.startsOn | date: '%s' | minus: back | date: '%Y%m%d' | plus: 0
+    if today > ends
+      echo 'over'
+    elsif today >= starts
+      echo 'away'
+    elsif today >= notice_from
+      echo 'soon'
+    else
+      echo 'upcoming'
+    endif
+  endif
+-%}

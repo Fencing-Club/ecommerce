@@ -17,6 +17,8 @@
 {% enddoc %}
 {%- assign pieces = product.metafields.custom.sold_with.value | where: 'available' -%}
 {%- if pieces.size > 0 -%}
+  {%- comment -%} One script for every piece's dropdowns. {%- endcomment -%}
+  <script src="{{ 'ui-select.js' | asset_url }}" defer="defer"></script>
   {%- assign heading_id = 'Kit-' | append: product.id -%}
   <product-kit
     class="product-kit"

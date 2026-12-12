@@ -1,7 +1,7 @@
 /**
  * Recently viewed products. A product page's `<recently-viewed-product>` puts its product at the front of a list in
  * this browser, and the recently-viewed section shows the newest few from Shopify's product JSON, so prices and photos
- * stay current.
+ * stay current. The section fetches them as it comes within 400px of the screen, like product recommendations.
  */
 const storageKey = 'fc:recently-viewed';
 const keep = 12;
@@ -48,7 +48,7 @@ function formatPrice(cents) {
 
 if (!customElements.get('recently-viewed')) {
   class RecentlyViewed extends HTMLElement {
-    async connectedCallback() {
+    connectedCallback() {
       this.querySelector('[data-recently-viewed-clear]')?.addEventListener('click', () => {
         writeHandles([]);
         this.hidden = true;
@@ -59,6 +59,24 @@ if (!customElements.get('recently-viewed')) {
         .slice(0, limit);
       if (!handles.length) return;
 
+      // The list is hidden until it has products, and a hidden element never comes into view, so the section's
+      // wrapper is watched instead.
+      this.observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          this.observer.disconnect();
+          this.load(handles);
+        },
+        { rootMargin: '0px 0px 400px 0px' },
+      );
+      this.observer.observe(this.parentElement ?? this);
+    }
+
+    disconnectedCallback() {
+      this.observer?.disconnect();
+    }
+
+    async load(handles) {
       const root = window.Shopify?.routes?.root ?? '/';
       const products = await Promise.all(
         handles.map(async (handle) => {

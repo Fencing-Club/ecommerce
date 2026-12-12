@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test';
-import { collectionMenu, storeCart } from '../../fixtures.js';
-import { loadStylesheet, settings } from '../../liquid.js';
+import { cartLines, collectionMenu, storeCart } from '../../fixtures.js';
+import { loadStylesheet, settings, vacationShop } from '../../liquid.js';
 import { templateSection } from '../../templates.js';
 import { withoutScripts } from './cart-items.stories.js';
 
@@ -73,5 +73,22 @@ export const NoPopularCollectionsInEditor = {
     await expect(canvas.getByRole('heading', { name: 'Popular with new fencers' })).toBeVisible();
     await expect(canvas.getByText('Choose collections under Popular collections in Theme settings.')).toBeVisible();
     await expect(canvas.queryByRole('link', { name: 'Weapons' })).toBeNull();
+  },
+};
+
+const away = vacationShop('away', 'keep');
+
+// Two of each item, which puts the cart over the free shipping minimum.
+const twoOfEach = cartLines.map((line) => ({ ...line, quantity: line.quantity * 2, original_line_price: line.original_line_price * 2, final_line_price: line.final_line_price * 2 }));
+
+/**
+ * While the store is away on a vacation set in Merchant Kit, the Shipping row says when orders ship. It shows when
+ * shipping is free, so this is a US cart in dollars over the minimum.
+ */
+export const WhileAway = {
+  render: drawer({ ...storeCart(twoOfEach), currency: { iso_code: 'USD', symbol: '$' } }, { globals: { shop: { ...away.shop, currency: 'USD' } } }),
+  play: async ({ canvas }) => {
+    const panel = canvas.getByRole('dialog', { name: /Your cart/ });
+    await expect(within(panel).getByText(`Shipping, ships ${away.dates.ships}`)).toBeVisible();
   },
 };
