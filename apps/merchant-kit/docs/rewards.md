@@ -252,9 +252,14 @@ its sales.
 
 When refunds take an order below the amount a reward it got needed, the Worker tags it `Below rewards tier`. Under the
 table, Results count the period's orders refunds took below their tier, with a link to Orders filtered by the tag. Each
-reward is measured its own way, as at checkout: a gift's tier by the subtotal before discounts, without gift lines and
-gift cards, and free shipping by the subtotal after discounts. Whether an order is below its tier is worked out when
-Results are read, from the order's amounts and each reward's amount at the time.
+reward is measured its own way, as at checkout: a gift's tier by the subtotal before discounts, without gift lines,
+gift cards and products that don't count toward tiers, and free shipping by the subtotal after discounts. Whether an
+order is below its tier is worked out when Results are read, from the order's amounts and each reward's amount at the
+time.
+
+What counts toward tiers is decided once, when the order comes in. With a counting rule, the Worker asks the Admin API
+whether each line's product is in any of the rule's collections, and keeps the lines that didn't count. A refund then
+counts the rest, even if staff have changed the rule or the collections since.
 
 ### How the Worker tells
 
@@ -481,8 +486,8 @@ progress states" board on the Cart page.
 - Up to 10 tiers: the validation reads each tier's cart attribute by name, one input variable each.
 - The function's settings must fit in 10,000 bytes, as for an offer. Custom gifts' names, photos and descriptions stay
   out of them, since checkout doesn't need them.
-- Up to 100 collections decide what counts toward tiers: Shopify passes at most 100 items in a list input variable.
-  The same limit applies to the tags all the customer rules name together, which the page doesn't check yet.
+- Up to 100 collections decide what counts toward tiers, and the customer rules name up to 100 tags together, the
+  `Rewards gift` tag included: Shopify passes at most 100 items in a list input variable.
 - The validation's input query costs Shopify's limit of 30, so a field added to it needs another to go.
 - The Rewards discount uses one of Shopify's 25 active automatic discounts. Free shipping uses none, though a customer
   rule uses one of the store's delivery customizations.

@@ -140,6 +140,27 @@ export const orderRewards = sqliteTable(
 )
 
 /**
+ * A line of a rewarded order whose product didn't count toward gift tiers when the order came in, by the counting rule
+ * then. What gift tiers count of the order after a refund leaves it out, as checkout did.
+ */
+export const uncountedOrderLines = sqliteTable(
+  "uncounted_order_lines",
+  {
+    shop: text("shop").notNull(),
+    orderId: text("order_id").notNull(),
+    /** The line item's global ID. */
+    lineId: text("line_id").notNull()
+  },
+  (table) => [
+    primaryKey({ columns: [table.shop, table.orderId, table.lineId] }),
+    foreignKey({
+      columns: [table.shop, table.orderId],
+      foreignColumns: [rewardOrders.shop, rewardOrders.orderId]
+    }).onDelete("cascade")
+  ]
+)
+
+/**
  * A Rewards custom gift whose stock staff track, by its ID in the Rewards settings. A gift without a row isn't tracked.
  * The count lives here rather than in the settings, so saving the Rewards page never overwrites what orders took.
  */

@@ -8,7 +8,9 @@ a reward, custom gifts' stock, and its [structured data checks](structured-data-
 - **Rewarded orders:** `reward_orders` has one row per order that got a reward, with its date and its amounts as they
   stand after refunds: its sales, what gift tiers count, and whether it has had a refund. `order_rewards` has one per
   reward it got, with the amount it needed (a tier's amount, or free shipping's minimum order total) and its cost, or
-  why the cost is unknown. Deleting an order deletes its rewards. See [results](rewards.md#results).
+  why the cost is unknown. `uncounted_order_lines` has one per line whose product didn't count toward gift tiers when
+  the order came in, so a refund counts what checkout counted. Deleting an order deletes its rewards and its lines. See
+  [results](rewards.md#results).
 - **Custom gifts' stock:** `custom_gift_stock` has one row per tracked custom gift, with how many are left, and
   `custom_gift_takes` one per order that took one, so a repeated event takes once and a cancellation puts back once.
   Untracking a gift deletes its takes. See [custom gifts' stock](rewards.md#custom-gifts-stock).

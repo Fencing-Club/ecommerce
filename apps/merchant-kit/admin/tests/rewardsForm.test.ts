@@ -317,6 +317,27 @@ describe("checks before saving", () => {
     expect(problems[0].before).toEqual({ currency: "CAD", amount: 250, minimum: 175 })
   })
 
+  it("asks for 100 tags or fewer across every rule, on the rule that goes past it", () => {
+    const tags = (from: number, count: number) => Array.from({ length: count }, (_, index) => `Tag ${from + index}`)
+    const club = (id: string, tagged: string[]) =>
+      tier(id, id === "a" ? "175" : "275", [socks], { customers: { match: "any", tags: tagged } })
+    const form = withGifts({
+      customers: { match: "none", tags: tags(0, 60) },
+      tiers: [club("a", tags(30, 40)), club("b", tags(70, 31))]
+    })
+    expect(messages(form)).toEqual(["tier.b.rules tooManyTags"])
+    expect(messages(withGifts({ ...form.gifts, tiers: [club("a", tags(30, 40)), club("b", tags(0, 31))] }))).toEqual([])
+  })
+
+  it("counts the tag one gift order per customer adds toward the 100", () => {
+    const form = withGifts({
+      customers: { match: "any", tags: Array.from({ length: 100 }, (_, index) => `Tag ${index}`) },
+      tiers: [tier("a", "175", [socks])]
+    })
+    expect(messages(form)).toEqual([])
+    expect(messages({ ...form, gifts: { ...form.gifts, oncePerCustomer: true } })).toEqual(["gifts.tags tooManyTags"])
+  })
+
   it("leaves blank currency amounts alone, since they convert", () => {
     const form = withGifts({ tiers: [tier("a", "175", [socks], { amounts: { CAD: "" } })] })
     expect(messages(form, blank, ["CAD"])).toEqual([])

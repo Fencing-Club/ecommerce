@@ -190,6 +190,8 @@ Save checks the page first and marks each problem where it is:
 - Choose at least one shipping zone
 - Enter a tag, when Customers uses tags
 - Choose a collection, when only some products count toward tiers
+- Use 100 tags or fewer across all gifts and tiers, on the customer rule whose tags go past 100, counting the `Rewards
+  gift` tag when gifts are one order per customer
 - Choose an end date after the start date, when dates are set
 - Choose an end date in the future, when the dates changed, so an ended reward never blocks other changes
 - Enter an amount, for a tier that's empty or $0.00, or a currency amount that isn't one

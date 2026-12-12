@@ -12,7 +12,7 @@ import {
   withinDates
 } from "../../../shared/rewards"
 import type { GiftProduct } from "../../../shared/rewardsAdmin"
-import { maxTiers } from "../../../shared/rewardsCheckout"
+import { maxRuleTags, maxTiers, rewardedTag } from "../../../shared/rewardsCheckout"
 import { type FreeShippingForm, type FoundRate, readFreeShippingForm, type Zone } from "../../../shared/rewardsShipping"
 
 /**
@@ -377,6 +377,36 @@ function currencyProblems(tiers: readonly TierField[], currencies: readonly stri
 }
 
 /** The problems Save stops for, in the order the page shows its fields. */
+/**
+ * Every tag the gifts' customer rules name goes to checkout in one list, which holds 100 at most. The problem goes on
+ * the rule whose tags take the list past that: the gifts' rule, with the tag one gift order per customer adds, or the
+ * first tier's rule that does.
+ */
+function tagLimitProblems(gifts: GiftsField): Problem[] {
+  const named = new Set<string>()
+  const add = ({ match, tags }: CustomersField) => {
+    if (match !== "everyone") {
+      for (const tag of tags) {
+        named.add(tag)
+      }
+    }
+  }
+  add(gifts.customers)
+  if (gifts.oncePerCustomer) {
+    named.add(rewardedTag)
+  }
+  if (named.size > maxRuleTags) {
+    return [{ field: "gifts.tags", message: "tooManyTags" }]
+  }
+  for (const tier of gifts.tiers) {
+    add(tier.customers)
+    if (named.size > maxRuleTags) {
+      return [{ field: `tier.${tier.id}.rules`, message: "tooManyTags", tierId: tier.id }]
+    }
+  }
+  return []
+}
+
 export function checkForm(
   form: RewardsForm,
   saved: RewardsForm,
@@ -405,6 +435,7 @@ export function checkForm(
     if (gifts.tiers.length === 0) {
       problems.push({ field: "gifts.tiers", message: "addTier" })
     }
+    problems.push(...tagLimitProblems(gifts))
   }
   const amounts = gifts.tiers.map((tier) => parseAmount(tier.minimum))
   gifts.tiers.forEach((tier, index) => {

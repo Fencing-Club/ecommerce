@@ -221,18 +221,21 @@ export type CountedLine = {
   /** The tier its `_reward` property names, or null. */
   reward: string | null
   giftCard: boolean
+  /** Whether the gifts' counting rule counted its product when the order came in. */
+  counted: boolean
   unitPrice: number
   quantity: number
 }
 
 /**
- * What gift tiers count of an order, as checkout does: its subtotal before discounts, leaving out gift lines and gift
- * cards. With each line's units left after refunds, it's what a refund leaves.
+ * What gift tiers count of an order, as checkout does: its subtotal before discounts, leaving out gift lines, gift
+ * cards and products the counting rule left out. With each line's units left after refunds, it's what a refund leaves.
  */
 export const giftSubtotal = (lines: readonly CountedLine[]) =>
   cents(
     lines.reduce(
-      (sum, line) => (line.reward === null && !line.giftCard ? sum + line.unitPrice * line.quantity : sum),
+      (sum, line) =>
+        line.reward === null && !line.giftCard && line.counted ? sum + line.unitPrice * line.quantity : sum,
       0
     )
   )

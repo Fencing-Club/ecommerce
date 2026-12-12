@@ -17,6 +17,12 @@ export const rewardedTag = "Rewards gift"
  */
 export const maxTiers = 10
 
+/**
+ * The most tags the customer rules name together: both gift functions pass them to `hasTags` in one input variable,
+ * and Shopify passes at most 100 items in a list input variable.
+ */
+export const maxRuleTags = 100
+
 /** Who gets a reward: customers with any of the tags, or with none of them. A guest has no tags. */
 export type CustomerMatch = "any" | "none"
 

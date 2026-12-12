@@ -264,13 +264,14 @@ describe("unknownReasons", () => {
 })
 
 describe("giftSubtotal", () => {
-  it("adds up the lines left at their price before discounts, leaving out gifts and gift cards", () => {
+  it("adds up the lines left at their price before discounts, leaving out gifts, gift cards and uncounted products", () => {
     expect(
       giftSubtotal([
-        { reward: null, giftCard: false, unitPrice: 210, quantity: 2 },
-        { reward: null, giftCard: false, unitPrice: 35.5, quantity: 0 },
-        { reward: "t1", giftCard: false, unitPrice: 18, quantity: 1 },
-        { reward: null, giftCard: true, unitPrice: 50, quantity: 1 }
+        { reward: null, giftCard: false, counted: true, unitPrice: 210, quantity: 2 },
+        { reward: null, giftCard: false, counted: true, unitPrice: 35.5, quantity: 0 },
+        { reward: "t1", giftCard: false, counted: true, unitPrice: 18, quantity: 1 },
+        { reward: null, giftCard: true, counted: true, unitPrice: 50, quantity: 1 },
+        { reward: null, giftCard: false, counted: false, unitPrice: 100, quantity: 2 }
       ])
     ).toBe(420)
   })

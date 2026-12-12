@@ -2062,6 +2062,7 @@
       "chooseZone": "Choose at least one shipping zone",
       "enterTag": "Enter a tag",
       "chooseCollection": "Choose a collection",
+      "tooManyTags": "Use 100 tags or fewer across all gifts and tiers",
       "endAfterStart": "Choose an end date after the start date",
       "endInFuture": "Choose an end date in the future",
       "enterAmount": "Enter an amount",

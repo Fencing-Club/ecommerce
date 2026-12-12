@@ -7,6 +7,7 @@ const orderId = "gid://shopify/Order/9100"
 const freeRateId = "gid://shopify/DeliveryMethodDefinition/9"
 const giftVariant = "gid://shopify/ProductVariant/11"
 const profileId = "gid://shopify/DeliveryProfile/1"
+const sale = "gid://shopify/Collection/9"
 
 /** Rewards with free shipping managing the free rate, and a $175 tier with a product gift and a custom gift. */
 const rewardsSettings = {
@@ -67,9 +68,15 @@ function fakeShopify() {
   const state = {
     createdAt: new Date(Date.now() - day - 30 * 60 * 1000).toISOString(),
     subtotal: 420,
-    /** The order's subtotal after discounts and refunds, and the jackets left after refunds. */
+    /** The order's subtotal after discounts and refunds, and the jackets and $100 masks left after refunds. */
     currentSubtotal: 420,
     jacketsLeft: 2,
+    /** Masks are in the Sale collection. The order has none unless a test adds them. */
+    masksLeft: 0,
+    /** What counts toward gift tiers, in the Rewards settings. */
+    counting: null as { mode: "except" | "only"; collectionIds: string[] } | null,
+    /** Times the Worker asked which collections the order's products are in. */
+    collectionReads: 0,
     refunds: [] as { id: string }[],
     cancelledAt: null as string | null,
     shippingTitle: "Free shipping",
@@ -87,6 +94,7 @@ function fakeShopify() {
     reportsGranted: true
   }
   const orderLine = (
+    id: number,
     variantId: string,
     price: number,
     discount: number,
@@ -94,6 +102,7 @@ function fakeShopify() {
     unitCost: number | null,
     quantity = 1
   ) => ({
+    id: `gid://shopify/LineItem/${id}`,
     requiresShipping: true,
     isGiftCard: false,
     currentQuantity: quantity,
@@ -111,7 +120,8 @@ function fakeShopify() {
       return new Response(null, { status: 404 })
     }
     const { query, variables } = JSON.parse(String(init?.body))
-    const shopData = { currencyCode: "USD", rewardsSettings: { jsonValue: rewardsSettings } }
+    const settings = { ...rewardsSettings, gifts: { ...rewardsSettings.gifts, counting: state.counting } }
+    const shopData = { currencyCode: "USD", rewardsSettings: { jsonValue: settings } }
     if (query.includes("query VacationOrderCheck(")) {
       // A store that isn't away, so its orders get no vacation email.
       return Response.json({ data: { shop: { ianaTimezone: "UTC", vacation: null }, order: null } })
@@ -122,11 +132,32 @@ function fakeShopify() {
         data: { shop: shopData, order: { presentmentCurrencyCode: "USD", customAttributes: [], lineItems } }
       })
     }
-    if (query.includes("query RewardsOrder") && variables.id === orderId) {
+    if (query.includes("query RewardsCountedLines") && variables.id === orderId) {
+      state.collectionReads += 1
+      // Each alias asks whether the line's product is in the collection its variable names: only masks are in Sale.
+      const inCollections = (collections: string[]) =>
+        Object.fromEntries(
+          Object.keys(variables)
+            .filter((name) => /^c\d+$/.test(name))
+            .map((name) => [name, collections.includes(variables[name])])
+        )
+      const nodes = [
+        { id: "gid://shopify/LineItem/1", product: inCollections([]) },
+        { id: "gid://shopify/LineItem/2", product: inCollections([]) },
+        ...(state.masksLeft > 0 ? [{ id: "gid://shopify/LineItem/3", product: inCollections([sale]) }] : [])
+      ]
+      return Response.json({
+        data: { order: { lineItems: { pageInfo: { hasNextPage: false, endCursor: null }, nodes } } }
+      })
+    }
+    if (query.includes("query RewardsOrder(") && variables.id === orderId) {
       state.orderReads += 1
       const lines = [
-        orderLine("gid://shopify/ProductVariant/5", 210, 0, [], 80, state.jacketsLeft),
-        orderLine(giftVariant, 9, state.giftFree ? 9 : 0, [{ key: "_reward", value: "t1" }], state.giftCost)
+        orderLine(1, "gid://shopify/ProductVariant/5", 210, 0, [], 80, state.jacketsLeft),
+        orderLine(2, giftVariant, 9, state.giftFree ? 9 : 0, [{ key: "_reward", value: "t1" }], state.giftCost),
+        ...(state.masksLeft > 0
+          ? [orderLine(3, "gid://shopify/ProductVariant/7", 100, 0, [], 30, state.masksLeft)]
+          : [])
       ]
       return Response.json({
         data: {
@@ -353,6 +384,47 @@ describe("refunds", () => {
     await refund()
     expect((await results(30)).belowTier).toBe(1)
     expect(shopify.state.tags).toEqual(["Below rewards tier"])
+  })
+
+  it("leaves out of a gift's tier the products the counting rule left out when the order came in", async () => {
+    // Checkout counted the $210 jacket but not the two Sale masks, $200 in all. Refunding the jacket leaves $0 counted.
+    Object.assign(shopify.state, { counting: { mode: "except", collectionIds: [sale] }, jacketsLeft: 1, masksLeft: 2 })
+    Object.assign(shopify.state, { subtotal: 410, currentSubtotal: 410, shippingTitle: "Standard", shippingPrice: 12 })
+    await orderEvent("orders/create")
+    // Staff count every product by the time the refund comes in, which doesn't change what the order counted.
+    Object.assign(shopify.state, { counting: null, refunds: [{ id: "gid://shopify/Refund/1" }] })
+    Object.assign(shopify.state, { currentSubtotal: 200, jacketsLeft: 0 })
+    await refund()
+    expect((await results(30)).belowTier).toBe(1)
+    expect(shopify.state.tags).toEqual(["Below rewards tier"])
+    expect(shopify.state.collectionReads).toBe(1)
+  })
+
+  it("counts only the collections' products toward a gift's tier when only they count", async () => {
+    // Checkout counted the two Sale masks, $200 in all, not the jacket. Refunding a mask leaves $100 counted.
+    Object.assign(shopify.state, { counting: { mode: "only", collectionIds: [sale] }, jacketsLeft: 1, masksLeft: 2 })
+    Object.assign(shopify.state, { subtotal: 410, currentSubtotal: 410, shippingTitle: "Standard", shippingPrice: 12 })
+    await orderEvent("orders/create")
+    Object.assign(shopify.state, { refunds: [{ id: "gid://shopify/Refund/1" }], currentSubtotal: 310, masksLeft: 1 })
+    await refund()
+    expect((await results(30)).belowTier).toBe(1)
+  })
+
+  it("leaves an order untagged while the products that count still reach its tier", async () => {
+    Object.assign(shopify.state, { counting: { mode: "except", collectionIds: [sale] }, jacketsLeft: 1, masksLeft: 2 })
+    Object.assign(shopify.state, { subtotal: 410, currentSubtotal: 410, shippingTitle: "Standard", shippingPrice: 12 })
+    await orderEvent("orders/create")
+    Object.assign(shopify.state, { refunds: [{ id: "gid://shopify/Refund/1" }], currentSubtotal: 310, masksLeft: 1 })
+    await refund()
+    expect((await results(30)).belowTier).toBe(0)
+    expect(shopify.state.tags).toEqual([])
+  })
+
+  it("reads no collections while every product counts", async () => {
+    await orderEvent("orders/create")
+    Object.assign(shopify.state, { refunds: [{ id: "gid://shopify/Refund/1" }], currentSubtotal: 210, jacketsLeft: 1 })
+    await refund()
+    expect(shopify.state.collectionReads).toBe(0)
   })
 
   it("keeps the refund when the queue delivers the order's event again", async () => {
