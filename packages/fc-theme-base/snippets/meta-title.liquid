@@ -1,0 +1,46 @@
+{% doc %}
+  Outputs the page's title for its `<title>` element. A product with its own SEO title written in Shopify shows it as
+  written. Any other product, including one whose SEO title only repeats its name, shows its name, then its brand and
+  type, then the shop's name, leaving out what's blank.
+  Other pages show their title, the tags they're filtered by, the page number past the first, and the shop's name
+  when the title doesn't already include it.
+
+  @example
+  <title>{% render 'meta-title' %}</title>
+{% enddoc %}
+{%- liquid
+  if request.page_type == 'product'
+    # An SEO title that only repeats the product's name, as the store's import filled it in, counts as none.
+    assign custom_title = product.metafields.global.title_tag.value | strip
+    assign product_title = product.title | strip
+    if custom_title != blank and custom_title != product_title
+      echo page_title
+    else
+      assign title = product.title | strip | escape
+      assign kind = product.vendor | strip | append: ' ' | append: product.type | strip | escape
+      if kind != blank
+        assign title = title | append: ' | ' | append: kind
+      endif
+      assign shop_name = shop.name | escape
+      if shop_name != blank
+        assign title = title | append: ' | ' | append: shop_name
+      endif
+      echo title
+    endif
+  else
+    assign tag_list = current_tags | join: ', '
+    echo page_title
+    if current_tags
+      echo ' &ndash; '
+      echo 'general.meta.tagged' | t: tags: tag_list
+    endif
+    if current_page != 1
+      echo ' &ndash; '
+      echo 'general.meta.page' | t: page: current_page
+    endif
+    unless page_title contains shop.name
+      echo ' &ndash; '
+      echo shop.name
+    endunless
+  endif
+-%}

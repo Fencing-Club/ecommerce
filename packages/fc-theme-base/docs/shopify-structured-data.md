@@ -6,7 +6,8 @@ turns it all on or off; turn it off only when an app writes the store's JSON-LD 
 ## Where it comes from
 
 - `snippets/structured-data.liquid`, in the layout's head: the page node (WebPage, ItemPage, CollectionPage, AboutPage
-  or ContactPage) and the page's main entity: Product or ProductGroup, Blog, BlogPosting. The homepage adds the
+  or ContactPage), with the page's meta description as plain text, and the page's main entity: Product or
+  ProductGroup, Blog, BlogPosting. The homepage adds the
   WebSite and the store (OnlineStore) with its return policy, shipping service and every social profile the theme
   settings link. Collection pages and the collection list render it from their sections instead, so it can list the
   products or collections that page shows.
@@ -16,12 +17,28 @@ turns it all on or off; turn it off only when an app writes the store's JSON-LD 
 
 ## Products
 
-Variants share the group's description.
+A product with variants is a ProductGroup with a Product for each variant; one without is a single Product. Either
+carries the `@id` the page node points to, the canonical URL plus `#product`. The language sits on the page node, not
+on the product.
 
-Judge.me, the reviews app, writes the rating and reviews markup itself. Its node carries the `@id` the theme gives the
-product, the canonical URL plus `#product`, so search engines read both as one product. Products with variants use the
-same `@id` on their ProductGroup. Keep that `@id` if the snippet changes. In Judge.me, under **Settings**, **Google,
-SEO and AI**, **SEO Rich Snippets**, keep the JSON-LD snippets on and microdata off, since the theme writes JSON-LD.
+- **Description:** the product's own text as plain text, with its paragraphs kept apart. Variants share the group's.
+- **Photos:** the product's first ten. Each variant shows its own photo, else the product's first.
+- **Options:** an option's name sets its property: Size, Color or Colour, Material and Pattern, which the group lists
+  in `variesBy`. Hand and every other option go in `additionalProperty` with the option's name. For an option whose
+  name names none of those, the `structured_data.schema_option_properties` product metafield, one entry per option in
+  order, can name one. Each property names one option; a second option for it goes in `additionalProperty`.
+- **Availability:** a variant on pre-order (Shopify tracks its stock, none is left, and it keeps selling) is PreOrder;
+  otherwise it's InStock while it can be bought and OutOfStock when it can't. The `structured_data.lifecycle_status`
+  product metafield (preorder, backorder or discontinued) overrides that for every variant.
+- **Offers:** the store, the OnlineStore node, is the seller. When the store has a return policy and a shipping
+  service, each offer points to them by `@id`; the homepage describes them in full, and Google reads the references
+  from any page. Offers carry no shipping rate of their own.
+- **Rating:** once a product has reviews, its `aggregateRating` comes from the `reviews.rating` and
+  `reviews.rating_count` metafields Judge.me keeps.
+
+Judge.me, the reviews app, can write its own rating markup as a separate node. The theme writes the rating on the
+product instead, so in Judge.me, under **Settings**, **Google, SEO and AI**, **SEO Rich Snippets**, turn the JSON-LD
+snippets off, and microdata too.
 
 ## Articles
 
@@ -34,10 +51,11 @@ own policy pages (`/pages/refund-policy`, `/pages/shipping-policy`), else Shopif
 page gets no markup.
 
 Return windows, fees, handling and transit times come from the same metafields. Without them the snippet uses fallback
-facts at its top, which must match what the policy pages say.
+facts at its top, which must match what the policy pages say and the product page's ships row settings.
 
 ## Checking
 
 Run a page through Google's Rich Results Test after changing the snippets. `tests/seo-liquid.test.js` checks the
-markup's logic: valid JSON with any mix of policies, breadcrumbs that match the visible trail, the product `@id`
-Judge.me joins, article authors and the collection list.
+markup's logic: valid JSON with any mix of policies, breadcrumbs that match the visible trail, the product's `@id`,
+description, photos, rating, option properties, availability and offer references, article authors and the collection
+list.

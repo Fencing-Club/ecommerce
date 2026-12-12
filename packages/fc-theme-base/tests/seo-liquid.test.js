@@ -168,9 +168,20 @@ describe('breadcrumb structured data', () => {
 });
 
 describe('product structured data', () => {
-  const variant = (id, size) => ({ id, title: size, options: [size], price: 7595, available: true, barcode: '', sku: `mask-${size}` });
-  const variants = [variant(1, 'S'), variant(2, 'M')];
-  const product = (metafields = {}) => ({
+  const variant = (id, options, stock = {}) => ({
+    id,
+    title: options.join(' / '),
+    options,
+    price: 7595,
+    available: true,
+    barcode: '',
+    inventory_management: 'shopify',
+    inventory_policy: 'deny',
+    inventory_quantity: 5,
+    ...stock,
+  });
+  const variants = [variant(1, ['S']), variant(2, ['M'])];
+  const product = (overrides = {}) => ({
     id: 7,
     title: 'Novus Epee Mask 350N',
     description: '<p>An entry-level 350N mask.</p>',
@@ -178,27 +189,97 @@ describe('product structured data', () => {
     options: ['Size'],
     variants,
     selected_or_first_available_variant: variants[0],
-    metafields,
+    images: [],
+    metafields: {},
+    ...overrides,
   });
-  const productGlobals = (metafields) => ({
-    request: { ...globals.request, page_type: 'product' },
-    canonical_url: `${origin}/products/novus-epee-mask`,
-    product: product(metafields),
-  });
+  const productNodes = (overrides, extraGlobals = {}) =>
+    jsonLdNodes(
+      'structured-data',
+      {},
+      { request: { ...globals.request, page_type: 'product' }, canonical_url: `${origin}/products/novus-epee-mask`, product: product(overrides), ...extraGlobals },
+    ).nodes;
+  const group = (overrides, extraGlobals) => nodeOfType(productNodes(overrides, extraGlobals), 'ProductGroup');
 
-  it("gives the product the @id Judge.me's rating joins, with or without variants", () => {
+  it('gives the product the @id the page points to, with or without variants', () => {
     const productId = `${origin}/products/novus-epee-mask#product`;
-    const group = nodeOfType(jsonLdNodes('structured-data', {}, productGlobals({})).nodes, 'ProductGroup');
-    expect(group['@id']).toBe(productId);
-
-    const single = { ...productGlobals({}), product: { ...product(), variants: [variants[0]] } };
-    expect(nodeOfType(jsonLdNodes('structured-data', {}, single).nodes, 'Product')['@id']).toBe(productId);
+    const nodes = productNodes({});
+    expect(nodeOfType(nodes, 'ItemPage').mainEntity).toEqual({ '@id': productId });
+    expect(nodeOfType(nodes, 'ProductGroup')['@id']).toBe(productId);
+    expect(nodeOfType(productNodes({ variants: [variants[0]] }), 'Product')['@id']).toBe(productId);
   });
 
-  it("keeps the description on the group, not on each variant", () => {
-    const group = nodeOfType(jsonLdNodes('structured-data', {}, productGlobals({})).nodes, 'ProductGroup');
-    expect(group.description).toBe('An entry-level 350N mask.');
-    expect(group.hasVariant.map((item) => item.description)).toEqual([undefined, undefined]);
+  it('describes the product in plain text, with its paragraphs apart, on the group only', () => {
+    const description = '<p>Stretch fabric lets you lunge.</p>\n<p>It&#39;s light &amp; washable.<br>Pair it with knickers.</p><ul><li>Back zip</li><li>350N</li></ul>';
+    const described = group({ description });
+    expect(described.description).toBe("Stretch fabric lets you lunge. It's light & washable. Pair it with knickers. Back zip 350N");
+    expect(described.hasVariant.map((item) => item.description)).toEqual([undefined, undefined]);
+  });
+
+  it("lists the product's photos, up to ten", () => {
+    const images = Array.from({ length: 12 }, (_, index) => ({ src: `//fencing.club/cdn/shop/files/photo-${index}.jpg`, width: 1000, height: 1000 }));
+    expect(group({ images }).image).toEqual(images.slice(0, 10).map((image) => `https:${image.src}`));
+  });
+
+  it('rates the product from its reviews metafields once it has reviews', () => {
+    const reviews = (count) => ({ reviews: { rating: { value: { rating: '4.29', scale_min: '1.0', scale_max: '5.0' } }, rating_count: { value: count } } });
+    expect(group({ metafields: reviews(7) }).aggregateRating).toEqual({ '@type': 'AggregateRating', ratingValue: 4.29, bestRating: 5, worstRating: 1, ratingCount: 7 });
+    expect(nodeOfType(productNodes({ variants: [variants[0]], metafields: reviews(7) }), 'Product').aggregateRating.ratingCount).toBe(7);
+    expect(group({ metafields: reviews(0) }).aggregateRating).toBeUndefined();
+    expect(group({}).aggregateRating).toBeUndefined();
+  });
+
+  it('maps options to properties by name, with hand in additionalProperty whatever the metafield says', () => {
+    // The metafield lists properties by position, so it no longer lines up once the options move.
+    const metafields = { structured_data: { schema_option_properties: { value: ['size', 'additionalProperty'] } } };
+    const jacket = group({ options: ['Hand Orientation', 'Size'], variants: [variant(1, ['Right', '44']), variant(2, ['Left', '46'])], metafields });
+    expect(jacket.variesBy).toEqual(['https://schema.org/size']);
+    expect(jacket.hasVariant.map((item) => [item.size, item.additionalProperty.map((property) => [property.name, property.value])])).toEqual([
+      ['44', [['Hand Orientation', 'Right']]],
+      ['46', [['Hand Orientation', 'Left']]],
+    ]);
+  });
+
+  it("takes a property from the metafield only for an option whose name names none, and gives each property one option", () => {
+    const metafields = { structured_data: { schema_option_properties: { value: ['additionalProperty', 'pattern', 'size'] } } };
+    const blade = group({ options: ['Colour', 'Blade', 'Grip size'], variants: [variant(1, ['Red', 'Maraging', '5']), variant(2, ['Blue', 'Carbon', '4'])], metafields });
+    expect(blade.variesBy).toEqual(['https://schema.org/color', 'https://schema.org/pattern', 'https://schema.org/size']);
+    expect(blade.hasVariant[0]).toMatchObject({ color: 'Red', pattern: 'Maraging', size: '5' });
+
+    const twoSizes = group({ options: ['Size', 'Blade size'], variants: [variant(1, ['M', '5']), variant(2, ['L', '5'])] });
+    expect(twoSizes.variesBy).toEqual(['https://schema.org/size']);
+    expect(twoSizes.hasVariant[0]).toMatchObject({ size: 'M', additionalProperty: [{ name: 'Blade size', value: '5' }] });
+  });
+
+  it('puts a variant on pre-order when Shopify tracks its stock, it has none and it keeps selling', () => {
+    const stock = [
+      variant(1, ['S']),
+      variant(2, ['M'], { inventory_policy: 'continue', inventory_quantity: 0 }),
+      variant(3, ['L'], { inventory_management: null, inventory_policy: 'continue', inventory_quantity: 0 }),
+      variant(4, ['XL'], { available: false, inventory_quantity: 0 }),
+    ];
+    expect(group({ variants: stock }).hasVariant.map((item) => item.offers.availability)).toEqual([
+      'https://schema.org/InStock',
+      'https://schema.org/PreOrder',
+      'https://schema.org/InStock',
+      'https://schema.org/OutOfStock',
+    ]);
+  });
+
+  it("has the store sell every offer, under the store's return policy and shipping service when it has them", () => {
+    const pages = { 'refund-policy': { url: '/pages/refund-policy' }, 'shipping-policy': { url: '/pages/shipping-policy' } };
+    const nodes = productNodes({}, { pages });
+    expect(nodeOfType(nodes, 'OnlineStore')['@id']).toBe(`${origin}/#organization`);
+    expect(nodeOfType(nodes, 'ProductGroup').hasVariant[0].offers).toMatchObject({
+      seller: { '@id': `${origin}/#organization` },
+      hasMerchantReturnPolicy: { '@id': `${origin}/#return-policy` },
+      shippingDetails: { '@type': 'OfferShippingDetails', hasShippingService: { '@id': `${origin}/#shipping-standard-us` } },
+    });
+
+    const offer = group({}).hasVariant[0].offers;
+    expect(offer.seller).toEqual({ '@id': `${origin}/#organization` });
+    expect(offer.hasMerchantReturnPolicy).toBeUndefined();
+    expect(offer.shippingDetails).toBeUndefined();
   });
 });
 
@@ -265,12 +346,90 @@ describe('meta description', () => {
     );
   });
 
-  it("keeps the page's own description, escaped once", () => {
-    const extra = { ...collectionGlobals(['PBT']), page_description: '<p>Masks & bibs for "épée"</p>' };
-    // Decoding once gives the text back, so the description is ready for an attribute without double escaping.
+  // Decoding once gives the text back, so the description is ready for an attribute without double escaping.
+  const decodeOnce = (html) => {
     const decoder = document.createElement('textarea');
-    decoder.innerHTML = renderText('meta-description', extra);
-    expect(decoder.value).toBe('Masks & bibs for "épée"');
+    decoder.innerHTML = html;
+    return decoder.value;
+  };
+
+  it("keeps the page's own description, escaped once", () => {
+    const extra = { ...collectionGlobals(['PBT']), page_description: '<p>Masks &amp; bibs for "épée"</p><p>It&#39;s all here.</p>' };
+    expect(decodeOnce(renderText('meta-description', extra))).toBe('Masks & bibs for "épée" It\'s all here.');
+  });
+
+  const productGlobals = (product, extra = {}) => ({
+    request: { ...globals.request, page_type: 'product' },
+    product: { metafields: {}, ...product },
+    // Shopify's own description runs the paragraphs together and cuts mid-word.
+    page_description: 'The Novus jacket moves with you.It&#39;s light enough to wear through a full evening of club bouts, and it washes at ho',
+    ...extra,
+  });
+
+  it("describes a product without an SEO description from its own text, cut at a whole word and escaped once", () => {
+    const description =
+      '<p>The Novus jacket moves with you. Four-way stretch fabric lets you lunge and parry without pulling at your shoulders.</p>\n<p>It&#39;s light enough to wear through a full evening of club bouts.</p>';
+    const meta = renderText('meta-description', productGlobals({ description }));
+    expect(decodeOnce(meta)).toBe(
+      "The Novus jacket moves with you. Four-way stretch fabric lets you lunge and parry without pulling at your shoulders. It's light enough to wear through a full…",
+    );
+    expect(meta).not.toContain('&amp;#39;');
+  });
+
+  it("keeps a product's SEO description as written", () => {
+    const seo = 'A light 350N jacket for club fencing.';
+    const extra = productGlobals({ description: '<p>Long text.</p>', metafields: { global: { description_tag: { value: seo } } } }, { page_description: seo });
+    expect(renderText('meta-description', extra)).toBe(seo);
+  });
+});
+
+describe('plain text', () => {
+  const plain = (html, limit) => renderText('plain-text', {}, { html, limit });
+
+  it('puts a space where blocks and lines end, decodes entities and collapses whitespace', () => {
+    const html = '<h3>Fit</h3><p>Runs&nbsp;small.<br/>Size up &amp; check the chart.</p>\n\n<ul>\n  <li>Back <strong>zip</strong></li>\n  <li>&quot;350N&quot;</li>\n</ul>';
+    expect(plain(html)).toBe('Fit Runs small. Size up & check the chart. Back zip "350N"');
+  });
+
+  it.each([
+    [100, 'One two three. Four five six seven.'],
+    [20, 'One two three. Four…'],
+    [18, 'One two three.'],
+    [16, 'One two three.'],
+  ])('cuts at a whole word within %i characters, with an ellipsis unless a sentence ends', (limit, text) => {
+    expect(plain('<p>One two three. Four five six seven.</p>', limit)).toBe(text);
+  });
+
+  it('leaves no comma at the cut', () => {
+    expect(plain('<p>Red, blue, green</p>', 11)).toBe('Red, blue…');
+  });
+});
+
+describe('page title', () => {
+  const product = { title: 'Novus Mens Jacket 350N', vendor: 'Fencing Club', type: 'Jackets', metafields: {} };
+  const productTitle = (overrides, extra = {}) =>
+    renderText('meta-title', { request: { ...globals.request, page_type: 'product' }, page_title: product.title, product: { ...product, ...overrides }, ...extra });
+
+  it.each([
+    [{}, 'Novus Mens Jacket 350N | Fencing Club Jackets | Fencing Club'],
+    [{ vendor: '' }, 'Novus Mens Jacket 350N | Jackets | Fencing Club'],
+    [{ vendor: '', type: '' }, 'Novus Mens Jacket 350N | Fencing Club'],
+    [{ title: 'Foil & Epee Bag', type: 'Bags' }, 'Foil &amp; Epee Bag | Fencing Club Bags | Fencing Club'],
+    // The store's import filled the SEO title in with the name.
+    [{ metafields: { global: { title_tag: { value: 'Novus Mens Jacket 350N' } } } }, 'Novus Mens Jacket 350N | Fencing Club Jackets | Fencing Club'],
+  ])('names a product without its own SEO title, its brand and type, and the shop: %j', (overrides, title) => {
+    expect(productTitle(overrides)).toBe(title);
+  });
+
+  it("keeps a product's own SEO title as written", () => {
+    const seo = 'Novus 350N Jacket for Club Fencers';
+    expect(productTitle({ metafields: { global: { title_tag: { value: seo } } } }, { page_title: seo })).toBe(seo);
+  });
+
+  it('gives other pages their tags, page number and the shop name', () => {
+    const collection = { request: { ...globals.request, page_type: 'collection' }, page_title: 'Masks', current_tags: ['Epee'], current_page: 2 };
+    expect(renderText('meta-title', collection)).toBe('Masks &ndash; tagged &quot;Epee&quot; &ndash; Page 2 &ndash; Fencing Club');
+    expect(renderText('meta-title', { page_title: 'Fencing Club', current_page: 1 })).toBe('Fencing Club');
   });
 });
 
@@ -282,6 +441,53 @@ describe('social meta tags', () => {
       expect(new DOMParser().parseFromString(html, 'text/html').querySelector('meta[name="twitter:site"]').content).toBe('@fencingclub');
     },
   );
+
+  const productTags = (product, extra = {}) => {
+    const html = renderText('meta-tags', { request: { ...globals.request, page_type: 'product' }, product, ...extra });
+    const documentFragment = new DOMParser().parseFromString(html, 'text/html');
+    return (property) => documentFragment.querySelector(`meta[property="${property}"]`)?.content;
+  };
+
+  it.each([
+    [5, '0.05'],
+    [7595, '75.95'],
+    [123456, '1234.56'],
+  ])('gives the price of %i cents as a plain decimal', (price, amount) => {
+    expect(productTags({ selected_or_first_available_variant: { price } })('og:price:amount')).toBe(amount);
+  });
+
+  it("shows a variant link's photo, 1200px wide", () => {
+    const front = { src: '//fencing.club/cdn/shop/files/front.jpg', width: 800, height: 800, alt: '' };
+    const left = { src: '//fencing.club/cdn/shop/files/left.jpg', width: 2400, height: 1600, alt: 'Left-handed jacket' };
+    const meta = productTags({ selected_variant: { featured_image: left, price: 7595 }, selected_or_first_available_variant: { price: 7595 } }, { page_image: front });
+    expect(['og:image', 'og:image:width', 'og:image:height', 'og:image:alt'].map(meta)).toEqual(['https://fencing.club/cdn/shop/files/left.jpg', '1200', '800', 'Left-handed jacket']);
+
+    // A smaller photo keeps its own size, and one without alt text is named for the page.
+    const product = productTags({ selected_or_first_available_variant: { price: 7595 } }, { page_image: front, page_title: 'Novus Mens Jacket 350N' });
+    expect(['og:image:width', 'og:image:height', 'og:image:alt'].map(product)).toEqual(['800', '800', 'Novus Mens Jacket 350N']);
+  });
+});
+
+describe('product gallery', () => {
+  const media = [1, 2, 3, 4].map((id) => ({ id, media_type: 'image', alt: `Photo ${id}`, preview_image: { src: `//fencing.club/cdn/shop/files/${id}.jpg` } }));
+  const tiles = (product) => {
+    const html = renderText('product-gallery', {}, { product: { title: 'Single Weapon Bag', media, metafields: {}, ...product }, variant: {}, viewer_id: 'viewer' });
+    return [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('[data-media-id]')].map((tile) => [
+      tile.dataset.mediaId,
+      tile.querySelector('[data-photo-open]').dataset.photoOpen,
+      tile.querySelector('img').getAttribute('loading'),
+    ]);
+  };
+
+  it("opens a variant link on the variant's photo, loading it first and keeping its place in the viewer", () => {
+    expect(tiles({ selected_variant: { featured_media: media[2] } })).toEqual([
+      ['3', '2', 'eager'],
+      ['1', '0', 'lazy'],
+      ['2', '1', 'lazy'],
+      ['4', '3', 'lazy'],
+    ]);
+    expect(tiles({}).map(([id]) => id)).toEqual(['1', '2', '3', '4']);
+  });
 });
 
 describe('brand links', () => {
