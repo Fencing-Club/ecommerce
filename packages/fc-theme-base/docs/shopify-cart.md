@@ -131,75 +131,55 @@ section when it ships (see [cookie banner](shopify-cookie-banner.md)).
   titles read (Point Protectors, not Point protectors). A long name wraps with the icon on the first line. A whole
   dollar amount drops the cents.
 - The fill moves to its new width after each cart change.
-- Progress counts the cart total after discounts, as the Reward progress states in the Pen say. Amounts are in the
-  store currency and aren't converted, so a cart in another currency shows no rewards.
+- Free shipping counts the cart total after discounts, as Shopify's rates do. Gifts count the cart's lines before
+  discounts, as Rewards' checkout discount does, so a code never takes away a gift the bar showed as reached. Amounts
+  are in the store currency and aren't converted, so a cart in another currency shows no rewards.
 - Gift cards earn no free gifts, since gifts are physical and ship with the order. The gift tiers, the gift markers
-  and the fill count the cart without its gift card lines (`cart-gift-total`); a track with no gifts fills to the cart
-  total. Gift cards still count toward free shipping, so its marker and the Shipping row count the whole cart. A cart
-  of only gift cards ships nothing and shows no progress, and a gift card's buy box shows none. What a shopper buys
-  with a gift card counts toward everything, since the card pays at checkout.
+  and the fill count the cart without its gift card lines and gift lines (`cart-gift-total`); a track with no gifts
+  fills to the cart total. Gift cards still count toward free shipping, so its marker and the Shipping row count the
+  whole cart. A cart of only gift cards ships nothing and shows no progress, and a gift card's buy box shows none.
+  What a shopper buys with a gift card counts toward everything, since the card pays at checkout.
+
+### Where rewards come from
+
+Free shipping and gifts are set up on the Rewards page in Merchant Kit (`apps/merchant-kit/docs/rewards.md`), which
+keeps its copy in the `storefront-rewards` app metafield. The theme reads it in Liquid as
+`shop.metafields['app--459324915713']['storefront-rewards']` and draws the rewards its own way, so the cart drawer and
+the cart page carry `data-rewards-theme`, which keeps Merchant Kit's Rewards embed out of them.
+
+- Each reward runs only within its dates and for the customers its rule allows, and gifts set to one order per
+  customer skip a customer tagged Rewards gift (`cart-reward-on`). Checkout checks the same.
+- Checkout gives free shipping and gifts: free shipping through the free rate Rewards keeps in Shipping and delivery,
+  gifts through Rewards' discount and checkout rule. The theme only shows them.
 
 ### Free shipping
 
-- The Free US shipping minimum theme setting (Cart, Rewards) turns on the free shipping marker and the Shipping row
-  that reads Free once the cart reaches it. Leaving it blank turns both off.
-- Free shipping is US only, and the copy says so ("free US shipping"). Shoppers whose country isn't the US see no
-  free shipping marker or row, only the gifts. No item is excluded.
+- `cart-free-shipping` prints the minimum of the free rate's zone for the shopper's country, or a Rest of world
+  zone's. Shoppers in a country with no free rate see no free shipping marker or Shipping row, only the gifts. No item
+  is excluded.
 - The announcement bar's free shipping announcement, the free shipping [trust line](shopify-trust-line.md) and quick
   view read the same minimum through `cart-free-shipping`, so they show only to shoppers the cart gives free shipping.
-- Trust signals take their minimum from Merchant Kit's Rewards instead ([trust signals](shopify-trust-signals.md)).
-- Reward amounts only appear where the theme reads them from the settings and gift entries: the progress and the gift
-  panels. Fixed copy, such as the empty message, never names an amount.
-- The theme only shows free shipping. Shopify gives it at checkout through an automatic discount the merchant
-  creates in Shopify admin, under Discounts:
-  - Type: Free shipping. Method: Automatic.
-  - Minimum purchase requirement: a minimum purchase amount equal to the theme setting.
-  - Countries: United States only.
-  - Combinations: product discounts and order discounts, so a code like WELCOME10 keeps free shipping.
-  - Nothing links the discount to the theme setting. Change both together.
-- Gift cards in the cart count toward the minimum, as they do for Shopify's free shipping discount
-  ([free shipping help](https://help.shopify.com/en/manual/discounts/discount-types/free-shipping)).
+- Trust signals read the same copy ([trust signals](shopify-trust-signals.md)).
+- Reward amounts only appear where the theme reads them from the copy: the progress and the gift panels. Fixed copy,
+  such as the empty message, never names an amount.
+- Gift cards in the cart count toward the minimum, as they do for Shopify's rates.
 
 ### Free gifts
 
-- Gifts aren't products. Each gift is a Cart gift metaobject entry, so it never shows in the catalog, search or
-  collections, and has no inventory.
-- Each gift's minimum total is its tier, and gifts with the same minimum share a tier. A tier needs at least one
-  available gift, so switching off every gift at an amount removes that tier. With no entries, gifts are off.
-- A tier with one gift needs no choice: when the cart reaches it, the gift shows as a free line after the products
-  and the theme saves it as a cart attribute named for the tier, such as `Free gift at $175`, with the gift's name as
-  the value.
-- A tier with two or more gifts shows a panel above the lines with that tier's gifts, unavailable ones included. A
-  pick saves right away as the tier's cart attribute, and the gift then shows as a free line with Change gift.
-- When the cart drops under a chosen tier, the theme clears that tier's attribute without a notice; the reward
-  progress shows how far the cart is from it again. It also clears a choice that no longer matches an available gift,
-  such as after a gift is renamed or switched off, so the shopper chooses again.
-- The order shows the gift under Additional details, for example `Free gift at $175: Harut point protectors`.
-  Whoever packs the order adds the gift.
-- Nothing at checkout enforces a gift. A shopper can check out without choosing one, and the gift doesn't show in
-  Shopify's checkout summary. The theme clears a choice only when a cart view renders, so check the order total
-  before packing a gift.
-
-#### Admin setup
-
-The merchant sets this up in Shopify admin; the theme creates nothing on the store.
-
-1. Settings, Custom data, Metaobject definitions: add a definition named Cart gift with the type `cart_gift` and
-   these fields:
-
-   | Key             | Type                    | Use                                                                 |
-   | --------------- | ----------------------- | ------------------------------------------------------------------- |
-   | `name`          | Single line text        | The gift's name, shown as typed. Make it required.                  |
-   | `image`         | File, images only       | The photo in the choices and on the gift line.                      |
-   | `description`   | Single line text        | A short line on what the gift is, such as what's in a set.          |
-   | `value`         | Money                   | Shown struck through beside Free.                                   |
-   | `minimum_total` | Decimal                 | The cart total, in the store currency, that earns it. Required.     |
-   | `available`     | True or false           | False shows the gift as Unavailable. Blank counts as available.     |
-   | `item_count`    | Integer                 | Items in the gift, such as 3 for a set. Blank counts as 1.          |
-
-   Turn on Storefronts access, since the theme reads the entries in Liquid (`shop.metaobjects.cart_gift`).
-2. Content, Metaobjects, Cart gift: add one entry per gift. Give gifts that should be a choice the same minimum
-   total.
+- Each tier on the Rewards page has its gifts: custom gifts, which aren't products, and product gifts. A tier needs a
+  gift to give, so a tier whose product gifts are all sold out disappears.
+- A tier with one gift needs no choice: when the cart reaches it, the gift shows as a free line after the products.
+  The theme saves a custom gift as a cart attribute named for the tier, such as `Free gift at $175`, with the gift's
+  name as the value, and adds a product gift as a cart line with the tier's ID in its `_reward` property. Checkout's
+  Rewards discount makes that line free, and the gift lines show it instead of the product rows.
+- A tier with two or more gifts shows a panel above the lines with that tier's gifts, sold-out product gifts included.
+  A pick applies right away, replacing the tier's other gift, and the gift then shows as a free line with Change gift.
+- When the cart drops under a chosen tier, the theme removes that tier's gift without a notice; the reward progress
+  shows how far the cart is from it again. It also clears a choice that no longer matches a gift on offer, such as
+  after a gift is renamed or turned off, so the shopper chooses again, and keeps one unit of one gift per tier.
+- Merchant Kit adds a custom gift to the order as a free item, so packing slips and invoices list it; the order also
+  shows it under Additional details, for example `Free gift at $175: Point Protectors`.
+- Checkout stops a gift the cart hasn't earned, so a shopper can't check out with one the theme failed to remove.
 
 ## Boundaries
 
@@ -219,5 +199,5 @@ fails, so a click on a cart control in the lab shows that control's failure stat
 
 Run the theme Vitest suite, then `pnpm verify`. Check each state in the lab, then the live flows on the development
 store: adding from a product page, quantity changes, removal, a real discount code, note saving, checkout,
-express checkout on a store that offers it, and the back button from checkout. Gifts can only be checked live once the store has the Cart gift definition and
-entries from the admin setup above.
+express checkout on a store that offers it, and the back button from checkout. Gifts and free shipping can only be
+checked live once the store has Merchant Kit with rewards set up on its Rewards page.

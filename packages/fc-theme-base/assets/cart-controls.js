@@ -352,21 +352,33 @@ if (!customElements.get('cart-gift-options')) {
         });
       }
 
-      /** Saves the choice as the tier's cart attribute right away. A failure puts the previous choice back. */
+      /**
+       * Applies the choice right away and replaces the tier's other gift: a custom gift as the tier's cart attribute,
+       * a product gift as a line with the tier's ID in its `_reward` property. A failure puts the previous choice back.
+       */
       async choose(input) {
         const key = this.dataset.giftKey;
         const { value } = input;
+        const variantId = Number(input.dataset.variantId) || null;
         // The checked attribute is the saved choice from the last render; clicking only changes the property.
         const previous = this.querySelector('.fc-gift__input[checked]')?.value || '';
         const view = this.closest('cart-drawer, cart-items');
         const inLine = Boolean(this.closest('[data-gift-line]'));
+        const lines = JSON.parse(this.dataset.giftLines || '[]');
         setFeedback(this.feedback, '');
         this.setBusy(true);
         try {
           await cartController().mutate(async () => {
-            const response = await fetch(routes.cart_update_url, { ...fetchConfig(), body: JSON.stringify({ attributes: { [key]: value } }) });
+            const updates = Object.fromEntries(lines.map(line => [line, 0]));
+            const attribute = variantId ? '' : value;
+            const response = await fetch(routes.cart_update_url, { ...fetchConfig(), body: JSON.stringify({ updates, attributes: { [key]: attribute } }) });
             const cart = await response.json();
-            if (!response.ok || cart.errors || cart.attributes?.[key] !== value) throw new Error('Gift update failed');
+            if (!response.ok || cart.errors || (cart.attributes?.[key] || '') !== attribute) throw new Error('Gift update failed');
+            if (variantId) {
+              const item = { id: variantId, quantity: 1, properties: { _reward: this.dataset.tierId } };
+              const added = await fetch(routes.cart_add_url, { ...fetchConfig(), body: JSON.stringify({ items: [item] }) });
+              if (!added.ok) throw new Error('Gift update failed');
+            }
             await refreshCartViews();
           });
           // A panel turns into a gift line, so focus follows the gift.
@@ -390,8 +402,9 @@ if (!customElements.get('cart-gift-sync')) {
   customElements.define(
     'cart-gift-sync',
     /**
-     * Clears gift choices the cart no longer qualifies for and saves the gift of a reached tier that has only one.
-     * The gift removed notice and the gift line are already on screen, so nothing renders again.
+     * Keeps the cart to the gifts it has earned, as cart-gifts plans: clears gift choices and removes gift lines the
+     * cart no longer qualifies for, keeps one unit of a tier's gift line, and adds the gift of a reached tier that has
+     * only one. Attribute changes are already on screen, so nothing renders again; a changed line renders the views.
      */
     class CartGiftSync extends HTMLElement {
       connectedCallback() {
@@ -405,14 +418,23 @@ if (!customElements.get('cart-gift-sync')) {
         const clear = parse(this.dataset.clear || '[]', []);
         const set = parse(this.dataset.set || '[]', []);
         const entries = [...clear.map(key => [key, '']), ...set].filter(([key]) => !syncing.has(key));
-        if (!entries.length || !cartController()) return;
-        const keys = entries.map(([key]) => key);
+        const updates = Object.entries(parse(this.dataset.updates || '{}', {})).filter(([line]) => !syncing.has(line));
+        const add = parse(this.dataset.add || '[]', []).filter(item => !syncing.has(`add:${item.id}`));
+        if ((!entries.length && !updates.length && !add.length) || !cartController()) return;
+        const keys = [...entries.map(([key]) => key), ...updates.map(([line]) => line), ...add.map(item => `add:${item.id}`)];
         keys.forEach(key => syncing.add(key));
-        const attributes = Object.fromEntries(entries);
         cartController()
           .mutate(async () => {
-            const response = await fetch(routes.cart_update_url, { ...fetchConfig(), body: JSON.stringify({ attributes }) });
-            if (!response.ok) throw new Error('Gift sync failed');
+            if (entries.length || updates.length) {
+              const body = { attributes: Object.fromEntries(entries), updates: Object.fromEntries(updates) };
+              const response = await fetch(routes.cart_update_url, { ...fetchConfig(), body: JSON.stringify(body) });
+              if (!response.ok) throw new Error('Gift sync failed');
+            }
+            if (add.length) {
+              const response = await fetch(routes.cart_add_url, { ...fetchConfig(), body: JSON.stringify({ items: add }) });
+              if (!response.ok) throw new Error('Gift sync failed');
+            }
+            if (updates.length || add.length) await refreshCartViews();
           })
           .catch(() => {})
           .finally(() => keys.forEach(key => syncing.delete(key)));
