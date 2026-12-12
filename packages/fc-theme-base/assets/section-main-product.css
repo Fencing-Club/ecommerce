@@ -33,8 +33,9 @@
 .product-gallery__track {
   display: flex;
   gap: 0.8rem;
-  margin: 0 calc(-1 * var(--page-gutter));
-  padding: 0 var(--page-gutter);
+  /* The vertical padding, cancelled by the margin, keeps a tile's focus ring inside the scroll box. */
+  margin: -0.4rem calc(-1 * var(--page-gutter));
+  padding: 0.4rem var(--page-gutter);
   overflow-x: auto;
   scroll-padding-inline: var(--page-gutter);
   scroll-snap-type: x mandatory;
