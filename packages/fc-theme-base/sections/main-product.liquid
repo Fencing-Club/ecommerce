@@ -29,7 +29,7 @@
 
   # The choice in words for the buy bar, such as Right-handed, size 46, in the pickers' order, which is Shopify's.
   assign selection = ''
-  unless product.has_only_default_variant
+  if section.settings.sticky_bar and product.has_only_default_variant == false
     for option in product.options_with_values
       assign option_handle = option.name | handle
       assign value = current.options[forloop.index0]
@@ -47,7 +47,7 @@
       endif
       assign selection = selection | append: part
     endfor
-  endunless
+  endif
 -%}
 <product-page class="product-page page-width">
   <recently-viewed-product data-handle="{{ product.handle | escape }}" hidden></recently-viewed-product>
@@ -71,9 +71,11 @@
 
   {%- comment -%}
     Outside the buy box: sticky makes the buy box a stacking context, and the fixed bar inside it would paint under
-    whatever comes later on the page.
+    whatever comes later on the page. Show buy bar on scroll turns it off.
   {%- endcomment -%}
-  {%- render 'product-sticky-bar', product: product, variant: current, form_id: form_id, selection: selection -%}
+  {%- if section.settings.sticky_bar -%}
+    {%- render 'product-sticky-bar', product: product, variant: current, form_id: form_id, selection: selection -%}
+  {%- endif -%}
   {%- render 'product-photo-viewer', product: product, id: viewer_id -%}
   {%- render 'size-chart-flyout', product: product, id: size_chart_id -%}
 </product-page>
@@ -86,6 +88,13 @@
   "limit": 1,
   "enabled_on": { "templates": ["product"] },
   "settings": [
+    {
+      "type": "checkbox",
+      "id": "sticky_bar",
+      "default": true,
+      "label": "t:sections.main-product.settings.sticky_bar.label",
+      "info": "t:sections.main-product.settings.sticky_bar.info"
+    },
     {
       "type": "header",
       "content": "t:sections.main-product.settings.restock.content"

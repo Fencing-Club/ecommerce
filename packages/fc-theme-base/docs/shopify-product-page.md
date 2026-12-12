@@ -67,7 +67,8 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   the search engines' shipping details share (see [Structured data](shopify-structured-data.md)).
 - A variant on [pre-order](shopify-pre-order.md) changes the stock line, the ships row and the buttons' label, and
   puts when it ships on the cart line.
-- `snippets/product-sticky-bar.liquid`: the buy bar, shown once the page's Add to cart scrolls away. Desktop has it
+- `snippets/product-sticky-bar.liquid`: the buy bar, shown once the page's Add to cart scrolls away. The section's
+  **Show buy bar on scroll** setting, on by default, leaves it out. Desktop has it
   across the top with the photo, name, choice, price and Add to cart, taking turns with the header there: scrolling
   back up brings the header back and the bar slides away until the header hides again. Phones have it along the
   bottom with the price, choice and Add to cart, and it steps aside while the shopper types in a field, so it doesn't
@@ -155,6 +156,6 @@ saying what the product is missing and where to add it, left out of the links. S
 ## Stories
 
 `stories/sections/product/main-product.stories.js` covers picking a size, low stock, partner stock, sold out, the
-modules, blocks in another order, a merchant's link and trust line, the photo viewer, Size guide and the buy bar. `product-details.stories.js` covers every part, What the ratings mean,
+modules, blocks in another order, a merchant's link and trust line, the photo viewer, Size guide, the buy bar and a page without it. `product-details.stories.js` covers every part, What the ratings mean,
 features without photos, the phone rows and sheet, a product with only a description, one with nothing to show, Show
 more questions, the Reviews states, the theme editor's placeholders, Disclosures, a custom part and renamed parts. `stories/pages/product-page.stories.js` stacks the whole page.

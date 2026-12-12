@@ -221,15 +221,6 @@
             "content": "Free gifts are Cart gift entries in Shopify admin, under Content, Metaobjects. Each gift's minimum total sets the cart total that earns it, and gifts with the same minimum are offered as a choice."
           }
         },
-        "cart_trust": {
-          "header": "Cart reassurance",
-          "returns": {
-            "label": "Returns note"
-          },
-          "checkout": {
-            "label": "Checkout note"
-          }
-        },
         "cart_empty": {
           "header": "Empty cart",
           "link_label": {
@@ -237,9 +228,6 @@
           },
           "link": {
             "label": "Primary link"
-          },
-          "popular_heading": {
-            "label": "Collections heading"
           }
         }
       }
@@ -578,6 +566,10 @@
         "restock_form": {
           "label": "Show the back-in-stock form",
           "info": "Sends signups to the store's STOQ app. Turn off STOQ's own app embed so its button doesn't show too."
+        },
+        "sticky_bar": {
+          "label": "Show buy bar on scroll",
+          "info": "Brings back Add to cart, with the price and the choice, once the page's Add to cart scrolls away."
         }
       }
     },
@@ -1127,6 +1119,30 @@
             "image": "Image",
             "text": "Text"
           }
+        }
+      }
+    },
+    "product_list": {
+      "name": "Product list",
+      "settings": {
+        "source": {
+          "label": "Products",
+          "info": "To choose each one, add a Product card block for it.",
+          "options": {
+            "blocks": "Choose each one",
+            "collection": "From a collection"
+          }
+        },
+        "collection": {
+          "label": "Collection",
+          "info": "Used when Products is From a collection."
+        },
+        "product_count": {
+          "label": "Number of products"
+        },
+        "columns": {
+          "label": "Products per row",
+          "info": "Tablets show two per row and phones one."
         }
       }
     }
@@ -2183,6 +2199,24 @@
         "payment_enable": {
           "label": "Payment method icons",
           "info": "[Manage payment methods](/admin/settings/payments)"
+        }
+      }
+    },
+    "guide_level": {
+      "name": "Protection level",
+      "settings": {
+        "label": {
+          "label": "Level"
+        },
+        "meaning": {
+          "label": "What it means"
+        },
+        "where": {
+          "label": "Where you'll wear it"
+        },
+        "link": {
+          "label": "Shop link",
+          "info": "Leave empty to link to this collection filtered by the level."
         }
       }
     }

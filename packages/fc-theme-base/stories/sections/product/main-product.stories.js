@@ -32,6 +32,8 @@ let rightHandOnly = false;
 let mOnSale = false;
 // The store product the story being shown puts on the page in the protector's place, by handle, if any.
 let storeHandle = null;
+// Whether the story being shown has Show buy bar on scroll on, so a variant it loads keeps it.
+let buyBarOn = true;
 
 /** The protector in right hand only: its Hand option has one value. */
 const inRightHandOnly = (product) => {
@@ -62,7 +64,7 @@ const renderSection = (variantId) => {
     blocks: buyBox,
     variables: { product: { ...product, metafields: { ...product.metafields, custom } } },
     globals: bundled ? { ...store, shop: { ...store.shop, ...bundleShop(product.id) } } : store,
-  })({ restock_form: true });
+  })({ restock_form: true, sticky_bar: buyBarOn });
 };
 
 // Back-in-stock signups the stories sent, with STOQ's answer: the email `fail@example.com` gets an error.
@@ -124,8 +126,9 @@ export default {
   ],
   // Room below the section lets the buy bar's story scroll past the buy row; the theme hides empty divs, so the
   // space holds a non-breaking space. The product page story renders the section without it.
-  render: ({ variant, module, sold_with, order = null, added = [], lines = [], bundle = false, right_hand_only = false, m_on_sale = false, store_product = null, spacer = true }) => {
+  render: ({ variant, module, sold_with, order = null, added = [], lines = [], bundle = false, right_hand_only = false, m_on_sale = false, store_product = null, buy_bar = true, spacer = true }) => {
     storeHandle = store_product;
+    buyBarOn = buy_bar;
     rightHandOnly = right_hand_only;
     mOnSale = m_on_sale;
     // `order` lists the template's blocks by id; `added` are blocks a merchant added, placed by their own ids in it.
@@ -139,7 +142,7 @@ export default {
     const room = spacer ? '<div style="height: 150vh" aria-hidden="true">&nbsp;</div>' : '';
     return `${renderSection(variant)}${room}`;
   },
-  args: { variant: undefined, module: undefined, sold_with: undefined, order: null, added: [], lines: [], bundle: false, right_hand_only: false, m_on_sale: false, store_product: null },
+  args: { variant: undefined, module: undefined, sold_with: undefined, order: null, added: [], lines: [], bundle: false, right_hand_only: false, m_on_sale: false, store_product: null, buy_bar: true },
 };
 
 /**
@@ -494,6 +497,17 @@ export const BuyBar = {
     await waitFor(() => expect(bar).toBeVisible());
     await expect(within(bar).getByText('Right-handed, size M')).toBeVisible();
     await expect(within(bar).getByRole('button', { name: 'Add to cart' })).toBeVisible();
+    window.scrollTo(0, 0);
+  },
+};
+
+/** With Show buy bar on scroll off, the page has no buy bar, however far it scrolls. */
+export const NoBuyBar = {
+  args: { variant: 9204, buy_bar: false },
+  play: async ({ canvas, canvasElement }) => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await expect(canvasElement.querySelector('[data-product-sticky]')).toBeNull();
+    await expect(canvas.getAllByRole('button', { name: 'Add to cart' })).toHaveLength(1);
     window.scrollTo(0, 0);
   },
 };

@@ -36,70 +36,8 @@
     },
     "buying-guide": {
       "type": "collection-buying-guide",
-      "blocks": {
-        "level-350n": {
-          "type": "level",
-          "settings": {
-            "label": "350N",
-            "meaning": "Fabric resists 350 newtons.",
-            "where": "Club training and most domestic events.",
-            "link": ""
-          }
-        },
-        "level-800n": {
-          "type": "level",
-          "settings": {
-            "label": "800N",
-            "meaning": "Fabric resists 800 newtons. Not FIE approved.",
-            "where": "Extra protection for training and club bouts.",
-            "link": ""
-          }
-        },
-        "level-800n-fie": {
-          "type": "level",
-          "settings": {
-            "label": "800N FIE",
-            "meaning": "800N fabric, approved by the FIE.",
-            "where": "FIE events, and any event that asks for FIE clothing.",
-            "link": ""
-          }
-        },
-        "level-1600n": {
-          "type": "level",
-          "settings": {
-            "label": "1600N",
-            "meaning": "Mask bibs that resist 1,600 newtons. Not FIE approved.",
-            "where": "Masks for training and club bouts.",
-            "link": ""
-          }
-        },
-        "level-1600n-fie": {
-          "type": "level",
-          "settings": {
-            "label": "1600N FIE",
-            "meaning": "Mask bibs that resist 1,600 newtons, approved by the FIE.",
-            "where": "Masks for FIE events.",
-            "link": ""
-          }
-        },
-        "level-fie": {
-          "type": "level",
-          "settings": {
-            "label": "FIE",
-            "meaning": "Approved by the FIE, with no newton rating.",
-            "where": "Gloves and chest protectors for FIE events.",
-            "link": ""
-          }
-        }
-      },
-      "block_order": [
-        "level-350n",
-        "level-800n",
-        "level-800n-fie",
-        "level-1600n",
-        "level-1600n-fie",
-        "level-fie"
-      ],
+      "blocks": {},
+      "block_order": [],
       "settings": {
         "eyebrow": "Buying guide",
         "intro": "<p>Every piece of fencing clothing has a protection level. The number is the force, in newtons, the fabric resists before a blade gets through. FIE marks mean the International Fencing Federation has approved the item for its events.</p>",
