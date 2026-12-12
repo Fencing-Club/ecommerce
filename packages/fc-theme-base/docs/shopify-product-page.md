@@ -12,10 +12,29 @@ the product page, which keeps the page to this product and one row of alternativ
 the product page still adds the product to it.
 [Product specs](shopify-product-specs.md) lists where each part's data lives.
 
+## Blocks
+
+The Product section is built on [theme blocks](theme-blocks.md), private to it and named `_buy-*`. The photos are the
+static `_buy-gallery` block, so they stay beside the buy box. The buy box is the section's blocks, which merchants add,
+remove and reorder: Heading (`_buy-head`, holding Brand, Title, Subtitle and Rating, spaced closer than the rest),
+Price, Variant picker, Add to your order, Bundle and save, Buy buttons, Rewards progress and Complete the kit. Between
+them merchants can add app blocks and the shared Text, Link, Button, Notice, Trust line, Feature and Group blocks, such
+as a note or a link under Add to cart.
+
+Buy buttons holds the static `_buy-list`: the Stock line, Shipping estimate and Trust line blocks under the buttons,
+one line each, Free returns by default. A ul can't hold the wrappers Shopify puts around blocks, so the list role
+goes on the list and the listitem role on each wrapper.
+
+A section can't pass its variables to its blocks or read their types, so each block works out what it shows from the
+product and `section.id`: the chosen variant, the product form's id (`ProductForm-` and the section's id), and the
+size the stock line, back-in-stock form and Complete the kit name (`snippets/product-chosen-size.liquid`). A block
+with nothing to show, such as a module the product doesn't use or an empty subtitle, renders nothing, and
+`assets/section-main-product.css` hides its empty wrapper so the buy box keeps its spacing.
+
 ## Parts
 
-- The head: Shop all for the brand, the name, the subtitle from `custom.subtitle`, and the rating, whose review count
-  links to Reviews. Under the price, Shopify's `payment_terms` draws the Shop Pay Installments line, with the
+- The heading: Shop all for the brand, the name, the subtitle from `custom.subtitle`, and the rating, whose review
+  count links to Reviews. Under the price, Shopify's `payment_terms` draws the Shop Pay Installments line, with the
   installment price and the Shop Pay logo, only on stores that offer Shop Pay Installments. Elsewhere it draws
   nothing. Under it, Shipping calculated at checkout links Shipping to the store's Shipping policy page, or to
   Shopify's shipping policy when there's no such page.
@@ -38,7 +57,7 @@ the product page still adds the product to it.
   [tooltip](shopify-tooltip.md). An option with only one value has no picker;
   Specifications shows it instead.
 - `snippets/product-stock-line.liquid`: a dot and the stock, with how many are left at five or fewer, first in the
-  list under the buttons, with the ships row and free returns, so one group says whether it's in stock, when it
+  list under the buttons, with the ships row and the trust lines (Free returns by default), so one group says whether it's in stock, when it
   arrives and how returns work. Stock is in Woodinville when the variant is available at a location that offers pickup; Shopify lists
   locations without pickup, such as the partner warehouse, too, so stock there reads as the partner warehouse.
 - `snippets/product-ships-line.liquid`: the ships row, under the stock line. Woodinville stock
@@ -60,17 +79,16 @@ the product page still adds the product to it.
   variant is in stock, Shopify's express checkout button follows. It buys only this product, so it hides while the
   buy box holds extras it would leave out: ticked add-ons, or Bundle and save's Mix and match rows.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look
-  (UI/Express checkout in `assets/component-ui.css`). App blocks sit under it, then the trust notes, one line each:
-  the ships row, then the section's **Trust note** blocks (Free returns by default).
+  (UI/Express checkout in `assets/component-ui.css`). The stock line, the ships row and the trust lines follow.
 - Back in stock: while the chosen variant is sold out, `snippets/product-restock.liquid` shows the Pen's back-in-stock
   form under the buy row: a heading naming the size, one line on what we send, then the email field and Notify me.
   `assets/product-restock.js` sends the email to the store's STOQ app through STOQ's signup endpoint, named by the
   shop's domain, so signups and restock emails stay in STOQ. The section's **Show the back-in-stock form** setting
   turns it on. Keep STOQ's own app embed off on this theme, or its button shows as well.
-- One module with the buttons at most, chosen by the product's fields: Complete the kit (`custom.kit`) for uniform
-  pieces, Bundle and save for small parts, or Add to your order (`custom.add_ons`) for weapons and masks. See
+- One module with the buttons at most, chosen by the product's `custom.buy_box_module`: Complete the kit for uniform
+  pieces, Add to your order for weapons and masks, or else Bundle and save for small parts. See
   [Buy box modules](shopify-buy-box-modules.md).
-- Rewards progress: under the trust notes, on a green box, the cart's rewards bar (`snippets/cart-reward-progress.liquid`) counts the
+- Rewards progress: under the trust lines, on a green box, the cart's rewards bar (`snippets/cart-reward-progress.liquid`) counts the
   cart as it would be with this variant added, unless it's in the cart already. It's left out without rewards. Here
   it uses the Pen's wording, set by its `named` option: the message names the next reward, as in Add $86 more for free
   point protectors, and under the track each stop's amount sits over its reward's name. Each name's box is as wide as
@@ -128,6 +146,6 @@ saying what the product is missing and where to add it, left out of the links. S
 ## Stories
 
 `stories/sections/product/main-product.stories.js` covers picking a size, low stock, partner stock, sold out, the
-photo viewer, Size guide and the buy bar. `product-details.stories.js` covers every part, What the ratings mean,
+modules, blocks in another order, a merchant's link and trust line, the photo viewer, Size guide and the buy bar. `product-details.stories.js` covers every part, What the ratings mean,
 features without photos, the phone rows and sheet, a product with only a description, one with nothing to show, Show
 more questions, the Reviews states and the theme editor's placeholders. `stories/pages/product-page.stories.js` stacks the whole page.

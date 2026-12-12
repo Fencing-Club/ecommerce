@@ -1,0 +1,21 @@
+{% doc %}
+  The chosen variant's size, such as M, for the buy box's lines that name it: the stock line, the back-in-stock form
+  and Complete the kit. It's the variant's value for the option whose name has "size" in it, and nothing when the
+  product has no size option.
+
+  @param {object} product - The product.
+  @param {object} variant - The chosen variant.
+
+  @example
+  {%- capture chosen_size -%}{%- render 'product-chosen-size', product: product, variant: current -%}{%- endcapture -%}
+{% enddoc %}
+{%- liquid
+  assign chosen_size = ''
+  for option in product.options_with_values
+    assign option_handle = option.name | handle
+    if option_handle contains 'size'
+      assign chosen_size = variant.options[forloop.index0]
+    endif
+  endfor
+  echo chosen_size
+-%}

@@ -1,0 +1,27 @@
+{% doc %}
+  The product page's photos, beside the buy box from tablets up and above it on phones, through
+  `snippets/product-gallery.liquid`, with the chosen variant's photo first. The Product section renders it as a static
+  block. Renders nothing for a product without photos.
+
+  @param {string} viewer_id - The id of the photo viewer the photos open.
+
+  @example
+  {% content_for 'block', type: '_buy-gallery', id: 'gallery', viewer_id: viewer_id %}
+{% enddoc %}
+{%- if product.media.size > 0 -%}
+  <div class="product-page__gallery" {{ block.shopify_attributes }}>
+    {%- render 'product-gallery',
+      product: product,
+      variant: product.selected_or_first_available_variant,
+      viewer_id: viewer_id
+    -%}
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.buy_gallery.name",
+  "settings": [{ "type": "paragraph", "content": "t:blocks.buy_gallery.settings.source.content" }],
+  "presets": [{ "name": "t:blocks.buy_gallery.name" }]
+}
+{% endschema %}

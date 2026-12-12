@@ -1,0 +1,70 @@
+{% doc %}
+  The buy box's buttons: the product form with the buy row (`snippets/product-buy-row.liquid`, which quick view shares)
+  and, while the chosen variant is in stock, Shopify's express checkout button. While the variant is sold out and the
+  section's Show the back-in-stock form is on, the back-in-stock form follows. Under them, the static `_buy-list` holds
+  the stock line, the ships row and the trust lines. The buy bar's Add to cart and the modules' fields submit this
+  form, found by its id.
+{% enddoc %}
+{%- liquid
+  assign current = product.selected_or_first_available_variant
+  assign form_id = 'ProductForm-' | append: section.id
+  assign quantity_id = 'Quantity-' | append: section.id
+-%}
+<div class="product-page__block product-page__buttons" {{ block.shopify_attributes }}>
+  <product-form class="product-page__actions" data-section-id="{{ section.id }}">
+    {%- form 'product', product, id: form_id, novalidate: 'novalidate', data-type: 'add-to-cart-form' -%}
+      <input
+        type="hidden"
+        name="id"
+        value="{{ current.id }}"
+        class="product-variant-id"
+      >
+      {%- render 'product-buy-row',
+        product: product,
+        variant: current,
+        form_id: form_id,
+        quantity_id: quantity_id,
+        watched: true
+      -%}
+      {%- if current.available -%}
+        <div class="product-page__express">{{ form | payment_button }}</div>
+      {%- endif -%}
+    {%- endform -%}
+    <p class="product-page__error product-form__error-message-wrapper" role="alert" hidden>
+      {%- render 'ui-icon', icon: 'circle-alert', size: 16 -%}
+      <span class="product-form__error-message"></span>
+    </p>
+  </product-form>
+  {%- if section.settings.restock_form and current.available == false -%}
+    {%- capture chosen_size -%}{%- render 'product-chosen-size', product: product, variant: current -%}{%- endcapture -%}
+    {%- render 'product-restock', product: product, variant: current, size: chosen_size -%}
+  {%- endif -%}
+  {%- content_for 'block', type: '_buy-list', id: 'list' -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:blocks.buy_buttons.name",
+  "settings": [{ "type": "paragraph", "content": "t:blocks.buy_buttons.settings.source.content" }],
+  "presets": [
+    {
+      "name": "t:blocks.buy_buttons.name",
+      "blocks": [
+        {
+          "type": "_buy-list",
+          "id": "list",
+          "static": true,
+          "blocks": [
+            { "type": "_buy-stock" },
+            { "type": "_buy-shipping" },
+            {
+              "type": "trust-line",
+              "settings": { "content": "custom", "icon": "rotate-ccw", "text": "Free returns", "detail": "30 days in the US" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -11,10 +11,16 @@ const store = {
   localization: { country: { iso_code: 'US' } },
 };
 
-// The buy box's blocks as the product template orders them.
+// The buy box's theme blocks as the product template orders them, each with the blocks it holds.
 const templateBlocks = templateSectionBlocks('product', 'main');
 // The buy box's blocks for the story being shown, in its order, so a variant it loads keeps them.
 let buyBox = templateBlocks;
+
+/** The buy buttons block with more lines at the end of the stock and trust lines under it. */
+const withLines = (buttons, lines) => ({
+  ...buttons,
+  static_blocks: buttons.static_blocks.map((list) => ({ ...list, blocks: [...list.blocks, ...lines] })),
+});
 
 // The product's buy box module fields, which the story being shown sets, so a variant it loads keeps them.
 let moduleFields = {};
@@ -48,12 +54,12 @@ const withMOnSale = (product) => {
 };
 
 const renderSection = (variantId) => {
-  if (storeHandle) return section('main-product', { sectionBlocks: buyBox, variables: { product: storeProduct(storeHandle) }, globals: store })({});
+  if (storeHandle) return section('main-product', { blocks: buyBox, variables: { product: storeProduct(storeHandle) }, globals: store })({});
   let product = rightHandOnly ? inRightHandOnly(productPageProduct(variantId)) : productPageProduct(variantId);
   if (mOnSale) product = withMOnSale(product);
   const custom = { ...product.metafields.custom, ...moduleFields };
   return section('main-product', {
-    sectionBlocks: buyBox,
+    blocks: buyBox,
     variables: { product: { ...product, metafields: { ...product.metafields, custom } } },
     globals: bundled ? { ...store, shop: { ...store.shop, ...bundleShop(product.id) } } : store,
   })({ restock_form: true });
@@ -92,10 +98,11 @@ const serveVariants = () => {
 const buyBar = (canvasElement) => canvasElement.querySelector('[data-product-sticky]');
 
 /**
- * `sections/main-product.liquid`: the product page's photos beside the buy box. Every option starts on the first
- * variant in stock, as in Dawn; picking another loads that variant's price, stock and buttons, and brings its photo to the front. The ships line counts down to the
- * day's cutoff. Photos open the photo viewer, Size guide opens the size chart drawer, and the buy bar takes over once
- * Add to cart scrolls away. The tall space after the section is there to scroll into.
+ * `sections/main-product.liquid`: the product page's photos beside the buy box, whose parts are theme blocks. Every
+ * option starts on the first variant in stock, as in Dawn; picking another loads that variant's price, stock and
+ * buttons, and brings its photo to the front. The ships line counts down to the day's cutoff. Photos open the photo
+ * viewer, Size guide opens the size chart drawer, and the buy bar takes over once Add to cart scrolls away. The tall
+ * space after the section is there to scroll into.
  */
 export default {
   title: 'Sections/Product/Main product',
@@ -117,11 +124,13 @@ export default {
   ],
   // Room below the section lets the buy bar's story scroll past the buy row; the theme hides empty divs, so the
   // space holds a non-breaking space. The product page story renders the section without it.
-  render: ({ variant, module, sold_with, order = null, bundle = false, right_hand_only = false, m_on_sale = false, store_product = null, spacer = true }) => {
+  render: ({ variant, module, sold_with, order = null, added = [], lines = [], bundle = false, right_hand_only = false, m_on_sale = false, store_product = null, spacer = true }) => {
     storeHandle = store_product;
     rightHandOnly = right_hand_only;
     mOnSale = m_on_sale;
-    buyBox = order ? order.map((id) => templateBlocks.find((block) => block.id === id)) : templateBlocks;
+    // `order` lists the template's blocks by id; `added` are blocks a merchant added, placed by their own ids in it.
+    buyBox = order ? order.map((id) => templateBlocks.find((block) => block.id === id) ?? added.find((block) => block.id === id)) : templateBlocks;
+    if (lines.length) buyBox = buyBox.map((block) => (block.id === 'buy_buttons' ? withLines(block, lines) : block));
     bundled = bundle;
     moduleFields = {
       ...(module && { buy_box_module: { value: module } }),
@@ -130,7 +139,7 @@ export default {
     const room = spacer ? '<div style="height: 150vh" aria-hidden="true">&nbsp;</div>' : '';
     return `${renderSection(variant)}${room}`;
   },
-  args: { variant: undefined, module: undefined, sold_with: undefined, order: null, bundle: false, right_hand_only: false, m_on_sale: false, store_product: null },
+  args: { variant: undefined, module: undefined, sold_with: undefined, order: null, added: [], lines: [], bundle: false, right_hand_only: false, m_on_sale: false, store_product: null },
 };
 
 /**
@@ -388,23 +397,54 @@ export const BundleAndSave = {
 };
 
 /**
- * The buy box's blocks go in the order the theme editor sets. Here Bundle and save sits under the buttons, above the
- * ships row, and the pack it picks still sets how many go to the cart.
+ * The buy box's blocks go in the order the theme editor sets. Here Bundle and save sits under the buttons and their
+ * stock and trust lines, and the pack it picks still sets how many go to the cart.
  */
 export const BundleUnderTheButtons = {
   args: {
     variant: 9204,
     bundle: true,
-    order: ['price', 'variant_picker', 'add_ons', 'buy_buttons', 'bundle', 'stock', 'shipping', 'returns', 'rewards', 'kit'],
+    order: ['head', 'price', 'variant_picker', 'add_ons', 'buy_buttons', 'bundle', 'rewards', 'kit'],
   },
   play: async ({ canvas, userEvent }) => {
     const add = canvas.getAllByRole('button', { name: 'Add to cart' })[0];
     const packs = canvas.getByRole('radiogroup', { name: 'Bundle and save' });
     await expect(add.compareDocumentPosition(packs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(canvas.getByText('Free returns').compareDocumentPosition(packs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     await userEvent.click(within(packs).getByRole('radio', { name: /^Buy 5 / }));
     await userEvent.click(add);
     await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 5]]));
+  },
+};
+
+/**
+ * Merchants add blocks of their own between the buy box's, such as a link under the buttons. The heading moves as one
+ * block, here under the price.
+ */
+export const MerchantBlocks = {
+  args: {
+    variant: 9204,
+    order: ['price', 'head', 'variant_picker', 'buy_buttons', 'sizing', 'rewards'],
+    added: [{ id: 'sizing', type: 'link', settings: { label: 'How our sizes fit', link: '/pages/size-charts', show_arrow: true } }],
+  },
+  play: async ({ canvas }) => {
+    const title = canvas.getByRole('heading', { level: 1, name: 'Novus Underarm Protector 350N' });
+    await expect(canvas.getByText(/calculated at checkout/).compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const link = canvas.getByRole('link', { name: 'How our sizes fit' });
+    await expect(link).toHaveAttribute('href', '/pages/size-charts');
+    await expect(canvas.getByText('Free returns').compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  },
+};
+
+/** A trust line added to the list under the buttons, here the free shipping line, joins it as one more line. */
+export const FreeShippingLine = {
+  args: { variant: 9204, lines: [{ id: 'free_shipping', type: 'trust-line', settings: { content: 'free_shipping', icon: 'truck' } }] },
+  play: async ({ canvas }) => {
+    const lines = canvas.getAllByRole('listitem').filter((item) => item.closest('.product-page__trust'));
+    await expect(lines).toHaveLength(4);
+    await expect(lines[0]).toHaveTextContent('In stock in Woodinville, WA');
+    await expect(lines[3]).toHaveTextContent('Free US shipping over $375');
   },
 };
 

@@ -33,10 +33,14 @@ export default {
   decorators: [
     (story, { args }) => `
       <div class="product-page__options" style="max-width: 46rem">
-        <div class="product-page__module">${story()}</div>
-        <form id="story-form" class="product-page__actions" onsubmit="event.preventDefault()">
-          ${buyRow({ product: args.product, variant: args.variant, form_id: 'story-form', quantity_id: 'story-quantity' })}
-        </form>
+        <div class="shopify-block"><div class="product-page__module">${story()}</div></div>
+        <div class="shopify-block">
+          <div class="product-page__block product-page__buttons">
+            <form id="story-form" class="product-page__actions" onsubmit="event.preventDefault()">
+              ${buyRow({ product: args.product, variant: args.variant, form_id: 'story-form', quantity_id: 'story-quantity' })}
+            </form>
+          </div>
+        </div>
       </div>`,
   ],
 };

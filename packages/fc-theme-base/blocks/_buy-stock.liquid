@@ -1,0 +1,21 @@
+{% doc %}
+  The stock line in the list under the buy buttons, through `snippets/product-stock-line.liquid`: a dot and whether
+  the chosen variant is in stock and where, naming the size when few are left or it's sold out.
+{% enddoc %}
+{%- liquid
+  assign current = product.selected_or_first_available_variant
+  capture chosen_size
+    render 'product-chosen-size', product: product, variant: current
+  endcapture
+-%}
+<div class="product-page__trust-item product-page__trust-item--stock" {{ block.shopify_attributes }}>
+  {%- render 'product-stock-line', variant: current, size: chosen_size -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:blocks.buy_stock.name",
+  "settings": [{ "type": "paragraph", "content": "t:blocks.buy_stock.settings.source.content" }],
+  "presets": [{ "name": "t:blocks.buy_stock.name" }]
+}
+{% endschema %}
