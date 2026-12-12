@@ -184,5 +184,273 @@
     "variant": "Each variant counts alone",
     "product": "A product's variants count together",
     "offer": "Any mix counts together"
+  },
+  "nav": {
+    "offers": "Bundle and save",
+    "rewards": "Rewards"
+  },
+  "rewards": {
+    "heading": "Rewards",
+    "loadFailed": {
+      "heading": "Rewards didn't load",
+      "body": "Shopify didn't return your rewards."
+    },
+    "tryAgain": "Try again",
+    "save": "Save",
+    "discard": "Discard",
+    "saved": "Rewards saved",
+    "skeleton": "Loading rewards",
+    "freeShipping": {
+      "heading": "Free shipping",
+      "settingsLink": "Shipping and delivery",
+      "offer": "Offer free shipping",
+      "offerHelp": "Uses a free rate in Shipping and delivery. Changes in either place show in both.",
+      "offStays": "Your rate stays in Shipping and delivery, turned off.",
+      "minimum": "Minimum order total",
+      "minimumHelp": "After discounts, before tax.",
+      "rateName": "Rate name",
+      "rateNameHelp": "Shoppers see it at checkout.",
+      "zones": "Shipping zones",
+      "zonesHelp": "From your shipping profiles. The rate goes in each chosen zone, in every shipping profile that has it.",
+      "noZonesBefore": "Your shipping profiles have no zones. Add one in",
+      "noZonesAfter": "first.",
+      "zoneMinimum": "Minimum is {{amount}} in Shipping and delivery",
+      "useMinimum": "Use {{amount}}",
+      "useMinimumLabel": "Use {{amount}} for {{zone}}",
+      "rateDeleted": "Free shipping was turned off because its rate was deleted in Shipping and delivery.",
+      "found": {
+        "heading": "You already have a free rate",
+        "body": "{{name}} over {{amount}} in {{zones}}. Select Offer free shipping to manage it here."
+      },
+      "foundSeveral": {
+        "heading": "You have {{count}} free rates",
+        "body": "Select Offer free shipping to choose the one to manage here."
+      },
+      "rateToManage": "Rate to manage",
+      "foundOption": "Over {{amount}} in {{zones}}",
+      "turnOffOther": "Turn off {{name}} in Shipping and delivery",
+      "otherStillOn": "Your {{name}} rate still gives free shipping over {{amount}} in {{zones}}.",
+      "otherDiscount": {
+        "heading": {
+          "one": "Another discount gives free shipping",
+          "other": "{{count}} other discounts give free shipping"
+        },
+        "after": "can give free shipping below {{amount}}."
+      },
+      "restOfWorld": "Rest of world",
+      "manyCountries": "{{count}} countries and regions"
+    },
+    "gifts": {
+      "heading": "Gifts",
+      "offer": "Offer gifts",
+      "offerHelp": "A cart earns one gift from each tier it reaches. When a tier has more than one gift, the shopper picks one. Tiers count the subtotal before discounts.",
+      "offStays": {
+        "one": "Your tier stays saved.",
+        "other": "Your {{count}} tiers stay saved."
+      },
+      "noTiers": "Add a tier to start offering gifts.",
+      "addTier": "Add tier",
+      "oncePerCustomer": "Limit to one gift order per customer",
+      "oncePerCustomerHelp": "Customers who get a gift are tagged Rewards gift. Guests aren't limited because checkout can't tell who they are.",
+      "addToOrders": "Add custom gifts to orders",
+      "addToOrdersHelp": "Each custom gift a shopper chooses goes on their order as a free item, so packing slips and invoices list it.",
+      "cartReaches": "Cart reaches",
+      "tier": "{{amount}} tier",
+      "newTier": "New tier",
+      "removeTier": "Remove {{tier}}",
+      "addGift": "Add gift",
+      "addGiftTo": "Add gift to {{tier}}",
+      "noneOffered": "None of these gifts can be offered, so shoppers won't see this tier.",
+      "actions": "Actions for {{name}}",
+      "edit": "Edit gift",
+      "openProduct": "Open product",
+      "turnOff": "Turn off gift",
+      "turnOn": "Turn on gift",
+      "remove": "Remove gift",
+      "badge": {
+        "off": "Off",
+        "outOfStock": "Out of stock",
+        "notOnOnlineStore": "Not on the Online Store",
+        "deleted": "Product deleted"
+      },
+      "deletedHelp": "Choose another product or remove this gift.",
+      "product": "Product",
+      "custom": "Custom",
+      "value": "value {{amount}}",
+      "stock": "{{count}} in stock"
+    },
+    "customers": {
+      "label": "Customers",
+      "everyone": "Everyone",
+      "any": "Customers with any of these tags",
+      "none": "Customers with none of these tags",
+      "tags": "Tags",
+      "suggested": "Suggested",
+      "addTag": "Add {{tag}}",
+      "removeTag": "Remove {{tag}}",
+      "noSuchTag": "No customers have the tag {{tag}} yet.",
+      "guestsOut": "Guests don't qualify because they have no tags.",
+      "guestsIn": "Guests qualify because they have no tags."
+    },
+    "dates": {
+      "set": "Set dates",
+      "starts": "Starts",
+      "ends": "Ends",
+      "startDate": "Start date",
+      "startTime": "Start time",
+      "endDate": "End date",
+      "endTime": "End time",
+      "timeZone": "In your store's time zone, {{zone}}.",
+      "scheduled": "Scheduled",
+      "ended": "Ended",
+      "startsOn": "Starts {{date}}.",
+      "endedOn": "Ended {{date}}. Change the dates to offer it again."
+    },
+    "summary": {
+      "heading": "Summary",
+      "empty": "No rewards set up yet.",
+      "gifts": "Free gifts",
+      "freeShipping": "Free shipping",
+      "tier": "At {{amount}}: {{gifts}}",
+      "tierCount": "At {{amount}}: choice of {{count}} gifts",
+      "zones": "At {{amount}} in {{zones}}",
+      "currency": "Amounts are in {{currency}} and convert for other currencies.",
+      "datesBoth": "{{start}} to {{end}}",
+      "datesFrom": "From {{start}}",
+      "datesUntil": "Until {{end}}",
+      "ruleAny": "for customers tagged {{tags}}",
+      "ruleNone": "for customers not tagged {{tags}}",
+      "ruleAnyAlone": "For customers tagged {{tags}}",
+      "ruleNoneAlone": "For customers not tagged {{tags}}",
+      "datesAndRule": "{{dates}}, {{rule}}"
+    },
+    "checks": {
+      "heading": {
+        "one": "Fix 1 problem to save",
+        "other": "Fix {{count}} problems to save"
+      },
+      "inTier": "{{tier}}: {{problem}}",
+      "enterMinimum": "Enter a minimum order total",
+      "enterRateName": "Enter a rate name",
+      "chooseZone": "Choose at least one shipping zone",
+      "enterTag": "Enter a tag",
+      "endAfterStart": "Choose an end date after the start date",
+      "endInFuture": "Choose an end date in the future",
+      "enterAmount": "Enter an amount",
+      "uniqueAmount": "Enter an amount no other tier uses",
+      "addGift": "Add a gift or remove this tier",
+      "addTier": "Add a tier or deselect Offer gifts"
+    },
+    "errors": {
+      "failed": {
+        "heading": "Rewards couldn't be saved",
+        "body": "Your changes are still here. Try saving again."
+      },
+      "giftsFailed": {
+        "heading": "Free shipping saved. Gifts couldn't be saved.",
+        "body": "Your gift changes are still here. Try saving again."
+      },
+      "freeShippingFailed": {
+        "heading": "Gifts saved. Free shipping couldn't be saved.",
+        "body": "Your free shipping changes are still here. Try saving again."
+      },
+      "changed": {
+        "heading": "Free shipping was changed in Shipping and delivery",
+        "body": "Review it, then save again."
+      },
+      "discountLimit": {
+        "heading": "Gifts couldn't be turned on",
+        "body": "Your store has 25 active automatic discounts, the most Shopify allows. Deactivate one, then save again.",
+        "action": "Open Discounts"
+      },
+      "deliveryLimit": {
+        "heading": "Free shipping couldn't be saved",
+        "body": "Your store uses every delivery customization Shopify allows. Delete one in Shipping and delivery, then save again.",
+        "action": "Open Shipping and delivery"
+      }
+    },
+    "banners": {
+      "copyFailed": {
+        "heading": "Storefront rewards couldn't be updated",
+        "body": "Shoppers still see your previous rewards.",
+        "action": "Try again"
+      },
+      "discountMissing": {
+        "heading": "Checkout isn't giving gifts",
+        "body": "The Rewards discount was deleted.",
+        "action": "Turn gifts back on"
+      },
+      "ruleOff": {
+        "heading": "The Rewards checkout rule is off",
+        "body": "Checkout won't stop gifts a cart hasn't earned.",
+        "action": "Turn on checkout rule"
+      },
+      "blocking": {
+        "heading": {
+          "one": "1 discount doesn't combine with Rewards",
+          "other": "{{count}} discounts don't combine with Rewards"
+        },
+        "before": "Shoppers who use",
+        "after": "can't get a free gift.",
+        "more": {
+          "one": "1 more",
+          "other": "{{count}} more"
+        }
+      }
+    },
+    "dialog": {
+      "addHeading": "Add gift",
+      "editHeading": "Edit gift",
+      "type": "Gift type",
+      "product": "Product",
+      "productHelp": "A product from your store. Shopify tracks its stock.",
+      "custom": "Custom",
+      "customHelp": "Not a product, such as a sticker pack.",
+      "productLimit": "You can offer up to 20 product gifts. Remove one to add another.",
+      "chooseProduct": "Choose product",
+      "change": "Change",
+      "cost": "cost {{amount}}",
+      "noCost": "no cost per item",
+      "noCostHelp": "Results can't price this gift until the product has a cost per item.",
+      "openProduct": "Open product",
+      "notOnline": {
+        "heading": "{{name}} isn't on the Online Store",
+        "body": "The cart can't add a product the Online Store doesn't sell. Make it available there, even if it's only a gift."
+      },
+      "deleted": {
+        "heading": "{{name}} was deleted",
+        "body": "Choose another product, or remove this gift."
+      },
+      "name": "Name",
+      "nameHelp": "Shoppers see the name exactly as typed. Write it like a product title.",
+      "photo": "Photo",
+      "addPhoto": "Add photo",
+      "dropPhoto": "or drop an image here",
+      "uploading": "Uploading {{file}}",
+      "uploadFailed": "{{file}} couldn't upload.",
+      "wrongFile": "Use a JPG, PNG, or WebP under 20 MB.",
+      "removePhoto": "Remove photo",
+      "description": "Short description",
+      "descriptionHelp": "One line under the gift's name.",
+      "count": "Items in the gift",
+      "countHelp": "Sets how the cart words the gift.",
+      "wordingOne": "Shoppers see “a free {{name}}” in the cart.",
+      "wordingMore": "Shoppers see “free {{name}}” in the cart.",
+      "plural": "Write the name as a plural.",
+      "value": "Value",
+      "valueHelp": "Shown struck through beside Free. Blank shows Free alone.",
+      "giftCost": "Cost",
+      "giftCostHelp": "Your cost for the whole gift, used in Results.",
+      "packNote": "Custom gifts aren't added to orders. Pack them from the shopper's choice under Additional details.",
+      "cancel": "Cancel",
+      "add": "Add gift",
+      "done": "Done",
+      "chooseProductError": "Choose a product",
+      "enterName": "Enter a name",
+      "duplicate": "This product is already a gift in this tier",
+      "retry": "Try again",
+      "stock": "{{count}} in stock",
+      "remove": "Remove gift"
+    }
   }
 }

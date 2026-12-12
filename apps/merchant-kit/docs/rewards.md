@@ -1,7 +1,9 @@
 # Rewards
 
 Being built. Checkout's three functions and the settings they read are in (`shared/rewards.ts`,
-`shared/rewardsCheckout.ts` and `extensions/rewards-*`); the Rewards page, the storefront copy and the blocks come next.
+`shared/rewardsCheckout.ts` and `extensions/rewards-*`), and so are [the Rewards page](rewards-page.md) and the
+storefront copy, which the page and [the sync Worker](sync-worker.md) keep in step. The theme blocks and Results come
+next.
 This page is the spec for what Rewards does; [the Rewards page](rewards-page.md) covers the admin page staff set it on.
 
 Rewards gives shoppers free shipping or a free gift once their cart reaches an amount. Staff set both on one Rewards

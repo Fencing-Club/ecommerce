@@ -1,5 +1,5 @@
-// What the admin pages use of the Shopify admin: Admin API calls, translations, the loading bar, toasts, Shopify's
-// own forms and the ID token. Each page takes it as `api`, so pages never reach for App Bridge's `shopify` global.
+// What the admin pages use of the Shopify admin: Admin API calls, translations, the loading bar, toasts, the save
+// bar, the product picker, Shopify's own forms and the ID token. Each page takes it as `api`, so pages never reach for App Bridge's `shopify` global.
 import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
 import type { Translate } from "../../shared/PackPriceTable"
 import defaultMessages from "../locales/en.default.json"
@@ -11,6 +11,15 @@ export type I18n = {
   formatNumber(value: number, options?: Intl.NumberFormatOptions): string
   formatCurrency(amount: number, options: { currency: string }): string
   formatDate(date: Date, options?: Intl.DateTimeFormatOptions): string
+  /** Joins items as the language does, such as "A, B, or C". */
+  formatList(items: readonly string[], type: "conjunction" | "disjunction"): string
+  /** The same list in parts, so each item can be drawn as a link: the items and the words between them. */
+  listParts(
+    items: readonly string[],
+    type: "conjunction" | "disjunction"
+  ): { type: "element" | "literal"; value: string }[]
+  /** A country's name from its ISO code. */
+  regionName(code: string): string
 }
 
 export type AdminApi = {
@@ -19,6 +28,10 @@ export type AdminApi = {
   /** Shows the admin's loading bar, or hides it with `false`. */
   loading(isLoading?: boolean): void
   toast: { show(message: string, options?: { isError?: boolean; action?: string; onAction?: () => void }): void }
+  /** Shows or hides the admin's save bar: the `ui-save-bar` element with this ID. */
+  saveBar: { show(id: string): void; hide(id: string): void }
+  /** Opens Shopify's product picker for one variant, and gives its global ID, or null when nothing was picked. */
+  pickVariant(): Promise<string | null>
   /** Opens Shopify's own forms in place, such as the discount form with the app's settings panel. */
   intents: { invoke?: typeof shopify.intents.invoke }
   /** The admin's ID token, which the app's Worker checks to know the shop. */
@@ -62,7 +75,10 @@ export function createI18n(locale: string, messages: Messages = defaultMessages)
     formatNumber: (value, options) => new Intl.NumberFormat(locale, options).format(value),
     formatCurrency: (amount, { currency }) =>
       new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount),
-    formatDate: (date, options) => new Intl.DateTimeFormat(locale, options).format(date)
+    formatDate: (date, options) => new Intl.DateTimeFormat(locale, options).format(date),
+    formatList: (items, type) => new Intl.ListFormat(locale, { type }).format(items),
+    listParts: (items, type) => new Intl.ListFormat(locale, { type }).formatToParts(items),
+    regionName: (code) => new Intl.DisplayNames(locale, { type: "region" }).of(code) ?? code
   }
 }
 
@@ -85,6 +101,14 @@ export function appBridgeApi(): AdminApi {
     i18n: createI18n(shopify.config.locale ?? "en"),
     loading: (isLoading) => shopify.loading(isLoading),
     toast: { show: (message, options) => void shopify.toast.show(message, options) },
+    saveBar: {
+      show: (id) => void shopify.saveBar.show(id),
+      hide: (id) => void shopify.saveBar.hide(id)
+    },
+    pickVariant: async () => {
+      const picked = await shopify.resourcePicker({ type: "variant", action: "select", multiple: false })
+      return picked?.[0]?.id ?? null
+    },
     intents: { invoke: shopify.intents.invoke?.bind(shopify.intents) },
     idToken: () => shopify.idToken()
   }
