@@ -130,7 +130,7 @@ if (!customElements.get('product-form')) {
        * holding a variant's id: a ticked checkbox, or a field for each row of dropdowns. Kit pieces go only when
        * Complete the kit's button sent the form, and this product goes with them unless its kit row is unticked.
        * Bundle and save's rows, there while Mix and match is on, take the place of this product's own line. Rows on the
-       * same variant go as one line.
+       * same variant go as one line. This product's line properties, such as Pre-order, stay with its variant's line.
        */
       addExtras(formData, button) {
         const withKit = button.hasAttribute('data-with-kit');
@@ -149,11 +149,16 @@ if (!customElements.get('product-form')) {
           add(String(formData.get('id')), Number.parseInt(formData.get('quantity'), 10) || 1);
         }
         for (const extra of extras) add(extra.value, 1);
+        const own = String(formData.get('id'));
+        const properties = [...formData.entries()].filter(([name]) => name.startsWith('properties['));
         formData.delete('id');
         formData.delete('quantity');
+        for (const [name] of properties) formData.delete(name);
         for (const [id, quantity] of lines) {
           formData.append('items[][id]', id);
           formData.append('items[][quantity]', String(quantity));
+          if (id !== own) continue;
+          for (const [name, value] of properties) formData.append(`items[][properties]${name.slice('properties'.length)}`, value);
         }
       }
 

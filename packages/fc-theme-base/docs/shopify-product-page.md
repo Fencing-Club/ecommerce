@@ -37,6 +37,8 @@ the product page still adds the product to it.
   counts down to the day's cutoff and ships that business day. Partner warehouse stock ships a set number of business
   days later. US shoppers see the arrival range first, then the countdown or the day Woodinville stock ships; partner
   stock's arrival range stands alone. The section's Shipping settings hold the cutoff hour and the day ranges.
+- A variant on [pre-order](shopify-pre-order.md) changes the stock line, the ships row and the buttons' label, and
+  puts when it ships on the cart line.
 - `snippets/product-sticky-bar.liquid`: the buy bar, shown once the page's Add to cart scrolls away. Desktop has it
   across the top with the photo, name, choice, price and Add to cart, taking turns with the header there: scrolling
   back up brings the header back and the bar slides away until the header hides again. Phones have it along the

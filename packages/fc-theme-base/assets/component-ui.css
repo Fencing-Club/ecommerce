@@ -2127,10 +2127,12 @@ a.ui-rating__count:hover { color: var(--foreground); }
 /* The product page's version: a dot and the stock in bold, then the ships line. */
 .product-stock-line--in,
 .product-stock-line--low,
-.product-stock-line--out { color: var(--foreground); font-size: var(--text-sm); font-weight: 600; }
+.product-stock-line--out,
+.product-stock-line--preorder { color: var(--foreground); font-size: var(--text-sm); font-weight: 600; }
 .product-stock-line__dot { flex: none; width: 0.8rem; height: 0.8rem; border-radius: 999px; background: #008236; /* green-700 */ }
 .product-stock-line--low .product-stock-line__dot { background: #bb4d00; /* amber-700 */ }
 .product-stock-line--out .product-stock-line__dot { background: var(--destructive); }
+.product-stock-line--preorder .product-stock-line__dot { background: var(--muted-foreground); }
 
 /* The buy row the product page and quick view share: the quantity beside Add to cart. */
 /* The brand above a product's name, linking to everything from it: the product page and quick view. */
