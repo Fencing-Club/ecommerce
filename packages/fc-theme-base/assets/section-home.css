@@ -1,4 +1,4 @@
-/* Homepage styles. Each homepage section loads this file, so other pages don't download it. The sections' and blocks' own rules come first, in the order the store compiled them when they sat in each file. */
+/* Homepage styles, which the general sections built on the homepage's shell (Content, Media with content and Product list) use too. Each of those sections loads this file, so pages without one don't download it. The sections' and blocks' own rules come first, in the order the store compiled them when they sat in each file. */
 
 /* sections/featured-picks.liquid */
 /* Two columns: the first two picks stack on the left and the third runs the full height on the right. */
@@ -101,40 +101,40 @@
   .testimonials__track { transition-duration: 1ms; }
 }
 
-/* sections/why-us.liquid */
-.home-section.why-us {
+/* snippets/media-content-shell.liquid, the root of Why us and Media with content */
+.home-section.media-content {
   display: grid;
   grid-template-columns: calc(var(--spacing) * 130) minmax(0, 1fr);
   gap: var(--spacing-14);
   align-items: start;
   padding-block: calc(var(--spacing-20) * var(--section-space, 1));
 }
-.why-us__content {
+.media-content__content {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-5);
 }
 /* Image position Right swaps the columns. */
-.home-section.why-us--image-right {
+.home-section.media-content--image-right {
   grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 130);
 }
 @media (min-width: 990px) {
-  .why-us--image-right .why-us__media { order: 1; }
+  .media-content--image-right .media-content__media { order: 1; }
 }
 @media (max-width: 1199px) {
-  .home-section.why-us {
+  .home-section.media-content {
     grid-template-columns: calc(var(--spacing) * 100) minmax(0, 1fr);
     gap: var(--spacing-10);
   }
-  .home-section.why-us--image-right { grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 100); }
+  .home-section.media-content--image-right { grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 100); }
 }
 /* Phones and tablets stack the photo over the copy, or under it with Text first. */
 @media (max-width: 989px) {
-  .home-section.why-us { grid-template-columns: minmax(0, 1fr); }
-  .why-us--text-first .why-us__media { order: 1; }
+  .home-section.media-content { grid-template-columns: minmax(0, 1fr); }
+  .media-content--text-first .media-content__media { order: 1; }
 }
 @media (max-width: 749px) {
-  .home-section.why-us { padding-block: calc(var(--spacing-14) * var(--section-space, 1)); }
+  .home-section.media-content { padding-block: calc(var(--spacing-14) * var(--section-space, 1)); }
 }
 
 /* snippets/ui-category-tile.liquid, card layout (blocks/_category-card.liquid) */
