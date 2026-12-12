@@ -34,14 +34,21 @@
 
   assign default_shipping_service_name = 'Standard US shipping'
   assign shipping_handling_days = 'Monday|Tuesday|Wednesday|Thursday|Friday' | split: '|'
+  # The theme's Shipping settings, which the product page's ships row reads too. Woodinville stock ships the same
+  # business day before the cutoff and partner warehouse stock a few business days later.
   assign shipping_handling_min_days = 0
-  assign shipping_handling_max_days = 1
-  assign shipping_transit_min_days = 5
-  assign shipping_transit_max_days = 8
+  assign shipping_handling_max_days = settings.shipping_partner_max
+  assign shipping_transit_min_days = settings.shipping_transit_min
+  assign shipping_transit_max_days = settings.shipping_transit_max
+  # The cutoff in the store's time zone, as 13:00:00-08:00.
+  assign shipping_offset = 'now' | date: '%z'
+  assign shipping_offset_hours = shipping_offset | slice: 0, 3
+  assign shipping_offset_minutes = shipping_offset | slice: 3, 2
+  assign shipping_cutoff_time = settings.shipping_cutoff_hour | prepend: '0' | slice: -2, 2 | append: ':00:00' | append: shipping_offset_hours | append: ':' | append: shipping_offset_minutes
   assign shipping_duration_unit = 'DAY'
 
   assign default_product_condition = 'https://schema.org/NewCondition'
-  assign preorder_template_identifier = 'preorder'
+  assign product_image_limit = 10
   assign blog_item_limit = 21
 
   assign customer_service_phone = shop.metafields.structured_data.customer_service_phone_e164.value | strip
@@ -176,10 +183,6 @@
     assign configured_shipping_page = shipping_service_record.policy_page.value
     assign configured_shipping_destinations = shipping_service_record.destinations.value
     assign configured_handling_days = shipping_service_record.handling_days.value
-    assign configured_handling_min_days = shipping_service_record.handling_min_days.value
-    assign configured_handling_max_days = shipping_service_record.handling_max_days.value
-    assign configured_transit_min_days = shipping_service_record.transit_min_days.value
-    assign configured_transit_max_days = shipping_service_record.transit_max_days.value
 
     if configured_shipping_name != blank
       assign default_shipping_service_name = configured_shipping_name
@@ -192,18 +195,6 @@
     endif
     if configured_handling_days != blank
       assign shipping_handling_days = configured_handling_days
-    endif
-    if configured_handling_min_days != blank
-      assign shipping_handling_min_days = configured_handling_min_days
-    endif
-    if configured_handling_max_days != blank
-      assign shipping_handling_max_days = configured_handling_max_days
-    endif
-    if configured_transit_min_days != blank
-      assign shipping_transit_min_days = configured_transit_min_days
-    endif
-    if configured_transit_max_days != blank
-      assign shipping_transit_max_days = configured_transit_max_days
     endif
   endif
 -%}
@@ -275,11 +266,35 @@
       assign normalized_phone = normalized_phone | prepend: '+'
     endif
   endif
+  # The page's description as plain text. A product without an SEO description uses the start of its own text, as
+  # its meta description does.
+  if request.page_type == 'product' and product.metafields.global.description_tag.value == blank
+    capture page_description_text
+      render 'plain-text', html: product.description, limit: 160
+    endcapture
+  else
+    capture page_description_text
+      render 'plain-text', html: page_description
+    endcapture
+  endif
+  assign page_description_text = page_description_text | strip
+
   if request.page_type == 'product'
     assign product_variant_count = product.variants | size
-    # Judge.me writes the rating markup as its own node with this @id, so search engines join it to the product, or
-    # to the group when the product has variants.
+    # The product, or the group when it has variants.
     assign product_schema_id = canonical_url | append: '#product'
+    capture product_description_text
+      render 'plain-text', html: product.description
+    endcapture
+    assign product_description_text = product_description_text | strip
+
+    # The rating Judge.me keeps in the reviews metafields, once a product has reviews.
+    assign product_rating = product.metafields.reviews.rating.value
+    assign product_rating_count = product.metafields.reviews.rating_count.value | default: 0
+    assign has_product_rating = false
+    if product_rating != blank and product_rating_count > 0
+      assign has_product_rating = true
+    endif
 
     assign configured_product_condition = product.metafields.structured_data.condition.value | strip
     case configured_product_condition
@@ -425,6 +440,7 @@
                   {{ handling_day | prepend: 'https://schema.org/' | json }}{%- unless forloop.last -%},{%- endunless -%}
                 {%- endfor -%}
               ],
+              "cutoffTime": {{ shipping_cutoff_time | json }},
               "duration": {
                 "@type": "QuantitativeValue",
                 "minValue": {{ shipping_handling_min_days | json }},
@@ -458,8 +474,8 @@
           "name": {{ page_title | json }},
           "isPartOf": { "@id": {{ website_id | json }} },
           "inLanguage": {{ request.locale.iso_code | json }}
-          {%- if page_description != blank -%},
-            "description": {{ page_description | strip_html | json }}
+          {%- if page_description_text != blank -%},
+            "description": {{ page_description_text | json }}
           {%- endif -%}
           {%- if request.page_type == 'product' -%},
             "mainEntity": { "@id": {{ product_schema_id | json }} }
@@ -512,6 +528,47 @@
             ]
           }
         {%- elsif request.page_type == 'product' -%},
+          {%- capture product_details_json -%}
+            "name": {{ product.title | json }}
+            {%- if product_description_text != blank -%},
+              "description": {{ product_description_text | json }}
+            {%- endif -%}
+            {%- if product.vendor != blank -%},
+              "brand": { "@type": "Brand", "name": {{ product.vendor | json }} }
+            {%- endif -%}
+            {%- if product.images.size > 0 -%},
+              "image": [
+                {%- for product_image in product.images limit: product_image_limit -%}
+                  {{ product_image | image_url: width: product_image.width | prepend: 'https:' | json }}{%- unless forloop.last -%},{%- endunless -%}
+                {%- endfor -%}
+              ]
+            {%- endif -%}
+            {%- if has_product_rating -%},
+              "aggregateRating": {
+                "@type": "AggregateRating",
+                "ratingValue": {{ product_rating.rating | plus: 0 | json }},
+                "bestRating": {{ product_rating.scale_max | plus: 0 | json }},
+                "worstRating": {{ product_rating.scale_min | plus: 0 | json }},
+                "ratingCount": {{ product_rating_count | json }}
+              }
+            {%- endif -%}
+          {%- endcapture -%}
+          {%- comment -%}
+            Every offer is sold by the store, under the return policy and shipping service the homepage describes in
+            full. Google reads these references from any page.
+          {%- endcomment -%}
+          {%- capture offer_policies_json -%}
+            "seller": { "@id": {{ organization_id | json }} }
+            {%- if return_policy_url != blank -%},
+              "hasMerchantReturnPolicy": { "@id": {{ return_policy_id | json }} }
+            {%- endif -%}
+            {%- if shipping_policy_url != blank -%},
+              "shippingDetails": {
+                "@type": "OfferShippingDetails",
+                "hasShippingService": { "@id": {{ shipping_service_id | json }} }
+              }
+            {%- endif -%}
+          {%- endcapture -%}
           {%- if product_variant_count == 1 -%}
             {%- liquid
               assign variant = product.selected_or_first_available_variant
@@ -539,22 +596,23 @@
                   endif
                 endif
               endif
+              # A variant is on pre-order when Shopify tracks its stock, it has none, and it keeps selling.
+              assign variant_availability = product_availability
+              if variant_availability == blank
+                if variant.available and variant.inventory_management == 'shopify' and variant.inventory_policy == 'continue' and variant.inventory_quantity <= 0
+                  assign variant_availability = 'https://schema.org/PreOrder'
+                elsif variant.available
+                  assign variant_availability = 'https://schema.org/InStock'
+                else
+                  assign variant_availability = 'https://schema.org/OutOfStock'
+                endif
+              endif
             -%}
             {
               "@type": "Product",
               "@id": {{ product_schema_id | json }},
               "url": {{ canonical_url | json }},
-              "name": {{ product.title | json }},
-              "inLanguage": {{ request.locale.iso_code | json }}
-              {%- if product.description != blank -%},
-                "description": {{ product.description | strip_html | json }}
-              {%- endif -%}
-              {%- if product.vendor != blank -%},
-                "brand": { "@type": "Brand", "name": {{ product.vendor | json }} }
-              {%- endif -%}
-              {%- if product.featured_image -%},
-                "image": [{{ product.featured_image | image_url: width: product.featured_image.width | prepend: 'https:' | json }}]
-              {%- endif -%}
+              {{ product_details_json }}
               {%- if variant.sku != blank -%},
                 "sku": {{ variant.sku | json }}
               {%- endif -%}
@@ -567,8 +625,9 @@
                 "url": {{ variant_url | json }},
                 "price": {{ variant.price | divided_by: 100.0 | json }},
                 "priceCurrency": {{ cart.currency.iso_code | json }},
-                "availability": {% if product_availability != blank %}{{ product_availability | json }}{% else %}"https://schema.org/{% if template contains preorder_template_identifier and variant.available %}PreOrder{% elsif variant.available %}InStock{% else %}OutOfStock{% endif %}"{% endif %},
-                "itemCondition": {{ product_condition | json }}
+                "availability": {{ variant_availability | json }},
+                "itemCondition": {{ product_condition | json }},
+                {{ offer_policies_json }}
                 {%- if variant.compare_at_price > variant.price -%},
                   "priceSpecification": [
                     {
@@ -588,43 +647,64 @@
             }
           {%- else -%}
             {%- liquid
-              assign option_property_mappings = product.metafields.structured_data.schema_option_properties.value
-              assign has_valid_option_mapping = false
-              assign varies_by_count = 0
-              if option_property_mappings != blank and option_property_mappings.size == product.options.size
-                assign has_valid_option_mapping = true
-                for option_property_mapping in option_property_mappings
-                  if option_property_mapping == 'color' or option_property_mapping == 'size' or option_property_mapping == 'material' or option_property_mapping == 'pattern'
-                    assign varies_by_count = varies_by_count | plus: 1
-                  endif
-                endfor
+              # Each option's schema.org property comes from its name: Size, Color or Colour, Material and Pattern.
+              # Hand and every other option go in additionalProperty. For an option whose name names none, the
+              # structured_data.schema_option_properties metafield, one entry per option in order, can name one.
+              assign option_property_overrides = product.metafields.structured_data.schema_option_properties.value
+              assign has_option_overrides = false
+              if option_property_overrides != blank and option_property_overrides.size == product.options.size
+                assign has_option_overrides = true
               endif
+              assign option_properties = ''
+              assign varies_by = ''
+              assign additional_property_count = 0
+              for option_name in product.options
+                assign option_handle = option_name | handle
+                assign option_property = 'additionalProperty'
+                if option_handle contains 'size'
+                  assign option_property = 'size'
+                elsif option_handle contains 'color' or option_handle contains 'colour'
+                  assign option_property = 'color'
+                elsif option_handle contains 'material'
+                  assign option_property = 'material'
+                elsif option_handle contains 'pattern'
+                  assign option_property = 'pattern'
+                elsif has_option_overrides
+                  unless option_handle contains 'hand'
+                    assign option_override = option_property_overrides[forloop.index0]
+                    if option_override == 'size' or option_override == 'color' or option_override == 'material' or option_override == 'pattern'
+                      assign option_property = option_override
+                    endif
+                  endunless
+                endif
+                # A property names one option; a second option for it goes in additionalProperty.
+                if option_property != 'additionalProperty'
+                  assign varies_by_list = '|' | append: varies_by
+                  assign property_entry = '|' | append: option_property | append: '|'
+                  if varies_by_list contains property_entry
+                    assign option_property = 'additionalProperty'
+                  else
+                    assign varies_by = varies_by | append: option_property | append: '|'
+                  endif
+                endif
+                if option_property == 'additionalProperty'
+                  assign additional_property_count = additional_property_count | plus: 1
+                endif
+                assign option_properties = option_properties | append: option_property | append: '|'
+              endfor
+              assign option_properties = option_properties | split: '|'
+              assign varies_by = varies_by | split: '|'
             -%}
             {
               "@type": "ProductGroup",
               "@id": {{ product_schema_id | json }},
               "url": {{ canonical_url | json }},
               "productGroupID": {{ product.id | append: '' | json }},
-              "name": {{ product.title | json }},
-              "inLanguage": {{ request.locale.iso_code | json }}
-              {%- if product.description != blank -%},
-                "description": {{ product.description | strip_html | json }}
-              {%- endif -%}
-              {%- if product.vendor != blank -%},
-                "brand": { "@type": "Brand", "name": {{ product.vendor | json }} }
-              {%- endif -%}
-              {%- if product.featured_image -%},
-                "image": [{{ product.featured_image | image_url: width: product.featured_image.width | prepend: 'https:' | json }}]
-              {%- endif -%}
-              {%- if varies_by_count > 0 -%},
+              {{ product_details_json }}
+              {%- if varies_by.size > 0 -%},
                 "variesBy": [
-                  {%- assign emitted_varies_by_count = 0 -%}
-                  {%- for option_property_mapping in option_property_mappings -%}
-                    {%- if option_property_mapping == 'color' or option_property_mapping == 'size' or option_property_mapping == 'material' or option_property_mapping == 'pattern' -%}
-                      {%- if emitted_varies_by_count > 0 -%},{%- endif -%}
-                      {{ option_property_mapping | prepend: 'https://schema.org/' | json }}
-                      {%- assign emitted_varies_by_count = emitted_varies_by_count | plus: 1 -%}
-                    {%- endif -%}
+                  {%- for varies_by_property in varies_by -%}
+                    {{ varies_by_property | prepend: 'https://schema.org/' | json }}{%- unless forloop.last -%},{%- endunless -%}
                   {%- endfor -%}
                 ]
               {%- endif -%},
@@ -655,16 +735,17 @@
                         endif
                       endif
                     endif
-                    assign additional_property_count = 0
-                    for option_value in variant.options
-                      assign option_mapping = 'additionalProperty'
-                      if has_valid_option_mapping
-                        assign option_mapping = option_property_mappings[forloop.index0]
+                    # A variant is on pre-order when Shopify tracks its stock, it has none, and it keeps selling.
+                    assign variant_availability = product_availability
+                    if variant_availability == blank
+                      if variant.available and variant.inventory_management == 'shopify' and variant.inventory_policy == 'continue' and variant.inventory_quantity <= 0
+                        assign variant_availability = 'https://schema.org/PreOrder'
+                      elsif variant.available
+                        assign variant_availability = 'https://schema.org/InStock'
+                      else
+                        assign variant_availability = 'https://schema.org/OutOfStock'
                       endif
-                      unless option_mapping == 'color' or option_mapping == 'size' or option_mapping == 'material' or option_mapping == 'pattern'
-                        assign additional_property_count = additional_property_count | plus: 1
-                      endunless
-                    endfor
+                    endif
                   -%}
                   {
                     "@type": "Product",
@@ -685,23 +766,16 @@
                       "gtin{{ barcode_length }}": {{ barcode | json }}
                     {%- endif -%}
                     {%- for option_value in variant.options -%}
-                      {%- assign option_mapping = 'additionalProperty' -%}
-                      {%- if has_valid_option_mapping -%}
-                        {%- assign option_mapping = option_property_mappings[forloop.index0] -%}
-                      {%- endif -%}
-                      {%- if option_mapping == 'color' or option_mapping == 'size' or option_mapping == 'material' or option_mapping == 'pattern' -%},
-                        {{ option_mapping | json }}: {{ option_value | json }}
+                      {%- assign option_property = option_properties[forloop.index0] -%}
+                      {%- if option_property != 'additionalProperty' -%},
+                        {{ option_property | json }}: {{ option_value | json }}
                       {%- endif -%}
                     {%- endfor -%}
                     {%- if additional_property_count > 0 -%},
                       "additionalProperty": [
                         {%- assign emitted_additional_property_count = 0 -%}
                         {%- for option_value in variant.options -%}
-                          {%- assign option_mapping = 'additionalProperty' -%}
-                          {%- if has_valid_option_mapping -%}
-                            {%- assign option_mapping = option_property_mappings[forloop.index0] -%}
-                          {%- endif -%}
-                          {%- unless option_mapping == 'color' or option_mapping == 'size' or option_mapping == 'material' or option_mapping == 'pattern' -%}
+                          {%- if option_properties[forloop.index0] == 'additionalProperty' -%}
                             {%- if emitted_additional_property_count > 0 -%},{%- endif -%}
                             {
                               "@type": "PropertyValue",
@@ -709,7 +783,7 @@
                               "value": {{ option_value | json }}
                             }
                             {%- assign emitted_additional_property_count = emitted_additional_property_count | plus: 1 -%}
-                          {%- endunless -%}
+                          {%- endif -%}
                         {%- endfor -%}
                       ]
                     {%- endif -%},
@@ -719,8 +793,9 @@
                       "url": {{ variant_url | json }},
                       "price": {{ variant.price | divided_by: 100.0 | json }},
                       "priceCurrency": {{ cart.currency.iso_code | json }},
-                      "availability": {% if product_availability != blank %}{{ product_availability | json }}{% else %}"https://schema.org/{% if template contains preorder_template_identifier and variant.available %}PreOrder{% elsif variant.available %}InStock{% else %}OutOfStock{% endif %}"{% endif %},
-                      "itemCondition": {{ product_condition | json }}
+                      "availability": {{ variant_availability | json }},
+                      "itemCondition": {{ product_condition | json }},
+                      {{ offer_policies_json }}
                       {%- if variant.compare_at_price > variant.price -%},
                         "priceSpecification": [
                           {
@@ -795,7 +870,8 @@
             {%- endif -%}
           }
         {%- endif -%}
-        {%- if request.page_type == 'blog' or request.page_type == 'article' -%},
+        {%- comment -%} The store these pages credit, and the seller of a product's offers. {%- endcomment -%}
+        {%- if request.page_type == 'product' or request.page_type == 'blog' or request.page_type == 'article' -%},
           {
             "@type": "OnlineStore",
             "@id": {{ organization_id | json }},

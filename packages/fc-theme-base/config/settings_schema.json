@@ -1306,6 +1306,62 @@
     ]
   },
   {
+    "name": "t:settings_schema.shipping.name",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "t:settings_schema.shipping.settings.paragraph.content"
+      },
+      {
+        "type": "range",
+        "id": "shipping_cutoff_hour",
+        "min": 8,
+        "max": 20,
+        "step": 1,
+        "default": 13,
+        "label": "t:settings_schema.shipping.settings.shipping_cutoff_hour.label",
+        "info": "t:settings_schema.shipping.settings.shipping_cutoff_hour.info"
+      },
+      {
+        "type": "range",
+        "id": "shipping_transit_min",
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "default": 5,
+        "label": "t:settings_schema.shipping.settings.shipping_transit_min.label"
+      },
+      {
+        "type": "range",
+        "id": "shipping_transit_max",
+        "min": 1,
+        "max": 15,
+        "step": 1,
+        "default": 8,
+        "label": "t:settings_schema.shipping.settings.shipping_transit_max.label",
+        "info": "t:settings_schema.shipping.settings.shipping_transit_max.info"
+      },
+      {
+        "type": "range",
+        "id": "shipping_partner_min",
+        "min": 1,
+        "max": 10,
+        "step": 1,
+        "default": 1,
+        "label": "t:settings_schema.shipping.settings.shipping_partner_min.label"
+      },
+      {
+        "type": "range",
+        "id": "shipping_partner_max",
+        "min": 1,
+        "max": 15,
+        "step": 1,
+        "default": 2,
+        "label": "t:settings_schema.shipping.settings.shipping_partner_max.label"
+      }
+    ]
+  },
+  {
     "name": "Structured data",
     "settings": [
       {

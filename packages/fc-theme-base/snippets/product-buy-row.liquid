@@ -1,6 +1,8 @@
 {% doc %}
   The buy row the product page and quick view share: the quantity and Add to cart, or a disabled Sold out while the
-  chosen variant is. Both submit the product form named by `form_id`. Without the quantity, Bundle and save's packs
+  chosen variant is. A variant on pre-order (`snippets/product-preorder.liquid`) says Pre-order instead, and sends a
+  Pre-order property with when it ships, which the cart, checkout and order show. Both submit the product form named
+  by `form_id`. Without the quantity, Bundle and save's packs
   set it.
 
   @param {object} product - The product.
@@ -17,20 +19,31 @@
   assign sold_out = true
   assign add_label = 'products.product.sold_out' | t
   assign add_props = 'name="add" aria-disabled="true"'
+  capture preorder
+    render 'product-preorder', variant: variant
+  endcapture
+  assign preorder = preorder | strip
   if variant.available
     assign sold_out = false
     assign add_label = 'products.product.add_to_cart' | t
     assign add_props = 'name="add"'
+    if preorder != blank
+      assign add_label = 'products.product.preorder' | t
+    endif
   endif
 -%}
 <div class="product-buy-row"{% if watched %} data-product-add-row{% endif %}>
+  {%- if preorder != blank -%}
+    <input type="hidden" form="{{ form_id }}" name="properties[{{ 'products.product.preorder' | t | escape }}]" value="{{ preorder | escape }}">
+  {%- endif -%}
   {%- unless quantity == false -%}
     {%- render 'ui-quantity-stepper',
       id: quantity_id,
       name: 'quantity',
       product_title: product.title,
       form_id: form_id,
-      disabled: sold_out
+      disabled: sold_out,
+      size: 'lg'
     -%}
   {%- endunless -%}
   {%- render 'ui-button',

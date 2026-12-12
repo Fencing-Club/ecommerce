@@ -17,6 +17,8 @@
   Usage:
   {% render 'ui-breadcrumbs', root_label: 'Home', root_url: routes.root_url, current_label: page.title %}
 
+  On phones only the level above the page shows, as a back link, so the trail never wraps.
+
   With structured data turned on, the trail also writes itself as BreadcrumbList JSON-LD, so search results show the
   same trail as the page. Render it once per page. Shopify's json filter escapes the names and links for the script.
 {%- endcomment -%}
@@ -28,6 +30,20 @@
   assign has_parent = false
   if parent_label != blank and parent_url != blank
     assign has_parent = true
+  endif
+
+  # The level above the page, which phones show as a back link.
+  assign back_label = root_label
+  assign back_url = root_url
+  if has_parent
+    assign back_label = parent_label
+    assign back_url = parent_url
+  elsif has_grandparent
+    assign back_label = grandparent_label
+    assign back_url = grandparent_url
+  elsif ancestors.size > 0
+    assign back_label = ancestors.last.title
+    assign back_url = ancestors.last.url
   endif
 -%}
 <nav
@@ -49,6 +65,10 @@
     {%- render 'ui-icon', icon: 'chevron-right', size: 14 -%}
   {%- endif -%}
   <span aria-current="page">{{ current_label | escape }}</span>
+  <a class="ui-breadcrumbs__back" href="{{ back_url }}">
+    {%- render 'ui-icon', icon: 'chevron-left', size: 16 -%}
+    {{- back_label | escape -}}
+  </a>
   {%- if settings.structured_data_enabled -%}
     {%- liquid
       # Search engines need absolute links. Later pages of a collection share the first page's trail.

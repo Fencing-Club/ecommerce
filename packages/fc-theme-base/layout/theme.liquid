@@ -24,13 +24,8 @@
       <link rel="apple-touch-icon" href="{{ 'favicon.png' | asset_url }}">
     {%- endif -%}
 
-    {%- assign tag_list = current_tags | join: ', ' -%}
-    <title>
-      {{ page_title }}
-      {%- if current_tags %} &ndash; {{ 'general.meta.tagged' | t: tags: tag_list }}{% endif -%}
-      {%- if current_page != 1 %} &ndash; {{ 'general.meta.page' | t: page: current_page }}{% endif -%}
-      {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
-    </title>
+    {%- capture meta_title -%}{%- render 'meta-title' -%}{%- endcapture -%}
+    <title>{{ meta_title | strip }}</title>
 
     {%- capture meta_description -%}{%- render 'meta-description' -%}{%- endcapture -%}
     {%- assign meta_description = meta_description | strip -%}

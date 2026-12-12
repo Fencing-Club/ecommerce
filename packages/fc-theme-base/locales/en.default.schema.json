@@ -336,6 +336,31 @@
           "label": "Vertical space"
         }
       }
+    },
+    "shipping": {
+      "name": "Shipping",
+      "settings": {
+        "paragraph": {
+          "content": "Match these to your US shipping rate's delivery time in Settings > Shipping and delivery. The product page's ships row and the shipping details search engines read both use them."
+        },
+        "shipping_cutoff_hour": {
+          "label": "Same-day cutoff hour",
+          "info": "Woodinville orders placed before this hour, in the store's time zone, ship that business day."
+        },
+        "shipping_transit_min": {
+          "label": "Fastest US delivery, in business days"
+        },
+        "shipping_transit_max": {
+          "label": "Slowest US delivery, in business days",
+          "info": "Arrival dates show only to shoppers in the US."
+        },
+        "shipping_partner_min": {
+          "label": "Fastest partner warehouse dispatch, in business days"
+        },
+        "shipping_partner_max": {
+          "label": "Slowest partner warehouse dispatch, in business days"
+        }
+      }
     }
   },
   "sections": {
@@ -611,26 +636,6 @@
     "main-product": {
       "name": "Product",
       "settings": {
-        "dispatch": {
-          "content": "Shipping"
-        },
-        "cutoff_hour": {
-          "label": "Same-day cutoff hour",
-          "info": "Woodinville orders placed before this hour, in the store's time zone, ship that business day."
-        },
-        "transit_min": {
-          "label": "Fastest US delivery, in business days"
-        },
-        "transit_max": {
-          "label": "Slowest US delivery, in business days",
-          "info": "Arrival dates show only to shoppers in the US."
-        },
-        "partner_min": {
-          "label": "Fastest partner warehouse dispatch, in business days"
-        },
-        "partner_max": {
-          "label": "Slowest partner warehouse dispatch, in business days"
-        },
         "restock": {
           "content": "Back in stock"
         },
@@ -640,6 +645,39 @@
         }
       },
       "blocks": {
+        "price": {
+          "name": "Price"
+        },
+        "variant_picker": {
+          "name": "Variant picker"
+        },
+        "add_ons": {
+          "name": "Add to your order",
+          "settings": {
+            "info": {
+              "content": "Shows on products whose Buy box module is Add to your order, with the extras from Sold with."
+            }
+          }
+        },
+        "bundle": {
+          "name": "Bundle and save",
+          "settings": {
+            "info": {
+              "content": "Shows when a Bundle and save offer covers the product and the product has no Buy box module. Picking a pack sets the quantity. Offers are set up under Discounts."
+            }
+          }
+        },
+        "buy_buttons": {
+          "name": "Buy buttons"
+        },
+        "shipping": {
+          "name": "Shipping estimate",
+          "settings": {
+            "info": {
+              "content": "When the chosen variant ships and, for US shoppers, when it arrives. The section's Shipping settings set the days."
+            }
+          }
+        },
         "trust": {
           "name": "Trust note",
           "settings": {
@@ -666,6 +704,22 @@
             },
             "detail": {
               "label": "Detail"
+            }
+          }
+        },
+        "rewards": {
+          "name": "Rewards progress",
+          "settings": {
+            "info": {
+              "content": "How close the cart would be to the next cart reward with this product in it."
+            }
+          }
+        },
+        "kit": {
+          "name": "Complete the kit",
+          "settings": {
+            "info": {
+              "content": "Shows on products whose Buy box module is Complete the kit, with the pieces from Sold with."
             }
           }
         }

@@ -70,6 +70,13 @@ class ProductPage extends HTMLElement {
     if (!(event.target instanceof Element)) return;
     const photo = event.target.closest('[data-photo-open]');
     if (photo) return document.getElementById(photo.getAttribute('aria-controls') ?? '')?.closest('photo-viewer')?.show(Number(photo.dataset.photoOpen ?? 0), photo);
+    // Scrolling up brings the header back over the buy bar, so a bar link to a part further up keeps the header away.
+    // A part is further up when its top is above the bar's bottom edge, where the link brings it.
+    const sectionLink = event.target.closest('a.product-sticky__link');
+    const barEdge = sectionLink?.closest('[data-product-sticky]')?.getBoundingClientRect().bottom ?? 0;
+    if (sectionLink && document.getElementById(sectionLink.hash.slice(1))?.getBoundingClientRect().top < barEdge - 1) {
+      document.querySelector('sticky-header')?.dispatchEvent(new Event('preventHeaderReveal'));
+    }
     const guide = event.target.closest('a[aria-haspopup="dialog"][aria-controls]');
     if (!guide || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     // The size chart's dialog sits in a ui-drawer, which opens it and puts focus back on the link when it closes.
@@ -82,7 +89,19 @@ class ProductPage extends HTMLElement {
     const track = gallery?.querySelector('[data-photo-track]');
     const item = track?.querySelector(`[data-media-id="${event.detail?.variant?.media}"]`);
     if (!gallery || !item) return;
-    if (item !== track.firstElementChild) track.prepend(item);
+    if (item !== track.firstElementChild) {
+      // The first tile is the large one, so the photo moving there takes its sizes and loads at once, and the photo it
+      // pushes down takes the small tile's. Otherwise the browser keeps the small file and stretches it.
+      const lead = track.firstElementChild.querySelector('img');
+      const moved = item.querySelector('img');
+      const set = (img, name, value) => (value === null ? img.removeAttribute(name) : img.setAttribute(name, value));
+      for (const name of lead && moved ? ['sizes', 'loading', 'fetchpriority'] : []) {
+        const value = lead.getAttribute(name);
+        set(lead, name, moved.getAttribute(name));
+        set(moved, name, value);
+      }
+      track.prepend(item);
+    }
     gallery.show(0);
     gallery.mark();
   };

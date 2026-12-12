@@ -3,7 +3,9 @@
 The product page's top is `sections/main-product.liquid`: the photos beside the buy box from tablets up, stacked with a
 photo carousel on phones. `templates/product.json` puts **Page breadcrumbs** above it and **Product details**, the
 disclosures and related products (**You might also like**) below, all on the page's white. The cards in You might also
-like share rows, so a name that wraps to two lines moves every price in the row down with it. Recently viewed isn't on
+like share rows, so a name that wraps to two lines moves every price in the row down with it. Where the row swipes
+sideways on a touch screen, a swipe on a card's photo moves the row, so each card keeps its first photo and has no
+progress bar. Recently viewed isn't on
 the product page, which keeps the page to this product and one row of alternatives; collection pages show it, and
 the product page still adds the product to it.
 [Product specs](shopify-product-specs.md) lists where each part's data lives.
@@ -18,7 +20,8 @@ the product page still adds the product to it.
   View all photos when there are more. Phones get a carousel that peeks at the next photo, with dots. The badges sit
   over the gallery and the zoom icon on whichever photo is first. As on product cards, the protection badge is top
   left and, while the chosen variant is on sale and in stock, its percent off is top right. Videos show a play icon.
-  Every photo shows whole on the muted tile, multiplied so white backdrops take its color, so a tall blade or a wide
+  A variant link (`?variant=`) whose variant has its own photo opens with that photo first, loading as the first
+  photo does; each photo keeps its place in the viewer. Every photo shows whole on the muted tile, multiplied so white backdrops take its color, so a tall blade or a wide
   shot isn't cut off. The buy bar's photo, Complete the kit's pieces, quick view and recently viewed do the same.
 - `snippets/product-photo-viewer.liquid`: the product's photos and videos in the shared photo viewer
   (`snippets/photo-viewer.liquid`), full size on a dark dialog with the count, arrows and thumbnails. Arrow keys,
@@ -36,7 +39,10 @@ the product page still adds the product to it.
 - `snippets/product-ships-line.liquid`: the ships row, first among the trust notes under the buttons. Woodinville stock
   counts down to the day's cutoff and ships that business day. Partner warehouse stock ships a set number of business
   days later. US shoppers see the arrival range first, then the countdown or the day Woodinville stock ships; partner
-  stock's arrival range stands alone. The section's Shipping settings hold the cutoff hour and the day ranges.
+  stock's arrival range stands alone. The theme's Shipping settings hold the cutoff hour and the day ranges, which
+  the search engines' shipping details share (see [Structured data](shopify-structured-data.md)).
+- A variant on [pre-order](shopify-pre-order.md) changes the stock line, the ships row and the buttons' label, and
+  puts when it ships on the cart line.
 - `snippets/product-sticky-bar.liquid`: the buy bar, shown once the page's Add to cart scrolls away. Desktop has it
   across the top with the photo, name, choice, price and Add to cart, taking turns with the header there: scrolling
   back up brings the header back and the bar slides away until the header hides again. Phones have it along the
@@ -84,7 +90,9 @@ row, so Overview doesn't repeat the product title, and no part has an eyebrow.
 - Related guides is a row for each Journal article the product links in `custom.articles`: photo, title, excerpt and
   date.
 - A part carries its label and anchor in `data-product-section` and `id`, so the section's links and the buy bar's
-  find it. Related guides has neither.
+  find it. Related guides has neither. The links scroll smoothly, unless the shopper asks for less motion, and on
+  desktop bring the part's top to the buy bar's bottom edge. A buy bar link to a part further up keeps the header from
+  sliding back over the bar.
 - Questions shows every question, with the first open.
 - Care symbols are `snippets/ui-care-symbol.liquid`, matching the Pen's Icon/Care set.
 

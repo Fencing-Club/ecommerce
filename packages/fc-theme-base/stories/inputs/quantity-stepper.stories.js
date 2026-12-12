@@ -24,6 +24,15 @@ export const Default = {
   },
 };
 
+/** The large size, beside a large button, as on the product page. */
+export const Large = {
+  args: { size: 'lg' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Increase quantity for Foil glove' }));
+    await expect(canvas.getByRole('spinbutton', { name: 'Quantity for Foil glove' })).toHaveValue(2);
+  },
+};
+
 export const AtMaximum = {
   args: { value: 3, max: 3 },
   play: async ({ canvas }) => {

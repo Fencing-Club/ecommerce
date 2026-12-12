@@ -3,25 +3,46 @@
   docs/shopify-product-specs.md gives. Protection, FIE approval and weapon come first, then any option with only one
   value, then Shopify's category fields, then the custom spec fields, the variants' weight and the product's own label
   and value specs. A spec named like one of the product's options has no row, since the option already shows it.
-  Protection has What the ratings mean, which opens what each protection rating means. Weight is in grams, and a range
-  when the variants differ. A field that isn't set has no row, and with no rows the part renders nothing.
+  Protection has What the ratings mean, which opens what each protection rating means. Weight is the chosen variant's,
+  in grams and naming its size, and follows the options picked in the buy box; a variant with no weight hides the
+  row. A field that isn't set has no row, and with no rows the part renders nothing.
 {% enddoc %}
 {%- liquid
   assign custom = product.metafields.custom
   assign rating = custom.protection_rating.value | strip
   assign fie = custom.fie_status.value | strip
-  assign weight_min = 0
-  assign weight_max = 0
-  for variant in product.variants
-    if variant.weight > 0
-      if weight_min == 0 or variant.weight < weight_min
-        assign weight_min = variant.weight
-      endif
-      if variant.weight > weight_max
-        assign weight_max = variant.weight
-      endif
+  assign shown = product.selected_or_first_available_variant
+  assign weighed = false
+  # Weight names the size it's for when sizes are picked: 625g in size 46. The size option is the one the buy bar calls
+  # size, with more than one value.
+  assign size_index = nil
+  for option in product.options_with_values
+    assign option_handle = option.name | handle
+    if option_handle contains 'size' and option.values.size > 1
+      assign size_index = forloop.index0
     endif
   endfor
+-%}
+{%- comment -%} Each variant's weight in words, by variant ID, for product-details.js to show the chosen one's. {%- endcomment -%}
+{%- capture weights -%}
+  {
+  {%- for variant in product.variants -%}
+    {%- liquid
+      assign words = ''
+      if variant.weight > 0
+        assign weighed = true
+        # Variant weights are in grams, written with no space before the unit: 600g.
+        assign words = 'products.details.specs.units.g' | t: count: variant.weight
+        if size_index != nil
+          assign words = 'products.details.specs.weight_in_size' | t: weight: words, size: variant.options[size_index]
+        endif
+      endif
+    -%}
+    "{{ variant.id }}":{{ words | json }}{% unless forloop.last %},{% endunless %}
+  {%- endfor -%}
+  }
+{%- endcapture -%}
+{%- liquid
   # The product's option names, to leave out a spec an option already shows, such as Blade size.
   assign options = product.options | join: '|' | downcase | escape | prepend: '|' | append: '|'
   # The Shopify category fields the table shows, in table order. A category has only some of them, so each shows only
@@ -122,19 +143,23 @@
     {%- assign spec_label = 'products.details.specs.pack_quantity' | t -%}
     {%- render 'product-spec-row', label: spec_label, value: custom.pack_quantity.value, options: options -%}
   {%- endif -%}
-  {%- if weight_max > 0 -%}
+  {%- if weighed -%}
     {%- liquid
-      # Variant weights are in grams, written with no space before the unit: 600g.
-      assign heaviest = 'products.details.specs.units.g' | t: count: weight_max
-      if weight_min == weight_max
-        assign weight = heaviest
-      else
-        assign lightest = 'products.details.specs.units.g' | t: count: weight_min
-        assign weight = 'products.details.specs.weight_range' | t: min: lightest, max: heaviest
+      assign weight = ''
+      if shown.weight > 0
+        assign weight = 'products.details.specs.units.g' | t: count: shown.weight
+        if size_index != nil
+          assign size = shown.options[size_index] | escape
+          assign weight = 'products.details.specs.weight_in_size' | t: weight: weight, size: size
+        endif
       endif
+      assign attributes = weights | strip | escape | prepend: 'data-variant-weights="' | append: '"'
+      if weight == blank
+        assign attributes = attributes | append: ' hidden'
+      endif
+      assign spec_label = 'products.details.specs.weight' | t
     -%}
-    {%- assign spec_label = 'products.details.specs.weight' | t -%}
-    {%- render 'product-spec-row', label: spec_label, value: weight, options: options -%}
+    {%- render 'product-spec-row', label: spec_label, value: weight, options: options, attributes: attributes -%}
   {%- endif -%}
   {%- for spec in custom.specs.value -%}
     {%- assign label = spec.label.value | strip | escape -%}

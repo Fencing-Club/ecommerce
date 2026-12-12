@@ -2,7 +2,7 @@ import { expect, waitFor, within } from 'storybook/test';
 import { addOnProducts, bundleShop, kitPieces, productPageProduct } from '../../fixtures.js';
 import { loadModule, loadScript, loadStylesheet, section } from '../../liquid.js';
 import { product as storeProduct } from '../../store.js';
-import { templateSection } from '../../templates.js';
+import { templateSection, templateSectionBlocks } from '../../templates.js';
 
 // A US shopper paying in dollars, so the ships line gives arrival dates.
 const store = {
@@ -11,9 +11,10 @@ const store = {
   localization: { country: { iso_code: 'US' } },
 };
 
-const trust = [
-  { id: 'returns', type: 'trust', settings: { icon: 'rotate-ccw', title: 'Free returns', detail: '30 days in the US' } },
-];
+// The buy box's blocks as the product template orders them.
+const templateBlocks = templateSectionBlocks('product', 'main');
+// The buy box's blocks for the story being shown, in its order, so a variant it loads keeps them.
+let buyBox = templateBlocks;
 
 // The product's buy box module fields, which the story being shown sets, so a variant it loads keeps them.
 let moduleFields = {};
@@ -47,12 +48,12 @@ const withMOnSale = (product) => {
 };
 
 const renderSection = (variantId) => {
-  if (storeHandle) return section('main-product', { sectionBlocks: trust, variables: { product: storeProduct(storeHandle) }, globals: store })({});
+  if (storeHandle) return section('main-product', { sectionBlocks: buyBox, variables: { product: storeProduct(storeHandle) }, globals: store })({});
   let product = rightHandOnly ? inRightHandOnly(productPageProduct(variantId)) : productPageProduct(variantId);
   if (mOnSale) product = withMOnSale(product);
   const custom = { ...product.metafields.custom, ...moduleFields };
   return section('main-product', {
-    sectionBlocks: trust,
+    sectionBlocks: buyBox,
     variables: { product: { ...product, metafields: { ...product.metafields, custom } } },
     globals: bundled ? { ...store, shop: { ...store.shop, ...bundleShop(product.id) } } : store,
   })({ restock_form: true });
@@ -116,10 +117,11 @@ export default {
   ],
   // Room below the section lets the buy bar's story scroll past the buy row; the theme hides empty divs, so the
   // space holds a non-breaking space. The product page story renders the section without it.
-  render: ({ variant, module, sold_with, bundle = false, right_hand_only = false, m_on_sale = false, store_product = null, spacer = true }) => {
+  render: ({ variant, module, sold_with, order = null, bundle = false, right_hand_only = false, m_on_sale = false, store_product = null, spacer = true }) => {
     storeHandle = store_product;
     rightHandOnly = right_hand_only;
     mOnSale = m_on_sale;
+    buyBox = order ? order.map((id) => templateBlocks.find((block) => block.id === id)) : templateBlocks;
     bundled = bundle;
     moduleFields = {
       ...(module && { buy_box_module: { value: module } }),
@@ -128,7 +130,7 @@ export default {
     const room = spacer ? '<div style="height: 150vh" aria-hidden="true">&nbsp;</div>' : '';
     return `${renderSection(variant)}${room}`;
   },
-  args: { variant: undefined, module: undefined, sold_with: undefined, bundle: false, right_hand_only: false, m_on_sale: false, store_product: null },
+  args: { variant: undefined, module: undefined, sold_with: undefined, order: null, bundle: false, right_hand_only: false, m_on_sale: false, store_product: null },
 };
 
 /** As `templates/product.json` sets it up, on size M: the free returns line under the buy box and back-in-stock signups. */
@@ -256,11 +258,11 @@ export const CompleteTheKit = {
   args: { variant: 9204, module: 'Complete the kit', sold_with: kitOnSale, m_on_sale: true },
   play: async ({ canvas, userEvent }) => {
     const kit = within(canvas.getByRole('list', { name: 'Complete the kit' }));
-    // This product leads the list, always in; both pieces start ticked in the size picked here, and the button counts
+    // This product leads the list, ticked; both pieces start ticked in the size picked here, and the button counts
     // this product with them. On sale, it shows its regular price struck through after the sale price.
     await expect(kit.getAllByRole('listitem')[0]).toHaveTextContent('This item');
     await expect(within(kit.getAllByRole('listitem')[0]).getByText('$24.95')).toBeVisible();
-    await expect(kit.getByRole('checkbox', { name: 'Novus Underarm Protector 350N' })).toBeDisabled();
+    await expect(kit.getByRole('checkbox', { name: 'Novus Underarm Protector 350N' })).toBeChecked();
     await expect(kit.getByRole('checkbox', { name: 'Novus Mens Jacket 350N' })).toBeChecked();
     await expect(kit.getByRole('combobox', { name: /^Size for Novus Mens Pants 350N/ })).toHaveTextContent('Size M');
     await expect(kit.getByRole('combobox', { name: /^Size for Novus Mens Jacket 350N/ })).toHaveTextContent('Size M');
@@ -305,6 +307,29 @@ export const CompleteTheKit = {
   },
 };
 
+/** Unticking this product's own row leaves it out of the kit's add; with nothing ticked, the button is off. */
+export const CompleteTheKitWithoutThisItem = {
+  args: { variant: 9204, module: 'Complete the kit', sold_with: kitPieces },
+  play: async ({ canvas, userEvent }) => {
+    const kit = within(canvas.getByRole('list', { name: 'Complete the kit' }));
+    const add = canvas.getByRole('button', { name: 'Add 3 to cart' });
+    for (const name of ['Novus Underarm Protector 350N', 'Novus Mens Jacket 350N', 'Novus Mens Pants 350N']) {
+      await userEvent.click(kit.getByRole('checkbox', { name }));
+    }
+    await expect(add).toHaveAccessibleName('Add to cart');
+    await expect(add).toBeDisabled();
+
+    await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Mens Jacket 350N' }));
+    await userEvent.click(kit.getByRole('checkbox', { name: 'Novus Mens Pants 350N' }));
+    await expect(add).toHaveAccessibleName('Add 2 to cart');
+    const adds = cartAdds.length;
+    await userEvent.click(add);
+    await waitFor(() => expect(cartAdds).toHaveLength(adds + 1));
+    await expect(cartAdds.at(-1)).toHaveLength(2);
+    await expect(cartAdds.at(-1).map(([id]) => id)).not.toContain(9204);
+  },
+};
+
 export const AddOns = {
   args: { variant: 9204, module: 'Add to your order', sold_with: addOnProducts },
   play: async ({ canvas, userEvent }) => {
@@ -344,16 +369,21 @@ export const AddOns = {
 };
 
 /**
- * Bundle and save, for small parts, when a bundle offer covers the product: the packs take the quantity's place, and
- * the pack picked is how many go to the cart.
+ * Bundle and save, for small parts, when a bundle offer covers the product: picking a pack sets the quantity, and the
+ * quantity, which can be any count, picks the biggest pack it reaches.
  */
 export const BundleAndSave = {
   args: { variant: 9204, bundle: true },
   play: async ({ canvas, userEvent }) => {
     const packs = within(canvas.getByRole('radiogroup', { name: 'Bundle and save' }));
+    const quantity = canvas.getAllByRole('spinbutton', { name: /^Quantity/ })[0];
     await expect(packs.getByRole('radio', { name: /^Buy 1 / })).toBeChecked();
-    await expect(canvas.queryByRole('spinbutton')).not.toBeInTheDocument();
-    await userEvent.click(packs.getByRole('radio', { name: /^Buy 3 / }));
+    await userEvent.click(packs.getByRole('radio', { name: /^Buy 5 / }));
+    await expect(quantity).toHaveValue(5);
+    await userEvent.click(canvas.getAllByRole('button', { name: /^Decrease quantity/ })[0]);
+    await expect(packs.getByRole('radio', { name: /^Buy 4 / })).toBeChecked();
+    await userEvent.click(canvas.getAllByRole('button', { name: /^Decrease quantity/ })[0]);
+    await expect(packs.getByRole('radio', { name: /^Buy 3 / })).toBeChecked();
 
     // Buy it now buys the pack of one variant, but not Mix and match's rows, so it goes while they show.
     await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
@@ -364,6 +394,27 @@ export const BundleAndSave = {
 
     await userEvent.click(canvas.getAllByRole('button', { name: 'Add to cart' })[0]);
     await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 3]]));
+  },
+};
+
+/**
+ * The buy box's blocks go in the order the theme editor sets. Here Bundle and save sits under the buttons, above the
+ * ships row, and the pack it picks still sets how many go to the cart.
+ */
+export const BundleUnderTheButtons = {
+  args: {
+    variant: 9204,
+    bundle: true,
+    order: ['price', 'variant_picker', 'add_ons', 'buy_buttons', 'bundle', 'shipping', 'returns', 'rewards', 'kit'],
+  },
+  play: async ({ canvas, userEvent }) => {
+    const add = canvas.getAllByRole('button', { name: 'Add to cart' })[0];
+    const packs = canvas.getByRole('radiogroup', { name: 'Bundle and save' });
+    await expect(add.compareDocumentPosition(packs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await userEvent.click(within(packs).getByRole('radio', { name: /^Buy 5 / }));
+    await userEvent.click(add);
+    await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 5]]));
   },
 };
 

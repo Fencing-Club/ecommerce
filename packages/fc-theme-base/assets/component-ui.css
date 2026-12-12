@@ -116,8 +116,6 @@
   transform: none;
 }
 
-.quantity__button:disabled { cursor: not-allowed; }
-
 .ui-button--ghost .ui-icon {
   opacity: 0.7;
 }
@@ -179,6 +177,24 @@
 .ui-breadcrumbs span[aria-current='page'] {
   font-weight: var(--font-weight-medium);
   color: var(--foreground);
+}
+
+/* Phones show only the level above the page, as a back link. */
+.ui-breadcrumbs__back {
+  display: none;
+}
+
+@media screen and (max-width: 749px) {
+  .ui-breadcrumbs > :not(.ui-breadcrumbs__back) {
+    display: none;
+  }
+
+  .ui-breadcrumbs > .ui-breadcrumbs__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-1);
+    min-width: 0;
+  }
 }
 
 .ui-pill {
@@ -1224,6 +1240,7 @@ button.ui-product-card__swatch .swatch {
 .ui-segmented-control span { display: grid; place-items: center; min-height: 4.4rem; color: var(--muted-foreground); font: 500 1.4rem/1.3 var(--font-body-family); letter-spacing: 0; transition: color 180ms ease; }
 .ui-segmented-control input:checked + span { color: var(--primary-foreground); }
 .ui-segmented-control label:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 3px; box-shadow: 0 0 0 3px var(--background); }
+.ui-segmented-control label:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   .ui-choice, .ui-segmented-control::before, .ui-segmented-control span { transition: none; }
   .ui-choice__input:not(:disabled) + .ui-choice:active, button.ui-choice:not(:disabled):active { transform: none; }
@@ -1361,16 +1378,15 @@ button.ui-product-card__swatch .swatch {
   background: var(--muted);
 }
 
-.ui-field--disabled {
+/* Every control shows its disabled state the same way, as shadcn does (disabled:opacity-50 disabled:cursor-not-allowed):
+   at half strength with a not-allowed cursor, read from the control itself, so it holds whether the control is drawn
+   disabled or a script disables it later. A field dims with its label. */
+.ui-field:has(:is(.ui-text-field__input, .ui-select__input):disabled) {
   opacity: 0.5;
 }
 
-.ui-field--disabled,
-.ui-field--disabled label,
-.ui-field--disabled input,
-.ui-field--disabled textarea,
-.ui-field--disabled select,
-.ui-field--disabled button {
+.ui-field:has(:is(.ui-text-field__input, .ui-select__input):disabled),
+.ui-field:has(:is(.ui-text-field__input, .ui-select__input):disabled) :is(label, input, textarea, select, button) {
   cursor: not-allowed;
 }
 
@@ -1499,6 +1515,9 @@ button.ui-product-card__swatch .swatch {
   border-color: var(--foreground);
   box-shadow: 0 0 0 0.1rem var(--foreground);
 }
+
+.ui-search-form__field:has(.ui-search-form__input:disabled) { opacity: 0.5; }
+.ui-search-form__input:disabled { cursor: not-allowed; }
 
 .ui-search-form__icon {
   display: flex;
@@ -1692,7 +1711,6 @@ button.ui-product-card__swatch .swatch {
   letter-spacing: 0;
   color: var(--secondary-foreground);
 }
-.ui-badge--outline { background-color: transparent; box-shadow: inset 0 0 0 1px var(--border); color: var(--foreground); }
 .ui-badge--dark { display: inline-flex; gap: 0.4rem; align-items: center; padding: 0.3rem 0.8rem; border-radius: var(--radius-lg); background-color: var(--primary); color: var(--primary-foreground); font-size: var(--text-xs); font-weight: 400; }
 .ui-badge--dark .ui-icon { flex: none; }
 
@@ -1750,15 +1768,18 @@ input[type='checkbox'].ui-checkbox:checked::after {
 input.ui-radio:checked { border: 2px solid var(--foreground); }
 input.ui-radio:checked::after { content: ''; width: 1rem; height: 1rem; border-radius: 50%; background: var(--foreground); }
 
-.ui-checkbox-field:has(input:disabled) { opacity: 0.5; }
-.ui-checkbox-field--filter:has(input:disabled) { opacity: 1; }
-.ui-checkbox-field--filter > input:disabled,
-.ui-checkbox-field--filter > input:disabled + .ui-checkbox-field__copy { opacity: 0.5; }
-.ui-checkbox-field:has(input:disabled),
+/* A disabled checkbox or radio dims on its own, wherever it sits. In a checkbox field the whole row dims instead, once,
+   and a filter row dims its box and label but keeps its count. */
 input.ui-checkbox:disabled,
 input.ui-radio:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
+.ui-checkbox-field:has(> input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.ui-checkbox-field > input:disabled { opacity: 1; }
+.ui-checkbox-field--filter:has(> input:disabled) { opacity: 1; }
+.ui-checkbox-field--filter > input:disabled,
+.ui-checkbox-field--filter > input:disabled + .ui-checkbox-field__copy { opacity: 0.5; }
 
 .ui-checkbox-field__copy {
   display: flex;
@@ -2124,10 +2145,12 @@ a.ui-rating__count:hover { color: var(--foreground); }
 /* The product page's version: a dot and the stock in bold, then the ships line. */
 .product-stock-line--in,
 .product-stock-line--low,
-.product-stock-line--out { color: var(--foreground); font-size: var(--text-sm); font-weight: 600; }
+.product-stock-line--out,
+.product-stock-line--preorder { color: var(--foreground); font-size: var(--text-sm); font-weight: 600; }
 .product-stock-line__dot { flex: none; width: 0.8rem; height: 0.8rem; border-radius: 999px; background: #008236; /* green-700 */ }
 .product-stock-line--low .product-stock-line__dot { background: #bb4d00; /* amber-700 */ }
 .product-stock-line--out .product-stock-line__dot { background: var(--destructive); }
+.product-stock-line--preorder .product-stock-line__dot { background: var(--muted-foreground); }
 
 /* The buy row the product page and quick view share: the quantity beside Add to cart. */
 /* The brand above a product's name, linking to everything from it: the product page and quick view. */
@@ -2138,9 +2161,7 @@ a.ui-rating__count:hover { color: var(--foreground); }
 }
 
 .product-buy-row { display: flex; gap: 1rem; }
-.product-buy-row .ui-quantity-stepper { flex: 0 0 12.4rem; height: 5.2rem; border-radius: var(--radius-md); }
-.product-buy-row .ui-quantity-stepper__button { width: 4rem; }
-.product-buy-row .ui-quantity-stepper__input { flex: 1; min-width: 0; font-size: var(--text-base); font-weight: 600; }
+.product-buy-row .ui-quantity-stepper { flex: 0 0 12.4rem; }
 .ui-button.product-buy-row__add { flex: 1; min-width: 0; min-height: 5.2rem; font-size: var(--text-base); font-weight: 600; }
 .ui-button.product-buy-row__add[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 
@@ -2265,9 +2286,20 @@ a.ui-rating__count:hover { color: var(--foreground); }
 }
 .ui-quantity-stepper__input::-webkit-inner-spin-button,
 .ui-quantity-stepper__input::-webkit-outer-spin-button { margin: 0; appearance: none; }
-.ui-quantity-stepper__input:disabled { color: var(--muted-foreground); }
+.ui-quantity-stepper__input:disabled { color: var(--muted-foreground); cursor: not-allowed; }
+/* A stepper disabled as a whole dims once, like a field; a button alone at its limit dims on its own. */
+.ui-quantity-stepper:has(.ui-quantity-stepper__input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.ui-quantity-stepper:has(.ui-quantity-stepper__input:disabled) .ui-quantity-stepper__button { opacity: 1; }
 @media (hover: hover) {
   .ui-quantity-stepper__button:not(:disabled):hover { background: var(--accent); color: var(--accent-foreground); }
+}
+/* The large size matches a large button's height; its number takes whatever width the layout gives it. */
+.ui-quantity-stepper--lg { height: calc(var(--spacing) * 13); }
+.ui-quantity-stepper--lg .ui-quantity-stepper__button { width: var(--spacing-10); }
+.ui-quantity-stepper--lg .ui-quantity-stepper__input { flex: 1; font-size: var(--text-base); }
+@media (max-width: 749px) {
+  /* As in shadcn's input, field text is 16px on phones, so iOS doesn't zoom into the field. */
+  .ui-quantity-stepper__input { font-size: var(--text-base); }
 }
 
 /* UI/Variant picker and UI/Swatch */

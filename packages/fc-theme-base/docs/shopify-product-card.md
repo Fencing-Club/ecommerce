@@ -8,7 +8,8 @@ product page's recommendations all render it, and its stories render the same sn
 - **Photo.** Square, on the muted tile, with photos multiplied onto it so white backdrops blend in. A photo that isn't
   square fits whole inside the tile instead of being cut off, as every product photo does (see
   [the product page](shopify-product-page.md)). Up to four of the product's images. On pointer screens hovering shows
-  arrows and a progress bar; touch screens swipe and the bar follows. `assets/product-card-gallery.js` runs the arrows
+  arrows and a progress bar; touch screens swipe and the bar follows, except in a row that itself swipes sideways,
+  such as You might also like, where the card keeps its first photo. `assets/product-card-gallery.js` runs the arrows
   and the bar.
 - **Protection level**, top left, from `custom.protection_rating` and `custom.fie_status` through
   `snippets/ui-protection-badge.liquid`. Non-FIE adds nothing to the rating.

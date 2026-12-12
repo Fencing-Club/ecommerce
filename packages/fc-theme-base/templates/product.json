@@ -7,6 +7,30 @@
     "main": {
       "type": "main-product",
       "blocks": {
+        "price": {
+          "type": "price",
+          "settings": {}
+        },
+        "variant_picker": {
+          "type": "variant_picker",
+          "settings": {}
+        },
+        "add_ons": {
+          "type": "add_ons",
+          "settings": {}
+        },
+        "bundle": {
+          "type": "bundle",
+          "settings": {}
+        },
+        "buy_buttons": {
+          "type": "buy_buttons",
+          "settings": {}
+        },
+        "shipping": {
+          "type": "shipping",
+          "settings": {}
+        },
         "returns": {
           "type": "trust",
           "settings": {
@@ -14,17 +38,28 @@
             "title": "Free returns",
             "detail": "30 days in the US"
           }
+        },
+        "rewards": {
+          "type": "rewards",
+          "settings": {}
+        },
+        "kit": {
+          "type": "kit",
+          "settings": {}
         }
       },
       "block_order": [
-        "returns"
+        "price",
+        "variant_picker",
+        "add_ons",
+        "bundle",
+        "buy_buttons",
+        "shipping",
+        "returns",
+        "rewards",
+        "kit"
       ],
       "settings": {
-        "cutoff_hour": 14,
-        "transit_min": 2,
-        "transit_max": 5,
-        "partner_min": 1,
-        "partner_max": 2,
         "restock_form": true
       }
     },

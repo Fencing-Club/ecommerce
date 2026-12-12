@@ -1,0 +1,62 @@
+{% doc %}
+  Outputs HTML, such as a product description, as plain text: a space where a paragraph, heading, list item or line
+  ends, the tags removed, common entities decoded and runs of whitespace collapsed. With a limit, it's cut after the
+  last whole word that fits and ends in an ellipsis, unless it ends a sentence. The output isn't escaped: escape it for
+  an attribute, or pass it through `json` for JSON-LD.
+
+  @param {string} html - The HTML.
+  @param {number} [limit] - The most characters to keep, the ellipsis included.
+
+  @example
+  {% capture description %}{% render 'plain-text', html: product.description, limit: 160 %}{% endcapture %}
+{% enddoc %}
+{%- liquid
+  # Line breaks become <br> first, so every break, in the markup or the text, leaves a space when the tags go.
+  assign text = html | newline_to_br | replace: '<br', ' <br' | replace: '</p>', ' </p>' | replace: '</li>', ' </li>'
+  assign text = text | replace: '</h1>', ' </h1>' | replace: '</h2>', ' </h2>' | replace: '</h3>', ' </h3>' | replace: '</h4>', ' </h4>' | replace: '</h5>', ' </h5>' | replace: '</h6>', ' </h6>'
+  assign text = text | replace: '</div>', ' </div>' | replace: '</td>', ' </td>' | replace: '</th>', ' </th>' | replace: '</blockquote>', ' </blockquote>'
+  assign text = text | strip_html | strip_newlines
+  # &amp; goes last, so text that spells out an entity, such as &amp;lt;, stays as written.
+  assign text = text | replace: '&nbsp;', ' ' | replace: '&#160;', ' ' | replace: '&quot;', '"' | replace: '&#34;', '"' | replace: '&#39;', "'" | replace: '&#039;', "'" | replace: '&apos;', "'"
+  assign text = text | replace: '&lt;', '<' | replace: '&gt;', '>' | replace: '&amp;', '&'
+
+  assign words = text | split: ' '
+  assign spaced = false
+  capture text
+    for word in words
+      if word != ''
+        if spaced
+          echo ' '
+        endif
+        echo word
+        assign spaced = true
+      endif
+    endfor
+  endcapture
+
+  if limit and text.size > limit
+    assign cut_at = limit | minus: 1
+    assign cut = text | slice: 0, cut_at
+    assign next_character = text | slice: cut_at, 1
+    assign last_character = cut | slice: -1, 1
+    # Unless the cut falls between words, the partial word at its end goes.
+    if next_character != ' ' and last_character != ' '
+      assign partial_word = cut | split: ' ' | last
+      assign whole_words = cut | remove_last: partial_word | strip
+      if whole_words != blank
+        assign cut = whole_words
+      endif
+    endif
+    assign cut = cut | strip
+    assign last_character = cut | slice: -1, 1
+    if last_character == ',' or last_character == ';' or last_character == ':' or last_character == '-'
+      assign cut = cut | remove_last: last_character | strip
+      assign last_character = cut | slice: -1, 1
+    endif
+    assign text = cut
+    unless last_character == '.' or last_character == '!' or last_character == '?'
+      assign text = cut | append: '…'
+    endunless
+  endif
+  echo text
+-%}

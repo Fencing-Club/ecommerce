@@ -1,21 +1,26 @@
 {% doc %}
-  Bundle and save, inside the buy row's form in place of the quantity: packs to pick from, Buy 1 first, each with its
-  price per item and total, and the saving on the bigger ones. The pack sets how many of the chosen variant go to the
-  cart. Mix and match, for a product with options, gives the chosen pack a row of dropdowns per item instead, each
+  Bundle and save, the product page's Bundle and save block: packs to pick from, Buy 1 first, each with its price per
+  item and total, and the saving on the bigger ones. Picking a pack sets the product form's quantity, and changing the
+  quantity picks the biggest pack it reaches, whose row then shows that count and its price, so any count can go to
+  the cart. Its fields join the product form through their `form` attribute, so the block can sit anywhere in the buy
+  box. Mix and match, for a product with options, gives the chosen pack a row of dropdowns per item instead, each
   starting on the chosen variant, so one pack can hold several colors or lengths; `assets/product-form.js` then sends
   the rows' variants in place of this product's own line. `<product-bundle>` (`assets/product-modules.js`) keeps the
-  rows on variants in stock, the quantity and the prices current. The packs come from the first bundle offer in the
-  shop's custom.bundle_offers that covers this product today, each a quantity, a percentage off and an optional label,
-  smallest first, with the offer's default pack picked. Mix and match shows when the offer counts a product's variants
-  together. Without an offer, nothing renders. The prices show the offer's savings; the bundle discount app applies
-  them in the cart. See docs/shopify-buy-box-modules.md.
+  rows on variants in stock, the quantity, the pack and the prices in step. The packs come from the first bundle offer in the
+  shop's custom.bundle_offers that covers this product today, each a quantity and a percentage or a fixed amount off
+  each item, smallest first, with the offer's default pack picked and its Most popular pack marked on its top edge.
+  Mix and match shows when the offer
+  counts a product's variants together. Without an offer, nothing renders, and nor does an offer of fixed amounts for
+  a shopper paying in another currency than the store's, since Liquid can't convert the amount. The prices show the
+  offer's savings; the bundle discount app applies them in the cart. See docs/shopify-buy-box-modules.md.
 
   @param {object} product - The product.
   @param {object} variant - The chosen variant.
   @param {string} id_prefix - Makes the module's ids unique on the page.
+  @param {string} [form_id] - The product form whose quantity the packs follow, and which its fields join.
 
   @example
-  {% render 'product-bundle', product: product, variant: current, id_prefix: section.id %}
+  {% render 'product-bundle', product: product, variant: current, id_prefix: section.id, form_id: form_id %}
 {% enddoc %}
 {%- liquid
   # An offer covers the product when it names the product or one of its collections, and names neither in its
@@ -62,16 +67,27 @@
       break
     endif
   endfor
+  # Every pack in an offer is the same kind. A fixed amount is in the store's currency.
+  if found and offer.packs.first.amount != blank and cart.currency.iso_code != shop.currency
+    assign found = false
+  endif
+
+  assign form_props = ''
+  if form_id != blank
+    assign form_props = 'form="' | append: form_id | append: '"'
+  endif
 
   assign bundle_id = 'Bundle-' | append: id_prefix
   assign heading_id = bundle_id | append: '-heading'
-  # Buy 1, then the offer's packs as count:percent, smallest first.
-  assign packs = '1:0'
+  # Buy 1, then the offer's packs as count:percent:amount, smallest first, the amount in cents off each item.
+  assign packs = '1:0:0'
   assign offer_packs = offer.packs | sort: 'quantity'
   for pack in offer_packs
     assign pack_count = pack.quantity | plus: 0
     if pack_count > 1
-      assign packs = packs | append: ',' | append: pack_count | append: ':' | append: pack.percent
+      assign pack_percent = pack.percent | plus: 0
+      assign pack_amount = pack.amount | times: 100 | round
+      assign packs = packs | append: ',' | append: pack_count | append: ':' | append: pack_percent | append: ':' | append: pack_amount
     endif
   endfor
   assign packs = packs | split: ','
@@ -82,6 +98,8 @@
   if default_pack and default_count > 1
     assign chosen_count = default_count
   endif
+  # The offer can mark one of its packs Most popular.
+  assign popular_count = offer.popularQuantity | plus: 0
   # Mix and match needs an offer that counts a product's variants together: by product, or everything in the offer.
   assign mix = false
   if offer.count == 'product' or offer.count == 'offer'
@@ -101,6 +119,8 @@
   data-variant="{{ variant.id }}"
   data-currency="{{ cart.currency.iso_code }}"
   data-each-label="{{ 'products.bundle.each' | t: price: '[price]' | escape }}"
+  data-buy-label="{{ 'products.bundle.buy' | t: count: '[count]' | escape }}"
+  {% if form_id != blank %}data-form="{{ form_id }}"{% endif %}
   data-keep-state="bundle"
 >
   <div class="product-bundle__head">
@@ -118,23 +138,26 @@
         assign pack_parts = pack | split: ':'
         assign count = pack_parts[0] | strip | plus: 0
         assign percent = pack_parts[1] | strip | plus: 0
-        # As Shopify takes a percentage off a cart line: once, off the line's total, to the cent.
-        assign subtotal = variant.price | times: count
-        assign saving = subtotal | times: percent | divided_by: 100.0 | round
-        assign total = subtotal | minus: saving
-        assign each = total | times: 1.0 | divided_by: count | round
+        assign amount = pack_parts[2] | strip | plus: 0
+        # As Shopify takes a pack's saving: off each item, a fixed amount down to free or a percentage rounded down
+        # to the cent (whole cents, so divided_by floors).
+        if amount > 0
+          assign off = amount
+          if off > variant.price
+            assign off = variant.price
+          endif
+        else
+          assign off = variant.price | times: percent | divided_by: 100
+        endif
+        assign each = variant.price | minus: off
+        assign total = each | times: count
         assign each_money = each | money
         assign pack_id = bundle_id | append: '-pack-' | append: count
-        assign offer_pack = offer_packs | where: 'quantity', count | first
-        assign label = offer_pack.label | strip
-        if count == 1
-          assign label = ''
-        endif
       -%}
       <div class="product-bundle__pack" data-pack>
         {%- comment -%}
-          The radios name no form, so they group with each other but stay out of the product form; the quantity
-          field below carries the pack.
+          The radios name no form, so they group with each other but stay out of the product form; the form's
+          quantity carries the pack.
         {%- endcomment -%}
         <label class="product-bundle__choice" for="{{ pack_id }}">
           <input
@@ -145,16 +168,20 @@
             form="{{ bundle_id }}-packs"
             value="{{ count }}"
             data-percent="{{ percent }}"
+            data-amount="{{ amount }}"
             {% if count == chosen_count %}checked{% endif %}
           >
           <span class="product-bundle__text">
             <span class="product-bundle__line">
-              <span class="product-bundle__name">{{ 'products.bundle.buy' | t: count: count }}</span>
-              {%- if percent > 0 -%}
+              <span class="product-bundle__name" data-name>{{ 'products.bundle.buy' | t: count: count }}</span>
+              {%- if amount > 0 -%}
+                {%- assign amount_money = amount | money -%}
+                <span class="product-bundle__save">{{ 'products.bundle.save_each' | t: amount: amount_money }}</span>
+              {%- elsif percent > 0 -%}
                 <span class="product-bundle__save">{{ 'products.bundle.save' | t: percent: percent }}</span>
               {%- endif -%}
-              {%- if label != blank -%}
-                {%- render 'ui-badge', label: label, tone: 'outline' -%}
+              {%- if count > 1 and count == popular_count -%}
+                <span class="product-bundle__popular">{{ 'products.bundle.popular' | t }}</span>
               {%- endif -%}
             </span>
             <span class="product-bundle__each" data-each>
@@ -167,11 +194,10 @@
     {%- endfor -%}
   </div>
   <div class="product-bundle__items" data-rows hidden></div>
-  <input type="hidden" name="quantity" value="{{ chosen_count }}" data-quantity>
   <template data-row-template>
     <div class="product-bundle__item" data-row>
       <span class="product-bundle__number" aria-hidden="true">[number]</span>
-      <input type="hidden" value="{{ variant.id }}" data-extra="bundle">
+      <input type="hidden" value="{{ variant.id }}" {{ form_props }} data-extra="bundle">
       {%- render 'product-option-selects', product: product, variant: variant, id_prefix: row_prefix, item: item_label -%}
     </div>
   </template>

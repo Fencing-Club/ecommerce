@@ -354,6 +354,7 @@ const buyBoxProduct = ({ id, handle, options: given, soldOut = [] }) => {
  * so Mix and match is allowed, or as changed.
  */
 export const bundleShop = (productId, changes = {}) => ({
+  currency: 'USD',
   metafields: {
     custom: {
       bundle_offers: {
@@ -365,10 +366,11 @@ export const bundleShop = (productId, changes = {}) => ({
             endsAt: null,
             count: 'product',
             defaultQuantity: null,
+            popularQuantity: null,
             packs: [
-              { quantity: 3, percent: 10, label: '' },
-              { quantity: 5, percent: 15, label: '' },
-              { quantity: 10, percent: 20, label: '' },
+              { quantity: 3, percent: 10 },
+              { quantity: 5, percent: 15 },
+              { quantity: 10, percent: 20 },
             ],
             include: { products: [String(productId)], collections: [] },
             exclude: { products: [], collections: [] },
@@ -558,9 +560,18 @@ export const reviewData = {
 export const detailsJacket = {
   title: "Novus Men's Jacket 350N",
   description: detailsDescription,
-  options_with_values: [{ name: 'Size' }, { name: 'Hand' }],
-  // Weights in grams, which differ by size.
-  variants: [{ weight: 600 }, { weight: 625 }, { weight: 650 }, { weight: 0 }],
+  options_with_values: [
+    { name: 'Size', values: [{ name: '44' }, { name: '46' }, { name: '48' }, { name: '50' }] },
+    { name: 'Hand', values: [{ name: 'Right' }, { name: 'Left' }] },
+  ],
+  // Weights in grams, which differ by size; the last variant has none. The first is the one shown.
+  variants: [
+    { id: 701, weight: 600, options: ['44', 'Right'] },
+    { id: 702, weight: 625, options: ['46', 'Right'] },
+    { id: 703, weight: 650, options: ['48', 'Right'] },
+    { id: 704, weight: 0, options: ['50', 'Right'] },
+  ],
+  selected_or_first_available_variant: { id: 701, weight: 600, options: ['44', 'Right'] },
   media: [0, 2].map((index) => ({ ...jacketPhotos[index], media_type: 'image' })),
   metafields: {
     custom: {

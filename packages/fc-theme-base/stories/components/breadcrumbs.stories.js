@@ -24,3 +24,19 @@ export const WithParent = {
     await expect(canvas.getByRole('link', { name: 'Clothing' })).toHaveAttribute('href', '#clothing');
   },
 };
+
+/** Phones show only the level above the page, as a back link, so the trail never wraps. */
+export const Phone = {
+  globals: { viewport: { value: 'mobile2' } },
+  args: {
+    ancestors: [{ title: 'Clothing', url: '#clothing' }],
+    parent_label: "Men's jackets",
+    parent_url: '#mens-jackets',
+    current_label: 'Novus Mens Jacket 350N',
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole('link')).toHaveLength(1);
+    await expect(canvas.getByRole('link', { name: "Men's jackets" })).toHaveAttribute('href', '#mens-jackets');
+    await expect(canvas.queryByText('Novus Mens Jacket 350N')).not.toBeVisible();
+  },
+};

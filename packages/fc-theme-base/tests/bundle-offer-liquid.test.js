@@ -29,19 +29,23 @@ const offer = (overrides = {}) => ({
   endsAt: null,
   count: 'product',
   defaultQuantity: null,
-  packs: [{ quantity: 3, percent: 10, label: '' }],
+  popularQuantity: null,
+  packs: [{ quantity: 3, percent: 10 }],
   include: { products: [], collections: [] },
   exclude: { products: [], collections: [] },
   ...overrides,
 });
 
-/** Bundle and save for the grip under the offers given. */
-const render = (...offers) => {
-  const html = engine.renderFileSync('product-bundle', { product, variant, id_prefix: 'test' }, {
-    globals: { shop: { metafields: { custom: { bundle_offers: { value: offers } } } }, cart: { currency: { iso_code: 'USD' } } },
+/** Bundle and save for the grip under the offers given, for a shopper paying in `currency` in a store in dollars. */
+const renderIn = (currency, offers, extra = {}) => {
+  const html = engine.renderFileSync('product-bundle', { product, variant, id_prefix: 'test', ...extra }, {
+    globals: { shop: { currency: 'USD', metafields: { custom: { bundle_offers: { value: offers } } } }, cart: { currency: { iso_code: currency } } },
   });
   return new DOMParser().parseFromString(html, 'text/html');
 };
+
+/** Bundle and save for the grip under the offers given, for a shopper paying in dollars. */
+const render = (...offers) => renderIn('USD', offers);
 
 /** The packs Bundle and save offers the grip under the offers given, as Buy counts, or none when it doesn't show. */
 const packs = (...offers) => [...render(...offers).querySelectorAll('input[type="radio"]')].map((radio) => Number(radio.value));
@@ -76,13 +80,10 @@ describe('how a bundle offer shapes the packs', () => {
   const covering = { include: { collections: ['11'], products: [] } };
 
   it("starts on the offer's default pack, or Buy 1 without one", () => {
-    const picked = (...offers) => {
-      const page = render(...offers);
-      return [page.querySelector('input[type="radio"]:checked')?.value, page.querySelector('input[name="quantity"]').value];
-    };
-    expect(picked(offer({ ...covering }))).toEqual(['1', '1']);
-    expect(picked(offer({ ...covering, defaultQuantity: 3 }))).toEqual(['3', '3']);
-    expect(picked(offer({ ...covering, defaultQuantity: 4 }))).toEqual(['1', '1']);
+    const picked = (...offers) => render(...offers).querySelector('input[type="radio"]:checked')?.value;
+    expect(picked(offer({ ...covering }))).toBe('1');
+    expect(picked(offer({ ...covering, defaultQuantity: 3 }))).toBe('3');
+    expect(picked(offer({ ...covering, defaultQuantity: 4 }))).toBe('1');
   });
 
   it('allows Mix and match when the offer counts by product or by offer', () => {
@@ -90,10 +91,41 @@ describe('how a bundle offer shapes the packs', () => {
     expect([mix('variant'), mix('product'), mix('offer')]).toEqual([false, true, true]);
   });
 
-  it("labels a pack with the offer's label", () => {
-    const page = render(offer({ ...covering, packs: [{ quantity: 3, percent: 10, label: 'Most popular' }, { quantity: 5, percent: 15, label: '' }] }));
+  it("marks the offer's Most popular pack, and no other", () => {
+    const page = render(offer({ ...covering, popularQuantity: 3, packs: [{ quantity: 3, percent: 10 }, { quantity: 5, percent: 15 }] }));
     const names = [...page.querySelectorAll('[data-pack]')].map((pack) => pack.querySelector('.product-bundle__text').textContent.replace(/\s+/g, ' ').trim());
     expect(names[1]).toContain('Most popular');
     expect(names.filter((name) => name.includes('Most popular'))).toHaveLength(1);
+  });
+});
+
+describe('pack prices and the product form', () => {
+  const covering = { include: { collections: ['11'], products: [] } };
+  const amounts = offer({ ...covering, packs: [{ quantity: 3, amount: 0.5 }, { quantity: 10, amount: 6 }] });
+  const totals = (page) => [...page.querySelectorAll('[data-total]')].map((total) => total.textContent.trim());
+
+  it('takes a fixed amount off each item, down to free', () => {
+    const page = renderIn('USD', [amounts]);
+    expect(totals(page)).toEqual(['$5.45', '$14.85', '$0.00']);
+    expect(page.querySelector('[data-pack]:nth-child(2)').textContent).toContain('Save $0.50 each');
+  });
+
+  it('takes a percentage off each item, rounded down to the cent, as the cart does', () => {
+    // 5% of $5.45 is 27.25 cents, so each grip is $5.18 and five are $25.90, not $25.89 off the line's total.
+    const page = render(offer({ ...covering, packs: [{ quantity: 5, percent: 5 }, { quantity: 10, percent: 10 }] }));
+    expect(totals(page)).toEqual(['$5.45', '$25.90', '$49.10']);
+    expect(page.querySelector('[data-pack]:nth-child(2)').textContent).toContain('$5.18 each');
+  });
+
+  it("doesn't show an offer of fixed amounts to a shopper paying in another currency", () => {
+    expect(renderIn('CAD', [amounts]).querySelector('[data-pack]')).toBeNull();
+    expect(renderIn('CAD', [offer(covering)]).querySelectorAll('[data-pack]')).toHaveLength(2);
+  });
+
+  it('follows the product form it names and joins its rows to it', () => {
+    const page = renderIn('USD', [offer(covering)], { form_id: 'ProductForm-main' });
+    expect(page.querySelector('product-bundle').dataset.form).toBe('ProductForm-main');
+    expect(page.querySelector('template').content.querySelector('[data-extra]').getAttribute('form')).toBe('ProductForm-main');
+    expect(render(offer(covering)).querySelector('template').content.querySelector('[data-extra]').hasAttribute('form')).toBe(false);
   });
 });

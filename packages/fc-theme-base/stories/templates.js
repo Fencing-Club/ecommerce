@@ -101,6 +101,20 @@ export function templateSection(name, key, { variables = {}, globals = {} } = {}
   return (args = {}) => section(entry.type, options)({ ...settings, ...args });
 }
 
+/**
+ * The blocks a section's own schema declares, as a template or section group sets them up, in their order: for stories
+ * that render the section with their own objects and settings.
+ *
+ * @param {string} name A template or section group, such as `product`.
+ * @param {string} key The section's key in the file.
+ */
+export function templateSectionBlocks(name, key) {
+  const entry = fileOf(name).sections[key];
+  if (!entry) throw new Error(`${name} has no section ${key}`);
+  const ownBlocks = (schemaOf(sectionSource(entry.type)).blocks ?? []).filter((own) => own.name);
+  return templateBlocks(entry, ownBlocks).blocks;
+}
+
 // Sections a layout renders with `{% section %}`, whose settings the theme settings keep.
 const staticSection = (type, options) => {
   const current = typeof data.current === 'string' ? data.presets[data.current] : data.current;

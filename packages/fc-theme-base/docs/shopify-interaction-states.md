@@ -12,7 +12,10 @@ Selection is persistent state, not hover. Add disabled/unavailable, busy, succes
 where meaningful. Disabled controls must not animate as actionable. Preserve readable labels, contrast, 44px touch
 targets, focus return, and layout stability. Decorative badges, prices, skeletons, and progress labels are not buttons.
 
-Disabled buttons and checkbox labels use `cursor: not-allowed`. `ui-button` supports native `disabled` and `busy`
+A disabled control shows at half strength with `cursor: not-allowed`, as shadcn's do, read from the control's native
+`disabled` state, so a control a script disables looks the same as one drawn disabled. A field dims with its label,
+and a checkbox row dims once as a whole. Sold-out swatches keep full strength and show their strike line instead.
+`ui-button` supports native `disabled` and `busy`
 states; disabled link-style buttons omit their destination and are excluded from the tab order. Quantity controls
 use native disabled states at their minimum and maximum. Unavailable variant values are natively disabled in pills,
 swatches, and dropdowns. Their labels use the disabled cursor, and they cannot be selected by pointer or keyboard.
@@ -117,7 +120,7 @@ template-owned hooks, never customer-supplied HTML. Callers must provide unique 
 | Icon actions | Header menu/search/account/cart, close, remove, share, copy, gallery controls, filter/reset | Tooltip/accessibility name, pressed, disabled; no hover-only meaning |
 | Links | `ui-link`, breadcrumbs, footer/social/contact links, support-band links | Visited where appropriate, current, download feedback; underline/arrow movement without layout shift |
 | Product options | `ui-variant-picker`, `ui-swatch`, `swatch-input`, `swatch` | Selected, selected-hover, unavailable, unavailable-selected, focus, variant-loading |
-| Quantities | `ui-quantity-stepper`, cart steppers | Min/max, blocked by inventory, busy, rejected/reset; announce accepted quantity and totals |
+| Quantities | `ui-quantity-stepper` on the product page and cart lines | Min/max, blocked by inventory, busy, rejected/reset; announce accepted quantity and totals |
 | Pills and tabs | `ui-pill`, journal filters, search category tabs, size-chart units/sizes | Selected/current, disabled, keyboard navigation appropriate to semantics; do not make static pills clickable |
 | Checkboxes and fields | `ui-checkbox-field`, cookie preferences | Checked, indeterminate where used, disabled, invalid, required, autofill, validation success |
 | Text entry | Search, contact/newsletter, cart note/discount, price range, account forms | Empty, filled, focused, invalid, submitting, saved; errors next to the field, retain input on failure |

@@ -15,34 +15,69 @@ const grip = (title = 'Black') => {
   return { ...entry, variants, selected_variant: chosen, selected_or_first_available_variant: chosen };
 };
 
-const quantity = (canvasElement) => canvasElement.querySelector('input[name="quantity"]');
+const quantity = (canvas) => canvas.getByRole('spinbutton', { name: /^Quantity/ });
+const buyRow = snippet('product-buy-row');
 
 /**
- * `snippets/product-bundle.liquid`: Bundle and save, packs to pick in place of the quantity, each with its price per
- * item, total and saving. The pack sets the quantity. Mix and match gives the pack a row of dropdowns per item, so one
- * pack can hold several colors; a row can't take stock the other rows already have.
+ * `snippets/product-bundle.liquid`: Bundle and save, packs to pick above the product form's buy row, each with its
+ * price per item, total and saving. Picking a pack sets the quantity, and a new quantity picks the biggest pack it
+ * reaches. Mix and match gives the count a row of dropdowns per item, so one pack can hold several colors; a row can't
+ * take stock the other rows already have. The packs and the buy row sit in the product page's buy box wrappers; the
+ * story's form goes nowhere, so Add to cart stays on the story.
  */
 export default {
   title: 'Components/Product bundle',
   loaders: [loadStylesheet('section-main-product.css'), loadScript('ui-select.js'), loadModule('product-modules.js')],
   render: snippet('product-bundle', { globals: { cart: { currency: { iso_code: 'USD', symbol: '$' } } } }),
-  args: { product: grip(), variant: grip().selected_variant, shop: bundleShop(grip().id), id_prefix: 'story' },
-  decorators: [(story) => `<form style="max-width: 46rem">${story()}</form>`],
+  args: { product: grip(), variant: grip().selected_variant, shop: bundleShop(grip().id), id_prefix: 'story', form_id: 'story-form' },
+  decorators: [
+    (story, { args }) => `
+      <div class="product-page__options" style="max-width: 46rem">
+        <div class="product-page__module">${story()}</div>
+        <form id="story-form" class="product-page__actions" onsubmit="event.preventDefault()">
+          ${buyRow({ product: args.product, variant: args.variant, form_id: 'story-form', quantity_id: 'story-quantity' })}
+        </form>
+      </div>`,
+  ],
 };
 
 export const Packs = {
-  play: async ({ canvas, canvasElement, userEvent }) => {
+  play: async ({ canvas, userEvent }) => {
     const packs = within(canvas.getByRole('radiogroup', { name: 'Bundle and save' }));
     await expect(packs.getByRole('radio', { name: /^Buy 1 / })).toBeChecked();
     await expect(packs.getByRole('radio', { name: /^Buy 1 / })).toHaveAccessibleName('Buy 1 $5.45 each $5.45');
-    // Shopify takes the saving off the line's total, to the cent, so the price per item is rounded from that.
-    await expect(packs.getByRole('radio', { name: /^Buy 3/ })).toHaveAccessibleName('Buy 3 Save 10% $4.90 each $14.71');
+    // As in the cart, 10% comes off each grip rounded down to the cent: 54 of 54.5 cents, so each is $4.91.
+    await expect(packs.getByRole('radio', { name: /^Buy 3/ })).toHaveAccessibleName('Buy 3 Save 10% $4.91 each $14.73');
     await expect(packs.getByRole('radio', { name: /^Buy 10/ })).toHaveAccessibleName('Buy 10 Save 20% $4.36 each $43.60');
-    await expect(quantity(canvasElement)).toHaveValue('1');
+    await expect(quantity(canvas)).toHaveValue(1);
 
     await userEvent.click(packs.getByRole('radio', { name: /^Buy 5/ }));
-    await expect(quantity(canvasElement)).toHaveValue('5');
+    await expect(quantity(canvas)).toHaveValue(5);
     await expect(canvas.queryByRole('combobox')).not.toBeInTheDocument();
+  },
+};
+
+/**
+ * Any count can go to the cart. A quantity between packs picks the biggest pack it reaches, as the discount does, and
+ * that pack's row shows the count: 2 is Buy 1's row at full price, and 4 is Buy 3's at 10% off.
+ */
+export const AnyCount = {
+  play: async ({ canvas, userEvent }) => {
+    const packs = within(canvas.getByRole('radiogroup', { name: 'Bundle and save' }));
+    await userEvent.click(canvas.getByRole('button', { name: /^Increase quantity/ }));
+    await expect(packs.getByRole('radio', { name: /^Buy 2 / })).toBeChecked();
+    await expect(packs.getByRole('radio', { name: /^Buy 2 / })).toHaveAccessibleName('Buy 2 $5.45 each $10.90');
+
+    await userEvent.click(canvas.getByRole('button', { name: /^Increase quantity/ }));
+    await userEvent.click(canvas.getByRole('button', { name: /^Increase quantity/ }));
+    await expect(packs.getByRole('radio', { name: /^Buy 4 / })).toBeChecked();
+    await expect(packs.getByRole('radio', { name: /^Buy 4 / })).toHaveAccessibleName('Buy 4 Save 10% $4.91 each $19.64');
+    await expect(packs.getByRole('radio', { name: /^Buy 1 / })).not.toBeChecked();
+
+    // Picking a pack again sets the quantity to its size.
+    await userEvent.click(packs.getByRole('radio', { name: /^Buy 10/ }));
+    await expect(quantity(canvas)).toHaveValue(10);
+    await expect(packs.getByRole('radio', { name: /^Buy 3 / })).toBeInTheDocument();
   },
 };
 
@@ -89,8 +124,8 @@ export const OneColorPerPack = {
     shop: bundleShop(grip().id, {
       count: 'variant',
       packs: [
-        { quantity: 10, percent: 20, label: '' },
-        { quantity: 3, percent: 10, label: '' },
+        { quantity: 10, percent: 20 },
+        { quantity: 3, percent: 10 },
       ],
     }),
   },
@@ -103,23 +138,47 @@ export const OneColorPerPack = {
   },
 };
 
-/** An offer can label a pack and pick one to start on: here Buy 5, Most popular. */
+/** An offer can pick a pack to start on and mark one Most popular, on its top edge: here Buy 5 for both. */
 export const DefaultPack = {
   args: {
     shop: bundleShop(grip().id, {
       defaultQuantity: 5,
+      popularQuantity: 5,
       packs: [
-        { quantity: 3, percent: 10, label: '' },
-        { quantity: 5, percent: 15, label: 'Most popular' },
-        { quantity: 10, percent: 20, label: '' },
+        { quantity: 3, percent: 10 },
+        { quantity: 5, percent: 15 },
+        { quantity: 10, percent: 20 },
       ],
     }),
   },
-  play: async ({ canvas, canvasElement }) => {
+  play: async ({ canvas }) => {
     const packs = within(canvas.getByRole('radiogroup', { name: 'Bundle and save' }));
     await expect(packs.getByRole('radio', { name: /^Buy 5/ })).toBeChecked();
-    await expect(packs.getByRole('radio', { name: /^Buy 5/ })).toHaveAccessibleName('Buy 5 Save 15% Most popular $4.63 each $23.16');
-    await expect(quantity(canvasElement)).toHaveValue('5');
+    await expect(packs.getByRole('radio', { name: /^Buy 5/ })).toHaveAccessibleName('Buy 5 Save 15% Most popular $4.64 each $23.20');
+    await expect(quantity(canvas)).toHaveValue(5);
+  },
+};
+
+/**
+ * An offer of fixed amounts takes its amount off each item: here 50 cents off each of 3, and $1 off each of 5. Mix and
+ * match totals its rows the same way.
+ */
+export const FixedAmount = {
+  args: {
+    shop: bundleShop(grip().id, {
+      packs: [
+        { quantity: 3, amount: 0.5 },
+        { quantity: 5, amount: 1 },
+      ],
+    }),
+  },
+  play: async ({ canvas, userEvent }) => {
+    const packs = within(canvas.getByRole('radiogroup', { name: 'Bundle and save' }));
+    await expect(packs.getByRole('radio', { name: /^Buy 3/ })).toHaveAccessibleName('Buy 3 Save $0.50 each $4.95 each $14.85');
+    await expect(packs.getByRole('radio', { name: /^Buy 5/ })).toHaveAccessibleName('Buy 5 Save $1.00 each $4.45 each $22.25');
+    await userEvent.click(packs.getByRole('radio', { name: /^Buy 5/ }));
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Mix and match' }));
+    await expect(packs.getByRole('radio', { name: /^Buy 5/ })).toHaveAccessibleName('Buy 5 Save $1.00 each $4.45 each $22.25');
   },
 };
 
