@@ -15,6 +15,7 @@
       "entry": [
         "assets/*.js",
         "content/capture-migration.mjs",
+        "stories/capture-store.mjs",
         "tests/component-library/{cart-shim,cart-states,library,privacy-fixture,workflows}.js",
         "tests/preview-size-charts.mjs"
       ]

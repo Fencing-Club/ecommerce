@@ -2,16 +2,16 @@ import { expect } from 'storybook/test';
 import { collections } from '../../store.js';
 import { templateSection } from '../../templates.js';
 
-// The store's collections as `collections` lists them, A to Z. The page shows 30 at a time. The sample photos have no
-// alt text, as a photo beside its collection's name needs none.
+// The store's collections as `collections` lists them, A to Z. The page shows 30 at a time. The photos have no alt
+// text, as a photo beside its collection's name needs none.
 const firstPage = Object.values(collections)
   .toSorted((a, b) => a.title.localeCompare(b.title))
   .slice(0, 30)
-  .map((collection) => ({ ...collection, featured_image: { ...collection.featured_image, alt: '' } }));
+  .map((collection) => ({ ...collection, featured_image: collection.featured_image && { ...collection.featured_image, alt: '' } }));
 
 /**
  * `sections/main-list-collections.liquid` as `templates/list-collections.json` sets it up: every collection on the
- * store, A to Z, as square cards three across. The collection photos are samples.
+ * store, A to Z, as square cards three across. A collection without its own photo shows its first product's.
  */
 export default {
   title: 'Sections/Collection/All collections',

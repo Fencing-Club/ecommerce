@@ -6,10 +6,12 @@ import pagesSource from '../content/pages-source.json';
 import questionsSource from '../content/questions-source.json';
 import { metaobjectRecords } from '../tests/helpers/metaobject-records.mjs';
 import { assetUrl } from './liquid.js';
+import catalog from './store-catalog.json';
 
 // The store's own resources for stories, as the theme's settings and templates point at them: menus, pages,
-// collections, the Journal and the size charts from the content pack in `content/`, which the store is installed from. Photos the repo
-// doesn't hold, and products, which the content pack doesn't describe, are stand-ins.
+// collections, the Journal and the size charts from the content pack in `content/`, which the store is installed from,
+// and products and photos from `store-catalog.json`, a snapshot of contosocamp that `capture-store.mjs` takes. Photos
+// load from Shopify's CDN.
 
 const basename = (path) => path.slice(path.lastIndexOf('/') + 1);
 const stem = (file) => file.replace(/\.[a-z]+$/i, '');
@@ -17,7 +19,7 @@ const stem = (file) => file.replace(/\.[a-z]+$/i, '');
 // The theme's own images, by file name.
 const assetImages = Object.keys(import.meta.glob('../assets/*.{jpg,jpeg,png,webp}')).map(basename);
 
-// Sample photos that stand in for store photos the repo doesn't hold.
+// Sample photos that stand in for a store photo the snapshot doesn't have.
 const samplePhotos = [
   'collection-fie-800n-jacket.jpg',
   'collection-aero-competition-jacket.jpg',
@@ -37,22 +39,27 @@ const sizes = { 'fencing-club-logo.png': [2241, 2725], 'fencing-club-logo-light.
 
 const hash = (text) => [...text].reduce((sum, character) => (sum * 31 + character.charCodeAt(0)) >>> 0, 7);
 
-/** The theme asset that shows for a store image: the same file, the same name as another type, or a sample photo. */
-const assetFor = (file) =>
-  renamed[file] ??
-  (assetImages.includes(file) ? file : assetImages.find((asset) => stem(asset) === stem(file))) ??
-  samplePhotos[hash(file) % samplePhotos.length];
+/** An image object as Liquid reads it, for a photo on Shopify's CDN as the snapshot records it. */
+const cdnImage = ({ url, alt, width, height }, altText = alt) => ({ src: url, alt: altText, width, height, aspect_ratio: width / height, toString: () => url });
+
+/** A theme asset as an image object. */
+const assetImage = (asset, alt) => {
+  const [width, height] = sizes[asset] ?? [800, 800];
+  return { src: assetUrl(asset), alt, width, height, aspect_ratio: width / height, toString: () => assetUrl(asset) };
+};
 
 /**
- * An image object as Liquid reads it, for a store image by file name.
+ * An image object as Liquid reads it, for a store image by file name: the theme's own copy when it ships one, else
+ * the store's photo, else a sample photo.
  *
  * @param {string} file
  * @param {string} [alt]
  */
 export const storeImage = (file, alt = '') => {
-  const asset = assetFor(file);
-  const [width, height] = sizes[asset] ?? [800, 800];
-  return { src: assetUrl(asset), alt, width, height, aspect_ratio: width / height, toString: () => assetUrl(asset) };
+  const asset = renamed[file] ?? (assetImages.includes(file) ? file : assetImages.find((name) => stem(name) === stem(file)));
+  if (asset) return assetImage(asset, alt);
+  if (catalog.files[file]) return cdnImage(catalog.files[file], alt || catalog.files[file].alt);
+  return assetImage(samplePhotos[hash(file) % samplePhotos.length], alt);
 };
 
 /** A Liquid resource that reads as its handle, as Shopify's do when a template looks one up by it. */
@@ -106,55 +113,77 @@ export const pages = Object.fromEntries(
   ]),
 );
 
-/** The store's collections by handle. Their product counts come from the content pack; their photos are samples. */
-export const collections = Object.fromEntries(
-  collectionsSource.collections.nodes.map((collection) => [
-    collection.handle,
-    resource(collection.handle, {
-      title: collection.title,
-      url: `/collections/${collection.handle}`,
-      description: collection.descriptionHtml,
-      image: storeImage(`${collection.handle}.jpg`, collection.title),
-      featured_image: storeImage(`${collection.handle}.jpg`, collection.title),
-      products_count: collection.productHandles.length,
-      all_products_count: collection.productHandles.length,
-    }),
-  ]),
-);
+const cents = (amount) => (amount === null || amount === undefined ? null : Math.round(Number(amount) * 100));
+const catalogProducts = new Map(catalog.products.map((entry) => [entry.handle, entry]));
 
-const articles = journal.articles.map((article, index) => ({
-  id: 9000 + index,
-  handle: article.handle,
-  title: article.title,
-  url: `/blogs/${journal.handle}/${article.handle}`,
-  content: article.body,
-  excerpt: article.summary,
-  // Liquid gives the author's name.
-  author: article.author?.name ?? article.author,
-  tags: article.tags ?? [],
-  published_at: article.publishDate,
-  comments_count: 0,
-  image: article.image ? storeImage(basename(new URL(article.image.url).pathname), article.image.altText ?? '') : null,
-}));
-
-/** The store's blogs by handle: the Journal. */
-export const blogs = {
-  [journal.handle]: resource(journal.handle, {
-    title: journal.title,
-    url: `/blogs/${journal.handle}`,
-    articles,
-    articles_count: articles.length,
-    all_tags: [...new Set(articles.flatMap((article) => article.tags))],
-  }),
+/** A product the snapshot has, as Liquid reads it. */
+const snapshotProduct = (entry) => {
+  const id = hash(entry.handle) % 100000;
+  const images = entry.images.map((photo, index) => cdnImage(photo, photo.alt || `${entry.title}, photo ${index + 1}`));
+  const media = images.map((photo, index) => ({ id: id * 100 + index, media_type: 'image', position: index + 1, alt: photo.alt, preview_image: photo }));
+  const variants = entry.variants.map((variant, index) => ({
+    id: id * 100 + index,
+    title: variant.title,
+    price: cents(variant.price),
+    compare_at_price: cents(variant.compareAtPrice),
+    available: variant.available,
+    inventory_quantity: variant.quantity,
+    options: variant.options,
+    option1: variant.options[0] ?? null,
+    option2: variant.options[1] ?? null,
+    option3: variant.options[2] ?? null,
+    url: `/products/${entry.handle}?variant=${id * 100 + index}`,
+    featured_media: null,
+  }));
+  const firstAvailable = variants.find((variant) => variant.available) ?? variants[0];
+  const prices = variants.map((variant) => variant.price);
+  const compareAt = variants.map((variant) => variant.compare_at_price).filter((price) => price !== null);
+  const options = entry.options.map((option, index) => ({
+    name: option.name,
+    position: index + 1,
+    values: option.values.map((value) => ({
+      name: value,
+      toString: () => value,
+      available: variants.some((variant) => variant.available && variant.options[index] === value),
+      variant: variants.find((variant) => variant.options[index] === value) ?? null,
+    })),
+  }));
+  return resource(entry.handle, {
+    id,
+    title: entry.title,
+    vendor: entry.vendor,
+    type: entry.type,
+    tags: entry.tags,
+    url: `/products/${entry.handle}`,
+    price: Math.min(...prices),
+    price_min: Math.min(...prices),
+    price_max: Math.max(...prices),
+    price_varies: Math.min(...prices) !== Math.max(...prices),
+    compare_at_price: compareAt.length ? Math.min(...compareAt) : null,
+    available: variants.some((variant) => variant.available),
+    featured_image: images[0] ?? null,
+    featured_media: media[0] ?? null,
+    images,
+    media,
+    options: options.map((option) => option.name),
+    options_with_values: options,
+    has_only_default_variant: entry.options.length === 1 && entry.options[0].name === 'Title',
+    metafields: { custom: {} },
+    variants,
+    first_available_variant: firstAvailable,
+    selected_or_first_available_variant: firstAvailable,
+  });
 };
 
 /**
- * A product a template names by handle. The content pack has no product details, so its title comes from the handle
- * and its price and photo are stand-ins.
+ * A product a template names by handle, from the store snapshot. A handle the snapshot doesn't have gets a stand-in
+ * titled from its handle, with a sample photo and price.
  *
  * @param {string} handle
  */
 export const product = (handle) => {
+  const entry = catalogProducts.get(handle);
+  if (entry) return snapshotProduct(entry);
   const id = hash(handle) % 100000;
   const title = titleCase(handle);
   const photo = storeImage(`${handle}.jpg`, title);
@@ -173,6 +202,58 @@ export const product = (handle) => {
     variants: [{ id: id * 10 }],
     selected_or_first_available_variant: { id: id * 10, available: true },
   });
+};
+
+/**
+ * The store's collections by handle, from the content pack, with their products and photos from the snapshot. As on
+ * Shopify, a collection without its own photo features its first product's.
+ */
+export const collections = Object.fromEntries(
+  collectionsSource.collections.nodes.map((collection) => {
+    const products = collection.productHandles.map(product);
+    const photo = catalog.collections[collection.handle];
+    const image = photo ? cdnImage(photo, photo.alt || collection.title) : null;
+    return [
+      collection.handle,
+      resource(collection.handle, {
+        title: collection.title,
+        url: `/collections/${collection.handle}`,
+        description: collection.descriptionHtml,
+        image,
+        featured_image: image ?? products.find((entry) => entry.featured_image)?.featured_image ?? null,
+        products,
+        products_count: products.length,
+        all_products_count: products.length,
+      }),
+    ];
+  }),
+);
+
+// Newest first, as Shopify lists a blog's articles.
+const articles = journal.articles.toSorted((a, b) => b.publishDate.localeCompare(a.publishDate)).map((article, index) => ({
+  id: 9000 + index,
+  handle: article.handle,
+  title: article.title,
+  url: `/blogs/${journal.handle}/${article.handle}`,
+  content: article.body,
+  excerpt: article.summary,
+  // Liquid gives the author's name.
+  author: article.author?.name ?? article.author,
+  tags: article.tags ?? [],
+  published_at: article.publishDate,
+  comments_count: 0,
+  image: catalog.articles[article.handle] ? cdnImage(catalog.articles[article.handle], article.image?.altText ?? catalog.articles[article.handle].alt) : null,
+}));
+
+/** The store's blogs by handle: the Journal. */
+export const blogs = {
+  [journal.handle]: resource(journal.handle, {
+    title: journal.title,
+    url: `/blogs/${journal.handle}`,
+    articles,
+    articles_count: articles.length,
+    all_tags: [...new Set(articles.flatMap((article) => article.tags))],
+  }),
 };
 
 // The sizing pack's guide illustrations, by name.

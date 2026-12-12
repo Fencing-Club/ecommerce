@@ -14,7 +14,7 @@ const pages = handles.map((handle) => {
   if (!page) throw new Error(`Missing approved page: ${handle}`);
   return { handle, title: page.title, body: page.body, templateSuffix: page.templateSuffix, isPublished: page.isPublished };
 });
-pages.push({ handle: 'about-us', title: 'About us', body: await readFile(new URL('./about.html', import.meta.url), 'utf8'), templateSuffix: '', isPublished: true });
+pages.push({ handle: 'about-us', title: 'About us', body: await readFile(new URL('./about.html', import.meta.url), 'utf8'), templateSuffix: 'about', isPublished: true });
 await writeFile(new URL('./pages-source.json', import.meta.url), `${JSON.stringify(pages, null, 2)}\n`);
 const collections = source.collections.nodes.map(({ handle, title, descriptionHtml, sortOrder, image }) => ({
   handle, title, descriptionHtml, sortOrder, image,
@@ -35,11 +35,8 @@ const journals = await read(journalPath);
 if (journals.errors || journals.blogs.pageInfo.hasNextPage) throw new Error('Incomplete journal capture.');
 const journal = journals.blogs.nodes.find((blog) => blog.handle === 'journal');
 if (!journal || journal.articles.pageInfo.hasNextPage) throw new Error('Missing or incomplete approved journal.');
-const articleHandles = ['how-to-choose-your-first-foil', 'caring-for-your-fie-mask', 'footwork-drills-for-faster-lunges'];
-const articles = articleHandles.map((handle) => {
-  const article = journal.articles.nodes.find((item) => item.handle === handle);
-  if (!article) throw new Error(`Missing approved article: ${handle}`);
-  const { title, body, summary, tags, isPublished, publishedAt, author, image } = article;
+const articles = journal.articles.nodes.map((article) => {
+  const { handle, title, body, summary, tags, isPublished, publishedAt, author, image } = article;
   return { handle, title, body, summary, tags, isPublished, publishDate: publishedAt, author, image };
 });
 const blog = { handle: journal.handle, title: journal.title, articles };

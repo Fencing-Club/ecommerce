@@ -26,7 +26,7 @@
       ]
     },
     { "handle": "footer-shop", "title": "Footer shop", "items": [{ "title": "Masks", "url": "/collections/masks" }, { "title": "Jackets", "url": "/collections/jackets" }, { "title": "Weapons", "url": "/collections/weapons" }, { "title": "Blades", "url": "/collections/blades" }, { "title": "Gloves", "url": "/collections/gloves" }, { "title": "Footwear", "url": "/collections/footwear" }] },
-    { "handle": "footer-support", "title": "Footer support", "items": [{ "title": "Contact us", "url": "/pages/contact" }, { "title": "Shipping", "url": "/pages/shipping-policy" }, { "title": "Returns", "url": "/pages/refund-policy" }, { "title": "Size guides", "url": "/pages/size-charts" }, { "title": "Track order", "url": "/account/orders" }] },
+    { "handle": "footer-support", "title": "Footer support", "items": [{ "title": "Contact us", "url": "/pages/contact" }, { "title": "Shipping", "url": "/pages/shipping-policy" }, { "title": "Returns", "url": "/pages/refund-policy" }, { "title": "Size guides", "url": "/pages/size-charts" }, { "title": "Track order", "url": "/account/orders" }, { "title": "FAQ", "url": "/pages/faq" }] },
     { "handle": "footer-company", "title": "Footer company", "items": [{ "title": "Our story", "url": "/pages/about-us" }, { "title": "The Journal", "url": "/blogs/journal" }, { "title": "Privacy policy", "url": "/pages/privacy-policy" }, { "title": "Terms of service", "url": "/pages/terms-of-service" }, { "title": "Cookie preferences", "url": "/#cookie-preferences" }] },
     { "handle": "footer-legal", "title": "Footer legal", "items": [{ "title": "Privacy policy", "url": "/pages/privacy-policy" }, { "title": "Terms of service", "url": "/pages/terms-of-service" }] }
   ]

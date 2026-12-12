@@ -15,9 +15,9 @@ export const Posts = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 2, name: 'From the journal' })).toBeVisible();
     await expect(canvas.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent.trim())).toEqual([
-      'How to choose your first foil',
-      'Caring for your FIE mask',
-      'Footwork drills for faster lunges',
+      'How to wash fencing whites without damaging them',
+      'How to structure a 90-minute fencing practice',
+      'How to set up electrical fencing pistes for club practice',
     ]);
     await expect(canvas.getByRole('link', { name: 'View all posts' })).toHaveAttribute('href', '/blogs/journal');
   },

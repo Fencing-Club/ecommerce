@@ -15,7 +15,7 @@ export default {
   parameters: { layout: 'fullscreen' },
   loaders: sections.flatMap((story) => story.loaders ?? []),
   render: templatePage('article', {
-    variables: { article: blogs.journal.articles[1], blog: blogs.journal },
+    variables: { article: blogs.journal.articles.find((article) => article.handle === 'caring-for-your-fie-mask'), blog: blogs.journal },
     globals: { routes: { root_url: '/', search_url: '/search', cart_url: '/cart', all_products_collection_url: '/collections/all' } },
   }),
 };
@@ -26,7 +26,7 @@ export const Default = {
     await expect(within(main).getByRole('heading', { level: 1, name: 'Caring for your FIE mask' })).toBeVisible();
     await expect(within(main).getByRole('navigation', { name: 'Explore Fencing Club' })).toBeVisible();
     await expect(within(main).getByRole('region', { name: 'Keep reading' })).toBeVisible();
-    await expect(within(main).getByRole('heading', { level: 3, name: 'How to choose your first foil' })).toBeVisible();
+    await expect(within(main).getByRole('heading', { level: 3, name: 'How to wash fencing whites without damaging them' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: /Cart/ })).toHaveAttribute('href', '/cart');
     await expect(canvas.getByRole('contentinfo')).toBeVisible();
   },
