@@ -13,6 +13,7 @@ export default {
   argTypes: {
     style: { control: 'inline-radio', options: ['body', 'lead', 'subtle', 'eyebrow', 'quote'] },
     alignment: { control: 'inline-radio', options: ['left', 'center', 'right'] },
+    max_width: { control: 'inline-radio', options: ['default', 'narrow', 'medium', 'wide'] },
   },
 };
 
@@ -58,5 +59,13 @@ export const Quote = {
   args: { text: '<p>Cost and access should never stand between a fencer and the sport.</p>', style: 'quote' },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Cost and access should never stand between a fencer and the sport.')).toBeVisible();
+  },
+};
+
+/** A width limit keeps long lines short; centered text sits in the middle of the space. */
+export const NarrowCentered = {
+  args: { style: 'lead', alignment: 'center', max_width: 'narrow' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/competition-grade foil/)).toBeVisible();
   },
 };

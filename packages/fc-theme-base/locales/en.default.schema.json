@@ -1,85 +1,8 @@
 {
   "settings_schema": {
-    "global": {
-      "settings": {
-        "header__border": {
-          "content": "Border"
-        },
-        "header__shadow": {
-          "content": "Shadow"
-        },
-        "blur": {
-          "label": "Blur"
-        },
-        "corner_radius": {
-          "label": "Corner radius"
-        },
-        "horizontal_offset": {
-          "label": "Horizontal offset"
-        },
-        "vertical_offset": {
-          "label": "Vertical offset"
-        },
-        "thickness": {
-          "label": "Thickness"
-        },
-        "opacity": {
-          "label": "Opacity"
-        },
-        "image_padding": {
-          "label": "Image padding"
-        },
-        "text_alignment": {
-          "options__1": {
-            "label": "Left"
-          },
-          "options__2": {
-            "label": "Center"
-          },
-          "options__3": {
-            "label": "Right"
-          },
-          "label": "Text alignment"
-        }
-      }
-    },
-    "cards": {
-      "name": "Product cards",
-      "settings": {
-        "style": {
-          "options__1": {
-            "label": "Standard"
-          },
-          "options__2": {
-            "label": "Card"
-          },
-          "label": "Style"
-        }
-      }
-    },
-    "collection_cards": {
-      "name": "Collection cards",
-      "settings": {
-        "style": {
-          "options__1": {
-            "label": "Standard"
-          },
-          "options__2": {
-            "label": "Card"
-          },
-          "label": "Style"
-        }
-      }
-    },
-    "blog_cards": {
-      "name": "Blog cards"
-    },
     "badges": {
       "name": "Badges",
       "settings": {
-        "sale_badge_color_scheme": {
-          "label": "Sale badge color scheme"
-        },
         "sold_out_badge_color_scheme": {
           "label": "Sold out badge color scheme"
         }
@@ -124,6 +47,10 @@
         "favicon": {
           "label": "Favicon",
           "info": "Displayed at 32 x 32px"
+        },
+        "logo_inverse": {
+          "label": "Light logo",
+          "info": "Shown when the header sits over the photo at the top of the homepage and About page. Leave empty to use the built-in light logo."
         }
       }
     },
@@ -165,29 +92,6 @@
           "label": "Scale"
         }
       }
-    },
-    "buttons": {
-      "name": "Buttons"
-    },
-    "variant_pills": {
-      "name": "Variant pills",
-      "paragraph": "Variant pills are one way of displaying your [product variants](https://help.shopify.com/manual/online-store/themes/theme-structure/page-types/product-pages#variant-picker-block)"
-    },
-    "inputs": {
-      "name": "Inputs"
-    },
-    "content_containers": {
-      "name": "Content containers"
-    },
-    "popups": {
-      "name": "Dropdowns and pop-ups",
-      "paragraph": "Affects areas like navigation dropdowns, pop-up modals, and cart pop-ups"
-    },
-    "media": {
-      "name": "Media"
-    },
-    "drawers": {
-      "name": "Drawers"
     },
     "social-media": {
       "name": "Social media",
@@ -317,15 +221,6 @@
             "content": "Free gifts are Cart gift entries in Shopify admin, under Content, Metaobjects. Each gift's minimum total sets the cart total that earns it, and gifts with the same minimum are offered as a choice."
           }
         },
-        "cart_trust": {
-          "header": "Cart reassurance",
-          "returns": {
-            "label": "Returns note"
-          },
-          "checkout": {
-            "label": "Checkout note"
-          }
-        },
         "cart_empty": {
           "header": "Empty cart",
           "link_label": {
@@ -333,42 +228,7 @@
           },
           "link": {
             "label": "Primary link"
-          },
-          "popular_heading": {
-            "label": "Collections heading"
-          },
-          "popular_collection_1": {
-            "label": "Collection 1"
-          },
-          "popular_collection_2": {
-            "label": "Collection 2"
-          },
-          "popular_collection_3": {
-            "label": "Collection 3"
           }
-        }
-      }
-    },
-    "layout": {
-      "name": "Layout",
-      "settings": {
-        "page_width": {
-          "label": "Page width"
-        },
-        "spacing_sections": {
-          "label": "Space between template sections"
-        },
-        "header__grid": {
-          "content": "Grid"
-        },
-        "paragraph__grid": {
-          "content": "Affects areas with multiple columns or rows"
-        },
-        "spacing_grid_horizontal": {
-          "label": "Horizontal space"
-        },
-        "spacing_grid_vertical": {
-          "label": "Vertical space"
         }
       }
     },
@@ -396,6 +256,78 @@
           "label": "Slowest partner warehouse dispatch, in business days"
         }
       }
+    },
+    "size_charts": {
+      "name": "Size charts",
+      "settings": {
+        "size_chart_groups": {
+          "label": "Groups in display order",
+          "info": "Edit headings and chart selection in Content > Metaobjects > Size chart group. Leave empty to group charts by their categories. Shared by the directory and chart navigation."
+        },
+        "size_chart_catalog": {
+          "label": "Charts in display order",
+          "info": "Leave empty to show active chart entries. This catalog is shared by the directory and chart navigation."
+        },
+        "size_chart_index_page": {
+          "label": "Size charts directory page",
+          "info": "If unset, the page with handle size-charts is used."
+        },
+        "size_chart_default_unit": {
+          "label": "Default measurement units",
+          "options__cm": {
+            "label": "Centimeters"
+          },
+          "options__in": {
+            "label": "Inches, when published values are available"
+          }
+        },
+        "size_chart_hide_downloads": {
+          "label": "Hide printable measuring tape links"
+        }
+      }
+    },
+    "store_contact": {
+      "name": "Store contact details",
+      "settings": {
+        "paragraph": {
+          "content": "Email, phone, address, and timezone come from Settings > Store details."
+        },
+        "business_hours": {
+          "label": "Business hours",
+          "info": "The store's current timezone abbreviation is added automatically."
+        }
+      }
+    },
+    "structured_data": {
+      "name": "Structured data",
+      "settings": {
+        "structured_data_enabled": {
+          "label": "Enable custom structured data",
+          "info": "Enable only when no other app provides JSON-LD for this theme."
+        }
+      }
+    },
+    "brand": {
+      "name": "Brand",
+      "settings": {
+        "primary_color": {
+          "label": "Primary color",
+          "info": "Fills main buttons, selected options and the announcement bar. Text on it stays white, so a color too light for white text is darkened until the text is easy to read."
+        },
+        "corner_radius": {
+          "label": "Corner radius",
+          "info": "Rounds buttons, fields and cards. Small controls round a little less and large panels a little more."
+        }
+      }
+    },
+    "popular_collections": {
+      "name": "Popular collections",
+      "settings": {
+        "popular_collections": {
+          "label": "Collections",
+          "info": "Shown in the empty cart, in search suggestions and on the search page when nothing matches. The empty cart shows the first 3, search suggestions the first 5 and the search page the first 6."
+        }
+      }
     }
   },
   "sections": {
@@ -406,8 +338,7 @@
         "padding_bottom": "Bottom"
       },
       "colors": {
-        "label": "Color scheme",
-        "has_cards_info": "To change the card color scheme, update your theme settings."
+        "label": "Color scheme"
       },
       "heading_size": {
         "label": "Heading size",
@@ -419,40 +350,27 @@
         },
         "options__3": {
           "label": "Large"
-        },
-        "options__4": {
-          "label": "Extra large"
-        },
-        "options__5": {
-          "label": "Extra extra large"
         }
       },
-      "image_shape": {
-        "options__1": {
-          "label": "Default"
-        },
-        "options__2": {
-          "label": "Arch"
-        },
-        "options__3": {
-          "label": "Blob"
-        },
-        "options__4": {
-          "label": "Chevron left"
-        },
-        "options__5": {
-          "label": "Chevron right"
-        },
-        "options__6": {
-          "label": "Diamond"
-        },
-        "options__7": {
-          "label": "Parallelogram"
-        },
-        "options__8": {
-          "label": "Round"
-        },
-        "label": "Image shape"
+      "surface": {
+        "label": "Background",
+        "options": {
+          "default": "None",
+          "muted": "Muted",
+          "inverted": "Dark"
+        }
+      },
+      "spacing": {
+        "label": "Space above and below",
+        "options": {
+          "compact": "Compact",
+          "default": "Default",
+          "loose": "Loose"
+        }
+      },
+      "anchor": {
+        "label": "Anchor",
+        "info": "Lets a link ending in #anchor jump here. Use lowercase letters, numbers and hyphens."
       }
     },
     "apps": {
@@ -466,26 +384,8 @@
         "name": "Apps"
       }
     },
-    "custom-liquid": {
-      "name": "Custom Liquid",
-      "settings": {
-        "custom_liquid": {
-          "label": "Liquid code",
-          "info": "Add app snippets or other code to create advanced customizations. [Learn more](https://shopify.dev/docs/api/liquid)"
-        }
-      }
-    },
     "footer": {
-      "name": "Footer",
-      "settings": {
-        "copyright_name": {
-          "label": "Copyright name",
-          "info": "Uses the store name when empty."
-        },
-        "payment_enable": {
-          "label": "Payment method icons"
-        }
-      }
+      "name": "Footer"
     },
     "header": {
       "name": "Header",
@@ -509,62 +409,38 @@
         },
         "customer_account_menu": {
           "content": "Manage customer accounts in [theme settings](/editor?context=theme&category=customer%20accounts)."
+        },
+        "sticky_header_type": {
+          "label": "Sticky header",
+          "options__on_scroll_up": "On scroll up",
+          "options__always": "Always",
+          "options__none": "Off"
         }
       }
     },
     "main-article": {
-      "name": "Blog post",
-      "blocks": {
-        "featured_image": {
-          "name": "Featured image",
-          "settings": {
-            "image_height": {
-              "label": "Image height",
-              "options__1": {
-                "label": "Adapt to image"
-              },
-              "options__2": {
-                "label": "Small"
-              },
-              "options__3": {
-                "label": "Medium"
-              },
-              "options__4": {
-                "label": "Large"
-              }
-            }
-          }
-        },
-        "title": {
-          "name": "Title",
-          "settings": {
-            "blog_show_date": {
-              "label": "Date"
-            },
-            "blog_show_author": {
-              "label": "Author"
-            }
-          }
-        },
-        "content": {
-          "name": "Content"
-        },
-        "share": {
-          "name": "Share",
-          "settings": {
-            "text": {
-              "label": "Text",
-              "default": "Share"
-            }
-          }
-        }
-      }
+      "name": "Blog post"
     },
     "main-cart-items": {
       "name": "Cart"
     },
     "main-collection-banner": {
-      "name": "Collection banner"
+      "name": "Collection banner",
+      "settings": {
+        "show_guide": {
+          "label": "Link to the buying guide",
+          "info": "Shows How to choose and the collection's name, linking down to the buying guide section."
+        },
+        "show_categories": {
+          "label": "Show categories"
+        },
+        "categories_info": {
+          "content": "Categories are the menu items under this collection in the main menu."
+        },
+        "trust_info": {
+          "content": "Trust lines sit beside the title on tablets and computers. Phones leave them out."
+        }
+      }
     },
     "main-collection-product-grid": {
       "name": "Product grid",
@@ -597,16 +473,25 @@
           "options__2": {
             "label": "2"
           }
+        },
+        "add_label": {
+          "label": "Add button label"
+        },
+        "sort_label": {
+          "label": "Sort prefix"
+        },
+        "load_more_label": {
+          "label": "Next page label"
+        },
+        "contact_url": {
+          "label": "Ask us to find it link",
+          "info": "Shown when filters leave nothing. Leave empty to hide the button."
         }
       }
     },
     "main-list-collections": {
       "name": "Collections list page",
       "settings": {
-        "title": {
-          "label": "Heading",
-          "default": "Collections"
-        },
         "sort": {
           "label": "Sort collections",
           "options__1": {
@@ -677,145 +562,63 @@
         "restock_form": {
           "label": "Show the back-in-stock form",
           "info": "Sends signups to the store's STOQ app. Turn off STOQ's own app embed so its button doesn't show too."
-        }
-      },
-      "blocks": {
-        "price": {
-          "name": "Price"
         },
-        "variant_picker": {
-          "name": "Variant picker"
-        },
-        "add_ons": {
-          "name": "Add to your order",
-          "settings": {
-            "info": {
-              "content": "Shows on products whose Buy box module is Add to your order, with the extras from Sold with."
-            }
-          }
-        },
-        "bundle": {
-          "name": "Bundle and save",
-          "settings": {
-            "info": {
-              "content": "Shows when a Bundle and save offer covers the product and the product has no Buy box module. Picking a pack sets the quantity. Offers are set up under Discounts."
-            }
-          }
-        },
-        "buy_buttons": {
-          "name": "Buy buttons"
-        },
-        "stock": {
-          "name": "Stock line",
-          "settings": {
-            "info": {
-              "content": "Whether the chosen variant is in stock and where, when few are left, or that it's on pre-order. Next to the shipping estimate and trust notes, it joins their list."
-            }
-          }
-        },
-        "shipping": {
-          "name": "Shipping estimate",
-          "settings": {
-            "info": {
-              "content": "When the chosen variant ships and, for US shoppers, when it arrives. The section's Shipping settings set the days."
-            }
-          }
-        },
-        "trust": {
-          "name": "Trust note",
-          "settings": {
-            "icon": {
-              "label": "Icon",
-              "options__1": {
-                "label": "Returns"
-              },
-              "options__2": {
-                "label": "Badge"
-              },
-              "options__3": {
-                "label": "Message"
-              },
-              "options__4": {
-                "label": "Truck"
-              },
-              "options__5": {
-                "label": "Shield"
-              }
-            },
-            "title": {
-              "label": "Title"
-            },
-            "detail": {
-              "label": "Detail"
-            }
-          }
-        },
-        "rewards": {
-          "name": "Rewards progress",
-          "settings": {
-            "info": {
-              "content": "How close the cart would be to the next cart reward with this product in it."
-            }
-          }
-        },
-        "kit": {
-          "name": "Complete the kit",
-          "settings": {
-            "info": {
-              "content": "Shows on products whose Buy box module is Complete the kit, with the pieces from Sold with."
-            }
-          }
+        "sticky_bar": {
+          "label": "Show buy bar on scroll",
+          "info": "Brings back Add to cart, with the price and the choice, once the page's Add to cart scrolls away."
         }
       }
     },
     "main-search": {
       "name": "Search results",
       "settings": {
-        "columns_desktop": {
-          "label": "Columns"
+        "sort_label": {
+          "label": "Sort label"
         },
-        "columns_mobile": {
-          "label": "Mobile columns",
-          "options__1": {
-            "label": "1"
-          },
-          "options__2": {
-            "label": "2"
-          }
+        "no_results": {
+          "content": "No results"
         },
-        "image_ratio": {
-          "label": "Image ratio",
-          "options__1": {
-            "label": "Adapt to image"
-          },
-          "options__2": {
-            "label": "Portrait"
-          },
-          "options__3": {
-            "label": "Square"
-          }
+        "empty_help_prompt": {
+          "label": "Help prompt"
         },
-        "show_secondary_image": {
-          "label": "Show second image on hover"
+        "results": {
+          "content": "Results"
         },
-        "show_vendor": {
-          "label": "Vendor"
+        "products_eyebrow": {
+          "label": "Products label"
         },
-        "show_rating": {
-          "label": "Product rating",
-          "info": "An app is required for product ratings. [Learn more](https://help.shopify.com/en/manual/online-store/themes/theme-structure/page-types/search-page)"
+        "content_eyebrow": {
+          "label": "Pages and articles label"
         },
-        "header__1": {
-          "content": "Product card"
+        "filters_notice": {
+          "label": "Filtered results notice",
+          "info": "Shown when a product filter is active, because Shopify removes pages and articles from filtered search results."
         },
-        "header__2": {
-          "content": "Blog card"
+        "clear_filters_label": {
+          "label": "Clear filters link label"
         },
-        "article_show_date": {
-          "label": "Date"
+        "add_label": {
+          "label": "Product add button label"
         },
-        "article_show_author": {
-          "label": "Author"
+        "article_link_label": {
+          "label": "Article link label"
+        },
+        "support_info": {
+          "content": "The Support band block under the help prompt starts hidden. Show it from the block list."
+        },
+        "empty_hint": {
+          "label": "Hint"
+        },
+        "empty_contact_label": {
+          "label": "Contact link label",
+          "info": "Links to the contact page."
+        },
+        "show_result_count": {
+          "label": "Show result count"
+        },
+        "results_per_page": {
+          "label": "Results per page",
+          "info": "Products, pages and articles count together."
         }
       }
     },
@@ -836,11 +639,21 @@
           "label": "Heading"
         },
         "products_to_show": {
-          "label": "Product count"
+          "label": "Products to show"
         },
         "paragraph__1": {
           "content": "Related products can be managed in the [Search & Discovery app](https://help.shopify.com/manual/online-store/search-and-discovery/product-recommendations)",
           "default": "You may also like"
+        },
+        "intent": {
+          "label": "Recommendation type",
+          "info": "Complementary products are the ones you pair with each product in the Search & Discovery app.",
+          "options__related": {
+            "label": "Related"
+          },
+          "options__complementary": {
+            "label": "Complementary"
+          }
         }
       }
     },
@@ -855,20 +668,6 @@
         }
       }
     },
-    "disclosures": {
-      "name": "Disclosures",
-      "settings": {
-        "paragraph": {
-          "content": "Required safety warnings and regulatory disclosures for this product."
-        },
-        "heading": {
-          "label": "Heading"
-        },
-        "open_by_default": {
-          "label": "Open by default"
-        }
-      }
-    },
     "home_hero": {
       "name": "Hero",
       "settings": {
@@ -877,6 +676,10 @@
         },
         "autoplay_speed": {
           "label": "Time per slide"
+        },
+        "header_overlay": {
+          "label": "Header over this section",
+          "info": "When this section is first on the page, the header sits over its photo on wide screens."
         }
       }
     },
@@ -887,10 +690,47 @@
       "name": "Category grid"
     },
     "best_sellers": {
-      "name": "Best sellers"
+      "name": "Best sellers",
+      "settings": {
+        "source": {
+          "label": "Products",
+          "info": "To choose each one, add a Product card block for it.",
+          "options": {
+            "blocks": "Choose each one",
+            "collection": "From a collection"
+          }
+        },
+        "collection": {
+          "label": "Collection",
+          "info": "Used when Products is From a collection."
+        },
+        "product_count": {
+          "label": "Number of products"
+        },
+        "columns": {
+          "label": "Products per row",
+          "info": "Tablets show two per row and phones one."
+        }
+      }
     },
     "why_us": {
-      "name": "Why us"
+      "name": "Why us",
+      "settings": {
+        "image_position": {
+          "label": "Image position",
+          "options": {
+            "left": "Left",
+            "right": "Right"
+          }
+        },
+        "stack_first": {
+          "label": "Show first on phones and tablets",
+          "options": {
+            "image": "Image",
+            "text": "Text"
+          }
+        }
+      }
     },
     "testimonials": {
       "name": "Testimonials"
@@ -899,7 +739,8 @@
       "name": "Journal highlights",
       "settings": {
         "blog": {
-          "label": "Blog"
+          "label": "Blog",
+          "info": "Shows its three latest posts."
         },
         "read_label": {
           "label": "Read more label",
@@ -933,26 +774,12 @@
     "faq": {
       "name": "FAQ page",
       "settings": {
-        "kicker": {
-          "label": "Kicker"
+        "questions_info": {
+          "content": "Questions come from the page's FAQ topics, set on the page in admin."
         },
-        "heading": {
-          "label": "Heading"
-        },
-        "subtitle": {
-          "label": "Subtitle"
-        },
-        "contact": {
-          "content": "Contact card"
-        },
-        "contact_heading": {
-          "label": "Heading"
-        },
-        "contact_text": {
-          "label": "Text"
-        },
-        "contact_label": {
-          "label": "Button label"
+        "faq_topics": {
+          "label": "FAQ topics",
+          "info": "Leave empty to use the page's FAQ topics."
         }
       }
     },
@@ -968,15 +795,6 @@
     "contact_form": {
       "name": "Contact form",
       "settings": {
-        "kicker": {
-          "label": "Kicker"
-        },
-        "heading": {
-          "label": "Heading"
-        },
-        "subtitle": {
-          "label": "Subtitle"
-        },
         "form": {
           "content": "Form"
         },
@@ -1009,6 +827,9 @@
         },
         "direct_text": {
           "label": "Text"
+        },
+        "show_phone": {
+          "label": "Show phone field"
         }
       }
     },
@@ -1018,6 +839,10 @@
         "image": {
           "label": "Photo",
           "info": "Fills the hero behind the text. Choose a wide photo with room on the left."
+        },
+        "header_overlay": {
+          "label": "Header over this section",
+          "info": "When this section is first on the page, the header sits over its photo on wide screens."
         }
       }
     },
@@ -1026,6 +851,21 @@
       "settings": {
         "image": {
           "label": "Photo"
+        },
+        "image_position": {
+          "label": "Photo position",
+          "options": {
+            "below": "Below the text",
+            "left": "Left",
+            "right": "Right"
+          }
+        },
+        "stack_first": {
+          "label": "Show first on phones and tablets",
+          "options": {
+            "image": "Photo",
+            "text": "Text"
+          }
         }
       }
     },
@@ -1048,7 +888,234 @@
       "name": "Closing"
     },
     "product_details": {
-      "name": "Product details"
+      "name": "Product details",
+      "settings": {
+        "paragraph": {
+          "content": "Each part shows only when the product has its content. Edit that content on the product in admin."
+        }
+      }
+    },
+    "collection_buying_guide": {
+      "name": "Buying guide",
+      "settings": {
+        "eyebrow": {
+          "label": "Eyebrow"
+        },
+        "intro": {
+          "label": "Introduction"
+        },
+        "note": {
+          "label": "Note"
+        },
+        "popular_menu": {
+          "label": "Popular links",
+          "info": "A menu of curated filter pages."
+        }
+      }
+    },
+    "main_404": {
+      "name": "404 page",
+      "settings": {
+        "search_label": {
+          "label": "Search label"
+        },
+        "search_button_label": {
+          "label": "Search button label"
+        },
+        "home_label": {
+          "label": "Home link label"
+        }
+      }
+    },
+    "main_blog": {
+      "name": "Journal",
+      "settings": {
+        "filter_label": {
+          "label": "Filter label"
+        },
+        "all_label": {
+          "label": "All articles label"
+        },
+        "tag_order": {
+          "label": "Preferred tag order"
+        },
+        "archive_label": {
+          "label": "Archive label"
+        },
+        "featured_link_label": {
+          "label": "Featured link label"
+        },
+        "card_link_label": {
+          "label": "Card link label"
+        },
+        "show_author": {
+          "label": "Show author"
+        },
+        "author_prefix": {
+          "label": "Author prefix"
+        },
+        "show_date": {
+          "label": "Show date"
+        },
+        "show_reading_time": {
+          "label": "Show reading time"
+        },
+        "reading_time_suffix": {
+          "label": "Reading time suffix"
+        }
+      }
+    },
+    "main_policy": {
+      "name": "Policy page",
+      "settings": {
+        "breadcrumb_label": {
+          "label": "Breadcrumb navigation label"
+        },
+        "contents_label": {
+          "label": "Contents heading"
+        },
+        "top_label": {
+          "label": "Back to top link"
+        }
+      }
+    },
+    "main_size_chart": {
+      "name": "Size chart",
+      "settings": {
+        "paragraph": {
+          "content": "Edit measurements and guidance in Content > Metaobjects. This section shares its chart content with product size-chart flyouts."
+        }
+      }
+    },
+    "main_size_charts": {
+      "name": "Size charts directory",
+      "settings": {
+        "columns": {
+          "label": "Columns on larger screens",
+          "options__1": {
+            "label": "One"
+          },
+          "options__2": {
+            "label": "Two"
+          },
+          "options__3": {
+            "label": "Three"
+          }
+        },
+        "paragraph": {
+          "content": "Manage group headings and chart membership in Content > Metaobjects > Size chart group. Select and order these groups in Theme settings > Size charts. Groups are shared with chart-page navigation."
+        }
+      }
+    },
+    "product_quick_view": {
+      "name": "Quick view"
+    },
+    "related_articles": {
+      "name": "Related articles",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "source": {
+          "label": "Articles",
+          "info": "The article being read is left out.",
+          "options": {
+            "blog": "Latest in the blog",
+            "tag": "Latest that share a tag"
+          }
+        },
+        "count": {
+          "label": "Number of articles"
+        }
+      }
+    },
+    "category_links": {
+      "name": "Category links",
+      "settings": {
+        "nav_label": {
+          "label": "Screen reader label",
+          "info": "Names these links for screen readers. It doesn't show on the page."
+        }
+      }
+    },
+    "page_links": {
+      "name": "Page links",
+      "settings": {
+        "nav_label": {
+          "label": "Screen reader label",
+          "info": "Names these links for screen readers. It doesn't show on the page."
+        }
+      }
+    },
+    "support_band": {
+      "name": "Support band"
+    },
+    "overlay_group": {
+      "name": "Overlays"
+    },
+    "cart_drawer": {
+      "name": "Cart drawer",
+      "settings": {
+        "source": {
+          "content": "Shows when Theme settings > Cart > Type is Drawer. Trust lines sit under checkout while the cart has items, and popular collections show while it's empty."
+        }
+      }
+    },
+    "content": {
+      "name": "Content",
+      "settings": {
+        "width": {
+          "label": "Width",
+          "info": "Narrow keeps the blocks to a centered column sized for reading.",
+          "options": {
+            "page": "Page width",
+            "narrow": "Narrow"
+          }
+        }
+      }
+    },
+    "media_with_content": {
+      "name": "Media with content",
+      "settings": {
+        "image_position": {
+          "label": "Image position",
+          "options": {
+            "left": "Left",
+            "right": "Right"
+          }
+        },
+        "stack_first": {
+          "label": "Show first on phones and tablets",
+          "options": {
+            "image": "Image",
+            "text": "Text"
+          }
+        }
+      }
+    },
+    "product_list": {
+      "name": "Product list",
+      "settings": {
+        "source": {
+          "label": "Products",
+          "info": "To choose each one, add a Product card block for it.",
+          "options": {
+            "blocks": "Choose each one",
+            "collection": "From a collection"
+          }
+        },
+        "collection": {
+          "label": "Collection",
+          "info": "Used when Products is From a collection."
+        },
+        "product_count": {
+          "label": "Number of products"
+        },
+        "columns": {
+          "label": "Products per row",
+          "info": "Tablets show two per row and phones one."
+        }
+      }
     }
   },
   "blocks": {
@@ -1064,7 +1131,8 @@
       },
       "alignment": {
         "label": "Alignment"
-      }
+      },
+      "none": "None"
     },
     "heading": {
       "name": "Heading",
@@ -1082,6 +1150,9 @@
             "h3": "Level 3",
             "h4": "Level 4"
           }
+        },
+        "link": {
+          "label": "Link"
         }
       }
     },
@@ -1100,6 +1171,16 @@
             "eyebrow": "Eyebrow",
             "lead": "Lead",
             "quote": "Quote"
+          }
+        },
+        "max_width": {
+          "label": "Width limit",
+          "info": "Default keeps lead text at the wide limit and other styles at full width.",
+          "options": {
+            "default": "Default",
+            "narrow": "Narrow",
+            "medium": "Medium",
+            "wide": "Wide"
           }
         }
       }
@@ -1124,6 +1205,9 @@
         },
         "show_arrow": {
           "label": "Show arrow"
+        },
+        "new_tab": {
+          "label": "Open in a new tab"
         }
       }
     },
@@ -1142,6 +1226,14 @@
             "landscape": "Landscape",
             "wide": "Wide"
           }
+        },
+        "mobile_image": {
+          "label": "Phone image",
+          "info": "Optional. Shows instead of the image on screens narrower than 750px."
+        },
+        "link": {
+          "label": "Link",
+          "info": "The image's alt text names the link, so give the image alt text."
         }
       }
     },
@@ -1172,6 +1264,32 @@
           "end": "End",
           "stretch": "Stretch",
           "between": "Space between"
+        },
+        "width": {
+          "label": "Width",
+          "info": "Fit shrinks the group to its blocks. Narrow keeps lines of text short enough to read easily.",
+          "options": {
+            "fill": "Fill",
+            "fit": "Fit",
+            "narrow": "Narrow"
+          }
+        },
+        "panel": {
+          "content": "Panel"
+        },
+        "surface": {
+          "label": "Background",
+          "options": {
+            "muted": "Muted",
+            "card": "Card",
+            "inverted": "Dark"
+          }
+        },
+        "padding": {
+          "label": "Padding"
+        },
+        "radius": {
+          "label": "Corner radius"
         }
       }
     },
@@ -1323,6 +1441,31 @@
         "image": {
           "label": "Image",
           "info": "Set a focal point on the image to choose how it crops."
+        },
+        "mobile_image": {
+          "label": "Phone image",
+          "info": "Shows instead of the image above on screens under 750px wide. It keeps its own focal point."
+        },
+        "alignment": {
+          "label": "Content position",
+          "options": {
+            "left": "Left",
+            "center": "Center",
+            "right": "Right"
+          }
+        },
+        "overlay": {
+          "label": "Overlay",
+          "info": "Darkens the photo behind the text so it stays readable.",
+          "options": {
+            "light": "Light",
+            "medium": "Medium",
+            "strong": "Strong"
+          }
+        },
+        "link": {
+          "label": "Slide link",
+          "info": "Makes the whole photo a link. Keep a button in the slide too, so keyboard users can reach it."
         }
       }
     },
@@ -1612,21 +1755,53 @@
         },
         "link": {
           "label": "Link",
-          "info": "The chapter's id, such as #the-numbers"
+          "info": "A chapter section's anchor, such as #the-numbers"
         }
       }
     },
     "product_overview": {
-      "name": "Overview"
+      "name": "Overview",
+      "settings": {
+        "source": {
+          "content": "Shows the product's description, then its Features."
+        },
+        "heading": {
+          "label": "Heading"
+        }
+      }
     },
     "product_specs": {
-      "name": "Specifications"
+      "name": "Specifications",
+      "settings": {
+        "source": {
+          "content": "Shows a row for each spec the product has, such as its protection rating, FIE approval and Specs."
+        },
+        "heading": {
+          "label": "Heading"
+        }
+      }
     },
     "product_care": {
-      "name": "Care"
+      "name": "Care",
+      "settings": {
+        "source": {
+          "content": "Shows the product's Care symbols and Care note."
+        },
+        "heading": {
+          "label": "Heading"
+        }
+      }
     },
     "product_reviews": {
-      "name": "Reviews"
+      "name": "Reviews",
+      "settings": {
+        "source": {
+          "content": "Shows the rating and reviews from the reviews app."
+        },
+        "heading": {
+          "label": "Heading"
+        }
+      }
     },
     "product_questions": {
       "name": "Questions",
@@ -1639,11 +1814,486 @@
         },
         "button_label": {
           "label": "Button label"
+        },
+        "source": {
+          "content": "Shows the product's Questions. The settings below are for the card under them."
+        },
+        "heading": {
+          "label": "Heading"
         }
       }
     },
     "product_guides": {
-      "name": "Related guides"
+      "name": "Related guides",
+      "settings": {
+        "source": {
+          "content": "Shows the articles in the product's Journal articles field."
+        },
+        "heading": {
+          "label": "Heading"
+        }
+      }
+    },
+    "article_title": {
+      "name": "Title",
+      "settings": {
+        "paragraph": {
+          "content": "The title, first tag and author come from the blog post in admin."
+        },
+        "show_date": {
+          "label": "Show date"
+        },
+        "show_author": {
+          "label": "Show author"
+        }
+      }
+    },
+    "article_image": {
+      "name": "Featured image",
+      "settings": {
+        "paragraph": {
+          "content": "Shows the blog post's featured image from admin. Set a focal point on the image to choose how it crops."
+        }
+      }
+    },
+    "article_content": {
+      "name": "Content",
+      "settings": {
+        "paragraph": {
+          "content": "The text comes from the blog post in admin."
+        }
+      }
+    },
+    "article_share": {
+      "name": "Share",
+      "settings": {
+        "share_label": {
+          "label": "Label"
+        }
+      }
+    },
+    "notice": {
+      "name": "Notice",
+      "settings": {
+        "title": {
+          "label": "Message",
+          "default": "Share an update with shoppers"
+        },
+        "body": {
+          "label": "Details"
+        },
+        "tone": {
+          "label": "Type",
+          "options": {
+            "info": "Info",
+            "alert": "Alert"
+          }
+        }
+      }
+    },
+    "breadcrumbs": {
+      "name": "Breadcrumbs",
+      "settings": {
+        "trail_info": {
+          "content": "Shows where the current page sits. Products and collections follow the main menu, and articles their blog and first tag."
+        },
+        "parent_page": {
+          "label": "Parent page",
+          "info": "For pages only. Shows between Home and the page."
+        }
+      }
+    },
+    "category_link": {
+      "name": "Category link",
+      "settings": {
+        "collection": {
+          "label": "Collection"
+        },
+        "label": {
+          "label": "Label",
+          "info": "Leave blank to use the collection's title."
+        }
+      }
+    },
+    "trust_line": {
+      "name": "Trust line",
+      "settings": {
+        "content": {
+          "label": "Shows",
+          "info": "Free shipping uses the minimum in Theme settings > Cart and shows only to shoppers who get it.",
+          "options": {
+            "custom": "Your own text",
+            "free_shipping": "Free shipping"
+          }
+        },
+        "icon": {
+          "label": "Icon",
+          "options": {
+            "truck": "Truck",
+            "package": "Package",
+            "people": "People",
+            "shield": "Shield",
+            "returns": "Returns",
+            "badge": "Badge",
+            "message": "Message"
+          }
+        },
+        "text": {
+          "label": "Text",
+          "default": "In stock and packed by our team"
+        },
+        "detail": {
+          "label": "Detail",
+          "info": "Follows the text, which then reads as a title."
+        }
+      }
+    },
+    "page_link": {
+      "name": "Page link",
+      "settings": {
+        "title": {
+          "label": "Title"
+        },
+        "description": {
+          "label": "Description"
+        },
+        "link": {
+          "label": "Link"
+        }
+      }
+    },
+    "support_band": {
+      "name": "Support band",
+      "settings": {
+        "heading": {
+          "label": "Heading",
+          "default": "Questions?"
+        },
+        "text": {
+          "label": "Text",
+          "default": "Cannot find the answer you are looking for? Contact us. We are happy to help."
+        },
+        "primary_label": {
+          "label": "Primary button label",
+          "default": "Contact us"
+        },
+        "primary_link": {
+          "label": "Primary button link",
+          "info": "Leave blank to link to the Contact page."
+        },
+        "secondary_label": {
+          "label": "Secondary button label"
+        },
+        "secondary_link": {
+          "label": "Secondary button link",
+          "info": "The button shows once it has a label and a link."
+        }
+      }
+    },
+    "buy_gallery": {
+      "name": "Photos",
+      "settings": {
+        "source": {
+          "content": "Shows the product's photos and videos, with the chosen variant's photo first. Add them to the product in admin."
+        }
+      }
+    },
+    "buy_head": {
+      "name": "Heading"
+    },
+    "buy_brand": {
+      "name": "Brand",
+      "settings": {
+        "source": {
+          "content": "Links to everything from the product's vendor, as Shop all FWF."
+        }
+      }
+    },
+    "buy_title": {
+      "name": "Title",
+      "settings": {
+        "source": {
+          "content": "Shows the product's title as the page's main heading."
+        }
+      }
+    },
+    "buy_subtitle": {
+      "name": "Subtitle",
+      "settings": {
+        "source": {
+          "content": "Shows the product's Subtitle field. Hidden when it's empty."
+        }
+      }
+    },
+    "buy_rating": {
+      "name": "Rating",
+      "settings": {
+        "source": {
+          "content": "Shows the rating and review count from the reviews app. The count links to Reviews."
+        }
+      }
+    },
+    "buy_price": {
+      "name": "Price",
+      "settings": {
+        "source": {
+          "content": "Shows the chosen variant's price, Shop Pay Installments where the store offers them, and the shipping note."
+        }
+      }
+    },
+    "buy_variant_picker": {
+      "name": "Variant picker",
+      "settings": {
+        "source": {
+          "content": "Shows a picker for each option with more than one value, and Size guide when the product has a size chart."
+        }
+      }
+    },
+    "buy_add_ons": {
+      "name": "Add to your order",
+      "settings": {
+        "source": {
+          "content": "Shows on products whose Buy box module is Add to your order, with the extras from Sold with."
+        }
+      }
+    },
+    "buy_bundle": {
+      "name": "Bundle and save",
+      "settings": {
+        "source": {
+          "content": "Shows when a Bundle and save offer covers the product and the product has no Buy box module. Picking a pack sets the quantity. Offers are set up under Discounts."
+        }
+      }
+    },
+    "buy_buttons": {
+      "name": "Buy buttons",
+      "settings": {
+        "source": {
+          "content": "Quantity, Add to cart and the express checkout button, then the back-in-stock form while the chosen variant is sold out. The section's settings turn that form on."
+        }
+      }
+    },
+    "buy_list": {
+      "name": "Stock and trust lines",
+      "settings": {
+        "source": {
+          "content": "The lines under the buy buttons, one per row: the stock line, the shipping estimate and trust lines."
+        }
+      }
+    },
+    "buy_stock": {
+      "name": "Stock line",
+      "settings": {
+        "source": {
+          "content": "Shows whether the chosen variant is in stock and where, when few are left, or that it's on pre-order."
+        }
+      }
+    },
+    "buy_shipping": {
+      "name": "Shipping estimate",
+      "settings": {
+        "source": {
+          "content": "When the chosen variant ships and, for US shoppers, when it arrives. Theme settings > Shipping sets the cutoff and the days."
+        }
+      }
+    },
+    "buy_rewards": {
+      "name": "Rewards progress",
+      "settings": {
+        "source": {
+          "content": "How close the cart would be to the next cart reward with this product in it."
+        }
+      }
+    },
+    "buy_kit": {
+      "name": "Complete the kit",
+      "settings": {
+        "source": {
+          "content": "Shows on products whose Buy box module is Complete the kit, with the pieces from Sold with."
+        }
+      }
+    },
+    "product_custom": {
+      "name": "Custom part",
+      "settings": {
+        "source": {
+          "content": "Shows a heading and text of your own. Connect either to a product metafield to give each product its own."
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "text": {
+          "label": "Text"
+        }
+      }
+    },
+    "product_disclosures": {
+      "name": "Disclosures",
+      "settings": {
+        "source": {
+          "content": "Shows the product's required safety warnings and regulatory disclosures that are set to show on the product page."
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "open_by_default": {
+          "label": "Open by default"
+        }
+      }
+    },
+    "cart_trust": {
+      "name": "Trust lines",
+      "settings": {
+        "source": {
+          "content": "Shown under checkout, and hidden while checkout is unavailable."
+        }
+      }
+    },
+    "popular_collections": {
+      "name": "Popular collections",
+      "settings": {
+        "heading": {
+          "label": "Heading"
+        },
+        "source": {
+          "content": "Shows the collections chosen in Theme settings > Popular collections."
+        }
+      }
+    },
+    "footer_legal": {
+      "name": "Copyright and payments",
+      "settings": {
+        "copyright_name": {
+          "label": "Copyright name",
+          "info": "Uses the store name when empty."
+        },
+        "payment_enable": {
+          "label": "Payment method icons",
+          "info": "[Manage payment methods](/admin/settings/payments)"
+        }
+      }
+    },
+    "guide_level": {
+      "name": "Protection level",
+      "settings": {
+        "label": {
+          "label": "Level"
+        },
+        "meaning": {
+          "label": "What it means"
+        },
+        "where": {
+          "label": "Where you'll wear it"
+        },
+        "link": {
+          "label": "Shop link",
+          "info": "Leave empty to link to this collection filtered by the level."
+        }
+      }
+    },
+    "mega_menu": {
+      "name": "Mega menu",
+      "settings": {
+        "title": {
+          "label": "Menu item",
+          "info": "The title of a top-level item in the header's menu, such as Weapons. Its panel opens from that item when the item has links under it."
+        },
+        "layout": {
+          "label": "Layout",
+          "info": "Cards show a photo for each of the item's links. Columns list its links under their headings. Panels list its links in each panel you add.",
+          "options__cards": "Cards",
+          "options__columns": "Columns",
+          "options__panels": "Panels"
+        }
+      }
+    },
+    "mega_card": {
+      "name": "Card",
+      "settings": {
+        "paragraph": {
+          "content": "Shows in the Cards layout, on the card for one of the menu item's links."
+        },
+        "title": {
+          "label": "Menu item",
+          "info": "The title of the link the card is for, such as Shoes."
+        },
+        "image": {
+          "label": "Image"
+        },
+        "text": {
+          "label": "Text",
+          "info": "Uses the start of the collection's description when empty."
+        },
+        "photo": {
+          "label": "Theme photo",
+          "info": "Shows when Image is empty. With None, the card shows the collection's image.",
+          "options__none": "None",
+          "options__shoes": "Shoes",
+          "options__socks": "Socks",
+          "options__wheel_bags": "Wheel bags",
+          "options__carry_bags": "Carry bags",
+          "options__kids": "Kids",
+          "options__scoring_systems": "Scoring systems",
+          "options__reels": "Reels and floor cables",
+          "options__repair_tools": "Repair tools"
+        }
+      }
+    },
+    "mega_feature": {
+      "name": "Feature",
+      "settings": {
+        "style": {
+          "label": "Style",
+          "options__photo": "Photo",
+          "options__tool": "Tool"
+        },
+        "image": {
+          "label": "Image",
+          "info": "The Photo style's picture. Uses the theme's sizing guide photo when empty."
+        },
+        "label": {
+          "label": "Label",
+          "info": "A small tag above the title in the Tool style, such as Interactive tool."
+        },
+        "title": {
+          "label": "Title"
+        },
+        "text": {
+          "label": "Text"
+        },
+        "link": {
+          "label": "Link",
+          "info": "Uses the menu item's link when empty."
+        },
+        "link_label": {
+          "label": "Button label",
+          "info": "The Tool style's button. The Photo style shows View."
+        }
+      }
+    },
+    "mega_panel": {
+      "name": "Panel",
+      "settings": {
+        "paragraph": {
+          "content": "Lists the menu item's links under its title and text."
+        },
+        "title": {
+          "label": "Title"
+        },
+        "text": {
+          "label": "Text"
+        }
+      }
     }
+  },
+  "categories": {
+    "home": "Home",
+    "about": "About",
+    "products": "Products",
+    "collections": "Collections",
+    "content": "Content",
+    "forms": "Forms",
+    "basic": "Basic",
+    "layout": "Layout"
   }
 }

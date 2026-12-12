@@ -75,8 +75,9 @@ export function schemaDefaults(source, schemaLocale = {}) {
 // `blocks/<type>.liquid` with `block` set, inside the `shopify-block` wrapper Shopify adds.
 // `{% content_for 'block', type: 'x', id: 'y' %}` renders one static block, taking its settings from the parent's
 // `static_blocks` when one has that id; other arguments become variables of the block. As on a store, a section's
-// `blocks` leaves its static blocks out. Blocks are arrays of `{ id, type, settings, blocks, static_blocks }`. A
-// parent's `theme_blocks`, when set, are the blocks to render, so its `blocks` can hide their settings as a store does.
+// `blocks` leaves its static blocks out, and a static block marked `disabled`, hidden in the editor, renders nothing.
+// Blocks are arrays of `{ id, type, settings, blocks, static_blocks }`. A parent's `theme_blocks`, when set, are the
+// blocks to render, so its `blocks` can hide their settings as a store does.
 function registerContentFor(engine, readBlock, schemaLocale) {
   const parsed = new Map();
   const load = (type) => {
@@ -103,7 +104,7 @@ function registerContentFor(engine, readBlock, schemaLocale) {
         const parent = context.getSync(['content_for_parent']) ?? context.getSync(['section']) ?? {};
         let blocks;
         if (kind === 'blocks') blocks = parent.theme_blocks ?? parent.blocks ?? [];
-        else if (kind === 'block') blocks = [(parent.static_blocks ?? []).find((block) => block.id === id) ?? { id, type }];
+        else if (kind === 'block') blocks = [(parent.static_blocks ?? []).find((block) => block.id === id) ?? { id, type }].filter((block) => !block.disabled);
         else throw new Error(`content_for '${kind}' is not supported`);
 
         for (const block of blocks) {
@@ -320,6 +321,13 @@ export function registerShopifyLiquid(engine, { locale = {}, schemaLocale = {}, 
   engine.registerFilter('metafield_tag', (field) => field?.value ?? '');
   engine.registerFilter('item_count_for_variant', () => 1);
   engine.registerFilter('standard_event_data', () => '{}');
+  // Shopify's color filters, on the hex colors color settings print: the WCAG contrast ratio of two colors, to one
+  // decimal, and a color with its HSL lightness lowered by a number of percentage points.
+  engine.registerFilter('color_contrast', (color, other) => {
+    const [lighter, darker] = [luminance(color), luminance(other)].sort((a, b) => b - a);
+    return Math.round(((lighter + 0.05) / (darker + 0.05)) * 10) / 10;
+  });
+  engine.registerFilter('color_darken', (color, points) => darken(color, Number(points)));
 }
 
 /**
@@ -342,6 +350,34 @@ export function themeSettings({ schema, data }) {
 const rgb = (hex) => {
   const value = Number.parseInt(hex.replace('#', ''), 16);
   return `${(value >> 16) & 255},${(value >> 8) & 255},${value & 255}`;
+};
+
+/** A hex color's red, green and blue, from 0 to 1. */
+const channels = (hex) => rgb(String(hex)).split(',').map((channel) => Number(channel) / 255);
+
+/** A hex color's WCAG relative luminance. */
+const luminance = (hex) => {
+  const [red, green, blue] = channels(hex).map((channel) => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+};
+
+/** A hex color with its HSL lightness lowered by `points` percentage points, as Shopify's `color_darken`. */
+const darken = (hex, points) => {
+  const [red, green, blue] = channels(hex);
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const delta = max - min;
+  const lightness = (max + min) / 2;
+  const saturation = delta === 0 ? 0 : delta / (1 - Math.abs(2 * lightness - 1));
+  const sector = delta === 0 ? 0 : max === red ? (green - blue) / delta : max === green ? (blue - red) / delta + 2 : (red - green) / delta + 4;
+  const hue = (sector * 60 + 360) % 360;
+  const darker = Math.max(0, lightness - points / 100);
+  const chroma = saturation * Math.min(darker, 1 - darker);
+  const channel = (offset) => {
+    const k = (offset + hue / 30) % 12;
+    return Math.round(255 * (darker - chroma * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+  };
+  return `#${[0, 8, 4].map((offset) => channel(offset).toString(16).padStart(2, '0')).join('')}`;
 };
 
 /**

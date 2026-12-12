@@ -1,11 +1,12 @@
 {{ 'section-home.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
 <script src="{{ 'fc-carousel.js' | asset_url }}" defer="defer"></script>
 
 {%- liquid
   assign slide_label = 'sections.testimonials.slide_label' | t: index: '[index]', count: '[count]'
 -%}
 <fc-carousel
-  class="home-section testimonials"
+  {% render 'section-shell-attributes', class: 'home-section testimonials' %}
   data-slide-label="{{ slide_label | escape }}"
   aria-roledescription="carousel"
   aria-label="{{ 'sections.testimonials.label' | t }}"
@@ -45,11 +46,43 @@
 {% schema %}
 {
   "name": "t:sections.testimonials.name",
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "_testimonial" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info"
+    }
+  ],
   "presets": [
     {
       "name": "t:sections.testimonials.name",
+      "category": "t:categories.home",
       "blocks": [
         {
           "type": "group",

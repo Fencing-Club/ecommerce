@@ -1,0 +1,21 @@
+{% doc %}
+  The class and id a block-based section shell's root takes from its Background (surface), Space above and below
+  (spacing) and Anchor settings, written inside the root's opening tag. Their rules are in `assets/section-shell.css`,
+  which the section links. An anchor becomes a handle, so "Our story" and "#our-story" both give the id our-story.
+
+  @param {string} class - The shell's own classes.
+
+  @example
+  <div {% render 'section-shell-attributes', class: 'home-section media-content' %}>
+{% enddoc %}
+{%- liquid
+  assign shell_classes = 'section-shell ' | append: class
+  if section.settings.surface == 'muted' or section.settings.surface == 'inverted'
+    assign shell_classes = shell_classes | append: ' surface-' | append: section.settings.surface
+  endif
+  if section.settings.spacing == 'compact' or section.settings.spacing == 'loose'
+    assign shell_classes = shell_classes | append: ' section-spacing-' | append: section.settings.spacing
+  endif
+  assign anchor = section.settings.anchor | handle
+-%}
+class="{{ shell_classes }}" {%- if anchor != blank %} id="{{ anchor }}"{% endif %}

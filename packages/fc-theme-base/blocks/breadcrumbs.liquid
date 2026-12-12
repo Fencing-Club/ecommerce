@@ -1,0 +1,102 @@
+{% doc %}
+  The breadcrumbs for the page it's on, for a hero that shows its own instead of the Breadcrumbs section. Products and
+  collections follow the main menu (collection-category-tree). An article reads Home, its blog, its first tag, then its
+  title; a blog reads Home, then the blog, or the blog and the tag it's filtered by. A size chart leads back to the
+  size charts page, and any other page reads Home, the parent page when one is set, then its title. The trail writes the
+  page's BreadcrumbList structured data, so a page shows it once: this block or the Breadcrumbs section.
+
+  @example
+  {% content_for 'block', type: 'breadcrumbs', id: 'breadcrumbs' %}
+{% enddoc %}
+{%- liquid
+  assign home_label = 'general.breadcrumb_home' | t
+  assign parent_page = block.settings.parent_page
+-%}
+<div class="block-breadcrumbs" {{ block.shopify_attributes }}>
+  {%- case request.page_type -%}
+    {%- when 'product' -%}
+      {%- render 'collection-category-tree', product: product, style: 'breadcrumbs' -%}
+    {%- when 'collection' -%}
+      {%- render 'collection-category-tree', collection: collection, style: 'breadcrumbs' -%}
+    {%- when 'article' -%}
+      {%- assign tag = article.tags.first -%}
+      {%- if tag != blank -%}
+        {%- assign tag_handle = tag | handle -%}
+        {%- assign tag_url = blog.url | append: '/tagged/' | append: tag_handle -%}
+        {%- render 'ui-breadcrumbs',
+          root_label: home_label,
+          root_url: routes.root_url,
+          grandparent_label: blog.title,
+          grandparent_url: blog.url,
+          parent_label: tag,
+          parent_url: tag_url,
+          current_label: article.title
+        -%}
+      {%- else -%}
+        {%- render 'ui-breadcrumbs',
+          root_label: home_label,
+          root_url: routes.root_url,
+          parent_label: blog.title,
+          parent_url: blog.url,
+          current_label: article.title
+        -%}
+      {%- endif -%}
+    {%- when 'blog' -%}
+      {%- if current_tags.size > 0 -%}
+        {%- liquid
+          # The tag named as the blog's articles list it, not as the URL spells it.
+          assign tag_label = current_tags.first
+          assign tag_handle = current_tags.first | handle
+          for tag in blog.all_tags
+            assign candidate_handle = tag | handle
+            if candidate_handle == tag_handle
+              assign tag_label = tag
+              break
+            endif
+          endfor
+        -%}
+        {%- render 'ui-breadcrumbs',
+          root_label: home_label,
+          root_url: routes.root_url,
+          parent_label: blog.title,
+          parent_url: blog.url,
+          current_label: tag_label
+        -%}
+      {%- else -%}
+        {%- render 'ui-breadcrumbs', root_label: home_label, root_url: routes.root_url, current_label: blog.title -%}
+      {%- endif -%}
+    {%- else -%}
+      {%- liquid
+        assign current_label = page.title | default: page_title
+        if request.page_type == 'metaobject' and metaobject.system.type == 'size_chart'
+          assign current_label = metaobject.title.value
+          if parent_page == blank
+            assign parent_page = settings.size_chart_index_page | default: pages['size-charts']
+          endif
+        endif
+      -%}
+      {%- render 'ui-breadcrumbs',
+        root_label: home_label,
+        root_url: routes.root_url,
+        parent_label: parent_page.title,
+        parent_url: parent_page.url,
+        current_label: current_label
+      -%}
+  {%- endcase -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:blocks.breadcrumbs.name",
+  "settings": [
+    { "type": "paragraph", "content": "t:blocks.breadcrumbs.settings.trail_info.content" },
+    {
+      "type": "page",
+      "id": "parent_page",
+      "label": "t:blocks.breadcrumbs.settings.parent_page.label",
+      "info": "t:blocks.breadcrumbs.settings.parent_page.info"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.breadcrumbs.name", "category": "t:categories.basic" }]
+}
+{% endschema %}

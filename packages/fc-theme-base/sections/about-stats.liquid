@@ -1,6 +1,7 @@
 {{ 'section-about.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
-<div class="about-section about-section--phase about-dark about-stats" id="the-numbers">
+<div {% render 'section-shell-attributes', class: 'about-section about-section--phase about-stats' %}>
   <div class="about-stats__call">
     {%- content_for 'block', type: 'phase-heading', id: 'phase' -%}
     {%- comment -%} A scoring box's red and green lamps, lit for a touch. {%- endcomment -%}
@@ -11,7 +12,7 @@
   </div>
   <div class="about-stats__intro">
     {%- content_for 'block', type: 'group', id: 'header' -%}
-    {%- content_for 'block', type: 'text', id: 'caption' -%}
+    {%- content_for 'block', type: 'group', id: 'summary' -%}
   </div>
   <div class="about-stats__grid">{%- content_for 'blocks' -%}</div>
 </div>
@@ -19,11 +20,46 @@
 {% schema %}
 {
   "name": "t:sections.about_stats.name",
+  "limit": 1,
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "_stat" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info",
+      "default": "the-numbers"
+    }
+  ],
   "presets": [
     {
       "name": "t:sections.about_stats.name",
+      "category": "t:categories.about",
+      "settings": { "surface": "inverted" },
       "blocks": [
         {
           "type": "phase-heading",
@@ -41,10 +77,10 @@
           ]
         },
         {
-          "type": "text",
-          "id": "caption",
+          "type": "group",
+          "id": "summary",
           "static": true,
-          "settings": { "text": "<p>Most of what we sell is our own brand.</p>", "style": "lead" }
+          "blocks": [{ "type": "text", "settings": { "text": "<p>Most of what we sell is our own brand.</p>", "style": "lead" } }]
         },
         { "type": "_stat", "settings": { "number": "9,700+", "label": "Orders shipped" } },
         { "type": "_stat", "settings": { "number": "0", "label": "Middlemen" } }

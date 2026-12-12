@@ -152,9 +152,11 @@ export function cartState(id) {
 const collection = (title, picture) => ({ title, url: '#collection', featured_image: image(picture) });
 export const cartSettings = {
   show_cart_note: true,
-  cart_popular_collection_1: collection('Starter kits', 'mega-club-kids.jpg'),
-  cart_popular_collection_2: collection('Uniforms', 'collection-fie-800n-jacket.jpg'),
-  cart_popular_collection_3: collection('Weapons', 'mega-club-reels.jpg'),
+  popular_collections: [
+    collection('Starter kits', 'mega-club-kids.jpg'),
+    collection('Uniforms', 'collection-fie-800n-jacket.jpg'),
+    collection('Weapons', 'mega-club-reels.jpg'),
+  ],
   cart_empty_link: '#collection',
   cart_free_shipping_threshold: 150,
 };

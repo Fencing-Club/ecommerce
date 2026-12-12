@@ -1,0 +1,47 @@
+{% doc %}
+  A short message in a tinted box, through ui-notice: a message, optional details, and an info or alert icon.
+{% enddoc %}
+{%- liquid
+  assign tone = 'default'
+  if block.settings.tone == 'alert'
+    assign tone = 'destructive'
+  endif
+-%}
+{%- if block.settings.title != blank -%}
+  {%- render 'ui-notice',
+    title: block.settings.title,
+    body: block.settings.body,
+    tone: tone,
+    additional_props: block.shopify_attributes
+  -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.notice.name",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "t:blocks.notice.settings.title.label",
+      "default": "t:blocks.notice.settings.title.default"
+    },
+    {
+      "type": "textarea",
+      "id": "body",
+      "label": "t:blocks.notice.settings.body.label"
+    },
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:blocks.notice.settings.tone.label",
+      "default": "info",
+      "options": [
+        { "value": "info", "label": "t:blocks.notice.settings.tone.options.info" },
+        { "value": "alert", "label": "t:blocks.notice.settings.tone.options.alert" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "t:blocks.notice.name", "category": "t:categories.basic" }]
+}
+{% endschema %}

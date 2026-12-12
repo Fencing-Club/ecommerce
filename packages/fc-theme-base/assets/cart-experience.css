@@ -20,16 +20,22 @@
 /* Line items */
 .fc-lines { list-style: none; margin: 0; padding: 0; }
 .fc-line { display: flex; gap: 16px; padding: 20px 24px; border-bottom: 1px solid var(--border); background: var(--background); }
-.fc-line__photo { display: block; flex: 0 0 80px; width: 80px; height: 80px; overflow: hidden; border-radius: 8px; background: var(--muted); }
+.fc-line__photo { display: block; flex: 0 0 96px; width: 96px; height: 96px; overflow: hidden; border-radius: 8px; background: var(--muted); }
 /* As on product cards, a photo shows whole on the tile and its white takes the tile color. */
 .fc-line__photo img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+/* Kit contents, a custom weapon's parts, quantity rules and messages run under the summary, so opening them never
+   moves the stepper. */
+.fc-line__body { display: flex; flex: 1; flex-direction: column; gap: 12px; min-width: 0; }
 /* The price sits beside the title; a sale price stacks under the old price and runs beside the next detail line. */
-.fc-line__body { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 6px 12px; min-width: 0; }
-.fc-line__body > * { grid-column: 1 / -1; }
+.fc-line__summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 6px 12px; }
+.fc-line__summary > * { grid-column: 1 / -1; }
+/* As in the Pen, the summary is as tall as the photo, so the name starts level with its top and the stepper sits on its
+   bottom edge, whether the line has one detail line, none or a kit. Longer summaries run on below it. */
+.fc-line__summary:has(> .fc-line__controls) { min-height: 96px; align-content: space-between; }
 .fc-line__head { display: contents; }
 /* The name's own line height sets the row, so the name starts level with the photo. */
 .fc-line__title { grid-column: 1; min-width: 0; font-size: var(--text-base); line-height: 1.3; }
-.fc-line__body > :is(.fc-line__variant, .fc-line__description, .unit-price) { grid-column: 1; }
+.fc-line__summary > :is(.fc-line__variant, .fc-line__description, .unit-price) { grid-column: 1; }
 .fc-line__head > .fc-line__price { grid-column: 2; grid-row: 1; align-self: start; }
 .fc-line__head > .fc-line__price:has(s) { grid-row: 1 / span 2; }
 .fc-line__name { color: inherit; font: 600 var(--text-base)/1.3 var(--cart-body); text-decoration: none; overflow-wrap: anywhere; }
@@ -94,7 +100,7 @@
 .fc-gift[data-unavailable] .fc-gift__radio { border-color: var(--border); background: var(--muted); }
 cart-gift-options[aria-busy] .fc-gift { cursor: progress; }
 cart-gift-options .fc-feedback { margin-top: 4px; }
-.fc-line__controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 6px; }
+.fc-line__controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .fc-line__actions { display: flex; align-items: center; gap: 4px; }
 .fc-line__actions cart-remove-button { display: contents; }
 .fc-line[data-state='updating'] .ui-quantity-stepper { pointer-events: none; }
@@ -193,10 +199,13 @@ cart-discount.fc-editor,
 [data-reason-tone='info'] .fc-checkout__icon[data-icon='error'] { display: none; }
 [data-reason-tone='info'] .fc-checkout__reason { color: var(--muted-foreground); }
 :is([data-checkout-state='blocked'], [data-checkout-state='failed']) .fc-checkout__reason { display: flex; }
-:is([data-checkout-state='blocked'], [data-checkout-state='failed']) .fc-trust { display: none; }
-.fc-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; list-style: none; margin: 0; padding: 0; color: var(--muted-foreground); font: var(--text-xs)/1.3 var(--cart-body); }
-.fc-trust li { display: inline-flex; align-items: center; gap: 6px; }
-.fc-trust svg { flex: none; }
+/* The view's Trust lines block. It hides while checkout is unavailable, and when it has no lines. Its Trust line
+   blocks are small print: ui-trust-line's small size. */
+:is([data-checkout-state='blocked'], [data-checkout-state='failed']) .fc-summary__trust,
+.fc-summary__trust:not(:has(.fc-trust)) { display: none; }
+.fc-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin: 0; padding: 0; color: var(--muted-foreground); font: var(--text-xs)/1.3 var(--cart-body); }
+.fc-trust .ui-trust-line { gap: var(--spacing-1-5); font-size: var(--text-xs); }
+.fc-trust .ui-trust-line > .ui-icon { width: 14px; height: 14px; }
 .fc-summary:has([data-shipping-row]:is([data-free], [data-code-free])) [data-shipping-note='paid'],
 .fc-summary:not(:has([data-shipping-row]:is([data-free], [data-code-free]))) [data-shipping-note='free'] { display: none; }
 
@@ -204,7 +213,10 @@ cart-discount.fc-editor,
 
 /* Toast and complementary products */
 
-/* Empty cart collections. The whole-cart messages are UI/Message, in component-ui.css. */
+/* Empty cart collections. The whole-cart messages are UI/Message, in component-ui.css. The Popular collections
+   block's slot spans the empty state, and hides when the block shows nothing. */
+:is(.fc-flyout__popular, .fc-cart-page__popular) { align-self: stretch; }
+:is(.fc-flyout__popular, .fc-cart-page__popular):not(:has(.fc-popular)) { display: none; }
 .fc-popular { display: flex; flex-direction: column; gap: 14px; width: 100%; padding-top: 28px; border-top: 1px solid var(--border); }
 .fc-popular__title { margin: 0; font: 600 var(--text-sm)/1.3 var(--cart-body); }
 .fc-popular__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
@@ -216,7 +228,7 @@ cart-discount.fc-editor,
 
 /* Loading placeholders */
 .fc-bone { display: block; flex: none; width: var(--w, 100%); height: var(--h, 14px); border-radius: 4px; background: var(--muted); animation: fc-cart-pulse 1.6s ease-in-out infinite; }
-.fc-bone--photo { width: 80px; height: 80px; border-radius: 8px; }
+.fc-bone--photo { width: 96px; height: 96px; border-radius: 8px; }
 .fc-bone--pill { border-radius: 999px; }
 .fc-bone--control { height: 44px; border-radius: 8px; }
 .fc-bone--track { height: 6px; border-radius: 3px; }
@@ -224,42 +236,20 @@ cart-discount.fc-editor,
 .fc-skeleton-row--end { align-items: flex-end; }
 .fc-skeleton-row--center { justify-content: center; }
 .fc-skeleton-row--controls { padding-top: 6px; }
+.fc-skeleton-row--controls .fc-bone--control { height: 40px; }
 .fc-skeleton-row--extras .fc-bone { flex: 1; }
 .fc-skeleton-stack { display: flex; flex-direction: column; gap: 6px; }
 .fc-skeleton-lines { list-style: none; margin: 0; padding: 0; }
 .fc-skeleton-line { display: flex; gap: 16px; padding: 24px; border-bottom: 1px solid var(--border); }
 .fc-skeleton-line__details { display: flex; flex: 1; flex-direction: column; gap: 10px; min-width: 0; }
-.fc-skeleton-progress { display: flex; flex-direction: column; gap: 12px; padding: 14px 24px 16px; border-bottom: 1px solid var(--border); }
+/* The reward progress while the cart loads: its green box or band, with bones for the message, track and amounts. */
+.fc-skeleton-progress { display: flex; flex-direction: column; gap: var(--spacing-3); padding: var(--spacing-4) var(--spacing-6); background: #f0fdf4; /* green-50 */ }
+.fc-skeleton-progress .fc-bone { background: var(--border); }
+.fc-skeleton-progress .fc-bone--track { margin-block: 1.3rem; }
 .fc-skeleton-summary { display: flex; flex-direction: column; gap: 14px; }
 .fc-skeleton-rows { display: flex; flex-direction: column; gap: 10px; }
 .fc-skeleton-total { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
 .fc-skeleton-checkout { display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 8px; background: var(--border); color: var(--muted-foreground); font: 600 var(--text-base)/1 var(--cart-body); }
-/* Reward progress: markers sit at their share of the highest reward amount. */
-.fc-progress { display: flex; flex-direction: column; gap: 12px; padding: 14px 24px 16px; background: var(--background); container-type: inline-size; }
-.fc-progress__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.fc-progress__note { display: flex; align-items: center; gap: 4px; color: #008236; /* green-700 */ font: 500 var(--text-xs)/1.3 var(--cart-body); white-space: nowrap; }
-.fc-progress__note svg { flex: none; }
-.fc-progress__note-short { display: none; }
-/* Narrow tracks (phone flyout, tablet cart page) shorten the unlocked note, as the Pen does. */
-@container (max-width: 440px) {
-  .fc-progress__note-long { display: none; }
-  .fc-progress__note-short { display: inline; }
-}
-.fc-progress__message { display: flex; align-items: center; gap: 6px; font: 400 var(--text-sm)/1.3 var(--cart-body); }
-.fc-progress__message svg { flex: none; color: #008236; /* green-700 */ }
-.fc-progress__message strong { font-weight: 600; }
-.fc-progress__track { position: relative; height: 54px; }
-.fc-progress__track::before,
-.fc-progress__fill { position: absolute; top: 14px; left: 0; height: 4px; border-radius: 2px; }
-.fc-progress__track::before { right: 0; background: var(--border); content: ''; }
-.fc-progress__fill { background: #008236; /* green-700 */ transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
-@media (prefers-reduced-motion: reduce) { .fc-progress__fill { transition: none; } }
-.fc-progress__stop { position: absolute; top: 0; left: var(--at); display: flex; flex-direction: column; align-items: center; gap: 6px; transform: translateX(-50%); }
-.fc-progress__stop:last-child { right: 0; left: auto; align-items: flex-end; transform: none; }
-.fc-progress__marker { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 32px; height: 32px; border: 1.5px solid var(--input); border-radius: 50%; background: var(--background); color: var(--muted-foreground); }
-.fc-progress__label { color: var(--muted-foreground); font: 400 var(--text-xs)/1.25 var(--cart-body); white-space: nowrap; }
-.fc-progress__stop[data-reached] .fc-progress__marker { border-color: #008236; /* green-700 */ background: #008236; /* green-700 */ color: var(--background); }
-.fc-progress__stop[data-reached] .fc-progress__label { color: #008236; /* green-700 */ font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   .fc-bone,
   .fc-checkout__busy svg { animation: none; }
@@ -286,7 +276,6 @@ cart-discount.fc-editor,
 .fc-flyout__content,
 .fc-flyout__form { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .fc-flyout__progress:empty { display: none; }
-.fc-flyout__progress { border-bottom: 1px solid var(--border); }
 .fc-flyout__gifts { display: flex; flex-direction: column; gap: 12px; padding: 16px 24px 20px; border-bottom: 1px solid var(--border); }
 .fc-flyout__gifts:not(:has(.fc-gift-choice)) { display: none; }
 .fc-flyout__scroll { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
@@ -322,19 +311,13 @@ body:has(.fc-cart-page) .header__heading-logo { width: 80px; height: 100px; obje
 @media (hover: hover) { .fc-cart-page__back:hover { text-decoration: underline; } }
 .fc-cart-page__columns { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 48px; }
 .fc-cart-page__items { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
-.fc-cart-page__progress { overflow: hidden; border: 1px solid var(--border); border-radius: 12px; }
 .fc-cart-page__progress:empty { display: none; }
-.fc-cart-page__progress .fc-skeleton-progress { border-bottom: 0; }
+.fc-cart-page__progress .fc-skeleton-progress { padding: var(--spacing-4); border-radius: var(--radius-xl); }
 .fc-cart-page__gifts { display: flex; flex-direction: column; gap: 12px; }
 .fc-cart-page__gifts:not(:has(.fc-gift-choice)) { display: none; }
 .fc-cart-page__lines { border-top: 1px solid var(--border); }
 .fc-cart-page .fc-line { padding: 20px 0; }
-/* The photo is as tall as a line's name, one detail line and the stepper, and the stepper sits on the photo's bottom
-   edge, so lines with a size, with no options or with a kit line up the same way. Longer lines run on below it. */
-.fc-cart-page .fc-line__photo { flex-basis: 104px; width: 104px; height: 104px; }
-.fc-cart-page .fc-line__body:has(> .fc-line__controls) { min-height: 104px; align-content: space-between; }
 .fc-cart-page .fc-skeleton-line { padding: 20px 0; }
-.fc-cart-page .fc-bone--photo { width: 104px; height: 104px; }
 /* As in the Pen, the heading sits above the summary card, 16px from it. */
 .fc-cart-page__summary { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 16px; padding-top: 8px; }
 .fc-cart-page__summary-title { font: 600 var(--text-xl)/1.2 var(--cart-display); }
@@ -357,7 +340,6 @@ body:has(.fc-cart-page) .header__heading-logo { width: 80px; height: 100px; obje
   .fc-cart-page__heading { margin-bottom: 24px; }
   .fc-cart-page__columns { grid-template-columns: minmax(0, 1fr) 296px; gap: 24px; }
   .fc-cart-page__card { padding: 16px; }
-  .fc-cart-page__progress :is(.fc-progress, .fc-skeleton-progress) { padding: 12px 16px 14px; }
 }
 
 @media (max-width: 749px) {
@@ -371,7 +353,7 @@ body:has(.fc-cart-page) .header__heading-logo { width: 80px; height: 100px; obje
   .fc-flyout__empty { padding: 40px 16px 24px; }
   .fc-flyout__failed { padding: 24px 16px; }
   .fc-flyout .fc-skeleton-line { padding: 16px; }
-  .fc-flyout :is(.fc-progress, .fc-skeleton-progress) { padding: 12px 16px 14px; }
+  .fc-flyout .fc-skeleton-progress { padding-inline: var(--spacing-4); }
   .fc-flyout__gifts { padding: 16px; }
   .fc-popular .fc-popular__tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 150px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scroll-padding-inline: 16px; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .fc-popular__tiles > li { scroll-snap-align: start; }

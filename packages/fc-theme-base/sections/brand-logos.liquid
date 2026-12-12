@@ -1,13 +1,18 @@
 {{ 'section-home.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
-<div class="home-section brand-logos brand-logos--{{ section.settings.layout | default: 'open' }}">
+{%- liquid
+  assign layout = section.settings.layout | default: 'open'
+  assign shell_class = 'home-section brand-logos brand-logos--' | append: layout
+-%}
+<div {% render 'section-shell-attributes', class: shell_class %}>
   {%- content_for 'block', type: 'group', id: 'header' -%}
   <div class="brand-logos__grid">{%- content_for 'blocks' -%}</div>
 </div>
 
 {% stylesheet %}
   .home-section.brand-logos {
-    padding-block: var(--spacing-20);
+    padding-block: calc(var(--spacing-20) * var(--section-space, 1));
   }
   .brand-logos__grid {
     display: grid;
@@ -16,11 +21,10 @@
     align-items: center;
     padding-block: var(--spacing-10);
   }
-  /* Boxed sets the logos in a bordered grid of equal cells on a muted band, as on the About page. */
+  /* Boxed sets the logos in a bordered grid of equal cells, as on the About page, where the band is muted. */
   .home-section.brand-logos--boxed {
     gap: var(--spacing-14);
-    padding-block: calc(var(--spacing) * 30) calc(var(--spacing) * 34);
-    background: var(--muted);
+    padding-block: calc(var(--spacing) * 30 * var(--section-space, 1)) calc(var(--spacing) * 34 * var(--section-space, 1));
   }
   .brand-logos--boxed .brand-logos__grid {
     gap: 0;
@@ -45,7 +49,7 @@
     height: var(--spacing-12);
   }
   @media (max-width: 749px) {
-    .home-section.brand-logos { padding-block: var(--spacing-14); }
+    .home-section.brand-logos { padding-block: calc(var(--spacing-14) * var(--section-space, 1)); }
     .brand-logos__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--spacing-8);
@@ -53,7 +57,7 @@
     }
     .home-section.brand-logos--boxed {
       gap: var(--spacing-6);
-      padding-block: calc(var(--spacing) * 18);
+      padding-block: calc(var(--spacing) * 18 * var(--section-space, 1));
     }
     .brand-logos--boxed .brand-logos__grid { padding: 0; gap: 0; }
     .brand-logos--boxed .brand-logos__grid > * {
@@ -73,6 +77,7 @@
 {% schema %}
 {
   "name": "t:sections.brand_logos.name",
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "_logo" }],
   "settings": [
@@ -85,11 +90,40 @@
         { "value": "open", "label": "t:sections.brand_logos.settings.layout.options.open" },
         { "value": "boxed", "label": "t:sections.brand_logos.settings.layout.options.boxed" }
       ]
+    },
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info"
     }
   ],
   "presets": [
     {
       "name": "t:sections.brand_logos.name",
+      "category": "t:categories.home",
       "blocks": [
         {
           "type": "group",

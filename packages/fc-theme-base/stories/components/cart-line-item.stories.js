@@ -35,11 +35,14 @@ const lineItem = ({ title, options, price, compareAt, quantity, picture, availab
 });
 const component = (title, variant, quantity = 1) => ({ quantity, product: { title, has_only_default_variant: !variant }, variant: { title: variant || 'Default Title' } });
 
-/** `snippets/cart-line-item.liquid`: one product row in the cart flyout and on the cart page. */
+/**
+ * `snippets/cart-line-item.liquid`: one product row, drawn the same way in the cart flyout and on the cart page. The
+ * row sits in the cart page's container, without its page spacing, for the cart's type and paragraph spacing.
+ */
 export default {
   title: 'Components/Cart line item',
   render: (args) =>
-    `<ul class="fc-lines" role="list" style="max-width: 56rem">${snippet('cart-line-item', { stylesheets: ['cart-experience.css'] })(args)}</ul>`,
+    `<div class="fc-cart-page" style="max-width: 56rem; margin: 0; padding: 0"><ul class="fc-lines" role="list">${snippet('cart-line-item', { stylesheets: ['cart-experience.css'] })(args)}</ul></div>`,
   args: {
     context: 'drawer',
     item: line({ handle: 'novus-mens-fencing-jacket-350n', options: [['Hand Orientation', 'Right'], ['Size', '48']] }),

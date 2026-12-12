@@ -43,6 +43,17 @@
     },
     "breadcrumb_home": "Home",
     "free_shipping": "Free US shipping over {{ amount }}",
+    "rewards": {
+      "gift_remaining_html": "Add {{ amount }} to unlock a free gift",
+      "shipping_remaining_html": "Add {{ amount }} to unlock free US shipping",
+      "unlocked": "Every reward unlocked",
+      "free_gift": "Free gift",
+      "free_shipping": "Free US shipping",
+      "stop_free_gift": "a free gift",
+      "stop_free_shipping": "free US shipping",
+      "stop": "{{ reward }} at {{ amount }}",
+      "summary": "{{ rewards }}."
+    },
     "meta": {
       "tagged": "tagged \"{{ tags }}\"",
       "page": "Page {{ page }}",
@@ -57,6 +68,12 @@
         "other": "{{ title }} at {{ shop }}. Browse {{ count }} products from {{ brands }}."
       },
       "blog_description": "{{ title }} from {{ shop }}. Latest article: {{ latest }}."
+    },
+    "contact_details": {
+      "address": "Address",
+      "email": "Email",
+      "phone": "Phone",
+      "hours": "Hours"
     }
   },
   "newsletter": {
@@ -91,11 +108,11 @@
       "post": "Post comment",
       "back_to_blog": "Back to blog",
       "success": "Your comment was posted successfully! Thank you!",
-      "success_moderated": "Your comment was posted successfully. We will publish it in a little while, as our blog is moderated."
+      "success_moderated": "Your comment was posted successfully. We will publish it in a little while, as our blog is moderated.",
+      "author": "By {{ author }}",
+      "reading_time": "{{ minutes }} min read",
+      "read_more": "Read more"
     }
-  },
-  "onboarding": {
-    "collection_title": "Your collection's name"
   },
   "products": {
     "option": {
@@ -146,6 +163,7 @@
     "product": {
       "add_to_cart": "Add to cart",
       "added_to_cart": "Added to cart",
+      "added_count": "{{ quantity }} added to cart",
       "added_more": {
         "one": "{{ title }} and {{ count }} more item",
         "other": "{{ title }} and {{ count }} more items"
@@ -249,7 +267,23 @@
     "size_chart": {
       "title": "Size chart: {{ title }}",
       "close": "Close size chart",
-      "full_chart": "View full chart"
+      "full_chart": "View full chart",
+      "units": "Measurement units",
+      "compare": "Sizes to compare",
+      "size": "Size",
+      "none_selected": "No sizes selected",
+      "how_to_measure": "How to measure",
+      "unavailable": "This size chart is unavailable.",
+      "tape_heading": "Printable measuring tape",
+      "tape_a4": "A4 PDF",
+      "tape_a4_label": "Download A4 PDF measuring tape",
+      "tape_letter": "US Letter PDF",
+      "tape_letter_label": "Download US Letter PDF measuring tape",
+      "tape_note": "Print at Actual size (100%). Check the 10 cm line before cutting.",
+      "directory_empty": "Size charts are not available yet.",
+      "directory_setup": "Publish size chart entries or select charts in the theme's Size charts settings.",
+      "navigation": "Size chart navigation",
+      "browse": "Browse size charts"
     },
     "details": {
       "overview": {
@@ -308,7 +342,7 @@
         }
       },
       "reviews": {
-        "label_count": "Reviews ({{ count }})",
+        "label_count": "{{ label }} ({{ count }})",
         "label": "Reviews"
       },
       "questions": {
@@ -316,6 +350,23 @@
       },
       "guides": {
         "label": "Related guides"
+      },
+      "placeholder": {
+        "title": "Shoppers don’t see this part",
+        "overview": "This product has no description or Features. Add them in admin.",
+        "specs": "This product has no specs, such as Safety Level, Weapon or Specs. Add them in admin.",
+        "care": "This product has no Care symbols or Care note. Add them in admin.",
+        "reviews": "This product has no reviews yet. Add your reviews app’s block here so shoppers can write one.",
+        "questions": "This product has no Questions. Add them in admin.",
+        "guides": "This product has no Journal articles. Add them in admin.",
+        "custom": "This part has no text. Add it in the part’s settings, or connect a product metafield.",
+        "disclosures": "This product has no disclosures set to show on the product page. Add them in admin."
+      },
+      "custom": {
+        "label": "More details"
+      },
+      "disclosures": {
+        "label": "Disclosures"
       }
     },
     "restock": {
@@ -354,15 +405,6 @@
     "modules": {
       "option": "{{ option }} for {{ item }}"
     },
-    "rewards": {
-      "shipping_remaining_html": "Add {{ amount }} more for free US shipping",
-      "gift_remaining_html": "Add {{ amount }} more for free {{ gift }}",
-      "any_gift_remaining_html": "Add {{ amount }} more for a free gift",
-      "stop": "{{ reward }} at {{ amount }}",
-      "free_shipping": "free US shipping",
-      "any_gift": "a free gift",
-      "summary": "{{ rewards }}."
-    },
     "reviews": {
       "write": "Write a review",
       "filters": "Filter reviews",
@@ -395,6 +437,10 @@
       "distribution_row": "{{ stars }}: {{ count }}",
       "none": "No reviews match this filter.",
       "error": "We couldn't load reviews."
+    },
+    "related": {
+      "placeholder_title": "Recommended products show here",
+      "placeholder_text": "Shoppers see this row only when Shopify has recommendations for the product."
     }
   },
   "templates": {
@@ -422,7 +468,6 @@
         "one": "{{ count }} result found for “{{ terms }}”",
         "other": "{{ count }} results found for “{{ terms }}”"
       },
-      "title": "Search results",
       "suggestions": "Suggestions",
       "article": "Article",
       "categories": "Categories",
@@ -446,11 +491,11 @@
       "no_results_heading": "No results for “{{ terms }}”",
       "no_results_hint": "Check the spelling, or try a broader term.",
       "no_results_help": "Not finding something?",
-      "no_results_contact": "Contact us",
       "keyboard_navigate": "Navigate",
       "keyboard_open": "Open",
       "keyboard_close": "Close",
-      "keyboard_escape": "Esc"
+      "keyboard_escape": "Esc",
+      "no_results_contact": "Contact us"
     },
     "cart": {
       "cart": "Cart"
@@ -473,29 +518,7 @@
       },
       "mega_menu": {
         "view": "View",
-        "tool": "Interactive tool",
-        "sizing_title": "Sizing guide",
-        "sizing_description": "Measure once, order the right fit.",
-        "weapon_builder_title": "Weapon Builder",
-        "weapon_builder_description": "Choose your blade, guard, grip and pommel. We build, wire and test it before it ships.",
-        "weapon_builder_action": "Build a weapon",
-        "kits_1_title": "Practice Kits",
-        "kits_1_description": "Everything you need to start training: mask, jacket, glove and a practice weapon.",
-        "kits_2_title": "Electric Kits",
-        "kits_2_description": "Competition-ready electric sets with lamé, body cord and a tested weapon.",
-        "kit_builder_title": "Build Your Own Kit",
-        "kit_builder_description": "Bundle any weapon, mask, jacket and more into one kit.",
-        "kit_builder_action": "Build a kit",
-        "cards": {
-          "shoes": "Grippy soles and lunge support.",
-          "socks": "Knee-high and moisture-wicking.",
-          "wheel_bags": "Rolling bags for a full kit.",
-          "carry_bags": "Carry for a single weapon.",
-          "kids": "Club sets sized for juniors.",
-          "scoring_systems": "FIE machines and repeaters.",
-          "reels_and_floor_cables": "Reels and floor cabling.",
-          "repair_tools": "Testers, tips and spares."
-        }
+        "shop_all": "Shop all {{ title }}"
       }
     },
     "cart": {
@@ -569,14 +592,6 @@
       "try_again": "Try again",
       "open_cart_page": "Open cart page",
       "loading": "Loading your cart",
-      "free_shipping_remaining_html": "<strong>{{ amount }}</strong> away from free US shipping",
-      "gift_remaining_html": "<strong>{{ amount }}</strong> away from a free gift",
-      "another_gift_remaining_html": "<strong>{{ amount }}</strong> away from another free gift",
-      "rewards_unlocked": "Every reward unlocked",
-      "free_shipping_unlocked": "Free US shipping unlocked",
-      "free_shipping_unlocked_short": "Free US shipping",
-      "gift_unlocked": "Free gift unlocked",
-      "gift_unlocked_short": "Free gift",
       "gift_ready": "Your free gift is ready",
       "gift_tier_ready": "Your {{ amount }} gift is ready",
       "gift_ready_body": "Pick one and it's added to your order at no cost.",
@@ -645,6 +660,15 @@
     },
     "about_hero": {
       "chapters": "Chapters"
+    },
+    "journal_highlights": {
+      "placeholder": "Choose a blog with posts to show its three latest here."
+    },
+    "related_articles": {
+      "placeholder": "There are no other articles to show here yet."
+    },
+    "product_list": {
+      "placeholder": "Choose a collection"
     }
   },
   "localization": {
@@ -687,10 +711,17 @@
       "count": {
         "one": "{{ count }} item",
         "other": "{{ count }} items"
-      }
+      },
+      "placeholder": "Choose a collection"
     },
-    "testimonial": {
-      "rating": "{{ rating }} out of 5 stars"
+    "category_link": {
+      "placeholder": "Choose a collection"
+    },
+    "page_link": {
+      "placeholder": "Choose a link"
+    },
+    "popular_collections": {
+      "placeholder": "Choose collections under Popular collections in Theme settings."
     }
   },
   "collections": {
@@ -750,7 +781,9 @@
     },
     "recent": {
       "title": "Recently viewed",
-      "clear": "Clear"
+      "clear": "Clear",
+      "placeholder_title": "The products a shopper viewed last show here",
+      "placeholder_text": "Shoppers see this section once they’ve viewed a product."
     },
     "guide": {
       "heading": "How to choose {{ title }}",

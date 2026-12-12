@@ -5,12 +5,9 @@
 {%- if section.settings.enable_filtering -%}
   <script src="{{ 'collection-filters.js' | asset_url }}" type="module"></script>
 {%- endif -%}
-
-{%- liquid
-  assign sort_by = search.sort_by | default: search.default_sort_by
-  assign terms = search.terms | escape
-  assign search_url = '?q=' | append: terms | append: '&options%5Bprefix%5D=last&sort_by=' | append: sort_by
--%}
+{%- if section.settings.show_add -%}
+  <script src="{{ 'product-form.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
 
 {%- style -%}
   .section-{{ section.id }}-padding {
@@ -26,7 +23,7 @@
   }
 {%- endstyle -%}
 
-{% paginate search.results by 50 %}
+{% paginate search.results by section.settings.results_per_page %}
   {%- liquid
     assign encoded_terms = search.terms | url_encode
     assign clear_filters_url = routes.search_url | append: '?q=' | append: encoded_terms | append: '&options%5Bprefix%5D=last'
@@ -55,12 +52,11 @@
     assign search_input_id = 'MainSearch-' | append: section.id
     assign search_placeholder = 'general.search.placeholder' | t
     assign search_button_label = 'general.search.search' | t
-    assign contact_label = 'templates.search.no_results_contact' | t
   -%}
 
   <div class="search-results section-{{ section.id }}-padding">
     <div class="search-results__band">
-      <h1 class="search-results__title">{{ 'templates.search.title' | t }}</h1>
+      {%- content_for 'block', type: 'group', id: 'header' -%}
       {%- render 'ui-search-form',
         input_id: search_input_id,
         label: search_placeholder,
@@ -71,7 +67,7 @@
       {%- comment -%}
         The empty state names the query itself, so a "0 results" line above it would repeat that.
       {%- endcomment -%}
-      {%- if search.performed and search.results_count > 0 -%}
+      {%- if section.settings.show_result_count and search.performed and search.results_count > 0 -%}
         <p class="search-results__summary" role="status">
           {{- 'templates.search.results_with_count_and_term' | t: terms: search.terms, count: search.results_count -}}
         </p>
@@ -194,7 +190,7 @@
                     product: item,
                     card_id: card_id,
                     show_price: true,
-                    show_add: true,
+                    show_add: section.settings.show_add,
                     add_label: section.settings.add_label,
                     section_id: section.id,
                     image_sizes: '(min-width: 990px) 300px, (min-width: 750px) calc((100vw - 116px) / 2), calc((100vw - 52px) / 2)',
@@ -267,25 +263,29 @@
               <h2 class="search-results__empty-heading">
                 {{- 'templates.search.no_results_heading' | t: terms: search.terms -}}
               </h2>
-              <p class="search-results__empty-hint">{{ 'templates.search.no_results_hint' | t }}</p>
+              {%- if section.settings.empty_hint != blank -%}
+                <p class="search-results__empty-hint">{{ section.settings.empty_hint | escape }}</p>
+              {%- endif -%}
             </div>
 
-            {%- assign empty_links = linklists[settings.popular_categories_menu].links -%}
-            {%- if empty_links.size > 0 -%}
-              <div class="search-results__empty-categories">
-                <p class="search-results__empty-label">{{ section.settings.empty_categories_label | escape }}</p>
-                <ul class="search-results__empty-chips" role="list">
-                  {%- for link in empty_links limit: 6 -%}
-                    <li>{%- render 'ui-pill', label: link.title, url: link.url -%}</li>
-                  {%- endfor -%}
-                </ul>
-              </div>
+            <div class="search-results__empty-popular">
+              {%- content_for 'block', type: '_popular-collections', id: 'popular', pills: true -%}
+            </div>
+
+            {%- if section.settings.empty_help_prompt != blank or section.settings.empty_contact_label != blank -%}
+              <p class="search-results__empty-help">
+                {%- if section.settings.empty_help_prompt != blank -%}
+                  <span>{{ section.settings.empty_help_prompt | escape }}</span>
+                {%- endif -%}
+                {%- if section.settings.empty_contact_label != blank -%}
+                  {%- render 'ui-link', label: section.settings.empty_contact_label, url: pages.contact.url, icon: 'arrow-right' -%}
+                {%- endif -%}
+              </p>
             {%- endif -%}
 
-            <p class="search-results__empty-help">
-              <span>{{ section.settings.empty_help_prompt | escape }}</span>
-              {%- render 'ui-link', label: contact_label, url: pages.contact.url, icon: 'arrow-right' -%}
-            </p>
+            <div class="search-results__empty-support">
+              {%- content_for 'block', type: 'support-band', id: 'support-band' -%}
+            </div>
           </div>
         {%- endif -%}
 
@@ -303,115 +303,8 @@
   "name": "t:sections.main-search.name",
   "tag": "section",
   "class": "section",
+  "enabled_on": { "templates": ["search"] },
   "settings": [
-    {
-      "type": "range",
-      "id": "columns_desktop",
-      "min": 1,
-      "max": 6,
-      "step": 1,
-      "default": 4,
-      "label": "t:sections.main-search.settings.columns_desktop.label"
-    },
-    {
-      "type": "select",
-      "id": "columns_mobile",
-      "default": "2",
-      "label": "t:sections.main-search.settings.columns_mobile.label",
-      "options": [
-        {
-          "value": "1",
-          "label": "t:sections.main-search.settings.columns_mobile.options__1.label"
-        },
-        {
-          "value": "2",
-          "label": "t:sections.main-search.settings.columns_mobile.options__2.label"
-        }
-      ]
-    },    
-    {
-      "type": "header",
-      "content": "t:sections.main-search.settings.header__1.content"
-    },
-    {
-      "type": "select",
-      "id": "image_ratio",
-      "options": [
-        {
-          "value": "adapt",
-          "label": "t:sections.main-search.settings.image_ratio.options__1.label"
-        },
-        {
-          "value": "portrait",
-          "label": "t:sections.main-search.settings.image_ratio.options__2.label"
-        },
-        {
-          "value": "square",
-          "label": "t:sections.main-search.settings.image_ratio.options__3.label"
-        }
-      ],
-      "default": "adapt",
-      "label": "t:sections.main-search.settings.image_ratio.label"
-    },
-    {
-      "type": "select",
-      "id": "image_shape",
-      "options": [
-        {
-          "value": "default",
-          "label": "t:sections.all.image_shape.options__1.label"
-        },
-        {
-          "value": "arch",
-          "label": "t:sections.all.image_shape.options__2.label"
-        },
-        {
-          "value": "blob",
-          "label": "t:sections.all.image_shape.options__3.label"
-        },
-        {
-          "value": "chevronleft",
-          "label": "t:sections.all.image_shape.options__4.label"
-        },
-        {
-          "value": "chevronright",
-          "label": "t:sections.all.image_shape.options__5.label"
-        },
-        {
-          "value": "diamond",
-          "label": "t:sections.all.image_shape.options__6.label"
-        },
-        {
-          "value": "parallelogram",
-          "label": "t:sections.all.image_shape.options__7.label"
-        },
-        {
-          "value": "round",
-          "label": "t:sections.all.image_shape.options__8.label"
-        }
-      ],
-      "default": "default",
-      "label": "t:sections.all.image_shape.label"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_secondary_image",
-      "default": false,
-      "label": "t:sections.main-search.settings.show_secondary_image.label"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_vendor",
-      "default": false,
-      "label": "t:sections.main-search.settings.show_vendor.label"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_rating",
-      "default": false,
-      "label": "t:sections.main-search.settings.show_rating.label",
-      "info": "t:sections.main-search.settings.show_rating.info"
-    },
     {
       "type": "header",
       "content": "t:sections.main-collection-product-grid.settings.header__1.content"
@@ -433,84 +326,100 @@
       "type": "text",
       "id": "sort_label",
       "default": "Sort by",
-      "label": "Sort label"
+      "label": "t:sections.main-search.settings.sort_label.label",
+      "visible_if": "{{ section.settings.enable_sorting }}"
     },
     {
       "type": "header",
-      "content": "Empty state"
+      "content": "t:sections.main-search.settings.no_results.content"
     },
     {
       "type": "paragraph",
-      "content": "Category shortcuts come from the Popular categories menu in Theme settings > Search."
+      "content": "t:sections.main-search.settings.support_info.content"
     },
     {
       "type": "text",
-      "id": "empty_categories_label",
-      "label": "Popular categories label",
-      "default": "Popular categories"
+      "id": "empty_hint",
+      "label": "t:sections.main-search.settings.empty_hint.label",
+      "default": "Check the spelling, or try a broader term."
     },
     {
       "type": "text",
       "id": "empty_help_prompt",
-      "label": "Empty state help prompt",
+      "label": "t:sections.main-search.settings.empty_help_prompt.label",
       "default": "Not finding something?"
     },
     {
+      "type": "text",
+      "id": "empty_contact_label",
+      "label": "t:sections.main-search.settings.empty_contact_label.label",
+      "info": "t:sections.main-search.settings.empty_contact_label.info",
+      "default": "Contact us"
+    },
+    {
       "type": "header",
-      "content": "Result sections"
+      "content": "t:sections.main-search.settings.results.content"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_result_count",
+      "label": "t:sections.main-search.settings.show_result_count.label",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "results_per_page",
+      "label": "t:sections.main-search.settings.results_per_page.label",
+      "info": "t:sections.main-search.settings.results_per_page.info",
+      "min": 8,
+      "max": 50,
+      "step": 2,
+      "default": 50
     },
     {
       "type": "text",
       "id": "products_eyebrow",
-      "label": "Products section label",
+      "label": "t:sections.main-search.settings.products_eyebrow.label",
       "default": "Products"
     },
     {
       "type": "text",
       "id": "content_eyebrow",
-      "label": "Pages and articles section label",
+      "label": "t:sections.main-search.settings.content_eyebrow.label",
       "default": "Pages & articles"
     },
     {
       "type": "textarea",
       "id": "filters_notice",
-      "label": "Filtered results notice",
-      "info": "Shown when a product filter is active, because Shopify removes pages and articles from filtered search results.",
+      "label": "t:sections.main-search.settings.filters_notice.label",
+      "info": "t:sections.main-search.settings.filters_notice.info",
       "default": "Pages and articles are hidden while product filters are active."
     },
     {
       "type": "text",
       "id": "clear_filters_label",
-      "label": "Clear filters link label",
+      "label": "t:sections.main-search.settings.clear_filters_label.label",
       "default": "Clear filters"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_add",
+      "label": "t:blocks.product_card.settings.show_add.label",
+      "info": "t:blocks.product_card.settings.show_add.info",
+      "default": true
     },
     {
       "type": "text",
       "id": "add_label",
-      "label": "Product add button label",
-      "default": "Add"
-    },
-    {
-      "type": "header",
-      "content": "t:sections.main-search.settings.header__2.content"
+      "label": "t:sections.main-search.settings.add_label.label",
+      "default": "Add",
+      "visible_if": "{{ section.settings.show_add }}"
     },
     {
       "type": "text",
       "id": "article_link_label",
-      "label": "Article link label",
+      "label": "t:sections.main-search.settings.article_link_label.label",
       "default": "Read more"
-    },
-    {
-      "type": "checkbox",
-      "id": "article_show_date",
-      "default": true,
-      "label": "t:sections.main-search.settings.article_show_date.label"
-    },
-    {
-      "type": "checkbox",
-      "id": "article_show_author",
-      "default": false,
-      "label": "t:sections.main-search.settings.article_show_author.label"
     },
     {
       "type": "header",
@@ -535,6 +444,28 @@
       "unit": "px",
       "label": "t:sections.all.padding.padding_bottom",
       "default": 36
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.main-search.name",
+      "category": "t:categories.content",
+      "blocks": [
+        {
+          "type": "group",
+          "id": "header",
+          "static": true,
+          "settings": { "direction": "column", "gap": "md", "align": "stretch" },
+          "blocks": [{ "type": "heading", "settings": { "heading": "Search results", "tag": "h1", "size": "xl" } }]
+        },
+        {
+          "type": "_popular-collections",
+          "id": "popular",
+          "static": true,
+          "settings": { "heading": "Popular categories" }
+        },
+        { "type": "support-band", "id": "support-band", "static": true }
+      ]
     }
   ]
 }

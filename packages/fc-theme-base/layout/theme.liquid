@@ -72,7 +72,10 @@
     <script src="{{ 'details-modal.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'search-form.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'standard-actions-override.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'cookie-consent.js' | asset_url }}" defer="defer"></script>
+    {%- comment -%} Only in the theme editor: the page follows what the merchant selects (docs/theme-editor.md). {%- endcomment -%}
+    {%- if request.design_mode -%}
+      <script src="{{ 'theme-editor.js' | asset_url }}" type="module"></script>
+    {%- endif -%}
 
     {{ content_for_header }}
 
@@ -158,7 +161,6 @@
     {{ 'base.css' | asset_url | stylesheet_tag }}
     {{ 'component-ui.css' | asset_url | stylesheet_tag }}
     {{ 'component-swatch.css' | asset_url | stylesheet_tag }}
-    {{ 'component-cookie-consent.css' | asset_url | stylesheet_tag }}
 
     {%- if settings.cart_type == 'drawer' -%}
       {{ 'component-price.css' | asset_url | stylesheet_tag }}
@@ -190,8 +192,11 @@
       {{ 'accessibility.skip_to_text' | t }}
     </a>
 
-    {%- comment -%} The homepage and About page open on a full-bleed photo, so the header floats over it. {%- endcomment -%}
-    <div class="header-group{% if request.page_type == 'index' or template.suffix == 'about' %} header-group--overlay{% endif %}">
+    {%- comment -%}
+      When the page opens on a hero with Header over this section on, section-header.css floats this group over its
+      photo. It finds the hero as the first section of the main element right after it.
+    {%- endcomment -%}
+    <div class="header-group">
       {% sections 'header-group' %}
     </div>
 
@@ -207,6 +212,7 @@
 
     {% sections 'footer-group' %}
 
+    {%- comment -%} Off until it ships: docs/shopify-cookie-banner.md says what to switch back on. {%- endcomment -%}
     {% comment %}{%- render 'cookie-consent' -%}{% endcomment %}
 
     <ul hidden>
@@ -221,6 +227,7 @@
         cart_change_url: '{{ routes.cart_change_url }}',
         cart_update_url: '{{ routes.cart_update_url }}',
         cart_url: '{{ routes.cart_url }}',
+        root_url: '{{ routes.root_url }}',
         predictive_search_url: '{{ routes.predictive_search_url }}',
         search_url: '{{ routes.search_url }}',
         product_recommendations_url: '{{ routes.product_recommendations_url }}',
@@ -241,6 +248,7 @@
         maxError: `{{ 'sections.cart.max_error' | t: max: '[max]' }}`,
         stepError: `{{ 'sections.cart.step_error' | t: step: '[step]' }}`,
         added: `{{ 'products.product.added_to_cart' | t }}`,
+        addedCount: `{{ 'products.product.added_count' | t: quantity: '[quantity]' }}`,
         addedMoreOne: `{{ 'products.product.added_more.one' | t: title: '[title]', count: '[count]' }}`,
         addedMoreOther: `{{ 'products.product.added_more.other' | t: title: '[title]', count: '[count]' }}`,
         viewCart: `{{ 'products.product.view_cart' | t }}`,
@@ -266,11 +274,9 @@
     -%}
 
     {%- comment -%}
-      The drawer starts closed, so it renders last and the page above it doesn't wait for its markup. The cart page
-      already shows the cart, so it has no drawer.
+      Layers that float over the page and start closed, such as the cart drawer, render last, so the page above them
+      doesn't wait for their markup. Each is a section in the Overlays group (docs/shopify-cart.md).
     {%- endcomment -%}
-    {%- if settings.cart_type == 'drawer' and request.page_type != 'cart' -%}
-      {%- render 'cart-drawer' -%}
-    {%- endif -%}
+    {% sections 'overlay-group' %}
   </body>
 </html>

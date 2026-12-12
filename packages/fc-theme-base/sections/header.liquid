@@ -10,6 +10,7 @@
 {%- endif -%}
 
 <link rel="stylesheet" href="{{ 'component-mega-menu.css' | asset_url }}" media="print" onload="this.media='all'">
+<script src="{{ 'sticky-header.js' | asset_url }}" defer="defer"></script>
 
 <style>
   header-drawer {
@@ -80,29 +81,16 @@
   }
 </style>
 
-{% liquid
-  assign header_style = 'default'
-
-  if request.page_type == 'index' or template.suffix == 'about'
-    assign header_style = 'translucent'
-  endif
-
-  assign header_modifier = blank
-  case header_style
-    when 'translucent'
-      assign header_modifier = 'header-wrapper--translucent'
-    when 'inverted'
-      assign header_modifier = 'header-wrapper--inverted'
-  endcase
-%}
-
+{%- comment -%}
+  The header can't see the page's sections, so it's always ready to float over a hero photo: it carries
+  header-wrapper--translucent and the light logo. section-header.css applies them only when the page's first section
+  is a hero with Header over this section on (data-header-overlay), and sticky-header.js takes the class off once the
+  header is pinned.
+{%- endcomment -%}
 <sticky-header
-  data-sticky-type="on-scroll-up"
+  data-sticky-type="{{ section.settings.sticky_header_type }}"
   data-toast-avoid
-  {% if header_style == 'translucent' %}
-    data-translucent-at-top
-  {% endif %}
-  class="header-wrapper gradient header-wrapper--border-bottom{% if header_modifier != blank %} {{ header_modifier }}{% endif %}"
+  class="header-wrapper gradient header-wrapper--border-bottom header-wrapper--translucent"
 >
   {%- liquid
     assign social_links = false
@@ -120,9 +108,14 @@
       assign language_selector = true
     endif
   -%}
+  {%- comment -%}
+    The header's blocks are its utility links and its Mega menu blocks. Each Mega menu block marks its output with its
+    menu item, so the menu puts it in that item's panel and the utility row takes the rest.
+  {%- endcomment -%}
+  {%- capture header_blocks -%}{%- content_for 'blocks' -%}{%- endcapture -%}
   <div class="header-utility page-width">
     <nav class="header-utility__links" aria-label="{{ 'sections.header.utility_label' | t }}">
-      {%- content_for 'blocks' -%}
+      {%- render 'mega-menu-slot', blocks: header_blocks -%}
     </nav>
     <div class="header-utility__localization header-localization">
       {%- comment -%}Design order: language sits to the left of the currency.{%- endcomment -%}
@@ -164,12 +157,51 @@
     {%- comment -%}
       The logo PNGs are print size; the CDN resizes them for the mark's slot, about 82px wide. The fallback marks' width
       and height keep the PNGs' 200 by 243 shape.
+
+      Over the hero photo the header shows a light mark instead: Theme settings > Logo > Light logo, or the theme's own
+      light PNG when that's empty. It takes the logo's width, or the fallback mark's 80px when there's no logo. Only
+      one mark shows at a time, so the light one carries the store's name too, or the home link would have no name. The
+      light mark is on every page but shows only over a hero, so it loads lazily: pages that never show it don't fetch it.
     {%- endcomment -%}
     {%- capture logo_srcset -%}
       {{- 'fencing-club-logo.png' | asset_img_url: '200x' }} 2x, {{ 'fencing-club-logo.png' | asset_img_url: '300x' }} 3x
     {%- endcapture -%}
-    {%- capture logo_light_srcset -%}
-      {{- 'fencing-club-logo-light.png' | asset_img_url: '200x' }} 2x, {{ 'fencing-club-logo-light.png' | asset_img_url: '300x' }} 3x
+    {%- capture light_logo -%}
+        {%- liquid
+          assign light_width = 80
+          if settings.logo != blank
+            assign light_width = settings.logo_width
+          endif
+          assign light_alt = settings.logo_inverse.alt | default: settings.logo.alt | default: shop.name | escape
+        -%}
+        {%- if settings.logo_inverse != blank -%}
+          {%- assign light_height = light_width | divided_by: settings.logo_inverse.aspect_ratio | round -%}
+          {% capture light_sizes %}(max-width: {{ light_width | times: 2 }}px) 50vw, {{ light_width }}px{% endcapture %}
+          {% capture light_widths %}{{ light_width }}, {{ light_width | times: 1.5 | round }}, {{ light_width | times: 2 }}{% endcapture %}
+          {{
+            settings.logo_inverse
+            | image_url: width: 600
+            | image_tag:
+              class: 'header__heading-logo header__heading-logo--light motion-reduce',
+              widths: light_widths,
+              height: light_height,
+              width: light_width,
+              alt: light_alt,
+              sizes: light_sizes,
+              loading: 'lazy'
+          }}
+        {%- else -%}
+          {%- assign light_height = light_width | times: 243 | divided_by: 200.0 | round -%}
+          <img
+            src="{{ 'fencing-club-logo-light.png' | asset_img_url: '100x' }}"
+            srcset="{{ 'fencing-club-logo-light.png' | asset_img_url: '200x' }} 2x, {{ 'fencing-club-logo-light.png' | asset_img_url: '300x' }} 3x"
+            class="header__heading-logo header__heading-logo--light motion-reduce"
+            width="{{ light_width }}"
+            height="{{ light_height }}"
+            alt="{{ light_alt }}"
+            loading="lazy"
+          >
+        {%- endif -%}
     {%- endcapture -%}
 
     <div class="header__heading">
@@ -192,18 +224,7 @@
                 sizes: sizes,
                 preload: true
             }}
-            {%- unless header_style == 'default' -%}
-              {%- comment -%}Light mark for the transparent header over the hero.{%- endcomment -%}
-              <img
-                src="{{ 'fencing-club-logo-light.png' | asset_img_url: '100x' }}"
-                srcset="{{ logo_light_srcset }}"
-                class="header__heading-logo header__heading-logo--light motion-reduce"
-                width="{{ settings.logo_width }}"
-                height="{{ logo_height }}"
-                alt=""
-                loading="eager"
-              >
-            {%- endunless -%}
+            {{- light_logo -}}
           </div>
         {%- else -%}
           <img
@@ -215,24 +236,13 @@
             alt="{{ shop.name | escape }}"
             loading="eager"
           >
-          {%- unless header_style == 'default' -%}
-            {%- comment -%}Light mark for the transparent header over the hero.{%- endcomment -%}
-            <img
-              src="{{ 'fencing-club-logo-light.png' | asset_img_url: '100x' }}"
-              srcset="{{ logo_light_srcset }}"
-              class="header__heading-logo header__heading-logo--light motion-reduce"
-              width="80"
-              height="97"
-              alt=""
-              loading="eager"
-            >
-          {%- endunless -%}
+          {{- light_logo -}}
         {%- endif -%}
       </a>
     </div>
 
     {%- if section.settings.menu != blank -%}
-      {%- render 'header-mega-menu' -%}
+      {%- render 'header-mega-menu', blocks: header_blocks -%}
     {%- endif -%}
 
     <div class="header__icons">
@@ -258,147 +268,17 @@
   </header>
 </sticky-header>
 
-{% javascript %}
-  class StickyHeader extends HTMLElement {
-    constructor() {
-      super();
-      this.setHeaderHeight = this.setHeaderHeight.bind(this);
-    }
-
-    connectedCallback() {
-      this.header = document.querySelector('.section-header');
-      this.mobileMediaQuery = window.matchMedia('(max-width: 990px)');
-      this.headerIsAlwaysSticky =
-        this.getAttribute('data-sticky-type') === 'always' ||
-        this.getAttribute('data-sticky-type') === 'reduce-logo-size';
-      this.headerBounds = {};
-      this.translucentAtTop = this.hasAttribute('data-translucent-at-top');
-
-      this.setHeaderHeight();
-
-      this.mobileMediaQuery.addEventListener('change', this.setHeaderHeight);
-
-      if (this.headerIsAlwaysSticky) {
-        this.header.classList.add('shopify-section-header-sticky');
-      }
-
-      this.currentScrollTop = 0;
-      this.preventReveal = false;
-      this.predictiveSearches = this.querySelectorAll('predictive-search');
-
-      this.onScrollHandler = this.onScroll.bind(this);
-      this.hideHeaderOnScrollUp = () => (this.preventReveal = true);
-
-      this.addEventListener('preventHeaderReveal', this.hideHeaderOnScrollUp);
-      window.addEventListener('scroll', this.onScrollHandler, false);
-
-      this.createObserver();
-    }
-
-    setHeaderHeight() {
-      document.documentElement.style.setProperty('--header-height', `${this.header.offsetHeight}px`);
-    }
-
-    setTranslucentState(translucent) {
-      if (!this.translucentAtTop) return;
-      this.classList.toggle('header-wrapper--translucent', translucent);
-    }
-
-    disconnectedCallback() {
-      this.mobileMediaQuery.removeEventListener('change', this.setHeaderHeight);
-      this.removeEventListener('preventHeaderReveal', this.hideHeaderOnScrollUp);
-      window.removeEventListener('scroll', this.onScrollHandler);
-    }
-
-    createObserver() {
-      let observer = new IntersectionObserver((entries, observer) => {
-        this.headerBounds = entries[0].intersectionRect;
-        observer.disconnect();
-      });
-
-      observer.observe(this.header);
-    }
-
-    onScroll() {
-      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-
-      if ([...this.predictiveSearches].some((predictiveSearch) => predictiveSearch.isOpen)) return;
-
-      if (scrollTop > this.currentScrollTop && scrollTop > this.headerBounds.bottom) {
-        this.header.classList.add('scrolled-past-header');
-        if (this.preventHide) return;
-        requestAnimationFrame(this.hide.bind(this));
-      } else if (scrollTop < this.currentScrollTop && scrollTop > this.headerBounds.bottom) {
-        this.header.classList.add('scrolled-past-header');
-        if (!this.preventReveal) {
-          requestAnimationFrame(this.reveal.bind(this));
-        } else {
-          window.clearTimeout(this.isScrolling);
-
-          this.isScrolling = setTimeout(() => {
-            this.preventReveal = false;
-          }, 66);
-
-          requestAnimationFrame(this.hide.bind(this));
-        }
-      } else if (scrollTop <= this.headerBounds.top) {
-        this.header.classList.remove('scrolled-past-header');
-        requestAnimationFrame(this.reset.bind(this));
-      }
-
-      this.currentScrollTop = scrollTop;
-    }
-
-    hide() {
-      if (this.headerIsAlwaysSticky) return;
-      this.setTranslucentState(false);
-      this.header.classList.add('shopify-section-header-hidden', 'shopify-section-header-sticky');
-      this.closeMenuDisclosure();
-      this.closeSearchModal();
-      this.closeAccountMenu();
-    }
-
-    reveal() {
-      if (this.headerIsAlwaysSticky) return;
-      this.setTranslucentState(false);
-      this.header.classList.add('shopify-section-header-sticky', 'animate');
-      this.header.classList.remove('shopify-section-header-hidden');
-    }
-
-    reset() {
-      if (this.headerIsAlwaysSticky) return;
-      this.setTranslucentState(true);
-      this.header.classList.remove('shopify-section-header-hidden', 'shopify-section-header-sticky', 'animate');
-    }
-
-    closeMenuDisclosure() {
-      this.disclosures = this.disclosures || this.header.querySelectorAll('header-menu');
-      this.disclosures.forEach((disclosure) => disclosure.close());
-    }
-
-    closeAccountMenu() {
-      this.accountMenus = this.accountMenus || this.header.querySelectorAll('account-menu');
-      this.accountMenus.forEach((menu) => menu.hide?.());
-    }
-
-    closeSearchModal() {
-      this.searchModals = this.searchModals || this.header.querySelectorAll('details-modal');
-      this.searchModals.forEach((searchModal) => searchModal.close(false));
-    }
-  }
-
-  customElements.define('sticky-header', StickyHeader);
-{% endjavascript %}
 
 {% schema %}
 {
   "name": "t:sections.header.name",
+  "limit": 1,
   "class": "section-header",
   "enabled_on": {
     "groups": ["header"]
   },
-  "max_blocks": 8,
-  "blocks": [{ "type": "_utility-link" }],
+  "max_blocks": 24,
+  "blocks": [{ "type": "_utility-link" }, { "type": "_mega-menu" }],
   "settings": [
     {
       "type": "paragraph",
@@ -409,6 +289,17 @@
       "id": "menu",
       "default": "main-menu",
       "label": "t:sections.header.settings.menu.label"
+    },
+    {
+      "type": "select",
+      "id": "sticky_header_type",
+      "label": "t:sections.header.settings.sticky_header_type.label",
+      "options": [
+        { "value": "on-scroll-up", "label": "t:sections.header.settings.sticky_header_type.options__on_scroll_up" },
+        { "value": "always", "label": "t:sections.header.settings.sticky_header_type.options__always" },
+        { "value": "none", "label": "t:sections.header.settings.sticky_header_type.options__none" }
+      ],
+      "default": "on-scroll-up"
     },
     {
       "type": "header",

@@ -10,6 +10,9 @@
   data-slide-label="{{ slide_label | escape }}"
   aria-roledescription="carousel"
   aria-label="{{ 'sections.home_hero.label' | t }}"
+  {% if section.settings.header_overlay %}
+    data-header-overlay
+  {% endif %}
   {% if section.settings.autoplay %}
     data-autoplay="{{ section.settings.autoplay_speed | times: 1000 }}"
   {% endif %}
@@ -41,9 +44,18 @@
 {% schema %}
 {
   "name": "t:sections.home_hero.name",
+  "limit": 1,
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "_hero-slide" }],
   "settings": [
+    {
+      "type": "checkbox",
+      "id": "header_overlay",
+      "label": "t:sections.home_hero.settings.header_overlay.label",
+      "info": "t:sections.home_hero.settings.header_overlay.info",
+      "default": true
+    },
     {
       "type": "checkbox",
       "id": "autoplay",
@@ -58,12 +70,14 @@
       "max": 10,
       "step": 1,
       "unit": "s",
-      "default": 6
+      "default": 6,
+      "visible_if": "{{ section.settings.autoplay }}"
     }
   ],
   "presets": [
     {
       "name": "t:sections.home_hero.name",
+      "category": "t:categories.home",
       "blocks": [
         {
           "type": "_hero-slide",

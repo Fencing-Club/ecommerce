@@ -8,7 +8,7 @@ import { templateSection } from '../../templates.js';
  */
 export default {
   title: 'Sections/About/Clubs',
-  loaders: [loadStylesheet('section-about.css')],
+  loaders: [loadStylesheet('section-shell.css'), loadStylesheet('section-about.css')],
   parameters: { layout: 'fullscreen' },
 };
 

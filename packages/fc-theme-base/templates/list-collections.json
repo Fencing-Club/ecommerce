@@ -3,11 +3,36 @@
     "main": {
       "type": "main-list-collections",
       "settings": {
-        "title": "Collections",
         "sort": "alphabetical",
         "image_ratio": "square",
         "columns_desktop": 3,
         "columns_mobile": "2"
+      },
+      "blocks": {
+        "header": {
+          "type": "group",
+          "static": true,
+          "settings": {
+            "direction": "column",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start"
+          },
+          "blocks": {
+            "heading": {
+              "type": "heading",
+              "settings": {
+                "heading": "Collections",
+                "tag": "h1",
+                "size": "xl",
+                "alignment": "left"
+              }
+            }
+          },
+          "block_order": [
+            "heading"
+          ]
+        }
       }
     }
   },

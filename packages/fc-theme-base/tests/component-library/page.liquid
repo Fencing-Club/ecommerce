@@ -47,6 +47,8 @@
   </header>
   <nav class="lab-nav" aria-label="Component sections"><a href="#commands">Commands</a><a href="#selection">Selection</a><a href="#navigation">Navigation</a><a href="#browsing">Filters and sorting</a><a href="#search-components">Search</a><a href="#localization">Language and currency</a><a href="#forms">Forms</a><a href="/lab/cart">Cart</a><a href="#disclosures">Disclosures</a><a href="#menu">Mega menu</a><a href="#account">Account menu</a><a href="#cards">Cards</a><a href="#sections">Sections</a><a href="#privacy">Privacy</a><a href="#coverage">Coverage</a></nav>
   <main id="lab-main" tabindex="-1">
+    {%- comment -%} A hero's marker, so the Transparent specimen styles the header as it is over a hero photo. {%- endcomment -%}
+    <div hidden><div data-header-overlay></div></div>
     <section id="commands" class="lab-section"><h2>Commands <code>ui-button / ui-link</code></h2>
       <div class="specimen lab-row">
         {% render 'ui-button', label: 'Add to cart', variant: 'primary', action: 'simulate-save', icon: 'arrow-right' %}
@@ -79,13 +81,14 @@
         {% render 'ui-drawer', id: 'LabDrawer', title: 'Size chart', close_label: 'Close size chart', trigger: drawer_trigger, content: drawer_content %}
       </div>
     </section>
+    {%- capture header_blocks -%}{%- content_for 'blocks' -%}{%- endcapture -%}
     <section id="menu" class="lab-section lab-menu-section"><h2>Mega menu <code>header-mega-menu / details-disclosure.js</code></h2>
       <h3>Default</h3>
-      <div class="specimen header-wrapper lab-menu" data-header-example="default">{% render 'header-mega-menu' %}</div>
+      <div class="specimen header-wrapper lab-menu" data-header-example="default">{% render 'header-mega-menu', blocks: header_blocks %}</div>
       <h3>Inverted</h3>
-      <div class="specimen header-wrapper header-wrapper--inverted lab-menu" data-header-example="inverted">{% render 'header-mega-menu', id_prefix: 'inverted-' %}</div>
+      <div class="specimen header-wrapper header-wrapper--inverted lab-menu" data-header-example="inverted">{% render 'header-mega-menu', blocks: header_blocks, id_prefix: 'inverted-' %}</div>
       <h3>Transparent</h3>
-      <div class="specimen header-wrapper header-wrapper--translucent lab-menu" data-header-example="transparent">{% render 'header-mega-menu', id_prefix: 'transparent-' %}</div>
+      <div class="specimen header-wrapper header-wrapper--translucent lab-menu" data-header-example="transparent">{% render 'header-mega-menu', blocks: header_blocks, id_prefix: 'transparent-' %}</div>
       <output id="menu-status" role="status">No destination selected</output>
     </section>
     <section id="account" class="lab-section"><h2>Account menu <code>account-menu</code></h2>

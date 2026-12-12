@@ -26,6 +26,7 @@ export const Default = {
     await expect(canvas.getByRole('heading', { level: 2, name: 'Your details' })).toBeVisible();
     await expect(canvas.getByRole('textbox', { name: 'Name' })).toHaveAttribute('placeholder', 'Your full name');
     await expect(canvas.getByRole('textbox', { name: /Email/ })).toBeRequired();
+    await expect(canvas.getByRole('textbox', { name: 'Phone' })).toHaveAttribute('type', 'tel');
     await expect(canvas.getByRole('textbox', { name: 'Anything we should know?' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Send message' })).toBeVisible();
     await expect(canvas.getByRole('heading', { level: 2, name: 'Prefer to just message us?' })).toBeVisible();
@@ -38,5 +39,15 @@ export const Default = {
     ]);
     await expect(within(answers).getByText('Still have a question?')).toBeVisible();
     await expect(within(answers).getByRole('link', { name: 'Read our full FAQ' })).toHaveAttribute('href', '/pages/faq');
+  },
+};
+
+/** Turning off Show phone field leaves the form with name, email and message. */
+export const NoPhone = {
+  args: { show_phone: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('textbox', { name: 'Phone' })).toBeNull();
+    await expect(canvas.getByRole('textbox', { name: /Email/ })).toBeVisible();
+    await expect(canvas.getByRole('textbox', { name: 'Anything we should know?' })).toBeVisible();
   },
 };

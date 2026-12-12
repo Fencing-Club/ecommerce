@@ -1,10 +1,13 @@
 /**
- * Drives both homepage carousels.
+ * Drives the announcement bar and the homepage carousels.
  *
- * The hero cross-fades one full-bleed slide at a time. The testimonial rail translates a
+ * The announcement bar and the hero cross-fade one slide at a time. The testimonial rail translates a
  * track of cards; the number of visible cards comes from layout, so the page count adapts
  * across breakpoints. Transforms are used rather than scrolling because mandatory scroll
  * snapping cancels in-flight programmatic smooth scrolls.
+ *
+ * `show()` and `stopAutoplay()` are public: the theme editor script (theme-editor.js) shows the slide a merchant
+ * selects and keeps the slides still while they edit.
  */
 if (!customElements.get('fc-carousel')) {
   customElements.define(
@@ -20,16 +23,21 @@ if (!customElements.get('fc-carousel')) {
         this.index = 0;
         this.autoplayDelay = Number(this.dataset.autoplay) || 0;
 
-        this.labelSlides();
-        this.querySelector('[data-carousel-prev]')?.addEventListener('click', () => this.step(-1));
-        this.querySelector('[data-carousel-next]')?.addEventListener('click', () => this.step(1));
-        this.dots.forEach((dot, i) => dot.addEventListener('click', () => this.goTo(i)));
+        // Everything added here comes off when the carousel leaves the page, so moving it, as the theme editor does
+        // when a merchant reorders sections, doesn't double the arrows' steps.
+        this.listeners = new AbortController();
+        const { signal } = this.listeners;
 
-        this.addEventListener('keydown', this.onKeydown);
+        this.labelSlides();
+        this.querySelector('[data-carousel-prev]')?.addEventListener('click', () => this.step(-1), { signal });
+        this.querySelector('[data-carousel-next]')?.addEventListener('click', () => this.step(1), { signal });
+        this.dots.forEach((dot, i) => dot.addEventListener('click', () => this.goTo(i), { signal }));
+
+        this.addEventListener('keydown', this.onKeydown, { signal });
 
         // Hero slides after the first hold their photos back until the page has loaded (see _hero-slide.liquid).
         if (document.readyState === 'complete') this.readySlides();
-        else window.addEventListener('load', this.readySlides, { once: true });
+        else window.addEventListener('load', this.readySlides, { once: true, signal });
 
         if (!this.isFade) {
           this.resizeObserver = new ResizeObserver(() => this.render());
@@ -37,10 +45,10 @@ if (!customElements.get('fc-carousel')) {
         }
 
         if (this.autoplayDelay > 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          this.addEventListener('mouseenter', this.pause);
-          this.addEventListener('mouseleave', this.play);
-          this.addEventListener('focusin', this.pause);
-          this.addEventListener('focusout', this.play);
+          this.addEventListener('mouseenter', this.pause, { signal });
+          this.addEventListener('mouseleave', this.play, { signal });
+          this.addEventListener('focusin', this.pause, { signal });
+          this.addEventListener('focusout', this.play, { signal });
           this.play();
         }
 
@@ -59,7 +67,7 @@ if (!customElements.get('fc-carousel')) {
       disconnectedCallback() {
         this.pause();
         this.resizeObserver?.disconnect();
-        window.removeEventListener('load', this.readySlides);
+        this.listeners?.abort();
       }
 
       readySlides = () => {
@@ -102,6 +110,19 @@ if (!customElements.get('fc-carousel')) {
 
       step(direction) {
         this.goTo(this.index + direction);
+      }
+
+      /** Shows the slide that holds `element`, such as a block on it, or on the rail the page that slide is on. */
+      show(element) {
+        const slide = this.slides.findIndex((candidate) => candidate.contains(element));
+        if (slide >= 0) this.goTo(Math.floor(slide / this.slidesPerPage()));
+      }
+
+      /** Turns autoplay off for as long as the carousel is on the page, even when it's moved. */
+      stopAutoplay() {
+        delete this.dataset.autoplay;
+        this.autoplayDelay = 0;
+        this.pause();
       }
 
       goTo(index) {

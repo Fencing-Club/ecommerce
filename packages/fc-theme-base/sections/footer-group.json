@@ -75,6 +75,14 @@
           "settings": {
             "heading": "Contact"
           }
+        },
+        "legal": {
+          "type": "_footer-legal",
+          "static": true,
+          "settings": {
+            "copyright_name": "Fencing Club",
+            "payment_enable": true
+          }
         }
       },
       "block_order": [
@@ -82,10 +90,7 @@
         "support",
         "company"
       ],
-      "settings": {
-        "copyright_name": "Fencing Club",
-        "payment_enable": true
-      }
+      "settings": {}
     }
   },
   "order": [

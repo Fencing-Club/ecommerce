@@ -33,7 +33,7 @@
       {% unless is_flyout %}<h1 id="ChartTitle-{{ instance_id }}">{{ chart.title.value | escape }}</h1>{% endunless %}
       {%- if has_imperial -%}
         <fieldset class="size-chart__units" data-chart-controls hidden>
-          <legend class="visually-hidden">Measurement units</legend>
+          <legend class="visually-hidden">{{ 'products.size_chart.units' | t }}</legend>
           {% assign unit_options = 'cm,in' | split: ',' %}
           {% assign unit_name = 'ChartUnit-' | append: instance_id %}
           {% render 'ui-segmented-control', name: unit_name, options: unit_options, selected: default_unit, input_attributes: 'data-chart-unit' %}
@@ -43,7 +43,7 @@
     {% endif %}
     <div class="size-chart__controls" data-chart-controls hidden>
       <fieldset class="size-chart__sizes">
-        <legend>Sizes to compare</legend>
+        <legend>{{ 'products.size_chart.compare' | t }}</legend>
         <div class="size-chart__options">
           {%- for entry in entries -%}
             {% capture choice_attributes %}data-size-option="{{ entry.system.handle | escape }}"{% endcapture %}
@@ -55,7 +55,7 @@
     <div class="size-chart__table-region" data-chart-table-region role="region" aria-labelledby="ChartCaption-{{ instance_id }}" tabindex="0">
       <table class="size-chart__table">
         <caption id="ChartCaption-{{ instance_id }}" class="visually-hidden">{{ chart.title.value | escape }}</caption>
-        <thead><tr><th scope="col">Size</th>
+        <thead><tr><th scope="col">{{ 'products.size_chart.size' | t }}</th>
           {%- for entry in entries -%}<th scope="col" data-size-column="{{ entry.system.handle | escape }}">{{ entry.size_label.value | escape }}</th>{%- endfor -%}
         </tr></thead>
         <tbody>
@@ -72,9 +72,9 @@
         </tbody>
       </table>
     </div>
-    <p class="size-chart__empty" data-chart-empty role="status" hidden>No sizes selected</p>
+    <p class="size-chart__empty" data-chart-empty role="status" hidden>{{ 'products.size_chart.none_selected' | t }}</p>
     <details class="size-chart__help" data-chart-help open>
-      <summary><h2>How to measure</h2>{% render 'ui-icon', icon: 'chevron-down', size: 18 %}</summary>
+      <summary><h2>{{ 'products.size_chart.how_to_measure' | t }}</h2>{% render 'ui-icon', icon: 'chevron-down', size: 18 %}</summary>
       <div class="size-chart__guide">
         {%- if guide.image.value != blank -%}
           {{ guide.image.value | image_url: width: 560 | image_tag: widths: '280, 560', sizes: '280px', alt: guide.alt_text.value, loading: 'lazy', class: 'size-chart__illustration' }}
@@ -94,5 +94,5 @@
     {%- unless settings.size_chart_hide_downloads -%}{%- render 'measuring-tape-downloads' -%}{%- endunless -%}
   </size-chart>
 {%- else -%}
-  <p class="size-chart__unavailable" role="status">This size chart is unavailable.</p>
+  <p class="size-chart__unavailable" role="status">{{ 'products.size_chart.unavailable' | t }}</p>
 {%- endif -%}

@@ -1,0 +1,31 @@
+{% doc %}
+  The trust lines under checkout in the cart drawer and on the cart page: Trust line blocks merchants add, remove and
+  reorder. The cart summary hides them while checkout is unavailable. Shopify wraps each line in its own block element,
+  so the list role goes on the list and the listitem role on each wrapper, which a ul can't hold.
+
+  @example
+  {% content_for 'block', type: '_cart-trust', id: 'trust' %}
+{% enddoc %}
+{%- capture lines -%}{%- content_for 'blocks' -%}{%- endcapture -%}
+{%- if lines != blank -%}
+  <div class="fc-trust" role="list" {{ block.shopify_attributes }}>
+    {{- lines | replace: 'class="shopify-block"', 'class="shopify-block" role="listitem"' -}}
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.cart_trust.name",
+  "blocks": [{ "type": "trust-line" }],
+  "settings": [{ "type": "paragraph", "content": "t:blocks.cart_trust.settings.source.content" }],
+  "presets": [
+    {
+      "name": "t:blocks.cart_trust.name",
+      "blocks": [
+        { "type": "trust-line", "settings": { "icon": "rotate-ccw", "text": "Free 30-day returns" } },
+        { "type": "trust-line", "settings": { "icon": "shield-check", "text": "Secure checkout" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -4,7 +4,8 @@
 {%- comment -%}
   The products this shopper looked at last, newest first, kept in their browser. The section stays hidden until
   there's something to show. Product pages add to the list. With Muted background on, it shares the band of the You
-  might also like section above it, under a rule.
+  might also like section above it, under a rule. In the theme editor, a placeholder says what shows here while the
+  list is hidden, so the merchant can see the section and select it.
 {%- endcomment -%}
 <div class="recently-viewed-section{% if section.settings.muted_background %} recently-viewed-section--band{% endif %}">
   <recently-viewed
@@ -33,6 +34,20 @@
       </li>
     </template>
   </recently-viewed>
+  {%- if request.design_mode -%}
+    {%- liquid
+      assign placeholder_title = 'collections.recent.placeholder_title' | t
+      assign placeholder_text = 'collections.recent.placeholder_text' | t
+    -%}
+    <div class="recently-viewed recently-viewed--placeholder page-width">
+      <div class="recently-viewed__inner">
+        <div class="recently-viewed__header">
+          <h2 class="recently-viewed__title">{{ 'collections.recent.title' | t }}</h2>
+        </div>
+        {%- render 'ui-notice', title: placeholder_title, body: placeholder_text -%}
+      </div>
+    </div>
+  {%- endif -%}
 </div>
 
 {% schema %}
@@ -40,10 +55,10 @@
   "name": "t:sections.recently_viewed.name",
   "class": "section",
   "settings": [
-    { "type": "range", "id": "limit", "min": 2, "max": 12, "step": 1, "default": 6, "label": "t:sections.recently_viewed.settings.limit.label" },
+    { "type": "range", "id": "limit", "min": 2, "max": 12, "step": 1, "default": 4, "label": "t:sections.recently_viewed.settings.limit.label" },
     { "type": "checkbox", "id": "muted_background", "default": false, "label": "t:sections.recently_viewed.settings.muted_background.label" }
   ],
-  "presets": [{ "name": "t:sections.recently_viewed.name" }],
+  "presets": [{ "name": "t:sections.recently_viewed.name", "category": "t:categories.products" }],
   "enabled_on": { "templates": ["collection", "product", "search"] }
 }
 {% endschema %}

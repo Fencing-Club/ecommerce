@@ -5,11 +5,12 @@
   - label: {String} Category label (required)
   - url: {String} Link target (required)
   - class: {String} Optional extra classes
+  - attributes: {String} Optional attributes for the link, such as a theme block's shopify_attributes
 
   Usage:
   {% render 'ui-category-link-card', label: 'Weapons', url: collections.weapons.url %}
 {%- endcomment -%}
-<a class="ui-category-link-card{% if class %} {{ class }}{% endif %}" href="{{ url }}">
+<a class="ui-category-link-card{% if class %} {{ class }}{% endif %}" href="{{ url }}" {{ attributes }}>
   <span>{{ label | escape }}</span>
   {%- render 'ui-icon', icon: 'arrow-right', size: 18 -%}
 </a>

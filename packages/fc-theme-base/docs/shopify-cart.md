@@ -1,39 +1,68 @@
 # Shopify Cart
 
-The cart flyout (`snippets/cart-drawer.liquid`) and the cart page (`sections/main-cart-items.liquid`) are built from
+The cart flyout (`sections/cart-drawer.liquid`) and the cart page (`sections/main-cart-items.liquid`) are built from
 the same snippets and follow the Cart flyout and Cart page lanes in `FencingClubWebsite.pen`. The flyout is a 520px
 drawer on tablet and desktop and fills the screen on phones. Its "Your cart" title links to the cart page. The order summary is the footer at every width: it
 sticks to the bottom of the flyout and, on phones, of the cart page. All cart styles live in `cart-experience.css`; the
-Dawn cart stylesheets are gone. The layout renders the flyout last on the page and leaves it off the cart page, which
-already shows the cart. The flyout loads its stylesheets without holding up the page's first paint, with the rule that
+Dawn cart stylesheets are gone. The flyout is the first section of the Overlays group, which the layout renders last on
+the page. It renders nothing on the cart page, which already shows the cart. The flyout loads its stylesheets without holding up the page's first paint, with the rule that
 hides the closed flyout inline beside them, and brings the cart scripts. The cart page loads the same files itself, its
 stylesheets normally. The theme's cart type setting chooses the flyout or the cart page; Dawn's cart
 notification popup is gone too.
 
 ## Parts
 
-- `cart-lines` and `cart-line-item`: product rows with price, the product page's `ui-quantity-stepper` and remove. A
-  row's message line shows stock limits and failed changes for that row only. Other line properties show as detail
-  lines.
-- `cart-item-contents`: a row's contents in a `ui-accordion` under its name: a kit's items (`item_components`) or a
-  custom weapon's parts. The gift line's Change gift panel opens the same way.
-- `cart-reward-progress`: free shipping and gift tier progress above the lines. `cart-free-shipping` prints the
-  minimum the progress uses; `cart-gift-tiers` prints the gift tiers.
+- `cart-lines` and `cart-line-item`: product rows with price, `ui-quantity-stepper` at its default size and
+  remove. The flyout and the cart page draw rows the same way: beside the photo, the row's summary (name, price,
+  detail lines and quantity) is as tall as the photo, with the stepper on its bottom edge. A row's contents, quantity
+  rules and message line run under the summary, so opening them never moves the stepper. The message line shows stock
+  limits and failed changes for that row only. Other line properties show as detail lines.
+- `cart-item-contents`: a row's contents in a `ui-accordion` under its stepper: a kit's items (`item_components`) or a
+  custom weapon's parts. The gift line's Change gift panel opens the same way, under its description.
+- `ui-reward-progress`: free shipping and gift tier progress above the lines (see [Rewards](#rewards)).
+  `cart-free-shipping` prints the minimum it uses; `cart-gift-tiers` prints the gift tiers.
 - `cart-gifts`: a gift choice panel for each reached tier without a choice.
   `cart-gift-options` draws one tier's gift radios; `cart-gift-lines` draws chosen gifts as free lines after the
   products, with Change gift.
 - `cart-summary`: discount code and order note buttons (`cart-extras`), summary rows (`cart-breakdown`), the total
-  with the checkout note under it on the left and the savings on the right, checkout (`cart-checkout`) and the trust
-  notes (returns and secure checkout, from the theme's cart settings). The items subtotal shows only when it differs from the total, and the Shipping row only when shipping is free.
+  with the checkout note under it on the left and the savings on the right, checkout (`cart-checkout`) and the view's
+  Trust lines block, small [trust lines](shopify-trust-line.md). The items subtotal shows only when it differs from the total, and the Shipping row only when shipping is free.
   The checkout note says shipping and taxes are calculated at checkout, or only taxes once shipping is free.
 - `cart-message`: the empty cart and the load failed message, each a `ui-message` (an icon in a circle, a heading, a
-  line of text and buttons), which quick view also uses when a product doesn't load. `cart-popular` shows collections chosen in the theme's
-  cart settings under the empty message. `cart-skeleton` draws the loading state.
+  line of text and buttons), which quick view also uses when a product doesn't load. `cart-popular` shows the first three
+  [popular collections](shopify-popular-collections.md) under the empty message. `cart-skeleton` draws the loading state.
+
+## Editing
+
+The flyout's section is Cart drawer, under Overlays in the theme editor (`sections/overlay-group.json`). The cart
+page's Cart section (`templates/cart.json`) has the same two static blocks:
+
+- **Trust lines** (`_cart-trust`): the lines under checkout, [Trust line](shopify-trust-line.md) blocks merchants add,
+  remove and reorder, each with its own icon and text, or the free shipping line. They take the cart's small print
+  size and hide while checkout is unavailable. The store ships Free 30-day returns and Secure checkout.
+- **Popular collections** (`_popular-collections`): its heading over the first three
+  [popular collections](shopify-popular-collections.md), under the empty message. Hiding the block hides them; the
+  collections themselves are chosen in Theme settings > Popular collections. In the theme editor a blank list shows
+  the heading over a note saying where to choose them.
+
+Trust lines show only while the cart has items, and popular collections only while it's empty. The cart page also
+takes app blocks, under the order summary. In the theme editor, selecting the drawer's section or one of its blocks
+opens the drawer (see [theme editor](theme-editor.md)).
+
+The Overlays group holds the layers that float over every page and start closed. The cookie banner joins it as its own
+section when it ships (see [cookie banner](shopify-cookie-banner.md)).
 
 ## Behavior
 
 - Each view marks the parts that change with `data-cart-region`. After a cart request the view renders its section
   again and swaps only those regions, so an open editor, an unsaved note, open kit contents and scroll position stay.
+  The trust lines and popular collections are outside the regions, so they stay as the page rendered them.
+- The Section Rendering API names a section group's section by its group section id (`sections--…__cart-drawer`), not
+  its file name, and only that id renders the drawer's blocks. The drawer carries it in `data-section-id`, and
+  `CartDrawer.sectionId` gives it to product forms, cart changes and refreshes. The cart page uses its template section
+  id the same way.
+- The cart page renders its section at the cart URL. The drawer renders at the store's root (`routes.root_url`)
+  instead, because at `/cart` the page is the cart page and the drawer renders nothing there.
 - Every cart request goes through one queue (`CartItems.mutate`). Checkout waits while a request or the quantity
   debounce is pending, and the total shows a placeholder until it is current.
 - Checkout says why it is unavailable right under the button: an unsaved note (info tone) or unavailable items
@@ -65,9 +94,18 @@ notification popup is gone too.
 
 ## Rewards
 
-- The reward progress shows free shipping and the gift tiers on one track, each marker at its share of the highest
-  amount. The message names the next reward and the note names the last one reached. The fill moves to its new width
-  after each cart change.
+- One component, `snippets/ui-reward-progress.liquid`, shows the rewards wherever they appear: a band under the
+  flyout's header, a box above the cart page's lines and a box in the product page's buy box. It follows the Pen's
+  Reward progress states.
+- Free shipping and the gift tiers share one track, each marker at its share of the highest amount: a gift or a
+  truck, filled once the total reaches it. Under the track, each amount sits over its reward's name, the gift's own
+  name or Free gift when a tier has several to choose from. Each name is as wide as its stretch of the track, so a
+  long name wraps.
+- The message says what kind of reward is next, as in Add $86 to unlock a free gift, then Every reward unlocked.
+  It never names the gift, so a long gift name can't stretch it. A whole dollar amount drops the cents.
+- Under 400px wide, as on phones, the names hide and a sentence after the track lists every reward with its amount.
+  Screen readers always get that sentence, since the track and names are hidden from them.
+- The fill moves to its new width after each cart change.
 - Progress counts the cart total after discounts, as the Reward progress states in the Pen say. Amounts are in the
   store currency and aren't converted, so a cart in another currency shows no rewards.
 
@@ -77,8 +115,8 @@ notification popup is gone too.
   that reads Free once the cart reaches it. Leaving it blank turns both off.
 - Free shipping is US only, and the copy says so ("free US shipping"). Shoppers whose country isn't the US see no
   free shipping marker or row, only the gifts. No item is excluded.
-- The announcement bar's free shipping announcement, the collection hero's free shipping trust line and quick view
-  read the same minimum through `cart-free-shipping`, so they show only to shoppers the cart gives free shipping.
+- The announcement bar's free shipping announcement, the free shipping [trust line](shopify-trust-line.md) and quick
+  view read the same minimum through `cart-free-shipping`, so they show only to shoppers the cart gives free shipping.
 - Reward amounts only appear where the theme reads them from the settings and gift entries: the progress and the gift
   panels. Fixed copy, such as the empty message, never names an amount.
 - The theme only shows free shipping. Shopify gives it at checkout through an automatic discount the merchant
@@ -138,7 +176,7 @@ The merchant sets this up in Shopify admin; the theme creates nothing on the sto
 ## Component lab
 
 `/lab/cart` in the component lab (`pnpm --filter @repo/fc-theme-base lab`) renders every cart state with the
-production section, snippets and controllers in frames at tablet, phone and desktop widths. Each frame opens on its
+production sections, with the blocks the Overlays group and the cart template give them, snippets and controllers in frames at tablet, phone and desktop widths. Each frame opens on its
 own at `/lab/cart/frame?view=flyout|page&state=<id>`. States are listed in `tests/component-library/cart-states.mjs`;
 `cart-states.js` applies the ones that only exist in the browser. Reads come from the fixture and every cart change
 fails, so a click on a cart control in the lab shows that control's failure state.

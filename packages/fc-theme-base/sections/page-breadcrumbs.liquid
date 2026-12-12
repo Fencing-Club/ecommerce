@@ -50,6 +50,8 @@
 {% schema %}
 {
   "name": "t:sections.page_breadcrumbs.name",
+  "limit": 1,
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "settings": [
     {
@@ -59,6 +61,6 @@
       "info": "t:sections.page_breadcrumbs.settings.parent_page.info"
     }
   ],
-  "presets": [{ "name": "t:sections.page_breadcrumbs.name" }]
+  "presets": [{ "name": "t:sections.page_breadcrumbs.name", "category": "t:categories.content" }]
 }
 {% endschema %}

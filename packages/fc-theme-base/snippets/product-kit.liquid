@@ -70,7 +70,7 @@
             {%- endunless -%}
           </span>
           <div class="product-kit__price" data-price>
-            {%- render 'ui-price', price: start.price, compare_at_price: start.compare_at_price, size: 'sm' -%}
+            {%- render 'ui-price', price: start.price, compare_at_price: start.compare_at_price, size: 'sm', compare_position: 'above' -%}
           </div>
         </li>
       {%- endfor -%}

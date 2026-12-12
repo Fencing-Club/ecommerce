@@ -1,0 +1,100 @@
+{% doc %}
+  A feature beside or after a mega menu panel's links. Photo is a picture card with View, like the sizing guide's.
+  Tool is a dark card with a tag, copy and a button, like the weapon and kit builders'. Its link is the menu item's
+  unless the block sets one; the block can't read the item, so it leaves a marker the Mega menu block replaces.
+{% enddoc %}
+{%- liquid
+  assign feature_url = block.settings.link | default: '<!--fc-mega-url-->'
+-%}
+{%- if block.settings.style == 'tool' -%}
+  <div class="fc-mega-tool" {{ block.shopify_attributes }}>
+    {%- if block.settings.label != blank -%}
+      <span class="fc-mega-tool__pill">{{ block.settings.label | escape }}</span>
+    {%- endif -%}
+    {%- if block.settings.title != blank -%}
+      <span class="fc-mega-tool__title">{{ block.settings.title | escape }}</span>
+    {%- endif -%}
+    {%- if block.settings.text != blank -%}
+      <span class="fc-mega-tool__copy">{{ block.settings.text | escape }}</span>
+    {%- endif -%}
+    {%- if block.settings.link_label != blank -%}
+      <a class="fc-mega-tool__button" href="{{ feature_url }}">
+        {{ block.settings.link_label | escape }}
+        {{- 'icon-arrow.svg' | inline_asset_content -}}
+      </a>
+    {%- endif -%}
+  </div>
+{%- else -%}
+  <a class="fc-mega-feature" href="{{ feature_url }}" {{ block.shopify_attributes }}>
+    <span class="fc-mega-feature__media">
+      {%- if block.settings.image -%}
+        {{ block.settings.image | image_url: width: 600 | image_tag: loading: 'lazy', alt: '' }}
+      {%- else -%}
+        <img src="{{ 'mega-sizing-guide.jpg' | asset_url }}" alt="" loading="lazy" width="600" height="350">
+      {%- endif -%}
+    </span>
+    <span class="fc-mega-feature__header">
+      <span class="fc-mega-feature__title">{{ block.settings.title | escape }}</span>
+      <span class="fc-mega-feature__view">
+        {{ 'sections.header.mega_menu.view' | t }}
+        {{- 'icon-arrow.svg' | inline_asset_content -}}
+      </span>
+    </span>
+    {%- if block.settings.text != blank -%}
+      <span class="fc-mega-feature__desc">{{ block.settings.text | escape }}</span>
+    {%- endif -%}
+  </a>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.mega_feature.name",
+  "settings": [
+    {
+      "type": "select",
+      "id": "style",
+      "label": "t:blocks.mega_feature.settings.style.label",
+      "options": [
+        { "value": "photo", "label": "t:blocks.mega_feature.settings.style.options__photo" },
+        { "value": "tool", "label": "t:blocks.mega_feature.settings.style.options__tool" }
+      ],
+      "default": "photo"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:blocks.mega_feature.settings.image.label",
+      "info": "t:blocks.mega_feature.settings.image.info"
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "t:blocks.mega_feature.settings.label.label",
+      "info": "t:blocks.mega_feature.settings.label.info"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "t:blocks.mega_feature.settings.title.label"
+    },
+    {
+      "type": "text",
+      "id": "text",
+      "label": "t:blocks.mega_feature.settings.text.label"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "t:blocks.mega_feature.settings.link.label",
+      "info": "t:blocks.mega_feature.settings.link.info"
+    },
+    {
+      "type": "text",
+      "id": "link_label",
+      "label": "t:blocks.mega_feature.settings.link_label.label",
+      "info": "t:blocks.mega_feature.settings.link_label.info"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.mega_feature.name" }]
+}
+{% endschema %}

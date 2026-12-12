@@ -1,0 +1,35 @@
+{% doc %}
+  The buy box's price: the chosen variant's price, Shopify's Shop Pay Installments line, which `payment_terms` draws
+  only on stores that offer them, and Shipping calculated at checkout, with Shipping linking to the shipping policy.
+  A rule follows it.
+{% enddoc %}
+{%- liquid
+  assign current = product.selected_or_first_available_variant
+  assign installments_id = 'ProductInstallments-' | append: section.id
+  assign shipping_policy_url = pages['shipping-policy'].url | default: shop.shipping_policy.url
+-%}
+<div class="product-page__block" {{ block.shopify_attributes }}>
+  <div class="product-page__price">
+    {%- render 'ui-price', price: current.price, compare_at_price: current.compare_at_price, size: 'lg' -%}
+    {%- form 'product', product, id: installments_id, class: 'product-page__installments' -%}
+      <input type="hidden" name="id" value="{{ current.id }}">
+      {{ form | payment_terms }}
+    {%- endform -%}
+    <p class="product-page__shipping-note">
+      {%- if shipping_policy_url != blank -%}
+        {{ 'products.product.shipping_policy_html' | t: link: shipping_policy_url }}
+      {%- else -%}
+        {{ 'products.product.shipping_at_checkout' | t }}
+      {%- endif -%}
+    </p>
+  </div>
+  <hr class="product-page__rule">
+</div>
+
+{% schema %}
+{
+  "name": "t:blocks.buy_price.name",
+  "settings": [{ "type": "paragraph", "content": "t:blocks.buy_price.settings.source.content" }],
+  "presets": [{ "name": "t:blocks.buy_price.name" }]
+}
+{% endschema %}

@@ -2,8 +2,16 @@
   The product details section's Overview: the Overview heading, the description, then the
   features from custom.features, each a Product feature entry with a photo, heading and text. Features show their
   photos only when every feature has one; otherwise they all show as text, so the row stays even. It shows on phones
-  too, above the other parts' rows. Renders nothing when the product has neither a description nor features.
+  too, above the other parts' rows. Renders nothing when the product has neither a description nor features, or a
+  placeholder in the theme editor.
 {% enddoc %}
+{%- liquid
+  # The part's name, for its heading, phone row, sheet and links: its Heading setting, or the theme's when blank.
+  assign heading = block.settings.heading | strip
+  if heading == blank
+    assign heading = 'products.details.overview.label' | t
+  endif
+-%}
 {%- liquid
   assign features = product.metafields.custom.features.value
   assign photos = true
@@ -39,7 +47,7 @@
       </ul>
     {%- endif -%}
   {%- endcapture -%}
-  {%- assign label = 'products.details.overview.label' | t -%}
+  {%- assign label = heading -%}
   {%- render 'product-details-part',
     id: 'product-overview',
     label: label,
@@ -47,12 +55,26 @@
     intro: true,
     block: block
   -%}
+{%- elsif request.design_mode -%}
+  {%- liquid
+    assign label = heading
+    assign text = 'products.details.placeholder.overview' | t
+  -%}
+  {%- render 'product-details-placeholder', id: 'product-overview', label: label, text: text, intro: true, block: block -%}
 {%- endif -%}
 
 {% schema %}
 {
   "name": "t:blocks.product_overview.name",
-  "settings": [],
+  "settings": [
+    { "type": "paragraph", "content": "t:blocks.product_overview.settings.source.content" },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:blocks.product_overview.settings.heading.label",
+      "default": "Overview"
+    }
+  ],
   "presets": [{ "name": "t:blocks.product_overview.name" }]
 }
 {% endschema %}

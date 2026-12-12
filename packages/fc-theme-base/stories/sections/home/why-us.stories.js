@@ -8,7 +8,7 @@ import { templateSection } from '../../templates.js';
  */
 export default {
   title: 'Sections/Home/Why us',
-  loaders: [loadStylesheet('section-home.css')],
+  loaders: [loadStylesheet('section-shell.css'), loadStylesheet('section-home.css')],
   parameters: { layout: 'fullscreen' },
   render: templateSection('index', 'why-us'),
 };
@@ -20,5 +20,14 @@ export const Story = {
     await expect(canvas.getByText('Ships in 1 business day')).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Get advice' })).toHaveAttribute('href', '/pages/contact');
     await expect(canvas.getByRole('link', { name: 'Returns policy' })).toHaveAttribute('href', '/pages/refund-policy');
+  },
+};
+
+/** Image position Right puts the photo after the copy on wide screens; Text first stacks the copy over it below 990px. */
+export const ImageRight = {
+  args: { image_position: 'right', stack_first: 'text' },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Trusted by competitive fencers, clubs, and coaches nationwide' })).toBeVisible();
+    await expect(canvasElement.querySelector('img')).toBeVisible();
   },
 };

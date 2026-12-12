@@ -1,0 +1,36 @@
+{%- comment -%}
+  A dark band, on the page gutter, that asks shoppers to get in touch: a static Support band block with a heading, a
+  line of text and up to two buttons.
+{%- endcomment -%}
+<div class="support-band-section">
+  {%- content_for 'block', type: 'support-band', id: 'support-band' -%}
+</div>
+
+{% stylesheet %}
+  .support-band-section {
+    padding: var(--spacing-12) var(--page-gutter);
+  }
+
+  @media screen and (max-width: 749px) {
+    .support-band-section {
+      padding-block: var(--spacing-8);
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:sections.support_band.name",
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
+  "tag": "section",
+  "class": "section",
+  "settings": [],
+  "presets": [
+    {
+      "name": "t:sections.support_band.name",
+      "category": "t:categories.content",
+      "blocks": [{ "type": "support-band", "id": "support-band", "static": true }]
+    }
+  ]
+}
+{% endschema %}

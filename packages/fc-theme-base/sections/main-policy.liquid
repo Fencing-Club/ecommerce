@@ -40,14 +40,29 @@
 
 {% schema %}
 {
-  "name": "Policy page",
+  "name": "t:sections.main_policy.name",
   "tag": "section",
   "class": "section",
   "enabled_on": { "templates": ["page"] },
   "settings": [
-    { "type": "text", "id": "breadcrumb_label", "label": "Breadcrumb navigation label", "default": "Breadcrumb" },
-    { "type": "text", "id": "contents_label", "label": "Contents heading", "default": "On this page" },
-    { "type": "text", "id": "top_label", "label": "Back to top link", "default": "Back to top" }
+    {
+      "type": "text",
+      "id": "breadcrumb_label",
+      "label": "t:sections.main_policy.settings.breadcrumb_label.label",
+      "default": "Breadcrumb"
+    },
+    {
+      "type": "text",
+      "id": "contents_label",
+      "label": "t:sections.main_policy.settings.contents_label.label",
+      "default": "On this page"
+    },
+    {
+      "type": "text",
+      "id": "top_label",
+      "label": "t:sections.main_policy.settings.top_label.label",
+      "default": "Back to top"
+    }
   ]
 }
 {% endschema %}

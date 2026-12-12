@@ -46,6 +46,10 @@ if (!customElements.get('product-form')) {
         const variantId = formData.get('id');
         const quantity = parseInt(formData.get('quantity')) || 1;
         this.addExtras(formData, button);
+        // How many units go in, counting every line, for the toast's title.
+        const units = formData.has('items[][quantity]')
+          ? formData.getAll('items[][quantity]').reduce((sum, value) => sum + Number(value), 0)
+          : quantity;
         config.body = formData;
         const linesUpdateDeferred = this.createCartLinesUpdateEvent(variantId, quantity);
 
@@ -97,7 +101,7 @@ if (!customElements.get('product-form')) {
                     CartPerformance.measure("add:paint-updated-sections", () => {
                       this.cart.renderContents(response, { open: this.opensCart });
                     });
-                    this.confirmAdd(response);
+                    this.confirmAdd(response, units);
                   });
                 },
                 { once: true }
@@ -107,7 +111,7 @@ if (!customElements.get('product-form')) {
               CartPerformance.measure("add:paint-updated-sections", () => {
                 this.cart.renderContents(response, { open: this.opensCart });
               });
-              this.confirmAdd(response);
+              this.confirmAdd(response, units);
             }
           })
           .catch((e) => {
@@ -166,8 +170,9 @@ if (!customElements.get('product-form')) {
       }
 
       // Unless the theme settings open the cart after an add, it stays closed. A toast shows the photo and name of what
-      // went in, and its View cart button opens the cart; closing the cart then returns focus to the button that added.
-      confirmAdd(response) {
+      // went in, with the number of units in its title when there's more than one, and its View cart button opens the
+      // cart; closing the cart then returns focus to the button that added.
+      confirmAdd(response, units = 1) {
         if (this.opensCart) return;
         const items = response.items ?? [response];
         const [item] = items;
@@ -182,7 +187,7 @@ if (!customElements.get('product-form')) {
           image.searchParams.set('width', '88');
         }
         const toast = toaster.show({
-          title: strings.added,
+          title: units > 1 ? strings.addedCount.replace('[quantity]', units) : strings.added,
           body: more
             ? (more === 1 ? strings.addedMoreOne : strings.addedMoreOther)
                 .replace('[title]', item.product_title)

@@ -32,8 +32,8 @@ alternative text, measuring instructions, and fit advice. Each chart references 
 and a shared guide. Published values remain literal strings, including ranges and inequalities. Unit conversion
 is not inferred: the inch switch appears only when complete published imperial data exists.
 
-**Size charts directory section** controls the page heading and one, two, or three columns on larger screens.
-An empty heading uses the Page title. Phones always use one column; the three-column setting starts at desktop width.
+**Size charts directory section** opens with a static header group holding the page heading, and sets one, two, or
+three columns on larger screens. Phones always use one column; the three-column setting starts at desktop width.
 
 **Content > Metaobjects > Size chart group** owns the menu-aligned headings: Masks, Jackets, Pants, Gloves,
 Underarm Protectors, Chest Protectors, and Footwear. Jackets and Pants remain separate chart families within

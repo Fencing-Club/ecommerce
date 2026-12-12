@@ -1,4 +1,4 @@
-/* Homepage styles. Each homepage section loads this file, so other pages don't download it. The sections' and blocks' own rules come first, in the order the store compiled them when they sat in each file. */
+/* Homepage styles, which the general sections built on the homepage's shell (Content, Media with content and Product list) use too. Each of those sections loads this file, so pages without one don't download it. The sections' and blocks' own rules come first, in the order the store compiled them when they sat in each file. */
 
 /* sections/featured-picks.liquid */
 /* Two columns: the first two picks stack on the left and the third runs the full height on the right. */
@@ -37,6 +37,7 @@
 .home-hero__track {
   position: absolute;
   inset: 0;
+  isolation: isolate;
 }
 /* Light controls over the photo. */
 .home-hero__controls {
@@ -100,85 +101,40 @@
   .testimonials__track { transition-duration: 1ms; }
 }
 
-/* sections/why-us.liquid */
-.home-section.why-us {
+/* snippets/media-content-shell.liquid, the root of Why us and Media with content */
+.home-section.media-content {
   display: grid;
   grid-template-columns: calc(var(--spacing) * 130) minmax(0, 1fr);
   gap: var(--spacing-14);
   align-items: start;
-  padding-block: var(--spacing-20);
+  padding-block: calc(var(--spacing-20) * var(--section-space, 1));
 }
-.why-us__content {
+.media-content__content {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-5);
 }
+/* Image position Right swaps the columns. */
+.home-section.media-content--image-right {
+  grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 130);
+}
+@media (min-width: 990px) {
+  .media-content--image-right .media-content__media { order: 1; }
+}
 @media (max-width: 1199px) {
-  .home-section.why-us {
+  .home-section.media-content {
     grid-template-columns: calc(var(--spacing) * 100) minmax(0, 1fr);
     gap: var(--spacing-10);
   }
+  .home-section.media-content--image-right { grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 100); }
 }
+/* Phones and tablets stack the photo over the copy, or under it with Text first. */
 @media (max-width: 989px) {
-  .home-section.why-us { grid-template-columns: minmax(0, 1fr); }
+  .home-section.media-content { grid-template-columns: minmax(0, 1fr); }
+  .media-content--text-first .media-content__media { order: 1; }
 }
 @media (max-width: 749px) {
-  .home-section.why-us { padding-block: var(--spacing-14); }
-}
-
-/* blocks/_category-card.liquid */
-.category-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-4);
-  min-width: 0;
-  color: var(--foreground);
-}
-.category-card__media {
-  display: block;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: var(--radius-xl);
-  background: var(--muted);
-}
-.category-card__image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.category-card__info {
-  display: flex;
-  gap: var(--spacing-4);
-  align-items: center;
-  justify-content: space-between;
-}
-.category-card__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-0-5);
-  min-width: 0;
-}
-.category-card__name {
-  margin: 0;
-  font-family: var(--font-heading-family);
-  font-size: var(--text-xl);
-  line-height: var(--text-xl--line-height);
-  font-weight: var(--font-weight-semibold);
-}
-.category-card__name a {
-  color: inherit;
-  text-decoration: none;
-}
-.category-card__name a:hover,
-.category-card__name a:focus-visible {
-  text-decoration: underline;
-}
-.category-card__count {
-  margin: 0;
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-  color: var(--muted-foreground);
+  .home-section.media-content { padding-block: calc(var(--spacing-14) * var(--section-space, 1)); }
 }
 
 /* blocks/_hero-slide.liquid */
@@ -199,7 +155,29 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide {
     opacity 700ms var(--ease-in-out),
     visibility 0s;
 }
-/* Behind the copy: a scrim along the top, where the header floats, and a fade from the left, where the copy sits. */
+/* Behind the copy: a scrim along the top, where the header floats, and the overlay, which fades from the side the
+   copy sits on, or covers the photo evenly behind centered copy. Overlay sets how dark it is. */
+.hero-slide {
+  --overlay-from: 90%;
+  --overlay-to: 40%;
+  --overlay-even: 65%;
+  --overlay-direction: to right;
+}
+.hero-slide--overlay-light {
+  --overlay-from: 70%;
+  --overlay-to: 15%;
+  --overlay-even: 40%;
+}
+.hero-slide--overlay-strong {
+  --overlay-from: 95%;
+  --overlay-to: 70%;
+  --overlay-even: 82%;
+}
+.hero-slide.hero-slide--right { --overlay-direction: to left; }
+.hero-slide.hero-slide--center {
+  --overlay-from: var(--overlay-even);
+  --overlay-to: var(--overlay-even);
+}
 .hero-slide::after {
   content: '';
   position: absolute;
@@ -208,9 +186,9 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide {
     linear-gradient(to bottom, color-mix(in srgb, var(--primary) 80%, transparent), transparent) no-repeat top /
       100% calc(var(--spacing) * 62),
     linear-gradient(
-      to right,
-      color-mix(in srgb, var(--primary) 90%, transparent),
-      color-mix(in srgb, var(--primary) 40%, transparent)
+      var(--overlay-direction),
+      color-mix(in srgb, var(--primary) var(--overlay-from), transparent),
+      color-mix(in srgb, var(--primary) var(--overlay-to), transparent)
     );
 }
 .hero-slide__image {
@@ -220,7 +198,11 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide {
   height: 100%;
   object-fit: cover;
   /* People sit in the upper part of these photos. A focal point set in admin overrides this inline. */
-  object-position: 50% 30%;
+  object-position: var(--focal, 50% 30%);
+}
+/* A phone image has its own focal point, or none. */
+@media (max-width: 749px) {
+  .hero-slide--phone-image .hero-slide__image { object-position: var(--focal-phone, 50% 30%); }
 }
 /* Hidden slides still sit in the viewport, where lazy photos load right away. Until the page has loaded or the
    shopper changes slides, they stay out of layout so the first photo downloads alone. */
@@ -258,6 +240,25 @@ fc-carousel:not([data-slides-ready]) .hero-slide__image[loading='lazy'] {
   gap: var(--spacing-5);
   align-items: flex-start;
   max-width: calc(var(--spacing) * 155);
+}
+/* Content position Center or Right moves the copy, and the text of blocks left aligned, to match. */
+.hero-slide--center .hero-slide__content { justify-content: center; }
+.hero-slide--center .hero-slide__inner { align-items: center; text-align: center; }
+.hero-slide--center .hero-slide__inner :is(.block-text--left, .block-heading--left) { text-align: center; }
+.hero-slide--right .hero-slide__content { justify-content: flex-end; }
+.hero-slide--right .hero-slide__inner { align-items: flex-end; text-align: end; }
+.hero-slide--right .hero-slide__inner :is(.block-text--left, .block-heading--left) { text-align: end; }
+/* The slide link covers the photo; over it, only the copy's own controls take clicks. It's empty, so it overrides
+   base.css hiding empty links. */
+.hero-slide > .hero-slide__link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+}
+.hero-slide:has(> .hero-slide__link) .hero-slide__content { pointer-events: none; }
+.hero-slide:has(> .hero-slide__link) .hero-slide__content :is(a, button, input, select, textarea, summary, label) {
+  pointer-events: auto;
 }
 /* The short bar above the copy. */
 .hero-slide__inner::before {
@@ -358,10 +359,10 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide__in
   background: var(--muted);
   color: var(--foreground);
 }
-.testimonial__stars {
-  display: flex;
+.testimonial .ui-rating__stars {
   gap: var(--spacing-1);
 }
+/* The quote keeps the three-quarter tone Dawn gave quotes, from the foreground role, so it turns light with it. */
 .testimonial__quote {
   margin: 0;
   padding: 0;
@@ -369,6 +370,7 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide__in
   font-size: var(--text-lg);
   font-style: normal;
   line-height: var(--leading-normal);
+  color: color-mix(in srgb, var(--foreground) 75%, transparent);
 }
 .testimonial__by {
   display: flex;
@@ -387,14 +389,14 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide__in
   color: var(--muted-foreground);
 }
 
-/* Homepage section shells. Each section puts its blocks on the page gutter: a header group, then its items. */
+/* Homepage section shells. Each section puts its blocks on the page gutter: a header group, then its items. The
+   background and the space above and below come from the section's settings, through section-shell.css. */
 
 .home-section {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-12);
-  padding: var(--spacing-24) var(--page-gutter);
-  background: var(--background);
+  padding: calc(var(--spacing-24) * var(--section-space, 1)) var(--page-gutter);
   color: var(--foreground);
 }
 
@@ -404,8 +406,8 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide__in
   gap: var(--spacing-8);
 }
 
-.home-grid--4 {
-  --home-grid-columns: 4;
+/* Product cards sit closer together. Best sellers sets the columns from its Products per row setting. */
+.home-grid--products {
   gap: var(--spacing-6);
 }
 
@@ -417,12 +419,24 @@ fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide__in
 
 @media (max-width: 749px) {
   .home-section {
-    padding-block: var(--spacing-14);
+    padding-block: calc(var(--spacing-14) * var(--section-space, 1));
   }
 
   .home-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* What a section shows in the theme editor while it has nothing to show, such as Journal highlights without posts. */
+.home-placeholder {
+  margin: 0;
+  padding: var(--spacing-10) var(--spacing-6);
+  border: 1px dashed var(--input);
+  border-radius: var(--radius-xl);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  text-align: center;
+  color: var(--muted-foreground);
 }
 
 /* Carousel dots, shared by the hero and testimonials. The selected dot stretches. */

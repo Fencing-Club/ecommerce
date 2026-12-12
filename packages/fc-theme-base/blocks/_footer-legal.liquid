@@ -1,0 +1,80 @@
+{% doc %}
+  The footer's bottom row: the copyright line and the store's payment method icons, from Shopify's payment settings.
+{% enddoc %}
+{%- liquid
+  assign year = 'now' | date: '%Y'
+  assign copyright_name = block.settings.copyright_name | default: shop.name
+-%}
+<div class="footer-legal" {{ block.shopify_attributes }}>
+  <p class="footer-legal__copyright">{{ 'sections.footer.copyright' | t: year: year, name: copyright_name }}</p>
+  {%- if block.settings.payment_enable and shop.enabled_payment_types.size > 0 -%}
+    <ul class="footer-legal__payments" role="list" aria-label="{{ 'sections.footer.payment' | t }}">
+      {%- for type in shop.enabled_payment_types -%}
+        <li>{{ type | payment_type_svg_tag: class: 'footer-legal__payment' }}</li>
+      {%- endfor -%}
+    </ul>
+  {%- endif -%}
+</div>
+
+{% stylesheet %}
+  .footer-legal {
+    display: flex;
+    gap: var(--spacing-6);
+    align-items: center;
+    justify-content: space-between;
+    padding-block-start: var(--footer-gap);
+    border-block-start: 1px solid var(--border);
+  }
+  .footer-legal__copyright {
+    margin: 0;
+    font-size: 1.3rem;
+    color: var(--muted-foreground);
+  }
+  .footer-legal__payments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .footer-legal__payment {
+    display: block;
+    width: 3.8rem;
+    height: 2.4rem;
+  }
+
+  /* Phone: the payment marks sit above the centred copyright. */
+  @media (max-width: 749px) {
+    .footer-legal {
+      flex-direction: column-reverse;
+      gap: calc(var(--spacing) * 4.5);
+      text-align: center;
+    }
+    .footer-legal__payments {
+      justify-content: center;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:blocks.footer_legal.name",
+  "settings": [
+    {
+      "type": "text",
+      "id": "copyright_name",
+      "label": "t:blocks.footer_legal.settings.copyright_name.label",
+      "info": "t:blocks.footer_legal.settings.copyright_name.info"
+    },
+    {
+      "type": "checkbox",
+      "id": "payment_enable",
+      "label": "t:blocks.footer_legal.settings.payment_enable.label",
+      "info": "t:blocks.footer_legal.settings.payment_enable.info",
+      "default": true
+    }
+  ],
+  "presets": [{ "name": "t:blocks.footer_legal.name" }]
+}
+{% endschema %}

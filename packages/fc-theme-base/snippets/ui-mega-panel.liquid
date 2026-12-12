@@ -1,0 +1,22 @@
+{% doc %}
+  One outlined panel in the mega menu: a title, a line of copy, a rule and a list of links, each with an arrow.
+  Styles are in `component-mega-menu.css`.
+
+  @param {string} title - The panel's title.
+  @param {string} [text] - The line under the title.
+  @param {string} links - The list's `<li>` items, each a `ui-mega-panel__option` link.
+  @param {string} [attributes] - Attributes for the panel, such as a theme block's `shopify_attributes`.
+
+  @example
+  {% render 'ui-mega-panel', title: 'Practice kits', text: 'Everything you need to start.', links: links %}
+{% enddoc %}
+<div class="ui-mega-panel" {{ attributes }}>
+  <span class="ui-mega-panel__title">{{ title | escape }}</span>
+  {%- if text != blank -%}
+    <span class="ui-mega-panel__desc">{{ text | escape }}</span>
+  {%- endif -%}
+  <span class="ui-mega-panel__rule"></span>
+  <ul class="ui-mega-panel__options list-unstyled" role="list">
+    {{- links -}}
+  </ul>
+</div>

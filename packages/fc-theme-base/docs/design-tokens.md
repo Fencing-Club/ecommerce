@@ -1,9 +1,26 @@
 # Design tokens
 
-The theme's design tokens are CSS variables defined once at the top of `assets/base.css`, which every layout loads.
+The theme's design tokens are CSS variables defined once: at the top of `assets/base.css`, which every layout loads,
+or by the two theme settings below.
 Colors and radii use [shadcn/ui's theme names](https://ui.shadcn.com/docs/theming) with Fencing Club's values.
 Spacing, type, shadows and motion use [Tailwind's theme variables](https://tailwindcss.com/docs/theme), which shadcn is
 built on, with Tailwind's values. Storybook's Foundations stories show each scale.
+
+## Theme settings
+
+Two tokens are the merchant's, in Theme settings > Brand. `snippets/theme-tokens.liquid` writes them, and `base.css`
+leaves them out, since it loads later and would win. Their defaults in `config/settings_schema.json` are Fencing
+Club's values.
+
+- **Primary color** writes `--primary`, the fill of main buttons, selected options, the announcement bar and the
+  header's top bar. `--primary-foreground` stays white, because dark bands such as the footer and newsletter also use
+  it as their light text. So the text on the primary color stays readable, the snippet darkens a color too light for
+  white text until it reaches 4.5:1.
+- **Corner radius** writes `--radius`, in steps of 2px. `base.css` derives the scale from it: `--radius-sm` and
+  `--radius-md` are 4px and 2px smaller, `--radius-xl` and `--radius-3xl` 4px and 12px larger, and a derived radius
+  below 0 draws square.
+
+No other setting writes a token.
 
 ## Rules
 
@@ -24,7 +41,8 @@ built on, with Tailwind's values. Storybook's Foundations stories show each scal
   fully rounded.
 - Controls come in three heights, as the Pen's Design language board has them: 36px for compact ones (`--spacing-9`),
   44px by default and for touch targets (`--spacing-11`), and 52px for checkout and Add to cart. Icon buttons are
-  square at 32px, 36px or 44px; filter chips are pills at 32px or 36px.
+  square at 32px, 36px or 44px; filter chips are pills at 32px or 36px. The quantity stepper is the one exception: 40px
+  (`--spacing-10`) in cart lines and 52px beside Add to cart.
 - Space with the step tokens, `--spacing-0-5` to `--spacing-24`, named after Tailwind's steps (its `p-4` is
   `--spacing-4`, 16px). Half steps use a hyphen: `--spacing-1-5`.
 - Size text with `--text-xs` to `--text-5xl` and their `--text-*--line-height` pairs, and weight it with
@@ -65,3 +83,9 @@ set on its own element, so a scope that swaps roles, such as the newsletter band
 on nested elements, each reading only roles set further out. Where the Pen uses a size off the scale, such as 13px or
 11px text, the component takes the nearest token. Section CSS, the inverted header and a few one-off colors still use
 raw values; they move to tokens as their components are restyled.
+
+Dawn's remaining classes (its buttons, fields, media, pop-ups, drawers, badges, collection card, grid and the password
+page) read Dawn's own variables, such as `--buttons-radius`, `--inputs-border-width` and `--page-width`. No theme
+setting writes them: `base.css` fixes them at the values Dawn's style settings last held, and they go when that CSS
+does. New code uses the tokens above instead. Dawn's color schemes, in Theme settings > Colors, still write the
+`--color-*` channels Dawn's CSS reads: the first scheme on every page, and the one the password page sections pick.

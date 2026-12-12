@@ -53,3 +53,19 @@ export const NoTopics = {
     await expect(canvas.getByRole('link', { name: 'Contact us' })).toBeVisible();
   },
 };
+
+/**
+ * On another page, the section's FAQ topics setting picks the topics to show in place of the page's own: here two of
+ * the FAQ page's topics on the About page, which links none.
+ */
+export const ChosenTopics = {
+  render: () => {
+    const [, returns, , programs] = pages.faq.metafields.custom.faq_topics.value;
+    return templateSection('page.faq', 'faq', { variables: { page: pages.about } })({ faq_topics: [returns, programs] });
+  },
+  play: async ({ canvas }) => {
+    const topics = canvas.getByRole('navigation', { name: 'FAQ topics' });
+    await expect(within(topics).getAllByRole('link').map((link) => link.textContent)).toEqual(['Returns', 'Programs']);
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Programs' })).toBeVisible();
+  },
+};

@@ -26,22 +26,26 @@
   color: var(--foreground);
 }
 
-.not-found__heading {
-  margin: 2.2rem 0 0;
-  font-family: var(--font-heading-family);
-  font-size: 4.8rem;
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: 0;
-  color: var(--foreground);
+/* The header group keeps the page's own scale: an Extra large heading at the 404's size over a Lead text at body size,
+   in a narrower column. */
+.not-found__header {
+  margin-top: 2.2rem;
 }
 
-.not-found__text {
+.not-found__header > .shopify-block > .block-group {
+  gap: 2rem;
+}
+
+.not-found__header .block-heading--xl {
+  font-size: 4.8rem;
+  line-height: 1.05;
+  letter-spacing: 0;
+}
+
+.not-found__header .block-text--lead {
   max-width: 52rem;
-  margin: 2rem 0 0;
   font-size: 1.6rem;
   line-height: 1.55;
-  color: var(--muted-foreground);
 }
 
 .not-found__search {
@@ -73,7 +77,7 @@
     font-size: 12.8rem;
   }
 
-  .not-found__heading {
+  .not-found__header .block-heading--xl {
     font-size: 3.8rem;
     line-height: 1.1;
   }
@@ -97,14 +101,29 @@
     font-size: 8.8rem;
   }
 
-  .not-found__heading {
+  .not-found__header {
     margin-top: 1.4rem;
+  }
+
+  .not-found__header > .shopify-block > .block-group {
+    gap: 1.4rem;
+  }
+
+  /* Phones set the page's copy flush left, so a centered heading and text read from the start too. */
+  .not-found__header > .shopify-block > .block-group--align-center {
+    align-items: flex-start;
+  }
+
+  .not-found__header :is(.block-heading--center, .block-text--center) {
+    text-align: start;
+  }
+
+  .not-found__header .block-heading--xl {
     font-size: 2.8rem;
     line-height: 1.12;
   }
 
-  .not-found__text {
-    margin-top: 1.4rem;
+  .not-found__header .block-text--lead {
     font-size: 1.5rem;
   }
 

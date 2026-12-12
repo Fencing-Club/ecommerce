@@ -1,6 +1,7 @@
 {{ 'section-home.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
-<div class="home-section">
+<div {% render 'section-shell-attributes', class: 'home-section' %}>
   {%- content_for 'block', type: 'group', id: 'header' -%}
   <div class="picks-grid">{%- content_for 'blocks' -%}</div>
 </div>
@@ -8,12 +9,44 @@
 {% schema %}
 {
   "name": "t:sections.featured_picks.name",
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "max_blocks": 3,
   "blocks": [{ "type": "_pick-card" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info"
+    }
+  ],
   "presets": [
     {
       "name": "t:sections.featured_picks.name",
+      "category": "t:categories.home",
       "blocks": [
         {
           "type": "group",

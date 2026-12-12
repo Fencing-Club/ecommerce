@@ -1,6 +1,7 @@
 {{ 'section-about.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
-<div class="about-section about-programs">
+<div {% render 'section-shell-attributes', class: 'about-section about-programs' %}>
   {%- content_for 'block', type: 'group', id: 'header' -%}
   <div class="about-programs__grid">{%- content_for 'blocks' -%}</div>
 </div>
@@ -8,11 +9,43 @@
 {% schema %}
 {
   "name": "t:sections.about_programs.name",
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "_program" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info"
+    }
+  ],
   "presets": [
     {
       "name": "t:sections.about_programs.name",
+      "category": "t:categories.about",
       "blocks": [
         {
           "type": "group",

@@ -15,6 +15,8 @@ the entry changes the answer everywhere it shows.
 | Contact page's quick answers | Page `custom.questions` | Question entries |
 
 The FAQ page links one row per topic under its heading, and each topic heads its questions with the first one open.
+The FAQ section's FAQ topics setting shows the topics it lists in place of the page's own, so the section can go on
+another page.
 The FAQ page and buying guide mark their questions up as a schema.org `FAQPage`; the FAQ page does so only while
 structured data is on. A place with no linked entries leaves its questions out.
 

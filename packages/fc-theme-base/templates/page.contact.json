@@ -7,6 +7,48 @@
     "form": {
       "type": "contact-form",
       "blocks": {
+        "header": {
+          "type": "group",
+          "static": true,
+          "settings": {
+            "direction": "column",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start"
+          },
+          "blocks": {
+            "eyebrow": {
+              "type": "text",
+              "settings": {
+                "text": "<p>Support</p>",
+                "style": "eyebrow",
+                "alignment": "left"
+              }
+            },
+            "heading": {
+              "type": "heading",
+              "settings": {
+                "heading": "How can we help?",
+                "tag": "h1",
+                "size": "xl",
+                "alignment": "left"
+              }
+            },
+            "text": {
+              "type": "text",
+              "settings": {
+                "text": "<p>Pick a topic to reach the right person, or send a note and we’ll route it. We reply within 2 business days.</p>",
+                "style": "lead",
+                "alignment": "left"
+              }
+            }
+          },
+          "block_order": [
+            "eyebrow",
+            "heading",
+            "text"
+          ]
+        },
         "topics": {
           "type": "_contact-topics",
           "static": true,
@@ -88,9 +130,6 @@
         }
       },
       "settings": {
-        "kicker": "Support",
-        "heading": "How can we help?",
-        "subtitle": "Pick a topic to reach the right person, or send a note and we’ll route it. We reply within 2 business days.",
         "form_heading": "Your details",
         "form_note": "Tell us how to reach you about your question.",
         "name_placeholder": "Your full name",

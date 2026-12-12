@@ -1,7 +1,7 @@
-{%- comment -%}
+{% doc %}
   The About hero's row of chapter links, one `_bout-link` per call of the bout. The first link is the chapter you're
   in, so it carries the heavier rule. Phones scroll the row sideways.
-{%- endcomment -%}
+{% enddoc %}
 <nav class="about-bout-nav" aria-label="{{ 'sections.about_hero.chapters' | t }}" {{ block.shopify_attributes }}>
   {%- content_for 'blocks' -%}
 </nav>

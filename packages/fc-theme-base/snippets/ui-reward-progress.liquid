@@ -1,0 +1,146 @@
+{% doc %}
+  UI/Reward progress: how far a total is from the store's free gifts and free US shipping, on one track, as the Pen's
+  Reward progress states draw it. The product page's buy box, the cart drawer and the cart page all render it.
+
+  Each stop sits at its share of the highest amount: a gift or truck marker, then its amount over the reward's name,
+  the gift's own name or Free gift when a tier has several. A sentence after the track names every reward with its
+  amount; it shows when the bar is under 400px wide, where the names hide, and screen readers always get it. The
+  message says what kind of reward is next, never the gift's name, so a long name can't stretch it. Renders nothing
+  when no reward is set up or there's nothing to count.
+
+  Stops are "amount:kind" text with the amount padded to the same length, so a text sort orders them by amount.
+
+  @param {number} [total] - The total to measure, in cents. Defaults to the cart's.
+  @param {string} [surface] - band: across its container with square corners, as under the cart drawer's header.
+    Default: a rounded box.
+
+  @example
+  {% render 'ui-reward-progress', surface: 'band' %}
+{% enddoc %}
+{%- liquid
+  capture shipping_text
+    render 'cart-free-shipping'
+  endcapture
+  capture tier_list
+    render 'cart-gift-tiers'
+  endcapture
+  assign shipping = shipping_text | plus: 0
+  assign stops = ''
+  if shipping > 0
+    assign padded = shipping | plus: 10000000000
+    assign stops = stops | append: ',' | append: padded | append: ':shipping'
+  endif
+  assign tiers = tier_list | strip | split: ','
+  for tier_text in tiers
+    assign padded = tier_text | plus: 10000000000
+    assign stops = stops | append: ',' | append: padded | append: ':gift'
+  endfor
+  assign stops = stops | remove_first: ',' | split: ',' | sort
+
+  assign progress_total = cart.total_price
+  if total != blank
+    assign progress_total = total
+  endif
+-%}
+{%- if stops.size > 0 and progress_total > 0 -%}
+  {%- liquid
+    assign highest = stops.last | split: ':' | first | minus: 10000000000
+    assign fill = progress_total | times: 100.0 | divided_by: highest
+    if fill > 100
+      assign fill = 100
+    endif
+    assign next_amount = 0
+    assign next_kind = ''
+    for stop in stops
+      assign amount = stop | split: ':' | first | minus: 10000000000
+      if progress_total < amount and next_amount == 0
+        assign next_amount = amount
+        assign next_kind = stop | split: ':' | last
+      endif
+    endfor
+    assign classes = 'ui-reward-progress'
+    if surface == 'band'
+      assign classes = classes | append: ' ui-reward-progress--band'
+    endif
+  -%}
+  <div class="{{ classes }}">
+    <p class="ui-reward-progress__message">
+      {%- if next_amount == 0 -%}
+        {%- render 'ui-icon', icon: 'gift', size: 16 -%}
+        <span>{{ 'general.rewards.unlocked' | t }}</span>
+      {%- else -%}
+        {%- assign remaining = next_amount | minus: progress_total | money_without_trailing_zeros -%}
+        {%- if next_kind == 'shipping' -%}
+          {%- render 'ui-icon', icon: 'truck', size: 16 -%}
+          <span>{{ 'general.rewards.shipping_remaining_html' | t: amount: remaining }}</span>
+        {%- else -%}
+          {%- render 'ui-icon', icon: 'gift', size: 16 -%}
+          <span>{{ 'general.rewards.gift_remaining_html' | t: amount: remaining }}</span>
+        {%- endif -%}
+      {%- endif -%}
+    </p>
+    <div class="ui-reward-progress__meter" aria-hidden="true">
+      <span class="ui-reward-progress__fill" data-reward-fill style="width: {{ fill | round: 2 }}%"></span>
+      {%- for stop in stops -%}
+        {%- liquid
+          assign amount = stop | split: ':' | first | minus: 10000000000
+          assign at = amount | times: 100.0 | divided_by: highest | round: 2
+          assign icon = 'gift'
+          if stop contains ':shipping'
+            assign icon = 'truck'
+          endif
+        -%}
+        <span class="ui-reward-progress__stop" style="--at: {{ at }}%"{% if progress_total >= amount %} data-reached{% endif %}>
+          {%- render 'ui-icon', icon: icon, size: 16 -%}
+        </span>
+      {%- endfor -%}
+    </div>
+    <div class="ui-reward-progress__labels" aria-hidden="true">
+      {%- assign previous_at = 0 -%}
+      {%- assign summary = '' -%}
+      {%- for stop in stops -%}
+        {%- liquid
+          assign amount = stop | split: ':' | first | minus: 10000000000
+          assign at = amount | times: 100.0 | divided_by: highest | round: 2
+          assign span = at | minus: previous_at | round: 2
+          assign previous_at = at
+          assign amount_money = amount | money_without_trailing_zeros
+
+          assign reward = 'general.rewards.free_shipping' | t
+          assign reward_words = 'general.rewards.stop_free_shipping' | t
+          if stop contains ':gift'
+            capture gift_name
+              render 'cart-gift-tier-name', amount: amount
+            endcapture
+            assign gift_name = gift_name | strip
+            if gift_name == blank
+              assign reward = 'general.rewards.free_gift' | t
+              assign reward_words = 'general.rewards.stop_free_gift' | t
+            else
+              assign reward = gift_name
+              assign first_letter = gift_name | slice: 0 | downcase
+              assign rest = gift_name | slice: 1, 200
+              assign reward_words = first_letter | append: rest
+            endif
+          endif
+
+          assign stop_words = 'general.rewards.stop' | t: reward: reward_words, amount: amount_money
+          if summary != blank
+            assign summary = summary | append: ', '
+          endif
+          assign summary = summary | append: stop_words
+        -%}
+        <span class="ui-reward-progress__label" style="--span: {{ span }}%">
+          <span class="ui-reward-progress__amount">{{ amount_money }}</span>
+          <span class="ui-reward-progress__reward">{{ reward | escape }}</span>
+        </span>
+      {%- endfor -%}
+    </div>
+    {%- liquid
+      assign first_letter = summary | slice: 0 | upcase
+      assign rest = summary | slice: 1, 500
+      assign summary = first_letter | append: rest
+    -%}
+    <p class="ui-reward-progress__summary">{{ 'general.rewards.summary' | t: rewards: summary }}</p>
+  </div>
+{%- endif -%}

@@ -3,11 +3,15 @@ import { articles, products } from '../fixtures.js';
 import { loadScript, renderLiquid, settings, snippet } from '../liquid.js';
 
 const suggestUrl = '/story/search/suggest';
-const category = (title, count) => ({ title, url: `#${title.toLowerCase()}`, object: { products_count: count } });
-// Theme settings name the Popular categories menu; linklists holds its links.
+const category = (title, count) => ({ title, url: `#${title.toLowerCase()}`, products_count: count });
+// Theme settings > Popular collections.
 const searchGlobals = {
-  settings: { ...settings, predictive_search_enabled: true, predictive_search_show_price: true, popular_categories_menu: 'popular-categories' },
-  linklists: { 'popular-categories': { links: [category('Masks', 12), category('Jackets', 18), category('Weapons', 24)] } },
+  settings: {
+    ...settings,
+    predictive_search_enabled: true,
+    predictive_search_show_price: true,
+    popular_collections: [category('Masks', 12), category('Jackets', 18), category('Weapons', 24)],
+  },
   routes: { root_url: '/', search_url: '/search' },
 };
 

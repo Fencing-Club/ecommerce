@@ -2081,7 +2081,8 @@ input:disabled + .ui-checkbox-field__copy {
 }
 
 
-/* UI/Price: on sale, the sale price leads in red and the regular price follows it, struck through. */
+/* UI/Price: on sale, the sale price leads in red and the regular price follows it, struck through: to its right, or
+   above it, lined up on the right. Screen readers hear the sale price first either way. */
 .ui-price { display: flex; flex-direction: column; gap: var(--spacing-0-5); }
 .ui-price__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2-5); }
 .ui-price__amount {
@@ -2110,6 +2111,7 @@ input:disabled + .ui-checkbox-field__copy {
   .ui-price--lg .ui-price__amount { font-size: var(--text-3xl); }
   .ui-price--lg .ui-price__compare { font-size: var(--text-lg); }
 }
+.ui-price--compare-above .ui-price__row { flex-direction: column-reverse; align-items: flex-end; gap: 0; }
 
 /* UI/Accordion: motion.js grows and fades the content. While it closes, [data-closing] keeps the icon closed. */
 .ui-accordion__summary {
@@ -2310,6 +2312,116 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-notice--destructive > .ui-icon { color: var(--destructive); }
 .ui-notice__dismiss { flex: none; margin: calc(var(--spacing-2) * -1) calc(var(--spacing-2) * -1) calc(var(--spacing-2) * -1) 0; }
 
+/* UI/Trust line: an icon beside a short reassurance. It takes its color from where it sits; the cart's small print is
+   muted. */
+.ui-trust-line {
+  display: flex;
+  gap: var(--spacing-2-5);
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.ui-trust-line > .ui-icon { flex: none; }
+.ui-trust-line__text { display: flex; flex-wrap: wrap; column-gap: var(--spacing-1-5); }
+.ui-trust-line__title { font-weight: var(--font-weight-semibold); }
+.ui-trust-line__detail { color: var(--muted-foreground); }
+.ui-trust-line--sm { gap: var(--spacing-1-5); font-size: var(--text-xs); }
+
+/* UI/Reward progress: a green box, or a band across the cart drawer, with the message, a track whose markers sit at
+   each reward's share of the highest amount, and each amount over its reward's name. Every label ends where its
+   marker ends, as the last one does at the track's end, so each amount sits under its icon. Under 400px wide the
+   names hide and the sentence after them shows; screen readers always get the sentence. */
+.ui-reward-progress {
+  --marker: 3.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border-radius: var(--radius-xl);
+  background: #f0fdf4; /* green-50 */
+  container-type: inline-size;
+}
+.ui-reward-progress--band { padding: var(--spacing-4) var(--spacing-6); border-radius: 0; }
+@media screen and (max-width: 749px) {
+  .ui-reward-progress--band { padding-inline: var(--spacing-4); }
+}
+.ui-reward-progress__message {
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--text-sm--line-height);
+}
+.ui-reward-progress__message > .ui-icon { flex: none; color: #008236; /* green-700 */ }
+.ui-reward-progress__meter { position: relative; height: var(--marker); }
+.ui-reward-progress__meter::before,
+.ui-reward-progress__fill {
+  position: absolute;
+  top: calc(50% - 0.3rem);
+  left: 0;
+  height: 0.6rem;
+  border-radius: 999px;
+}
+.ui-reward-progress__meter::before { right: 0; background: #b9f8cf; /* green-200 */ content: ''; }
+.ui-reward-progress__fill { background: #008236; /* green-700 */ transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.ui-reward-progress__stop {
+  position: absolute;
+  top: 0;
+  left: clamp(calc(var(--marker) / 2), var(--at), calc(100% - var(--marker) / 2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--marker);
+  height: var(--marker);
+  border: 0.15rem solid #b9f8cf; /* green-200 */
+  border-radius: 50%;
+  background: var(--background);
+  color: #008236; /* green-700 */
+  transform: translateX(-50%);
+}
+.ui-reward-progress__stop[data-reached] { border-color: #008236; /* green-700 */ background: #008236; /* green-700 */ color: var(--background); }
+.ui-reward-progress__stop:last-child { right: 0; left: auto; transform: none; }
+.ui-reward-progress__labels { display: flex; }
+.ui-reward-progress__label {
+  display: flex;
+  flex: 0 0 var(--span);
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  padding-left: var(--spacing-2);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+  text-align: right;
+}
+/* --span runs from the previous marker's centre to this one's; the first label takes half a marker more and the
+   last half a marker less, so each ends at its marker's right edge. */
+.ui-reward-progress__label:first-child { flex-basis: calc(var(--span) + var(--marker) / 2); }
+.ui-reward-progress__label:last-child { flex-basis: calc(var(--span) - var(--marker) / 2); }
+.ui-reward-progress__label:only-child { flex-basis: 100%; }
+.ui-reward-progress__amount { color: var(--foreground); font-weight: var(--font-weight-semibold); }
+.ui-reward-progress__reward { color: var(--muted-foreground); }
+.ui-reward-progress__summary { margin: 0; color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.4; }
+@container (width >= 400px) {
+  .ui-reward-progress__summary {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@container (width < 400px) {
+  .ui-reward-progress__reward { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-reward-progress__fill { transition: none; }
+}
+
 /* UI/Toast: the toaster holds it at the edge and side the theme settings pick, bottom right by default. Phones show it
    across that edge. It keeps clear of bars that carry data-toast-avoid, such as the header at the top and the buy bar
    at the bottom, and stays over them and under the cart panel. Toasts share one grid cell, so a new one arrives over
@@ -2396,7 +2508,7 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-quantity-stepper {
   display: inline-flex;
   align-items: stretch;
-  height: var(--spacing-11);
+  height: var(--spacing-10);
   border: 1px solid var(--input);
   border-radius: var(--radius-md);
   background: var(--background);
@@ -2407,7 +2519,7 @@ a.ui-rating__count:hover { color: var(--foreground); }
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--spacing-11);
+  width: var(--spacing-10);
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);

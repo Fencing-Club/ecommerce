@@ -1,0 +1,24 @@
+{% doc %}
+  The product's star rating and review count from the reviews app's reviews.rating and reviews.rating_count fields.
+  The count links to the Reviews part under the buy box. Renders nothing without a rating.
+{% enddoc %}
+{%- assign rating = product.metafields.reviews.rating.value -%}
+{%- if rating != blank -%}
+  <div class="product-page__rating" {{ block.shopify_attributes }}>
+    {%- render 'ui-rating',
+      rating: rating.rating,
+      max: rating.scale_max,
+      count: product.metafields.reviews.rating_count.value,
+      url: '#product-reviews',
+      size: 'md'
+    -%}
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.buy_rating.name",
+  "settings": [{ "type": "paragraph", "content": "t:blocks.buy_rating.settings.source.content" }],
+  "presets": [{ "name": "t:blocks.buy_rating.name" }]
+}
+{% endschema %}
