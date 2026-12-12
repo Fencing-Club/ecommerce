@@ -43,3 +43,10 @@
   .related-products__heading { font-size: var(--text-2xl); }
   .related-products__list { grid-auto-columns: 16rem; gap: 1.2rem; }
 }
+
+/* Where the row swipes sideways on a touch screen, a swipe on a photo moves the row too: each card keeps its first
+   photo and has no progress bar, as the Pen's phone board draws it. */
+@media screen and (max-width: 989px) and (hover: none) {
+  .related-products__list .ui-product-card__track { overflow-x: hidden; overscroll-behavior-x: auto; }
+  .related-products__list .ui-product-card__progress { display: none; }
+}
