@@ -84,7 +84,9 @@ row, so Overview doesn't repeat the product title, and no part has an eyebrow.
 - Related guides is a row for each Journal article the product links in `custom.articles`: photo, title, excerpt and
   date.
 - A part carries its label and anchor in `data-product-section` and `id`, so the section's links and the buy bar's
-  find it. Related guides has neither.
+  find it. Related guides has neither. The links scroll smoothly, unless the shopper asks for less motion, and on
+  desktop bring the part's top to the buy bar's bottom edge. A buy bar link to a part further up keeps the header from
+  sliding back over the bar.
 - Questions shows every question, with the first open.
 - Care symbols are `snippets/ui-care-symbol.liquid`, matching the Pen's Icon/Care set.
 

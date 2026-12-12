@@ -70,6 +70,13 @@ class ProductPage extends HTMLElement {
     if (!(event.target instanceof Element)) return;
     const photo = event.target.closest('[data-photo-open]');
     if (photo) return document.getElementById(photo.getAttribute('aria-controls') ?? '')?.closest('photo-viewer')?.show(Number(photo.dataset.photoOpen ?? 0), photo);
+    // Scrolling up brings the header back over the buy bar, so a bar link to a part further up keeps the header away.
+    // A part is further up when its top is above the bar's bottom edge, where the link brings it.
+    const sectionLink = event.target.closest('a.product-sticky__link');
+    const barEdge = sectionLink?.closest('[data-product-sticky]')?.getBoundingClientRect().bottom ?? 0;
+    if (sectionLink && document.getElementById(sectionLink.hash.slice(1))?.getBoundingClientRect().top < barEdge - 1) {
+      document.querySelector('sticky-header')?.dispatchEvent(new Event('preventHeaderReveal'));
+    }
     const guide = event.target.closest('a[aria-haspopup="dialog"][aria-controls]');
     if (!guide || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     // The size chart's dialog sits in a ui-drawer, which opens it and puts focus back on the link when it closes.

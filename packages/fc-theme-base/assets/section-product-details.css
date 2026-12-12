@@ -3,6 +3,11 @@
    opening its content in a sheet from the bottom, like quick add. A part's content is styled for phones first, since
    on phones it only ever shows in the sheet. */
 .product-details { display: block; }
+/* Links to the parts, here, in the buy bar and on the rating, scroll there smoothly rather than jump, unless the
+   shopper asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-product-section]) { scroll-behavior: smooth; }
+}
 .product-details__nav { display: none; }
 .product-details__parts { padding-bottom: 3.2rem; }
 

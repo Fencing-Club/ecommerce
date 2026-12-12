@@ -248,6 +248,8 @@
     min-height: 7.2rem;
     padding-block: 0;
   }
+  /* A link to one of the product details' parts brings its top to the bar's bottom edge: 7.2rem and the rule. */
+  [data-product-section] { scroll-margin-top: calc(7.2rem + 1px); }
   .product-sticky__product { display: flex; flex: 0 1 auto; gap: 1.2rem; align-items: center; min-width: 0; }
   .product-sticky__photo { display: block; flex: none; width: 4.4rem; height: 4.4rem; overflow: hidden; border-radius: 0.8rem; background: var(--muted); }
   .product-sticky__photo img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
