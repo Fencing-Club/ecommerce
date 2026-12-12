@@ -86,7 +86,9 @@
       "ships": "Ships {{ date }}",
       "opens": "Checkout opens {{ date }}",
       "away_through": "We're away through {{ date }}",
-      "cart_ships": "Shipping, ships {{ date }}"
+      "cart_ships": "Shipping, ships {{ date }}",
+      "ready": "Ready {{ date }}",
+      "delivers_from": "From {{ date }}"
     }
   },
   "newsletter": {

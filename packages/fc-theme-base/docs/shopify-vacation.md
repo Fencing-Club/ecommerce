@@ -15,6 +15,10 @@ and nothing outside their phases.
 | Announcement bar | Away | "Orders placed now ship Jan 6." | "We're away through Jan 4. Checkout opens again Jan 5." |
 | Product page ships row | Away | "Ships Jan 6 / We're away through Jan 4" | "Checkout opens Jan 5 / We're away through Jan 4" |
 | Cart's Shipping row | Away | "Shipping, ships Jan 6" | "Checkout opens Jan 5" |
+| Product page pickup row | Away | "Pick up in Woodinville / Ready Jan 6" | Hidden |
+| Product page local delivery row | Away | "Local delivery within 8 miles / From Jan 6" | Hidden |
+
+Each date keeps a no-break space between month and day, so a line never wraps between them.
 
 ## The announcement
 
@@ -28,3 +32,10 @@ only a slide marked `data-carousel-only`; the bar's styles hide the others and t
 While the store is away, the ships row under the buy buttons says when an in-stock variant ships, with no countdown,
 or when checkout opens again. A variant on pre-order keeps its own ship date. The cart's Shipping row shows only when
 shipping is free, as at other times, and its label carries the ship date.
+
+## Pickup and local delivery
+
+While the store is away and orders keep coming in, the pickup row and the Store details drawer say pickup is ready on
+the ship date, and the local delivery row that it runs from then, as Merchant Kit's checkout renames those options.
+With orders paused, both rows stay hidden: nothing can be ordered, and the ships row already says when checkout
+opens.

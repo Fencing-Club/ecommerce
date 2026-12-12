@@ -1,5 +1,5 @@
 import { expect, waitFor, within } from 'storybook/test';
-import { loadScript, loadStylesheet, snippet } from '../liquid.js';
+import { loadScript, loadStylesheet, snippet, vacationShop } from '../liquid.js';
 import { products } from '../fixtures.js';
 
 const jacket = products[0];
@@ -20,6 +20,7 @@ const variant = (stores) => ({ id: 4601, title: '46 / Right', available: true, s
 const product = (first = variant([woodinville])) => ({ ...jacket, has_only_default_variant: false, first_available_variant: first });
 
 const rows = snippet('product-pickup');
+const list = (html) => `<div class="product-page__trust" role="list"><div class="shopify-block" role="listitem">${html}</div></div>`;
 
 /**
  * `snippets/product-pickup.liquid`: the pickup rows in the list under the buy buttons, where its block's wrapper is a
@@ -28,7 +29,7 @@ const rows = snippet('product-pickup');
 export default {
   title: 'Components/Product pickup',
   loaders: [loadStylesheet('section-main-product.css'), loadScript('ui-drawer.js')],
-  render: (args) => `<div class="product-page__trust" role="list"><div class="shopify-block" role="listitem">${rows(args)}</div></div>`,
+  render: (args) => list(rows(args)),
   args: { product: product(), variant: variant([woodinville, partnerWarehouse]), id: 'StoreDetails', size: '46' },
 };
 
@@ -115,5 +116,38 @@ export const SoldOut = {
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('listitem')).not.toBeInTheDocument();
     await expect(canvas.queryByText(/pick ?up/i)).not.toBeInTheDocument();
+  },
+};
+
+const away = vacationShop('away', 'keep');
+const localDelivery = { local_delivery: true, delivery_radius: 8, delivery_time: 'Next business day' };
+
+/**
+ * While the store is away on a vacation set in Merchant Kit and still taking orders, pickup is ready and local delivery
+ * runs from the day orders ship, as checkout names those options.
+ */
+export const WhileAway = {
+  args: localDelivery,
+  render: (args) => list(snippet('product-pickup', { globals: { shop: away.shop } })(args)),
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole('listitem')).toHaveTextContent(new RegExp(`^Pick up in Woodinville Ready ${away.dates.ships} Store details`));
+    await expect(canvas.getByText(`From ${away.dates.ships}`)).toBeVisible();
+    await expect(canvas.queryByText(/Usually ready|Next business day/)).not.toBeInTheDocument();
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Store details' }));
+    const drawer = within(await canvas.findByRole('dialog', { name: 'Store details' }));
+    await waitFor(() => expect(drawer.getByRole('listitem')).toHaveTextContent(`Pickup available Ready ${away.dates.ships}`));
+  },
+};
+
+const paused = vacationShop('away', 'pause');
+
+/** With orders paused, checkout is closed, so neither row shows; the ships row says when checkout opens. */
+export const WhileAwayOrdersPaused = {
+  args: localDelivery,
+  render: (args) => list(snippet('product-pickup', { globals: { shop: paused.shop } })(args)),
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('listitem')).not.toBeInTheDocument();
+    await expect(canvas.queryByText(/pick ?up|local delivery/i)).not.toBeInTheDocument();
   },
 };

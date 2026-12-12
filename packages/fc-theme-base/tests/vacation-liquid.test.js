@@ -19,12 +19,15 @@ const vacation = (orders = 'keep') => ({
   notice: { daysBefore: 7, message: 'Traveling to our factories', link: null },
 });
 
-/** The words `vacation-text` gives for `text` on `day`, at noon in the store's time zone, as the shopper reads them. */
+/**
+ * The words `vacation-text` gives for `text` on `day`, at noon in the store's time zone, as the shopper reads them: a
+ * no-break space reads as a space.
+ */
 const words = (text, day, value = vacation()) => {
   vi.setSystemTime(new Date(`${day}T12:00:00`));
   const container = document.createElement('div');
   container.innerHTML = engine.renderFileSync('vacation-text', { text }, { globals: { shop: { metafields: { 'app--459324915713': { vacation: { value } } } } } });
-  return container.textContent.trim();
+  return container.textContent.replace(/\s+/g, ' ').trim();
 };
 
 beforeEach(() => {
@@ -52,7 +55,7 @@ describe('vacation words', () => {
     expect(words('notice', '2026-12-28', vacation('pause'))).toBe("We're away through Jan 4. Checkout opens again Jan 5.");
   });
 
-  it.each(['ships', 'away', 'cart'])('leaves the %s words out until the store is away', (text) => {
+  it.each(['ships', 'away', 'cart', 'ready', 'delivery'])('leaves the %s words out until the store is away', (text) => {
     expect(words(text, '2026-12-23')).toBe('');
     expect(words(text, '2027-01-05')).toBe('');
   });
@@ -66,6 +69,16 @@ describe('vacation words', () => {
   it('gives the day checkout opens while away with orders paused', () => {
     expect(words('ships', '2026-12-28', vacation('pause'))).toBe('Checkout opens Jan 5');
     expect(words('cart', '2026-12-28', vacation('pause'))).toBe('Checkout opens Jan 5');
+  });
+
+  it('dates pickup and local delivery from the ship date while away', () => {
+    expect(words('ready', '2026-12-24')).toBe('Ready Jan 6');
+    expect(words('delivery', '2027-01-04')).toBe('From Jan 6');
+  });
+
+  it('leaves out pickup and local delivery while orders are paused', () => {
+    expect(words('ready', '2026-12-28', vacation('pause'))).toBe('');
+    expect(words('delivery', '2026-12-28', vacation('pause'))).toBe('');
   });
 
   it('starts the notice on the day the vacation starts when it runs no days ahead', () => {
