@@ -61,6 +61,10 @@ function sourceIcon(issue: Pick<Issue, "since" | "sources">) {
   return issue.sources.some(({ kind }) => kind === "app") ? "apps" : "code"
 }
 
+/** Shows a part of an issue only on a wide row, or only on a phone's. */
+const wideOnly = "@container (inline-size <= 500px) none, auto"
+const phoneOnly = "@container (inline-size <= 500px) auto, none"
+
 /** An issue's stable name, for its controls' IDs. */
 const issueId = (issue: Pick<Issue, "rule" | "key">) => `${issue.rule}-${issue.key}`.replace(/[^\w-]/g, "-")
 
@@ -158,85 +162,101 @@ function IssueItem({ context, issue, first }: { context: ListContext; issue: Iss
   const listable = kind !== "home"
   const phrase = pagesPhrase(t, issue.pages)
   const menuId = `${id}-menu`
+  const primary =
+    action.kind === "code" ? (
+      <s-button commandFor={issueDialogIds.code} command="--show" onClick={() => context.onViewCode(issue)}>
+        {action.label}
+      </s-button>
+    ) : (
+      <s-button href={action.href}>{action.label}</s-button>
+    )
   return (
     <s-box border="base" borderStyle={first ? "none" : "solid none none none"}>
-      <s-box padding="base">
-        <s-grid gridTemplateColumns="auto 1fr auto" gap="small-200 base" alignItems="start">
-          <s-icon
-            type={issue.severity === "error" ? "x-circle" : "alert-triangle"}
-            tone={issue.severity === "error" ? "critical" : "warning"}
-          />
-          <s-stack gap="small-200">
-            <s-stack gap="small-100">
-              <s-text type="strong">{title}</s-text>
-              <s-text>{issueBody(t, i18n, issue)}</s-text>
+      {/* On a phone the row keeps the title and count, with the main button under them. */}
+      <s-query-container>
+        <s-box padding="base">
+          <s-grid
+            gridTemplateColumns="auto 1fr auto"
+            gap="@container (inline-size <= 500px) small-200, small-200 base"
+            alignItems="start"
+          >
+            <s-icon
+              type={issue.severity === "error" ? "x-circle" : "alert-triangle"}
+              tone={issue.severity === "error" ? "critical" : "warning"}
+            />
+            <s-stack gap="small-200">
+              <s-stack gap="small-100">
+                <s-text type="strong">{title}</s-text>
+                <s-box display={wideOnly}>
+                  <s-text>{issueBody(t, i18n, issue)}</s-text>
+                </s-box>
+              </s-stack>
+              <s-stack direction="inline" gap="small-200" alignItems="center">
+                <s-text color="subdued">
+                  {issueMeta(t, i18n, issue, context.checkedByKind.get(kind ?? "product") ?? 0, now, timeZone)}
+                </s-text>
+                {features.map((feature) => (
+                  <s-box key={feature} display={wideOnly}>
+                    <s-badge>{t(`features.${feature}`)}</s-badge>
+                  </s-box>
+                ))}
+              </s-stack>
+              {source ? (
+                <s-box display={wideOnly}>
+                  <s-stack direction="inline" gap="small-200" alignItems="center">
+                    <s-icon type={sourceIcon(issue)} tone="neutral" size="small" />
+                    <s-text color="subdued">{source}</s-text>
+                  </s-stack>
+                </s-box>
+              ) : null}
+              <s-box display={phoneOnly}>{primary}</s-box>
             </s-stack>
             <s-stack direction="inline" gap="small-200" alignItems="center">
-              <s-text color="subdued">
-                {issueMeta(t, i18n, issue, context.checkedByKind.get(kind ?? "product") ?? 0, now, timeZone)}
-              </s-text>
-              {features.map((feature) => (
-                <s-badge key={feature}>{t(`features.${feature}`)}</s-badge>
-              ))}
-            </s-stack>
-            {source ? (
-              <s-stack direction="inline" gap="small-200" alignItems="center">
-                <s-icon type={sourceIcon(issue)} tone="neutral" size="small" />
-                <s-text color="subdued">{source}</s-text>
-              </s-stack>
-            ) : null}
-          </s-stack>
-          <s-stack direction="inline" gap="small-200" alignItems="center">
-            {action.kind === "code" ? (
-              <s-button commandFor={issueDialogIds.code} command="--show" onClick={() => context.onViewCode(issue)}>
-                {action.label}
-              </s-button>
-            ) : (
-              <s-button href={action.href}>{action.label}</s-button>
-            )}
-            <s-button
-              variant="tertiary"
-              icon="menu-horizontal"
-              commandFor={menuId}
-              accessibilityLabel={t("actions.issueMenu", { title })}
-            />
-            <s-menu id={menuId} accessibilityLabel={t("actions.issueMenu", { title })}>
-              {listable ? (
-                <s-button
-                  icon="refresh"
-                  disabled={context.running}
-                  onClick={() => context.onCheck(pageIdsOf(issue.pages))}
-                >
-                  {t("actions.checkPages", { count: issue.pages.length })}
-                </s-button>
-              ) : null}
-              {!listable && action.kind !== "code" ? (
-                <s-button
-                  icon="code"
-                  commandFor={issueDialogIds.code}
-                  command="--show"
-                  onClick={() => context.onViewCode(issue)}
-                >
-                  {t("actions.viewCode")}
-                </s-button>
-              ) : null}
-              <s-button icon="hide" onClick={() => context.onIgnore(issue, listable ? pageIdsOf(issue.pages) : null)}>
-                {listable
-                  ? t("actions.ignoreForThese", { count: issue.pages.length, noun: pagesNoun(t, issue.pages) })
-                  : t("actions.ignore")}
-              </s-button>
-            </s-menu>
-            {listable ? (
+              <s-box display={wideOnly}>{primary}</s-box>
               <s-button
                 variant="tertiary"
-                icon={expanded ? "chevron-up" : "chevron-down"}
-                accessibilityLabel={t(expanded ? "actions.hide" : "actions.show", { pages: phrase })}
-                onClick={() => setExpanded(!expanded)}
+                icon="menu-horizontal"
+                commandFor={menuId}
+                accessibilityLabel={t("actions.issueMenu", { title })}
               />
-            ) : null}
-          </s-stack>
-        </s-grid>
-      </s-box>
+              <s-menu id={menuId} accessibilityLabel={t("actions.issueMenu", { title })}>
+                {listable ? (
+                  <s-button
+                    icon="refresh"
+                    disabled={context.running}
+                    onClick={() => context.onCheck(pageIdsOf(issue.pages))}
+                  >
+                    {t("actions.checkPages", { count: issue.pages.length })}
+                  </s-button>
+                ) : null}
+                {!listable && action.kind !== "code" ? (
+                  <s-button
+                    icon="code"
+                    commandFor={issueDialogIds.code}
+                    command="--show"
+                    onClick={() => context.onViewCode(issue)}
+                  >
+                    {t("actions.viewCode")}
+                  </s-button>
+                ) : null}
+                <s-button icon="hide" onClick={() => context.onIgnore(issue, listable ? pageIdsOf(issue.pages) : null)}>
+                  {listable
+                    ? t("actions.ignoreForThese", { count: issue.pages.length, noun: pagesNoun(t, issue.pages) })
+                    : t("actions.ignore")}
+                </s-button>
+              </s-menu>
+              {listable ? (
+                <s-button
+                  variant="tertiary"
+                  icon={expanded ? "chevron-up" : "chevron-down"}
+                  accessibilityLabel={t(expanded ? "actions.hide" : "actions.show", { pages: phrase })}
+                  onClick={() => setExpanded(!expanded)}
+                />
+              ) : null}
+            </s-stack>
+          </s-grid>
+        </s-box>
+      </s-query-container>
       {listable && expanded ? <PageRows context={context} issue={issue} /> : null}
     </s-box>
   )
@@ -297,19 +317,17 @@ function PageRow({ context, issue, page }: { context: ListContext; issue: Issue;
             <s-text>{name}</s-text>
             <s-text color="subdued">{page.path}</s-text>
           </s-stack>
-          <s-box display="@container (inline-size <= 500px) none, auto">
+          <s-box display={wideOnly}>
             {value ? <s-badge tone={issue.severity === "error" ? "critical" : "warning"}>{value.text}</s-badge> : null}
           </s-box>
-          <s-box display="@container (inline-size <= 500px) none, auto">
+          <s-box display={wideOnly}>
             {test ? (
               <s-link href={test} target="_blank">
                 {t("actions.testWithGoogle")}
               </s-link>
             ) : null}
           </s-box>
-          <s-box display="@container (inline-size <= 500px) none, auto">
-            {fix ? <s-link href={fix.href}>{fix.label}</s-link> : null}
-          </s-box>
+          <s-box display={wideOnly}>{fix ? <s-link href={fix.href}>{fix.label}</s-link> : null}</s-box>
           <s-stack direction="inline">
             <s-button
               variant="tertiary"

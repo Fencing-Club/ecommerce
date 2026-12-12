@@ -674,9 +674,12 @@ function PasswordSection({
           }}
         >
           <s-stack gap="small-200">
-            <s-grid gridTemplateColumns="1fr auto" gap="small-200" alignItems="end">
+            {/* The label sits above the row, so the button stays level with the field when an error shows under it. */}
+            <s-text>{t("password.label")}</s-text>
+            <s-grid gridTemplateColumns="1fr auto" gap="small-200" alignItems="start">
               <s-password-field
                 label={t("password.label")}
+                labelAccessibilityVisibility="exclusive"
                 value={password}
                 autocomplete="off"
                 error={shownError}
@@ -690,6 +693,7 @@ function PasswordSection({
               </s-button>
             </s-grid>
             <s-text color="subdued">{t("password.help")}</s-text>
+            <s-link href="shopify://admin/online_store/preferences">{t("password.find")}</s-link>
           </s-stack>
         </form>
       </s-stack>

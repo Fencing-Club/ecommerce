@@ -18,7 +18,8 @@ back if it returns.
 
 - **Each morning** at about 6 AM in the shop's time zone, from the hourly cron, for each connected shop that has
   opened the Structured data or Issues page. Shops that never look aren't checked. The time zone is read from Shopify
-  when the shop is first checked and refreshed by the daily run.
+  when the shop is first checked and refreshed by the daily run. If Shopify can't answer, the request fails rather than
+  storing a guess, and the next one asks again.
 - **The first time staff look**: the Issues page or its card on the Structured data page starts the first check, so
   results come without waiting for the morning.
 - **Check now** on the Issues page, and **Check these pages** for one issue's pages after a fix.
@@ -31,9 +32,11 @@ then sends the next. A message that fails is retried twice; a check still runnin
 ## A store behind a password
 
 Every page of a closed store leads to `/password`. Staff can enter the storefront password on the Issues page; the
-Worker posts it to `/password` like a visitor and reads pages with the cookie it gets back. The password is kept in
-D1 and used for nothing else. Without one, a check ends waiting for it; a password that stops working ends the check
-the same way, and the page asks again. A store that removes its password is checked the next morning.
+Worker posts it to `/password` like a visitor and keeps the cookies Shopify sets. Shopify sets them for a wrong password
+too, so the Worker loads the home page with them: the password worked if that page isn't `/password`. Pages are then
+read with those cookies. The password is kept in D1 and used for nothing else. Without one, a check ends waiting for
+it; a password that stops working ends the check the same way, and the page asks again. A store that removes its
+password is checked the next morning.
 
 ## What counts as a problem
 

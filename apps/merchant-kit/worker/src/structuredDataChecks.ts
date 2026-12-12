@@ -113,10 +113,17 @@ export async function openStorefront(shop: string, password: string | null): Pro
     .filter(Boolean)
     .join("; ")
   const location = login.headers.get("location") ?? ""
-  if (!cookie.includes("storefront_digest=") || location.includes("/password")) {
+  if (!cookie || location.includes("/password")) {
     return { status: "password", wrong: true }
   }
-  return { status: "open", storefront: { origin, cookie } }
+  // Which cookie holds the password is Shopify's business, so the home page answers whether the cookies opened it.
+  const opened = await load(`${origin}/`, cookie).catch(() => null)
+  if (!opened) {
+    return { status: "unreachable" }
+  }
+  return isPasswordPage(opened)
+    ? { status: "password", wrong: true }
+    : { status: "open", storefront: { origin, cookie } }
 }
 
 /** The pages a store's sitemap lists, the home page first, or null when the sitemap can't be read. */
@@ -138,14 +145,17 @@ export async function listPages({ origin, cookie }: Storefront): Promise<ListedP
   return [home, ...listed].filter(({ path }) => !seen.has(path) && Boolean(seen.add(path)))
 }
 
-/** A shop's check settings, made the first time with its time zone from Shopify. */
+/**
+ * A shop's check settings, made the first time with its time zone from Shopify. Reading the time zone fails rather
+ * than guessing, so a guess isn't stored and the next call asks Shopify again.
+ */
 export async function shopSettings(env: Env, shop: string) {
   const db = database(env)
   const stored = await db.select().from(settings).where(eq(settings.shop, shop)).get()
   if (stored) {
     return stored
   }
-  const timeZone = await shopTimeZone(env, shop).catch(() => "UTC")
+  const timeZone = await shopTimeZone(env, shop)
   await db.insert(settings).values({ shop, timeZone }).onConflictDoNothing()
   return (
     (await db.select().from(settings).where(eq(settings.shop, shop)).get()) ?? { ...defaultSettings, shop, timeZone }
@@ -157,7 +167,7 @@ const defaultSettings = { alerts: true, alertEmail: null, storefrontPassword: nu
 async function shopTimeZone(env: Env, shop: string) {
   const admin = await shopAdmin(env, shop)
   if (!admin) {
-    return "UTC"
+    throw new Error(`${shop} has no access token to read its time zone with`)
   }
   const data = await request<{ shop: { ianaTimezone: string } }>(admin, "query CheckZone { shop { ianaTimezone } }")
   return data.shop.ianaTimezone
@@ -252,7 +262,8 @@ async function shopPages(env: Env, shop: string, ids: readonly number[]) {
 
 async function planPages(env: Env, checkId: number, pageIds: readonly number[]) {
   const db = database(env)
-  for (const part of chunks(pageIds, 45)) {
+  // Three values a row: the check, the page and its outcome.
+  for (const part of chunks(pageIds, 30)) {
     await db
       .insert(pageChecks)
       .values(part.map((pageId) => ({ checkId, pageId })))

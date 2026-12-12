@@ -61,7 +61,7 @@ function fakeStorefront() {
       .join("")}</urlset>`
 
   function visit(path: string, cookie: string | null) {
-    if (state.password && !cookie?.includes("storefront_digest=open")) {
+    if (state.password && !cookie?.includes("_shopify_essential=open")) {
       return answer(`${origin}/password`, html("Opening soon"))
     }
     state.visits.push(path)
@@ -79,12 +79,16 @@ function fakeStorefront() {
   }
 
   function login(body: string) {
+    // Shopify sets its session cookie either way; only the right password makes it open the store.
     if (new URLSearchParams(body).get("password") !== state.password) {
-      return answer(`${origin}/password`, html("Opening soon"))
+      return answer(`${origin}/password`, null, {
+        status: 302,
+        headers: { location: `${origin}/`, "set-cookie": "_shopify_essential=locked; path=/; HttpOnly" }
+      })
     }
     return answer(`${origin}/password`, null, {
       status: 302,
-      headers: { location: `${origin}/`, "set-cookie": "storefront_digest=open; path=/; HttpOnly" }
+      headers: { location: `${origin}/`, "set-cookie": "_shopify_essential=open; path=/; HttpOnly" }
     })
   }
 
@@ -94,7 +98,9 @@ function fakeStorefront() {
 /** Shopify's answers to the checks' Admin API queries: the shop's time zone, name and email. */
 function adminAnswer(query: string) {
   if (query.includes("query CheckZone")) {
-    return Response.json({ data: { shop: { ianaTimezone: "America/Los_Angeles" } } })
+    return shopify.down
+      ? new Response(null, { status: 503 })
+      : Response.json({ data: { shop: { ianaTimezone: "America/Los_Angeles" } } })
   }
   if (query.includes("query CheckAlert")) {
     return Response.json({ data: { shop: { name: "Fencing Test", email: "owner@fencing.test" } } })
@@ -102,7 +108,11 @@ function adminAnswer(query: string) {
   return undefined
 }
 
+/** Whether Shopify's Admin API is failing. */
+const shopify = { down: false }
+
 beforeEach(async () => {
+  shopify.down = false
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-12T18:00:00Z") })
   env = await testEnv([shop, otherShop])
   world = fakeWorld()
@@ -183,6 +193,16 @@ describe("checking a store", () => {
     expect(issues[0]?.pages.map(({ path, title }) => ({ path, title }))).toEqual([
       { path: "/products/sword", title: "Club sword" }
     ])
+  })
+
+  it("checks a store with more pages than one query holds", async () => {
+    for (let number = 1; number <= 60; number += 1) {
+      store.state.pages.set(`/products/blade-${number}`, html(`Blade ${number}`, product(`Blade ${number}`, "45.00")))
+    }
+
+    await firstCheck()
+
+    expect((await view()).latest).toMatchObject({ status: "finished", planned: 64, done: 64 })
   })
 
   it("moves an issue to Fixed when the next check finds it gone", async () => {
@@ -311,6 +331,14 @@ describe("the daily check", () => {
     worker.scheduled({ cron: sweepCron, scheduledTime: Date.now() }, env, context)
     await context.settled()
   }
+
+  it("waits for Shopify to give the shop's time zone rather than guessing it", async () => {
+    shopify.down = true
+    await expect(summary()).rejects.toThrow("503")
+
+    shopify.down = false
+    expect((await view()).timeZone).toBe("America/Los_Angeles")
+  })
 
   it("starts at 6 AM in the shop's time zone, once a day, for shops that have looked", async () => {
     await firstCheck()

@@ -1524,7 +1524,8 @@
         "label": "Store password",
         "start": "Start checks",
         "help": "The password customers use on your storefront, not your Shopify login. Merchant Kit only uses it to load your pages.",
-        "wrong": "That password didn't work. Check it in Online Store > Preferences.",
+        "find": "Find your store password",
+        "wrong": "That password didn't work.",
         "required": "Enter your store password."
       },
       "toasts": {
