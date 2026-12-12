@@ -11,6 +11,9 @@ if (!customElements.get('product-form')) {
         this.cart = document.querySelector('cart-drawer');
         this.submitButton = this.querySelector('[type="submit"]');
         this.submitButtonText = this.submitButton.querySelector('span');
+        // The theme settings pick what an add does: show a toast (confirmAdd), or open the cart drawer.
+        this.opensCart = this.cart?.hasAttribute('data-open-on-add') ?? false;
+        if (this.opensCart) this.submitButton.setAttribute('aria-haspopup', 'dialog');
 
         this.hideErrors = this.dataset.hideErrors === 'true';
       }
@@ -38,6 +41,7 @@ if (!customElements.get('product-form')) {
             this.cart.getSectionsToRender().map((section) => section.id)
           );
           formData.append('sections_url', window.location.pathname);
+          if (this.opensCart) this.cart.setActiveElement(document.activeElement);
         }
         const variantId = formData.get('id');
         const quantity = parseInt(formData.get('quantity')) || 1;
@@ -91,7 +95,7 @@ if (!customElements.get('product-form')) {
                 () => {
                   setTimeout(() => {
                     CartPerformance.measure("add:paint-updated-sections", () => {
-                      this.cart.renderContents(response);
+                      this.cart.renderContents(response, { open: this.opensCart });
                     });
                     this.confirmAdd(response);
                   });
@@ -101,7 +105,7 @@ if (!customElements.get('product-form')) {
               quickAddModal.hide(true);
             } else {
               CartPerformance.measure("add:paint-updated-sections", () => {
-                this.cart.renderContents(response);
+                this.cart.renderContents(response, { open: this.opensCart });
               });
               this.confirmAdd(response);
             }
@@ -161,9 +165,10 @@ if (!customElements.get('product-form')) {
         }
       }
 
-      // The cart stays closed after an add. A toast shows the photo and name of what went in, and its View cart button
-      // opens the cart; closing the cart then returns focus to the button that added.
+      // Unless the theme settings open the cart after an add, it stays closed. A toast shows the photo and name of what
+      // went in, and its View cart button opens the cart; closing the cart then returns focus to the button that added.
       confirmAdd(response) {
+        if (this.opensCart) return;
         const items = response.items ?? [response];
         const [item] = items;
         const toaster = document.querySelector('ui-toaster');

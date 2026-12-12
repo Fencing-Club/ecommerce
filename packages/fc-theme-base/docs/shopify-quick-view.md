@@ -34,4 +34,4 @@ The dialog opens straight away at its final size, with skeletons in quick view's
 product arrives. A request that fails shows a message (`snippets/ui-message.liquid`, as the cart uses) with Try again
 and View full details. The dialog takes its name from the message, and focus returns to Try again if it fails again.
 
-Adding to cart closes quick view and shows the Added to cart toast ([toast](shopify-toast.md)). Focus returns to the card's button.
+Adding to cart closes quick view and shows the Added to cart toast, or opens the cart when the theme settings say so ([toast](shopify-toast.md)). Focus returns to the card's button.

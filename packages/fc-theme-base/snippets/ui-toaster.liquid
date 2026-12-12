@@ -1,9 +1,22 @@
 {% doc %}
-  Where toasts show, once on every page: at the bottom right on larger screens and along the bottom on phones. Scripts
-  call its show(), as product-form.js does after Add to cart; assets/ui-toast.js describes it.
+  Where toasts show, once on every page. Scripts call its show(), as product-form.js does after Add to cart;
+  assets/ui-toast.js describes it. Phones show toasts across the top or bottom of the screen, whichever edge `position`
+  names.
+
+  @param {string} [position] - bottom_right, bottom_center, bottom_left, top_right, top_center or top_left. Default:
+    bottom_right.
+  @param {number} [duration] - Milliseconds before each toast closes itself. Default: 5000.
+
+  @example
+  {% render 'ui-toaster', position: settings.toast_position, duration: 5000 %}
 {% enddoc %}
-<ui-toaster class="ui-toaster" aria-live="polite">
+{%- liquid
+  assign place = position | default: 'bottom_right' | split: '_'
+  assign edge = place | first
+  assign side = place | last
+-%}
+<ui-toaster class="ui-toaster" data-edge="{{ edge }}" data-side="{{ side }}" aria-live="polite">
   <template>
-    {%- render 'ui-toast', for_toaster: true -%}
+    {%- render 'ui-toast', for_toaster: true, duration: duration -%}
   </template>
 </ui-toaster>

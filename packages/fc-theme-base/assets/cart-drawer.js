@@ -58,16 +58,15 @@ class CartDrawer extends HTMLElement {
 
   /**
    * Called by product forms after /cart/add.js with the sections from getSectionsToRender. The drawer takes the new
-   * cart but stays closed; the form confirms the add with a toast.
+   * cart and opens when `open` is set, as it is when the theme settings pick Open the cart after an add. Otherwise it
+   * stays closed and the form confirms the add with a toast.
    */
-  renderContents(parsedState) {
+  renderContents(parsedState, { open = false } = {}) {
     this.productId = parsedState.id;
     const items = this.items;
-    if (!parsedState.sections?.['cart-drawer']) {
-      items?.refresh();
-      return;
-    }
-    items.renderSections(parsedState.sections, items.getSectionsToRender());
+    if (!parsedState.sections?.['cart-drawer']) items?.refresh({ visible: open });
+    else items.renderSections(parsedState.sections, items.getSectionsToRender());
+    if (open) this.open();
   }
 
   getSectionsToRender() {

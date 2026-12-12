@@ -260,7 +260,10 @@
       <script src="{{ 'predictive-search.js' | asset_url }}" defer="defer"></script>
     {%- endif -%}
 
-    {%- render 'ui-toaster' -%}
+    {%- liquid
+      assign toast_duration = settings.toast_duration | default: 5 | times: 1000
+      render 'ui-toaster', position: settings.toast_position, duration: toast_duration
+    -%}
 
     {%- comment -%}
       The drawer starts closed, so it renders last and the page above it doesn't wait for its markup. The cart page

@@ -7,9 +7,9 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * `snippets/ui-toast.liquid`: a short confirmation on a light card, with a photo, a line under the title and a button.
- * It rises into place as it arrives and drops away as it goes. It closes after 5 seconds, but not while the pointer is
- * over it or focus is in it; Escape closes it, and on touch screens a swipe throws it away. These stories set a short
- * duration where they wait for it to close.
+ * It moves in from the screen's edge as it arrives and back toward it as it goes. It closes after 5 seconds, or the time
+ * the theme settings pick, but not while the pointer is over it or focus is in it; Escape closes it, and on touch
+ * screens a swipe throws it away. These stories set a short duration where they wait for it to close.
  */
 export default {
   title: 'Elements/Toast',
@@ -105,5 +105,35 @@ export const FromTheToaster = {
     toaster.show({ title: 'Link copied' });
     await expect(canvas.getByText('Link copied')).toBeVisible();
     await waitFor(() => expect(canvas.queryByRole('link')).toBeNull());
+  },
+};
+
+/** The theme settings' time reaches every toast the toaster shows. */
+export const ToasterTime = {
+  render: snippet('ui-toaster'),
+  args: { duration: 300 },
+  play: async ({ canvas, canvasElement }) => {
+    canvasElement.querySelector('ui-toaster').show({ title: 'Added to cart', body: jacket.title });
+    await expect(canvas.getByText(jacket.title)).toBeVisible();
+    await waitFor(() => expect(canvas.queryByText(jacket.title)).toBeNull());
+  },
+};
+
+/** Set to show at the top, a swipe down only gives a little and springs back, and a swipe up throws the toast away. */
+export const AtTheTop = {
+  render: snippet('ui-toaster'),
+  args: { position: 'top_left' },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    canvasElement.querySelector('ui-toaster').show({ title: 'Added to cart', body: jacket.title });
+    const at = (y) => ({ target: canvas.getByText('Added to cart'), coords: { clientX: 40, clientY: y } });
+    await userEvent.pointer({ keys: '[TouchA>]', ...at(100) });
+    await userEvent.pointer({ pointerName: 'TouchA', ...at(200) });
+    await userEvent.pointer({ keys: '[/TouchA]', ...at(200) });
+    await pause(300);
+    await expect(canvas.getByText('Added to cart')).toBeVisible();
+    await userEvent.pointer({ keys: '[TouchA>]', ...at(200) });
+    await userEvent.pointer({ pointerName: 'TouchA', ...at(100) });
+    await userEvent.pointer({ keys: '[/TouchA]', ...at(100) });
+    await waitFor(() => expect(canvas.queryByText('Added to cart')).toBeNull());
   },
 };

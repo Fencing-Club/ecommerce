@@ -1,9 +1,9 @@
 // A toast: a short confirmation that closes itself after 5 seconds, or after data-duration milliseconds. It waits while
-// the pointer is over it or focus is in it, and Escape closes it at once. On touch screens a swipe down or sideways
-// throws it away; a short drag springs back. Closing it fires toast:close, which bubbles.
+// the pointer is over it or focus is in it, and Escape closes it at once. On touch screens a swipe toward the screen's
+// edge, or sideways, throws it away; a short drag springs back. Closing it fires toast:close, which bubbles.
 //
-// It rises into place as it arrives (UI/Toast in component-ui.css) and drops away as it goes. Reduced motion fades it
-// in and out without moving it.
+// It moves in from the edge it shows at as it arrives (UI/Toast in component-ui.css) and back toward that edge as it
+// goes. Reduced motion fades it in and out without moving it.
 if (!customElements.get('ui-toast')) {
   // How far a swipe must go, in pixels, or how fast, in pixels per millisecond, to throw the toast away.
   const THROW_DISTANCE = 48;
@@ -58,16 +58,27 @@ if (!customElements.get('ui-toast')) {
         return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       }
 
-      // Follows a finger or pen along whichever way it first moves: down or right throws the toast away, the other
-      // ways only give a little.
+      /** 1 when the toast shows at the bottom of the screen, -1 at the top. */
+      get edge() {
+        return this.closest('ui-toaster')?.dataset.edge === 'top' ? -1 : 1;
+      }
+
+      // Follows a finger or pen along whichever way it first moves. Sideways either way, or toward the edge the toast
+      // shows at, throws it away; away from that edge it only gives a little.
       onPointerDown = (event) => {
         if (event.pointerType === 'mouse' || this.closing) return;
         this.swiped = false;
         const start = { x: event.clientX, y: event.clientY, time: event.timeStamp };
         let axis = null;
+        const edge = this.edge;
         const travel = (moveEvent) => {
-          const distance = axis === 'x' ? moveEvent.clientX - start.x : moveEvent.clientY - start.y;
-          return { distance, shift: distance > 0 ? distance : distance * 0.2 };
+          if (axis === 'x') {
+            const shift = moveEvent.clientX - start.x;
+            return { distance: Math.abs(shift), shift };
+          }
+          const shift = moveEvent.clientY - start.y;
+          const distance = shift * edge;
+          return { distance, shift: distance > 0 ? shift : shift * 0.2 };
         };
         const move = (moveEvent) => {
           const dx = moveEvent.clientX - start.x;
@@ -89,10 +100,10 @@ if (!customElements.get('ui-toast')) {
           if (!axis) return;
           this.swipe = null;
           this.swiped = true;
-          const { distance } = travel(endEvent);
+          const { distance, shift } = travel(endEvent);
           const speed = distance / Math.max(endEvent.timeStamp - start.time, 1);
           if (endEvent.type === 'pointerup' && (distance > THROW_DISTANCE || speed > THROW_SPEED)) {
-            this.close({ thrown: axis });
+            this.close({ thrown: `translate${axis.toUpperCase()}(${Math.sign(shift) * 120}%)` });
             return;
           }
           const from = { transform: this.style.transform, opacity: this.style.opacity };
@@ -106,7 +117,7 @@ if (!customElements.get('ui-toast')) {
         window.addEventListener('pointercancel', end);
       };
 
-      /** Closes the toast. `thrown` is the axis a swipe threw it along, so it keeps going that way. */
+      /** Closes the toast. `thrown` is where a swipe threw it, as a transform, so it keeps going that way. */
       close({ thrown } = {}) {
         if (this.closing) return;
         this.closing = true;
@@ -120,10 +131,10 @@ if (!customElements.get('ui-toast')) {
         const style = getComputedStyle(this);
         const at = style.transform === 'none' ? '' : style.transform;
         const from = { transform: at || 'none', opacity: style.opacity };
-        let to = { transform: `${at} translateY(0.8rem) scale(0.98)`, opacity: 0 };
+        let to = { transform: `${at} translateY(${this.edge * 0.8}rem) scale(0.98)`, opacity: 0 };
         let timing = { duration: 160, easing: 'cubic-bezier(0.4, 0, 1, 1)' };
         if (thrown) {
-          to = { transform: `${at} translate${thrown.toUpperCase()}(120%)`, opacity: 0 };
+          to = { transform: `${at} ${thrown}`, opacity: 0 };
           timing = { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
         } else if (this.reducedMotion) {
           to = { transform: from.transform, opacity: 0 };
@@ -138,9 +149,9 @@ if (!customElements.get('ui-toast')) {
   );
 }
 
-// Where toasts show, rendered once on every page by the layout. It's a polite live region, so screen readers read each
-// toast as it arrives. It keeps above any bar along the bottom of the screen that carries data-toast-avoid, such as the
-// product page's buy bar on phones.
+// Where toasts show, rendered once on every page by the layout, at the edge and side its data-edge and data-side name.
+// It's a polite live region, so screen readers read each toast as it arrives. It keeps clear of bars that carry
+// data-toast-avoid: below the header while it shows at the top, and above the product page's buy bar at the bottom.
 if (!customElements.get('ui-toaster')) {
   customElements.define(
     'ui-toaster',
@@ -171,8 +182,8 @@ if (!customElements.get('ui-toaster')) {
         return toast;
       }
 
-      // Each frame a toast shows, lifts the toasts over the bars in the bottom half of the screen. A hidden bar sits
-      // below the screen's edge, so it lifts nothing.
+      // Each frame a toast shows, lifts the toasts over the bars in the bottom half of the screen and drops them below
+      // the bars in the top half. A bar that is hidden, or has moved off the screen, moves nothing.
       keepClear() {
         if (this.frame) return;
         const step = () => {
@@ -181,11 +192,16 @@ if (!customElements.get('ui-toaster')) {
             return;
           }
           let lift = 0;
+          let drop = 0;
+          const middle = window.innerHeight / 2;
           for (const bar of document.querySelectorAll('[data-toast-avoid]')) {
             const box = bar.getBoundingClientRect();
-            if (box.height && box.top > window.innerHeight / 2) lift = Math.max(lift, window.innerHeight - box.top);
+            if (!box.height || getComputedStyle(bar).visibility === 'hidden') continue;
+            if (box.top > middle) lift = Math.max(lift, window.innerHeight - box.top);
+            else if (box.bottom > 0 && box.bottom < middle) drop = Math.max(drop, box.bottom);
           }
           this.style.setProperty('--toast-lift', `${Math.round(lift)}px`);
+          this.style.setProperty('--toast-drop', `${Math.round(drop)}px`);
           this.frame = requestAnimationFrame(step);
         };
         step();

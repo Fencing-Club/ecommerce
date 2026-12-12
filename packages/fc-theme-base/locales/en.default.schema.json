@@ -263,6 +263,41 @@
             "label": "Page"
           }
         },
+        "cart_add_action": {
+          "label": "After adding to cart",
+          "toast": {
+            "label": "Show a confirmation"
+          },
+          "drawer": {
+            "label": "Open the cart"
+          }
+        },
+        "toast_position": {
+          "label": "Confirmation position",
+          "info": "Phones show it across the top or bottom of the screen.",
+          "bottom_right": {
+            "label": "Bottom right"
+          },
+          "bottom_center": {
+            "label": "Bottom center"
+          },
+          "bottom_left": {
+            "label": "Bottom left"
+          },
+          "top_right": {
+            "label": "Top right"
+          },
+          "top_center": {
+            "label": "Top center"
+          },
+          "top_left": {
+            "label": "Top left"
+          }
+        },
+        "toast_duration": {
+          "label": "Confirmation shows for",
+          "info": "It stays while a shopper points at it or tabs into it."
+        },
         "show_vendor": {
           "label": "Vendor"
         },
