@@ -1,0 +1,56 @@
+{
+  "cart": {
+    "deliveryGroups": [
+      {
+        "deliveryOptions": [
+          {
+            "handle": "usps-ground",
+            "title": "Ground Advantage",
+            "deliveryMethodType": "SHIPPING"
+          },
+          {
+            "handle": "usps-priority",
+            "title": "Priority Mail",
+            "deliveryMethodType": "SHIPPING"
+          },
+          {
+            "handle": "pickup-point",
+            "title": "Pickup point",
+            "deliveryMethodType": "PICKUP_POINT"
+          },
+          {
+            "handle": "store-pickup",
+            "title": "Pick up in store",
+            "deliveryMethodType": "PICK_UP"
+          },
+          {
+            "handle": "local-delivery",
+            "title": "Local delivery",
+            "deliveryMethodType": "LOCAL"
+          }
+        ]
+      }
+    ]
+  },
+  "shop": {
+    "localTime": {
+      "date": "2026-12-28"
+    },
+    "vacation": {
+      "jsonValue": {
+        "version": 1,
+        "startsOn": "2026-12-24",
+        "endsOn": "2027-01-04",
+        "shipsOn": "2027-01-06",
+        "timeZone": "America/Los_Angeles",
+        "orders": "keep",
+        "notice": {
+          "daysBefore": 7,
+          "message": "",
+          "link": ""
+        },
+        "email": true
+      }
+    }
+  }
+}

@@ -85,6 +85,20 @@ const adminNode = (found: FakeVariant) => ({
   }
 })
 
+/** An order as the Admin API answers it, with the fields the vacation email reads. */
+export type FakeOrder = {
+  id: string
+  name: string
+  createdAt: string
+  email: string | null
+  statusPageUrl: string
+  requiresShipping: boolean
+  subtotalLineItemsQuantity: number
+  billingAddress: { firstName: string | null } | null
+  shippingAddress: { firstName: string | null } | null
+  totalPriceSet: { presentmentMoney: { amount: string; currencyCode: string } }
+}
+
 /** An email Resend took, as the Worker sent it. */
 export type SentEmail = {
   from: string
@@ -104,7 +118,13 @@ export function fakeWorld() {
     batches: [] as { key: string | null; emails: SentEmail[] }[],
     /** Makes Resend answer every batch with this status, as when it's down. */
     resendStatus: null as number | null,
-    adminQueries: 0
+    adminQueries: 0,
+    /** The shop's `$app:vacation` metafield value, or null when it has none. */
+    vacation: null as unknown,
+    /** The shop's orders by ID, newest first, as the vacation email and its preview read them. */
+    orders: new Map<string, FakeOrder>(),
+    /** How often an order's customer details were read for the vacation email. */
+    orderReads: 0
   }
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
     const url = String(input)
@@ -120,6 +140,35 @@ export function fakeWorld() {
           inventoryItem: { id: found.inventoryItemId }
         }
         return Response.json({ data: { productVariant: productVariant ?? null } })
+      }
+      const vacationStore = {
+        name: "Fencing Test",
+        email: "owner@fencing.test",
+        contactEmail: "help@fencing.test",
+        currencyCode: "USD",
+        ianaTimezone: "America/Los_Angeles",
+        primaryDomain: { url: "https://fencing.test" },
+        vacation: state.vacation === null ? null : { jsonValue: state.vacation }
+      }
+      if (query.includes("query VacationEmailStore")) {
+        return Response.json({ data: { shop: vacationStore } })
+      }
+      if (query.includes("query VacationRecentOrders")) {
+        const nodes = [...state.orders.values()].map(({ id, name, createdAt }) => ({ id, name, createdAt }))
+        return Response.json({ data: { shop: { ianaTimezone: vacationStore.ianaTimezone }, orders: { nodes } } })
+      }
+      if (query.includes("query VacationOrderCheck(")) {
+        const order = state.orders.get(variables.id)
+        const shopCheck = { ianaTimezone: vacationStore.ianaTimezone, vacation: vacationStore.vacation }
+        return Response.json({ data: { shop: shopCheck, order: order ? { createdAt: order.createdAt } : null } })
+      }
+      if (query.includes("query VacationEmailOrder(")) {
+        state.orderReads += 1
+        return Response.json({ data: { shop: vacationStore, order: state.orders.get(variables.id) ?? null } })
+      }
+      if (query.includes("query OrderGifts(") || query.includes("query RewardsOrder(")) {
+        // A new order's gifts and rewards, which this Shopify knows nothing of.
+        return Response.json({ data: { shop: { currencyCode: "USD", rewardsSettings: null }, order: null } })
       }
       if (query.includes("query RestockVariants(")) {
         const nodes = variables.ids.map((id: string) => {

@@ -94,6 +94,10 @@ function fakeShopify() {
     }
     const { query, variables } = JSON.parse(String(init?.body))
     const shopData = { currencyCode: "USD", rewardsSettings: { jsonValue: rewardsSettings } }
+    if (query.includes("query VacationOrderCheck(")) {
+      // A store that isn't away, so its orders get no vacation email.
+      return Response.json({ data: { shop: { ianaTimezone: "UTC", vacation: null }, order: null } })
+    }
     if (query.includes("query OrderGifts")) {
       const lineItems = { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] }
       return Response.json({

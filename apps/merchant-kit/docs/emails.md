@@ -62,6 +62,8 @@ next save replaces it. A save that matches the default goes back to following th
 Its samples are a variant low on stock and a product without options. Its recent data is the variants shoppers asked
 about last, each with its latest request's address. Previews and tests use an unsubscribe link that stops nothing.
 
+The vacation email's variables are in [the vacation email](vacation-email.md#the-template).
+
 ## Adding an email
 
 1. Add it to `emailKinds` in `shared/emailKinds.ts`: its variables, which are required, and its samples' ids.

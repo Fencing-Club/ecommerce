@@ -8,7 +8,7 @@ import { defaultRestockSettings, type RestockSettings } from "../../shared/resto
 import { database } from "./db"
 import { requestStatuses, restockRequests, restockSettings } from "./db/schema"
 import type { EmailContext, EmailKindData, EmailSource } from "./emails"
-import { batchSize, type OutgoingEmail, ResendError, sendBatch } from "./resend"
+import { batchSize, isRefused, type OutgoingEmail, sendBatch } from "./resend"
 import { fromHeader, shopSender } from "./sender"
 import { type Env, isSignedHex, shopAdmin, signHex } from "./shopify"
 import { renderTemplate, shopTemplate } from "./templates"
@@ -460,12 +460,6 @@ async function claim(env: Env, shop: string, variantId: string, limit: number | 
 }
 
 type Outcome = { sent: true } | { error: unknown }
-
-/**
- * Whether Resend refused a message for good, such as a malformed address. Anything else, such as an outage, a rate
- * limit or a domain that lost its verification, can work later.
- */
-const isRefused = (error: unknown) => error instanceof ResendError && (error.status === 400 || error.status === 422)
 
 /** Marks a batch sent, or failed with Resend's reason. A batch that can work later goes back in line. */
 async function settle(env: Env, run: string, batch: Claimed[], outcome: Outcome, now: number) {

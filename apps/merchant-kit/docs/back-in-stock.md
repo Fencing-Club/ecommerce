@@ -57,6 +57,8 @@ same link. Unsubscribing drops every request from that address at that shop.
 
 ## Privacy
 
+What stores and shoppers are told is in [the privacy policy](privacy.md).
+
 - **A customer's redaction** drops their requests.
 - **A customer's data request** needs only an answer from the app. Staff find what it holds for an address on the
   Back in stock page.

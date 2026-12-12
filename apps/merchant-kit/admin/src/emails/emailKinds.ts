@@ -14,7 +14,8 @@ export type EditorKind = {
 }
 
 const adminKinds = {
-  "back-in-stock": { back: "/back-in-stock", pick: "variant" }
+  "back-in-stock": { back: "/back-in-stock", pick: "variant" },
+  vacation: { back: "/vacation", pick: null }
 } satisfies Record<EmailKind, Pick<EditorKind, "back" | "pick">>
 
 export function findEmailKind(kind: string | undefined): EditorKind | undefined {

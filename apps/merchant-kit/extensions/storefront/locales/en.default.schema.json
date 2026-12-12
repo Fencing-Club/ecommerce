@@ -1,5 +1,23 @@
 {
   "blocks": {
+    "vacation_notice": {
+      "name": "Vacation notice",
+      "settings": {
+        "edit_note": {
+          "content": "Shows while your vacation's notice runs. Set the dates, message and link in Merchant Kit."
+        },
+        "background": { "label": "Background" },
+        "text": { "label": "Text" }
+      }
+    },
+    "vacation_ship_date": {
+      "name": "Ship date",
+      "settings": {
+        "note": {
+          "content": "Shows only while you're away, so it can stay on the page all year. Set the dates in Merchant Kit."
+        }
+      }
+    },
     "trust_signals": {
       "name": "Trust signals",
       "settings": {

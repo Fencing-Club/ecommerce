@@ -52,15 +52,14 @@
     },
     "apps/merchant-kit": {
       "entry": [
-        "extensions/bundle-discount/src/index.ts",
-        "extensions/rewards-*/src/index.ts",
+        "extensions/*/src/index.ts",
         "extensions/bundle-offer-settings/src/index.tsx",
         "extensions/trust-signals-checkout/src/{ThankYouBlock,OrderStatusBlock}.tsx",
         "extensions/storefront/assets/*.js",
         "admin/src/main.tsx",
         "worker/src/index.ts"
       ],
-      "ignore": ["extensions/bundle-discount/generated/**", "extensions/rewards-*/generated/**"],
+      "ignore": ["extensions/*/generated/**"],
       "ignoreDependencies": ["@shopify/cli", "@shopify/shopify_function"]
     }
   }

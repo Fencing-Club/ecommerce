@@ -1,0 +1,56 @@
+{%- comment -%}
+  Ship date, an app block for product pages and the cart page: while the store is away it says when orders ship, or
+  when checkout opens again if orders are paused. The rest of the year it renders nothing, so it can stay on the page.
+  It takes the theme's font and text color. See docs/vacation.md.
+{%- endcomment -%}
+{%- liquid
+  assign vacation = shop.metafields['$app'].vacation.value
+  capture phase
+    render 'vacation-phase', vacation: vacation
+  endcapture
+  assign phase = phase | strip
+-%}
+{%- if phase == 'away' -%}
+  {%- liquid
+    capture ends
+      render 'vacation-date', date: vacation.endsOn
+    endcapture
+    if vacation.orders == 'pause'
+      capture opens
+        render 'vacation-date', date: vacation.endsOn, days: 1
+      endcapture
+      assign title = 'vacation.ship_date.opens' | t: date: opens
+      assign detail = 'vacation.ship_date.paused_detail' | t: ends: ends
+      assign icon = 'calendar'
+    else
+      capture ships
+        render 'vacation-date', date: vacation.shipsOn
+      endcapture
+      assign title = 'vacation.ship_date.ships' | t: date: ships
+      assign detail = 'vacation.ship_date.away_detail' | t: ends: ends
+      assign icon = 'truck'
+    endif
+  -%}
+  <div class="mk-vacation-ship-date" {{ block.shopify_attributes }}>
+    {%- render 'vacation-icon', icon: icon -%}
+    <p class="mk-vacation-ship-date__text">
+      <strong class="mk-vacation-ship-date__title">{{ title }}</strong>
+      <span class="mk-vacation-ship-date__detail">{{ detail }}</span>
+    </p>
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.vacation_ship_date.name",
+  "target": "section",
+  "stylesheet": "vacation.css",
+  "templates": ["product", "cart"],
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:blocks.vacation_ship_date.settings.note.content"
+    }
+  ]
+}
+{% endschema %}
