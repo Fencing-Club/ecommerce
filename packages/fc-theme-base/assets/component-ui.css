@@ -2328,8 +2328,8 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-trust-line--sm { gap: var(--spacing-1-5); font-size: var(--text-xs); }
 
 /* UI/Reward progress: a green box, or a band across the cart drawer, with the message, a track whose markers sit at
-   each reward's share of the highest amount, each amount centred under its marker, and a sentence naming the
-   rewards. */
+   each reward's share of the highest amount, and each amount centred under its marker. Hovering a marker names its
+   reward in the theme's tooltip. */
 .ui-reward-progress {
   --marker: 3.2rem;
   display: flex;
@@ -2346,14 +2346,19 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-reward-progress__message {
   display: flex;
   gap: var(--spacing-2);
-  align-items: center;
+  align-items: flex-start;
   margin: 0;
   color: var(--foreground);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
   line-height: var(--text-sm--line-height);
 }
-.ui-reward-progress__message > .ui-icon { flex: none; color: #008236; /* green-700 */ }
+/* The icon centres on the first line, so a gift name that wraps leaves it there. */
+.ui-reward-progress__message > .ui-icon {
+  flex: none;
+  margin-block: calc((var(--text-sm) * var(--text-sm--line-height) - 1.6rem) / 2);
+  color: #008236; /* green-700 */
+}
 .ui-reward-progress__meter { position: relative; height: var(--marker); }
 .ui-reward-progress__meter::before,
 .ui-reward-progress__fill {
@@ -2396,7 +2401,6 @@ a.ui-rating__count:hover { color: var(--foreground); }
   white-space: nowrap;
   transform: translateX(-50%);
 }
-.ui-reward-progress__summary { margin: 0; color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) {
   .ui-reward-progress__fill { transition: none; }
 }

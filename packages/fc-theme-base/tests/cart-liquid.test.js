@@ -141,7 +141,7 @@ describe('free shipping', () => {
   it('marks free shipping reached once the total gets there', () => {
     const page = render('flyout', 'ready');
     const progress = page.querySelector('.ui-reward-progress');
-    expect(text(progress.querySelector('.ui-reward-progress__message'))).toBe('Add $50.20 to unlock a free gift');
+    expect(text(progress.querySelector('.ui-reward-progress__message'))).toBe('Add $50.20 to unlock free Standard Socks or Point Tape');
     expect([...progress.querySelectorAll('.ui-reward-progress__stop')].map(stop => stop.hasAttribute('data-reached'))).toEqual([true, false, false]);
   });
 
@@ -177,7 +177,7 @@ describe('free gifts', () => {
       expect(text(options.querySelector('.fc-gift__price'))).toBe('Free$11.95');
       expect([...options.querySelectorAll('.fc-gift')].map(option => text(option.querySelector('.fc-gift__description')) || '')).toEqual(['Knee-high socks for training.', '']);
       expect(text(panel.querySelector('.fc-gift-choice__next'))).toBe("Another gift unlocks at $500. You're $224.25 away.");
-      expect(text(page.querySelector('.ui-reward-progress__message'))).toBe('Add $224.25 to unlock a free gift');
+      expect(text(page.querySelector('.ui-reward-progress__message'))).toBe('Add $224.25 to unlock free Single Weapon Bag or Epee Rewire Kit (FIE)');
       expect(page.querySelector('[data-gift-line], cart-gift-sync')).toBeNull();
     }
   });
@@ -270,6 +270,14 @@ describe('free gifts', () => {
     expect(await tiers([entry(175), entry(375, false), entry(null), entry(250, null)])).toBe('17500,25000');
     expect(await tiers([])).toBe('');
     expect(await tiers([entry(175)], 'CAD')).toBe('');
+  });
+
+  it("puts a gift's name in its marker's tooltip as text, not markup", async () => {
+    const values = [{ name: { value: '<b>Mask</b> bag' }, minimum_total: { value: 175 }, available: { value: true } }];
+    const globals = { cart: { total_price: 4000, currency: { iso_code: 'USD' } }, shop: { currency: 'USD', metaobjects: { cart_gift: { values } } }, settings: {} };
+    document.body.innerHTML = await engine.renderFile('ui-reward-progress', {}, { globals });
+    expect(document.querySelector('b')).toBeNull();
+    expect(document.querySelector('.ui-reward-progress__stop').dataset.tooltip).toBe('<b>Mask</b> bag');
   });
 });
 

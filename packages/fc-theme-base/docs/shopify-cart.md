@@ -99,11 +99,15 @@ section when it ships (see [cookie banner](shopify-cookie-banner.md)).
   Reward progress states.
 - Free shipping and the gift tiers share one track, each marker at its share of the highest amount: a gift or a
   truck, filled once the total reaches it, with its amount under it.
-- A sentence after the amounts names every reward, as in Point protectors at $175, journal at $275, free US shipping
-  at $375. A gift reads by its own name, or as a free gift when its tier has several to choose from. The names stay
-  out of the track so they never crowd each other, and screen readers read the sentence instead of the track.
-- The message says what kind of reward is next, as in Add $86 to unlock a free gift, then Every reward unlocked.
-  It never names the gift, so a long gift name can't stretch it. A whole dollar amount drops the cents.
+- Hovering a marker names its reward in the theme's [tooltip](shopify-tooltip.md): a gift tier's one gift by name,
+  two or three as a choice (Club socks or Point tape), and from four on how many there are (Choice of 4 gifts).
+  `cart-gift-tier-name` words the tooltip and the message. Touch shows no tooltip. Names stay off the track, so they
+  never crowd each other.
+- Screen readers skip the track and read a hidden sentence instead, as in Point protectors at $175, Journal at $275,
+  Free US shipping at $375.
+- The message names the next reward the same way, so phones name it too: Add $86 to unlock free Point protectors, free
+  Club socks or Point tape, a choice of 4 free gifts, or free US shipping, then Every reward unlocked. Gift names keep
+  their own capitals, and a long one wraps with the icon on the first line. A whole dollar amount drops the cents.
 - The fill moves to its new width after each cart change.
 - Progress counts the cart total after discounts, as the Reward progress states in the Pen say. Amounts are in the
   store currency and aren't converted, so a cart in another currency shows no rewards.
