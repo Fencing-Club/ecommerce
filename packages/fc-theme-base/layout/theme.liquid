@@ -72,7 +72,6 @@
     <script src="{{ 'details-modal.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'search-form.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'standard-actions-override.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'cookie-consent.js' | asset_url }}" defer="defer"></script>
 
     {{ content_for_header }}
 
@@ -158,7 +157,6 @@
     {{ 'base.css' | asset_url | stylesheet_tag }}
     {{ 'component-ui.css' | asset_url | stylesheet_tag }}
     {{ 'component-swatch.css' | asset_url | stylesheet_tag }}
-    {{ 'component-cookie-consent.css' | asset_url | stylesheet_tag }}
 
     {%- if settings.cart_type == 'drawer' -%}
       {{ 'component-price.css' | asset_url | stylesheet_tag }}
@@ -207,6 +205,7 @@
 
     {% sections 'footer-group' %}
 
+    {%- comment -%} Off until it ships: docs/shopify-cookie-banner.md says what to switch back on. {%- endcomment -%}
     {% comment %}{%- render 'cookie-consent' -%}{% endcomment %}
 
     <ul hidden>
