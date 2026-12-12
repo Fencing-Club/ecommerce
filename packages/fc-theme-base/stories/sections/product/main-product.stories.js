@@ -240,13 +240,21 @@ export const BackInStockSignup = {
 };
 
 /** A piece has a picker for each option, and picking a size that's sold out in the chosen hand moves to a hand in stock. */
+/** The kit's knicker pants, on sale in L. */
+const kitOnSale = kitPieces.map((piece) =>
+  piece.id === 9402
+    ? { ...piece, variants: piece.variants.map((variant) => (variant.options.includes('L') ? { ...variant, compare_at_price: 9900 } : variant)) }
+    : piece,
+);
+
 export const CompleteTheKit = {
-  args: { variant: 9204, module: 'Complete the kit', sold_with: kitPieces },
+  args: { variant: 9204, module: 'Complete the kit', sold_with: kitOnSale, m_on_sale: true },
   play: async ({ canvas, userEvent }) => {
     const kit = within(canvas.getByRole('list', { name: 'Complete the kit' }));
     // This product leads the list, always in; both pieces start ticked in the size picked here, and the button counts
-    // this product with them.
+    // this product with them. On sale, it shows its regular price struck through after the sale price.
     await expect(kit.getAllByRole('listitem')[0]).toHaveTextContent('This item');
+    await expect(within(kit.getAllByRole('listitem')[0]).getByText('$24.95')).toBeVisible();
     await expect(kit.getByRole('checkbox', { name: 'Novus Underarm Protector 350N' })).toBeDisabled();
     await expect(kit.getByRole('checkbox', { name: 'Novus Jacket 350N' })).toBeChecked();
     await expect(kit.getByRole('combobox', { name: /^Size for Knicker Pants 350N/ })).toHaveTextContent('Size M');
@@ -276,8 +284,12 @@ export const CompleteTheKit = {
     await userEvent.click(canvas.getByRole('option', { name: 'XS' }));
     await expect(jacket.getByRole('combobox', { name: /^Hand for/ })).toHaveTextContent('Hand Right');
 
+    // A piece's price follows its size, sale price and all: the pants are on sale in L.
+    const pants = within(kit.getAllByRole('listitem')[2]);
+    await expect(pants.queryByText('$99.00')).toBeNull();
     await userEvent.click(kit.getByRole('combobox', { name: /^Size for Knicker Pants 350N/ }));
     await userEvent.click(canvas.getByRole('option', { name: 'L' }));
+    await expect(pants.getByText('$99.00')).toBeVisible();
 
     // The kit's button adds this product and the ticked pieces in the options chosen, in one go, and shows its progress.
     const add = canvas.getByRole('button', { name: 'Add 3 to cart' });

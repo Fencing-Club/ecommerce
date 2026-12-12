@@ -76,7 +76,7 @@
       <p class="fc-line__price">
         <span class="visually-hidden">{{ 'sections.cart.headings.total' | t }}</span>
         {%- if savings > 0 -%}<s>{{ compare_total | money }}</s>{%- endif -%}
-        <span>{{ item.final_line_price | money }}</span>
+        <span{% if savings > 0 %} class="fc-line__sale"{% endif %}>{{ item.final_line_price | money }}</span>
       </p>
     </div>
     {%- if variant_text != blank -%}<p class="fc-line__variant">{{ variant_text | escape }}</p>{%- endif -%}

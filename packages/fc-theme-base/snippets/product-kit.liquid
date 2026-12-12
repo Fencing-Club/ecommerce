@@ -4,7 +4,8 @@
   product page (`snippets/product-option-selects.liquid`). A piece starts in the size already picked here when it
   has one. Its button sends the buy row's form with the ticked pieces, so this product and the pieces go to the cart
   together, and it says how many. `<product-kit>` (`assets/product-modules.js`) keeps each piece on a variant in
-  stock, its price, and the count current. Renders nothing without pieces that can be bought.
+  stock, its price, and the count current. Prices show as everywhere else (`snippets/ui-price.liquid`): on sale, the sale
+  price, then the regular price struck through. Renders nothing without pieces that can be bought.
 
   @param {object} product - The product.
   @param {object} variant - The chosen variant of the product.
@@ -24,6 +25,8 @@
     class="product-kit"
     data-form="{{ form_id }}"
     data-currency="{{ cart.currency.iso_code }}"
+    data-sale-label="{{ 'products.product.price.sale_price' | t | escape }}"
+    data-regular-label="{{ 'products.product.price.regular_price' | t | escape }}"
     data-label="{{ 'products.kit.add' | t: count: '[count]' | escape }}"
   >
     <div class="product-kit__head">
@@ -53,7 +56,9 @@
           <span class="product-kit__name">{{ product.title | escape }}</span>
           <span class="product-kit__detail">{{ 'products.kit.current' | t }}</span>
         </span>
-        <span class="product-kit__price">{{ variant.price | money }}</span>
+        <div class="product-kit__price">
+          {%- render 'ui-price', price: variant.price, compare_at_price: variant.compare_at_price, size: 'sm' -%}
+        </div>
       </li>
       {%- for piece in pieces -%}
         {%- liquid
@@ -93,7 +98,9 @@
               </script>
             {%- endunless -%}
           </span>
-          <span class="product-kit__price" data-price>{{ start.price | money }}</span>
+          <div class="product-kit__price" data-price>
+            {%- render 'ui-price', price: start.price, compare_at_price: start.compare_at_price, size: 'sm' -%}
+          </div>
         </li>
       {%- endfor -%}
     </ul>

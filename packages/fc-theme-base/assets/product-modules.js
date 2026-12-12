@@ -10,6 +10,27 @@
 const money = (cents, currency) =>
   new Intl.NumberFormat(document.documentElement.lang || undefined, { style: 'currency', currency }).format(cents / 100);
 
+/**
+ * Shows a variant's price in a `snippets/ui-price.liquid` holder, as that snippet does: on sale, the sale price, then
+ * the regular price struck through. The module's `data-sale-label` and `data-regular-label` name the two for screen
+ * readers.
+ */
+const showPrice = (holder, variant, { currency, saleLabel, regularLabel }) => {
+  const label = (text) => Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: text });
+  const amount = Object.assign(document.createElement('span'), { className: 'ui-price__amount' });
+  const parts = [amount];
+  if (variant.compare_at_price > variant.price) {
+    amount.classList.add('ui-price__amount--sale');
+    amount.append(label(saleLabel), money(variant.price, currency));
+    const compare = Object.assign(document.createElement('s'), { className: 'ui-price__compare' });
+    compare.append(label(regularLabel), money(variant.compare_at_price, currency));
+    parts.push(compare);
+  } else {
+    amount.textContent = money(variant.price, currency);
+  }
+  holder.querySelector('.ui-price__row').replaceChildren(...parts);
+};
+
 /** How many of this product the buy row's form is set to add. */
 const quantityOf = (form) => Math.max(1, Number.parseInt(form?.elements.quantity?.value ?? '1', 10) || 1);
 
@@ -181,7 +202,7 @@ class ProductKit extends HTMLElement {
     if (select && piece) {
       piece.settle(row, selectsOf(row).indexOf(select) + 1);
       piece.mark();
-      row.querySelector('[data-price]').textContent = money(piece.variantOf(row).price, this.dataset.currency);
+      showPrice(row.querySelector('[data-price]'), piece.variantOf(row), this.dataset);
     }
     this.update();
   };

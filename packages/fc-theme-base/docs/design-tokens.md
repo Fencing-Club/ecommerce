@@ -11,6 +11,14 @@ built on, with Tailwind's values. Storybook's Foundations stories show each scal
   after, shown with the real components in Storybook side by side with the shadcn value, before it's added.
 - Use the role, not the look: `--primary` for the main action, `--muted-foreground` for secondary text, `--border`
   for dividers and card edges, `--input` for field borders, `--ring` for the focus ring, `--destructive` for errors.
+- Color prices and savings by what they mean, the same on every page. Red means the price dropped, green means money
+  the customer keeps:
+  - Regular price: `--foreground`.
+  - Sale price, wherever a reduced price shows (cards, product page, buy bar, kit, cart lines): red-700, `#c10007`.
+    The percent-off badge is white on the same red.
+  - Compare-at price: `--muted-foreground`, struck through.
+  - Savings (You save, Save 10%), applied discounts (code chips, discount rows, free shipping) and rewards earned
+    (reward progress, free gifts): green-700, `#008236`, on green-50, `#f0fdf4`, where they sit in a pill or panel.
 - Use the radius scale: `--radius-sm` for small marks, `--radius-md` for controls and fields, `--radius-lg` for
   notices, `--radius-xl` for cards and media, and `--radius-3xl` for large feature panels. Pills and swatches stay
   fully rounded.

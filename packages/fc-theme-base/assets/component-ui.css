@@ -428,7 +428,7 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   align-items: center;
   padding: 0.3rem 0.8rem;
   border-radius: 99.9rem;
-  background: var(--destructive);
+  background: #c10007; /* red-700, as the sale price */
   font-family: var(--font-body-family);
   font-size: var(--text-xs);
   font-weight: 700;
@@ -1868,7 +1868,7 @@ input:disabled + .ui-checkbox-field__copy {
   font-weight: var(--font-weight-semibold);
   line-height: var(--text-base--line-height);
 }
-.ui-price__amount--sale { color: #b91c1c; /* red-700 */ }
+.ui-price__amount--sale { color: #c10007; /* red-700 */ }
 .ui-price__compare {
   color: var(--muted-foreground);
   font-size: var(--text-sm);
@@ -2329,7 +2329,7 @@ a.ui-rating__count:hover { color: var(--foreground); }
   background: var(--primary);
   color: var(--foreground);
 }
-.ui-banner--sale { background: #b91c1c; /* red-700 */ }
+.ui-banner--sale { background: #c10007; /* red-700 */ }
 .ui-banner--event { background: #1d4ed8; /* blue-700 */ }
 .ui-banner--vacation { background: #b45309; /* amber-700 */ }
 .ui-banner__message {
