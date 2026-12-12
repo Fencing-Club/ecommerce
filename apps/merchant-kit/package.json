@@ -15,7 +15,7 @@
     "preact": "^10.29.8"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.64.0",
+    "@cloudflare/vite-plugin": "^1.64.0",
     "@repo/typescript-config": "workspace:*",
     "@shopify/app-bridge-types": "^0.7.5",
     "@shopify/cli": "^4.9.4",
@@ -23,8 +23,8 @@
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "5.0.5",
     "typescript": "catalog:",
-    "vite": "8.3.5",
+    "vite": "^8.3.5",
     "vitest": "5.0.5",
-    "wrangler": "4.151.0"
+    "wrangler": "^4.151.0"
   }
 }
