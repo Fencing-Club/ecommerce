@@ -302,6 +302,16 @@ export function registerShopifyLiquid(engine, { locale = {}, schemaLocale = {}, 
     const options = Object.fromEntries(attributes);
     return `<iframe class="${escapeAttribute(options.class ?? '')}" src="https://www.youtube.com/embed/${escapeAttribute(media.external_id ?? '')}" title="${escapeAttribute(media.alt ?? '')}" loading="lazy" allowfullscreen></iframe>`;
   });
+  // Shopify's model viewer draws the poster until the model loads. Stories don't load the viewer, so its poster shows in
+  // the poster slot instead.
+  engine.registerFilter('model_viewer_tag', (media, ...attributes) => {
+    const options = { alt: media.alt, ...Object.fromEntries(attributes) };
+    delete options.image_size;
+    const extra = Object.entries(options).map(([name, value]) => ` ${name}="${escapeAttribute(value ?? '')}"`).join('');
+    const source = media.sources?.find((candidate) => candidate.format === 'glb')?.url ?? '';
+    const poster = media.preview_image?.src ?? '';
+    return `<model-viewer src="${escapeAttribute(source)}" camera-controls poster="${escapeAttribute(poster)}"${extra}><img slot="poster" src="${escapeAttribute(poster)}" alt=""></model-viewer>`;
+  });
   // As on Shopify, a whole number divided by a whole number rounds down. Liquid here reads 100.0 as 100, so only a
   // divisor the template writes as a whole number, such as 200, counts as one.
   engine.registerFilter('divided_by', function (dividend, divisor) {
