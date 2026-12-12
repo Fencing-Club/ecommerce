@@ -208,6 +208,8 @@
 /* Shopify's button buys only this product, so it hides while the buy box holds extras it would leave out: ticked
    add-ons, or Bundle and save's Mix and match rows. */
 .product-page__options:has([data-extra='add-on']:checked, :is(product-add-ons, product-bundle) [data-row] [data-extra]) .product-page__express { display: none; }
+/* Shopify's button can't send a gift card's recipient, so it hides while Send as a gift is ticked. */
+.product-page__options:has([data-gift-recipient-toggle]:checked) .product-page__express { display: none; }
 
 .product-page__error { display: flex; gap: 0.8rem; align-items: center; margin: 1rem 0 0; color: var(--destructive); font-size: var(--text-sm); }
 .product-page__error[hidden] { display: none; }
@@ -314,6 +316,37 @@
   .product-sticky { transition: none; }
 }
 
+/* Gift card recipient (snippets/product-gift-recipient.liquid): the Pen's Gift card states. Send as a gift opens the
+   recipient fields in a muted panel; the message's count and Send on's hint sit under their fields. */
+.gift-recipient {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3-5);
+}
+.gift-recipient__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3-5);
+  padding: var(--spacing-4);
+  border-radius: var(--radius-xl);
+  background: var(--muted);
+}
+.gift-recipient__fields[hidden] { display: none; }
+.gift-recipient__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1-5);
+}
+.gift-recipient__note {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  color: var(--muted-foreground);
+}
+.gift-recipient__note--end { text-align: end; }
+/* Destructive red is under 4.5:1 on muted, so an error's text on the panel takes red-700, as sale prices do. */
+.gift-recipient__fields .ui-field__error-text { color: #c10007; /* red-700 */ }
+
 /* Back in stock: the Pen's Restock Notify panel under a sold-out variant's buttons. */
 .product-restock {
   display: flex;
@@ -352,7 +385,7 @@
   color: var(--foreground);
 }
 .product-restock__message--error {
-  color: var(--destructive);
+  color: #c10007; /* red-700: destructive is under 4.5:1 on the muted panel */
 }
 
 /* Buy box modules (snippets/product-kit.liquid, snippets/product-add-ons.liquid, snippets/product-bundle.liquid): the

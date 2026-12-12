@@ -17,7 +17,8 @@ notification popup is gone too.
   detail lines, the unit price when the line has one, and quantity) is as tall as the photo, with the stepper on its
   bottom edge. A row's contents, quantity rules and message line run under the summary, so opening them never moves
   the stepper. The message line shows stock limits and failed changes for that row only. Other line properties show
-  as detail lines.
+  as detail lines, except a gift card's recipient, which shows as who gets it and when
+  ([Gift card recipient](shopify-gift-card-recipient.md)).
 - `cart-item-contents`: a row's contents in a `ui-accordion` under its stepper: a kit's items (`item_components`) or a
   custom weapon's parts. The gift line's Change gift panel opens the same way, under its description.
 - `ui-reward-progress`: free shipping and gift tier progress above the lines (see [Rewards](#rewards)).

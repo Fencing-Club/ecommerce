@@ -1,6 +1,7 @@
 {% doc %}
   One product row shared by the cart flyout and the cart page. Beside the photo, the summary holds the name, price,
-  details and quantity; kit contents or a custom weapon's parts, quantity rules and the message line run below it.
+  details and quantity; kit contents or a custom weapon's parts, quantity rules and the message line run below it. A
+  gift card sent to someone names them and the send date in its details, without the message.
   Scripts set data-state="updating" on the row and write to its message line.
   @param {line_item} item - Cart line item.
   @param {string} context - page or drawer.
@@ -22,6 +23,14 @@
   if item.properties['_build'] != blank
     assign build = true
   endif
+  # A gift card going to someone else: Shopify's recipient properties show as who it goes to and when it sends, and
+  # the message stays out of the cart.
+  assign recipient_email = item.properties['Recipient email']
+  assign gift_recipient = false
+  if item.product.gift_card? and recipient_email != blank
+    assign gift_recipient = true
+  endif
+  assign recipient_properties = 'Recipient email|Recipient name|Message|Send on' | split: '|'
   assign can_remove = item.instructions.can_remove | default: true, allow_false: true
   assign unavailable = false
   if item.variant.available == false
@@ -87,9 +96,27 @@
         </p>
       </div>
       {%- if variant_text != blank -%}<p class="fc-line__variant">{{ variant_text | escape }}</p>{%- endif -%}
+      {%- if gift_recipient -%}
+        {%- liquid
+          assign recipient_name = item.properties['Recipient name']
+          if recipient_name != blank
+            assign recipient_line = 'sections.cart.gift_recipient_named' | t: name: recipient_name, email: recipient_email
+          else
+            assign recipient_line = 'sections.cart.gift_recipient' | t: email: recipient_email
+          endif
+          assign send_on = item.properties['Send on']
+          # Send on is a yyyy-mm-dd day; read at midday, it stays that day in any time zone.
+          assign send_day = send_on | append: 'T12:00:00' | date: '%b %-d'
+        -%}
+        <p class="fc-line__variant">{{ recipient_line }}</p>
+        {%- if send_on != blank -%}
+          <p class="fc-line__variant">{{ 'sections.cart.gift_sends' | t: date: send_day }}</p>
+        {%- endif -%}
+      {%- endif -%}
       {%- unless build -%}
         {%- for property in item.properties -%}
           {%- assign initial = property.first | slice: 0 -%}
+          {%- if gift_recipient and recipient_properties contains property.first -%}{%- continue -%}{%- endif -%}
           {%- if property.last != blank and initial != '_' -%}
             {%- comment -%} Written on one line: whitespace control around the value would drop the space after the colon. {%- endcomment -%}
             <p class="fc-line__variant">{{ property.first | escape }}: {% if property.last contains '/uploads/' %}<a href="{{ property.last | escape }}" target="_blank" rel="noopener">{{ property.last | split: '/' | last | escape }}</a>{% else %}{{ property.last | escape }}{% endif %}</p>

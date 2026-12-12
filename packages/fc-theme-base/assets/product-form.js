@@ -21,6 +21,14 @@ if (!customElements.get('product-form')) {
         const button = evt.submitter?.matches('[type="submit"]') ? evt.submitter : this.submitButton;
         if (button.getAttribute('aria-disabled') === 'true') return;
 
+        // A required field the form holds, such as a gift card's recipient email, is checked first. One that's wrong
+        // shows its own error (the browser fires `invalid` at it) and takes focus, and nothing is added.
+        const invalid = [...this.form.elements].find((field) => field.required && !field.disabled && !field.checkValidity());
+        if (invalid) {
+          invalid.focus();
+          return;
+        }
+
         this.handleErrorMessage();
 
         button.setAttribute('aria-disabled', true);
@@ -60,9 +68,12 @@ if (!customElements.get('product-form')) {
                 errors: response.errors || response.description,
                 message: response.message,
               });
-              this.handleErrorMessage(response.description);
-              this.dispatchCartErrorEvent(response.description || response.message, 'INVALID');
-              linesUpdateDeferred?.reject(new Error(response.description || response.message));
+              // Shopify answers a gift card's recipient errors field by field, such as { email: ['is invalid'] }, and
+              // the recipient fields show those (snippets/product-gift-recipient.liquid); this line shows the rest.
+              const description = typeof response.description === 'string' ? response.description : '';
+              this.handleErrorMessage(description);
+              this.dispatchCartErrorEvent(description || response.message, 'INVALID');
+              linesUpdateDeferred?.reject(new Error(description || response.message));
               return;
             } else if (!this.cart) {
               this.resolveCartLinesUpdate(linesUpdateDeferred);

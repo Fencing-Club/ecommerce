@@ -28,6 +28,7 @@ No other setting writes a token.
   after, shown with the real components in Storybook side by side with the shadcn value, before it's added.
 - Use the role, not the look: `--primary` for the main action, `--muted-foreground` for secondary text, `--border`
   for dividers and card edges, `--input` for field borders, `--ring` for the focus ring, `--destructive` for errors.
+  Error text on a `--muted` panel is red-700, `#c10007`, because `--destructive` falls under 4.5:1 there.
 - Color prices and savings by what they mean, the same on every page. Red means the price dropped, green means money
   the customer keeps:
   - Regular price: `--foreground`.

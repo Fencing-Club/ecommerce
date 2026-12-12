@@ -92,6 +92,8 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   buy box holds extras it would leave out: ticked add-ons, or Bundle and save's Mix and match rows.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look
   (UI/Express checkout in `assets/component-ui.css`). The stock line, the ships row and the trust lines follow.
+- Gift cards: a Send as a gift checkbox above the buy row opens the recipient fields Shopify emails the card with,
+  and the cart line names the recipient. See [Gift card recipient](shopify-gift-card-recipient.md).
 - Back in stock: while the chosen variant is sold out, `snippets/product-restock.liquid` shows the Pen's back-in-stock
   form under the buy row: a heading naming the size, one line on what we send, then the email field and Notify me.
   `assets/product-restock.js` sends the email to the store's STOQ app through STOQ's signup endpoint, named by the

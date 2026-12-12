@@ -1,7 +1,42 @@
+{% comment %}
+  A labeled single-line or multiline text input: the Pen's UI/Text field and UI/Textarea.
+
+  Accepts:
+  - id: {String} Input id, used to associate the label. Required.
+  - name: {String} Native form field name.
+  - label: {String} Visible label text. hide_label keeps it for screen readers only.
+  - type: {String} Input type. Default: text.
+  - value, placeholder, autocomplete, autocapitalize, inputmode: {String} The input's own attributes. A date field
+    can't show a placeholder, so its placeholder is drawn over it while a script marks the input data-empty.
+  - multiline: {Boolean} A textarea, rows lines tall (default 3).
+  - prefix: {String} Text before the value, such as a currency symbol, read after the label.
+  - icon: {String} A Lucide icon before the value, such as calendar.
+  - maxlength, min, max: {Number} The input's limits. A date field takes min and max as yyyy-mm-dd.
+  - form_id: {String} The form the field belongs to, when it sits outside it.
+  - described_by: {String} Optional external hint id.
+  - invalid: {Boolean} Draws the error state.
+  - error: {String} The error under the field, shown while invalid. Otherwise it's there hidden for a script to show,
+    with its id: the input's id and -error.
+  - disabled, readonly, required: {Boolean} Native states.
+  - range_min, range_max: {Number} The price filter's bounds, for its script.
+  - additional_props: {String} Trusted template-owned input attributes.
+{% endcomment %}
+{%- liquid
+  assign error_id = id | append: '-error'
+  assign description = described_by
+  if invalid and error != blank
+    assign description = description | append: ' ' | append: error_id | strip
+  endif
+  assign drawn_placeholder = false
+  if type == 'date' and placeholder != blank
+    assign drawn_placeholder = true
+  endif
+-%}
 <div class="ui-text-field ui-field">
   <label class="ui-field__label{% if hide_label %} visually-hidden{% endif %}" for="{{ id | escape }}">{{ label | escape }}{% if prefix != blank %}<span class="visually-hidden"> ({{ prefix | escape }})</span>{% endif %}</label>
   <div class="ui-text-field__control{% if multiline %} ui-text-field__control--multiline{% endif %}">
     {% if prefix != blank %}<span class="ui-text-field__prefix" aria-hidden="true">{{ prefix | escape }}</span>{% endif %}
+    {% if icon != blank %}{% render 'ui-icon', icon: icon, size: 18 %}{% endif %}
     {% if multiline %}
     <textarea
       class="ui-text-field__input"
@@ -11,11 +46,13 @@
       {% if form_id != blank %}form="{{ form_id | escape }}"{% endif %}
       {% if maxlength != nil %}maxlength="{{ maxlength }}"{% endif %}
       {% if placeholder != blank %}placeholder="{{ placeholder | escape }}"{% endif %}
-      {% if described_by != blank %}aria-describedby="{{ described_by | escape }}"{% endif %}
+      {% if autocomplete != blank %}autocomplete="{{ autocomplete | escape }}"{% endif %}
+      {% if description != blank %}aria-describedby="{{ description | escape }}"{% endif %}
       {% if invalid %}aria-invalid="true"{% endif %}
       {% if disabled %}disabled{% endif %}
       {% if readonly %}readonly{% endif %}
       {% if required %}required{% endif %}
+      {{ additional_props }}
     >{{ value | escape }}</textarea>
     {% else %}
     <input
@@ -25,12 +62,15 @@
       type="{{ type | default: 'text' | escape }}"
       value="{{ value | escape }}"
       {% if form_id != blank %}form="{{ form_id | escape }}"{% endif %}
+      {% if maxlength != nil %}maxlength="{{ maxlength }}"{% endif %}
+      {% if min != blank %}min="{{ min | escape }}"{% endif %}
+      {% if max != blank %}max="{{ max | escape }}"{% endif %}
       {% if autocapitalize != blank %}autocapitalize="{{ autocapitalize | escape }}"{% endif %}
       {% if type == 'email' %}spellcheck="false"{% endif %}
-      {% if placeholder != blank %}placeholder="{{ placeholder | escape }}"{% endif %}
+      {% if placeholder != blank and drawn_placeholder == false %}placeholder="{{ placeholder | escape }}"{% endif %}
       {% if inputmode != blank %}inputmode="{{ inputmode | escape }}"{% endif %}
       {% if autocomplete != blank %}autocomplete="{{ autocomplete | escape }}"{% endif %}
-      {% if described_by != blank %}aria-describedby="{{ described_by | escape }}"{% endif %}
+      {% if description != blank %}aria-describedby="{{ description | escape }}"{% endif %}
       {% if invalid %}aria-invalid="true"{% endif %}
       {% if disabled %}disabled{% endif %}
       {% if readonly %}readonly{% endif %}
@@ -38,7 +78,15 @@
       {% if range_min != nil %}data-min="{{ range_min | escape }}"{% endif %}
       {% if range_max != nil %}data-max="{{ range_max | escape }}"{% endif %}
       {% if inputmode == 'decimal' %}data-pattern="\d| |,|\."{% endif %}
+      {{ additional_props }}
     >
+    {% if drawn_placeholder %}<span class="ui-text-field__placeholder" aria-hidden="true">{{ placeholder | escape }}</span>{% endif %}
     {% endif %}
   </div>
+  {%- if error != blank -%}
+    <p class="ui-field__error" id="{{ error_id | escape }}"{% unless invalid %} hidden{% endunless %}>
+      {%- render 'ui-icon', icon: 'circle-alert', size: 14 -%}
+      <span class="ui-field__error-text">{{ error | escape }}</span>
+    </p>
+  {%- endif -%}
 </div>

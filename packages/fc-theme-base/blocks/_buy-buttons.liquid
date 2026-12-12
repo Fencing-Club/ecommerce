@@ -1,9 +1,10 @@
 {% doc %}
   The buy box's buttons: the product form with the buy row (`snippets/product-buy-row.liquid`, which quick view shares)
-  and, while the chosen variant is in stock, Shopify's express checkout button. While the variant is sold out and the
-  section's Show the back-in-stock form is on, the back-in-stock form follows. Under them, the static `_buy-list` holds
-  the stock line, the ships row and the trust lines. The buy bar's Add to cart and the modules' fields submit this
-  form, found by its id.
+  and, while the chosen variant is in stock, Shopify's express checkout button. A gift card's Send as a gift checkbox
+  and recipient fields (`snippets/product-gift-recipient.liquid`) come before the buy row. While the variant is sold
+  out and the section's Show the back-in-stock form is on, the back-in-stock form follows. Under them, the static
+  `_buy-list` holds the stock line, the ships row and the trust lines. The buy bar's Add to cart and the modules'
+  fields submit this form, found by its id.
 {% enddoc %}
 {%- liquid
   assign current = product.selected_or_first_available_variant
@@ -19,6 +20,9 @@
         value="{{ current.id }}"
         class="product-variant-id"
       >
+      {%- if product.gift_card? -%}
+        {%- render 'product-gift-recipient', form_id: form_id -%}
+      {%- endif -%}
       {%- render 'product-buy-row',
         product: product,
         variant: current,

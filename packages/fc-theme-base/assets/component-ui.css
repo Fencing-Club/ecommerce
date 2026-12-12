@@ -1461,6 +1461,63 @@ button.ui-product-card__swatch .swatch {
   border-color: var(--destructive);
 }
 
+/* A wrong field keeps its error border while it has focus, as shadcn's input does. */
+.ui-text-field__control:has([aria-invalid='true']:focus-visible) { border-color: var(--destructive); }
+
+/* A field's error, under it: the Pen's UI/Text field Message, an alert icon and the text. */
+.ui-field__error {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  margin: 0;
+  color: var(--destructive);
+  font-family: var(--font-body-family);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.ui-field__error[hidden] { display: none; }
+.ui-field__error > .ui-icon { flex: none; }
+
+/* An icon before the value, such as a date field's calendar. */
+.ui-text-field__control > .ui-icon { flex: none; color: var(--muted-foreground); }
+.ui-text-field__control:has(> .ui-icon) { gap: var(--spacing-2); }
+
+/* A date field: the browser's own calendar button covers the field unseen, so a click anywhere opens the picker and
+   the field's icon is the only one drawn. While its script marks it data-empty, the date's blank parts give way to
+   the placeholder until the field takes focus. */
+.ui-text-field__control:has(> [type='date']) { position: relative; }
+.ui-text-field__input[type='date']::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+/* Chrome pads the date's parts, which made the field 2px taller than the others. */
+.ui-text-field__input[type='date']::-webkit-datetime-edit,
+.ui-text-field__input[type='date']::-webkit-datetime-edit-fields-wrapper { padding-block: 0; }
+.ui-text-field__placeholder {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--spacing-3);
+  align-items: center;
+  color: var(--muted-foreground);
+  font-family: var(--font-body-family);
+  font-size: var(--text-base);
+  line-height: 1.4;
+  pointer-events: none;
+}
+.ui-text-field__control:has(> .ui-icon) .ui-text-field__placeholder { inset-inline-start: calc(var(--spacing-3) + 1.8rem + var(--spacing-2)); }
+.ui-text-field__input[data-empty]:not(:focus) { color: transparent; }
+.ui-text-field__input[data-empty]:not(:focus) ~ .ui-text-field__placeholder { display: flex; }
+@media screen and (min-width: 750px) {
+  .ui-text-field__placeholder { font-size: var(--text-sm); }
+}
+
 /* Price filter: a two-handle slider over the lowest and highest price fields. --low and --high are each handle's
    share of the range, from 0 to 1. */
 .ui-price-range {

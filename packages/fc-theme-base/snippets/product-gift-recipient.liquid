@@ -1,0 +1,119 @@
+{% doc %}
+  A gift card's Send as a gift checkbox and, while it's ticked, the recipient fields in a muted panel: Recipient email,
+  the only one required, Recipient name, Message, counted up to Shopify's 200 characters, and Send on, from tomorrow to
+  90 days out. They're Shopify's gift card recipient line item properties, sent with
+  `__shopify_send_gift_card_to_recipient` and the shopper's time zone offset (`__shopify_offset`), so Shopify emails the
+  card to the recipient on the send date, or right after checkout without one. Unticked, the fields are disabled, so an
+  add leaves them all out and Shopify emails the card to the shopper. `<gift-recipient>`
+  (`assets/product-gift-recipient.js`) opens the fields, counts the message, sets the dates in the shopper's own time
+  zone and shows the email's error when the product form checks it before an add, or the email's or date's when
+  Shopify turns the add down. Render it inside the product form, for gift cards only.
+
+  @param {string} form_id - The product form's id, which makes the field ids unique on the page.
+
+  @example
+  {%- if product.gift_card? -%}{% render 'product-gift-recipient', form_id: form_id %}{%- endif -%}
+{% enddoc %}
+{%- liquid
+  assign base = form_id | append: '-Recipient'
+  assign toggle_id = base | append: 'Toggle'
+  assign fields_id = base | append: 'Fields'
+  assign email_id = base | append: 'Email'
+  assign name_id = base | append: 'Name'
+  assign message_id = base | append: 'Message'
+  assign counter_id = base | append: 'Count'
+  assign date_id = base | append: 'Date'
+  assign hint_id = base | append: 'Hint'
+  assign message_max = 200
+
+  # The script sets the dates from the shopper's own today; these hold until it runs.
+  assign day = 86400
+  assign now = 'now' | date: '%s' | plus: 0
+  assign first_day = now | plus: day | date: '%Y-%m-%d'
+  assign last_day = day | times: 90 | plus: now | date: '%Y-%m-%d'
+
+  assign toggle_label = 'products.gift_recipient.send_as_gift' | t
+  assign email_label = 'products.gift_recipient.email' | t
+  assign email_missing = 'products.gift_recipient.email_missing' | t
+  assign name_label = 'products.gift_recipient.name' | t
+  assign message_label = 'products.gift_recipient.message' | t
+  assign date_label = 'products.gift_recipient.send_on' | t
+  assign date_placeholder = 'products.gift_recipient.send_on_placeholder' | t
+  assign date_invalid = 'products.gift_recipient.send_on_invalid' | t
+  assign count_format = 'products.gift_recipient.count' | t: used: '[count]', max: message_max
+  assign count_label_format = 'products.gift_recipient.count_label' | t: used: '[count]', max: message_max
+-%}
+<gift-recipient
+  class="gift-recipient"
+  data-keep-state="gift-recipient"
+  data-missing="{{ email_missing | escape }}"
+  data-invalid="{{ 'products.gift_recipient.email_invalid' | t | escape }}"
+  data-date-invalid="{{ date_invalid | escape }}"
+  data-count="{{ count_format | escape }}"
+  data-count-label="{{ count_label_format | escape }}"
+>
+  {%- capture toggle_props -%}aria-controls="{{ fields_id }}" data-gift-recipient-toggle{%- endcapture -%}
+  {%- render 'ui-checkbox-field',
+    id: toggle_id,
+    name: 'properties[__shopify_send_gift_card_to_recipient]',
+    value: 'true',
+    label: toggle_label,
+    additional_props: toggle_props
+  -%}
+  <div class="gift-recipient__fields" id="{{ fields_id }}" data-gift-recipient-fields hidden>
+    {%- render 'ui-text-field',
+      id: email_id,
+      name: 'properties[Recipient email]',
+      type: 'email',
+      label: email_label,
+      autocomplete: 'off',
+      required: true,
+      disabled: true,
+      error: email_missing,
+      additional_props: 'data-gift-recipient-email'
+    -%}
+    {%- render 'ui-text-field',
+      id: name_id,
+      name: 'properties[Recipient name]',
+      label: name_label,
+      autocomplete: 'off',
+      maxlength: 255,
+      disabled: true
+    -%}
+    <div class="gift-recipient__group">
+      {%- render 'ui-text-field',
+        id: message_id,
+        name: 'properties[Message]',
+        label: message_label,
+        multiline: true,
+        maxlength: message_max,
+        described_by: counter_id,
+        disabled: true,
+        additional_props: 'data-gift-recipient-message'
+      -%}
+      <p class="gift-recipient__note gift-recipient__note--end" id="{{ counter_id }}">
+        <span aria-hidden="true" data-gift-recipient-count>{{ count_format | replace: '[count]', '0' }}</span>
+        <span class="visually-hidden" data-gift-recipient-count-label>{{ count_label_format | replace: '[count]', '0' }}</span>
+      </p>
+    </div>
+    <div class="gift-recipient__group">
+      {%- render 'ui-text-field',
+        id: date_id,
+        name: 'properties[Send on]',
+        type: 'date',
+        label: date_label,
+        icon: 'calendar',
+        placeholder: date_placeholder,
+        min: first_day,
+        max: last_day,
+        described_by: hint_id,
+        disabled: true,
+        error: date_invalid,
+        additional_props: 'data-gift-recipient-date'
+      -%}
+      <p class="gift-recipient__note" id="{{ hint_id }}">{{ 'products.gift_recipient.send_on_hint' | t }}</p>
+    </div>
+    <input type="hidden" name="properties[__shopify_offset]" value="" disabled data-gift-recipient-offset>
+  </div>
+</gift-recipient>
+<script src="{{ 'product-gift-recipient.js' | asset_url }}" type="module"></script>

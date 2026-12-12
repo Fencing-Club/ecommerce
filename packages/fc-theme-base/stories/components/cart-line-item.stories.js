@@ -126,6 +126,56 @@ export const LineProperties = {
   },
 };
 
+// The store's $50 gift card, sent to someone: Shopify's recipient properties as the product form adds them.
+const giftCard = lineItem({
+  title: 'Fencing Club gift card',
+  options: [['Denominations', '$50']],
+  price: 5000,
+  compareAt: null,
+  quantity: 1,
+  picture: null,
+  available: true,
+  stock: null,
+  components: [],
+  properties: {
+    __shopify_send_gift_card_to_recipient: 'true',
+    'Recipient email': 'sam@example.com',
+    'Recipient name': 'Sam Lee',
+    Message: 'Happy birthday! See you at the club.',
+    'Send on': '2026-12-24',
+    __shopify_offset: '480',
+  },
+});
+
+/** A gift card sent to someone names them and the send date under the amount, and leaves the message out. */
+export const GiftCard = {
+  args: { item: { ...giftCard, product: { ...giftCard.product, 'gift_card?': true } } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('$50', { exact: true })).toBeVisible();
+    await expect(canvas.getByText('To Sam Lee, sam@example.com')).toBeVisible();
+    await expect(canvas.getByText('Sends Dec 24')).toBeVisible();
+    await expect(canvas.queryByText(/Happy birthday/)).toBeNull();
+    await expect(canvas.queryByText(/Recipient email/)).toBeNull();
+    await expect(canvas.queryByText(/Send on/)).toBeNull();
+    await expect(canvas.queryByText(/__shopify/)).toBeNull();
+  },
+};
+
+/** Without a name or a send date, the line names the email alone. */
+export const GiftCardEmailOnly = {
+  args: {
+    item: {
+      ...giftCard,
+      product: { ...giftCard.product, 'gift_card?': true },
+      properties: { __shopify_send_gift_card_to_recipient: 'true', 'Recipient email': 'sam@example.com', 'Recipient name': '', Message: '', 'Send on': '' },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('To sam@example.com')).toBeVisible();
+    await expect(canvas.queryByText(/^Sends/)).toBeNull();
+  },
+};
+
 export const StockLimit = {
   args: { item: line({ handle: '3-weapon-washable-pro-grip-glove', options: [['Hand Orientation', 'Right'], ['Size', '8']], quantity: 2, stock: 2 }) },
   play: async ({ canvas }) => {
