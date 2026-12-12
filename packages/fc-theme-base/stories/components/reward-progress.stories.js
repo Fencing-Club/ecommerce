@@ -14,16 +14,17 @@ const markers = (canvasElement) => [...canvasElement.querySelectorAll('[data-too
 /**
  * `snippets/ui-reward-progress.liquid`: how far a total is from the store's free gifts and free US shipping, in the
  * product page's buy box, the cart drawer and the cart page. Hovering a marker names its reward. `total` is the total
- * in cents, `country` the shopper's country and `gifts` the Cart gift entries.
+ * in cents, `country` the shopper's country and `gifts` the Cart gift entries. Without a `total`, it counts the cart:
+ * `cart_total` with its `items`.
  */
 const meta = {
   title: 'Components/Reward progress',
   render: snippet('ui-reward-progress', {
-    globals: ({ total, country = 'US', gifts = storeGifts }) => ({
+    globals: ({ total, cart_total = total, items = [{}], country = 'US', gifts = storeGifts }) => ({
       shop: { currency: 'USD', metaobjects: { cart_gift: { values: gifts } } },
       settings: { cart_free_shipping_threshold: 375 },
       localization: { country: { iso_code: country } },
-      cart: { total_price: total, item_count: 1, items: [{}], currency: { iso_code: 'USD', symbol: '$' } },
+      cart: { total_price: cart_total, item_count: items.length, items, currency: { iso_code: 'USD', symbol: '$' } },
     }),
   }),
   decorators: [(story) => `<div style="max-width: 46.4rem; padding-top: 4rem">${story()}</div>`],
@@ -112,5 +113,33 @@ export const OutsideTheUs = {
     await expect(canvas.getByText('Add $135 to unlock free Point Protectors')).toBeVisible();
     await expect(canvas.getByText('Point Protectors at $175, Journal at $275.')).toBeInTheDocument();
     await expect(canvas.queryByText('$375')).toBeNull();
+  },
+};
+
+// A gift card line in the cart, $100 unless given.
+const giftCard = (price = 10000) => ({ final_line_price: price, product: { 'gift_card?': true } });
+const gear = (price) => ({ final_line_price: price, product: {} });
+
+/** Gift cards earn no gifts, which ship with the order: with a $100 gift card in a $220 cart, $120 counts toward them. */
+export const GiftCardInCart = {
+  args: { total: null, cart_total: 22000, items: [giftCard(), gear(12000)] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Add $55 to unlock free Point Protectors')).toBeVisible();
+  },
+};
+
+/** Gift cards still count toward free shipping, as at checkout: $300 of gear and a $100 gift card unlock everything. */
+export const GiftCardTowardShipping = {
+  args: { total: null, cart_total: 40000, items: [giftCard(), gear(30000)] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Every reward unlocked')).toBeVisible();
+  },
+};
+
+/** A cart of only gift cards ships nothing, so it shows no rewards. */
+export const OnlyGiftCards = {
+  args: { total: null, cart_total: 10000, items: [giftCard()] },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.textContent.trim()).toBe('');
   },
 };

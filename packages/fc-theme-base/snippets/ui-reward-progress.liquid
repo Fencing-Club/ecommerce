@@ -8,9 +8,14 @@
   show no tooltip, still name it; a long name wraps under the first line. Renders nothing when no reward is set up or
   there's nothing to count.
 
+  Gift cards count toward free shipping but earn no gifts, which are physical and ship with the order. So the truck
+  lights at the cart total, and the gift markers and the fill follow the total without gift cards (`cart-gift-total`).
+  A track with no gifts fills to the cart total. A cart of only gift cards ships nothing, so it shows no progress.
+
   Stops are "amount:kind" text with the amount padded to the same length, so a text sort orders them by amount.
 
-  @param {number} [total] - The total to measure, in cents. Defaults to the cart's.
+  @param {number} [total] - The total free shipping counts, in cents. Defaults to the cart's.
+  @param {number} [gift_total] - The total the gifts count, in cents. Defaults to the cart's without gift cards.
   @param {string} [surface] - band: across its container with square corners, as under the cart drawer's header.
     Default: a rounded box.
 
@@ -37,25 +42,41 @@
   endfor
   assign stops = stops | remove_first: ',' | split: ',' | sort
 
-  assign progress_total = cart.total_price
+  assign shipping_total = cart.total_price
   if total != blank
-    assign progress_total = total
+    assign shipping_total = total
+  endif
+  if gift_total == blank
+    capture gift_text
+      render 'cart-gift-total'
+    endcapture
+    assign gift_total = gift_text | plus: 0
+  endif
+  assign fill_total = shipping_total
+  if tiers.size > 0
+    assign fill_total = gift_total
   endif
 -%}
-{%- if stops.size > 0 and progress_total > 0 -%}
+{%- if stops.size > 0 and gift_total > 0 -%}
   {%- liquid
     assign highest = stops.last | split: ':' | first | minus: 10000000000
-    assign fill = progress_total | times: 100.0 | divided_by: highest
+    assign fill = fill_total | times: 100.0 | divided_by: highest
     if fill > 100
       assign fill = 100
     endif
     assign next_amount = 0
     assign next_kind = ''
+    assign next_counted = 0
     for stop in stops
       assign amount = stop | split: ':' | first | minus: 10000000000
-      if progress_total < amount and next_amount == 0
+      assign counted = gift_total
+      if stop contains ':shipping'
+        assign counted = shipping_total
+      endif
+      if counted < amount and next_amount == 0
         assign next_amount = amount
         assign next_kind = stop | split: ':' | last
+        assign next_counted = counted
       endif
     endfor
     assign classes = 'ui-reward-progress'
@@ -69,7 +90,7 @@
         {%- render 'ui-icon', icon: 'gift', size: 16 -%}
         <span>{{ 'general.rewards.unlocked' | t }}</span>
       {%- else -%}
-        {%- assign remaining = next_amount | minus: progress_total | money_without_trailing_zeros -%}
+        {%- assign remaining = next_amount | minus: next_counted | money_without_trailing_zeros -%}
         {%- if next_kind == 'shipping' -%}
           {%- render 'ui-icon', icon: 'truck', size: 16 -%}
           <span>{{ 'general.rewards.shipping_remaining_html' | t: amount: remaining }}</span>
@@ -90,8 +111,10 @@
           assign at = amount | times: 100.0 | divided_by: highest | round: 2
           assign icon = 'truck'
           assign reward = 'general.rewards.free_shipping' | t
+          assign counted = shipping_total
           if stop contains ':gift'
             assign icon = 'gift'
+            assign counted = gift_total
             capture reward
               render 'cart-gift-tier-name', amount: amount
             endcapture
@@ -104,7 +127,7 @@
           endif
           assign summary = summary | append: stop_words
         -%}
-        <span class="ui-reward-progress__stop" style="--at: {{ at }}%" data-tooltip="{{ reward | escape }}"{% if progress_total >= amount %} data-reached{% endif %}>
+        <span class="ui-reward-progress__stop" style="--at: {{ at }}%" data-tooltip="{{ reward | escape }}"{% if counted >= amount %} data-reached{% endif %}>
           {%- render 'ui-icon', icon: icon, size: 16 -%}
         </span>
       {%- endfor -%}

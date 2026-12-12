@@ -260,6 +260,18 @@ describe('free gifts', () => {
     expect(JSON.parse(document.querySelector('cart-gift-sync').dataset.clear)).toEqual([giftKey, 'Free gift at $400']);
   });
 
+  it("doesn't count gift cards toward a gift", async () => {
+    const gifts = cartGifts().map(gift => ({ ...gift, image: { value: null } }));
+    // $300 in the cart, $200 of it a gift card, leaves $100: under the $250 tier the shopper had chosen socks for.
+    const items = [{ final_line_price: 20000, product: { 'gift_card?': true } }, { final_line_price: 10000, product: {} }];
+    const cart = { total_price: 30000, items, currency: { iso_code: 'USD' }, attributes: { [giftKey]: 'Standard Socks' } };
+    const globals = { cart, shop: { currency: 'USD', metaobjects: { cart_gift: { values: gifts } } } };
+    document.body.innerHTML = await engine.renderFile('cart-gifts', { context: 'page' }, { globals });
+    expect(JSON.parse(document.querySelector('cart-gift-sync').dataset.clear)).toEqual([giftKey]);
+    document.body.innerHTML = await engine.renderFile('cart-gift-lines', { context: 'page' }, { globals });
+    expect(document.querySelector('[data-gift-line]')).toBeNull();
+  });
+
   it('takes the tiers from the minimums of available gifts, lowest first, in the store currency only', async () => {
     const entry = (minimum, available = true) => ({ minimum_total: { value: minimum }, available: { value: available } });
     const tiers = async (values, currency = 'USD') => {

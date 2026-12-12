@@ -34,7 +34,8 @@ Gift card states row. Shopify sends the card; the theme collects who gets it and
 
 `snippets/cart-line-item.liquid`, in the drawer and on the cart page, names the recipient (To, their name and email)
 and the send date (Sends and the day) under the amount. The message and the underscore properties stay out of the cart.
-Each recipient gets their own line, since their properties differ.
+Each recipient gets their own line, since their properties differ. Gift card lines count toward free shipping but
+earn no free gifts ([Rewards](shopify-cart.md#rewards)).
 
 ## Store setup
 
