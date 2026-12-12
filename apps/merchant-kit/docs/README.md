@@ -13,6 +13,9 @@ Worker keeps product pages in step when offers change elsewhere.
 - [The sync Worker](sync-worker.md): the server that rebuilds that list when a discount changes, its tokens and deploy.
 - [Development](development.md): function types, builds, sample carts and tests.
 - [Releasing](releasing.md): deploying the app and installing it on a store.
+- [Rewards](rewards.md): the planned next feature. Free shipping and gift tiers with dates, customer rules and
+  results, what checkout enforces, and how the storefront shows them.
+- [The Rewards page](rewards-page.md): the planned admin page for Rewards, its states, checks and banners.
 
 ## What goes where
 
