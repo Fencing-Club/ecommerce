@@ -4,8 +4,8 @@
   page (`snippets/product-option-selects.liquid`), and starts in the size already picked here when it has one. Its
   button sends the buy row's form with the ticked pieces alone, and says how many; with nothing ticked it's off.
   `<product-kit>` (`assets/product-modules.js`) keeps each piece on a variant in stock, its price, and the count
-  current. Prices show as everywhere else (`snippets/ui-price.liquid`): on sale, the sale
-  price, then the regular price struck through. Renders nothing without pieces that can be bought.
+  current. Prices use `snippets/ui-price.liquid`; on sale, the regular price, struck through, sits over the sale price,
+  as on cart lines, so every piece's price lines up on the right. Renders nothing without pieces that can be bought.
 
   @param {object} product - The product.
   @param {object} variant - The chosen variant of the product.

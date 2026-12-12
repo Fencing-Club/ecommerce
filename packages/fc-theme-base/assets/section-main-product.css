@@ -506,13 +506,12 @@
 .product-kit__price {
   flex: none;
 }
-/* On phones a sale price stacks over the regular price, as on cart lines, so the piece's name keeps its room. */
-@media screen and (max-width: 749px) {
-  .product-kit__price .ui-price__row {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0;
-  }
+/* On sale, the regular price, struck through, sits over the sale price, as on cart lines, so every piece's price
+   lines up on the right. */
+.product-kit__price .ui-price__row {
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 0;
 }
 /* The modules' dropdowns (snippets/product-option-selects.liquid) are the design language's 36px compact selects. */
 .product-option-selects {
