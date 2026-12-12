@@ -31,6 +31,7 @@
   {%- render 'cart-popular', heading: block.settings.heading, image_sizes: image_sizes, attributes: block.shopify_attributes -%}
 {%- elsif request.design_mode -%}
   {%- comment -%} The heading over a note, so the merchant can select the block and find where the list lives. {%- endcomment -%}
+  {{ 'component-popular-tiles.css' | asset_url | stylesheet_tag }}
   <div class="fc-popular" {{ block.shopify_attributes }}>
     <h3 class="fc-popular__title">{{ block.settings.heading | escape }}</h3>
     {%- render 'ui-notice', title: placeholder -%}

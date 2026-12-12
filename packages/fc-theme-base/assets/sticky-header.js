@@ -12,19 +12,14 @@
  */
 if (!customElements.get('sticky-header')) {
   class StickyHeader extends HTMLElement {
-    constructor() {
-      super();
-      this.setHeaderHeight = this.setHeaderHeight.bind(this);
-    }
-
     connectedCallback() {
       this.header = document.querySelector('.section-header');
-      this.mobileMediaQuery = window.matchMedia('(max-width: 990px)');
       this.stickyType = this.dataset.stickyType;
       this.headerBounds = {};
 
-      this.setHeaderHeight();
-      this.mobileMediaQuery.addEventListener('change', this.setHeaderHeight);
+      // The observer reports the header's height after the browser lays it out, so measuring it never forces a layout.
+      this.resizeObserver = new ResizeObserver(([entry]) => this.setHeaderHeight(entry.borderBoxSize[0].blockSize));
+      this.resizeObserver.observe(this.header);
       if (this.stickyType === 'none') return;
 
       this.currentScrollTop = 0;
@@ -41,14 +36,16 @@ if (!customElements.get('sticky-header')) {
     }
 
     disconnectedCallback() {
-      this.mobileMediaQuery.removeEventListener('change', this.setHeaderHeight);
+      this.resizeObserver.disconnect();
       if (this.stickyType === 'none') return;
       this.removeEventListener('preventHeaderReveal', this.hideHeaderOnScrollUp);
       window.removeEventListener('scroll', this.onScrollHandler);
     }
 
-    setHeaderHeight() {
-      document.documentElement.style.setProperty('--header-height', `${this.header.offsetHeight}px`);
+    setHeaderHeight(height) {
+      const value = `${Math.round(height)}px`;
+      const style = document.documentElement.style;
+      if (style.getPropertyValue('--header-height') !== value) style.setProperty('--header-height', value);
     }
 
     setTranslucentState(translucent) {

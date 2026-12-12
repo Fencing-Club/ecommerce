@@ -931,6 +931,15 @@
         }
       }
     },
+    "main_gift_card": {
+      "name": "Gift card",
+      "settings": {
+        "header_overlay": {
+          "label": "Header over this section",
+          "info": "On wide screens, the header sits over the dark hero."
+        }
+      }
+    },
     "main_blog": {
       "name": "Journal",
       "settings": {

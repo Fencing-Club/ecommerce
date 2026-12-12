@@ -2,6 +2,7 @@
   Outputs the page's title for its `<title>` element. A product with its own SEO title written in Shopify shows it as
   written. Any other product, including one whose SEO title only repeats its name, shows its name, then its brand and
   type, then the shop's name, leaving out what's blank.
+  A gift card's own page shows Your gift card and the shop's name, in place of the masked code Shopify gives it.
   Other pages show their title, the tags they're filtered by, the page number past the first, and the shop's name
   when the title doesn't already include it.
 
@@ -27,6 +28,10 @@
       endif
       echo title
     endif
+  elsif request.page_type == 'gift_card'
+    echo 'gift_cards.issued.meta_title' | t
+    echo ' &ndash; '
+    echo shop.name | escape
   else
     assign tag_list = current_tags | join: ', '
     echo page_title

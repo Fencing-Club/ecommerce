@@ -10,6 +10,7 @@ the gift card product the **product.gift-card** template in Shopify admin. It re
   the chosen amount over a sheet that says what arrives. Unticked, the sheet says the card is emailed to the shopper
   right after checkout. With Send as a gift ticked, it shows what the recipient gets as the shopper types: their first
   name in the label, then their full name, the message, and the email address and send date it goes to. The card is
+  `snippets/gift-card-face.liquid`, shared with the [gift card's own page](shopify-gift-card-template.md). It's
   decoration, so screen readers skip it. `<gift-card-preview>` in `assets/product-gift-recipient.js` follows the
   recipient form's `gift-recipient:change` event, and takes the amount from the section that reloads with each
   variant.

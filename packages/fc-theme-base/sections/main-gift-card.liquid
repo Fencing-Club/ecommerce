@@ -1,0 +1,292 @@
+{%- comment -%}
+  A gift card's own page, the one Shopify's gift card email links to, as the Pen's Recipient page draws it
+  (docs/shopify-gift-card-template.md). templates/gift_card.liquid renders it. A dark hero shows the card with the
+  buyer's message, the code with Copy, and Start shopping, Apple Wallet and Print. Under it are four things to know
+  and the first three Popular collections. A card that's used up, turned off or expired keeps only the card, its
+  heading and Start shopping. Print gives a one-page sheet of its own.
+{%- endcomment -%}
+{{ 'section-main-gift-card.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'gift-card-page.js' | asset_url }}" type="module"></script>
+
+{%- liquid
+  assign balance = gift_card.balance | money_without_trailing_zeros
+  assign initial = gift_card.initial_value | money_without_trailing_zeros
+  assign last_four = gift_card.last_four_characters | upcase
+  assign email = shop.email | strip
+
+  assign state = 'active'
+  if gift_card.expired
+    assign state = 'expired'
+  elsif gift_card.enabled == false
+    assign state = 'disabled'
+  elsif gift_card.balance <= 0
+    assign state = 'used'
+  endif
+
+  assign note = ''
+  if gift_card.balance < gift_card.initial_value
+    assign note = 'gift_cards.issued.left_of' | t: initial: initial
+  endif
+
+  assign recipient_name = gift_card.recipient.name | strip
+  assign first_name = recipient_name | split: ' ' | first
+
+  case state
+    when 'used'
+      assign heading = 'gift_cards.issued.heading_used' | t
+    when 'disabled'
+      assign heading = 'gift_cards.issued.heading_disabled' | t
+    when 'expired'
+      assign heading = 'gift_cards.issued.heading_expired' | t
+    else
+      if first_name != blank
+        assign heading = 'gift_cards.issued.heading_named' | t: name: first_name
+      else
+        assign heading = 'gift_cards.issued.heading' | t
+      endif
+  endcase
+
+  if gift_card.balance < gift_card.initial_value
+    assign balance_text = 'gift_cards.issued.balance_left' | t: balance: balance, initial: initial
+  else
+    assign balance_text = 'gift_cards.issued.balance' | t: balance: balance
+  endif
+
+  assign help = ''
+  if email != blank
+    assign email_escaped = email | escape
+    capture email_link
+      echo '<a href="mailto:' | append: email_escaped | append: '">' | append: email_escaped | append: '</a>'
+    endcapture
+    assign help = 'gift_cards.issued.help_html' | t: email: email_link, last_four: last_four
+  endif
+
+  if gift_card.expires_on
+    assign expires_on = gift_card.expires_on | date: '%B %-d, %Y'
+  endif
+
+  assign message = gift_card.message | strip
+  assign show_note = false
+  if state == 'active' and message != blank
+    assign show_note = true
+  endif
+-%}
+
+<div
+  class="gift-card-hero surface-inverted"
+  data-gift-card-state="{{ state }}"
+  {% if section.settings.header_overlay %}
+    data-header-overlay
+  {% endif %}
+>
+  <div class="gift-card-hero__inner page-width">
+    <div class="gift-card-hero__intro">
+      <p class="gift-card-hero__eyebrow">{{ 'gift_cards.issued.eyebrow' | t }}</p>
+      <h1 class="gift-card-hero__heading">{{ heading }}</h1>
+      <p class="visually-hidden">{{ balance_text }}</p>
+      {%- case state -%}
+        {%- when 'active' -%}
+          <p class="gift-card-hero__text">{{ 'gift_cards.issued.subtext' | t }}</p>
+        {%- when 'disabled' -%}
+          {%- if help != blank -%}
+            <p class="gift-card-hero__text gift-card-hero__text--strong">{{ help }}</p>
+          {%- endif -%}
+        {%- when 'expired' -%}
+          {%- if expires_on or help != blank -%}
+            <p class="gift-card-hero__text gift-card-hero__text--strong">
+              {%- if expires_on -%}{{ 'gift_cards.issued.expired_on' | t: date: expires_on }} {% endif -%}
+              {{- help -}}
+            </p>
+          {%- endif -%}
+      {%- endcase -%}
+    </div>
+
+    <div class="gift-card-hero__stage">
+      {%- render 'gift-card-face', amount: balance, note: note, class: 'gift-card-hero__card' -%}
+      {%- if show_note -%}
+        <figure class="gift-card-hero__note">
+          {%- if recipient_name != blank -%}
+            <figcaption class="gift-card-hero__note-to">
+              {{- 'gift_cards.issued.to' | t: name: recipient_name -}}
+            </figcaption>
+          {%- endif -%}
+          <blockquote class="gift-card-hero__message">{{ message | escape }}</blockquote>
+        </figure>
+      {%- endif -%}
+    </div>
+
+    {%- if state == 'active' -%}
+      <gift-card-code class="gift-card-code" data-code="{{ gift_card.code | escape }}">
+        <p class="gift-card-code__label">{{ 'gift_cards.issued.code_label' | t }}</p>
+        <div class="gift-card-code__field">
+          <span class="gift-card-code__value" data-gift-card-value>
+            {{- gift_card.code | format_code -}}
+          </span>
+          <button type="button" class="ui-button ui-button--primary ui-button--md gift-card-code__copy" data-gift-card-copy>
+            <span class="gift-card-code__copy-idle">
+              {%- render 'ui-icon', icon: 'copy' -%}
+              <span>{{ 'gift_cards.issued.copy' | t }}<span class="visually-hidden"> {{ 'gift_cards.issued.copy_hidden' | t }}</span></span>
+            </span>
+            <span class="gift-card-code__copy-done">
+              {%- render 'ui-icon', icon: 'check' -%}
+              <span>{{ 'gift_cards.issued.copied' | t }}</span>
+            </span>
+          </button>
+        </div>
+        <p class="gift-card-code__hint">{{ 'gift_cards.issued.how_to_use' | t }}</p>
+        <p class="visually-hidden" role="status" data-gift-card-status data-message="{{ 'gift_cards.issued.copy_success' | t }}"></p>
+      </gift-card-code>
+    {%- endif -%}
+
+    <div class="gift-card-hero__actions">
+      {%- assign start_label = 'gift_cards.issued.start_shopping' | t -%}
+      {%- render 'ui-button',
+        label: start_label,
+        url: routes.root_url,
+        size: 'lg',
+        trailing_icon: 'arrow-right',
+        class: 'gift-card-hero__start'
+      -%}
+      {%- if state == 'active' -%}
+        <div class="gift-card-hero__keep">
+          {%- if gift_card.pass_url -%}
+            <a class="gift-card-hero__wallet" href="{{ gift_card.pass_url }}">
+              <img
+                src="{{ 'gift-card/add-to-apple-wallet.svg' | shopify_asset_url }}"
+                width="138"
+                height="46"
+                alt="{{ 'gift_cards.issued.add_to_apple_wallet' | t }}"
+                loading="lazy"
+              >
+            </a>
+          {%- endif -%}
+          {%- assign print_label = 'gift_cards.issued.print' | t -%}
+          {%- render 'ui-button',
+            label: print_label,
+            variant: 'ghost',
+            size: 'lg',
+            icon: 'printer',
+            class: 'gift-card-hero__print',
+            additional_props: 'data-gift-card-print'
+          -%}
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+</div>
+
+{%- if state == 'active' -%}
+  <ul class="gift-card-tips page-width" role="list" aria-label="{{ 'gift_cards.issued.tips_label' | t }}">
+    <li class="gift-card-tips__item">
+      {%- if expires_on -%}
+        <span class="gift-card-tips__icon">{%- render 'ui-icon', icon: 'calendar', size: 18 -%}</span>
+        <span class="gift-card-tips__text">
+          <span class="gift-card-tips__title">{{ 'gift_cards.issued.tip_expires_title' | t: date: expires_on }}</span>
+          <span class="gift-card-tips__detail">{{ 'gift_cards.issued.tip_expires_text' | t }}</span>
+        </span>
+      {%- else -%}
+        <span class="gift-card-tips__icon">{%- render 'ui-icon', icon: 'infinity', size: 18 -%}</span>
+        <span class="gift-card-tips__text">
+          <span class="gift-card-tips__title">{{ 'gift_cards.issued.tip_never_expires_title' | t }}</span>
+          <span class="gift-card-tips__detail">{{ 'gift_cards.issued.tip_never_expires_text' | t }}</span>
+        </span>
+      {%- endif -%}
+    </li>
+    <li class="gift-card-tips__item">
+      <span class="gift-card-tips__icon">{%- render 'ui-icon', icon: 'layers', size: 18 -%}</span>
+      <span class="gift-card-tips__text">
+        <span class="gift-card-tips__title">{{ 'gift_cards.issued.tip_orders_title' | t }}</span>
+        <span class="gift-card-tips__detail">{{ 'gift_cards.issued.tip_orders_text' | t }}</span>
+      </span>
+    </li>
+    <li class="gift-card-tips__item">
+      <span class="gift-card-tips__icon">{%- render 'ui-icon', icon: 'credit-card', size: 18 -%}</span>
+      <span class="gift-card-tips__text">
+        <span class="gift-card-tips__title">{{ 'gift_cards.issued.tip_rest_title' | t }}</span>
+        <span class="gift-card-tips__detail">{{ 'gift_cards.issued.tip_rest_text' | t }}</span>
+      </span>
+    </li>
+    {%- if email != blank -%}
+      <li class="gift-card-tips__item">
+        <span class="gift-card-tips__icon">{%- render 'ui-icon', icon: 'mail', size: 18 -%}</span>
+        <span class="gift-card-tips__text">
+          <span class="gift-card-tips__title">{{ 'gift_cards.issued.tip_questions_title' | t }}</span>
+          <a class="gift-card-tips__link" href="mailto:{{ email | escape }}">{{ email | escape }}</a>
+        </span>
+      </li>
+    {%- endif -%}
+  </ul>
+{%- endif -%}
+
+{%- if settings.popular_collections != blank -%}
+  <div class="gift-card-start page-width">
+    <div class="gift-card-start__head">
+      <h2 class="gift-card-start__heading">{{ 'gift_cards.issued.start_heading' | t }}</h2>
+      <a class="gift-card-start__all" href="{{ routes.all_products_collection_url }}">
+        <span>{{ 'gift_cards.issued.shop_all_gear' | t }}</span>
+        {%- render 'ui-icon', icon: 'arrow-right' -%}
+      </a>
+    </div>
+    {%- render 'cart-popular', image_sizes: '(min-width: 990px) 400px, 150px' -%}
+  </div>
+{%- endif -%}
+
+{%- if state == 'active' -%}
+  {%- comment -%} What paper gets in place of the page: one sheet to hand over in person. {%- endcomment -%}
+  <div class="gift-card-print">
+    {%- if settings.logo != blank -%}
+      {{ settings.logo | image_url: width: 160 | image_tag: class: 'gift-card-print__logo', alt: shop.name, loading: 'lazy' }}
+    {%- else -%}
+      <img
+        class="gift-card-print__logo"
+        src="{{ 'fencing-club-logo.png' | asset_img_url: '200x' }}"
+        width="64"
+        height="78"
+        alt="{{ shop.name | escape }}"
+        loading="lazy"
+      >
+    {%- endif -%}
+    <p class="gift-card-print__eyebrow">{{ 'gift_cards.issued.eyebrow' | t }}</p>
+    <p class="gift-card-print__heading">{{ heading }}</p>
+    {%- render 'gift-card-face', amount: balance, note: note, class: 'gift-card-print__card' -%}
+    {%- if message != blank -%}
+      <div class="gift-card-print__note">
+        {%- if recipient_name != blank -%}
+          <p class="gift-card-print__note-to">{{ 'gift_cards.issued.to' | t: name: recipient_name }}</p>
+        {%- endif -%}
+        <p class="gift-card-print__message">{{ message | escape }}</p>
+      </div>
+    {%- endif -%}
+    <div class="gift-card-print__code">
+      <p class="gift-card-print__code-label">{{ 'gift_cards.issued.code_label' | t }}</p>
+      <p class="gift-card-print__code-value">{{ gift_card.code | format_code }}</p>
+    </div>
+    <ol class="gift-card-print__steps">
+      <li>{{ 'gift_cards.issued.print_step_shop' | t: url: shop.url }}</li>
+      <li>{{ 'gift_cards.issued.print_step_code' | t }}</li>
+      <li>
+        {%- if expires_on -%}
+          {{ 'gift_cards.issued.print_step_rest_until' | t: date: expires_on }}
+        {%- else -%}
+          {{ 'gift_cards.issued.print_step_rest' | t }}
+        {%- endif -%}
+      </li>
+    </ol>
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.main_gift_card.name",
+  "enabled_on": { "templates": ["gift_card"] },
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "header_overlay",
+      "label": "t:sections.main_gift_card.settings.header_overlay.label",
+      "info": "t:sections.main_gift_card.settings.header_overlay.info",
+      "default": true
+    }
+  ]
+}
+{% endschema %}

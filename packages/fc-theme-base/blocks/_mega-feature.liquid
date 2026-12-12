@@ -28,7 +28,11 @@
   <a class="fc-mega-feature" href="{{ feature_url }}" {{ block.shopify_attributes }}>
     <span class="fc-mega-feature__media">
       {%- if block.settings.image -%}
-        {{ block.settings.image | image_url: width: 600 | image_tag: loading: 'lazy', alt: '' }}
+        {{
+          block.settings.image
+          | image_url: width: 600
+          | image_tag: loading: 'lazy', alt: '', widths: '300, 450, 600', sizes: '300px'
+        }}
       {%- else -%}
         <img src="{{ 'mega-sizing-guide.jpg' | asset_url }}" alt="" loading="lazy" width="600" height="350">
       {%- endif -%}

@@ -2,7 +2,8 @@
   The product page's photo viewer: every photo, video and 3D model of the product in the shared photo viewer
   (`snippets/photo-viewer.liquid`). The gallery's photos open it at that photo. A model shows live in Shopify's model
   viewer, which turns as it's dragged and zooms with the scroll wheel or a pinch, with a hint until the first drag
-  (`<product-model>`, `assets/product-model.js`).
+  (`<product-model>`, `assets/product-model.js`). The slides and thumbnails wait in templates until the viewer first
+  opens, so the page doesn't carry every photo twice.
 
   @param {object} product - The product.
   @param {string} id - The dialog's id, which the gallery's photos point at.
@@ -65,6 +66,10 @@
       </button>
     {%- endfor -%}
   {%- endcapture -%}
+  {%- liquid
+    assign slides = '<template data-photo-viewer-later>' | append: slides | append: '</template>'
+    assign thumbs = '<template data-photo-viewer-later>' | append: thumbs | append: '</template>'
+  -%}
   {%- assign label = 'products.gallery.photos_of' | t: title: product.title -%}
   {%- render 'photo-viewer', id: id, label: label, count: count, slides: slides, thumbs: thumbs -%}
 {%- endif -%}
