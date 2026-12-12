@@ -1,0 +1,9 @@
+{% doc %}
+  Where toasts show, once on every page: at the bottom right on larger screens and along the bottom on phones. Scripts
+  call its show(), as product-form.js does after Add to cart; assets/ui-toast.js describes it.
+{% enddoc %}
+<ui-toaster class="ui-toaster" aria-live="polite">
+  <template>
+    {%- render 'ui-toast', for_toaster: true -%}
+  </template>
+</ui-toaster>

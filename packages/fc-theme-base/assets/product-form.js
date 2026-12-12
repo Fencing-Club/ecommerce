@@ -12,8 +12,6 @@ if (!customElements.get('product-form')) {
         this.submitButton = this.querySelector('[type="submit"]');
         this.submitButtonText = this.submitButton.querySelector('span');
 
-        if (document.querySelector('cart-drawer')) this.submitButton.setAttribute('aria-haspopup', 'dialog');
-
         this.hideErrors = this.dataset.hideErrors === 'true';
       }
 
@@ -40,7 +38,6 @@ if (!customElements.get('product-form')) {
             this.cart.getSectionsToRender().map((section) => section.id)
           );
           formData.append('sections_url', window.location.pathname);
-          this.cart.setActiveElement(document.activeElement);
         }
         const variantId = formData.get('id');
         const quantity = parseInt(formData.get('quantity')) || 1;
@@ -96,6 +93,7 @@ if (!customElements.get('product-form')) {
                     CartPerformance.measure("add:paint-updated-sections", () => {
                       this.cart.renderContents(response);
                     });
+                    this.confirmAdd(response);
                   });
                 },
                 { once: true }
@@ -105,6 +103,7 @@ if (!customElements.get('product-form')) {
               CartPerformance.measure("add:paint-updated-sections", () => {
                 this.cart.renderContents(response);
               });
+              this.confirmAdd(response);
             }
           })
           .catch((e) => {
@@ -160,6 +159,40 @@ if (!customElements.get('product-form')) {
           if (id !== own) continue;
           for (const [name, value] of properties) formData.append(`items[][properties]${name.slice('properties'.length)}`, value);
         }
+      }
+
+      // The cart stays closed after an add. A toast shows the photo and name of what went in, and its View cart button
+      // opens the cart; closing the cart then returns focus to the button that added.
+      confirmAdd(response) {
+        const items = response.items ?? [response];
+        const [item] = items;
+        const toaster = document.querySelector('ui-toaster');
+        if (!item || !toaster) return;
+        const strings = window.cartStrings;
+        const more = items.length - 1;
+        const photo = item.featured_image?.url ?? item.image;
+        let image = null;
+        if (photo) {
+          image = new URL(photo, window.location.href);
+          image.searchParams.set('width', '88');
+        }
+        const toast = toaster.show({
+          title: strings.added,
+          body: more
+            ? (more === 1 ? strings.addedMoreOne : strings.addedMoreOther)
+                .replace('[title]', item.product_title)
+                .replace('[count]', more)
+            : item.product_title,
+          image: image?.href,
+          link: { label: strings.viewCart, href: window.routes.cart_url },
+        });
+        toast.querySelector('.ui-toast__action').addEventListener('click', (event) => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          const returnTo = toast.returnFocus;
+          toast.close();
+          this.cart.open(returnTo?.isConnected ? returnTo : document.querySelector('#cart-icon-bubble'));
+        });
       }
 
       handleErrorMessage(errorMessage = false) {

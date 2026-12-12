@@ -1,0 +1,45 @@
+{% doc %}
+  A short confirmation on a light card, such as Added to cart: a photo with a green check on its corner, a title with
+  a line under it, and a button. Without a photo the check stands alone. ui-toast.js closes it after 5 seconds, but not
+  while the pointer is over it or focus is in it, and Escape closes it at once. Pages show toasts through the
+  ui-toaster in the layout, which fills in a copy of this snippet.
+
+  @param {string} [title] - The message.
+  @param {string} [body] - A line under the title, such as the item that went in.
+  @param {string} [image] - The photo's URL.
+  @param {string} [link_label] - The button's text.
+  @param {string} [link_url] - Where the button goes.
+  @param {number} [duration] - Milliseconds before it closes itself. Default: 5000.
+  @param {boolean} [for_toaster] - Renders every part, empty, for the toaster to fill in.
+
+  @example
+  {% render 'ui-toast', title: 'Added to cart', body: product.title, image: photo_url, link_label: 'View cart', link_url: routes.cart_url %}
+{% enddoc %}
+{%- capture badge -%}
+  <span class="ui-toast__badge">{%- render 'ui-icon', icon: 'check', size: 12 -%}</span>
+{%- endcapture -%}
+{%- assign action_url = link_url | default: routes.cart_url -%}
+<ui-toast
+  class="ui-toast"
+  {% if duration != blank %}
+    data-duration="{{ duration }}"
+  {% endif %}
+>
+  {%- if image != blank or for_toaster -%}
+    <span class="ui-toast__media">
+      <img class="ui-toast__photo" src="{{ image }}" alt="" width="44" height="44">
+      {{- badge -}}
+    </span>
+  {%- else -%}
+    {{ badge }}
+  {%- endif -%}
+  <div class="ui-toast__content">
+    <p class="ui-toast__title">{{ title | escape }}</p>
+    {%- if body != blank or for_toaster -%}
+      <p class="ui-toast__body">{{ body | escape }}</p>
+    {%- endif -%}
+  </div>
+  {%- if link_label != blank or for_toaster -%}
+    {%- render 'ui-button', label: link_label, url: action_url, variant: 'outline', class: 'ui-toast__action' -%}
+  {%- endif -%}
+</ui-toast>

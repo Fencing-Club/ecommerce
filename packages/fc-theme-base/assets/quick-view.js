@@ -1,7 +1,7 @@
 /**
  * Quick view: a product card's `[data-quick-view]` button opens the page's quick view dialog with that product's
  * `product-quick-view` section. Its photos are a `photo-gallery`, and picking a variant shows the variant's photo,
- * and adding to the cart closes the dialog so the cart can open. A request that fails says so, with Try again and the
+ * and adding to the cart closes the dialog so the toast can show. A request that fails says so, with Try again and the
  * product page.
  */
 const sectionId = 'product-quick-view';

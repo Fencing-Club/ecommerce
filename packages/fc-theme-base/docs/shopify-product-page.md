@@ -52,7 +52,8 @@ the product page still adds the product to it.
   bottom with the price, choice and Add to cart, and it steps aside while the shopper types in a field, so it doesn't
   ride on the keyboard.
   Sections further down join its links by carrying `data-product-section` with their name and an `id`.
-- The buy row, `snippets/product-buy-row.liquid`, which quick view shares: quantity and Add to cart. While the chosen
+- The buy row, `snippets/product-buy-row.liquid`, which quick view shares: quantity and Add to cart. Adding keeps the
+  cart closed and shows the Added to cart toast ([toast](shopify-toast.md)). While the chosen
   variant is in stock, Shopify's express checkout button follows. It buys only this product, so it hides while the
   buy box holds extras it would leave out: ticked add-ons, or Bundle and save's Mix and match rows.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look

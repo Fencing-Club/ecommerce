@@ -56,17 +56,18 @@ class CartDrawer extends HTMLElement {
     document.body.classList.remove('overflow-hidden');
   }
 
-  /** Called by product forms after /cart/add.js with the sections from getSectionsToRender. */
+  /**
+   * Called by product forms after /cart/add.js with the sections from getSectionsToRender. The drawer takes the new
+   * cart but stays closed; the form confirms the add with a toast.
+   */
   renderContents(parsedState) {
     this.productId = parsedState.id;
     const items = this.items;
     if (!parsedState.sections?.['cart-drawer']) {
-      items?.refresh({ visible: true });
-      this.open();
+      items?.refresh();
       return;
     }
     items.renderSections(parsedState.sections, items.getSectionsToRender());
-    this.open();
   }
 
   getSectionsToRender() {
