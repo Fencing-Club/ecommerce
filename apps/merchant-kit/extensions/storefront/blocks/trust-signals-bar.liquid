@@ -12,6 +12,8 @@
     block_id: block.id
   -%}
 {%- endcapture -%}
+{%- comment -%} Shopify starts a rendered snippet's output with a line break, so a place with no signals isn't blank until it's stripped. {%- endcomment -%}
+{%- assign signals = signals | strip -%}
 {%- comment -%} With no signal for the shopper, the bar takes no space at all. {%- endcomment -%}
 {%- if signals != blank -%}
   <div
