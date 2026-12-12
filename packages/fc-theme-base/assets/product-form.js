@@ -10,12 +10,9 @@ if (!customElements.get('product-form')) {
         this.form.addEventListener('submit', this.onSubmitHandler.bind(this));
         this.cart = document.querySelector('cart-drawer');
         this.submitButton = this.querySelector('[type="submit"]');
-        this.submitButtonText = this.submitButton.querySelector('span');
         // The theme settings pick what an add does: show a toast (confirmAdd), or open the cart drawer.
         this.opensCart = this.cart?.hasAttribute('data-open-on-add') ?? false;
         if (this.opensCart) this.submitButton.setAttribute('aria-haspopup', 'dialog');
-
-        this.hideErrors = this.dataset.hideErrors === 'true';
       }
 
       onSubmitHandler(evt) {
@@ -66,13 +63,6 @@ if (!customElements.get('product-form')) {
               this.handleErrorMessage(response.description);
               this.dispatchCartErrorEvent(response.description || response.message, 'INVALID');
               linesUpdateDeferred?.reject(new Error(response.description || response.message));
-
-              const soldOutMessage = this.submitButton.querySelector('.sold-out-message');
-              if (!soldOutMessage) return;
-              this.submitButton.setAttribute('aria-disabled', true);
-              this.submitButtonText.classList.add('hidden');
-              soldOutMessage.classList.remove('hidden');
-              this.error = true;
               return;
             } else if (!this.cart) {
               this.resolveCartLinesUpdate(linesUpdateDeferred);
@@ -83,36 +73,17 @@ if (!customElements.get('product-form')) {
             this.resolveCartLinesUpdate(linesUpdateDeferred);
 
             const startMarker = CartPerformance.createStartingMarker('add:wait-for-subscribers');
-            if (!this.error)
-              await publish(PUB_SUB_EVENTS.cartUpdate, {
-                source: 'product-form',
-                productVariantId: variantId,
-                cartData: response,
-              }).then(() => {
-                CartPerformance.measureFromMarker('add:wait-for-subscribers', startMarker);
-              });
-            this.error = false;
-            const quickAddModal = this.closest('quick-add-modal');
-            if (quickAddModal) {
-              document.body.addEventListener(
-                'modalClosed',
-                () => {
-                  setTimeout(() => {
-                    CartPerformance.measure("add:paint-updated-sections", () => {
-                      this.cart.renderContents(response, { open: this.opensCart });
-                    });
-                    this.confirmAdd(response, units);
-                  });
-                },
-                { once: true }
-              );
-              quickAddModal.hide(true);
-            } else {
-              CartPerformance.measure("add:paint-updated-sections", () => {
-                this.cart.renderContents(response, { open: this.opensCart });
-              });
-              this.confirmAdd(response, units);
-            }
+            await publish(PUB_SUB_EVENTS.cartUpdate, {
+              source: 'product-form',
+              productVariantId: variantId,
+              cartData: response,
+            }).then(() => {
+              CartPerformance.measureFromMarker('add:wait-for-subscribers', startMarker);
+            });
+            CartPerformance.measure("add:paint-updated-sections", () => {
+              this.cart.renderContents(response, { open: this.opensCart });
+            });
+            this.confirmAdd(response, units);
           })
           .catch((e) => {
             console.error(e);
@@ -122,7 +93,7 @@ if (!customElements.get('product-form')) {
           })
           .finally(() => {
             button.classList.remove('loading');
-            if (!this.error) button.removeAttribute('aria-disabled');
+            button.removeAttribute('aria-disabled');
             button.querySelector('.loading__spinner')?.classList.add('hidden');
 
             CartPerformance.measureFromEvent("add:user-action", evt);
@@ -206,8 +177,6 @@ if (!customElements.get('product-form')) {
       }
 
       handleErrorMessage(errorMessage = false) {
-        if (this.hideErrors) return;
-
         this.errorMessageWrapper =
           this.errorMessageWrapper || this.querySelector('.product-form__error-message-wrapper');
         if (!this.errorMessageWrapper) return;
@@ -217,16 +186,6 @@ if (!customElements.get('product-form')) {
 
         if (errorMessage) {
           this.errorMessage.textContent = errorMessage;
-        }
-      }
-
-      toggleSubmitButton(disable = true, text) {
-        if (disable) {
-          this.submitButton.setAttribute('disabled', 'disabled');
-          if (text) this.submitButtonText.textContent = text;
-        } else {
-          this.submitButton.removeAttribute('disabled');
-          this.submitButtonText.textContent = window.variantStrings.addToCart;
         }
       }
 

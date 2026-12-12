@@ -162,10 +162,6 @@
     {{ 'component-ui.css' | asset_url | stylesheet_tag }}
     {{ 'component-swatch.css' | asset_url | stylesheet_tag }}
 
-    {%- if settings.cart_type == 'drawer' -%}
-      {{ 'component-price.css' | asset_url | stylesheet_tag }}
-    {%- endif -%}
-
     {%- if localization.available_countries.size > 1 or localization.available_languages.size > 1 -%}
       {{ 'component-localization-form.css' | asset_url | stylesheet_tag: preload: true }}
       <script src="{{ 'localization-form.js' | asset_url }}" defer="defer"></script>
@@ -252,10 +248,6 @@
         addedMoreOne: `{{ 'products.product.added_more.one' | t: title: '[title]', count: '[count]' }}`,
         addedMoreOther: `{{ 'products.product.added_more.other' | t: title: '[title]', count: '[count]' }}`,
         viewCart: `{{ 'products.product.view_cart' | t }}`,
-      };
-
-      window.variantStrings = {
-        addToCart: `{{ 'products.product.add_to_cart' | t }}`,
       };
 
       window.accessibilityStrings = {

@@ -5,10 +5,6 @@
 {%- endcomment -%}
 {{ 'section-header.css' | asset_url | stylesheet_tag: preload: true }}
 
-{%- if settings.predictive_search_enabled -%}
-  <link rel="stylesheet" href="{{ 'component-price.css' | asset_url }}" media="print" onload="this.media='all'">
-{%- endif -%}
-
 <link rel="stylesheet" href="{{ 'component-mega-menu.css' | asset_url }}" media="print" onload="this.media='all'">
 <script src="{{ 'sticky-header.js' | asset_url }}" defer="defer"></script>
 

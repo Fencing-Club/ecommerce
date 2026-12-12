@@ -1,5 +1,5 @@
 {%- doc -%}
-  Renders the unit price, including its measurement.
+  Renders the unit price, including its measurement, as `ui-price` shows one: small and muted, on its own line.
 
   @param {object} price - The unit price (money or string).
   @param {object} measurement - The unit_price_measurement object.
@@ -11,11 +11,9 @@
   @example
   {% render 'unit-price', price: line_item.unit_price | money_with_currency, measurement: line_item.unit_price_measurement }
 {%- enddoc -%}
-<small class="unit-price caption">
+<p class="ui-price__unit">
   {%- unless hide_accessibility_label -%}
     <span class="visually-hidden">{{ 'products.product.price.unit_price' | t }}</span>
   {%- endunless -%}
-  <span class="price-item price-item--last">
-    {{ price | unit_price_with_measurement: measurement }}
-  </span>
-</small>
+  {{- price | unit_price_with_measurement: measurement -}}
+</p>
