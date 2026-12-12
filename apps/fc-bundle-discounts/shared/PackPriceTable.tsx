@@ -12,10 +12,12 @@ type PackPriceTableProps = {
   unitPrice: Money
   /** The quantity of the pack product pages preselect, if any. */
   defaultQuantity: number | null | undefined
+  /** The quantity of the pack product pages mark Most popular, if any. */
+  popularQuantity: number | null | undefined
 }
 
-/** What each pack costs for one product, with its badge, as product pages show it. */
-export function PackPriceTable({ t, money, packs, unitPrice, defaultQuantity }: PackPriceTableProps) {
+/** What each pack costs for one product, marked as product pages show it. */
+export function PackPriceTable({ t, money, packs, unitPrice, defaultQuantity, popularQuantity }: PackPriceTableProps) {
   const { currencyCode } = unitPrice
   return (
     <s-table>
@@ -55,7 +57,7 @@ export function PackPriceTable({ t, money, packs, unitPrice, defaultQuantity }: 
               <s-table-cell>
                 <s-stack direction="inline" gap="small-200" alignItems="center">
                   <s-text>{t("prices.packName", { quantity: pack.quantity })}</s-text>
-                  {pack.label ? <s-badge>{pack.label}</s-badge> : null}
+                  {pack.quantity === popularQuantity ? <s-badge>{t("prices.popular")}</s-badge> : null}
                   {pack.quantity === defaultQuantity ? <s-badge tone="info">{t("prices.preselected")}</s-badge> : null}
                 </s-stack>
               </s-table-cell>

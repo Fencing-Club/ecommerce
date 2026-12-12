@@ -17,7 +17,6 @@
     "quantity": "Quantity",
     "percent": "Percent off",
     "amount": "Amount off each",
-    "label": "Badge",
     "add": "Add pack",
     "name": "Buy {{quantity}}",
     "unnamed": "Pack {{number}}",
@@ -31,6 +30,11 @@
   "preselect": {
     "label": "Preselected pack",
     "details": "Product pages select this pack when they open.",
+    "none": "None"
+  },
+  "popular": {
+    "label": "Most popular pack",
+    "details": "Product pages mark this pack Most popular.",
     "none": "None"
   },
   "count": {
@@ -90,6 +94,7 @@
     "savingPercent": "{{amount}} ({{percent}}%)",
     "savingEach": "{{amount}} ({{each}} each)",
     "preselected": "Preselected",
+    "popular": "Most popular",
     "noSaving": "None"
   },
   "overlap": {
@@ -116,7 +121,6 @@
     "packPercent": "Enter a whole number from 1 to 99.",
     "packAmount": "Enter an amount above 0, such as 2.50.",
     "packRepeated": "Another pack has this quantity.",
-    "packLabel": "Use 20 characters or fewer.",
     "noPacks": "Add at least one pack.",
     "noTargets": "Select at least one collection or product.",
     "tooManyCollections": "Select 100 collections or fewer.",

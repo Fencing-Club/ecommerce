@@ -13,12 +13,13 @@ metafield as JSON with storefront access.
     "startsAt": "2026-12-12T08:00:00Z",
     "endsAt": null,
     "packs": [
-      { "quantity": 3, "percent": 10, "label": "" },
-      { "quantity": 5, "percent": 15, "label": "Most popular" },
-      { "quantity": 10, "percent": 20, "label": "Best value" }
+      { "quantity": 3, "percent": 10 },
+      { "quantity": 5, "percent": 15 },
+      { "quantity": 10, "percent": 20 }
     ],
     "count": "product",
     "defaultQuantity": 5,
+    "popularQuantity": 5,
     "include": { "collections": ["123"], "products": ["456"] },
     "exclude": { "collections": [], "products": ["789"] }
   }
@@ -28,10 +29,11 @@ metafield as JSON with storefront access.
 - The list holds active and scheduled offers, newest first. The theme checks each offer's dates itself and shows the
   first one that covers the product.
 - `id` is the discount's ID. Collection and product IDs are numeric strings, as Liquid has them.
-- `count` is `variant`, `product` or `offer`; see [how items count](offers.md#how-items-count-toward-a-pack). A pack's
-  `label` is its badge, empty for none. `defaultQuantity` is the preselected pack's quantity, or `null`.
+- `count` is `variant`, `product` or `offer`; see [how items count](offers.md#how-items-count-toward-a-pack). 
+  `defaultQuantity` is the preselected pack's quantity and `popularQuantity` the Most popular pack's, each `null` for
+  none.
 - Each pack has `percent`, a whole number off each item's price, or `amount`, an amount off each item in the store's
-  currency, such as `{ "quantity": 5, "amount": 2.5, "label": "" }`. All of an offer's packs have the same one.
+  currency, such as `{ "quantity": 5, "amount": 2.5 }`. All of an offer's packs have the same one.
 - An offer with an invalid config is left out, since checkout takes nothing off for it.
 
 ## When it updates

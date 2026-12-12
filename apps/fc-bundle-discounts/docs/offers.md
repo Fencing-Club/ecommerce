@@ -21,8 +21,8 @@ biggest.
 
 Changing the discount type clears the packs' values, since a percentage and an amount don't convert.
 
-A pack can carry a badge, such as "Most popular", of up to 20 characters. **Preselected pack** picks the pack product
-pages select when they open.
+Packs have no names. **Preselected pack** picks the pack product pages select when they open, and **Most popular
+pack** the one they mark Most popular. Each is optional.
 
 ## How items count toward a pack
 

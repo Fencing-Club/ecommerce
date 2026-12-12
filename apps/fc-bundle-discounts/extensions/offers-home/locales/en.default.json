@@ -115,6 +115,7 @@
     "savingPercent": "{{amount}} ({{percent}}%)",
     "savingEach": "{{amount}} ({{each}} each)",
     "preselected": "Preselected",
+    "popular": "Most popular",
     "noSaving": "None"
   },
   "overlap": {

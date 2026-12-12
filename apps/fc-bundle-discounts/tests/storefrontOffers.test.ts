@@ -16,12 +16,13 @@ const smallParts: BundleDiscount = {
   combinesWithShipping: true,
   config: {
     packs: [
-      { quantity: 3, percent: 10, label: "" },
-      { quantity: 5, percent: 15, label: "Most popular" },
-      { quantity: 10, percent: 20, label: "" }
+      { quantity: 3, percent: 10 },
+      { quantity: 5, percent: 15 },
+      { quantity: 10, percent: 20 }
     ],
     count: "product",
     defaultQuantity: 5,
+    popularQuantity: 5,
     includeCollectionIds: ["gid://shopify/Collection/123"],
     includeProductIds: ["gid://shopify/Product/456"],
     excludeCollectionIds: [],
@@ -44,12 +45,13 @@ describe("toStorefrontOffers", () => {
         startsAt: "2026-12-12T08:00:00Z",
         endsAt: null,
         packs: [
-          { quantity: 3, percent: 10, label: "" },
-          { quantity: 5, percent: 15, label: "Most popular" },
-          { quantity: 10, percent: 20, label: "" }
+          { quantity: 3, percent: 10 },
+          { quantity: 5, percent: 15 },
+          { quantity: 10, percent: 20 }
         ],
         count: "product",
         defaultQuantity: 5,
+        popularQuantity: 5,
         include: { collections: ["123"], products: ["456"] },
         exclude: { collections: [], products: ["789"] }
       }

@@ -845,6 +845,7 @@ function CoverageResult({ t, money, date, discounts, coverage }: CoverageResultP
             packs={shown.offer.packs}
             unitPrice={product.price}
             defaultQuantity={shown.offer.defaultQuantity}
+            popularQuantity={shown.offer.popularQuantity}
           />
         </>
       ) : (

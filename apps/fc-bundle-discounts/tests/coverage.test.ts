@@ -9,9 +9,10 @@ const branded = "gid://shopify/Collection/2"
 const cord = "gid://shopify/Product/10"
 
 const config = (changes: Partial<OfferConfig>): OfferConfig => ({
-  packs: [{ quantity: 2, percent: 5, label: "" }],
+  packs: [{ quantity: 2, percent: 5 }],
   count: "variant",
   defaultQuantity: null,
+  popularQuantity: null,
   includeCollectionIds: [],
   includeProductIds: [],
   excludeCollectionIds: [],
@@ -113,8 +114,8 @@ describe("freePacks", () => {
 
   it("finds every pack that gives products away, smallest first", () => {
     const packs = [
-      { quantity: 10, amount: 7, label: "" },
-      { quantity: 5, amount: 2, label: "" }
+      { quantity: 10, amount: 7 },
+      { quantity: 5, amount: 2 }
     ]
     expect(freePacks(packs, [screw, grip])).toEqual([
       { pack: packs[1], products: [screw] },
@@ -123,8 +124,8 @@ describe("freePacks", () => {
   })
 
   it("finds nothing for percentages or amounts below every price", () => {
-    expect(freePacks([{ quantity: 5, percent: 99, label: "" }], [screw])).toEqual([])
-    expect(freePacks([{ quantity: 5, amount: 1.49, label: "" }], [screw])).toEqual([])
+    expect(freePacks([{ quantity: 5, percent: 99 }], [screw])).toEqual([])
+    expect(freePacks([{ quantity: 5, amount: 1.49 }], [screw])).toEqual([])
   })
 })
 

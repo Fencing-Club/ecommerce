@@ -15,11 +15,12 @@ import {
 
 const config = (changes: Partial<OfferConfig> = {}): OfferConfig => ({
   packs: [
-    { quantity: 3, percent: 10, label: "" },
-    { quantity: 5, percent: 15, label: "" }
+    { quantity: 3, percent: 10 },
+    { quantity: 5, percent: 15 }
   ],
   count: "product",
   defaultQuantity: null,
+  popularQuantity: null,
   includeCollectionIds: ["gid://shopify/Collection/1"],
   includeProductIds: [],
   excludeCollectionIds: [],
@@ -77,8 +78,8 @@ describe("filterRows", () => {
 describe("packSummary", () => {
   it("lists packs from smallest to biggest", () => {
     const packs = [
-      { quantity: 10, percent: 20, label: "" },
-      { quantity: 3, percent: 10, label: "" }
+      { quantity: 10, percent: 20 },
+      { quantity: 3, percent: 10 }
     ]
     expect(packSummary(packs, ({ quantity }) => `${quantity}+`)).toBe("3+, 10+")
   })
