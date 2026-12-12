@@ -1,9 +1,20 @@
 # Buy box modules
 
-The product page shows one module with its buttons at most. The product's `custom.buy_box_module` picks Complete the
-kit for uniform pieces or Add to your order for weapons and masks, each listing the products in `custom.sold_with`.
-Without one, Bundle and save shows when a bundle offer covers the product. They follow the Pen's Buy box modules board
-and its Variants board. All three hide while the chosen variant is sold out.
+The product page shows one module at most. The product's `custom.buy_box_module` picks Complete the kit for uniform
+pieces or Add to your order for weapons and masks, each listing the products in `custom.sold_with`. Without one, Bundle
+and save shows when a bundle offer covers the product. They follow the Pen's Buy box modules board and its Variants
+board. All three hide while the chosen variant is sold out.
+
+## Blocks
+
+The buy box under the product's title is a list of blocks in the Product section (`sections/main-product.liquid`), so
+the theme editor can add, remove and reorder them: Price, Variant picker, Add to your order, Bundle and save, Buy
+buttons, Shipping estimate, Trust note, Rewards progress, Complete the kit, and app blocks. Each module's block shows
+only when its rule above picks it; removing the block hides the module everywhere. Shipping estimates and trust notes
+next to each other share one list.
+
+A module's fields sit outside the product form, which the Buy buttons block holds, and join it through their `form`
+attribute, so a module works above or below the buttons.
 
 `assets/product-modules.js` runs them, and `assets/product-form.js` sends what they add in the same cart add as the
 product: the form's fields marked `data-extra`, each holding a variant's id. Rows on the same variant go as one line.
@@ -39,20 +50,27 @@ add up to. An extra with one variant has no rows and adds one. Add to cart keeps
 
 ## Bundle and save
 
-`snippets/product-bundle.liquid`, in place of the quantity: packs to pick, Buy 1 first, each with its price per item,
-its total and the saving on the bigger ones. The pack sets the quantity of the chosen variant. Each pack's total takes
-its saving off each cart line's total, to the cent, as Shopify does; the price per item is that total shared out. A
-pack bigger than the chosen variant's stock can't be picked.
+`snippets/product-bundle.liquid`: packs to pick, Buy 1 first, each with its price per item, its total and the saving on
+the bigger ones. The quantity stays beside Add to cart, and any count can go to the cart: picking a pack sets the
+quantity, and changing the quantity picks the biggest pack it reaches, as the discount does. That pack's row then shows
+the count, so 2 reads Buy 2 at full price and 6 reads Buy 6 with the five-pack's saving. Each pack's total takes its
+saving off each cart line's total, to the cent, as Shopify does; the price per item is that total shared out. A pack
+bigger than the chosen variant's stock can't be picked.
 
-Mix and match, for a product with options when its offer counts the product's variants together, gives the chosen pack a row of dropdowns per item, each starting on the
-chosen variant, so one pack can hold several colors or lengths. A bigger pack adds rows copying the last, and a smaller
-one drops rows from the end. The rows then go to the cart in place of the product's own line, and the pack's total
-comes from their own prices. With Mix and match on, a pack can draw on every variant's stock.
+A percentage pack takes that share off. A fixed-amount pack takes its amount off each item, in the store's currency, up
+to the line's total. Liquid can't convert currency, so an offer of fixed amounts hides while the shopper pays in
+another currency; the cart discount still applies.
+
+Mix and match, for a product with options when its offer counts the product's variants together, gives the count a row
+of dropdowns per item, each starting on the chosen variant, so one pack can hold several colors or lengths. A bigger
+count adds rows copying the last, and a smaller one drops rows from the end. The rows then go to the cart in place of
+the product's own line, and the pack's total comes from their own prices. With Mix and match on, a pack can draw on
+every variant's stock.
 
 ### Bundle offers
 
 Each offer is an automatic discount from the bundle discount app, set up under Discounts: its packs, each a quantity,
-a percentage off and an optional label such as Most popular, the pack to start on, how it counts, and the products it
+a percentage off or a fixed amount off each item, and an optional label such as Most popular, the pack to start on, how it counts, and the products it
 covers. It counts each variant on its own, a product's variants together, or everything in the offer together; the
 last two allow Mix and match. It covers the products and
 collections it includes, less the products and collections it excludes, so one offer can take a whole collection
@@ -60,7 +78,8 @@ but one product, or one collection less another. The app's discount function app
 biggest pack the cart quantity reaches off all of it, counted per variant, per product or across the offer.
 
 Liquid can't read a discount's settings, so the app also copies every offer into the shop's `custom.bundle_offers`,
-a JSON list the content pack defines. Each entry has its `packs` (`quantity`, `percent`, `label`, empty when unset),
+a JSON list the content pack defines. Each entry has its `packs` (`quantity`, `percent` or `amount` in the store's currency, and `label`, empty when
+unset),
 `count` (`variant`, `product` or `offer`), `defaultQuantity` (the pack to start on, or null), `startsAt` and `endsAt`, and `include` and `exclude`, each with `collections` and `products` as numeric ids in text. The product
 page takes the first entry that covers the product today and lists its packs smallest first. It reads the product's
 collections from `product.collections`, which holds only collections on the Online Store, so an offer's collections

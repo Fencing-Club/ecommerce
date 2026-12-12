@@ -8,6 +8,7 @@
   @param {object} variant - The chosen variant.
   @param {object} dispatch - The product section's settings: cutoff_hour, transit_min, transit_max, partner_min and
     partner_max.
+  @param {string} [attributes] - The theme editor's attributes for the block the row belongs to.
 
   @example
   {% render 'product-ships-line', variant: current, dispatch: section.settings %}
@@ -24,6 +25,7 @@
     assign partner_text = 'products.stock.ships_partner' | t: min: dispatch.partner_min, max: dispatch.partner_max
   -%}
   <li
+    {{ attributes }}
     class="product-page__trust-item"
     data-dispatch="{{ ships }}"
     data-cutoff="{{ dispatch.cutoff_hour }}"

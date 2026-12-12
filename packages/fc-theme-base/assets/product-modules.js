@@ -317,22 +317,44 @@ class ProductAddOns extends HTMLElement {
 }
 
 /**
- * `<product-bundle>`: Bundle and save, in place of the quantity. The pack picked sets how many of the chosen variant
- * go to the cart. Mix and match gives that pack a row of dropdowns per item instead, starting on the chosen variant: a
- * bigger pack adds rows copying the last, a smaller one drops rows from the end. Each pack shows its price per item and
- * total, less its saving; with Mix and match on, the picked pack's come from its rows' own prices. A pack bigger than
- * the stock it could draw on can't be picked.
+ * `<product-bundle>`: Bundle and save. Picking a pack sets the product form's quantity, and changing the quantity picks
+ * the biggest pack it reaches, as the discount does, so any count can go to the cart; the picked pack's row shows that
+ * count. Mix and match gives the count a row of dropdowns per item, starting on the chosen variant: a bigger count adds
+ * rows copying the last, a smaller one drops rows from the end. Each pack shows its price per item and total, less its
+ * saving; with Mix and match on, the picked pack's come from its rows' own prices. A pack bigger than the stock it
+ * could draw on can't be picked.
  */
 class ProductBundle extends HTMLElement {
   connectedCallback() {
     this.list = this.querySelector('[data-rows]');
     this.rows = new VariantRows(this, this.list);
+    this.form = document.getElementById(this.dataset.form);
     this.addEventListener('change', this.onChange);
+    this.form?.addEventListener('change', this.onQuantity);
+    this.setCount(this.chosen.value);
     this.update();
   }
 
   disconnectedCallback() {
     this.removeEventListener('change', this.onChange);
+    this.form?.removeEventListener('change', this.onQuantity);
+  }
+
+  /** The product form's quantity field, which the packs follow. */
+  get field() {
+    return this.form?.elements.namedItem('quantity') ?? null;
+  }
+
+  /** Sets the form's quantity, and lets its stepper enable or disable its buttons for it. */
+  setCount(count) {
+    if (!this.field) return;
+    this.field.value = String(count);
+    this.field.closest('quantity-input')?.validateQtyRules?.();
+  }
+
+  /** How many go to the cart: the form's quantity, or the picked pack's size without one. */
+  get count() {
+    return this.field ? quantityOf(this.form) : Number(this.chosen.value);
   }
 
   get packs() {
@@ -352,9 +374,20 @@ class ProductBundle extends HTMLElement {
     if (target.matches('select[data-option]')) {
       const row = target.closest('[data-row]');
       this.rows.settle(row, selectsOf(row).indexOf(target) + 1);
-    } else if (!target.matches('[data-pack] input, [data-mix]')) {
+    } else if (target.matches('[data-pack] input')) {
+      this.setCount(target.value);
+    } else if (!target.matches('[data-mix]')) {
       return;
     }
+    this.update();
+  };
+
+  /** A new quantity picks the biggest pack it reaches. */
+  onQuantity = (event) => {
+    if (event.target !== this.field) return;
+    const count = this.count;
+    const reached = this.packs.filter((pack) => !pack.disabled && Number(pack.value) <= count).at(-1) ?? this.packs[0];
+    reached.checked = true;
     this.update();
   };
 
@@ -371,11 +404,14 @@ class ProductBundle extends HTMLElement {
 
   update() {
     for (const pack of this.packs) pack.disabled = Number(pack.value) > this.capacity;
-    if (this.chosen.disabled) this.packs[0].checked = true;
+    if (this.chosen.disabled) {
+      this.packs[0].checked = true;
+      this.setCount(this.packs[0].value);
+    }
     const pack = this.chosen;
-    const count = Number(pack.value);
+    const count = this.count;
 
-    // The rows sit in the chosen pack, as many as it holds while Mix and match is on.
+    // The rows sit in the chosen pack, one per item while Mix and match is on.
     const want = this.mix ? count : 0;
     while (this.rows.rows.length > want) this.rows.rows.at(-1).remove();
     while (this.rows.rows.length < want) {
@@ -384,18 +420,24 @@ class ProductBundle extends HTMLElement {
     pack.closest('[data-pack]').append(this.list);
     this.list.hidden = want === 0;
     this.rows.mark();
-    this.querySelector('[data-quantity]').value = String(count);
 
     for (const input of this.packs) {
       const percent = Number(input.dataset.percent);
-      const items = Number(input.value);
-      // As Shopify takes a percentage off a cart line: once, off the line's total, to the cent. Rows on one variant
-      // share a line.
+      const amount = Number(input.dataset.amount);
+      // The picked pack shows the count going to the cart, which can be more than the pack.
+      const items = input === pack ? count : Number(input.value);
+      // A fixed amount comes off each item, down to free. A percentage comes off a cart line as Shopify takes it: once,
+      // off the line's total, to the cent. Rows on one variant share a line.
       const lines = new Map();
       const variants = this.mix && input === pack ? this.rows.rows.map((row) => this.rows.variantOf(row)) : Array(items).fill(this.chosenVariant);
-      for (const variant of variants) lines.set(variant.id, (lines.get(variant.id) ?? 0) + variant.price);
-      const total = [...lines.values()].reduce((sum, subtotal) => sum + subtotal - Math.round((subtotal * percent) / 100), 0);
+      for (const variant of variants) {
+        const line = lines.get(variant.id) ?? { subtotal: 0, count: 0 };
+        lines.set(variant.id, { subtotal: line.subtotal + variant.price, count: line.count + 1 });
+      }
+      const saving = ({ subtotal, count }) => (amount > 0 ? Math.min(amount * count, subtotal) : Math.round((subtotal * percent) / 100));
+      const total = [...lines.values()].reduce((sum, line) => sum + line.subtotal - saving(line), 0);
       const card = input.closest('[data-pack]');
+      card.querySelector('[data-name]').textContent = this.dataset.buyLabel.replace('[count]', String(items));
       card.querySelector('[data-total]').textContent = money(total, this.dataset.currency);
       card.querySelector('[data-each]').textContent = this.dataset.eachLabel.replace(
         '[price]',
@@ -404,14 +446,15 @@ class ProductBundle extends HTMLElement {
     }
   }
 
-  /** The pack, whether Mix and match is on, and the rows' values by option index. */
+  /** The pack, the count, whether Mix and match is on, and the rows' values by option index. */
   get state() {
-    return { pack: this.chosen.value, mix: this.mix, rows: this.rows.rows.map((row) => this.rows.picksOf(row)) };
+    return { pack: this.chosen.value, count: this.count, mix: this.mix, rows: this.rows.rows.map((row) => this.rows.picksOf(row)) };
   }
 
-  set state({ pack, mix, rows }) {
+  set state({ pack, count, mix, rows }) {
     const input = this.packs.find((candidate) => candidate.value === pack);
     if (input) input.checked = true;
+    if (count) this.setCount(count);
     const toggle = this.querySelector('[data-mix]');
     if (toggle) toggle.checked = mix;
     if (mix) this.rows.rebuild(rows);

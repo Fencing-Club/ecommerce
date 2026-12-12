@@ -640,6 +640,39 @@
         }
       },
       "blocks": {
+        "price": {
+          "name": "Price"
+        },
+        "variant_picker": {
+          "name": "Variant picker"
+        },
+        "add_ons": {
+          "name": "Add to your order",
+          "settings": {
+            "info": {
+              "content": "Shows on products whose Buy box module is Add to your order, with the extras from Sold with."
+            }
+          }
+        },
+        "bundle": {
+          "name": "Bundle and save",
+          "settings": {
+            "info": {
+              "content": "Shows when a Bundle and save offer covers the product and the product has no Buy box module. Picking a pack sets the quantity. Offers are set up under Discounts."
+            }
+          }
+        },
+        "buy_buttons": {
+          "name": "Buy buttons"
+        },
+        "shipping": {
+          "name": "Shipping estimate",
+          "settings": {
+            "info": {
+              "content": "When the chosen variant ships and, for US shoppers, when it arrives. The section's Shipping settings set the days."
+            }
+          }
+        },
         "trust": {
           "name": "Trust note",
           "settings": {
@@ -666,6 +699,22 @@
             },
             "detail": {
               "label": "Detail"
+            }
+          }
+        },
+        "rewards": {
+          "name": "Rewards progress",
+          "settings": {
+            "info": {
+              "content": "How close the cart would be to the next cart reward with this product in it."
+            }
+          }
+        },
+        "kit": {
+          "name": "Complete the kit",
+          "settings": {
+            "info": {
+              "content": "Shows on products whose Buy box module is Complete the kit, with the pieces from Sold with."
             }
           }
         }

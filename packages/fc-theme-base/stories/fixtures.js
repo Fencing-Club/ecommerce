@@ -354,6 +354,7 @@ const buyBoxProduct = ({ id, handle, options: given, soldOut = [] }) => {
  * so Mix and match is allowed, or as changed.
  */
 export const bundleShop = (productId, changes = {}) => ({
+  currency: 'USD',
   metafields: {
     custom: {
       bundle_offers: {

@@ -1,7 +1,8 @@
 {% doc %}
-  Add to your order, inside the buy row's form above Add to cart: extras from custom.sold_with that ride along with this
+  Add to your order, the product page's Add to your order block: extras from custom.sold_with that ride along with this
   product, such as a spare blade, each a card to tick. A ticked extra goes to the cart with this product
-  (`assets/product-form.js` sends the fields marked `data-extra`). An option the extra shares with this product, by
+  (`assets/product-form.js` sends the fields marked `data-extra`, which join the product form through their `form`
+  attribute). An option the extra shares with this product, by
   name, such as blade size on a foil, follows this product's choice and gets no dropdown when the extra offers that
   value. An extra with other options
   gets a row of dropdowns once ticked, one row per item: Add another adds a row copying the last, and each row gets a
@@ -11,11 +12,19 @@
 
   @param {object} product - The product.
   @param {object} variant - The chosen variant, whose values the extras' shared options follow.
+  @param {string} [form_id] - The product form its fields join, when it sits outside it.
 
   @example
-  {% render 'product-add-ons', product: product, variant: current %}
+  {% render 'product-add-ons', product: product, variant: current, form_id: form_id %}
 {% enddoc %}
-{%- assign extras = product.metafields.custom.sold_with.value | where: 'available' -%}
+{%- liquid
+  assign extras = product.metafields.custom.sold_with.value | where: 'available'
+  assign form_props = ''
+  if form_id != blank
+    assign form_props = 'form="' | append: form_id | append: '"'
+  endif
+  assign extra_props = 'data-extra="add-on" ' | append: form_props
+-%}
 {%- capture cards -%}
   {%- for extra in extras -%}
     {%- liquid
@@ -103,7 +112,7 @@
           </div>
           <template data-row-template>
             <div class="product-add-on__row" data-row>
-              <input type="hidden" value="{{ start.id }}" data-extra="add-on">
+              <input type="hidden" value="{{ start.id }}" {{ form_props }} data-extra="add-on">
               {%- render 'product-option-selects',
                 product: extra,
                 variant: start,
@@ -128,7 +137,7 @@
             label: extra.title,
             trailing: price_label,
             value: start.id,
-            additional_props: 'data-extra="add-on"'
+            additional_props: extra_props
           -%}
         {%- endif -%}
       </div>

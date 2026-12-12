@@ -334,6 +334,7 @@
       "mix": "Mix and match",
       "buy": "Buy {{ count }}",
       "save": "Save {{ percent }}%",
+      "save_each": "Save {{ amount }} each",
       "each": "{{ price }} each",
       "item": "item {{ number }}"
     },
@@ -491,6 +492,10 @@
       "included_items": {
         "one": "{{ count }} included item",
         "other": "{{ count }} included items"
+      },
+      "selected_parts": {
+        "one": "{{ count }} selected part",
+        "other": "{{ count }} selected parts"
       },
       "order_summary": "Order summary",
       "items_subtotal": "Items subtotal",

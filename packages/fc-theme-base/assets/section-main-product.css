@@ -138,14 +138,18 @@
 
 /* Buy box */
 .product-page__buy { display: flex; flex-direction: column; gap: 2rem; min-width: 0; }
-.product-page__options { display: flex; flex-direction: column; gap: 2rem; }
+.product-page__options { --buy-gap: 2rem; display: flex; flex-direction: column; gap: var(--buy-gap); }
 .product-page__options[aria-busy='true'] { opacity: 0.6; }
+/* A block with more than one part, such as the price and its rule, spaces them as the buy box spaces its blocks. */
+.product-page__block { display: flex; flex-direction: column; gap: var(--buy-gap); }
 /* The stock line belongs to the size it describes, so it sits closer to the pickers than to the buy row. */
-.product-page__options > .product-stock-line { margin-block: -0.8rem 0.8rem; }
+.product-page__block > .product-stock-line { margin-block: -0.8rem 0.8rem; }
+/* A module right above the buy buttons sits as close to them as the buy row's own parts. */
+.product-page__module + .product-page__actions { margin-block-start: calc(1rem - var(--buy-gap)); }
 
 @media screen and (min-width: 750px) {
   .product-page__buy { position: sticky; top: calc(var(--header-sticky-offset, 0px) + 2.4rem); gap: 2.4rem; }
-  .product-page__options { gap: 2.4rem; }
+  .product-page__options { --buy-gap: 2.4rem; }
 }
 
 .product-page__head { display: flex; flex-direction: column; gap: 0.8rem; }
@@ -179,7 +183,7 @@
 .product-page__express .shopify-payment-button .shopify-payment-button__button--unbranded { font-size: var(--text-base); }
 /* Shopify's button buys only this product, so it hides while the buy box holds extras it would leave out: ticked
    add-ons, or Bundle and save's Mix and match rows. */
-.product-page__actions form:has([data-extra='add-on']:checked, [data-row] [data-extra]) .product-page__express { display: none; }
+.product-page__options:has([data-extra='add-on']:checked, :is(product-add-ons, product-bundle) [data-row] [data-extra]) .product-page__express { display: none; }
 
 .product-page__error { display: flex; gap: 0.8rem; align-items: center; margin: 1rem 0 0; color: var(--destructive); font-size: var(--text-sm); }
 .product-page__error[hidden] { display: none; }
@@ -689,6 +693,15 @@
 .product-bundle__pack:has(input:disabled) {
   opacity: 0.5;
 }
+/* The Pen's packs: an 18px radio, and text set tighter than the page's body copy. */
+.product-bundle__choice input.ui-radio {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.product-bundle__choice input.ui-radio:checked::after {
+  width: 0.8rem;
+  height: 0.8rem;
+}
 .product-bundle__choice {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -710,11 +723,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.8rem;
+  line-height: 1.35;
 }
 .product-bundle__name,
 .product-bundle__total {
   font-size: var(--text-sm);
   font-weight: 600;
+  line-height: 1.35;
   color: var(--foreground);
 }
 .product-bundle__save {
@@ -723,10 +738,12 @@
   background: #f0fdf4; /* green-50 */
   font-size: var(--text-xs);
   font-weight: 600;
+  line-height: 1.35;
   color: #008236; /* green-700 */
 }
 .product-bundle__each {
   font-size: var(--text-xs);
+  line-height: 1.35;
   color: var(--muted-foreground);
 }
 /* Mix and match's rows line up under the pack's name, past the radio. */
