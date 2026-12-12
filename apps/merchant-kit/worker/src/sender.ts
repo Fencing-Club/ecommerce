@@ -85,13 +85,26 @@ export async function addSendingDomain(env: Env, shop: string, value: unknown, n
   return { sender: saved, status: created.status, records: created.records }
 }
 
-/** The shop's sending address with Resend's current word on its domain and DNS records, or null without one. */
+/**
+ * The shop's sending address with Resend's current word on its domain and DNS records, or null without one. A domain
+ * Resend no longer has, as after it was removed there or the app moved to another Resend account, is forgotten, so the
+ * shop can add it again.
+ */
 export async function sendingDomainStatus(env: Env, shop: string) {
   const sender = await shopSender(env, shop)
   if (!sender) {
     return null
   }
-  const domain = await getDomain(env, sender.resendDomainId)
+  const domain = await getDomain(env, sender.resendDomainId).catch((error: unknown) => {
+    if (error instanceof ResendError && error.status === 404) {
+      return null
+    }
+    throw error
+  })
+  if (!domain) {
+    await database(env).delete(senders).where(eq(senders.shop, shop))
+    return null
+  }
   const verified = domain.status === "verified"
   if (verified !== sender.verified) {
     await database(env).update(senders).set({ verified }).where(eq(senders.shop, shop))
