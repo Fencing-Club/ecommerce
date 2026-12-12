@@ -1,5 +1,5 @@
 // What the admin pages use of the Shopify admin: Admin API calls, translations, the loading bar, toasts, the save bar,
-// the product picker, Shopify's own forms, the ID token and the app's client ID. Each page takes it as `api`, so pages
+// the variant picker, Shopify's own forms, the ID token and the app's client ID. Each page takes it as `api`, so pages
 // never reach for App Bridge's `shopify` global.
 import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
 import type { Translate } from "../../shared/PackPriceTable"
@@ -31,14 +31,14 @@ export type AdminApi = {
   /** Shows the admin's loading bar, or hides it with `false`. */
   loading(isLoading?: boolean): void
   toast: { show(message: string, options?: { isError?: boolean; action?: string; onAction?: () => void }): void }
-  /** Opens Shopify's product picker for one variant, and gives its global ID, or null when nothing was picked. */
-  pickVariant(): Promise<string | null>
   /** Opens Shopify's own forms in place, such as the discount form with the app's settings panel. */
   intents: { invoke?: typeof shopify.intents.invoke }
   /** The admin's ID token, which the app's Worker checks to know the shop. */
   idToken(): Promise<string>
-  /** Shows or hides a page's `ui-save-bar` by its ID. */
+  /** Shows or hides a page's `ui-save-bar`, which also keeps staff from leaving with unsaved changes. */
   saveBar: { show(id: string): Promise<void>; hide(id: string): Promise<void> }
+  /** Opens Shopify's variant picker, and gives the variant chosen, or null when staff close it. */
+  pickVariant(): Promise<{ id: string; title: string } | null>
   /** The app's client ID, which deep links to the theme editor name the app embed by. */
   appId: string
 }
@@ -111,13 +111,13 @@ export function appBridgeApi(): AdminApi {
     i18n: createI18n(shopify.config.locale ?? "en"),
     loading: (isLoading) => shopify.loading(isLoading),
     toast: { show: (message, options) => void shopify.toast.show(message, options) },
-    pickVariant: async () => {
-      const picked = await shopify.resourcePicker({ type: "variant", action: "select", multiple: false })
-      return picked?.[0]?.id ?? null
-    },
     intents: { invoke: shopify.intents.invoke?.bind(shopify.intents) },
     idToken: () => shopify.idToken(),
     saveBar: { show: (id) => shopify.saveBar.show(id), hide: (id) => shopify.saveBar.hide(id) },
+    pickVariant: async () => {
+      const [variant] = (await shopify.resourcePicker({ type: "variant", action: "select", multiple: false })) ?? []
+      return variant ? { id: variant.id, title: variant.displayName } : null
+    },
     appId: shopify.config.apiKey
   }
 }

@@ -29,3 +29,16 @@ it's set there; other stores get it once the App Store review approves it.
 Shopify runs a public app's functions on every plan, and a custom app's only on Shopify Plus. Fencing Club is on
 Basic, so Bundle and save reaches fencing.club once the App Store approves Merchant Kit. Development stores run
 either kind.
+
+## A domain of its own
+
+Merchant Kit should buy a domain of its own before it goes to the App Store. Today the Worker runs on a `workers.dev`
+address under a personal Cloudflare account, and every part of the app points there:
+
+- the embedded admin's `application_url`;
+- the webhook and app proxy targets in `shopify.app.toml`;
+- `shared/syncWorker.ts`.
+
+Shoppers' unsubscribe links go through each storefront's app proxy, so links in emails already sent keep working once
+the app proxy points at the new address. Keep the old address serving for a while after the move, for admin pages and
+webhooks already in flight.

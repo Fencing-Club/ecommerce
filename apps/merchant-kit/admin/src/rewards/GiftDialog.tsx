@@ -133,10 +133,11 @@ export function GiftDialog({
   const pick = async () => {
     setPicking(true)
     try {
-      const variantId = await api.pickVariant()
-      if (!variantId) {
+      const picked = await api.pickVariant()
+      if (!picked) {
         return
       }
+      const variantId = picked.id
       const found = (await fetchGiftProducts(api.query, [variantId])).get(variantId)
       if (found) {
         onProduct(found)
