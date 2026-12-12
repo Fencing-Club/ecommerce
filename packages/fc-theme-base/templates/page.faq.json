@@ -6,12 +6,50 @@
     },
     "main": {
       "type": "faq",
-      "settings": {
-        "kicker": "Help center",
-        "heading": "Frequently asked questions",
-        "subtitle": "Everything about shipping, returns, discounts, programs, and who we are, in one place."
-      },
+      "settings": {},
       "blocks": {
+        "header": {
+          "type": "group",
+          "static": true,
+          "settings": {
+            "direction": "column",
+            "gap": "md",
+            "align": "center",
+            "justify": "start"
+          },
+          "blocks": {
+            "eyebrow": {
+              "type": "text",
+              "settings": {
+                "text": "<p>Help center</p>",
+                "style": "eyebrow",
+                "alignment": "center"
+              }
+            },
+            "heading": {
+              "type": "heading",
+              "settings": {
+                "heading": "Frequently asked questions",
+                "tag": "h1",
+                "size": "xl",
+                "alignment": "center"
+              }
+            },
+            "text": {
+              "type": "text",
+              "settings": {
+                "text": "<p>Everything about shipping, returns, discounts, programs, and who we are, in one place.</p>",
+                "style": "lead",
+                "alignment": "center"
+              }
+            }
+          },
+          "block_order": [
+            "eyebrow",
+            "heading",
+            "text"
+          ]
+        },
         "support-band": {
           "type": "support-band",
           "static": true,

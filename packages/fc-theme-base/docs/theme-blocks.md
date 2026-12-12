@@ -130,7 +130,8 @@ remove or add to. Each page's CSS sets the group's Extra large heading and Lead 
 sizes, and phones set the 404 page's centered heading and text flush left, as the rest of that page.
 
 The FAQ page's topics and questions are [Question entries](shopify-questions.md) the page links, shown through
-`ui-faq-item`. The contact band under the questions is a static Support band block. The breadcrumbs above it are the shared Breadcrumbs section, the template's first section.
+`ui-faq-item`. The contact band under the questions is a static Support band block. The breadcrumbs above it are
+the shared Breadcrumbs section, the template's first section.
 
 The About page (`templates/page.about.json`) follows the About Us board in the Pen. Five of its sections are
 chapters named after the calls of a bout, each opening with a static Phase heading: About hero (En garde), Principles

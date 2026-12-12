@@ -3,7 +3,21 @@
     "breadcrumbs": { "type": "page-breadcrumbs", "settings": {} },
     "main": {
       "type": "main-size-charts",
-      "settings": {}
+      "settings": {},
+      "blocks": {
+        "header": {
+          "type": "group",
+          "static": true,
+          "settings": { "direction": "column", "gap": "md", "align": "stretch", "justify": "start" },
+          "blocks": {
+            "heading": {
+              "type": "heading",
+              "settings": { "heading": "Size charts", "tag": "h1", "size": "xl", "alignment": "left" }
+            }
+          },
+          "block_order": ["heading"]
+        }
+      }
     }
   },
   "order": ["breadcrumbs", "main"]

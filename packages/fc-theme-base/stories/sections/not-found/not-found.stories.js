@@ -3,8 +3,9 @@ import { collectionMenu } from '../../fixtures.js';
 import { templateSection } from '../../templates.js';
 
 /**
- * `sections/main-404.liquid` as `templates/404.json` sets it up: a search, a link home and a static Support band block
- * for gear the store no longer stocks, which links to the contact page and all products.
+ * `sections/main-404.liquid` as `templates/404.json` sets it up: its heading and text in a static header group, a
+ * search, a link home and a static Support band block for gear the store no longer stocks, which links to the contact
+ * page and all products.
  */
 export default {
   title: 'Sections/404/Page not found',

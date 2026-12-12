@@ -13,32 +13,28 @@
   text-align: center;
 }
 
-.faq-page__kicker {
-  margin: 0;
-  font-family: var(--font-body-family);
-  font-size: 1.2rem;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: 0.2rem;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
+/* The header group keeps the hero's own scale: its gap matches the hero's, the eyebrow is smaller, the Extra large
+   heading is the page title's size, and a Lead intro reads at body size in a narrower column. */
+.faq-page__hero > .shopify-block > .block-group {
+  gap: 1.4rem;
 }
 
-.faq-page__hero h1 {
-  margin: 0;
-  font-family: var(--font-heading-family);
+.faq-page__hero .block-text--eyebrow {
+  font-size: 1.2rem;
+  line-height: 1.25;
+  letter-spacing: 0.2rem;
+}
+
+.faq-page__hero .block-heading--xl {
   font-size: 4.4rem;
-  font-weight: 700;
   line-height: 1.1;
   letter-spacing: 0;
 }
 
-.faq-page__subtitle {
+.faq-page__hero .block-text--lead {
   max-width: 62rem;
-  margin: 0;
   font-size: 1.6rem;
   line-height: 1.55;
-  color: var(--muted-foreground);
 }
 
 .faq-page__topics {
@@ -193,7 +189,7 @@
     padding-top: 4.8rem;
   }
 
-  .faq-page__hero h1 {
+  .faq-page__hero .block-heading--xl {
     font-size: 3.6rem;
   }
 

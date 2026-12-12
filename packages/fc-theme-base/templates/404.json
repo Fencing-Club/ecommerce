@@ -3,6 +3,39 @@
     "main": {
       "type": "main-404",
       "blocks": {
+        "header": {
+          "type": "group",
+          "static": true,
+          "settings": {
+            "direction": "column",
+            "gap": "md",
+            "align": "center",
+            "justify": "start"
+          },
+          "blocks": {
+            "heading": {
+              "type": "heading",
+              "settings": {
+                "heading": "We couldn't find that page.",
+                "tag": "h1",
+                "size": "xl",
+                "alignment": "center"
+              }
+            },
+            "text": {
+              "type": "text",
+              "settings": {
+                "text": "<p>The product may have been discontinued or renamed, or the link may be out of date.</p>",
+                "style": "lead",
+                "alignment": "center"
+              }
+            }
+          },
+          "block_order": [
+            "heading",
+            "text"
+          ]
+        },
         "support-band": {
           "type": "support-band",
           "static": true,

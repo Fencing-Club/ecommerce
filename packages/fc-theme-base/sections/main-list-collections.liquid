@@ -1,13 +1,14 @@
 {{ 'section-collection-list.css' | asset_url | stylesheet_tag }}
 
 {%- comment -%}
-  Every collection on the store, as category cards through ui-category-tile: each collection's photo over its name.
-  The page lists 30 at a time, or 28 when that fills whole rows, with ui-pagination under the grid.
+  The page's heading in a static header group, as on the homepage sections, then every collection on the store as
+  category cards through ui-category-tile: each collection's photo over its name. The page lists 30 at a time, or 28
+  when that fills whole rows, with ui-pagination under the grid.
 {%- endcomment -%}
 <div class="collection-list-page page-width">
-  <h1 class="title title--primary inline-richtext">
-    {{ section.settings.title }}
-  </h1>
+  <div class="collection-list-page__header">
+    {%- content_for 'block', type: 'group', id: 'header' -%}
+  </div>
   {%- liquid
     case section.settings.sort
       when 'products_high', 'products_low'
@@ -61,13 +62,9 @@
 {
   "name": "t:sections.main-list-collections.name",
   "class": "section",
+  "limit": 1,
+  "enabled_on": { "templates": ["list-collections"] },
   "settings": [
-    {
-      "type": "inline_richtext",
-      "id": "title",
-      "label": "t:sections.main-list-collections.settings.title.label",
-      "default": "t:sections.main-list-collections.settings.title.default"
-    },
     {
       "type": "select",
       "id": "sort",
@@ -144,6 +141,20 @@
       ],
       "default": "2",
       "label": "t:sections.main-list-collections.settings.columns_mobile.label"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.main-list-collections.name",
+      "blocks": [
+        {
+          "type": "group",
+          "id": "header",
+          "static": true,
+          "settings": { "direction": "column", "gap": "md", "align": "stretch" },
+          "blocks": [{ "type": "heading", "settings": { "heading": "Collections", "tag": "h1", "size": "xl" } }]
+        }
+      ]
     }
   ]
 }
