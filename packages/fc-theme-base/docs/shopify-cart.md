@@ -100,15 +100,16 @@ section when it ships (see [cookie banner](shopify-cookie-banner.md)).
 - Free shipping and the gift tiers share one track, each marker at its share of the highest amount: a gift or a
   truck, filled once the total reaches it, with its amount under it.
 - Hovering a marker names its reward in the theme's [tooltip](shopify-tooltip.md): a gift tier's one gift by name,
-  two or three as a choice (Club socks or Point tape), and from four on how many there are (Choice of 4 gifts).
+  two or three as a choice (Club Socks or Point Tape), and from four on how many there are (Choice of 4 gifts).
   `cart-gift-tier-name` words the tooltip and the message. Touch shows no tooltip. Names stay off the track, so they
   never crowd each other.
-- Screen readers skip the track and read a hidden sentence instead, as in Point protectors at $175, Journal at $275,
+- Screen readers skip the track and read a hidden sentence instead, as in Point Protectors at $175, Journal at $275,
   Free US shipping at $375.
-- The message names the next reward, so phones name it too: Add $86 to unlock a free Journal, free Point protectors
-  for a gift of more than one item, a free gift: Club socks or Point tape, a choice of 4 free gifts, or free US
-  shipping, then Every reward unlocked. Gift names keep their own capitals, and a long one wraps with the icon on the
-  first line. A whole dollar amount drops the cents.
+- The message names the next reward, so phones name it too: Add $86 to unlock a free Journal, free Point Protectors
+  for a gift of more than one item, a free gift: Club Socks or Point Tape, a choice of 4 free gifts, or free US
+  shipping, then Every reward unlocked. Gift names show as typed, mid-sentence too, so name gifts the way product
+  titles read (Point Protectors, not Point protectors). A long name wraps with the icon on the first line. A whole
+  dollar amount drops the cents.
 - The fill moves to its new width after each cart change.
 - Progress counts the cart total after discounts, as the Reward progress states in the Pen say. Amounts are in the
   store currency and aren't converted, so a cart in another currency shows no rewards.
@@ -160,7 +161,7 @@ The merchant sets this up in Shopify admin; the theme creates nothing on the sto
 
    | Key             | Type                    | Use                                                                 |
    | --------------- | ----------------------- | ------------------------------------------------------------------- |
-   | `name`          | Single line text        | The gift's name. Make it required.                                  |
+   | `name`          | Single line text        | The gift's name, shown as typed. Make it required.                  |
    | `image`         | File, images only       | The photo in the choices and on the gift line.                      |
    | `description`   | Single line text        | A short line on what the gift is, such as what's in a set.          |
    | `value`         | Money                   | Shown struck through beside Free.                                   |

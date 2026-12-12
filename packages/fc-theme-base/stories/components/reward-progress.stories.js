@@ -4,8 +4,8 @@ import { snippet } from '../liquid.js';
 // The store's rewards: a gift at $175 and at $275, and free US shipping at $375. `items` is how many items the gift
 // holds: point protectors come as a set of 3.
 const gift = (name, minimum, items = null) => ({ name: { value: name }, minimum_total: { value: minimum }, available: { value: true }, item_count: { value: items } });
-const storeGifts = [gift('Point protectors', 175, 3), gift('Journal', 275)];
-const sentence = 'Point protectors at $175, Journal at $275, Free US shipping at $375.';
+const storeGifts = [gift('Point Protectors', 175, 3), gift('Journal', 275)];
+const sentence = 'Point Protectors at $175, Journal at $275, Free US shipping at $375.';
 
 const tooltip = () => screen.getByRole('tooltip', { hidden: true });
 // The markers are hidden from screen readers, which read the sentence instead, so they're found by their tooltip.
@@ -35,7 +35,7 @@ export default meta;
  * marker names its reward. */
 export const Start = {
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(canvas.getByText('Add $135 to unlock free Point protectors')).toBeVisible();
+    await expect(canvas.getByText('Add $135 to unlock free Point Protectors')).toBeVisible();
     for (const amount of ['$175', '$275', '$375']) await expect(canvas.getByText(amount)).toBeVisible();
     // Screen readers get every reward in one sentence.
     await expect(canvas.getByText(sentence)).toBeInTheDocument();
@@ -43,7 +43,7 @@ export const Start = {
     const [protectors, , shipping] = markers(canvasElement);
     await userEvent.hover(protectors);
     await waitFor(() => expect(tooltip()).toBeVisible());
-    await expect(tooltip()).toHaveTextContent('Point protectors');
+    await expect(tooltip()).toHaveTextContent('Point Protectors');
     await userEvent.hover(shipping);
     await waitFor(() => expect(tooltip()).toHaveTextContent('Free US shipping'));
     await userEvent.unhover(shipping);
@@ -85,18 +85,18 @@ export const Band = {
 
 /** A tier with two or three gifts to choose from names them as a choice. */
 export const GiftChoice = {
-  args: { gifts: [gift('Club socks', 175), gift('Point tape', 175), gift('Journal', 275)] },
+  args: { gifts: [gift('Club Socks', 175), gift('Point Tape', 175), gift('Journal', 275)] },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(canvas.getByText('Add $135 to unlock a free gift: Club socks or Point tape')).toBeVisible();
-    await expect(canvas.getByText('Club socks or Point tape at $175, Journal at $275, Free US shipping at $375.')).toBeInTheDocument();
+    await expect(canvas.getByText('Add $135 to unlock a free gift: Club Socks or Point Tape')).toBeVisible();
+    await expect(canvas.getByText('Club Socks or Point Tape at $175, Journal at $275, Free US shipping at $375.')).toBeInTheDocument();
     await userEvent.hover(markers(canvasElement)[0]);
-    await waitFor(() => expect(tooltip()).toHaveTextContent('Club socks or Point tape'));
+    await waitFor(() => expect(tooltip()).toHaveTextContent('Club Socks or Point Tape'));
   },
 };
 
 /** From four gifts on, a tier says how many there are, so the message and tooltip stay short. */
 export const ManyGifts = {
-  args: { gifts: ['Club socks', 'Point tape', 'Grip tape', 'Body cord bag'].map((name) => gift(name, 175)).concat(gift('Journal', 275)) },
+  args: { gifts: ['Club Socks', 'Point Tape', 'Grip Tape', 'Body Cord Bag'].map((name) => gift(name, 175)).concat(gift('Journal', 275)) },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByText('Add $135 to unlock a choice of 4 free gifts')).toBeVisible();
     await expect(canvas.getByText('Choice of 4 gifts at $175, Journal at $275, Free US shipping at $375.')).toBeInTheDocument();
@@ -109,8 +109,8 @@ export const ManyGifts = {
 export const OutsideTheUs = {
   args: { country: 'CA' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Add $135 to unlock free Point protectors')).toBeVisible();
-    await expect(canvas.getByText('Point protectors at $175, Journal at $275.')).toBeInTheDocument();
+    await expect(canvas.getByText('Add $135 to unlock free Point Protectors')).toBeVisible();
+    await expect(canvas.getByText('Point Protectors at $175, Journal at $275.')).toBeInTheDocument();
     await expect(canvas.queryByText('$375')).toBeNull();
   },
 };
