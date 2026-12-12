@@ -6,6 +6,7 @@ import { OffersPage } from "./offers/OffersPage"
 import { RestockPage } from "./restock/RestockPage"
 import { matchPath, type Params, usePath } from "./router"
 import { SettingsPage } from "./settings/SettingsPage"
+import { VacationPage } from "./vacation/VacationPage"
 
 type Page = {
   /** The page's path under the app. A part such as `:kind` takes any value, which the page gets in `params`. */
@@ -22,6 +23,7 @@ type Page = {
 export const pages: readonly Page[] = [
   { path: "/", nav: "offers", Page: OffersPage },
   { path: "/back-in-stock", nav: "restock", Page: RestockPage },
+  { path: "/vacation", nav: "vacation", Page: VacationPage },
   { path: "/emails", nav: "emails", Page: EmailsPage },
   { path: "/emails/:kind", Page: EmailEditor },
   { path: "/settings", nav: "settings", Page: SettingsPage }

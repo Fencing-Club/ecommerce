@@ -57,7 +57,21 @@ doesn't know. Storefront access is `public_read`: a theme reads it as `shop.meta
 | Away | The first day through the last | The notice, the Ship date block, checkout and the email all act. |
 | Over | The day after the last | Nothing. The vacation can stay; it does nothing. |
 
-**Cancel vacation** deletes the metafield.
+## The page
+
+The page is `admin/src/vacation/` in [the embedded admin](embedded-admin.md), and its form saves through the admin's
+save bar. Saving also turns on what the orders setting needs: checkout's ship dates while orders keep coming in, or the
+Vacation checkout rule while they're paused. Each is installed the first time and switched back on if staff switched
+it off; a banner says so when one is off while it's needed.
+
+- **Setup guide:** each step is checked against the store: the vacation saved, the notice switched on in the live
+  theme, the Ship date block in the product template, and, while orders keep coming in, Shopify's delivery dates
+  turned off. Its buttons open the theme editor with the block added, or shipping settings. **My theme shows the
+  notice** saves `$app:vacation_theme_notice`, for themes that draw their own, such as Fencing Club's.
+- **Before the vacation**, **Cancel vacation** deletes the metafield.
+- **While away**, the first day is fixed, and the page shows how many orders have come in. **End vacation** makes
+  yesterday the last day, or deletes the vacation on its first day.
+- **After**, the page shows how the vacation went and reminds staff to turn delivery dates back on.
 
 ## Permissions
 

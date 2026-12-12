@@ -483,7 +483,8 @@
       "keepHelp": "Pick the first day you can't ship orders. Vacation mode turns on at 12:00 AM on {{start}} and off at 12:00 AM on {{back}}, {{zone}}.",
       "pauseHelp": "Checkout closes at 12:00 AM on {{start}} and opens again at 12:00 AM on {{back}}, {{zone}}.",
       "startedKeep": "Started {{start}}. You can still change your last day away and the ship date.",
-      "startedPause": "Started {{start}}. You can still change your last day away."
+      "startedPause": "Started {{start}}. You can still change your last day away.",
+      "pickHelp": "Pick the first day you can't ship orders."
     },
     "away": {
       "heading": "While you're away",
@@ -593,7 +594,10 @@
       "deliveryDates": {
         "title": "Turn off delivery dates by {{start}}",
         "body": "Shopify's delivery dates don't know you're away. We'll remind you to turn them back on {{back}}.",
-        "action": "Open shipping settings"
+        "action": "Open shipping settings",
+        "titleUndated": "Turn off delivery dates before you leave",
+        "bodyUndated": "Shopify's delivery dates don't know you're away.",
+        "titleAway": "Turn off delivery dates"
       }
     },
     "connect": {

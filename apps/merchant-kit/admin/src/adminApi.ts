@@ -1,6 +1,6 @@
 // What the admin pages use of the Shopify admin: Admin API calls, translations, the loading bar, toasts, the save bar,
-// the variant picker, Shopify's own forms and the ID token. Each page takes it as `api`, so pages never reach for App
-// Bridge's `shopify` global.
+// the variant picker, Shopify's own forms, the ID token and the app's client ID. Each page takes it as `api`, so pages
+// never reach for App Bridge's `shopify` global.
 import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
 import type { Translate } from "../../shared/PackPriceTable"
 import defaultMessages from "../locales/en.default.json"
@@ -28,6 +28,8 @@ export type AdminApi = {
   saveBar: { show(id: string): void; hide(id: string): void }
   /** Opens Shopify's variant picker, and gives the variant chosen, or null when staff close it. */
   pickVariant(): Promise<{ id: string; title: string } | null>
+  /** The app's client ID, by which links into the theme editor name the app's blocks. */
+  apiKey: string
 }
 
 /** A translation file's entry, such as `prices.each`, or undefined. */
@@ -99,6 +101,7 @@ export function appBridgeApi(): AdminApi {
     pickVariant: async () => {
       const [variant] = (await shopify.resourcePicker({ type: "variant", action: "select" })) ?? []
       return variant ? { id: variant.id, title: variant.displayName } : null
-    }
+    },
+    apiKey: shopify.config.apiKey
   }
 }
