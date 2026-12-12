@@ -1,9 +1,7 @@
 # The Offers page
 
-The app's home page in the admin, under **Apps > Merchant Kit**, lists every Bundle and save offer. It's an
-admin UI extension on the `admin.app.home.render` target, so Shopify hosts it and the app needs no server. The same
-extension serves the app's other pages, which the admin's sidebar lists under Merchant Kit: the
-[Vacation page](vacation.md) at `/vacation`.
+The app's home page in the admin, under **Apps > Merchant Kit**, lists every Bundle and save offer. It's the first
+page of [the embedded admin](embedded-admin.md), in `admin/src/offers/`.
 
 ## What it shows
 

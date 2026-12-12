@@ -1,5 +1,16 @@
-.article-template > *:first-child:not(.article-template__hero-container) {
+/* The article's blocks each sit in Shopify's block wrapper. The first one starts flush with the top of the page. */
+.article-template > .shopify-block:first-child > * {
   margin-top: 0;
+}
+
+/* A block a merchant adds between the article's own, such as a button, an image or a product card, sits in the
+   reading column with the content. The article's own blocks set their widths themselves, and a block that renders
+   nothing, such as the photo on an article without one, takes no room. */
+.article-template > .shopify-block:has(> *):not(:has(> :is(.article-template__header, .article-template__hero-container, .article-template__social-sharing, .article-template__content))) {
+  max-width: calc(72.6rem + 2 * var(--gutter));
+  margin-block: 3.2rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
 .article-template {
@@ -160,8 +171,7 @@
   margin-top: 3rem;
 }
 
-.article-template__social-sharing + header,
-.article-template__social-sharing + .article-template__content {
+.shopify-block:has(> .article-template__social-sharing) + .shopify-block > :is(.article-template__header, .article-template__content) {
   margin-top: 3.2rem;
 }
 
@@ -170,76 +180,14 @@
   margin-bottom: 6.4rem;
 }
 
-.article-template__discovery {
-  padding: 6.4rem var(--page-gutter);
-  background: #ffffff;
-}
-
-.article-template__discovery-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 2.8rem;
-}
-
-.article-template__discovery-header {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1.2rem;
-}
-
-.article-template__discovery-kicker {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 600;
-  letter-spacing: 0.15rem;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-
-.article-template__discovery h2 {
-  margin: 0;
-  font-family: var(--font-heading-family);
-  font-size: 3.2rem;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: 0;
-}
-
-.article-template__discovery-header p:not(.article-template__discovery-kicker) {
-  margin: 0;
-  font-size: 1.6rem;
-  color: var(--muted-foreground);
-}
-
-.article-template__discovery-tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.6rem;
-}
-
-.article-template__categories {
-  display: flex;
-  flex-direction: column;
-  gap: 2.8rem;
-}
-
-.article-template__categories h2 {
-  font-size: 3rem;
-  font-weight: 700;
-}
-
-.article-template__category-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.6rem;
-}
-
-.article-template__related {
+/* Related articles: the section under the article that lists more to read. */
+.related-articles {
   padding: 5.6rem var(--page-gutter) 6rem;
+  background: var(--background);
+  color: var(--foreground);
 }
 
-.article-template__related > h2 {
+.related-articles > h2 {
   margin: 0 0 2.8rem;
   font-family: var(--font-heading-family);
   font-size: 2.8rem;
@@ -247,10 +195,16 @@
   letter-spacing: 0;
 }
 
-.article-template__related-grid {
+.related-articles__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2.8rem;
+}
+
+.related-articles__placeholder {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--muted-foreground);
 }
 
 .article-template__comment-wrapper {
@@ -270,9 +224,7 @@
     height: 36rem;
   }
 
-  .article-template__discovery-tiles,
-  .article-template__category-grid,
-  .article-template__related-grid {
+  .related-articles__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -314,21 +266,11 @@
     font-size: 2.1rem;
   }
 
-  .article-template__discovery {
-    padding-block: 4.8rem;
-  }
-
-  .article-template__discovery h2 {
-    font-size: 2.8rem;
-  }
-
-  .article-template__discovery-tiles,
-  .article-template__category-grid,
-  .article-template__related-grid {
+  .related-articles__grid {
     grid-template-columns: 1fr;
   }
 
-  .article-template__related {
+  .related-articles {
     padding-block: 4.8rem;
   }
 }

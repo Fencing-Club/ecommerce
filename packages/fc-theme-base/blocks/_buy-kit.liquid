@@ -1,0 +1,30 @@
+{% doc %}
+  Complete the kit, one of the buy box's modules (docs/shopify-buy-box-modules.md): the matching pieces, through
+  `snippets/product-kit.liquid`, starting in the size picked here. It shows while the chosen variant is for sale on a
+  product whose custom.buy_box_module is Complete the kit, so it never shows with another module.
+{% enddoc %}
+{%- liquid
+  assign current = product.selected_or_first_available_variant
+  assign kit = ''
+  if current.available and product.metafields.custom.buy_box_module.value == 'Complete the kit'
+    assign form_id = 'ProductForm-' | append: section.id
+    capture chosen_size
+      render 'product-chosen-size', product: product, variant: current
+    endcapture
+    capture kit
+      render 'product-kit', product: product, variant: current, form_id: form_id, size: chosen_size
+    endcapture
+    assign kit = kit | strip
+  endif
+-%}
+{%- if kit != blank -%}
+  <div class="product-page__module" {{ block.shopify_attributes }}>{{ kit }}</div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.buy_kit.name",
+  "settings": [{ "type": "paragraph", "content": "t:blocks.buy_kit.settings.source.content" }],
+  "presets": [{ "name": "t:blocks.buy_kit.name" }]
+}
+{% endschema %}

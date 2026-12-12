@@ -17,6 +17,9 @@ const brandProducts = brandVendors.map((vendor) => {
 const firstPhoto = 'Ultralight Hex Nut';
 const yellowPhoto = 'Ultralight Hex Nut - alternate view 5';
 
+// The store's floor cable wire, sold by the foot, with a unit price.
+const cableWire = product('body-cord-and-floor-cable-wire');
+
 /**
  * `snippets/ui-product-card.liquid`: the one product card for the homepage, collections, search and the product
  * page's recommendations. The protection level sits top left, Sale or Sold out top right and another brand's logo
@@ -39,6 +42,15 @@ export const Default = {
     await expect(canvas.getByText('11% off')).toBeVisible();
     await expect(canvas.getByText('$42.95')).toBeVisible();
     await expect(canvas.getByText('$48')).toBeVisible();
+    await expect(canvas.queryByText('Unit price')).toBeNull();
+  },
+};
+
+/** A product with a unit price shows it under the price. */
+export const UnitPrice = {
+  args: { product: cableWire, card_id: `card-${cableWire.id}` },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Unit price').parentElement).toHaveTextContent('Unit price$1.00/ft');
   },
 };
 
@@ -259,6 +271,15 @@ export const Search = {
     // The predictive search row shows the photo, name and price only.
     await expect(within(card).queryByText('800N FIE')).not.toBeInTheDocument();
     await expect(within(card).queryByText('11% off')).not.toBeInTheDocument();
+  },
+};
+
+/** The predictive search row has no room for a unit price. */
+export const SearchUnitPrice = {
+  args: { variant: 'search', product: cableWire, card_id: `card-${cableWire.id}` },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('$1')).toBeVisible();
+    await expect(canvas.queryByText('Unit price')).toBeNull();
   },
 };
 

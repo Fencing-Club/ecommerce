@@ -1,7 +1,14 @@
 {% doc %}
   The product details section's Care: the care symbols from custom.care_symbols, each with what it means, then the
-  note from custom.care_note. Renders nothing when neither is set.
+  note from custom.care_note. Renders nothing when neither is set, or a placeholder in the theme editor.
 {% enddoc %}
+{%- liquid
+  # The part's name, for its heading, phone row, sheet and links: its Heading setting, or the theme's when blank.
+  assign heading = block.settings.heading | strip
+  if heading == blank
+    assign heading = 'products.details.care.label' | t
+  endif
+-%}
 {%- liquid
   assign symbols = product.metafields.custom.care_symbols.value
   assign note = product.metafields.custom.care_note.value | strip
@@ -25,19 +32,33 @@
       {%- endif -%}
     </div>
   {%- endcapture -%}
-  {%- assign label = 'products.details.care.label' | t -%}
+  {%- assign label = heading -%}
   {%- render 'product-details-part',
     id: 'product-care',
     label: label,
     content: content,
     block: block
   -%}
+{%- elsif request.design_mode -%}
+  {%- liquid
+    assign label = heading
+    assign text = 'products.details.placeholder.care' | t
+  -%}
+  {%- render 'product-details-placeholder', id: 'product-care', label: label, text: text, block: block -%}
 {%- endif -%}
 
 {% schema %}
 {
   "name": "t:blocks.product_care.name",
-  "settings": [],
+  "settings": [
+    { "type": "paragraph", "content": "t:blocks.product_care.settings.source.content" },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:blocks.product_care.settings.heading.label",
+      "default": "Care"
+    }
+  ],
   "presets": [{ "name": "t:blocks.product_care.name" }]
 }
 {% endschema %}

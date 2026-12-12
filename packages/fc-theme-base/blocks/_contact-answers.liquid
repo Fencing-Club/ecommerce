@@ -1,7 +1,7 @@
-{%- comment -%}
+{% doc %}
   The Contact page's quick answers: a heading over the Question entries the page links in `custom.questions`, then a
   link to the FAQ page.
-{%- endcomment -%}
+{% enddoc %}
 <section class="contact-page__answers" aria-labelledby="ContactAnswers-{{ block.id }}" {{ block.shopify_attributes }}>
   <p class="contact-page__kicker">{{ block.settings.kicker | escape }}</p>
   <h2 id="ContactAnswers-{{ block.id }}">{{ block.settings.heading | escape }}</h2>

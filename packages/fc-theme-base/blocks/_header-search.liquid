@@ -1,0 +1,62 @@
+{% doc %}
+  The header's search suggestions: what its search panel shows when a shopper opens it, before they type. Recent
+  searches and Theme settings > Popular collections each turn on or off, and the collections take a heading and a
+  count. The header renders it as a static block in each copy of its search while predictive search is on, passing that
+  copy's field id. Results come from the predictive-search section, which follows Theme settings > Search.
+
+  @param {string} input_id - The id of the search field the panel belongs to.
+
+  @example
+  {% content_for 'block', type: '_header-search', id: 'search', input_id: 'Search-In-Modal' %}
+{% enddoc %}
+{%- render 'predictive-search-idle',
+  id_prefix: input_id,
+  within_modal: true,
+  show_recent: block.settings.show_recent,
+  show_popular: block.settings.show_popular,
+  popular_heading: block.settings.popular_heading,
+  popular_limit: block.settings.popular_limit,
+  attributes: block.shopify_attributes
+-%}
+
+{% schema %}
+{
+  "name": "t:blocks.header_search.name",
+  "settings": [
+    { "type": "paragraph", "content": "t:blocks.header_search.settings.intro.content" },
+    {
+      "type": "checkbox",
+      "id": "show_recent",
+      "label": "t:blocks.header_search.settings.show_recent.label",
+      "info": "t:blocks.header_search.settings.show_recent.info",
+      "default": true
+    },
+    { "type": "header", "content": "t:blocks.header_search.settings.popular.content" },
+    {
+      "type": "checkbox",
+      "id": "show_popular",
+      "label": "t:blocks.header_search.settings.show_popular.label",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "popular_heading",
+      "label": "t:blocks.header_search.settings.popular_heading.label",
+      "default": "Popular categories",
+      "visible_if": "{{ block.settings.show_popular }}"
+    },
+    {
+      "type": "range",
+      "id": "popular_limit",
+      "label": "t:blocks.header_search.settings.popular_limit.label",
+      "min": 1,
+      "max": 8,
+      "step": 1,
+      "default": 5,
+      "visible_if": "{{ block.settings.show_popular }}"
+    },
+    { "type": "paragraph", "content": "t:blocks.header_search.settings.source.content" }
+  ],
+  "presets": [{ "name": "t:blocks.header_search.name" }]
+}
+{% endschema %}

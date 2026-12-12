@@ -7,11 +7,11 @@ board. All three hide while the chosen variant is sold out.
 
 ## Blocks
 
-The buy box under the product's title is a list of blocks in the Product section (`sections/main-product.liquid`), so
-the theme editor can add, remove and reorder them: Price, Variant picker, Add to your order, Bundle and save, Buy
-buttons, Stock line, Shipping estimate, Trust note, Rewards progress, Complete the kit, and app blocks. Each module's
-block shows only when its rule above picks it; removing the block hides the module everywhere. The stock line, shipping
-estimate and trust notes next to each other share one list.
+Each module is a theme block in the Product section's buy box (`sections/main-product.liquid`, see
+[product page](shopify-product-page.md#blocks)): `_buy-kit`, `_buy-add-ons` and `_buy-bundle`, which merchants add,
+remove and reorder with the buy box's other blocks. Each module's block checks the rule above for itself: the kit and
+add-ons blocks show only for their `custom.buy_box_module` value, and Bundle and save only without one, so one module
+shows at most however many blocks the template has. Removing a block hides its module everywhere.
 
 A module's fields sit outside the product form, which the Buy buttons block holds, and join it through their `form`
 attribute, so a module works above or below the buttons.

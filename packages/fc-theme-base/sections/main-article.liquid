@@ -1,117 +1,7 @@
 {{ 'section-blog-post.css' | asset_url | stylesheet_tag }}
 
-{%- liquid
-  assign article_words = article.content | strip_html | split: ' ' | size
-  assign reading_minutes = article_words | divided_by: 200 | plus: 1
--%}
-
 <article class="article-template">
-  {%- for block in section.blocks -%}
-    {%- case block.type -%}
-      {%- when '@app' -%}
-        <div class="page-width page-width--narrow">
-          {% render block %}
-        </div>
-      {%- when 'featured_image' -%}
-        {%- if article.image -%}
-          <div
-            class="article-template__hero-container"
-            {{ block.shopify_attributes }}
-          >
-            <div
-              class="article-template__hero media"
-            >
-              <img
-                srcset="
-                  {% if article.image.width >= 350 %}{{ article.image | image_url: width: 350 }} 350w,{% endif %}
-                  {% if article.image.width >= 750 %}{{ article.image | image_url: width: 750 }} 750w,{% endif %}
-                  {% if article.image.width >= 1100 %}{{ article.image | image_url: width: 1100 }} 1100w,{% endif %}
-                  {% if article.image.width >= 1500 %}{{ article.image | image_url: width: 1500 }} 1500w,{% endif %}
-                  {% if article.image.width >= 2200 %}{{ article.image | image_url: width: 2200 }} 2200w,{% endif %}
-                  {% if article.image.width >= 3000 %}{{ article.image | image_url: width: 3000 }} 3000w,{% endif %}
-                  {{ article.image | image_url }} {{ article.image.width }}w
-                "
-                sizes="(min-width: 1296px) 1248px, (min-width: 990px) calc(100vw - 4.8rem), calc(100vw - 3.2rem)"
-                src="{{ article.image | image_url: width: 1500 }}"
-                loading="eager"
-                fetchpriority="high"
-                width="{{ article.image.width }}"
-                height="{{ article.image.height }}"
-                alt="{{ article.image.alt | escape }}"
-              >
-            </div>
-          </div>
-        {%- endif -%}
-
-      {%- when 'title' -%}
-        <header
-          class="article-template__header"
-          {{ block.shopify_attributes }}
-        >
-          {%- liquid
-            # Home, the Journal, the article's first tag, then the article.
-            assign home_label = 'general.breadcrumb_home' | t
-            assign tag = article.tags.first
-          -%}
-          {%- if tag != blank -%}
-            {%- assign tag_handle = tag | handle -%}
-            {%- assign tag_url = blog.url | append: '/tagged/' | append: tag_handle -%}
-            {%- render 'ui-breadcrumbs',
-              root_label: home_label,
-              root_url: routes.root_url,
-              grandparent_label: blog.title,
-              grandparent_url: blog.url,
-              parent_label: tag,
-              parent_url: tag_url,
-              current_label: article.title
-            -%}
-          {%- else -%}
-            {%- render 'ui-breadcrumbs',
-              root_label: home_label,
-              root_url: routes.root_url,
-              parent_label: blog.title,
-              parent_url: blog.url,
-              current_label: article.title
-            -%}
-          {%- endif -%}
-          {%- if article.tags.first != blank -%}
-            <p class="article-template__tag">{{ article.tags.first | upcase | escape }}</p>
-          {%- endif -%}
-          <h1 class="article-template__title">
-            {{ article.title | escape }}
-          </h1>
-          <div class="article-template__meta">
-            {%- if block.settings.blog_show_author and article.author != blank -%}
-              <span class="article-template__avatar" aria-hidden="true">
-                {{- article.author | slice: 0 | upcase | escape -}}
-              </span>
-              <span class="article-template__author">By {{ article.author | escape }}</span>
-            {%- endif -%}
-            {%- if block.settings.blog_show_date -%}
-              <span>{{ article.published_at | time_tag: format: 'date' }}</span>
-            {%- endif -%}
-            <span>{{ reading_minutes }} min read</span>
-          </div>
-        </header>
-
-      {%- when 'content' -%}
-        <div
-          class="article-template__content page-width page-width--narrow rte"
-          {{ block.shopify_attributes }}
-        >
-          {{ article.content }}
-        </div>
-
-      {%- when 'share' -%}
-        <div
-          class="article-template__social-sharing page-width page-width--narrow"
-          {{ block.shopify_attributes }}
-        >
-          {% assign share_url = request.origin | append: article.url %}
-          {% render 'share-button', block: block, share_link: share_url %}
-        </div>
-    {%- endcase -%}
-  {%- endfor -%}
+  {%- content_for 'blocks' -%}
 
   <div class="article-template__back page-width element-margin-top center">
     <a href="{{ blog.url }}" class="article-template__link link animate-arrow">
@@ -124,73 +14,6 @@
     </a>
   </div>
 
-  <aside class="article-template__discovery">
-    <div class="article-template__discovery-inner">
-      <header class="article-template__discovery-header">
-        <p class="article-template__discovery-kicker">From Fencing Club</p>
-        <h2>Everything for fencing, in one place.</h2>
-        <p>A fencing-only shop with dependable gear, fair prices, and support from people who fence.</p>
-      </header>
-
-      <nav class="article-template__discovery-tiles" aria-label="Explore Fencing Club">
-        {%- render 'ui-page-link-card',
-          title: 'Contact us',
-          description: 'Get help choosing the right gear.',
-          url: pages.contact.url
-        -%}
-        {%- comment -%} The store's shipping page, or Shopify's shipping policy when there is none. {%- endcomment -%}
-        {%- assign shipping_url = pages['shipping-policy'].url | default: shop.shipping_policy.url -%}
-        {%- render 'ui-page-link-card',
-          title: 'How we operate',
-          description: 'Direct from the makers, shipped by us.',
-          url: shipping_url
-        -%}
-        {%- render 'ui-page-link-card',
-          title: 'Shop all gear',
-          description: 'Blades, masks, jackets and more.',
-          url: routes.all_products_collection_url
-        -%}
-        {%- render 'ui-page-link-card',
-          title: 'Starter kits',
-          description: 'Everything to step on the piste.',
-          url: collections['starter-kits'].url
-        -%}
-      </nav>
-
-      <nav class="article-template__categories" aria-labelledby="ArticleCategories-{{ section.id }}">
-        <h2 id="ArticleCategories-{{ section.id }}">Shop by category</h2>
-        <div class="article-template__category-grid">
-          {%- render 'ui-category-link-card', label: 'Weapons', url: collections.weapons.url -%}
-          {%- render 'ui-category-link-card', label: 'Masks', url: collections.masks.url -%}
-          {%- render 'ui-category-link-card', label: 'Clothing', url: collections.clothing.url -%}
-          {%- render 'ui-category-link-card', label: 'Footwear', url: collections.footwear.url -%}
-          {%- render 'ui-category-link-card', label: 'Bags', url: collections.bags.url -%}
-          {%- render 'ui-category-link-card', label: 'Club Gear', url: collections['club-gear'].url -%}
-        </div>
-      </nav>
-    </div>
-  </aside>
-
-  {%- assign related_count = 0 -%}
-  <section class="article-template__related" aria-labelledby="RelatedArticles-{{ section.id }}">
-    <h2 id="RelatedArticles-{{ section.id }}">Keep reading</h2>
-    <div class="article-template__related-grid">
-      {%- for related_article in blog.articles -%}
-        {%- if related_article.id == article.id -%}
-          {%- continue -%}
-        {%- endif -%}
-        {%- render 'ui-article-card',
-          article: related_article,
-          read_label: 'Read more',
-          heading_level: 3
-        -%}
-        {%- assign related_count = related_count | plus: 1 -%}
-        {%- if related_count == 3 -%}
-          {%- break -%}
-        {%- endif -%}
-      {%- endfor -%}
-    </div>
-  </section>
   {%- if blog.comments_enabled? -%}
     <div class="article-template__comment-wrapper background-secondary">
       <div
@@ -392,76 +215,25 @@
   "name": "t:sections.main-article.name",
   "tag": "section",
   "class": "section",
+  "limit": 1,
+  "enabled_on": { "templates": ["article"] },
   "blocks": [
+    { "type": "_article-title" },
+    { "type": "_article-image" },
+    { "type": "_article-share" },
+    { "type": "_article-content" },
+    { "type": "@theme" },
+    { "type": "@app" }
+  ],
+  "presets": [
     {
-      "type": "@app"
-    },
-    {
-      "type": "featured_image",
-      "name": "t:sections.main-article.blocks.featured_image.name",
-      "limit": 1,
-      "settings": [
-        {
-          "type": "select",
-          "id": "image_height",
-          "options": [
-            {
-              "value": "adapt",
-              "label": "t:sections.main-article.blocks.featured_image.settings.image_height.options__1.label"
-            },
-            {
-              "value": "small",
-              "label": "t:sections.main-article.blocks.featured_image.settings.image_height.options__2.label"
-            },
-            {
-              "value": "medium",
-              "label": "t:sections.main-article.blocks.featured_image.settings.image_height.options__3.label"
-            },
-            {
-              "value": "large",
-              "label": "t:sections.main-article.blocks.featured_image.settings.image_height.options__4.label"
-            }
-          ],
-          "default": "adapt",
-          "label": "t:sections.main-article.blocks.featured_image.settings.image_height.label"
-        }
-      ]
-    },
-    {
-      "type": "title",
-      "name": "t:sections.main-article.blocks.title.name",
-      "limit": 1,
-      "settings": [
-        {
-          "type": "checkbox",
-          "id": "blog_show_date",
-          "default": true,
-          "label": "t:sections.main-article.blocks.title.settings.blog_show_date.label"
-        },
-        {
-          "type": "checkbox",
-          "id": "blog_show_author",
-          "default": false,
-          "label": "t:sections.main-article.blocks.title.settings.blog_show_author.label"
-        }
-      ]
-    },
-    {
-      "type": "content",
-      "name": "t:sections.main-article.blocks.content.name",
-      "limit": 1
-    },
-    {
-      "type": "share",
-      "name": "t:sections.main-article.blocks.share.name",
-      "limit": 2,
-      "settings": [
-        {
-          "type": "text",
-          "id": "share_label",
-          "label": "t:sections.main-article.blocks.share.settings.text.label",
-          "default": "t:sections.main-article.blocks.share.settings.text.default"
-        }
+      "name": "t:sections.main-article.name",
+      "category": "t:categories.content",
+      "blocks": [
+        { "type": "_article-title" },
+        { "type": "_article-image" },
+        { "type": "_article-share" },
+        { "type": "_article-content" }
       ]
     }
   ]

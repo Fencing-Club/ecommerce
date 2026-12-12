@@ -1,0 +1,21 @@
+{% doc %}
+  A product details part in the theme editor when the product has nothing for it: the part's heading over a notice
+  that says what the product is missing, so the merchant can see the part and select it. Shoppers never see it. It's
+  left out of the section's links and the buy bar's.
+
+  @param {string} id - The part's anchor, such as product-care.
+  @param {string} label - Its name, such as Care.
+  @param {string} text - What the product is missing and where to add it.
+  @param {boolean} [intro] - Shows on phones too, with no row, as Overview does.
+  @param {object} block - The Theme Editor block it renders.
+
+  @example
+  {% render 'product-details-placeholder', id: 'product-care', label: label, text: text, block: block %}
+{% enddoc %}
+{%- liquid
+  assign title = 'products.details.placeholder.title' | t
+  capture content
+    render 'ui-notice', title: title, body: text
+  endcapture
+  render 'product-details-part', id: id, label: label, content: content, intro: intro, unlisted: true, block: block
+-%}

@@ -137,6 +137,9 @@ const snapshotProduct = (entry) => {
     option3: variant.options[2] ?? null,
     url: `/products/${entry.handle}?variant=${id * 100 + index}`,
     featured_media: null,
+    // Liquid gives a unit price only for a variant that shows one, and names its unit in lower case, such as ft.
+    unit_price: cents(variant.unitPrice?.amount),
+    unit_price_measurement: variant.unitPrice ? { reference_value: variant.unitPrice.referenceValue, reference_unit: variant.unitPrice.referenceUnit.toLowerCase() } : null,
   }));
   const firstAvailable = variants.find((variant) => variant.available) ?? variants[0];
   const prices = variants.map((variant) => variant.price);

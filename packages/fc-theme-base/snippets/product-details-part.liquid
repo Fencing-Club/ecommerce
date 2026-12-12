@@ -7,6 +7,7 @@
 
   @param {string} id - The part's anchor, such as product-specs.
   @param {string} label - Its name, for its heading, its phone row and the sheet's title, such as Specifications.
+    Escaped once here, so a translated name, which comes escaped, isn't escaped twice.
   @param {string} content - Its content, as HTML.
   @param {string} [link_label] - Its name in the section's links and the buy bar's when it differs from the label, as
     Reviews carries the review count.
@@ -24,7 +25,7 @@
   if intro
     assign part_class = part_class | append: ' product-details__part--intro'
   endif
-  assign link_name = link_label | default: label | escape
+  assign link_name = link_label | default: label | escape_once
 -%}
 <section
   class="{{ part_class }}"
@@ -34,13 +35,13 @@
 >
   {%- unless intro -%}
     <button type="button" class="product-details__row" data-part-open aria-haspopup="dialog">
-      <span class="product-details__row-label">{{ label | escape }}</span>
+      <span class="product-details__row-label">{{ label | escape_once }}</span>
       {{- row_detail -}}
       {%- render 'ui-icon', icon: 'chevron-right', size: 18 -%}
     </button>
   {%- endunless -%}
   <div class="product-details__body" data-part-body>
-    <h2 class="product-details__heading" id="{{ heading_id }}">{{ label | escape }}</h2>
+    <h2 class="product-details__heading" id="{{ heading_id }}">{{ label | escape_once }}</h2>
     <div class="product-details__content" data-part-content>{{ content }}</div>
   </div>
 </section>

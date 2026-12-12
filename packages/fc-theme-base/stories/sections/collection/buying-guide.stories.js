@@ -3,7 +3,7 @@ import { collectionPage, question } from '../../fixtures.js';
 import { loadScript, section } from '../../liquid.js';
 import { templateSection } from '../../templates.js';
 
-const level = (label, meaning, where, link = '') => ({ id: `level-${label}`, type: 'level', settings: { label, meaning, where, link } });
+const level = (label, meaning, where, link = '') => ({ id: `level-${label}`, type: '_guide-level', settings: { label, meaning, where, link } });
 
 const questions = [
   question('What size fencing jacket should I buy?', 'Measure your chest, waist and arm length, then match them to the size chart.'),
@@ -16,7 +16,8 @@ const collection = { ...collectionPage(), metafields: { custom: { questions: { v
  * `sections/collection-buying-guide.liquid` as `templates/collection.json` sets it up, on the Clothing collection: below
  * the grid, so products load first. What each of the five protection levels means with a link to it, the Question
  * entries the collection links in `custom.questions` marked up as an FAQPage, popular filtered pages and the brands in
- * the collection. A level's link defaults to the collection filtered by it.
+ * the collection. Each level is a `_guide-level` block, a row of the levels table, and its link defaults to the
+ * collection filtered by it.
  */
 export default {
   title: 'Sections/Collection/Buying guide',
@@ -53,7 +54,7 @@ export const Default = {
 /** With a menu of popular filtered pages chosen, and a level linking somewhere of its own. */
 export const PopularLinks = {
   render: section('collection-buying-guide', {
-    sectionBlocks: [
+    blocks: [
       level('350N', 'Fabric resists 350 newtons.', 'Club training and most domestic events.'),
       level('1600N FIE', 'Mask bibs that resist 1,600 newtons, approved by the FIE.', 'Masks for FIE events.', '/collections/masks'),
     ],
@@ -71,7 +72,7 @@ export const PopularLinks = {
 
 export const LevelsOnly = {
   render: section('collection-buying-guide', {
-    sectionBlocks: [level('FIE', 'Approved by the FIE, with no newton rating.', 'Gloves and chest protectors for FIE events.')],
+    blocks: [level('FIE', 'Approved by the FIE, with no newton rating.', 'Gloves and chest protectors for FIE events.')],
     variables: { collection: { ...collectionPage(), all_vendors: [] } },
   }),
   play: async ({ canvas }) => {

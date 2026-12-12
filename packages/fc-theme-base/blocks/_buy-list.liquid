@@ -1,0 +1,28 @@
+{% doc %}
+  The list under the buy buttons, one line each: the stock line, the ships row and trust lines by default, so one group
+  says whether the chosen variant is in stock, when it arrives and how returns work. Buy buttons renders it as a static
+  block. Shopify wraps each line in its own block element, so the list role goes on the list and the listitem role on
+  each wrapper, which a ul can't hold. A wrapper with nothing in it hides, as the ships row's does once the variant is
+  sold out.
+
+  @example
+  {% content_for 'block', type: '_buy-list', id: 'list' %}
+{% enddoc %}
+{%- capture lines -%}{%- content_for 'blocks' -%}{%- endcapture -%}
+<div class="product-page__trust" role="list" {{ block.shopify_attributes }}>
+  {{- lines | replace: 'class="shopify-block"', 'class="shopify-block" role="listitem"' -}}
+</div>
+
+{% schema %}
+{
+  "name": "t:blocks.buy_list.name",
+  "blocks": [{ "type": "_buy-stock" }, { "type": "_buy-shipping" }, { "type": "trust-line" }],
+  "settings": [{ "type": "paragraph", "content": "t:blocks.buy_list.settings.source.content" }],
+  "presets": [
+    {
+      "name": "t:blocks.buy_list.name",
+      "blocks": [{ "type": "_buy-stock" }, { "type": "_buy-shipping" }, { "type": "trust-line" }]
+    }
+  ]
+}
+{% endschema %}

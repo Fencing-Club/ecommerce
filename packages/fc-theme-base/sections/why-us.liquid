@@ -1,18 +1,74 @@
+{%- comment -%}
+  A photo beside the shop's case. Its root is `media-content-shell`, which Media with content shares; the photo is a
+  static Image block, and the copy is the section's blocks.
+{%- endcomment -%}
 {{ 'section-home.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
-<div class="home-section why-us">
-  <div class="why-us__media">{%- content_for 'block', type: 'image', id: 'image' -%}</div>
-  <div class="why-us__content">{%- content_for 'blocks' -%}</div>
-</div>
+{%- capture media -%}{%- content_for 'block', type: 'image', id: 'image' -%}{%- endcapture -%}
+{%- capture content -%}{%- content_for 'blocks' -%}{%- endcapture -%}
+{%- render 'media-content-shell', media: media, content: content -%}
 
 {% schema %}
 {
   "name": "t:sections.why_us.name",
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "@theme" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "image_position",
+      "label": "t:sections.why_us.settings.image_position.label",
+      "default": "left",
+      "options": [
+        { "value": "left", "label": "t:sections.why_us.settings.image_position.options.left" },
+        { "value": "right", "label": "t:sections.why_us.settings.image_position.options.right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "stack_first",
+      "label": "t:sections.why_us.settings.stack_first.label",
+      "default": "image",
+      "options": [
+        { "value": "image", "label": "t:sections.why_us.settings.stack_first.options.image" },
+        { "value": "text", "label": "t:sections.why_us.settings.stack_first.options.text" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info"
+    }
+  ],
   "presets": [
     {
       "name": "t:sections.why_us.name",
+      "category": "t:categories.home",
       "blocks": [
         { "type": "image", "id": "image", "static": true, "settings": { "aspect_ratio": "landscape" } },
         { "type": "text", "settings": { "text": "<p>Why Fencing Club</p>", "style": "eyebrow" } },

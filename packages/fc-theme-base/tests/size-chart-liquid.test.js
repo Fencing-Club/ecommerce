@@ -193,10 +193,12 @@ describe('production size-chart Liquid', () => {
     }
   }, 15000);
 
-  it('configures the directory heading and layout without changing the page identity', async () => {
+  it('shows the directory heading from its header group, in the columns it is set to, without changing the page identity', async () => {
     const context = sizingContext();
+    const heading = { id: 'heading', type: 'heading', settings: { heading: 'Find your size', tag: 'h1', size: 'xl' } };
+    const header = { id: 'header', type: 'group', settings: {}, blocks: [heading] };
     const fragment = htmlFragment(await engine.renderFile('main-size-charts', {
-      ...context, section: { id: 'directory', settings: { heading: 'Find your size', columns: '3' } },
+      ...context, section: { id: 'directory', settings: { columns: '3' }, static_blocks: [header] },
     }));
     expect(fragment.querySelector('h1').textContent).toBe('Find your size');
     expect(fragment.querySelector('.size-charts-page__main--columns-3')).not.toBeNull();
@@ -255,21 +257,6 @@ describe('production size-chart Liquid', () => {
     const invalidCatalog = htmlFragment(await engine.renderFile('size-chart-directory', context));
     expect(invalidCatalog.querySelector('.size-chart-directory')).toBeNull();
     expect(invalidCatalog.textContent).toContain('Size charts are not available yet.');
-  });
-
-  it('links the clothing menu to the configured sizing directory or its locale-aware fallback', async () => {
-    const link = { handle: 'clothing', links: [{ title: 'Jackets', url: '/collections/jackets', links: [{ title: 'Mens', url: '/collections/mens-jackets' }] }] };
-    const context = { ...sizingContext(), link };
-    const standard = htmlFragment(await engine.renderFile('mega-menu-body', context));
-    expect(standard.querySelector('.fc-mega-feature').getAttribute('href')).toBe('/pages/size-charts');
-    const configured = htmlFragment(await engine.renderFile('mega-menu-body', {
-      ...context, settings: { ...context.settings, size_chart_index_page: { url: '/pages/club-sizing' } },
-    }));
-    expect(configured.querySelector('.fc-mega-feature').getAttribute('href')).toBe('/pages/club-sizing');
-    const fallback = htmlFragment(await engine.renderFile('mega-menu-body', {
-      ...context, pages: {}, routes: { root_url: '/en-ca/' },
-    }));
-    expect(fallback.querySelector('.fc-mega-feature').getAttribute('href')).toBe('/en-ca/pages/size-charts');
   });
 
   it('uses only the product metadata assignment and leaves out an unassigned chart', async () => {

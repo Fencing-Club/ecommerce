@@ -1,0 +1,7 @@
+# Runs the embedded admin and its Worker for `shopify app dev`, which serves them through a tunnel and points the
+# app's URL there while it runs. See docs/development.md.
+name = "admin"
+roles = ["frontend", "backend"]
+
+[commands]
+dev = "pnpm exec vite dev"

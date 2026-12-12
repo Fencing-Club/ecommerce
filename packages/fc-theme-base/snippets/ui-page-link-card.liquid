@@ -6,11 +6,12 @@
   - description: {String} Supporting text (required)
   - url: {String} Link target (required)
   - class: {String} Optional extra classes
+  - attributes: {String} Optional attributes for the link, such as a theme block's shopify_attributes
 
   Usage:
   {% render 'ui-page-link-card', title: 'Contact us', description: 'Get help choosing the right gear.', url: pages.contact.url %}
 {%- endcomment -%}
-<a class="ui-page-link-card{% if class %} {{ class }}{% endif %}" href="{{ url }}">
+<a class="ui-page-link-card{% if class %} {{ class }}{% endif %}" href="{{ url }}" {{ attributes }}>
   <span class="ui-page-link-card__title">
     <strong>{{ title | escape }}</strong>
     {%- render 'ui-icon', icon: 'arrow-up-right', size: 18 -%}

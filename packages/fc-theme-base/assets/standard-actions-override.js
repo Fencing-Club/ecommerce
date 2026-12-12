@@ -22,13 +22,17 @@ const DAWN_CART_TAGS = ['cart-drawer', 'cart-items', 'cart-drawer-items'];
 // CartItems#onCartUpdate fetches and replaces these directly when
 // cart-update fires; cart-drawer.js's renderContents handles the
 // drawer body). We skip them here to avoid double-rendering.
-// Format is '<element-tag>:<getSectionsToRender entry id>'.
+// Format is '<element-tag>:<getSectionsToRender entry id>'. The drawer's
+// own entry is its Overlays group section id, so it's matched by the
+// drawer's sectionId instead.
 // If you change which sections those subscribers refresh, update this set.
 const DAWN_PUBSUB_REFRESHED_SECTIONS = new Set([
-  'cart-drawer:cart-drawer',
   'cart-drawer-items:CartDrawer',
   'cart-items:main-cart',
 ]);
+const refreshedBySubscribers = (el, tag, entry) =>
+  DAWN_PUBSUB_REFRESHED_SECTIONS.has(`${tag}:${entry.id}`) ||
+  (tag === 'cart-drawer' && entry.id === el.sectionId);
 
 // Walk every mounted Dawn cart custom element, collect the sections it
 // wants rendered, and dedupe. Returns a Map keyed by section id, each
@@ -47,7 +51,7 @@ function collectCartSections() {
 
     const tag = el.tagName.toLowerCase();
     for (const entry of entries ?? []) {
-      if (DAWN_PUBSUB_REFRESHED_SECTIONS.has(`${tag}:${entry.id}`)) continue;
+      if (refreshedBySubscribers(el, tag, entry)) continue;
 
       const sectionId = entry.section ?? entry.id;
       if (!sectionId || sections.has(sectionId)) continue;

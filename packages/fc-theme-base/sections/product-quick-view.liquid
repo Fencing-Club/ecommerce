@@ -117,8 +117,14 @@
             {%- render 'ui-rating', rating: rating.rating, max: rating.scale_max, count: rating_count, url: reviews_url, size: 'md' -%}
           </div>
         {%- endif -%}
-        <div class="quick-view__price">
-          {%- render 'ui-price', price: current.price, compare_at_price: current.compare_at_price, trim: true -%}
+        <div class="quick-view__price" data-quick-view-price>
+          {%- render 'ui-price',
+            price: current.price,
+            compare_at_price: current.compare_at_price,
+            unit_price: current.unit_price,
+            unit_price_measurement: current.unit_price_measurement,
+            trim: true
+          -%}
         </div>
         <div class="quick-view__head-badge">{%- render 'ui-protection-badge', product: product -%}</div>
       </div>
@@ -183,7 +189,7 @@
 
 {% schema %}
 {
-  "name": "Quick view",
+  "name": "t:sections.product_quick_view.name",
   "class": "quick-view-section",
   "enabled_on": { "templates": ["product"] }
 }

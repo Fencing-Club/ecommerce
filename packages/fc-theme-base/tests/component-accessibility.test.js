@@ -22,7 +22,7 @@ describe('component accessibility contracts', () => {
     isolated.routes = { predictive_search_url: '/search/suggest' };
     const prototype = isolated.customElements.get('predictive-search').prototype;
     const host = isolated.document.createElement('div');
-    host.innerHTML = '<input id="search" type="search" role="combobox"><div id="search-results" data-results></div><div id="search-suggestions" data-idle></div>';
+    host.innerHTML = '<input id="search" type="search" role="combobox"><div id="search-results" data-results></div><div id="search-suggestions" data-idle><div class="predictive-search__main"></div></div>';
     isolated.document.body.append(host);
     Object.assign(host, {
       input: host.querySelector('input'), predictiveSearchResults: host.querySelector('[data-results]'),
@@ -32,7 +32,7 @@ describe('component accessibility contracts', () => {
       setLiveRegionLoadingState: vi.fn(), dispatchSearchUpdateEvent: () => null,
       renderSearchResults: vi.fn(),
     });
-    for (const name of ['openIdle', 'closeIdle', 'open', 'close', 'closeResults', 'getSearchResults']) host[name] = prototype[name];
+    for (const name of ['hasIdleContent', 'openIdle', 'closeIdle', 'open', 'close', 'closeResults', 'getSearchResults']) host[name] = prototype[name];
     host.openIdle();
     expect(host.idleResults.inert).toBe(false);
     expect(host.input.getAttribute('aria-controls')).toBe('search-suggestions');

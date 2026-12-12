@@ -5,10 +5,13 @@ import { squarePhotos, product as storeProduct } from '../store.js';
 // A Shopify cart line item for one of the store's products, at its lowest price and with its first square photo, with
 // the fields cart-line-item.liquid reads.
 const line = ({ handle, options = [], quantity = 1, available = true, stock = null, components = [], properties = {} }) => {
-  const { title, price, compare_at_price: compareAt } = storeProduct(handle);
-  return lineItem({ title, options, price, compareAt, quantity, picture: { ...squarePhotos(handle)[0], alt: '' }, available, stock, components, properties });
+  const { title, price, compare_at_price: compareAt, variants } = storeProduct(handle);
+  // The unit price is that of the variant at the lowest price.
+  const { unit_price: unitPrice, unit_price_measurement: unitPriceMeasurement } = variants.find((variant) => variant.price === price);
+  const picture = { ...squarePhotos(handle)[0], alt: '' };
+  return lineItem({ title, options, price, compareAt, unitPrice, unitPriceMeasurement, quantity, picture, available, stock, components, properties });
 };
-const lineItem = ({ title, options, price, compareAt, quantity, picture, available, stock, components, properties }) => ({
+const lineItem = ({ title, options, price, compareAt, unitPrice, unitPriceMeasurement, quantity, picture, available, stock, components, properties }) => ({
   key: `${title}:key`,
   quantity,
   url: '#product',
@@ -30,16 +33,21 @@ const lineItem = ({ title, options, price, compareAt, quantity, picture, availab
   options_with_values: options.map(([name, value]) => ({ name, value })),
   original_line_price: price * quantity,
   final_line_price: price * quantity,
+  unit_price: unitPrice,
+  unit_price_measurement: unitPriceMeasurement,
   item_components: components,
   instructions: { can_update_quantity: true, can_remove: true },
 });
 const component = (title, variant, quantity = 1) => ({ quantity, product: { title, has_only_default_variant: !variant }, variant: { title: variant || 'Default Title' } });
 
-/** `snippets/cart-line-item.liquid`: one product row in the cart flyout and on the cart page. */
+/**
+ * `snippets/cart-line-item.liquid`: one product row, drawn the same way in the cart flyout and on the cart page. The
+ * row sits in the cart page's container, without its page spacing, for the cart's type and paragraph spacing.
+ */
 export default {
   title: 'Components/Cart line item',
   render: (args) =>
-    `<ul class="fc-lines" role="list" style="max-width: 56rem">${snippet('cart-line-item', { stylesheets: ['cart-experience.css'] })(args)}</ul>`,
+    `<div class="fc-cart-page" style="max-width: 56rem; margin: 0; padding: 0"><ul class="fc-lines" role="list">${snippet('cart-line-item', { stylesheets: ['cart-experience.css'] })(args)}</ul></div>`,
   args: {
     context: 'drawer',
     item: line({ handle: 'novus-mens-fencing-jacket-350n', options: [['Hand Orientation', 'Right'], ['Size', '48']] }),
@@ -54,6 +62,17 @@ export const Default = {
     await expect(canvas.getByText('$69.95')).toBeVisible();
     await expect(canvas.getByRole('spinbutton', { name: 'Quantity for Novus Mens Jacket 350N' })).toHaveValue(1);
     await expect(canvas.getByRole('link', { name: 'Remove Novus Mens Jacket 350N' })).toHaveAttribute('href', '#remove');
+    await expect(canvas.queryByText('Unit price')).toBeNull();
+  },
+};
+
+/** The store's floor cable wire, sold by the foot: 25 feet, with the price per foot under the name. */
+export const UnitPrice = {
+  args: { item: line({ handle: 'body-cord-and-floor-cable-wire', quantity: 25 }) },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('$25.00')).toBeVisible();
+    await expect(canvas.getByText('Unit price').parentElement).toHaveTextContent('Unit price$1.00/ft');
+    await expect(canvas.getByRole('spinbutton', { name: 'Quantity for Body Cord and Floor Cable Wire' })).toHaveValue(25);
   },
 };
 
@@ -104,6 +123,56 @@ export const LineProperties = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Name on back: Okafor')).toBeVisible();
     await expect(canvas.queryByText(/_app/)).toBeNull();
+  },
+};
+
+// The store's $50 gift card, sent to someone: Shopify's recipient properties as the product form adds them.
+const giftCard = lineItem({
+  title: 'Fencing Club gift card',
+  options: [['Denominations', '$50']],
+  price: 5000,
+  compareAt: null,
+  quantity: 1,
+  picture: null,
+  available: true,
+  stock: null,
+  components: [],
+  properties: {
+    __shopify_send_gift_card_to_recipient: 'true',
+    'Recipient email': 'sam@example.com',
+    'Recipient name': 'Sam Lee',
+    Message: 'Happy birthday! See you at the club.',
+    'Send on': '2026-12-24',
+    __shopify_offset: '480',
+  },
+});
+
+/** A gift card sent to someone names them and the send date under the amount, and leaves the message out. */
+export const GiftCard = {
+  args: { item: { ...giftCard, product: { ...giftCard.product, 'gift_card?': true } } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('$50', { exact: true })).toBeVisible();
+    await expect(canvas.getByText('To Sam Lee, sam@example.com')).toBeVisible();
+    await expect(canvas.getByText('Sends Dec 24')).toBeVisible();
+    await expect(canvas.queryByText(/Happy birthday/)).toBeNull();
+    await expect(canvas.queryByText(/Recipient email/)).toBeNull();
+    await expect(canvas.queryByText(/Send on/)).toBeNull();
+    await expect(canvas.queryByText(/__shopify/)).toBeNull();
+  },
+};
+
+/** Without a name or a send date, the line names the email alone. */
+export const GiftCardEmailOnly = {
+  args: {
+    item: {
+      ...giftCard,
+      product: { ...giftCard.product, 'gift_card?': true },
+      properties: { __shopify_send_gift_card_to_recipient: 'true', 'Recipient email': 'sam@example.com', 'Recipient name': '', Message: '', 'Send on': '' },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('To sam@example.com')).toBeVisible();
+    await expect(canvas.queryByText(/^Sends/)).toBeNull();
   },
 };
 
