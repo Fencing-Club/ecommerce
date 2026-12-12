@@ -229,7 +229,8 @@ export const collections = Object.fromEntries(
   }),
 );
 
-const articles = journal.articles.map((article, index) => ({
+// Newest first, as Shopify lists a blog's articles.
+const articles = journal.articles.toSorted((a, b) => b.publishDate.localeCompare(a.publishDate)).map((article, index) => ({
   id: 9000 + index,
   handle: article.handle,
   title: article.title,

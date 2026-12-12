@@ -16,7 +16,7 @@ export default {
   loaders: [loadScript('details-disclosure.js')],
   parameters: { layout: 'fullscreen' },
   render: templateSection('article', 'main-article', {
-    variables: { article: journal.articles[0], blog: journal },
+    variables: { article: journal.articles.find((article) => article.handle === 'how-to-choose-your-first-foil'), blog: journal },
     globals: { routes },
   }),
 };
@@ -39,8 +39,9 @@ export const Default = {
     // Keep reading lists the other articles, not this one.
     const related = canvas.getByRole('region', { name: 'Keep reading' });
     await expect(within(related).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent.trim())).toEqual([
-      'Caring for your FIE mask',
-      'Footwork drills for faster lunges',
+      'How to wash fencing whites without damaging them',
+      'How to structure a 90-minute fencing practice',
+      'How to set up electrical fencing pistes for club practice',
     ]);
     await expect(canvas.getByRole('link', { name: 'Back to blog' })).toHaveAttribute('href', '/blogs/journal');
   },

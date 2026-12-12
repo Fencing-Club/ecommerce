@@ -222,7 +222,7 @@
       {
         "handle": "gloves",
         "title": "Gloves",
-        "descriptionHtml": "",
+        "descriptionHtml": "<p>Fencing gloves and gauntlets.</p>",
         "sortOrder": "BEST_SELLING",
         "image": null,
         "productHandles": [
@@ -235,7 +235,7 @@
       {
         "handle": "masks",
         "title": "Masks",
-        "descriptionHtml": "",
+        "descriptionHtml": "<p>FIE and club-level fencing masks for foil, epee, and saber.</p>",
         "sortOrder": "BEST_SELLING",
         "image": null,
         "productHandles": [
@@ -397,7 +397,7 @@
       {
         "handle": "weapons",
         "title": "Weapons",
-        "descriptionHtml": "",
+        "descriptionHtml": "<p>Complete foil, epee, and saber weapons.</p>",
         "sortOrder": "BEST_SELLING",
         "image": null,
         "productHandles": [
@@ -545,7 +545,7 @@
       {
         "handle": "blades",
         "title": "Blades",
-        "descriptionHtml": "",
+        "descriptionHtml": "<p>Replacement blades for every weapon.</p>",
         "sortOrder": "BEST_SELLING",
         "image": null,
         "productHandles": [
@@ -1585,7 +1585,7 @@
       {
         "handle": "jackets",
         "title": "Jackets",
-        "descriptionHtml": "",
+        "descriptionHtml": "<p>Competition and training fencing jackets.</p>",
         "sortOrder": "ALPHA_ASC",
         "image": null,
         "productHandles": [

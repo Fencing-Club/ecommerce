@@ -22,7 +22,7 @@ export const Default = {
     const main = canvas.getByRole('main');
     await expect(within(main).getByRole('heading', { level: 1, name: 'The Journal' })).toBeVisible();
     await expect(within(main).getByRole('navigation', { name: 'Filter articles by tag' })).toBeVisible();
-    await expect(within(main).getByRole('heading', { level: 2, name: 'How to choose your first foil' })).toBeVisible();
+    await expect(within(main).getByRole('heading', { level: 2, name: 'How to wash fencing whites without damaging them' })).toBeVisible();
     await expect(within(main).getByRole('region', { name: 'Past articles' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: /Cart/ })).toHaveAttribute('href', '/cart');
     await expect(canvas.getByRole('contentinfo')).toBeVisible();

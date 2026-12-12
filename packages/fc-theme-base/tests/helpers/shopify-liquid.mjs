@@ -37,8 +37,8 @@ function registerBlockTag(engine, name, render) {
   });
 }
 
-// Block tags whose Liquid body renders as usual, wrapped in `open` and `close`, with `scope` as extra variables.
-function registerRenderedBlockTag(engine, name, { open = '', close = '', scope } = {}) {
+// Block tags whose Liquid body renders as usual, wrapped in `open` and `close`.
+function registerRenderedBlockTag(engine, name, { open = '', close = '' } = {}) {
   engine.registerTag(name, {
     parse(token, tokens) {
       this.templates = [];
@@ -53,9 +53,7 @@ function registerRenderedBlockTag(engine, name, { open = '', close = '', scope }
     },
     *render(context, emitter) {
       emitter.write(open);
-      if (scope) context.push(scope);
       yield this.liquid.renderer.renderTemplates(this.templates, context, emitter);
-      if (scope) context.pop();
       emitter.write(close);
     },
   });
@@ -122,6 +120,62 @@ function registerContentFor(engine, readBlock, schemaLocale) {
   );
 }
 
+// `{% paginate blog.articles by 7 %}` renders the first page, as a store does until the shopper pages on: inside it the
+// list holds its first 7 items, and `paginate` describes the pages. As on Shopify, one page has no page links, and more
+// link the next two pages and the last, with an ellipsis between.
+function registerPaginate(engine) {
+  engine.registerTag(
+    'paginate',
+    class extends Tag {
+      constructor(token, remainTokens, liquid) {
+        super(token, remainTokens, liquid);
+        this.list = this.tokenizer.readValue();
+        this.tokenizer.skipBlank();
+        if (this.tokenizer.readIdentifier().content !== 'by') throw new Error(`Cannot read ${token.getText()}`);
+        this.size = this.tokenizer.readValue();
+        this.templates = [];
+        const stream = liquid.parser.parseStream(remainTokens);
+        stream
+          .on('tag:endpaginate', () => stream.stop())
+          .on('template', (template) => this.templates.push(template))
+          .on('end', () => {
+            throw new Error(`tag ${token.getText()} not closed`);
+          });
+        stream.start();
+      }
+
+      *render(context, emitter) {
+        const list = (yield evalToken(this.list, context)) ?? [];
+        const size = Number(yield evalToken(this.size, context));
+        const pages = Math.max(1, Math.ceil(list.length / size));
+        const link = (page) => ({ title: page, url: `?page=${page}`, is_link: true });
+        const parts = [];
+        for (let page = 1; pages > 1 && page <= pages; page += 1) {
+          if (page === 1) parts.push({ title: 1, is_link: false });
+          else if (page < 4 || page === pages) parts.push(link(page));
+          else if (parts.at(-1).title !== '&hellip;') parts.push({ title: '&hellip;', is_link: false });
+        }
+        const paginate = {
+          current_page: 1,
+          current_offset: 0,
+          page_size: size,
+          items: list.length,
+          pages,
+          parts,
+          previous: null,
+          next: pages > 1 ? link(2) : null,
+        };
+        // The list's own path, such as `blog.articles`, reads as the first page.
+        const [root, ...keys] = this.list.getText().split('.');
+        const firstPage = (object, [key, ...rest]) => ({ ...object, [key]: rest.length ? firstPage(object[key], rest) : list.slice(0, size) });
+        context.push({ paginate, [root]: keys.length ? firstPage(context.getSync([root]), keys) : list.slice(0, size) });
+        yield this.liquid.renderer.renderTemplates(this.templates, context, emitter);
+        context.pop();
+      }
+    },
+  );
+}
+
 // `{% form 'customer', id: 'x', class: 'y' %}` renders a <form> around its body, with `form` set to a fresh form: no
 // errors and not yet posted. A `form_state` variable, such as `{ errors: ..., 'posted_successfully?': true }`, stands
 // in for a submitted one.
@@ -176,11 +230,9 @@ export function registerShopifyLiquid(engine, { locale = {}, schemaLocale = {}, 
   for (const name of ['doc', 'schema', 'javascript']) registerBlockTag(engine, name, () => '');
   registerForm(engine);
   registerBlockTag(engine, 'stylesheet', (content) => `<style>${content}</style>`);
-  // `style` renders its Liquid body inside a <style> element; `paginate` renders its body as a single page.
+  // `style` renders its Liquid body inside a <style> element.
   registerRenderedBlockTag(engine, 'style', { open: '<style>', close: '</style>' });
-  registerRenderedBlockTag(engine, 'paginate', {
-    scope: { paginate: { current_page: 1, pages: 1, items: 0, parts: [], previous: null, next: null } },
-  });
+  registerPaginate(engine);
 
   engine.registerFilter('asset_url', (name) => `/assets/${name}`);
   engine.registerFilter('stylesheet_tag', (url) => `<link rel="stylesheet" href="${escapeAttribute(url)}">`);
@@ -235,6 +287,13 @@ export function registerShopifyLiquid(engine, { locale = {}, schemaLocale = {}, 
   engine.registerFilter('external_video_tag', (media, ...attributes) => {
     const options = Object.fromEntries(attributes);
     return `<iframe class="${escapeAttribute(options.class ?? '')}" src="https://www.youtube.com/embed/${escapeAttribute(media.external_id ?? '')}" title="${escapeAttribute(media.alt ?? '')}" loading="lazy" allowfullscreen></iframe>`;
+  });
+  // As on Shopify, a whole number divided by a whole number rounds down. Liquid here reads 100.0 as 100, so only a
+  // divisor the template writes as a whole number, such as 200, counts as one.
+  engine.registerFilter('divided_by', function (dividend, divisor) {
+    const quotient = Number(dividend) / Number(divisor);
+    const whole = /^-?\d+$/.test(this.token.args[0]?.getText?.() ?? '') && Number.isInteger(Number(dividend));
+    return whole ? Math.floor(quotient) : quotient;
   });
   engine.registerFilter('money', money);
   engine.registerFilter('money_without_currency', (amount) => (amount / 100).toFixed(2));

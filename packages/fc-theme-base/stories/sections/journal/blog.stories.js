@@ -18,18 +18,21 @@ export const Default = {
     await expect(canvas.getByText(/Technique, gear guides, and stories/)).toBeVisible();
 
     const filters = canvas.getByRole('navigation', { name: 'Filter articles by tag' });
-    await expect(within(filters).getAllByRole('link').map((link) => link.textContent.trim())).toEqual(['All', 'Technique', 'Gear', 'Training']);
+    await expect(within(filters).getAllByRole('link').map((link) => link.textContent.trim())).toEqual(['All', 'Technique', 'Gear', 'Training', 'Competition', 'Club Life']);
     await expect(within(filters).getByRole('link', { name: 'Gear' })).toHaveAttribute('href', '/blogs/journal/tagged/gear');
 
-    const feature = canvas.getByRole('heading', { level: 2, name: 'How to choose your first foil' });
-    await expect(within(feature).getByRole('link')).toHaveAttribute('href', '/blogs/journal/how-to-choose-your-first-foil');
+    const feature = canvas.getByRole('heading', { level: 2, name: 'How to wash fencing whites without damaging them' });
+    await expect(within(feature).getByRole('link')).toHaveAttribute('href', '/blogs/journal/how-to-wash-fencing-whites-without-damaging-them');
     await expect(canvas.getByText('By Fencing Club')).toBeVisible();
-    await expect(canvas.getByRole('link', { name: 'Read article' })).toHaveAttribute('href', '/blogs/journal/how-to-choose-your-first-foil');
-
+    await expect(canvas.getByRole('link', { name: 'Read article' })).toHaveAttribute('href', '/blogs/journal/how-to-wash-fencing-whites-without-damaging-them');
     const archive = canvas.getByRole('region', { name: 'Past articles' });
     await expect(within(archive).getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent.trim())).toEqual([
-      'Caring for your FIE mask',
-      'Footwork drills for faster lunges',
+      'How to structure a 90-minute fencing practice',
+      'How to set up electrical fencing pistes for club practice',
+      'How to find and repair dead spots on a fencing lamé',
+      'How a fencing uniform should fit',
+      'Flying with fencing weapons and gear',
+      'Fencing glove rules and fit for foil, epee, and saber',
     ]);
   },
 };

@@ -66,8 +66,10 @@ groups:
 `tests/stories.test.js` fails when a section has no story, when a section a template uses has no story set up from a
 template, or when a template has no page story.
 
-The stand-ins only approximate Shopify. `{% form %}` renders nothing, the theme's own images ignore their sizes, and
-there are no section rendering or store requests. Check sections on the contosocamp store before release.
+The stand-ins only approximate Shopify. `{% form %}` renders nothing, `{% paginate %}` shows only the first page, the
+theme's own images ignore their sizes, and there are no section rendering or store requests. `divided_by` rounds down
+only when the template writes the divisor as a whole number, such as `200`, since liquidjs reads `100.0` as `100`.
+Check sections on the contosocamp store before release.
 
 ## Writing stories
 

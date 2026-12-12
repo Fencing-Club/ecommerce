@@ -42,7 +42,7 @@ export const Default = {
       await expect(within(main).getByRole('heading', { level: 2, name })).toBeVisible();
     }
     await expect(within(main).getByRole('link', { name: 'Shop Masks' })).toHaveAttribute('href', '/collections/masks');
-    await expect(within(main).getByRole('heading', { level: 3, name: 'How to choose your first foil' })).toBeVisible();
+    await expect(within(main).getByRole('heading', { level: 3, name: 'How to wash fencing whites without damaging them' })).toBeVisible();
     await expect(canvas.getByRole('banner')).toBeVisible();
     await expect(canvas.getByRole('contentinfo')).toBeVisible();
   },
