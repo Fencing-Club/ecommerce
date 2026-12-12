@@ -77,6 +77,16 @@
       "email": "Email",
       "phone": "Phone",
       "hours": "Hours"
+    },
+    "vacation": {
+      "keep_soon": "Orders placed {{ starts }} to {{ ends }} ship {{ ships }}.",
+      "keep_away": "Orders placed now ship {{ ships }}.",
+      "paused_soon": "Checkout closes {{ starts }} to {{ ends }}.",
+      "paused_away": "We're away through {{ ends }}. Checkout opens again {{ opens }}.",
+      "ships": "Ships {{ date }}",
+      "opens": "Checkout opens {{ date }}",
+      "away_through": "We're away through {{ date }}",
+      "cart_ships": "Shipping, ships {{ date }}"
     }
   },
   "newsletter": {
