@@ -551,6 +551,14 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   .ui-product-card__quick-add {
     display: none;
   }
+
+  /* The progress bar shows only once the logo has faded, so the logo leaves the bar's room and sits in the corner, as
+     far in as the badges. Touch screens always show the bar, with the logo above it. */
+  .ui-product-card__brand {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+  }
 }
 
 /* Hover motion, as the Pen's Hover motion panel lays it out. Hovering a card clears the way to its photo. After a 60ms
@@ -578,8 +586,10 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
       translate var(--duration-default) var(--ease-out) var(--duration-short);
   }
 
+  /* Keyboard focus on the photo shows the progress bar too, so the logo makes way for it as on hover. */
   .ui-product-card:hover .ui-product-card__top,
-  .ui-product-card:hover .ui-product-card__brand {
+  .ui-product-card:hover .ui-product-card__brand,
+  .ui-product-card__media:has(:focus-visible) .ui-product-card__brand {
     opacity: 0;
     transition-delay: var(--card-hover-wait);
   }
@@ -588,7 +598,8 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
     translate: 0 calc(-1 * var(--card-shift));
   }
 
-  .ui-product-card:hover .ui-product-card__brand {
+  .ui-product-card:hover .ui-product-card__brand,
+  .ui-product-card__media:has(:focus-visible) .ui-product-card__brand {
     translate: 0 var(--card-shift);
   }
 
@@ -638,7 +649,7 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   .ui-product-card__media:hover .ui-product-card__arrows,
   .ui-product-card__media:hover .ui-product-card__progress,
   .ui-product-card__media:hover .ui-product-card__quick-view,
-  .ui-product-card__media:focus-within .ui-product-card__progress,
+  .ui-product-card__media:has(:focus-visible) .ui-product-card__progress,
   .ui-product-card__quick-view:focus-visible {
     opacity: 1;
   }
@@ -646,7 +657,7 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   .ui-product-card__media:hover .ui-product-card__arrow,
   .ui-product-card__media:hover .ui-product-card__progress,
   .ui-product-card__media:hover .ui-product-card__quick-view,
-  .ui-product-card__media:focus-within .ui-product-card__progress,
+  .ui-product-card__media:has(:focus-visible) .ui-product-card__progress,
   .ui-product-card__quick-view:focus-visible {
     translate: none;
   }

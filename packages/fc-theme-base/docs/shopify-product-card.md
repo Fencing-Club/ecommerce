@@ -14,7 +14,9 @@ product page's recommendations all render it, and its stories render the same sn
   `snippets/ui-protection-badge.liquid`. Non-FIE adds nothing to the rating.
 - **Sale or Sold out**, top right. A sale shows the percentage off the compare price. A sold-out card fades its photo
   and drops the sale.
-- **Brand logo**, bottom left, for other brands only. It comes from the Brand entry (Content > Metaobjects > Brand)
+- **Brand logo**, bottom left, for other brands only. On pointer screens it sits in the corner as far in as the badges,
+  and makes way when hovering or keyboard focus on the photo shows the progress bar; touch screens, which always show
+  the bar, put it above. It comes from the Brand entry (Content > Metaobjects > Brand)
   whose handle is the vendor's handle: Fence With Fun (FWF) is `fence-with-fun-fwf`. Our own brand has no entry, so it
   shows none, and a brand without an entry shows none either. Give every other vendor an entry with its logo; the
   content pack makes them from `content/brands-source.json` ([content pack](../content/README.md)).
