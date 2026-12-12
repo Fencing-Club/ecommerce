@@ -1,22 +1,19 @@
 import { expect, within } from 'storybook/test';
 import { collectionMenu, collectionPage } from '../../fixtures.js';
-import { loadModule, section } from '../../liquid.js';
+import { loadModule, section, shop } from '../../liquid.js';
 import { templateSection } from '../../templates.js';
 
-const trust = (id, icon, text) => ({ id, type: 'trust', settings: { icon, text } });
-// Free shipping takes its minimum from the theme settings, as the cart does.
-const freeShipping = { id: 'shipping', type: 'trust', settings: { content: 'free_shipping', icon: 'truck' } };
-const blocks = [freeShipping, trust('stock', 'package-check', 'In stock and packed by our team'), trust('clubs', 'users', 'Club and team pricing')];
 // A US shopper paying in dollars, who gets free shipping.
-const usStore = { shop: { currency: 'USD' }, cart: { currency: { iso_code: 'USD', symbol: '$' } } };
+const usStore = { shop: { ...shop, currency: 'USD' }, cart: { currency: { iso_code: 'USD', symbol: '$' } } };
 const menu = { linklists: collectionMenu.linklists, collections: collectionMenu.collections, routes: collectionMenu.routes };
 
 /**
  * `sections/main-collection-banner.liquid` as `templates/collection.json` sets it up, on the Clothing collection: the
  * collection's breadcrumbs, title and description, a link down to the buying guide, the trust lines and the categories
- * under it. The breadcrumbs and categories come from the store's main menu. A free shipping trust line reads its
- * minimum from the theme settings and shows only to shoppers who get free shipping. Phones cut the description to three
- * lines with Read more and show the categories as a row of pills.
+ * under it. The breadcrumbs and categories come from the store's main menu. The trust lines are the trust signals set
+ * to Collection pages in Merchant Kit (`stories/merchant-kit.json`); the free shipping one reads its minimum from
+ * Merchant Kit's Rewards and shows only to US shoppers. Phones cut the description to three lines with Read more and
+ * show the categories as a row of pills.
  */
 export default {
   title: 'Sections/Collection/Hero',
@@ -31,7 +28,7 @@ export default {
 export const Default = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Clothing');
-    await expect(canvas.getByText('Free US shipping over $375')).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Free US shipping over $375' })).toHaveAttribute('href', '/policies/shipping-policy');
     await expect(canvas.getByRole('heading', { level: 1, name: 'Clothing' })).toBeVisible();
     await expect(canvas.getByText(/from 350N club kit to 800N FIE/)).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'How to choose clothing' })).toHaveAttribute('href', '#BuyingGuide');
@@ -45,7 +42,6 @@ export const Default = {
 
 export const NoCategories = {
   render: section('main-collection-banner', {
-    sectionBlocks: blocks,
     variables: { collection: collectionPage({ title: 'Fencing clothing' }) },
     globals: { ...menu, ...usStore },
   }),
@@ -59,7 +55,6 @@ export const NoCategories = {
 /** A collection three levels down the menu gets every level above it, named as the menu names them. */
 export const DeepInTheMenu = {
   render: section('main-collection-banner', {
-    sectionBlocks: blocks,
     variables: { collection: collectionPage({ handle: 'mens-uniforms', title: 'Mens Uniforms' }) },
     globals: { ...menu, ...usStore },
   }),
@@ -73,7 +68,6 @@ export const DeepInTheMenu = {
 
 export const OutsideTheUs = {
   render: section('main-collection-banner', {
-    sectionBlocks: blocks,
     variables: { collection: collectionPage({ title: 'Fencing clothing' }) },
     globals: { ...menu, ...usStore, localization: { country: { iso_code: 'CA', name: 'Canada', currency: { iso_code: 'CAD', symbol: '$' } } } },
   }),

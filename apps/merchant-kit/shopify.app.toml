@@ -37,7 +37,9 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 # write_discounts: the admin needs it to create and edit the app's discounts, and the settings panel lists every
 # bundle offer with it to rebuild the storefront copy.
 # read_products: the panel's product and collection pickers, and their titles, and the Offers page's product check.
-scopes = "read_products,write_discounts"
+# read_themes: the Trust signals page reads the live theme's templates to show where its blocks are.
+# read_locales: the Trust signals page lists the store's published languages for translations.
+scopes = "read_products,write_discounts,read_themes,read_locales"
 
 [auth]
 redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]
@@ -55,5 +57,6 @@ access.storefront = "none"
 [shop.metafields.app.trust_signals]
 type = "json"
 name = "Trust signals"
+description = "Edit these on the Trust signals page in Merchant Kit."
 access.admin = "merchant_read"
 access.storefront = "public_read"

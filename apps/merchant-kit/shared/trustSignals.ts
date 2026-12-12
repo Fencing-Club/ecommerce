@@ -26,6 +26,12 @@ export type TrustSignalPlace = (typeof trustSignalPlaces)[number]
 export const trustSignalValues = ["free_shipping_minimum", "return_days", "support_email", "support_phone"] as const
 export type TrustSignalValue = (typeof trustSignalValues)[number]
 
+/**
+ * The store values the Thank you page can fill in. Checkout gives an extension neither the store's currency, which the
+ * free shipping minimum needs, nor its contact email and phone.
+ */
+export const checkoutTrustSignalValues: readonly TrustSignalValue[] = ["return_days"]
+
 /** The Lucide icons a signal can use. The theme blocks carry an SVG for each. */
 export const trustSignalIcons = [
   "truck",

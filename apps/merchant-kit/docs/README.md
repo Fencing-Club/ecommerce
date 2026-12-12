@@ -18,16 +18,24 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 - [Rewards](rewards.md): the planned next feature. Free shipping and gift tiers with dates, customer rules and
   results, what checkout enforces, and how the storefront shows them.
 - [The Rewards page](rewards-page.md): the planned admin page for Rewards, its states, checks and banners.
+- [Trust signals](trust-signals.md): the store's promises in one list that every storefront place reads, its store
+  values, the theme blocks, the Thank you page block and themes that read it in their own code.
+- [The Trust signals page](trust-signals-page.md): the admin page for trust signals, its list, editor and checks.
 
 ## What goes where
 
-- `shopify.app.toml`: the app's config, access scopes, the sync Worker's webhooks and the offer metafield's declaration.
+- `shopify.app.toml`: the app's config, access scopes, the sync Worker's webhooks, and the declarations of the offer and
+  trust signals metafields.
 - `extensions/bundle-discount`: the discount function, its input query, its generated types and its sample carts.
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
 - `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page.
 - `vite.config.ts`: builds the embedded admin and the Worker together. `shopify.web.toml` runs them for
   `shopify app dev`.
 - `shared/offer.ts`: the offer config every part reads, and its rules.
+- `shared/trustSignals.ts` and `shared/trustSignalValues.ts`: the trust signals list and its store values, which the
+  admin page and the checkout block share. `extensions/storefront` is the app's theme extension, with the trust signals
+  blocks, and `extensions/trust-signals-checkout` the Thank you page block. `admin/src/trustSignals` is the Trust
+  signals page.
 - `shared/adminApi.ts`, `shared/storefrontOffers.ts`, `shared/coverage.ts`, `shared/preview.ts` and
   `shared/PackPriceTable.tsx`: the discount list, the storefront copy, the overlap check, and the pack price table,
   which the panel and the Offers page share.

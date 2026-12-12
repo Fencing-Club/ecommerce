@@ -1,0 +1,37 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "t:name"
+description = "t:description"
+handle = "trust-signals-checkout"
+uid = "7318647c-dcf3-ee76-c925-29965fd1e289e69f568c"
+type = "ui_extension"
+
+[[extensions.targeting]]
+module = "./src/ThankYouBlock.tsx"
+target = "purchase.thank-you.block.render"
+
+[[extensions.targeting]]
+module = "./src/OrderStatusBlock.tsx"
+target = "customer-account.order-status.block.render"
+
+[[extensions.metafields]]
+namespace = "$app"
+key = "trust_signals"
+owner_type = "SHOP"
+
+[[extensions.metafields]]
+namespace = "$app"
+key = "store_facts"
+owner_type = "SHOP"
+
+[extensions.settings]
+
+[[extensions.settings.fields]]
+key = "details"
+type = "single_line_text_field"
+name = "Details"
+
+[[extensions.settings.fields.validations]]
+name = "choices"
+value = "[\"Beside the sentence\", \"Under the sentence\", \"Hidden\"]"

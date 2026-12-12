@@ -58,8 +58,9 @@ the product page still adds the product to it.
   variant is in stock, Shopify's express checkout button follows. It buys only this product, so it hides while the
   buy box holds extras it would leave out: ticked add-ons, or Bundle and save's Mix and match rows.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look
-  (UI/Express checkout in `assets/component-ui.css`). App blocks sit under it, then the trust notes, one line each:
-  the ships row, then the section's **Trust note** blocks (Free returns by default).
+  (UI/Express checkout in `assets/component-ui.css`). App blocks sit under it, then one line each for the ships row
+  and the section's **Trust signals** block: the signals set to Product pages in Merchant Kit, each an icon, sentence
+  and detail ([trust signals](shopify-trust-signals.md)).
 - Back in stock: while the chosen variant is sold out, `snippets/product-restock.liquid` shows the Pen's back-in-stock
   form under the buy row: a heading naming the size, one line on what we send, then the email field and Notify me.
   `assets/product-restock.js` sends the email to the store's STOQ app through STOQ's signup endpoint, named by the
@@ -68,7 +69,7 @@ the product page still adds the product to it.
 - One module with the buttons at most, chosen by the product's fields: Complete the kit (`custom.kit`) for uniform
   pieces, Bundle and save for small parts, or Add to your order (`custom.add_ons`) for weapons and masks. See
   [Buy box modules](shopify-buy-box-modules.md).
-- Rewards progress: under the trust notes, on a green box, the cart's rewards bar (`snippets/cart-reward-progress.liquid`) counts the
+- Rewards progress: under the trust signals, on a green box, the cart's rewards bar (`snippets/cart-reward-progress.liquid`) counts the
   cart as it would be with this variant added, unless it's in the cart already. It's left out without rewards. Here
   it uses the Pen's wording, set by its `named` option: the message names the next reward, as in Add $86 more for free
   point protectors, and under the track each stop's amount sits over its reward's name. Each name's box is as wide as

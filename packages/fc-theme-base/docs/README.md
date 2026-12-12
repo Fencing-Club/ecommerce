@@ -40,6 +40,7 @@ The new Fencing Club Shopify theme, built on Dawn.
 - [Size charts](shopify-size-charts.md)
 - [Structured data](shopify-structured-data.md)
 - [Toast](shopify-toast.md)
+- [Trust signals](shopify-trust-signals.md)
 - [Tooltip](shopify-tooltip.md)
 
 ## Content and rehearsal

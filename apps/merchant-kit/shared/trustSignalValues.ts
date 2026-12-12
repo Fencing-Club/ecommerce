@@ -6,7 +6,6 @@ import type { StoreValues } from "./trustSignals"
  * the support email and phone from the store details in Shopify's settings. See docs/trust-signals.md#store-values.
  */
 
-export const storefrontRewardsMetafield = { namespace: "$app", key: "storefront-rewards" } as const
 export const storeFactsMetafield = { namespace: "$app", key: "store_facts" } as const
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

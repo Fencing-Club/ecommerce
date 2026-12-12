@@ -14,6 +14,9 @@ const themeRoot = resolve(directory, '..');
 const fixtures = resolve(directory, 'component-library');
 const locale = JSON.parse(readFileSync(resolve(themeRoot, 'locales/en.default.json'), 'utf8'));
 const navigation = JSON.parse(readFileSync(resolve(themeRoot, 'content/navigation-source.json'), 'utf8'));
+// Merchant Kit's app-owned shop metafields, which the stories use too: the trust signals the cart lists under checkout.
+const merchantKit = JSON.parse(readFileSync(resolve(themeRoot, 'stories/merchant-kit.json'), 'utf8'));
+const merchantKitMetafields = { 'app--459324915713': Object.fromEntries(Object.entries(merchantKit).map(([key, value]) => [key, { value }])) };
 const popularCategoriesMenu = 'component-lab-categories';
 const linklists = { [popularCategoriesMenu]: { links: navigation.menus[0].items.slice(0, 5).map(item => ({ title: item.title, url: '#browsing' })) } };
 const engine = new Liquid({ root: [fixtures, resolve(themeRoot, 'snippets'), resolve(themeRoot, 'sections')], extname: '.liquid', cache: process.env.NODE_ENV === 'test' });
@@ -67,7 +70,7 @@ export function renderCartFrame(parameters) {
   const settings = { ...labSettings(), ...cartSettings, cart_type: view === 'page' ? 'page' : 'drawer' };
   const section = { id: 'lab-cart', blocks: [], settings: {} };
   const cartJson = JSON.stringify(json).replaceAll('</', `<${String.fromCharCode(92)}/`);
-  return engine.renderFileSync('cart-frame', { view, state, section, cart_json: cartJson }, { globals: { settings, cart: liquid, routes: cartRoutes, localization, shop: { currency: 'USD', metaobjects: { cart_gift: { values: state.gifts?.() || cartGifts() } } } } });
+  return engine.renderFileSync('cart-frame', { view, state, section, cart_json: cartJson }, { globals: { settings, cart: liquid, routes: cartRoutes, localization, shop: { currency: 'USD', metafields: merchantKitMetafields, metaobjects: { cart_gift: { values: state.gifts?.() || cartGifts() } } } } });
 }
 
 export function renderCatalog(parameters) {

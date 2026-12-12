@@ -620,6 +620,7 @@
       "slide_label": "{{ index }} of {{ count }}",
       "previous": "Previous announcement",
       "next": "Next announcement",
+      "signal_link": "Details",
       "free_shipping_title": "Free US shipping",
       "free_shipping_message": "On orders over {{ amount }}"
     },

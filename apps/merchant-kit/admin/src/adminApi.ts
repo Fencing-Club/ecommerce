@@ -7,6 +7,8 @@ import defaultMessages from "../locales/en.default.json"
 type Messages = { [key: string]: string | Messages }
 
 export type I18n = {
+  /** The admin user's language, such as `en` or `fr-CA`, for names that `Intl` gives, such as countries. */
+  locale: string
   translate: Translate
   formatNumber(value: number, options?: Intl.NumberFormatOptions): string
   formatCurrency(amount: number, options: { currency: string }): string
@@ -23,6 +25,13 @@ export type AdminApi = {
   intents: { invoke?: typeof shopify.intents.invoke }
   /** The admin's ID token, which the app's Worker checks to know the shop. */
   idToken(): Promise<string>
+  /** The app's client ID, which theme editor links name to add the app's blocks. */
+  apiKey: string
+  /**
+   * Waits until the page has no unsaved changes before it moves to another view: while a save bar shows, the admin
+   * asks staff to save or discard first, and this doesn't resolve until they do.
+   */
+  leaveConfirmation(): Promise<void>
 }
 
 /** A translation file's entry, such as `prices.each`, or undefined. */
@@ -58,6 +67,7 @@ export function createI18n(locale: string, messages: Messages = defaultMessages)
     })
   }
   return {
+    locale,
     translate,
     formatNumber: (value, options) => new Intl.NumberFormat(locale, options).format(value),
     formatCurrency: (amount, { currency }) =>
@@ -86,6 +96,8 @@ export function appBridgeApi(): AdminApi {
     loading: (isLoading) => shopify.loading(isLoading),
     toast: { show: (message, options) => void shopify.toast.show(message, options) },
     intents: { invoke: shopify.intents.invoke?.bind(shopify.intents) },
-    idToken: () => shopify.idToken()
+    idToken: () => shopify.idToken(),
+    apiKey: shopify.config.apiKey,
+    leaveConfirmation: () => shopify.saveBar.leaveConfirmation()
   }
 }

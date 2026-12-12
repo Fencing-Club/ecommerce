@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check:types": "tsc --noEmit && tsc --noEmit -p admin",
+    "check:types": "tsc --noEmit && tsc --noEmit -p admin && tsc --noEmit -p extensions/trust-signals-checkout",
     "lint": "vp lint --max-warnings=0",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"

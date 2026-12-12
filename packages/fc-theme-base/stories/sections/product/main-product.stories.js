@@ -1,12 +1,13 @@
 import { expect, waitFor, within } from 'storybook/test';
 import { addOnProducts, bundleShop, kitPieces, productPageProduct } from '../../fixtures.js';
-import { loadModule, loadScript, loadStylesheet, section } from '../../liquid.js';
+import { loadModule, loadScript, loadStylesheet, section, shop } from '../../liquid.js';
 import { product as storeProduct } from '../../store.js';
 import { templateSection, templateSectionBlocks } from '../../templates.js';
 
-// A US shopper paying in dollars, so the ships line gives arrival dates.
+// A US shopper paying in dollars, so the ships line gives arrival dates. The trust signals are Merchant Kit's, from
+// `stories/merchant-kit.json`.
 const store = {
-  shop: { currency: 'USD', permanent_domain: 'example.myshopify.com' },
+  shop: { currency: 'USD', permanent_domain: 'example.myshopify.com', metafields: shop.metafields },
   cart: { currency: { iso_code: 'USD', symbol: '$' } },
   localization: { country: { iso_code: 'US' } },
 };
@@ -134,8 +135,8 @@ export default {
 };
 
 /**
- * As `templates/product.json` sets it up, on size M: the shipping note under the price, the free returns line under the
- * buy box and back-in-stock signups.
+ * As `templates/product.json` sets it up, on size M: the shipping note under the price, the trust signals set to
+ * Product pages in Merchant Kit under the buy box, and back-in-stock signups.
  */
 export const Default = {
   render: templateSection('product', 'main-product', { variables: { product: productPageProduct(9204) }, globals: store }),
@@ -144,8 +145,8 @@ export const Default = {
     await expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: /^Add to cart/ })).toBeVisible();
     await expect(canvas.getByText(/calculated at checkout/)).toHaveTextContent('Shipping calculated at checkout');
-    await expect(canvas.getByText('Free returns')).toBeVisible();
-    await expect(canvas.getByText('30 days in the US')).toBeVisible();
+    await expect(canvas.getByText('Free 30-day returns')).toBeVisible();
+    await expect(canvas.getByText('Prepaid label on US returns')).toBeVisible();
   },
 };
 
@@ -206,13 +207,13 @@ export const PartnerWarehouse = {
   args: { variant: 9206 },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('In stock at our partner warehouse')).toBeVisible();
-    // Under the buttons, the stock line leads the ships row and trust notes. US shoppers see partner stock's arrival
+    // Under the buttons, the stock line leads the ships row and trust signals. US shoppers see partner stock's arrival
     // dates, which allow for its dispatch.
     const [stock, ships, returns] = canvas.getAllByRole('listitem').filter((item) => item.closest('.product-page__trust'));
     await expect(stock).toHaveTextContent('In stock at our partner warehouse');
     await expect(canvas.getAllByRole('button', { name: 'Add to cart' })[0].compareDocumentPosition(stock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await expect(ships).toHaveTextContent(/^Arrives \w{3} \d+ to \w{3} \d+$/);
-    await expect(returns).toHaveTextContent(/^Free returns\s*30 days in the US$/);
+    await expect(returns).toHaveTextContent(/^Free 30-day returns\s*Prepaid label on US returns$/);
   },
 };
 

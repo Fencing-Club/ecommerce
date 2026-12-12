@@ -1,6 +1,7 @@
 import type { ComponentType } from "preact"
 import type { AdminApi } from "./adminApi"
 import { OffersPage } from "./offers/OffersPage"
+import { TrustSignalsPage } from "./trustSignals/TrustSignalsPage"
 
 type Page = {
   /** The page's path under the app. */
@@ -14,7 +15,10 @@ type Page = {
  * The app's pages. The first is its home, which the app's name in the admin's menu opens; the rest are listed under
  * it. Choosing one there loads the app at its path.
  */
-export const pages: readonly Page[] = [{ path: "/", nav: "offers", Page: OffersPage }]
+export const pages: readonly Page[] = [
+  { path: "/", nav: "offers", Page: OffersPage },
+  { path: "/trust-signals", nav: "trustSignals", Page: TrustSignalsPage }
+]
 
 export function App({ api, path }: { api: AdminApi; path: string }) {
   const { Page } = pages.find((page) => page.path === path) ?? pages[0]

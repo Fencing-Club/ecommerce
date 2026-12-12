@@ -317,14 +317,9 @@
             "content": "Free gifts are Cart gift entries in Shopify admin, under Content, Metaobjects. Each gift's minimum total sets the cart total that earns it, and gifts with the same minimum are offered as a choice."
           }
         },
-        "cart_trust": {
-          "header": "Cart reassurance",
-          "returns": {
-            "label": "Returns note"
-          },
-          "checkout": {
-            "label": "Checkout note"
-          }
+        "trust_signals": {
+          "header": "Trust signals",
+          "content": "The row under the Check out button shows the trust signals set to Cart in Merchant Kit, where you edit them."
         },
         "cart_empty": {
           "header": "Empty cart",
@@ -564,7 +559,12 @@
       "name": "Cart"
     },
     "main-collection-banner": {
-      "name": "Collection banner"
+      "name": "Collection banner",
+      "settings": {
+        "trust_signals": {
+          "content": "Shows up to four trust signals set to Collection pages in Merchant Kit, where you edit them."
+        }
+      }
     },
     "main-collection-product-grid": {
       "name": "Product grid",
@@ -709,7 +709,7 @@
           "name": "Stock line",
           "settings": {
             "info": {
-              "content": "Whether the chosen variant is in stock and where, when few are left, or that it's on pre-order. Next to the shipping estimate and trust notes, it joins their list."
+              "content": "Whether the chosen variant is in stock and where, when few are left, or that it's on pre-order. Next to the shipping estimate and trust signals, they share one list."
             }
           }
         },
@@ -721,32 +721,11 @@
             }
           }
         },
-        "trust": {
-          "name": "Trust note",
+        "trust_signals": {
+          "name": "Trust signals",
           "settings": {
-            "icon": {
-              "label": "Icon",
-              "options__1": {
-                "label": "Returns"
-              },
-              "options__2": {
-                "label": "Badge"
-              },
-              "options__3": {
-                "label": "Message"
-              },
-              "options__4": {
-                "label": "Truck"
-              },
-              "options__5": {
-                "label": "Shield"
-              }
-            },
-            "title": {
-              "label": "Title"
-            },
-            "detail": {
-              "label": "Detail"
+            "info": {
+              "content": "Shows the trust signals set to Product pages in Merchant Kit, where you edit them. Next to the stock line and shipping estimate, they share one list."
             }
           }
         },

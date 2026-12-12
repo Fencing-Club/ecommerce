@@ -9,9 +9,9 @@ board. All three hide while the chosen variant is sold out.
 
 The buy box under the product's title is a list of blocks in the Product section (`sections/main-product.liquid`), so
 the theme editor can add, remove and reorder them: Price, Variant picker, Add to your order, Bundle and save, Buy
-buttons, Stock line, Shipping estimate, Trust note, Rewards progress, Complete the kit, and app blocks. Each module's
+buttons, Stock line, Shipping estimate, Trust signals, Rewards progress, Complete the kit, and app blocks. Each module's
 block shows only when its rule above picks it; removing the block hides the module everywhere. The stock line, shipping
-estimate and trust notes next to each other share one list.
+estimate and trust signals next to each other share one list.
 
 A module's fields sit outside the product form, which the Buy buttons block holds, and join it through their `form`
 attribute, so a module works above or below the buttons.

@@ -1,0 +1,215 @@
+{% doc %}
+  The store's trust signals for one place, from Merchant Kit's Trust signals page, in the theme's own markup. Staff
+  edit the list in the app, never in the theme editor. A signal shows when it's on, set to the place, for the shopper's
+  country, within its dates, and has every store value it uses: the free shipping minimum from Merchant Kit's Rewards
+  (left out for a cart in another currency), the return window from its Structured data, and the store's email and
+  phone. Shoppers see a translation only while it matches the default language's text. These are the rules Merchant
+  Kit's own blocks follow (apps/merchant-kit/docs/trust-signals.md). Renders nothing when no signal shows.
+
+  @param {string} place - product, collection, cart or announcement.
+  @param {string} style - The markup: product (a buy box trust item), collection (a hero trust line), cart (a cart
+    summary trust note) or announcement (an announcement bar slide).
+  @param {number} [limit] - The most signals to show.
+  @param {string} [attributes] - The theme editor attributes of the block that shows them, put on the first.
+{% enddoc %}
+{%- liquid
+  # Merchant Kit's app ID, which names its namespace in a theme's own code.
+  assign app = shop.metafields['app--459324915713']
+  assign list = app.trust_signals.value
+  assign country = localization.country.iso_code
+  assign locale = request.locale.iso_code
+  assign now = 'now' | date: '%s' | plus: 0
+  assign most = limit | default: 50
+
+  assign free_shipping_minimum = ''
+  assign free_shipping = app['storefront-rewards'].value.freeShipping
+  if free_shipping and cart.currency.iso_code == shop.currency
+    assign offered = true
+    if free_shipping.startsAt
+      assign starts = free_shipping.startsAt | date: '%s' | plus: 0
+      if starts > now
+        assign offered = false
+      endif
+    endif
+    if free_shipping.endsAt
+      assign ends = free_shipping.endsAt | date: '%s' | plus: 0
+      if ends <= now
+        assign offered = false
+      endif
+    endif
+    if free_shipping.customers
+      assign tagged = false
+      for tag in free_shipping.customers.tags
+        if customer.tags contains tag
+          assign tagged = true
+        endif
+      endfor
+      if free_shipping.customers.match == 'none'
+        if tagged
+          assign offered = false
+        endif
+      elsif tagged == false
+        assign offered = false
+      endif
+    endif
+    if offered
+      assign minimum = nil
+      assign rest_of_world = nil
+      for zone in free_shipping.minimums
+        if minimum == nil and zone.countries contains country
+          assign minimum = zone.minimum
+        endif
+        if rest_of_world == nil and zone.countries contains '*'
+          assign rest_of_world = zone.minimum
+        endif
+      endfor
+      if minimum == nil
+        assign minimum = rest_of_world
+      endif
+      if minimum != nil
+        assign free_shipping_minimum = minimum | times: 100 | round | money_without_trailing_zeros | strip_html
+      endif
+    endif
+  endif
+
+  assign return_days = ''
+  assign facts = app.store_facts.value
+  if facts.version == 1 and facts.returns.window == 'days' and facts.returns.countries contains country
+    assign return_days = facts.returns.days | append: ''
+  endif
+  assign support_email = shop.email | strip
+  assign support_phone = shop.phone | strip
+
+  assign root = routes.root_url
+  if root == '/'
+    assign root = ''
+  endif
+
+  assign details_label = 'sections.announcement_bar.signal_link' | t
+  assign shown = 0
+-%}
+{%- if list.version == 1 -%}
+  {%- for signal in list.signals -%}
+    {%- liquid
+      if shown >= most
+        break
+      endif
+      unless signal.enabled and signal.places contains place
+        continue
+      endunless
+      if signal.countries.size > 0
+        unless signal.countries contains country
+          continue
+        endunless
+      endif
+      if signal.startsAt
+        assign starts = signal.startsAt | date: '%s' | plus: 0
+        if starts > now
+          continue
+        endif
+      endif
+      if signal.endsAt
+        assign ends = signal.endsAt | date: '%s' | plus: 0
+        if ends <= now
+          continue
+        endif
+      endif
+
+      # A translation shows only while it's current: made from the default language's sentence and detail as they are now.
+      assign text = signal.text
+      assign detail = signal.detail
+      assign translation = signal.translations[locale]
+      if translation and translation.sourceText == signal.text and translation.sourceDetail == signal.detail
+        assign text = translation.text | default: signal.text
+        assign detail = translation.detail | default: signal.detail
+      endif
+
+      assign both = text | append: detail
+      if both contains '{free_shipping_minimum}'
+        if free_shipping_minimum == blank
+          continue
+        endif
+        assign text = text | replace: '{free_shipping_minimum}', free_shipping_minimum
+        assign detail = detail | replace: '{free_shipping_minimum}', free_shipping_minimum
+      endif
+      if both contains '{return_days}'
+        if return_days == blank
+          continue
+        endif
+        assign text = text | replace: '{return_days}', return_days
+        assign detail = detail | replace: '{return_days}', return_days
+      endif
+      if both contains '{support_email}'
+        if support_email == blank
+          continue
+        endif
+        assign text = text | replace: '{support_email}', support_email
+        assign detail = detail | replace: '{support_email}', support_email
+      endif
+      if both contains '{support_phone}'
+        if support_phone == blank
+          continue
+        endif
+        assign text = text | replace: '{support_phone}', support_phone
+        assign detail = detail | replace: '{support_phone}', support_phone
+      endif
+
+      assign href = signal.link
+      assign first = href | slice: 0
+      if first == '/'
+        assign href = root | append: href
+      endif
+      assign item_attributes = ''
+      if shown == 0
+        assign item_attributes = attributes
+      endif
+      assign shown = shown | plus: 1
+    -%}
+    {%- capture sentence -%}
+      {%- if href != blank -%}
+        <a class="trust-signal__link" href="{{ href | escape }}">{{ text | escape }}</a>
+      {%- else -%}
+        {{- text | escape -}}
+      {%- endif -%}
+    {%- endcapture -%}
+    {%- case style -%}
+      {%- when 'product' -%}
+        <li class="product-page__trust-item" {{ item_attributes }}>
+          {%- if signal.icon != blank -%}{%- render 'ui-icon', icon: signal.icon, size: 16 -%}{%- endif -%}
+          <span class="product-page__trust-text">
+            <span class="product-page__trust-title">{{ sentence }}</span>
+            {%- if detail != blank -%}<span class="product-page__trust-detail">{{ detail | escape }}</span>{%- endif -%}
+          </span>
+        </li>
+      {%- when 'collection' -%}
+        <li class="collection-hero__trust-item" {{ item_attributes }}>
+          {%- if signal.icon != blank -%}{%- render 'ui-icon', icon: signal.icon, size: 16 -%}{%- endif -%}
+          <span>{{ sentence }}</span>
+        </li>
+      {%- when 'cart' -%}
+        <li>
+          {%- if signal.icon != blank -%}{%- render 'ui-icon', icon: signal.icon, size: 14 -%}{%- endif -%}
+          <span>{{ sentence }}</span>
+        </li>
+      {%- when 'announcement' -%}
+        {%- comment -%}The wrapper stands in for the one Shopify puts around each of the bar's own blocks.{%- endcomment -%}
+        <div>
+          <div
+            class="announcement"
+            data-carousel-slide
+            role="group"
+            aria-roledescription="{{ 'sections.announcement_bar.slide' | t }}"
+          >
+            {%- render 'ui-banner',
+              icon: signal.icon,
+              title: text,
+              message: detail,
+              link_label: details_label,
+              link_hidden_label: text,
+              url: href
+            -%}
+          </div>
+        </div>
+    {%- endcase -%}
+  {%- endfor -%}
+{%- endif -%}

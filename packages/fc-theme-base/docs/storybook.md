@@ -23,7 +23,8 @@ It runs at `http://localhost:6107`.
   settings. `id` sets `section.id`, so a page of sections gives each its own. A section renders inside the wrapper Shopify adds, with its schema's tag and class, and `group` adds a
   section group's class (`header-group` for the header), so position and stacking set on the wrapper work as on the
   store. Every render gets the theme settings from `config/settings_data.json`, a sample `shop` with the store's
-  address, email, phone and payment methods, and a `localization` with two markets and two languages.
+  address, email, phone and payment methods and Merchant Kit's trust signals (`stories/merchant-kit.json`), and a
+  `localization` with two markets and two languages.
   `snippet(name, { globals })` replaces any of these, or adds others such as `customer` or `linklists`, for every
   snippet the render reaches; as a function it gets the story's args, so each story can give the reward progress its
   own cart total.

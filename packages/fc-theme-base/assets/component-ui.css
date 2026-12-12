@@ -1766,6 +1766,12 @@ button.ui-product-card__swatch .swatch {
   transform: rotate(180deg);
 }
 
+/* A trust signal with a link (snippets/trust-signals.liquid) keeps its line's color and is underlined as a link. */
+.trust-signal__link {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .ui-badge {
   padding: var(--spacing-0-5) var(--spacing-2);
   border-radius: 999px;

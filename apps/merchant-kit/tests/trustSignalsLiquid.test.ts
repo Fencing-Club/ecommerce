@@ -219,7 +219,7 @@ describe("Trust signals bar", () => {
   it("shows the announcement signals, with a pause control while they rotate", async () => {
     const container = await renderBlock("trust-signals-bar", { signals: list })
     expect(shownText(container)).toEqual(["Free US shipping over $375", "Order by Dec 18 for Christmas"])
-    expect(getByRole(container, "checkbox", { name: "Pause trust signals" })).toBeTruthy()
+    expect(getByRole(container, "checkbox", { name: "Pause announcements" })).toBeTruthy()
   })
 
   it("doesn't rotate a single signal", async () => {

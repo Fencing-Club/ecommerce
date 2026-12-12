@@ -5,6 +5,7 @@ import schemaLocale from '../locales/en.default.schema.json';
 import data from '../config/settings_data.json';
 import schema from '../config/settings_schema.json';
 import brands from '../content/brands-source.json';
+import merchantKit from './merchant-kit.json';
 
 const basename = (path) => path.slice(path.lastIndexOf('/') + 1);
 const byName = (files) => Object.fromEntries(Object.entries(files).map(([path, text]) => [basename(path), text]));
@@ -34,8 +35,10 @@ export const assetUrl = (name) => `/theme-assets/${name}`;
 
 export const settings = themeSettings({ schema, data });
 
-// The store's details from Settings > Store details, which the footer and contact page show.
-const shop = {
+// The store's details from Settings > Store details, which the footer and contact page show, and the app-owned shop
+// metafields Merchant Kit writes: the trust signals list and the free shipping minimum and return window it fills in
+// (merchant-kit.json, the signals the Pen's Fencing Club boards show).
+export const shop = {
   name: 'Fencing Club',
   email: 'support@fencing.club',
   phone: '4252602501',
@@ -51,6 +54,7 @@ const shop = {
         .map(([vendor, logo]) => [engine.filters.handle(vendor), { title: vendor, logo: { value: { src: brandLogos[`../content/${logo}`], alt: vendor } } }]),
     ),
   },
+  metafields: { 'app--459324915713': Object.fromEntries(Object.entries(merchantKit).map(([key, value]) => [key, { value }])) },
 };
 
 // The shopper's market and language, with a second of each so the header's selectors show.

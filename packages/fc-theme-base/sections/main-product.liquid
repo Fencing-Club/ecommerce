@@ -2,7 +2,7 @@
   The product page's top: the photos beside the buy box. The buy box has the brand, name and rating, then its blocks
   in the order the theme editor sets, inside `product-options`, which reloads this section for each variant so price,
   stock and the buttons come from Liquid: the price, the options with the stock line, the buy buttons with the
-  back-in-stock form while the chosen variant is sold out, the ships row, trust notes, the rewards progress, app
+  back-in-stock form while the chosen variant is sold out, the ships row, trust signals, the rewards progress, app
   blocks, and the three modules. One module shows at most: the product's custom.buy_box_module picks Add to your order
   or Complete the kit; without one, a bundle offer that covers the product shows Bundle and save, whose packs and the
   quantity follow each other. A module's block shows nothing on other products, and its fields join the product form through their
@@ -106,9 +106,9 @@
         -%}
         {%- for block in section.blocks -%}
           {%- liquid
-            # The stock line, ships row and trust notes next to each other share one list.
+            # The stock line, ships row and trust signals next to each other share one list.
             assign listed = false
-            if block.type == 'stock' or block.type == 'shipping' or block.type == 'trust'
+            if block.type == 'stock' or block.type == 'shipping' or block.type == 'trust_signals'
               assign listed = true
             endif
             if in_list and listed == false
@@ -213,14 +213,8 @@
             {%- when 'shipping' -%}
               {%- render 'product-ships-line', variant: current, attributes: block.shopify_attributes -%}
 
-            {%- when 'trust' -%}
-              <li class="product-page__trust-item" {{ block.shopify_attributes }}>
-                {%- render 'ui-icon', icon: block.settings.icon, size: 16 -%}
-                <span class="product-page__trust-text">
-                  <span class="product-page__trust-title">{{ block.settings.title | escape }}</span>
-                  {% if block.settings.detail != blank %}<span class="product-page__trust-detail">{{ block.settings.detail | escape }}</span>{% endif %}
-                </span>
-              </li>
+            {%- when 'trust_signals' -%}
+              {%- render 'trust-signals', place: 'product', style: 'product', attributes: block.shopify_attributes -%}
 
             {%- when 'rewards' -%}
               {%- liquid
@@ -374,49 +368,13 @@
       ]
     },
     {
-      "type": "trust",
-      "name": "t:sections.main-product.blocks.trust.name",
-      "limit": 4,
+      "type": "trust_signals",
+      "name": "t:sections.main-product.blocks.trust_signals.name",
+      "limit": 1,
       "settings": [
         {
-          "type": "select",
-          "id": "icon",
-          "label": "t:sections.main-product.blocks.trust.settings.icon.label",
-          "default": "rotate-ccw",
-          "options": [
-            {
-              "value": "rotate-ccw",
-              "label": "t:sections.main-product.blocks.trust.settings.icon.options__1.label"
-            },
-            {
-              "value": "badge-check",
-              "label": "t:sections.main-product.blocks.trust.settings.icon.options__2.label"
-            },
-            {
-              "value": "message-circle",
-              "label": "t:sections.main-product.blocks.trust.settings.icon.options__3.label"
-            },
-            {
-              "value": "truck",
-              "label": "t:sections.main-product.blocks.trust.settings.icon.options__4.label"
-            },
-            {
-              "value": "shield-check",
-              "label": "t:sections.main-product.blocks.trust.settings.icon.options__5.label"
-            }
-          ]
-        },
-        {
-          "type": "text",
-          "id": "title",
-          "label": "t:sections.main-product.blocks.trust.settings.title.label",
-          "default": "Free returns"
-        },
-        {
-          "type": "text",
-          "id": "detail",
-          "label": "t:sections.main-product.blocks.trust.settings.detail.label",
-          "default": "30 days in the US"
+          "type": "paragraph",
+          "content": "t:sections.main-product.blocks.trust_signals.settings.info.content"
         }
       ]
     },

@@ -1,7 +1,20 @@
 <script src="{{ 'fc-carousel.js' | asset_url }}" defer="defer"></script>
 
+{%- comment -%}
+  The strip above the header: the bar's own announcements, then one slide for each trust signal set to Announcement
+  bar in Merchant Kit (snippets/trust-signals.liquid). With autoplay on, it fades to the next every few seconds,
+  pausing on hover and focus.
+{%- endcomment -%}
 {%- liquid
   assign slide_label = 'sections.announcement_bar.slide_label' | t: index: '[index]', count: '[count]'
+  capture signal_slides
+    render 'trust-signals', place: 'announcement', style: 'announcement'
+  endcapture
+  assign slide_count = section.blocks.size
+  if signal_slides != blank
+    assign signal_count = signal_slides | split: 'data-carousel-slide' | size | minus: 1
+    assign slide_count = slide_count | plus: signal_count
+  endif
 -%}
 <fc-carousel
   class="announcement-bar"
@@ -10,12 +23,12 @@
   role="region"
   aria-roledescription="{{ 'sections.announcement_bar.carousel' | t }}"
   aria-label="{{ 'sections.announcement_bar.label' | t }}"
-  {% if section.settings.autoplay and section.blocks.size > 1 %}
+  {% if section.settings.autoplay and slide_count > 1 %}
     data-autoplay="{{ section.settings.autoplay_speed | times: 1000 }}"
   {% endif %}
 >
-  <div class="announcement-bar__track" data-carousel-track>{%- content_for 'blocks' -%}</div>
-  {%- if section.blocks.size > 1 -%}
+  <div class="announcement-bar__track" data-carousel-track>{%- content_for 'blocks' -%}{{ signal_slides }}</div>
+  {%- if slide_count > 1 -%}
     {%- assign previous_label = 'sections.announcement_bar.previous' | t -%}
     {%- assign next_label = 'sections.announcement_bar.next' | t -%}
     {%- render 'ui-button',

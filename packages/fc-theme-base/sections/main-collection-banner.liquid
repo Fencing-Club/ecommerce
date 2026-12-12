@@ -3,8 +3,9 @@
 <script src="{{ 'collection-page.js' | asset_url }}" type="module"></script>
 
 {%- comment -%}
-  The collection's breadcrumbs, title, description, trust lines and the categories under it. The breadcrumbs and
-  categories come from the main menu, where the collection sits up to three levels deep.
+  The collection's breadcrumbs, title, description, the trust signals set to Collection pages in Merchant Kit, and the
+  categories under it. The breadcrumbs and categories come from the main menu, where the collection sits up to three
+  levels deep.
 {%- endcomment -%}
 <header class="collection-hero page-width">
   {%- render 'collection-category-tree', collection: collection, style: 'breadcrumbs' -%}
@@ -40,34 +41,11 @@
       {%- endif -%}
     </div>
 
-    {%- comment -%}
-      A free shipping line takes its minimum from Theme settings > Cart, as the cart does, and only shoppers who get
-      free shipping see it.
-    {%- endcomment -%}
-    {%- capture trust_lines -%}
-      {%- for block in section.blocks -%}
-        {%- liquid
-          assign text = block.settings.text | escape
-          if block.settings.content == 'free_shipping'
-            capture free_shipping
-              render 'cart-free-shipping'
-            endcapture
-            assign free_shipping = free_shipping | plus: 0
-            if free_shipping == 0
-              continue
-            endif
-            assign amount = free_shipping | money_without_trailing_zeros
-            assign text = 'general.free_shipping' | t: amount: amount
-          endif
-        -%}
-        <li class="collection-hero__trust-item" {{ block.shopify_attributes }}>
-          {%- render 'ui-icon', icon: block.settings.icon, size: 16 -%}
-          <span>{{ text }}</span>
-        </li>
-      {%- endfor -%}
+    {%- capture trust_signals -%}
+      {%- render 'trust-signals', place: 'collection', style: 'collection', limit: 4 -%}
     {%- endcapture -%}
-    {%- if trust_lines != blank -%}
-      <ul class="collection-hero__trust list-unstyled">{{ trust_lines }}</ul>
+    {%- if trust_signals != blank -%}
+      <ul class="collection-hero__trust list-unstyled">{{ trust_signals }}</ul>
     {%- endif -%}
   </div>
 
@@ -93,45 +71,10 @@
     {
       "type": "paragraph",
       "content": "Categories are the menu items under this collection in the main menu."
-    }
-  ],
-  "blocks": [
+    },
     {
-      "type": "trust",
-      "name": "Trust line",
-      "limit": 4,
-      "settings": [
-        {
-          "type": "select",
-          "id": "content",
-          "label": "Shows",
-          "info": "Free shipping uses the minimum in Theme settings > Cart and shows only to shoppers who get it.",
-          "default": "custom",
-          "options": [
-            { "value": "custom", "label": "Your own text" },
-            { "value": "free_shipping", "label": "Free shipping" }
-          ]
-        },
-        {
-          "type": "select",
-          "id": "icon",
-          "label": "Icon",
-          "default": "package-check",
-          "options": [
-            { "value": "truck", "label": "Truck" },
-            { "value": "package-check", "label": "Package" },
-            { "value": "users", "label": "People" },
-            { "value": "shield-check", "label": "Shield" }
-          ]
-        },
-        {
-          "type": "text",
-          "id": "text",
-          "label": "Text",
-          "default": "In stock and packed by our team",
-          "visible_if": "{{ block.settings.content == 'custom' }}"
-        }
-      ]
+      "type": "paragraph",
+      "content": "t:sections.main-collection-banner.settings.trust_signals.content"
     }
   ]
 }

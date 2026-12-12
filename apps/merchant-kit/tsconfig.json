@@ -6,6 +6,7 @@
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": ["node"]
   },
   "include": [
@@ -19,5 +20,8 @@
     "worker/tests",
     "vitest.config.ts",
     "vite.config.ts"
-  ]
+  ],
+  // The Thank you page block uses checkout's components, whose types clash with the admin extensions' here, so it
+  // has its own program.
+  "exclude": ["extensions/trust-signals-checkout"]
 }

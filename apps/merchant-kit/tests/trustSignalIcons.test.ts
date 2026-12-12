@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs"
 import { expect, it } from "vitest"
-import { iconSnippet, iconSnippetPath } from "../scripts/trustSignalIcons"
+import { iconShapes as written } from "../admin/src/trustSignals/icons"
+import { iconShapes, iconSnippet, iconSnippetPath } from "../scripts/trustSignalIcons"
 
-it("keeps the storefront icon snippet in step with trustSignalIcons", () => {
-  expect(readFileSync(iconSnippetPath, "utf8"), "Run `node scripts/trustSignalIcons.ts` in apps/merchant-kit.").toBe(
-    iconSnippet()
-  )
+// When these fail, run `node scripts/trustSignalIcons.ts` in apps/merchant-kit.
+it("keeps the storefront snippet and the admin's icons in step with trustSignalIcons", () => {
+  expect(readFileSync(iconSnippetPath, "utf8")).toBe(iconSnippet())
+  expect(written).toEqual(iconShapes())
 })

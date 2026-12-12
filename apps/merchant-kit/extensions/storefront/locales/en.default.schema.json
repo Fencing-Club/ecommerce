@@ -4,11 +4,11 @@
       "name": "Trust signals",
       "settings": {
         "edit_note": {
-          "content": "Signals, their order and where they show are edited on the Trust signals page in Merchant Kit."
+          "content": "Edit signals, their order and where they show on the Trust signals page in Merchant Kit."
         },
         "place": {
           "label": "Place",
-          "info": "This page picks the place from the template the block is on.",
+          "info": "\"This page\" shows signals for the template the block is on: product, collection or cart. Other templates show Home page signals.",
           "options": {
             "page": "This page",
             "product": "Product pages",
@@ -72,7 +72,7 @@
       "name": "Trust signals bar",
       "settings": {
         "edit_note": {
-          "content": "Shows the signals set to Announcement bar. Signals and their order are edited on the Trust signals page in Merchant Kit."
+          "content": "Shows the signals set to Announcement bar. Edit them on the Trust signals page in Merchant Kit."
         },
         "background": {
           "label": "Background"

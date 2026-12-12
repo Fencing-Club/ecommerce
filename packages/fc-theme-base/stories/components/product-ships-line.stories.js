@@ -19,7 +19,7 @@ const preorder = (shipsBy) => ({
 const row = snippet('product-ships-line', { stylesheets: ['section-main-product.css'] });
 
 /**
- * `snippets/product-ships-line.liquid`: the product page's ships row, first among its trust notes. These show the row
+ * `snippets/product-ships-line.liquid`: the product page's ships row, before its trust signals. These show the row
  * as Liquid renders it, before the product page's script counts down to the cutoff and adds arrival dates; the main
  * product stories cover those.
  */

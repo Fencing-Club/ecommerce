@@ -23,8 +23,9 @@ notification popup is gone too.
   `cart-gift-options` draws one tier's gift radios; `cart-gift-lines` draws chosen gifts as free lines after the
   products, with Change gift.
 - `cart-summary`: discount code and order note buttons (`cart-extras`), summary rows (`cart-breakdown`), the total
-  with the checkout note under it on the left and the savings on the right, checkout (`cart-checkout`) and the trust
-  notes (returns and secure checkout, from the theme's cart settings). The items subtotal shows only when it differs from the total, and the Shipping row only when shipping is free.
+  with the checkout note under it on the left and the savings on the right, checkout (`cart-checkout`) and a row of
+  the signals set to Cart in Merchant Kit ([trust signals](shopify-trust-signals.md)). The items subtotal shows only
+  when it differs from the total, and the Shipping row only when shipping is free.
   The checkout note says shipping and taxes are calculated at checkout, or only taxes once shipping is free.
 - `cart-message`: the empty cart and the load failed message, each a `ui-message` (an icon in a circle, a heading, a
   line of text and buttons), which quick view also uses when a product doesn't load. `cart-popular` shows collections chosen in the theme's
@@ -77,8 +78,9 @@ notification popup is gone too.
   that reads Free once the cart reaches it. Leaving it blank turns both off.
 - Free shipping is US only, and the copy says so ("free US shipping"). Shoppers whose country isn't the US see no
   free shipping marker or row, only the gifts. No item is excluded.
-- The announcement bar's free shipping announcement, the collection hero's free shipping trust line and quick view
-  read the same minimum through `cart-free-shipping`, so they show only to shoppers the cart gives free shipping.
+- The announcement bar's free shipping announcement and quick view read the same minimum through
+  `cart-free-shipping`, so they show only to shoppers the cart gives free shipping. Trust signals take theirs from
+  Merchant Kit's Rewards instead ([trust signals](shopify-trust-signals.md)).
 - Reward amounts only appear where the theme reads them from the settings and gift entries: the progress and the gift
   panels. Fixed copy, such as the empty message, never names an amount.
 - The theme only shows free shipping. Shopify gives it at checkout through an automatic discount the merchant
