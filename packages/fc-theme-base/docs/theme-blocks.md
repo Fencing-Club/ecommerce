@@ -78,7 +78,9 @@ only settings that belong to the whole section, such as a carousel's timing. Eve
   half again. The anchor becomes a handle and the root's id, and a link ending in it stops below the header. The
   heroes are photos at a fixed height, dark by design, so they have neither.
 - Shopify wraps each block in its own `<div class="shopify-block">`. Layout CSS targets the section's direct children
-  (`.picks-grid > :nth-child(3)`), not the block's own root element.
+  (`.picks-grid > :nth-child(3)`), not the block's own root element. A `<table>` can't hold the wrapper, so blocks that
+  are table rows, like the buying guide's Protection level blocks, render elements with table roles, and the wrappers
+  take `display: contents` so the rows still lay out as a table's.
 - In a section, `section.blocks` lists only its theme blocks, without the static ones. Each one's `type` reads as
   `@theme` and its `settings` are empty, so a section can count its blocks with `section.blocks.size` but can't read
   them. What it needs from them comes from their rendered output.
@@ -89,8 +91,9 @@ only settings that belong to the whole section, such as a carousel's timing. Eve
 - A section's `{% stylesheet %}` goes into the `styles.css` bundle that every page loads, ahead of the CSS files
   sections link. CSS that only one page uses stays out of it: the homepage sections and their private blocks keep
   theirs in `assets/section-home.css`, and the About sections and theirs in `assets/section-about.css`. Each of those
-  sections links its page's file. In both files the section and block rules come before the shared shell, so a rule
-  that overrides a shell class repeats that class in its selector (`.home-section.why-us`).
+  sections links its page's file, and the general sections built on the homepage's shell link `section-home.css` too.
+  In both files the section and block rules come before the shared shell, so a rule that overrides a shell class
+  repeats that class in its selector (`.home-section.media-content`).
 
 The homepage sections are built this way: Hero, Featured picks, Category grid, Best sellers, Why us, Testimonials,
 Brand logos and Journal highlights. Their shared shell and carousel dots are in `assets/section-home.css`. Only the
@@ -103,10 +106,12 @@ grid's `_category-card` blocks render through `ui-category-tile` in its card lay
 `ui-rating`, as on the product page. In the theme editor, a category card without a collection and Journal highlights
 without posts show a placeholder, as the Product card block does without a product; on the store they're left out.
 Why us puts its photo left or right of the copy (Image position), and Show first on phones and tablets picks whether
-the photo or the copy leads when the two stack below 990px. Best sellers shows either the Product card blocks the
-merchant adds or a collection's first products, with Number of products and the add button as section settings, and
-Products per row sets the columns on wide screens; tablets always show two and phones one. A collection source with
-no collection shows empty cards in the theme editor and only the heading on the store.
+the photo or the copy leads when the two stack below 990px. Its root is the `media-content-shell` snippet, which Media
+with content shares. Best sellers shows either the Product card blocks the merchant adds or a collection's first
+products, with Number of products and the add button as section settings, and Products per row sets the columns on
+wide screens; tablets always show two and phones one. A collection source with no collection shows empty cards in the
+theme editor and only the heading on the store. Its root is the `product-list-shell` snippet, which Product list
+shares.
 
 So are the announcement bar and header in the header group, and the newsletter band and footer in the footer group.
 The header's utility row links are `_utility-link` blocks; its logo, main menu, selectors and icons come from the
@@ -152,8 +157,33 @@ The Product section's buy box is private `_buy-*` blocks with the static photos 
 the shared Text, Link, Button, Notice, Trust line, Feature and Group blocks between them. Its stock and trust lines
 are children of the static `_buy-list` inside Buy buttons. See [product page](shopify-product-page.md#blocks).
 
-Some sections belong to no one page, so new pages can be built from them in the editor. Each is a static header group
-over its blocks, with its CSS in its own `{% stylesheet %}`:
+## Building a new page
+
+Some sections belong to no one page, so a merchant can build a new page in the theme editor: create a page template,
+then add these sections to it.
+
+- **Content**: any blocks in a column, at page width or narrow.
+- **Media with content**: an image beside a group of blocks.
+- **Product list**: chosen products, or a collection's first products, under a header.
+- **Page links**: a row of cards that link to other pages.
+- **Category links**: a grid of links to collections.
+- **Support band**: the dark band asking shoppers to get in touch. See [support band](shopify-support-band.md).
+- **FAQ**: [Question entries](shopify-questions.md), grouped by topic.
+
+Content, Media with content and Product list are built on the homepage's shell. They link `assets/section-home.css`
+and `assets/section-shell.css`, and have its Background, Space above and below and Anchor settings.
+
+- Content holds any blocks, spaced as a homepage section spaces its header and items. Width Narrow centers them in
+  the reading column of the page and article templates. Its preset starts with a heading group, as the homepage
+  sections do.
+- Media with content is the general form of Why us and Our story's side-by-side layout: a static Image block, which
+  takes a phone image and keeps each image's focal point, beside a static content group that holds any blocks. Image
+  position and Show first on phones and tablets work as on Why us, and the two share their root, `media-content-shell`.
+- Product list is the general form of Best sellers: the same settings over a static header group, through the same
+  root, `product-list-shell`. Its products come from a collection unless Products is set to Choose each one.
+
+Page links and Category links are each a static header group over their blocks, with their CSS in their own
+`{% stylesheet %}`:
 
 - **Page links**: a row of `_page-link` cards, each a title, a line of description and a link, through
   `ui-page-link-card`.
