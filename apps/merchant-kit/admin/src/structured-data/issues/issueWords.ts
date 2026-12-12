@@ -230,12 +230,13 @@ export function resourceLink(page: Pick<IssuePage, "kind" | "resourceId">) {
 export const codeEditorLink = (themeId: string | null | undefined, file = "layout/theme.liquid") =>
   themeId ? `shopify://admin/themes/${themeId}?key=${file}` : "shopify://admin/themes"
 
-/** The bulk editor with one field open for the given products, or their variants. */
-export function bulkEditorLink(resource: "Product" | "ProductVariant", field: string, productIds: readonly string[]) {
-  const ids = productIds.slice(0, 250).join(",")
-  return resource === "Product"
-    ? `shopify://admin/bulk?resource_name=Product&edit=${field}&ids=${ids}`
-    : `shopify://admin/bulk?resource_name=ProductVariant&edit=${field}&product_ids=${ids}`
+/**
+ * The bulk editor for the given products with one field open: a product's, such as `vendor`, or their variants', such
+ * as `variants.barcode`. The variant editor's own address ignores the products it's given and opens every variant, so
+ * variant fields open through the products too.
+ */
+export function bulkEditorLink(field: string, productIds: readonly string[]) {
+  return `shopify://admin/bulk?resource_name=Product&edit=${field}&ids=${productIds.slice(0, 250).join(",")}`
 }
 
 /**
@@ -260,13 +261,13 @@ export function issueAction(
     case "price-zero":
       return single
         ? { kind: "link", label: counted("editPrices"), href: single }
-        : { kind: "link", label: counted("editPrices"), href: bulkEditorLink("ProductVariant", "price", ids) }
+        : { kind: "link", label: counted("editPrices"), href: bulkEditorLink("variants.price", ids) }
     case "no-barcode": {
-      const bulk = bulkEditorLink("ProductVariant", "barcode", ids)
+      const bulk = bulkEditorLink("variants.barcode", ids)
       return { kind: "link", label: counted("addBarcodes"), href: single ?? bulk, bulk }
     }
     case "no-brand":
-      return { kind: "link", label: counted("editVendors"), href: single ?? bulkEditorLink("Product", "vendor", ids) }
+      return { kind: "link", label: counted("editVendors"), href: single ?? bulkEditorLink("vendor", ids) }
     case "no-image":
       return { kind: "link", label: counted("addImages"), href: single ?? "shopify://admin/products" }
     case "article-no-image":

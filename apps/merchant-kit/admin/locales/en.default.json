@@ -1258,6 +1258,7 @@
       "offBody": "Nothing is added to your store while it's off.",
       "unreachable": "Merchant Kit couldn't reach your store to check it.",
       "password": "Your store is behind a password, so Merchant Kit can't check it.",
+      "busy": "Shopify is busy right now, so Merchant Kit couldn't check your store. Reload the page in a few minutes.",
       "checkInEditor": "Check in theme editor",
       "turnOn": "Turn on app embed",
       "test": "Test with Google",

@@ -26,6 +26,7 @@ import {
   type ScriptSource
 } from "../../shared/pageMarkup"
 import { sectionNames, writingScript } from "../../shared/themeScripts"
+import { isBusy, retryAfter } from "./busyStore"
 import { chunks, database } from "./db"
 import {
   structuredDataChecks as checks,
@@ -95,14 +96,11 @@ const busyWait = { usual: 120, least: 30, most: 15 * 60 }
 type Busy = { status: "busy"; wait: number }
 
 function busy(url: string, response: Response, now = Date.now()): Busy | undefined {
-  if (response.status !== 429 && response.status !== 503) {
+  if (!isBusy(response)) {
     return undefined
   }
   unreadable(url, response)
-  const header = response.headers.get("retry-after")?.trim() ?? ""
-  // Retry-After is seconds or a date; a missing or unreadable one parses as NaN, so the usual wait applies.
-  const said = /^\d+$/.test(header) ? Number(header) : (Date.parse(header) - now) / 1000
-  const wait = Number.isFinite(said) ? Math.ceil(said) : busyWait.usual
+  const wait = retryAfter(response, now) ?? busyWait.usual
   return { status: "busy", wait: Math.min(busyWait.most, Math.max(busyWait.least, wait)) }
 }
 
