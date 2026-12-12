@@ -1,34 +1,42 @@
 {% doc %}
-  Prints the gift tier minimums in cents, lowest first and comma separated, or nothing when gifts are off. Tiers come
-  from Merchant Kit's Rewards copy (the `storefront-rewards` app metafield), only while gifts run for this shopper
-  (`cart-reward-on`). A tier needs a gift to give: a custom gift, or a product gift whose variant is available, so a
-  tier whose gifts are all sold out disappears. Minimums are in the store currency, so carts in another currency get no
-  gifts.
+  Prints the gift tiers' amounts in the cart's currency, in cents (`cart-gift-amount`), lowest first and comma
+  separated, or nothing when gifts are off. Tiers come from Merchant Kit's Rewards copy (the `storefront-rewards` app
+  metafield), only while gifts run for this shopper and, for each tier, while its own dates and customer rule allow it
+  (`cart-reward-on`). A tier needs a gift to give: a custom gift still in stock, or a product gift whose variant is
+  available, so a tier whose gifts have all run out disappears. A cart in another currency than the store's shows only
+  the tiers with an amount of their own in it.
 {% enddoc %}
 {%- liquid
   assign tiers = ''
   assign gifts = shop.metafields['app--459324915713']['storefront-rewards'].value.gifts
-  if gifts and cart.currency.iso_code == shop.currency
-    capture offered
-      render 'cart-reward-on', reward: gifts
-    endcapture
-    assign offered = offered | strip
-    if offered == 'true'
-      for tier in gifts.tiers
+  capture offered
+    render 'cart-reward-on', reward: gifts
+  endcapture
+  assign offered = offered | strip
+  if offered == 'true'
+    for tier in gifts.tiers
+      capture tier_on
+        render 'cart-reward-on', reward: tier
+      endcapture
+      assign tier_on = tier_on | strip
+      capture amount
+        render 'cart-gift-amount', tier: tier
+      endcapture
+      assign amount = amount | strip
+      if tier_on == 'true' and amount != blank
         for gift in tier.gifts
           capture stocked
             render 'cart-gift-stocked', gift: gift
           endcapture
           assign stocked = stocked | strip
           if stocked == 'true'
-            assign minimum = tier.minimum | times: 100 | round
-            assign tiers = tiers | append: ',' | append: minimum
+            assign tiers = tiers | append: ',' | append: amount
             break
           endif
         endfor
-      endfor
-      assign tiers = tiers | remove_first: ','
-    endif
+      endif
+    endfor
+    assign tiers = tiers | remove_first: ','
   endif
   echo tiers
 -%}

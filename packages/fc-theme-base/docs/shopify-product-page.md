@@ -114,7 +114,8 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   [Buy box modules](shopify-buy-box-modules.md).
 - Rewards progress: under the trust lines, the cart's rewards bar (`snippets/ui-reward-progress.liquid`, described
   in [Cart rewards](shopify-cart.md#rewards)) counts the cart as it would be with this variant added, unless it's in
-  the cart already. Gift cards in the cart count toward free shipping but not the gifts. A gift card's own buy box
+  the cart already. Gift cards in the cart count toward free shipping but not the gifts, and nor do products the
+  Rewards copy leaves out of the gift tiers, this one included, which show the bar's note. A gift card's own buy box
   leaves it out, as it does when the store has no rewards.
 
 ## Product details

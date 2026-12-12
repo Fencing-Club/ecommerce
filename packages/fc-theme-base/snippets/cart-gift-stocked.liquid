@@ -1,5 +1,7 @@
 {% doc %}
-  Prints true when a Rewards gift can be given: a custom gift always, a product gift while its variant is available.
+  Prints true when a Rewards gift can be given: a product gift while its variant is available, and a custom gift until
+  the copy marks it unavailable (`available: false`), once its tracked stock runs out. Copy saved before custom gifts
+  had stock leaves `available` out, so those gifts stay available.
 
   Shopify puts a line break before a rendered snippet's output, so strip what you capture.
 
@@ -17,6 +19,8 @@
     unless variant.available
       assign stocked = false
     endunless
+  elsif gift.available == false
+    assign stocked = false
   endif
   echo stocked
 -%}

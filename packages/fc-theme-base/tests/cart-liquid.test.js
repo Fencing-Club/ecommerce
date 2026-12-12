@@ -4,7 +4,7 @@ import { Liquid } from 'liquidjs';
 import { describe, expect, it } from 'vitest';
 import { renderCartFrame } from './component-library.mjs';
 import { shopifyParsing } from './helpers/shopify-liquid.mjs';
-import { giftProducts, rewardsCopy, rewardsShop, tapeVariant } from './component-library/cart-states.mjs';
+import { cartGifts, giftProducts, rewardsCopy, rewardsShop, tapeVariant } from './component-library/cart-states.mjs';
 
 // The component lab renders the production flyout and cart page section with cart fixtures.
 const render = (view, state) => new DOMParser().parseFromString(renderCartFrame(new URLSearchParams({ view, state })).replace(/<link[^>]*>/g, ''), 'text/html');
@@ -25,9 +25,9 @@ engine.registerFilter('money', amount => `$${(amount / 100).toFixed(2)}`);
 engine.registerFilter('money_without_trailing_zeros', amount => `$${amount / 100}`);
 
 // A cart line as Liquid has it, worth `price` cents before discounts.
-const item = (key, price, { reward, variant = 1, quantity = 1, giftCard = false, available = true } = {}) => ({
+const item = (key, price, { reward, variant = 1, quantity = 1, giftCard = false, available = true, collections = [] } = {}) => ({
   key, quantity, variant_id: variant, original_line_price: price, final_line_price: price,
-  properties: reward ? { _reward: reward } : {}, product: { 'gift_card?': giftCard }, variant: { available },
+  properties: reward ? { _reward: reward } : {}, product: { 'gift_card?': giftCard, collections }, variant: { available },
 });
 const usd = { iso_code: 'USD' };
 const renderSnippet = async (name, globals, locals = {}) => engine.renderFile(name, locals, { globals: { all_products: giftProducts(), ...globals } });
@@ -297,7 +297,7 @@ describe('free gifts', () => {
     expect(text(document.querySelector('[data-gift-line] .fc-line__name'))).toBe('Standard Socks');
   });
 
-  it('takes the tiers from the copy while gifts run for this shopper, in the store currency only', async () => {
+  it('takes the tiers from the copy while gifts run for this shopper, in the store currency without amounts of their own', async () => {
     const tier = (id, minimum, gifts) => ({ id, minimum, attribute: `Free gift at $${minimum}`, gifts });
     const socks = { id: 'g1', type: 'custom', name: 'Socks', image: null, description: '', count: 1, value: null };
     const tape = { id: 'g2', type: 'product', handle: 'point-tape', variantId: String(tapeVariant), description: '', count: 1 };
@@ -317,6 +317,60 @@ describe('free gifts', () => {
     expect(await tiers(members, { customer: { tags: ['Club'] } })).toBe('17500,37500,100000');
     expect(await tiers(gifts({ customers: { match: 'none', tags: ['Wholesale'] } }), { customer: { tags: ['Wholesale'] } })).toBe('');
     expect(await tiers(gifts({ oncePerCustomer: true }), { customer: { tags: ['Rewards gift'] } })).toBe('');
+  });
+
+  it("uses a tier's own amount in the cart's currency, and its own dates and customer rule", async () => {
+    const socks = { id: 'g1', type: 'custom', name: 'Socks', image: null, description: '', count: 1, value: null };
+    const tier = (minimum, rules = {}) => ({ id: `t${minimum}`, minimum, attribute: `Free gift at $${minimum}`, gifts: [socks], ...rules });
+    const tiers = async (list, { currency = 'USD', customer } = {}) => {
+      const shop = rewardsShop({ freeShipping: null, gifts: { startsAt: null, endsAt: null, customers: null, oncePerCustomer: false, tiers: list } });
+      return (await renderSnippet('cart-gift-tiers', { cart: { currency: { iso_code: currency } }, shop, customer })).trim();
+    };
+    const own = [tier(175, { amounts: { CAD: 250 } }), tier(375)];
+    expect(await tiers(own)).toBe('17500,37500');
+    expect(await tiers(own, { currency: 'CAD' })).toBe('25000');
+    expect(await tiers(own, { currency: 'EUR' })).toBe('');
+    expect(await tiers([tier(175, { endsAt: '2020-01-01T00:00:00Z' }), tier(375, { startsAt: '2999-01-01T00:00:00Z' }), tier(500)])).toBe('50000');
+    const members = [tier(175, { customers: { match: 'any', tags: ['Club member'] } }), tier(375, { customers: null })];
+    expect(await tiers(members)).toBe('37500');
+    expect(await tiers(members, { customer: { tags: ['Club member'] } })).toBe('17500,37500');
+    expect(await tiers([tier(175, { customers: { match: 'none', tags: ['Wholesale'] } })], { customer: { tags: ['Wholesale'] } })).toBe('');
+
+    // A CAD cart reaches the tier at its own CA$250, not at $175.
+    const cart = amount => ({ items: [item('a', amount)], total_price: amount, currency: { iso_code: 'CAD' }, attributes: {} });
+    const shop = rewardsShop({ freeShipping: null, gifts: { startsAt: null, endsAt: null, customers: null, oncePerCustomer: false, tiers: own } });
+    document.body.innerHTML = await renderSnippet('cart-gifts', { cart: cart(20000), shop }, { context: 'page' });
+    expect(document.querySelector('cart-gift-sync')).toBeNull();
+    document.body.innerHTML = await renderSnippet('cart-gifts', { cart: cart(26000), shop }, { context: 'page' });
+    expect(JSON.parse(document.querySelector('cart-gift-sync').dataset.set)).toEqual([['Free gift at $175', 'Socks']]);
+  });
+
+  it("counts only the products the copy's counting rule lets count toward tiers", async () => {
+    const sale = { id: 4501, title: 'Sale' };
+    const weapons = { id: 4502, title: 'Weapons' };
+    const lines = [item('foil', 12000, { collections: [weapons] }), item('mask', 6400, { collections: [sale] }), item('socks', 2000)];
+    const total = async counting => {
+      const shop = rewardsShop({ ...rewardsCopy(), gifts: { ...rewardsCopy().gifts, counting } });
+      return (await renderSnippet('cart-gift-total', { cart: { items: lines }, shop })).trim();
+    };
+    const rule = (mode, ...collections) => ({ mode, collections: collections.map(collection => ({ ...collection, id: String(collection.id) })) });
+    expect(await total(null)).toBe('20400');
+    expect(await total(rule('except', sale))).toBe('14000');
+    expect(await total(rule('only', weapons))).toBe('12000');
+    expect(await total(rule('only', weapons, sale))).toBe('18400');
+  });
+
+  it('clears a custom gift choice once its stock runs out, so the shopper picks again', async () => {
+    const outOfStock = cartGifts().map(entry => ({ ...entry, gifts: entry.gifts.map(gift => (gift.name === 'Standard Socks' ? { ...gift, available: false } : gift)) }));
+    const shop = rewardsShop(rewardsCopy(outOfStock));
+    const cart = { items: [item('a', 27575)], total_price: 27575, currency: usd, attributes: { [giftKey]: 'Standard Socks' } };
+    document.body.innerHTML = await renderSnippet('cart-gifts', { cart, shop }, { context: 'page' });
+    expect(JSON.parse(document.querySelector('cart-gift-sync').dataset.clear)).toEqual([giftKey]);
+    const socks = document.querySelector('.fc-gift__input[value="Standard Socks"]');
+    expect(socks.disabled).toBe(true);
+    expect(socks.checked).toBe(false);
+    document.body.innerHTML = await renderSnippet('cart-gift-lines', { cart, shop }, { context: 'page' });
+    expect(document.querySelector('[data-gift-line]')).toBeNull();
   });
 
   it('adds a product gift as a line for its tier and shows it with the gift lines, not the product rows', async () => {
