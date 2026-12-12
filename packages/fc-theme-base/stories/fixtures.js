@@ -608,6 +608,7 @@ export const detailsParts = [
   { id: 'reviews', type: '_product-reviews', settings: {}, blocks: [reviewsApp] },
   { id: 'questions', type: '_product-questions', settings: {} },
   { id: 'guides', type: '_product-guides', settings: {} },
+  { id: 'disclosures', type: '_product-disclosures', settings: {} },
 ];
 
 /** Shopify's cart, which equals `empty` in Liquid when it holds no items, as the store's does. */

@@ -350,10 +350,14 @@
         "reviews": "This product has no reviews yet. Add your reviews app’s block here so shoppers can write one.",
         "questions": "This product has no Questions. Add them in admin.",
         "guides": "This product has no Journal articles. Add them in admin.",
-        "custom": "This part has no text. Add it in the part’s settings, or connect a product metafield."
+        "custom": "This part has no text. Add it in the part’s settings, or connect a product metafield.",
+        "disclosures": "This product has no disclosures set to show on the product page. Add them in admin."
       },
       "custom": {
         "label": "More details"
+      },
+      "disclosures": {
+        "label": "Disclosures"
       }
     },
     "restock": {
@@ -747,6 +751,9 @@
     },
     "page_link": {
       "placeholder": "Choose a link"
+    },
+    "popular_collections": {
+      "placeholder": "Choose collections under Popular collections in Theme settings."
     }
   },
   "collections": {

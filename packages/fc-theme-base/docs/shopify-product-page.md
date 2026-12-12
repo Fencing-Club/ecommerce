@@ -1,8 +1,8 @@
 # Product page
 
 The product page's top is `sections/main-product.liquid`: the photos beside the buy box from tablets up, stacked with a
-photo carousel on phones. `templates/product.json` puts **Page breadcrumbs** above it and **Product details**, the
-disclosures and related products (**You might also like**) below, all on the page's white. You might also like shows
+photo carousel on phones. `templates/product.json` puts **Page breadcrumbs** above it and **Product details** and
+related products (**You might also like**) below, all on the page's white. You might also like shows
 Shopify's related products, or with Recommendation type set to Complementary, the ones paired with the product in the
 Search & Discovery app. The cards in You might also like share rows, so a name that wraps to two lines moves every price in the row down with it. Where the row swipes
 sideways on a touch screen, a swipe on a card's photo moves the row, so each card keeps its first photo and has no
@@ -100,7 +100,7 @@ with nothing to show, such as a module the product doesn't use or an empty subti
 
 `sections/product-details.liquid` holds the parts under the buy box, each a private block that renders only when the
 product has its data: Overview, Specifications, Care, Reviews (once the product has a review, see [Reviews](shopify-reviews.md)),
-Questions and Related guides. With none of them, the section renders nothing. `snippets/product-details-part.liquid`
+Questions, Related guides and Disclosures. With none of them, the section renders nothing. `snippets/product-details-part.liquid`
 draws each one: its name as its heading, then its content. Each part's **Heading** setting holds its name, which
 starts as the theme's (Overview, Specifications and so on); Reviews adds its count to it in the links. The heading matches the part's link and its phone
 row, so Overview doesn't repeat the product title, and no part has an eyebrow. In the theme editor, a part the
@@ -123,8 +123,12 @@ saying what the product is missing and where to add it, left out of the links. S
   block's id. Without text it's left out, or shows the placeholder in the theme editor.
 - Related guides is a row for each Journal article the product links in `custom.articles`: photo, title, excerpt and
   date.
+- Disclosures (`_product-disclosures`) shows the product's required safety and regulatory warnings: Shopify's product
+  disclosures (`shopify.disclosure`) set to show on the product page, through `snippets/product-disclosures.liquid`, in
+  one disclosure whose summary names each and opens to show them. **Open by default** starts it open. It's left out
+  of the links.
 - A part carries its label and anchor in `data-product-section` and `id`, so the section's links and the buy bar's
-  find it. Related guides has neither. The links scroll smoothly, unless the shopper asks for less motion, and on
+  find it. Related guides and Disclosures carry no label, so they have no link. The links scroll smoothly, unless the shopper asks for less motion, and on
   desktop bring the part's top to the buy bar's bottom edge. A buy bar link to a part further up keeps the header from
   sliding back over the bar.
 - Questions shows every question, with the first open.
@@ -153,4 +157,4 @@ saying what the product is missing and where to add it, left out of the links. S
 `stories/sections/product/main-product.stories.js` covers picking a size, low stock, partner stock, sold out, the
 modules, blocks in another order, a merchant's link and trust line, the photo viewer, Size guide and the buy bar. `product-details.stories.js` covers every part, What the ratings mean,
 features without photos, the phone rows and sheet, a product with only a description, one with nothing to show, Show
-more questions, the Reviews states, the theme editor's placeholders, a custom part and renamed parts. `stories/pages/product-page.stories.js` stacks the whole page.
+more questions, the Reviews states, the theme editor's placeholders, Disclosures, a custom part and renamed parts. `stories/pages/product-page.stories.js` stacks the whole page.

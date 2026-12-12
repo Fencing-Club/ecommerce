@@ -87,5 +87,4 @@ Dawn's remaining classes (its buttons, fields, media, pop-ups, drawers, badges, 
 page) read Dawn's own variables, such as `--buttons-radius`, `--inputs-border-width` and `--page-width`. No theme
 setting writes them: `base.css` fixes them at the values Dawn's style settings last held, and they go when that CSS
 does. New code uses the tokens above instead. Dawn's color schemes, in Theme settings > Colors, still write the
-`--color-*` channels Dawn's CSS reads: the first scheme on every page, and the one the Disclosures and password page
-sections pick.
+`--color-*` channels Dawn's CSS reads: the first scheme on every page, and the one the password page sections pick.

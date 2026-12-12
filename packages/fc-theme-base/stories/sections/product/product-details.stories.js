@@ -14,9 +14,8 @@ const nav = (canvas) => within(canvas.getByRole('navigation', { name: 'On this p
 const part = (canvas, heading) => within(canvas.getByRole('heading', { level: 2, name: heading }).closest('section'));
 
 /**
- * `sections/product-details.liquid`: the product page's Overview, Specifications, Care, Reviews, Questions and Related
- * guides,
- * under links to each but Related guides. Each part shows only when the product has its data, so a product with less
+ * `sections/product-details.liquid`: the product page's Overview, Specifications, Care, Reviews, Questions, Related
+ * guides and Disclosures, under links to each but Related guides and Disclosures. Each part shows only when the product has its data, so a product with less
  * data gets a shorter page. From 750px, where these stories run, they all show, one under another. On phones the
  * parts but Overview are rows that open in a sheet, as Phone shows.
  */
@@ -377,6 +376,7 @@ const placeholders = {
   Reviews: 'This product has no reviews yet. Add your reviews app’s block here so shoppers can write one.',
   Questions: 'This product has no Questions. Add them in admin.',
   'Related guides': 'This product has no Journal articles. Add them in admin.',
+  Disclosures: 'This product has no disclosures set to show on the product page. Add them in admin.',
 };
 
 /**
@@ -400,7 +400,53 @@ export const NoDetailsInTheThemeEditor = {
   render: () => renderInEditor({ title: 'Gift card', description: '', media: [], metafields: {} }),
   play: async ({ canvas }) => {
     await expect(part(canvas, 'Overview').getByText('This product has no description or Features. Add them in admin.')).toBeVisible();
-    await expect(canvas.getAllByText('Shoppers don’t see this part')).toHaveLength(6);
+    await expect(canvas.getAllByText('Shoppers don’t see this part')).toHaveLength(7);
+  },
+};
+
+// A product's disclosures, as its shopify.disclosure field gives them: each a title, a rich text warning and the
+// surfaces it shows on.
+const disclosure = (title, warning, surfaces = ['product_page']) => ({
+  title: { value: title },
+  symbol: { value: null },
+  content: { value: `<p>${warning}</p>` },
+  display_preferences: { value: { surfaces } },
+});
+const withDisclosures = (...disclosures) => ({
+  ...jacket,
+  metafields: { ...jacket.metafields, shopify: { ...jacket.metafields.shopify, disclosure: { value: disclosures } } },
+});
+
+/**
+ * Disclosures: the product's required safety and regulatory warnings in one disclosure that opens to show each. The
+ * links leave it out.
+ */
+export const Disclosures = {
+  render: () =>
+    render(
+      withDisclosures(
+        disclosure('California Proposition 65', 'This product can expose you to chemicals known to the State of California to cause cancer.'),
+        disclosure('Not protective equipment for other sports', 'Use this protector for fencing only, under a jacket rated for your level.'),
+      ),
+    ),
+  play: async ({ canvas, userEvent }) => {
+    const disclosures = part(canvas, 'Disclosures');
+    const details = disclosures.getByRole('group');
+    await expect(details).not.toHaveAttribute('open');
+    await userEvent.click(within(details).getAllByText('California Proposition 65')[0]);
+    await expect(details).toHaveAttribute('open');
+    await expect(disclosures.getByText(/chemicals known to the State of California/)).toBeVisible();
+    await expect(disclosures.getByText(/Use this protector for fencing only/)).toBeVisible();
+    await expect(nav(canvas).queryByRole('link', { name: 'Disclosures' })).toBeNull();
+  },
+};
+
+/** A disclosure meant for another surface, such as checkout, stays off the product page. */
+export const DisclosureForCheckoutOnly = {
+  render: () => render(withDisclosures(disclosure('Shipping restriction', 'Ships to US addresses only.', ['checkout']))),
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('heading', { name: 'Disclosures' })).toBeNull();
+    await expect(canvas.queryByText('Ships to US addresses only.')).toBeNull();
   },
 };
 
