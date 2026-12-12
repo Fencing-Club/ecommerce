@@ -121,6 +121,10 @@
       "sold_out_size": "Size {{ size }} is sold out",
       "low": "Only {{ count }} left",
       "low_size": "Only {{ count }} left in size {{ size }}",
+      "preorder": "Available to pre-order",
+      "ships_by": "Ships by {{ date }}",
+      "ships_when_back": "Ships when it's back in stock",
+      "preorder_email": "We'll email you when it's on its way",
       "ships_same_day": "Ships within one business day",
       "ships_today": "Ships today",
       "order_within": "Order within {{ time }}",
@@ -140,6 +144,7 @@
     },
     "product": {
       "add_to_cart": "Add to cart",
+      "preorder": "Pre-order",
       "choose_options": "Choose options",
       "colors_available": "{{ count }} colors: {{ colors }}",
       "show_color": "Show {{ color }}",
@@ -249,7 +254,7 @@
         "yes": "Yes",
         "no": "No",
         "weight": "Weight",
-        "weight_range": "{{ min }} to {{ max }}",
+        "weight_in_size": "{{ weight }} in size {{ size }}",
         "weapon": "Weapon",
         "category": {
           "gear_material": "Material",
@@ -336,7 +341,8 @@
       "save": "Save {{ percent }}%",
       "save_each": "Save {{ amount }} each",
       "each": "{{ price }} each",
-      "item": "item {{ number }}"
+      "item": "item {{ number }}",
+      "popular": "Most popular"
     },
     "modules": {
       "option": "{{ option }} for {{ item }}"

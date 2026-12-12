@@ -5,6 +5,7 @@ const WIDE = window.matchMedia('(min-width: 750px)');
  * shows on the page. On phones every part but Overview is a row, and tapping it opens the part's content in the
  * section's sheet: the content moves into the sheet while it's open and back when it closes, so a part keeps its state,
  * such as a Reviews filter. A link on the page to a part, such as the rating's link to Reviews, opens it the same way.
+ * When the buy box's options pick another variant, Specifications shows that variant's weight.
  */
 class ProductDetails extends HTMLElement {
   connectedCallback() {
@@ -13,6 +14,7 @@ class ProductDetails extends HTMLElement {
     this.sheet?.addEventListener('click', this.onSheetClick);
     this.sheet?.addEventListener('close', this.onSheetClose);
     document.addEventListener('click', this.onLink);
+    document.addEventListener('product-options:variant', this.onVariant);
     WIDE.addEventListener('change', this.onLayout);
   }
 
@@ -21,8 +23,27 @@ class ProductDetails extends HTMLElement {
     this.sheet?.removeEventListener('click', this.onSheetClick);
     this.sheet?.removeEventListener('close', this.onSheetClose);
     document.removeEventListener('click', this.onLink);
+    document.removeEventListener('product-options:variant', this.onVariant);
     WIDE.removeEventListener('change', this.onLayout);
   }
+
+  // A row with each variant's value, such as Weight, shows the chosen variant's, or hides when it has none. A variant
+  // from another product, such as a quick view's, isn't in its list.
+  onVariant = (event) => {
+    const id = String(event.detail?.variant?.id ?? '');
+    for (const row of this.querySelectorAll('[data-variant-weights]')) {
+      let values;
+      try {
+        values = JSON.parse(row.dataset.variantWeights);
+      } catch {
+        continue;
+      }
+      if (!Object.hasOwn(values, id)) continue;
+      row.hidden = !values[id];
+      const cell = row.querySelector('td');
+      if (cell) cell.textContent = values[id];
+    }
+  };
 
   // From 750px the parts show on the page, so an open sheet gives its part back.
   onLayout = () => {
