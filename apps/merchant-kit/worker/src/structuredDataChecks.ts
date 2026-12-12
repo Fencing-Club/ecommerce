@@ -74,6 +74,19 @@ const load = (url: string, cookie: string | undefined) =>
 /** A closed store sends every page to /password. */
 const isPasswordPage = (response: Response) => new URL(response.url).pathname.startsWith("/password")
 
+/**
+ * Logs why a check couldn't use a storefront address: the answer's status and the address it ended at, or the error the
+ * request threw. Gives null, the read's result.
+ */
+function unreadable(url: string, outcome: unknown): null {
+  const detail =
+    outcome instanceof Response
+      ? `it answered ${outcome.status} at ${outcome.url}`
+      : `the request failed: ${String(outcome)}`
+  console.warn(`A structured data check couldn't read ${url}: ${detail}`)
+  return null
+}
+
 /** The storefront's address, and the cookie its password gives, when the store is closed. */
 export type Storefront = { origin: string; cookie: string | undefined }
 
@@ -87,13 +100,18 @@ export type StorefrontAccess =
  * behind a password, the cookie typing the password gives.
  */
 export async function openStorefront(shop: string, password: string | null): Promise<StorefrontAccess> {
-  const home = await load(`https://${shop}/`, undefined).catch(() => null)
+  const homeUrl = `https://${shop}/`
+  const home = await load(homeUrl, undefined).catch((error: unknown) => unreadable(homeUrl, error))
   if (!home) {
     return { status: "unreachable" }
   }
   const { origin } = new URL(home.url)
   if (!isPasswordPage(home)) {
-    return home.ok ? { status: "open", storefront: { origin, cookie: undefined } } : { status: "unreachable" }
+    if (!home.ok) {
+      unreadable(homeUrl, home)
+      return { status: "unreachable" }
+    }
+    return { status: "open", storefront: { origin, cookie: undefined } }
   }
   if (!password) {
     return { status: "password", wrong: false }
@@ -103,7 +121,7 @@ export async function openStorefront(shop: string, password: string | null): Pro
     redirect: "manual",
     headers: { "user-agent": userAgent, "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ form_type: "storefront_password", utf8: "✓", password })
-  }).catch(() => null)
+  }).catch((error: unknown) => unreadable(`${origin}/password`, error))
   if (!login) {
     return { status: "unreachable" }
   }
@@ -117,7 +135,7 @@ export async function openStorefront(shop: string, password: string | null): Pro
     return { status: "password", wrong: true }
   }
   // Which cookie holds the password is Shopify's business, so the home page answers whether the cookies opened it.
-  const opened = await load(`${origin}/`, cookie).catch(() => null)
+  const opened = await load(`${origin}/`, cookie).catch((error: unknown) => unreadable(`${origin}/`, error))
   if (!opened) {
     return { status: "unreachable" }
   }
@@ -128,9 +146,13 @@ export async function openStorefront(shop: string, password: string | null): Pro
 
 /** The pages a store's sitemap lists, the home page first, or null when the sitemap can't be read. */
 export async function listPages({ origin, cookie }: Storefront): Promise<ListedPage[] | null> {
-  const index = await load(`${origin}/sitemap.xml`, cookie).catch(() => null)
-  if (!index?.ok || isPasswordPage(index)) {
+  const indexUrl = `${origin}/sitemap.xml`
+  const index = await load(indexUrl, cookie).catch((error: unknown) => unreadable(indexUrl, error))
+  if (!index) {
     return null
+  }
+  if (!index.ok || isPasswordPage(index)) {
+    return unreadable(indexUrl, index)
   }
   const root = readSitemap(await index.text(), origin)
   const listed = [...root.pages]
@@ -347,7 +369,8 @@ const resourceTypes: Record<string, string> = {
 
 /** Reads one page as a visitor would and checks its structured data. */
 export async function readPage(storefront: Storefront, page: { path: string; kind: PageKind }): Promise<PageRead> {
-  const response = await load(`${storefront.origin}${page.path}`, storefront.cookie).catch(() => null)
+  const url = `${storefront.origin}${page.path}`
+  const response = await load(url, storefront.cookie).catch((error: unknown) => unreadable(url, error))
   if (!response) {
     return { outcome: "unreachable" }
   }
@@ -355,6 +378,7 @@ export async function readPage(storefront: Storefront, page: { path: string; kin
     return { outcome: "gone" }
   }
   if (!response.ok || isPasswordPage(response)) {
+    unreadable(url, response)
     return { outcome: "unreachable" }
   }
   const html = await response.text()
