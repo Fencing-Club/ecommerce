@@ -72,9 +72,10 @@
 >
   <legend class="ui-variant-picker__legend">
     <span class="ui-variant-picker__name">{{ option_label | escape }}</span>
-    {%- unless hide_selected -%}
+    {% comment %} The space before the value keeps the legend reading as Size M, not SizeM. {% endcomment %}
+    {%- unless hide_selected %}
       <span class="ui-variant-picker__selected" data-option-selected>{{ selected_name | escape }}</span>
-    {%- endunless -%}
+    {%- endunless %}
   </legend>
   {%- if size_guide_url != blank -%}
     <a
