@@ -8,7 +8,8 @@ Shared blocks live in `blocks/`. A section lists the blocks it accepts in its sc
 
 - **Heading** (`heading.liquid`): the heading text, its level (`h1` to `h4`, `h2` by default), a size from small to
   extra large, its alignment and an optional link, which makes its text a link. Level sets the document outline and
-  size sets the look, so pick them separately.
+  size sets the look, so pick them separately. Large and extra large take the type scale's tighter line height, as
+  the Pen sets display headings.
 - **Text** (`text.liquid`): rich text in one of five styles: body, lead (larger and muted, for intros and story
   paragraphs), subtle (smaller, muted, for supporting detail), eyebrow (the small uppercase label above a heading) or
   quote (a pull quote, larger with a rule beside it), its alignment and a width limit (narrow, medium or wide). Lead
@@ -24,7 +25,7 @@ Shared blocks live in `blocks/`. A section lists the blocks it accepts in its sc
   illustration shows.
 - **Group** (`group.liquid`): a column or a row of any theme blocks, with a spacing step and alignment on both
   axes. Rows wrap when they run out of room. Groups nest, so a section header is a column group holding a text
-  eyebrow, a heading and a row group of buttons. Width is fill (the space the parent gives it), fit (its blocks' width)
+  eyebrow, a heading and a row group of buttons. Homepage section headers use the small spacing step, so the eyebrow sits close to its heading. Width is fill (the space the parent gives it), fit (its blocks' width)
   or narrow (a readable line length); the parent's alignment places a fit or narrow group. A background (muted, card
   or dark), padding and corner radius from the tokens turn it into a panel. Dark swaps the color roles as the About
   page's dark panels do, so blocks inside need no dark variants. A new group has none of these, so it only arranges its

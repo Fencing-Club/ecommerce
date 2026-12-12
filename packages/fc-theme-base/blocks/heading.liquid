@@ -27,10 +27,17 @@
   }
   .block-heading--sm { font-size: var(--text-2xl); }
   .block-heading--md { font-size: var(--text-3xl); }
+  /* Display sizes take the type scale's own tighter line height, as the Pen sets large headings. */
   .block-heading--lg,
-  .block-heading--xl { font-size: var(--text-4xl); }
+  .block-heading--xl {
+    font-size: var(--text-4xl);
+    line-height: var(--text-4xl--line-height);
+  }
   @media (min-width: 990px) {
-    .block-heading--xl { font-size: var(--text-5xl); }
+    .block-heading--xl {
+      font-size: var(--text-5xl);
+      line-height: var(--text-5xl--line-height);
+    }
   }
   .block-heading__link {
     color: inherit;

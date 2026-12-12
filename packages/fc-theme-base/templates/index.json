@@ -194,7 +194,7 @@
           "static": true,
           "settings": {
             "direction": "column",
-            "gap": "md",
+            "gap": "sm",
             "align": "start"
           },
           "blocks": {
@@ -334,7 +334,7 @@
           "static": true,
           "settings": {
             "direction": "column",
-            "gap": "md",
+            "gap": "sm",
             "align": "start"
           },
           "blocks": {
@@ -602,7 +602,7 @@
           "static": true,
           "settings": {
             "direction": "column",
-            "gap": "md",
+            "gap": "sm",
             "align": "start"
           },
           "blocks": {
@@ -679,7 +679,7 @@
           "static": true,
           "settings": {
             "direction": "column",
-            "gap": "md",
+            "gap": "sm",
             "align": "start"
           },
           "blocks": {
