@@ -14,6 +14,11 @@ export type I18n = {
   formatDate(date: Date, options?: Intl.DateTimeFormatOptions): string
   /** Items joined as a phrase, such as "mail, in store, and kiosk" in English. */
   formatList(items: readonly string[], options?: Intl.ListFormatOptions): string
+  /** The same list in parts, so each item can be drawn as a link: the items and the words between them. */
+  listParts(
+    items: readonly string[],
+    options?: Intl.ListFormatOptions
+  ): { type: "element" | "literal"; value: string }[]
   /** A country's name from its ISO 3166-1 alpha-2 code. */
   formatCountry(code: string): string
   /** A time zone's everyday name, such as Pacific Time, or PT when short, from its IANA name. */
@@ -77,6 +82,8 @@ export function createI18n(locale: string, messages: Messages = defaultMessages)
       new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount),
     formatDate: (date, options) => new Intl.DateTimeFormat(locale, options).format(date),
     formatList: (items, options) => new Intl.ListFormat(locale, { type: "conjunction", ...options }).format(items),
+    listParts: (items, options) =>
+      new Intl.ListFormat(locale, { type: "conjunction", ...options }).formatToParts(items),
     formatCountry: (code) => new Intl.DisplayNames(locale, { type: "region" }).of(code) ?? code,
     formatTimeZone: (timeZone, length = "long") =>
       new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: length === "long" ? "longGeneric" : "shortGeneric" })
@@ -108,7 +115,7 @@ export function appBridgeApi(): AdminApi {
     idToken: () => shopify.idToken(),
     saveBar: { show: (id) => shopify.saveBar.show(id), hide: (id) => shopify.saveBar.hide(id) },
     pickVariant: async () => {
-      const [variant] = (await shopify.resourcePicker({ type: "variant", action: "select" })) ?? []
+      const [variant] = (await shopify.resourcePicker({ type: "variant", action: "select", multiple: false })) ?? []
       return variant ? { id: variant.id, title: variant.displayName } : null
     },
     appId: shopify.config.apiKey

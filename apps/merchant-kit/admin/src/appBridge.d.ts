@@ -6,7 +6,7 @@ declare module "preact" {
   namespace JSX {
     interface IntrinsicElements {
       "s-app-nav": SAppNavAttributes
-      "ui-save-bar": UISaveBarAttributes
+      "ui-save-bar": Omit<UISaveBarAttributes, "children"> & { children?: preact.ComponentChildren }
     }
   }
 }

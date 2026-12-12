@@ -20,8 +20,8 @@ change elsewhere, and sends the emails.
 - [Back in stock](back-in-stock.md): taking shoppers' requests, when alerts send, unsubscribing and privacy.
 - [Emails](emails.md): sending domains, Liquid templates, the checks they pass, their variables, and adding an email.
 - [The email editor](email-editor.md): the page every email is edited on, and its card on the page it belongs to.
-- [The sync Worker](sync-worker.md): the app's server, which serves the embedded admin and rebuilds that list when a
-  discount changes, its tokens and deploy.
+- [The sync Worker](sync-worker.md): the app's server, which serves the embedded admin and rebuilds the storefront's
+  offers and rewards when a discount or shipping profile changes, its tokens and deploy.
 - [The database](database.md): the Worker's D1 database, its schema and migrations.
 - [Structured data](structured-data.md): the app embed that describes the store to search engines.
 - [The Structured data page](structured-data-page.md): the admin page where staff edit what search engines see.
@@ -30,7 +30,7 @@ change elsewhere, and sends the emails.
 - [Releasing](releasing.md): deploying the app and installing it on a store.
 - [Rewards](rewards.md): the next feature, being built. Free shipping and gift tiers with dates, customer rules and
   results, what checkout enforces, and how the storefront shows them.
-- [The Rewards page](rewards-page.md): the planned admin page for Rewards, its states, checks and banners.
+- [The Rewards page](rewards-page.md): the admin page for Rewards, its states, checks and banners.
 
 ## What goes where
 
@@ -42,9 +42,11 @@ change elsewhere, and sends the emails.
   discount, its checkout rule, and free shipping's customer rule.
 - `shared/rewards.ts` and `shared/rewardsCheckout.ts`: the Rewards settings, the storefront copy, and what each
   Rewards function reads.
-- `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page, `admin/src/restock` the Back
-  in stock page, `admin/src/emails` the email editor and email cards, `admin/src/settings` the Settings page, and
-  `admin/src/structured-data` the Structured data page.
+- `shared/rewardsAdmin.ts` and `shared/rewardsShipping.ts`: reading and saving Rewards, its free shipping rates and
+  its storefront copy, which the Rewards page and the sync Worker share.
+- `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page, `admin/src/rewards` the
+  Rewards page, `admin/src/restock` the Back in stock page, `admin/src/emails` the email editor and email cards,
+  `admin/src/settings` the Settings page, and `admin/src/structured-data` the Structured data page.
 - `vite.config.ts`: builds the embedded admin and the Worker together. `shopify.web.toml` runs them for
   `shopify app dev`.
 - `extensions/storefront`: the app's one theme app extension, with every storefront block and app embed, such as
