@@ -22,9 +22,13 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
   the record and puts the stock back. While the store is away, it emails the customer when the order ships; see
   [the vacation email](vacation-email.md). The subscription's `include_fields` limits both events to the order's ID. A
   failure leaves the event in the queue, except an order Shopify won't edit, which gets a warning and no gift items.
-- **The Rewards page:** `/api/rewards/results` answers the page's results for the last 7, 30 or 90 days, and
-  `/api/rewards/stock` reads and sets custom gifts' stock. Serving the
-  page itself, the Worker marks it when the shop has had a rewarded order, so its skeleton has a Results card.
+- **Refunds:** `refunds/create` updates a rewarded order's amounts for results, and tags the order
+  `Below rewards tier` when refunds took it below a reward it got; see [refunds](rewards.md#refunds). Its
+  subscription's `include_fields` limits the event to the order's ID.
+- **The Rewards page:** `/api/rewards/results` answers the page's results for the last 7, 30 or 90 days, with the
+  store's sales over the same days from Shopify's reports (`worker/src/storeSales.ts`), and `/api/rewards/stock` reads
+  and sets custom gifts' stock. Serving the page itself, the Worker marks it when the shop has had a rewarded order, so
+  its skeleton has a Results card.
 - **Daily run:** a cron trigger rebuilds every connected shop's copies each morning, which also catches an offer whose
   start or end time passed. It also refreshes each shop's [store facts](store-facts.md) from its shipping settings.
 - **Reward dates:** every fifth minute, the cron trigger that reads the queue also turns free shipping's rates on when

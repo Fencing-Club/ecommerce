@@ -1,91 +1,9 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "4819bc32-6191-4ba6-b73e-239c9654740d",
+  "id": "9a7e2c56-4210-4321-b169-2f29c539e0ad",
   "prevId": "83486b13-3320-4320-9a97-81e120894aa3",
   "tables": {
-    "custom_gift_stock": {
-      "name": "custom_gift_stock",
-      "columns": {
-        "shop": {
-          "name": "shop",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "gift_id": {
-          "name": "gift_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "in_stock": {
-          "name": "in_stock",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "custom_gift_stock_shop_gift_id_pk": {
-          "columns": ["shop", "gift_id"],
-          "name": "custom_gift_stock_shop_gift_id_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "custom_gift_takes": {
-      "name": "custom_gift_takes",
-      "columns": {
-        "shop": {
-          "name": "shop",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "order_id": {
-          "name": "order_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "gift_id": {
-          "name": "gift_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "custom_gift_takes_shop_gift_id_custom_gift_stock_shop_gift_id_fk": {
-          "name": "custom_gift_takes_shop_gift_id_custom_gift_stock_shop_gift_id_fk",
-          "tableFrom": "custom_gift_takes",
-          "tableTo": "custom_gift_stock",
-          "columnsFrom": ["shop", "gift_id"],
-          "columnsTo": ["shop", "gift_id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "custom_gift_takes_shop_order_id_gift_id_pk": {
-          "columns": ["shop", "order_id", "gift_id"],
-          "name": "custom_gift_takes_shop_order_id_gift_id_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "email_templates": {
       "name": "email_templates",
       "columns": {
@@ -162,6 +80,13 @@
         },
         "tier_minimum": {
           "name": "tier_minimum",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "shipping_minimum": {
+          "name": "shipping_minimum",
           "type": "real",
           "primaryKey": false,
           "notNull": false,
@@ -394,6 +319,21 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "gift_subtotal": {
+          "name": "gift_subtotal",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "refunded": {
+          "name": "refunded",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         }
       },
       "indexes": {

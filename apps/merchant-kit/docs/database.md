@@ -5,9 +5,10 @@ a reward, custom gifts' stock, and its [structured data checks](structured-data-
 `merchant-kit`, bound as `DATA`, through Drizzle. Each shop's tokens stay in the `TOKENS` KV namespace.
 
 - **Schema:** `worker/src/db/schema.ts`. Every row belongs to one shop, by its myshopify domain.
-- **Rewarded orders:** `reward_orders` has one row per order that got a reward, with its date and sales, and
-  `order_rewards` one per reward it got, with its tier's amount and its cost, or why the cost is unknown. Deleting an
-  order deletes its rewards. See [results](rewards.md#results).
+- **Rewarded orders:** `reward_orders` has one row per order that got a reward, with its date and its amounts as they
+  stand after refunds: its sales, what gift tiers count, and whether it has had a refund. `order_rewards` has one per
+  reward it got, with the amount it needed (a tier's amount, or free shipping's minimum order total) and its cost, or
+  why the cost is unknown. Deleting an order deletes its rewards. See [results](rewards.md#results).
 - **Custom gifts' stock:** `custom_gift_stock` has one row per tracked custom gift, with how many are left, and
   `custom_gift_takes` one per order that took one, so a repeated event takes once and a cancellation puts back once.
   Untracking a gift deletes its takes. See [custom gifts' stock](rewards.md#custom-gifts-stock).

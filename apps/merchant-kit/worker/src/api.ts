@@ -27,7 +27,7 @@ import {
   shopSender,
   verifySendingDomain
 } from "./sender"
-import { connectShop, type Env, requestShop } from "./shopify"
+import { connectShop, type Env, requestShop, shopAdmin } from "./shopify"
 import { checkStorefront } from "./storefront"
 import { structuredDataRoute } from "./structuredDataIssues"
 import {
@@ -243,7 +243,9 @@ export async function handleApi(request: Request, env: Env, path: string) {
     }
     if (area === "rewards" && rest[0] === "results" && request.method === "GET") {
       const days = Number(url.searchParams.get("days") ?? 30)
-      return isResultPeriod(days) ? json(await rewardResults(env, shop, days)) : problem("invalid-period", 400)
+      return isResultPeriod(days)
+        ? json(await rewardResults(env, shop, days, await shopAdmin(env, shop)))
+        : problem("invalid-period", 400)
     }
     if (area === "rewards" && rest[0] === "stock") {
       return await stockRoute(request, env, shop)

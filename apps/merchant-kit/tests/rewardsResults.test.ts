@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest"
 import type { GiftSettings } from "../shared/rewards"
 import {
+  belowTier,
   destinationZone,
   freeShippingCost,
+  freeShippingMinimum,
+  giftSubtotal,
   gotFreeShipping,
   orderGiftRewards,
   type ResultLine,
@@ -191,6 +194,25 @@ describe("freeShippingCost", () => {
   })
 })
 
+describe("freeShippingMinimum", () => {
+  it("is the order total the free rate starts at", () => {
+    expect(freeShippingMinimum([zone([rate("Standard", 12)])], managed)).toBe(375)
+  })
+
+  it("takes the highest when the order's profiles start it at different totals", () => {
+    const blades = {
+      countries: [],
+      rates: [{ ...free, conditions: [{ on: "price" as const, bound: "atLeast" as const, value: 500 }] }]
+    }
+    expect(freeShippingMinimum([zone([]), blades], managed)).toBe(500)
+  })
+
+  it("is unknown when the free rate has no minimum total", () => {
+    const anyWeight = { countries: [], rates: [{ ...free, conditions: [] }] }
+    expect(freeShippingMinimum([anyWeight], managed)).toBeNull()
+  })
+})
+
 describe("destinationZone", () => {
   const contiguous = zone([rate("Standard", 12)], [{ code: "US", provinces: ["CA", "WA"] }])
   const remote = { countries: [{ code: "US", provinces: ["AK", "HI"] }], rates: [rate("Standard", 30)] }
@@ -238,5 +260,43 @@ describe("unknownReasons", () => {
       { reason: "carrier-shipping", orders: 2 },
       { reason: "gift-without-cost", orders: 1 }
     ])
+  })
+})
+
+describe("giftSubtotal", () => {
+  it("adds up the lines left at their price before discounts, leaving out gifts and gift cards", () => {
+    expect(
+      giftSubtotal([
+        { reward: null, giftCard: false, unitPrice: 210, quantity: 2 },
+        { reward: null, giftCard: false, unitPrice: 35.5, quantity: 0 },
+        { reward: "t1", giftCard: false, unitPrice: 18, quantity: 1 },
+        { reward: null, giftCard: true, unitPrice: 50, quantity: 1 }
+      ])
+    ).toBe(420)
+  })
+})
+
+describe("belowTier", () => {
+  const tier = { tierMinimum: 175, shippingMinimum: null }
+  const freeShipping = { tierMinimum: null, shippingMinimum: 375 }
+  const refunded = { sales: 300, giftSubtotal: 330, refunded: true }
+
+  it("is an order refunds took below free shipping's minimum, counted after discounts", () => {
+    expect(belowTier(refunded, [tier, freeShipping])).toBe(true)
+  })
+
+  it("counts a gift's tier by its own subtotal, before discounts", () => {
+    expect(belowTier(refunded, [tier])).toBe(false)
+    expect(belowTier({ ...refunded, giftSubtotal: 174.99 }, [tier])).toBe(true)
+  })
+
+  it("isn't an order with no refund, or a reward whose amount isn't known", () => {
+    expect(belowTier({ ...refunded, refunded: false }, [freeShipping])).toBe(false)
+    expect(belowTier({ ...refunded, giftSubtotal: null }, [tier])).toBe(false)
+    expect(belowTier(refunded, [{ tierMinimum: null, shippingMinimum: null }])).toBe(false)
+  })
+
+  it("is an order still at the amount, to the cent", () => {
+    expect(belowTier({ ...refunded, sales: 374.999 }, [freeShipping])).toBe(false)
   })
 })

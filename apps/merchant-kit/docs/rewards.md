@@ -216,11 +216,21 @@ instead.
 
 ## Results
 
-The Rewards page shows what each reward cost against the sales it came with, over the last 7, 30 or 90 days. For free
-shipping and for each tier:
+The Rewards page shows what each reward cost against the sales it came with, over the last 7, 30 or 90 days. Two
+figures set the rewards against the whole store:
+
+- **Average order value:** across all the store's orders in the period, against the 90 days before Rewards started,
+  which is when the Worker recorded its first rewarded order. It compares only when the period and the 90 days before
+  each have at least 30 orders.
+- **Reward cost:** what every reward in the period cost, the sum of the table's Cost column, as a percentage of the
+  store's net sales: all its orders after discounts and refunds, before shipping and tax.
+
+The Worker reads both from Shopify's reports with ShopifyQL, which needs the `read_reports` scope. When it can't read
+them, as before the store approves that scope, the page shows the table alone. Then, for free shipping and for each
+tier:
 
 - **Orders:** orders that got the reward.
-- **Sales:** those orders' sales.
+- **Sales:** those orders' sales, after refunds.
 - **Cost:** what the store gave away.
 - **% of sales:** cost as a percentage of sales.
 
@@ -230,9 +240,21 @@ worked out from the zone's own rates. Carrier-calculated rates can't be priced a
 cost, so the page says how many orders it couldn't price, and why.
 
 [The sync Worker](sync-worker.md) records each order that got a reward when it comes in (`orders/create`): its ID,
-date, sales, the rewards it got and their cost at the time, in [its own database](database.md). It keeps no customer
-details, and a cancelled order (`orders/cancelled`) drops out, as does one Shopify erases with its customer's data
-(`customers/redact`). Results start when Rewards does.
+date, sales, what gift tiers count from it, the rewards it got, and each one's cost and amount at the time, in
+[its own database](database.md). It keeps no customer details, and a cancelled order (`orders/cancelled`) drops out, as
+does one Shopify erases with its customer's data (`customers/redact`). Results start when Rewards does.
+
+### Refunds
+
+When a rewarded order is refunded (`refunds/create`), the Worker reads it again and keeps its amounts as they now
+stand. Its rewards and their costs stay as they were. An order refunded in full stays in Results with what's left of
+its sales.
+
+When refunds take an order below the amount a reward it got needed, the Worker tags it `Below rewards tier`. Under the
+table, Results count the period's orders refunds took below their tier, with a link to Orders filtered by the tag. Each
+reward is measured its own way, as at checkout: a gift's tier by the subtotal before discounts, without gift lines and
+gift cards, and free shipping by the subtotal after discounts. Whether an order is below its tier is worked out when
+Results are read, from the order's amounts and each reward's amount at the time.
 
 ### How the Worker tells
 
@@ -244,8 +266,11 @@ It reads the order once, with the Rewards settings saved at the time, and finds 
   discount covers its price.
 - **A custom gift:** the tier's cart attribute naming one of its custom gifts.
 
-**Sales** are the order's subtotal after discounts, before shipping and tax, in the store's currency. A row's
-**% of sales** sets the cost it knows against all its orders' sales.
+**Sales** are the order's subtotal after discounts and refunds, before shipping and tax, in the store's currency. A
+row's **% of sales** sets the cost it knows against all its orders' sales.
+
+Free shipping's amount is the minimum order total of the free rate in the order's zone, the highest across its
+shipping profiles. An order recorded before the Worker kept that amount is never counted below it.
 
 Free shipping's cost comes from the shipping profiles of the order's shipped items. In each, the Worker finds the zone
 for the order's country and province, and the rates that are on, other than the free one, whose price and weight
@@ -475,11 +500,14 @@ Rewards adds:
 - `read_themes`, to check the live theme shows rewards, with the theme app extension;
 - `read_orders` and `write_order_edits`, to add custom gifts to new orders, and `read_orders` for results, which
   read where an order ships only by country and province;
+- `write_orders`, to tag an order refunds took below a reward it got;
+- `read_reports`, for the store's average order value and net sales in results;
 - `write_customers`, to tag customers who got a gift.
 
-The order events need Shopify's approval for protected customer data. The app keeps only what results and stock need
-from an order, with nothing that names the customer. The product and collection pickers need nothing new, and neither
-does reading the store's currencies.
+The order and refund events need Shopify's approval for protected customer data, and ShopifyQL needs it at level 2,
+for names, addresses, phone numbers and emails, though results read only totals. The app keeps only what results and
+stock need from an order, with nothing that names the customer. The product and collection pickers need nothing new,
+and neither does reading the store's currencies.
 
 ## Open questions
 
@@ -503,6 +531,5 @@ does reading the store's currencies.
 
 ## Later
 
-- Refunds and cancellations that take an order below its tier after it's placed.
 - Products suggested when a shopper is close to the next tier.
 - A preview of what a sample cart would get.

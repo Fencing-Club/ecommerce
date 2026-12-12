@@ -88,7 +88,7 @@ export const restockRequests = sqliteTable(
 
 /**
  * An order that got a Rewards reward, for the Rewards page's results. It keeps no customer details: only the order's
- * ID, when it was placed and its sales. A cancelled order is deleted.
+ * ID, when it was placed, and its amounts as they stand after any refunds. A cancelled order is deleted.
  */
 export const rewardOrders = sqliteTable(
   "reward_orders",
@@ -97,8 +97,15 @@ export const rewardOrders = sqliteTable(
     /** The order's global ID. */
     orderId: text("order_id").notNull(),
     orderedAt: time("ordered_at").notNull(),
-    /** The order's total after discounts, before shipping and tax, in the store's currency. */
-    sales: real("sales").notNull()
+    /** The order's total after discounts and refunds, before shipping and tax, in the store's currency. */
+    sales: real("sales").notNull(),
+    /**
+     * What gift tiers count of the order after refunds: its subtotal before discounts, leaving out gift lines and gift
+     * cards. Null when it isn't known.
+     */
+    giftSubtotal: real("gift_subtotal"),
+    /** Whether the order has had a refund. */
+    refunded: integer("refunded", { mode: "boolean" }).notNull().default(false)
   },
   (table) => [
     primaryKey({ columns: [table.shop, table.orderId] }),
@@ -116,6 +123,8 @@ export const orderRewards = sqliteTable(
     reward: text("reward").notNull(),
     /** The tier's amount when the order came in, or null for free shipping. Results group tiers by it. */
     tierMinimum: real("tier_minimum"),
+    /** Free shipping's minimum order total when the order came in. Null for a gift, or when it isn't known. */
+    shippingMinimum: real("shipping_minimum"),
     /** In the store's currency, or null when it couldn't be priced. */
     cost: real("cost"),
     /** Why the cost couldn't be priced. */
