@@ -1,3 +1,6 @@
+/** The Admin API version the Worker and the embedded admin call: the one the app's webhooks use. */
+export const adminApiVersion = "2026-10"
+
 /** The Admin GraphQL client the admin gives every extension: `shopify.query`. */
 export type AdminQuery = <Data>(
   query: string,

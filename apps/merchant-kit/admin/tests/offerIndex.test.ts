@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import type { BundleDiscount } from "../../../shared/adminApi"
-import type { OfferConfig } from "../../../shared/offer"
-import { liveOffers } from "../../../shared/storefrontOffers"
+import type { BundleDiscount } from "../../shared/adminApi"
+import type { OfferConfig } from "../../shared/offer"
+import { liveOffers } from "../../shared/storefrontOffers"
 import {
   filterRows,
   groupConflicts,
@@ -11,7 +11,7 @@ import {
   packSummary,
   scopeChange,
   shippingBlockers
-} from "../src/offerIndex"
+} from "../src/offers/offerIndex"
 
 const config = (changes: Partial<OfferConfig> = {}): OfferConfig => ({
   packs: [
