@@ -527,8 +527,6 @@
 .product-option-selects .ui-select__menu {
   right: auto;
   left: 0;
-  gap: var(--spacing-0-5);
-  padding: var(--spacing-1);
 }
 .product-option-selects .ui-select__option {
   min-height: var(--spacing-9);

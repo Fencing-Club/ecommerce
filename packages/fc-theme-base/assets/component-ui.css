@@ -1786,9 +1786,9 @@ input:disabled + .ui-checkbox-field__copy {
   transform: rotate(180deg);
 }
 
+/* As shadcn's select: an 8px menu with 4px padding, so its 6px options sit concentric in its corners. */
 .ui-select__menu {
   display: grid;
-  gap: var(--spacing-1-5);
   position: absolute;
   z-index: 4;
   top: calc(100% + 0.6rem);
@@ -1803,9 +1803,9 @@ input:disabled + .ui-checkbox-field__copy {
   min-width: 100%;
   max-width: calc(100vw - 3.2rem);
   max-height: 32rem;
-  padding: var(--spacing-2);
+  padding: var(--spacing-1);
   border: 0.1rem solid var(--border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-md);
   background: var(--popover);
   box-shadow: var(--shadow-lg);
 }
@@ -1822,7 +1822,7 @@ input:disabled + .ui-checkbox-field__copy {
   min-height: 4.4rem;
   padding: var(--spacing-2) var(--spacing-2-5);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: transparent;
   font: inherit;
   font-size: var(--text-sm);
@@ -1833,12 +1833,13 @@ input:disabled + .ui-checkbox-field__copy {
   overflow-wrap: anywhere;
 }
 
-.ui-select__option[aria-disabled='false']:hover {
-  background: var(--muted);
+/* The option under the pointer or the keyboard takes the accent; the chosen one shows its check. */
+.ui-select__option[aria-disabled='false']:hover,
+.ui-select__option[data-active] {
+  background: var(--accent);
+  color: var(--accent-foreground);
   outline: none;
 }
-
-.ui-select__option[data-active] { outline: 2px solid var(--ring); outline-offset: -2px; }
 .ui-select__option[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 
 .ui-select__check {
@@ -1847,18 +1848,13 @@ input:disabled + .ui-checkbox-field__copy {
   flex: 0 0 1.5rem;
 }
 
-.ui-select__option[aria-selected='true'] {
-  background: var(--muted);
-  font-weight: 600;
-}
-
 .ui-select__option[aria-selected='true'] .ui-select__check {
   visibility: visible;
 }
 
 @media (prefers-reduced-motion: reduce) { .ui-select__trigger > .ui-icon { transition: none; } }
 @media (forced-colors: active) {
-  .ui-select__option[data-active] { outline-color: Highlight; }
+  .ui-select__option[data-active] { outline: 2px solid Highlight; outline-offset: -2px; }
   .ui-select__option[aria-selected='true'] { border: 1px solid Highlight; }
 }
 
