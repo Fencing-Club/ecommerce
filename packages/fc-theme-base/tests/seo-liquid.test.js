@@ -73,6 +73,15 @@ describe('homepage structured data', () => {
     const legalOnly = jsonLdNodes('structured-data', {}, { shop }).nodes;
     expect(legalOnly.find((node) => node['@type'] === 'MerchantReturnPolicy').merchantReturnLink).toBe(`${origin}/policies/refund-policy`);
   });
+
+  it("times the shipping service by the theme's Shipping settings, which the ships row reads too", () => {
+    const settings = { ...globals.settings, shipping_cutoff_hour: 9, shipping_transit_min: 5, shipping_transit_max: 8, shipping_partner_max: 2 };
+    const { nodes } = jsonLdNodes('structured-data', {}, { settings, pages: shippingPage });
+    const service = nodeOfType(nodes, 'ShippingService');
+    expect(service.handlingTime.cutoffTime).toMatch(/^09:00:00[+-]\d{2}:\d{2}$/);
+    expect(service.handlingTime.duration).toMatchObject({ minValue: 0, maxValue: 2 });
+    expect(service.shippingConditions.transitTime.duration).toMatchObject({ minValue: 5, maxValue: 8 });
+  });
 });
 
 describe('breadcrumb structured data', () => {

@@ -50,8 +50,14 @@ The return policy and shipping service link to the page set in the `structured_d
 own policy pages (`/pages/refund-policy`, `/pages/shipping-policy`), else Shopify's legal policies. A policy with no
 page gets no markup.
 
-Return windows, fees, handling and transit times come from the same metafields. Without them the snippet uses fallback
-facts at its top, which must match what the policy pages say and the product page's ships row settings.
+Return windows and fees come from the same metafields. Without them the snippet uses fallback facts at its top, which
+must match what the return policy says.
+
+The shipping service's times are the theme's **Shipping** settings, which the product page's ships row reads too: the
+same-day cutoff in the store's time zone, handling from the same day up to the partner warehouse's slowest dispatch,
+and US delivery days. Shopify's shipping settings can't be read from the theme, so these must match the US rate's
+delivery time in Settings > Shipping and delivery. The shipping policy states the longest it takes; deliveries often
+arrive sooner. Rates are calculated at checkout, so the markup gives no shipping cost.
 
 ## Checking
 

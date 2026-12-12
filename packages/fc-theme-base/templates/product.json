@@ -60,11 +60,6 @@
         "kit"
       ],
       "settings": {
-        "cutoff_hour": 14,
-        "transit_min": 2,
-        "transit_max": 5,
-        "partner_min": 1,
-        "partner_max": 2,
         "restock_form": true
       }
     },

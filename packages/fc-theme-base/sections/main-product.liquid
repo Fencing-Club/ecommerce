@@ -199,7 +199,7 @@
               {%- endif -%}
 
             {%- when 'shipping' -%}
-              {%- render 'product-ships-line', variant: current, dispatch: section.settings, attributes: block.shopify_attributes -%}
+              {%- render 'product-ships-line', variant: current, attributes: block.shopify_attributes -%}
 
             {%- when 'trust' -%}
               <li class="product-page__trust-item" {{ block.shopify_attributes }}>
@@ -283,57 +283,6 @@
   "tag": "section",
   "class": "section main-product-section",
   "settings": [
-    {
-      "type": "header",
-      "content": "t:sections.main-product.settings.dispatch.content"
-    },
-    {
-      "type": "range",
-      "id": "cutoff_hour",
-      "min": 8,
-      "max": 20,
-      "step": 1,
-      "default": 14,
-      "label": "t:sections.main-product.settings.cutoff_hour.label",
-      "info": "t:sections.main-product.settings.cutoff_hour.info"
-    },
-    {
-      "type": "range",
-      "id": "transit_min",
-      "min": 1,
-      "max": 10,
-      "step": 1,
-      "default": 2,
-      "label": "t:sections.main-product.settings.transit_min.label"
-    },
-    {
-      "type": "range",
-      "id": "transit_max",
-      "min": 1,
-      "max": 15,
-      "step": 1,
-      "default": 5,
-      "label": "t:sections.main-product.settings.transit_max.label",
-      "info": "t:sections.main-product.settings.transit_max.info"
-    },
-    {
-      "type": "range",
-      "id": "partner_min",
-      "min": 1,
-      "max": 10,
-      "step": 1,
-      "default": 1,
-      "label": "t:sections.main-product.settings.partner_min.label"
-    },
-    {
-      "type": "range",
-      "id": "partner_max",
-      "min": 1,
-      "max": 15,
-      "step": 1,
-      "default": 2,
-      "label": "t:sections.main-product.settings.partner_max.label"
-    },
     {
       "type": "header",
       "content": "t:sections.main-product.settings.restock.content"

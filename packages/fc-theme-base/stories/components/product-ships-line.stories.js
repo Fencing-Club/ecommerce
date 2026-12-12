@@ -15,8 +15,6 @@ const preorder = (shipsBy) => ({
   metafields: { custom: { ships_by: shipsBy && { value: shipsBy } } },
 });
 
-// The product section's Shipping settings, as its schema sets them.
-const dispatch = { cutoff_hour: 14, transit_min: 2, transit_max: 5, partner_min: 1, partner_max: 2 };
 
 const row = snippet('product-ships-line', { stylesheets: ['section-main-product.css'] });
 
@@ -28,7 +26,6 @@ const row = snippet('product-ships-line', { stylesheets: ['section-main-product.
 export default {
   title: 'Components/Product ships line',
   render: (args) => `<ul class="product-page__trust list-unstyled">${row(args)}</ul>`,
-  args: { dispatch },
 };
 
 export const Woodinville = {

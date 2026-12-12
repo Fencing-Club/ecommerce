@@ -336,6 +336,31 @@
           "label": "Vertical space"
         }
       }
+    },
+    "shipping": {
+      "name": "Shipping",
+      "settings": {
+        "paragraph": {
+          "content": "Match these to your US shipping rate's delivery time in Settings > Shipping and delivery. The product page's ships row and the shipping details search engines read both use them."
+        },
+        "shipping_cutoff_hour": {
+          "label": "Same-day cutoff hour",
+          "info": "Woodinville orders placed before this hour, in the store's time zone, ship that business day."
+        },
+        "shipping_transit_min": {
+          "label": "Fastest US delivery, in business days"
+        },
+        "shipping_transit_max": {
+          "label": "Slowest US delivery, in business days",
+          "info": "Arrival dates show only to shoppers in the US."
+        },
+        "shipping_partner_min": {
+          "label": "Fastest partner warehouse dispatch, in business days"
+        },
+        "shipping_partner_max": {
+          "label": "Slowest partner warehouse dispatch, in business days"
+        }
+      }
     }
   },
   "sections": {
@@ -611,26 +636,6 @@
     "main-product": {
       "name": "Product",
       "settings": {
-        "dispatch": {
-          "content": "Shipping"
-        },
-        "cutoff_hour": {
-          "label": "Same-day cutoff hour",
-          "info": "Woodinville orders placed before this hour, in the store's time zone, ship that business day."
-        },
-        "transit_min": {
-          "label": "Fastest US delivery, in business days"
-        },
-        "transit_max": {
-          "label": "Slowest US delivery, in business days",
-          "info": "Arrival dates show only to shoppers in the US."
-        },
-        "partner_min": {
-          "label": "Fastest partner warehouse dispatch, in business days"
-        },
-        "partner_max": {
-          "label": "Slowest partner warehouse dispatch, in business days"
-        },
         "restock": {
           "content": "Back in stock"
         },

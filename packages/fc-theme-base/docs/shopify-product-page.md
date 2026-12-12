@@ -39,7 +39,8 @@ the product page still adds the product to it.
 - `snippets/product-ships-line.liquid`: the ships row, first among the trust notes under the buttons. Woodinville stock
   counts down to the day's cutoff and ships that business day. Partner warehouse stock ships a set number of business
   days later. US shoppers see the arrival range first, then the countdown or the day Woodinville stock ships; partner
-  stock's arrival range stands alone. The section's Shipping settings hold the cutoff hour and the day ranges.
+  stock's arrival range stands alone. The theme's Shipping settings hold the cutoff hour and the day ranges, which
+  the search engines' shipping details share (see [Structured data](shopify-structured-data.md)).
 - A variant on [pre-order](shopify-pre-order.md) changes the stock line, the ships row and the buttons' label, and
   puts when it ships on the cart line.
 - `snippets/product-sticky-bar.liquid`: the buy bar, shown once the page's Add to cart scrolls away. Desktop has it

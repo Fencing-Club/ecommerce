@@ -34,10 +34,17 @@
 
   assign default_shipping_service_name = 'Standard US shipping'
   assign shipping_handling_days = 'Monday|Tuesday|Wednesday|Thursday|Friday' | split: '|'
+  # The theme's Shipping settings, which the product page's ships row reads too. Woodinville stock ships the same
+  # business day before the cutoff and partner warehouse stock a few business days later.
   assign shipping_handling_min_days = 0
-  assign shipping_handling_max_days = 1
-  assign shipping_transit_min_days = 5
-  assign shipping_transit_max_days = 8
+  assign shipping_handling_max_days = settings.shipping_partner_max
+  assign shipping_transit_min_days = settings.shipping_transit_min
+  assign shipping_transit_max_days = settings.shipping_transit_max
+  # The cutoff in the store's time zone, as 13:00:00-08:00.
+  assign shipping_offset = 'now' | date: '%z'
+  assign shipping_offset_hours = shipping_offset | slice: 0, 3
+  assign shipping_offset_minutes = shipping_offset | slice: 3, 2
+  assign shipping_cutoff_time = settings.shipping_cutoff_hour | prepend: '0' | slice: -2, 2 | append: ':00:00' | append: shipping_offset_hours | append: ':' | append: shipping_offset_minutes
   assign shipping_duration_unit = 'DAY'
 
   assign default_product_condition = 'https://schema.org/NewCondition'
@@ -176,10 +183,6 @@
     assign configured_shipping_page = shipping_service_record.policy_page.value
     assign configured_shipping_destinations = shipping_service_record.destinations.value
     assign configured_handling_days = shipping_service_record.handling_days.value
-    assign configured_handling_min_days = shipping_service_record.handling_min_days.value
-    assign configured_handling_max_days = shipping_service_record.handling_max_days.value
-    assign configured_transit_min_days = shipping_service_record.transit_min_days.value
-    assign configured_transit_max_days = shipping_service_record.transit_max_days.value
 
     if configured_shipping_name != blank
       assign default_shipping_service_name = configured_shipping_name
@@ -192,18 +195,6 @@
     endif
     if configured_handling_days != blank
       assign shipping_handling_days = configured_handling_days
-    endif
-    if configured_handling_min_days != blank
-      assign shipping_handling_min_days = configured_handling_min_days
-    endif
-    if configured_handling_max_days != blank
-      assign shipping_handling_max_days = configured_handling_max_days
-    endif
-    if configured_transit_min_days != blank
-      assign shipping_transit_min_days = configured_transit_min_days
-    endif
-    if configured_transit_max_days != blank
-      assign shipping_transit_max_days = configured_transit_max_days
     endif
   endif
 -%}
@@ -449,6 +440,7 @@
                   {{ handling_day | prepend: 'https://schema.org/' | json }}{%- unless forloop.last -%},{%- endunless -%}
                 {%- endfor -%}
               ],
+              "cutoffTime": {{ shipping_cutoff_time | json }},
               "duration": {
                 "@type": "QuantitativeValue",
                 "minValue": {{ shipping_handling_min_days | json }},
