@@ -1,8 +1,8 @@
 // The world the Worker talks to, in memory: a connected shop's Admin API with its variants, Resend, Workers KV and the
-// rate limit, and helpers to call the Worker as the admin, the storefront and Shopify's webhooks do.
+// rate limit, and helpers to call the Worker as the admin and the storefront do, and to hand it Shopify's events.
 import { createHmac } from "node:crypto"
 import { vi } from "vitest"
-import { type Env, handle } from "../src/index"
+import { type Env, handle, receiveEvent } from "../src/index"
 import { testDatabase } from "./database"
 
 export const clientId = "client-id"
@@ -308,26 +308,25 @@ export function proxyCall(
   )
 }
 
-/** A webhook as Shopify sends it, signed with the app's secret. */
-export function webhookCall(
-  env: Env,
-  topic: string,
-  payload: unknown,
-  context?: ReturnType<typeof workContext>,
-  forShop = shop
-) {
-  const body = JSON.stringify(payload)
-  return handle(
-    new Request("https://worker.test/webhooks", {
-      method: "POST",
-      body,
-      headers: {
-        "x-shopify-topic": topic,
-        "x-shopify-shop-domain": forShop,
-        "x-shopify-hmac-sha256": createHmac("sha256", secret).update(body).digest("base64")
+/** A Shopify event as it arrives in the queue: the EventBridge event, with the webhook's headers as metadata. */
+export const eventMessage = (topic: string, payload: unknown, forShop = shop) =>
+  JSON.stringify({
+    version: "0",
+    id: "4fd0f0e8-0000-0000-0000-000000000000",
+    "detail-type": "shopifyWebhook",
+    source: "aws.partner/shopify.com/459324915713/merchant-kit",
+    detail: {
+      payload,
+      metadata: {
+        "Content-Type": "application/json",
+        "X-Shopify-Topic": topic,
+        "X-Shopify-Shop-Domain": forShop,
+        "X-Shopify-API-Version": "2026-10",
+        "X-Shopify-Webhook-Id": "b54557e4-0000-0000-0000-000000000000"
       }
-    }),
-    env,
-    context
-  )
-}
+    }
+  })
+
+/** Hands the Worker a Shopify event from the queue. */
+export const eventCall = (env: Env, topic: string, payload: unknown, forShop = shop) =>
+  receiveEvent(env, eventMessage(topic, payload, forShop))

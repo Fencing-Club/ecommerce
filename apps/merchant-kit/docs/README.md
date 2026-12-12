@@ -22,6 +22,7 @@ change elsewhere, and sends the emails.
 - [The email editor](email-editor.md): the page every email is edited on, and its card on the page it belongs to.
 - [The sync Worker](sync-worker.md): the app's server, which serves the embedded admin and rebuilds the storefront's
   offers and rewards when a discount or shipping profile changes, its tokens and deploy.
+- [Events](events.md): how Shopify's events reach the Worker, through Amazon EventBridge and an SQS queue.
 - [The database](database.md): the Worker's D1 database, its schema and migrations.
 - [Structured data](structured-data.md): the app embed that describes the store to search engines.
 - [The Structured data page](structured-data-page.md): the admin page where staff edit what search engines see.
@@ -39,7 +40,7 @@ change elsewhere, and sends the emails.
 
 ## What goes where
 
-- `shopify.app.toml`: the app's config, access scopes, the Worker's webhooks, the app proxy and the metafield
+- `shopify.app.toml`: the app's config, access scopes, the event subscriptions, the app proxy and the metafield
   declarations.
 - `extensions/bundle-discount`: the discount function, its input query, its generated types and its sample carts.
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
@@ -69,6 +70,7 @@ change elsewhere, and sends the emails.
   which the panel and the Offers page share.
 - `shared/storeFacts.ts` and `shared/storeFactsSync.ts`: the store facts' shape and rules, and their sync with
   Shopify.
-- `worker/`: the Worker, its Wrangler config and its tests. `worker/src/db` is its database schema and
-  `worker/migrations` its migrations; `drizzle.config.ts` generates them. `shared/syncWorker.ts` is its address and
+- `worker/`: the Worker, its Wrangler config and its tests. `worker/src/queue.ts` reads the event queue and
+  `worker/src/events.ts` reads each event. `worker/src/db` is its database schema and `worker/migrations` its
+  migrations; `drizzle.config.ts` generates them. `shared/syncWorker.ts` is its address and
   how the panel and the Offers page connect to it.
