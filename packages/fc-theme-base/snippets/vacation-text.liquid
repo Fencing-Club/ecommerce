@@ -1,0 +1,59 @@
+{% doc %}
+  The vacation set in Merchant Kit, in the words one of the theme's parts shows, with its dates the short way ("Jan 6").
+  While the notice runs, `notice` is the announcement's line: when orders placed during the vacation ship, or when
+  checkout closes and opens again if orders are paused. While the store is away, `ships` is the ships row's title
+  ("Ships Jan 6", or "Checkout opens Jan 5" when orders are paused), `away` its detail, and `cart` the cart's Shipping
+  row ("Shipping, ships Jan 6"). Renders nothing at other times, or without a vacation. See docs/shopify-vacation.md.
+  Shopify puts a line break before a rendered snippet's output, so strip what you capture.
+
+  @param {string} text - Which words: `notice`, `ships`, `away` or `cart`.
+
+  @example
+  {%- capture vacation_ships -%}{%- render 'vacation-text', text: 'ships' -%}{%- endcapture -%}
+  {%- assign vacation_ships = vacation_ships | strip -%}
+{% enddoc %}
+{%- liquid
+  capture phase
+    render 'vacation-phase'
+  endcapture
+  assign phase = phase | strip
+  if phase == 'soon' or phase == 'away'
+    assign vacation = shop.metafields['app--459324915713'].vacation.value
+    assign starts = vacation.startsOn | date: '%s' | plus: 43200 | date: '%b %-d'
+    assign ends = vacation.endsOn | date: '%s' | plus: 43200 | date: '%b %-d'
+    assign opens = vacation.endsOn | date: '%s' | plus: 129600 | date: '%b %-d'
+    assign ships = vacation.shipsOn | date: '%s' | plus: 43200 | date: '%b %-d'
+    assign paused = false
+    if vacation.orders == 'pause'
+      assign paused = true
+    endif
+    if text == 'notice'
+      if paused and phase == 'soon'
+        echo 'general.vacation.paused_soon' | t: starts: starts, ends: ends
+      elsif paused
+        echo 'general.vacation.paused_away' | t: ends: ends, opens: opens
+      elsif phase == 'soon'
+        echo 'general.vacation.keep_soon' | t: starts: starts, ends: ends, ships: ships
+      else
+        echo 'general.vacation.keep_away' | t: ships: ships
+      endif
+    elsif phase == 'away'
+      case text
+        when 'ships'
+          if paused
+            echo 'general.vacation.opens' | t: date: opens
+          else
+            echo 'general.vacation.ships' | t: date: ships
+          endif
+        when 'away'
+          echo 'general.vacation.away_through' | t: date: ends
+        when 'cart'
+          if paused
+            echo 'general.vacation.opens' | t: date: opens
+          else
+            echo 'general.vacation.cart_ships' | t: date: ships
+          endif
+      endcase
+    endif
+  endif
+-%}

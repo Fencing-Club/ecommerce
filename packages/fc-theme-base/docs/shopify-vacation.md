@@ -1,0 +1,30 @@
+# Vacation
+
+While the store is away, Merchant Kit's Vacation page holds the dates: the first and last day away, the day orders
+ship, whether orders keep coming in or checkout closes, and how many days ahead the notice runs. The theme reads them
+from the app-owned `vacation` shop metafield and draws vacation with its own parts, so Merchant Kit's notice embed and
+Ship date block stay off. The rules and phases are Merchant Kit's (`apps/merchant-kit/docs/vacation.md`).
+
+`snippets/vacation-phase.liquid` gives where today falls: upcoming, soon (the notice runs ahead of the first day),
+away, or over. `snippets/vacation-text.liquid` gives the words each part shows, with the dates written the short way,
+and nothing outside their phases.
+
+| Part | When | Keep taking orders | Pause orders |
+| --- | --- | --- | --- |
+| Announcement bar | Soon | "Orders placed Dec 24 to Jan 4 ship Jan 6." | "Checkout closes Dec 24 to Jan 4." |
+| Announcement bar | Away | "Orders placed now ship Jan 6." | "We're away through Jan 4. Checkout opens again Jan 5." |
+| Product page ships row | Away | "Ships Jan 6 / We're away through Jan 4" | "Checkout opens Jan 5 / We're away through Jan 4" |
+| Cart's Shipping row | Away | "Shipping, ships Jan 6" | "Checkout opens Jan 5" |
+
+## The announcement
+
+An **Announcement** block set to show **Vacation** fills in its line from the vacation and keeps its own title and
+link. Before the store is away it leads the bar's rotation, and while the store is away it's the only announcement, so
+no one misses it. The carousel (`assets/fc-carousel.js`) puts a slide marked `data-carousel-first` first and shows
+only a slide marked `data-carousel-only`; the bar's styles hide the others and the arrows until it runs.
+
+## The ships row and cart
+
+While the store is away, the ships row under the buy buttons says when an in-stock variant ships, with no countdown,
+or when checkout opens again. A variant on pre-order keeps its own ship date. The cart's Shipping row shows only when
+shipping is free, as at other times, and its label carries the ship date.

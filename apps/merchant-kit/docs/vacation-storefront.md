@@ -32,6 +32,7 @@ a daylight saving change can't move a date to the day before.
 ## Themes that draw their own
 
 A theme can read the metafield and draw vacation with its own parts, and leave the embed off. Fencing Club's theme
-(`packages/fc-theme-base`) does: its announcement block has a vacation source, its product page's ships row counts
-from `shipsOn`, and its cart's Shipping row reads "Shipping, ships Jan 6". The Vacation page's setup guide has **My
+(`packages/fc-theme-base`, its `docs/shopify-vacation.md`) does: its announcement block has a vacation source, which
+leads the bar before the store is away and is its only announcement while away; its product page's ships row counts
+from `shipsOn`; and its cart's Shipping row reads "Shipping, ships Jan 6". The Vacation page's setup guide has **My
 theme shows the notice** for these themes, which skips the embed's step.
