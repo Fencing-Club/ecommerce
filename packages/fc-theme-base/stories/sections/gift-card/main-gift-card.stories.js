@@ -140,7 +140,7 @@ export const TurnedOff = {
   render: story({ enabled: false }),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: 'This gift card no longer works.' })).toBeVisible();
-    await expect(canvas.getByText(/with the card ending in WH2D, and we’ll sort it out\./)).toBeVisible();
+    await expect(canvas.getByText(/with the card ending in WH2D, and we’ll help\./)).toBeVisible();
     await expect(canvas.getByRole('link', { name: shop.email })).toHaveAttribute('href', `mailto:${shop.email}`);
     await expect(canvas.queryByText('GZ7K 4MPX 9QTR WH2D')).toBeNull();
   },
@@ -172,6 +172,6 @@ export const NoStoreEmail = {
   render: story({ enabled: false }, { shop: { ...shop, email: '' } }),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: 'This gift card no longer works.' })).toBeVisible();
-    await expect(canvas.queryByText(/sort it out/)).toBeNull();
+    await expect(canvas.queryByText(/we’ll help/)).toBeNull();
   },
 };

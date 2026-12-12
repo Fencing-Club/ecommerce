@@ -768,7 +768,7 @@
       "heading_disabled": "This gift card no longer works.",
       "heading_expired": "This gift card has expired.",
       "subtext": "Spend it on anything, over as many orders as you like.",
-      "help_html": "Email {{ email }} with the card ending in {{ last_four }}, and we’ll sort it out.",
+      "help_html": "Email {{ email }} with the card ending in {{ last_four }}, and we’ll help.",
       "expired_on": "It expired on {{ date }}.",
       "balance": "Balance: {{ balance }}",
       "balance_left": "Balance: {{ balance }} left of {{ initial }}",
