@@ -272,8 +272,7 @@ it changed:
 
 - when anyone opens the Rewards page, and after each save there;
 - through [the sync Worker](sync-worker.md), when any discount changes (`discounts/create`, `discounts/update`,
-  `discounts/delete`, which it already hears) or any shipping profile changes (`profiles/create`, `profiles/update`,
-  `profiles/delete`, which it adds);
+  `discounts/delete`) or any shipping profile changes (`profiles/create`, `profiles/update`, `profiles/delete`);
 - and once a day, which catches a webhook Shopify gave up on.
 
 ## On the storefront
@@ -369,12 +368,14 @@ progress states" board on the Cart page.
 
 Rewards adds:
 
-- `read_shipping` and `write_shipping`, for the free shipping rates and the profile webhooks;
+- `write_shipping`, for the free shipping rates and the profile webhooks;
 - `write_delivery_customizations`, to hide the free rate from customers a rule leaves out;
 - `write_validations`, to make the validation;
 - `write_files`, to upload custom gift photos;
-- `read_themes`, to check the live theme shows rewards;
-- `read_orders` and `read_inventory`, for results and product gifts' cost per item;
+- `read_inventory`, for product gifts' stock and cost per item;
+- `read_customers`, for the customer tags the page suggests, until `write_customers` covers it;
+- `read_themes`, to check the live theme shows rewards, with the theme app extension;
+- `read_orders`, for results;
 - `write_customers`, to tag customers who got a gift.
 
 The order webhooks need Shopify's approval for protected customer data, even though the app keeps none. The product
