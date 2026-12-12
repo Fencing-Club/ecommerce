@@ -43,6 +43,17 @@
     },
     "breadcrumb_home": "Home",
     "free_shipping": "Free US shipping over {{ amount }}",
+    "rewards": {
+      "gift_remaining_html": "Add {{ amount }} to unlock a free gift",
+      "shipping_remaining_html": "Add {{ amount }} to unlock free US shipping",
+      "unlocked": "Every reward unlocked",
+      "free_gift": "Free gift",
+      "free_shipping": "Free US shipping",
+      "free_gift_words": "a free gift",
+      "free_shipping_words": "free US shipping",
+      "stop": "{{ reward }} at {{ amount }}",
+      "summary": "{{ rewards }}."
+    },
     "meta": {
       "tagged": "tagged \"{{ tags }}\"",
       "page": "Page {{ page }}",
@@ -394,15 +405,6 @@
     "modules": {
       "option": "{{ option }} for {{ item }}"
     },
-    "rewards": {
-      "shipping_remaining_html": "Add {{ amount }} more for free US shipping",
-      "gift_remaining_html": "Add {{ amount }} more for free {{ gift }}",
-      "any_gift_remaining_html": "Add {{ amount }} more for a free gift",
-      "stop": "{{ reward }} at {{ amount }}",
-      "free_shipping": "free US shipping",
-      "any_gift": "a free gift",
-      "summary": "{{ rewards }}."
-    },
     "reviews": {
       "write": "Write a review",
       "filters": "Filter reviews",
@@ -516,29 +518,6 @@
       },
       "mega_menu": {
         "view": "View",
-        "tool": "Interactive tool",
-        "sizing_title": "Sizing guide",
-        "sizing_description": "Measure once, order the right fit.",
-        "weapon_builder_title": "Weapon Builder",
-        "weapon_builder_description": "Choose your blade, guard, grip and pommel. We build, wire and test it before it ships.",
-        "weapon_builder_action": "Build a weapon",
-        "kits_1_title": "Practice Kits",
-        "kits_1_description": "Everything you need to start training: mask, jacket, glove and a practice weapon.",
-        "kits_2_title": "Electric Kits",
-        "kits_2_description": "Competition-ready electric sets with lamé, body cord and a tested weapon.",
-        "kit_builder_title": "Build Your Own Kit",
-        "kit_builder_description": "Bundle any weapon, mask, jacket and more into one kit.",
-        "kit_builder_action": "Build a kit",
-        "cards": {
-          "shoes": "Grippy soles and lunge support.",
-          "socks": "Knee-high and moisture-wicking.",
-          "wheel_bags": "Rolling bags for a full kit.",
-          "carry_bags": "Carry for a single weapon.",
-          "kids": "Club sets sized for juniors.",
-          "scoring_systems": "FIE machines and repeaters.",
-          "reels_and_floor_cables": "Reels and floor cabling.",
-          "repair_tools": "Testers, tips and spares."
-        },
         "shop_all": "Shop all {{ title }}"
       }
     },
@@ -613,14 +592,6 @@
       "try_again": "Try again",
       "open_cart_page": "Open cart page",
       "loading": "Loading your cart",
-      "free_shipping_remaining_html": "<strong>{{ amount }}</strong> away from free US shipping",
-      "gift_remaining_html": "<strong>{{ amount }}</strong> away from a free gift",
-      "another_gift_remaining_html": "<strong>{{ amount }}</strong> away from another free gift",
-      "rewards_unlocked": "Every reward unlocked",
-      "free_shipping_unlocked": "Free US shipping unlocked",
-      "free_shipping_unlocked_short": "Free US shipping",
-      "gift_unlocked": "Free gift unlocked",
-      "gift_unlocked_short": "Free gift",
       "gift_ready": "Your free gift is ready",
       "gift_tier_ready": "Your {{ amount }} gift is ready",
       "gift_ready_body": "Pick one and it's added to your order at no cost.",

@@ -10,14 +10,11 @@
   border-bottom: 0.1rem solid var(--border);
 }
 
-.search-results__title {
-  margin: 0;
-  font-family: var(--font-heading-family);
+/* The header group keeps the page title's scale: an Extra large heading in it is the size the title has always been. */
+.search-results__band .block-heading--xl {
   font-size: 4rem;
-  font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.1rem;
-  color: var(--foreground);
 }
 
 .search-results__form {
@@ -226,9 +223,14 @@
   color: var(--muted-foreground);
 }
 
-/* The Support band block, when it's shown, spans the column. */
+/* The Popular collections block and the Support band block, when they're shown, span the column. */
+.search-results__empty-popular,
 .search-results__empty-support {
   width: 100%;
+}
+
+.search-results__empty-popular:not(:has(.search-results__empty-categories)) {
+  display: none;
 }
 
 /* Page result row */
@@ -318,7 +320,7 @@
     padding-block: 4.4rem 2.6rem;
   }
 
-  .search-results__title {
+  .search-results__band .block-heading--xl {
     font-size: 3.4rem;
   }
 
@@ -368,7 +370,7 @@
     min-width: 0;
   }
 
-  .search-results__title {
+  .search-results__band .block-heading--xl {
     font-size: 2.8rem;
     letter-spacing: -0.06rem;
   }

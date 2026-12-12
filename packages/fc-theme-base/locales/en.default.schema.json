@@ -492,10 +492,6 @@
     "main-list-collections": {
       "name": "Collections list page",
       "settings": {
-        "title": {
-          "label": "Heading",
-          "default": "Collections"
-        },
         "sort": {
           "label": "Sort collections",
           "options__1": {
@@ -582,12 +578,6 @@
         "no_results": {
           "content": "No results"
         },
-        "no_results_info": {
-          "content": "Category shortcuts come from Theme settings > Popular collections."
-        },
-        "empty_categories_label": {
-          "label": "Popular categories label"
-        },
         "empty_help_prompt": {
           "label": "Help prompt"
         },
@@ -615,6 +605,20 @@
         },
         "support_info": {
           "content": "The Support band block under the help prompt starts hidden. Show it from the block list."
+        },
+        "empty_hint": {
+          "label": "Hint"
+        },
+        "empty_contact_label": {
+          "label": "Contact link label",
+          "info": "Links to the contact page."
+        },
+        "show_result_count": {
+          "label": "Show result count"
+        },
+        "results_per_page": {
+          "label": "Results per page",
+          "info": "Products, pages and articles count together."
         }
       }
     },
@@ -766,15 +770,6 @@
     "faq": {
       "name": "FAQ page",
       "settings": {
-        "kicker": {
-          "label": "Kicker"
-        },
-        "heading": {
-          "label": "Heading"
-        },
-        "subtitle": {
-          "label": "Subtitle"
-        },
         "questions_info": {
           "content": "Questions come from the page's FAQ topics, set on the page in admin."
         }
@@ -792,15 +787,6 @@
     "contact_form": {
       "name": "Contact form",
       "settings": {
-        "kicker": {
-          "label": "Kicker"
-        },
-        "heading": {
-          "label": "Heading"
-        },
-        "subtitle": {
-          "label": "Subtitle"
-        },
         "form": {
           "content": "Form"
         },
@@ -915,12 +901,6 @@
     "main_404": {
       "name": "404 page",
       "settings": {
-        "heading": {
-          "label": "Heading"
-        },
-        "text": {
-          "label": "Text"
-        },
         "search_label": {
           "label": "Search label"
         },
@@ -995,10 +975,6 @@
     "main_size_charts": {
       "name": "Size charts directory",
       "settings": {
-        "heading": {
-          "label": "Heading",
-          "info": "Leave empty to use the page title."
-        },
         "columns": {
           "label": "Columns on larger screens",
           "options__1": {
@@ -2227,12 +2203,24 @@
           "info": "The title of the link the card is for, such as Shoes."
         },
         "image": {
-          "label": "Image",
-          "info": "Uses the theme's photo for this card, or the collection's image, when empty."
+          "label": "Image"
         },
         "text": {
           "label": "Text",
           "info": "Uses the start of the collection's description when empty."
+        },
+        "photo": {
+          "label": "Theme photo",
+          "info": "Shows when Image is empty. With None, the card shows the collection's image.",
+          "options__none": "None",
+          "options__shoes": "Shoes",
+          "options__socks": "Socks",
+          "options__wheel_bags": "Wheel bags",
+          "options__carry_bags": "Carry bags",
+          "options__kids": "Kids",
+          "options__scoring_systems": "Scoring systems",
+          "options__reels": "Reels and floor cables",
+          "options__repair_tools": "Repair tools"
         }
       }
     },
@@ -2246,11 +2234,11 @@
         },
         "image": {
           "label": "Image",
-          "info": "Uses the theme's sizing guide photo when empty."
+          "info": "The Photo style's picture. Uses the theme's sizing guide photo when empty."
         },
         "label": {
           "label": "Label",
-          "info": "A small tag above the title, such as Interactive tool."
+          "info": "A small tag above the title in the Tool style, such as Interactive tool."
         },
         "title": {
           "label": "Title"
@@ -2259,10 +2247,12 @@
           "label": "Text"
         },
         "link": {
-          "label": "Link"
+          "label": "Link",
+          "info": "Uses the menu item's link when empty."
         },
         "link_label": {
-          "label": "Button label"
+          "label": "Button label",
+          "info": "The Tool style's button. The Photo style shows View."
         }
       }
     },

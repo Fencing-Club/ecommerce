@@ -9,6 +9,37 @@
         "padding_bottom": 36
       },
       "blocks": {
+        "header": {
+          "type": "group",
+          "static": true,
+          "settings": {
+            "direction": "column",
+            "gap": "md",
+            "align": "stretch",
+            "justify": "start"
+          },
+          "blocks": {
+            "heading": {
+              "type": "heading",
+              "settings": {
+                "heading": "Search results",
+                "tag": "h1",
+                "size": "xl",
+                "alignment": "left"
+              }
+            }
+          },
+          "block_order": [
+            "heading"
+          ]
+        },
+        "popular": {
+          "type": "_popular-collections",
+          "static": true,
+          "settings": {
+            "heading": "Popular categories"
+          }
+        },
         "support-band": {
           "type": "support-band",
           "static": true,
