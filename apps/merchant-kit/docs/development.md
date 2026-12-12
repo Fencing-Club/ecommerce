@@ -41,6 +41,12 @@ and wording, the structured data embed's JSON-LD, the storefront check, the stru
 and the Issues page's wording, and the sync Worker against a fake Shopify and a fake storefront. They run the
 TypeScript source, not the WebAssembly build, so run a sample cart through `function run` after changing the build.
 
+The storefront extension's Liquid renders through liquidjs, which `tests/shopifyLiquid.ts` makes read templates as
+Shopify does in two ways liquidjs doesn't. When `{%-` or `{{-` trims a run of text that's only whitespace, Shopify keeps
+its first character, so a snippet that starts with `{% enddoc %}` and a line break before `{%- liquid` puts that line
+break before its output: strip a captured snippet before comparing it. And Shopify ends `{{` at its first `}`, even
+inside quotes, so a template with a brace in an output tag fails to render.
+
 ## The settings panel and the embedded admin
 
 Both run only inside the Shopify admin. `pnpm exec shopify app dev` serves them on a development store by installing

@@ -1,7 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { readFile } from 'node:fs/promises';
-import { basename } from 'node:path';
-import { Liquid } from 'liquidjs';
 import { chartFixtures, createSizingLiquid, sizingContext, source } from './helpers/sizing-liquid.mjs';
 
 const engine = createSizingLiquid({ cache: true });
@@ -28,28 +25,17 @@ describe('production size-chart Liquid', () => {
     }
   });
 
-  it.each([true, false])('normalizes Shopify capture whitespace while preserving validity %s', async (valid) => {
-    const shopifyEngine = createSizingLiquid({
-      cache: true,
-      fs: {
-        ...new Liquid().options.fs,
-        async readFile(path) {
-          const content = await readFile(path, 'utf8');
-          if (basename(path) === 'size-chart-validity.liquid') return `{{ "\r" }}${content}`;
-          return content;
-        },
-      },
-    });
+  it.each([true, false])('strips the line break Shopify puts before the validity check, keeping its answer %s', async (valid) => {
     const chart = chartFixtures()[0];
     if (!valid) chart.entries.value[0].chest_cm.value = '';
     const context = sizingContext([chart]);
-    expect(await shopifyEngine.renderFile('size-chart-validity', context)).toBe(`\r${valid}`);
-    const page = htmlFragment(await shopifyEngine.renderFile('size-chart-content', context));
+    expect(await engine.renderFile('size-chart-validity', context)).toBe(`\n${valid}`);
+    const page = htmlFragment(await engine.renderFile('size-chart-content', context));
     expect(page.querySelectorAll('table')).toHaveLength(valid ? 1 : 0);
-    const directory = htmlFragment(await shopifyEngine.renderFile('size-chart-directory', context));
+    const directory = htmlFragment(await engine.renderFile('size-chart-directory', context));
     expect(directory.querySelectorAll('a')).toHaveLength(valid ? 1 : 0);
     const product = { metafields: { custom: { size_chart: { value: chart } } } };
-    const drawer = htmlFragment(await shopifyEngine.renderFile('size-chart-flyout', { ...context, product, id: 'SizeChart-product' }));
+    const drawer = htmlFragment(await engine.renderFile('size-chart-flyout', { ...context, product, id: 'SizeChart-product' }));
     expect(drawer.querySelectorAll('dialog')).toHaveLength(valid ? 1 : 0);
   });
 

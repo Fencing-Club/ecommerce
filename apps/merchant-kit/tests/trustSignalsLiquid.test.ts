@@ -12,6 +12,7 @@ import {
   type TrustSignalTranslation
 } from "../shared/trustSignals"
 import { storeValuesFor } from "../shared/trustSignalValues"
+import { shopifyParsing } from "./shopifyLiquid"
 
 // The storefront extension's blocks, rendered with liquidjs and stand-ins for the Shopify filters they use. These
 // tests hold the Liquid to the same rules as signalsFor and storeValuesFor, which the admin's preview uses.
@@ -20,6 +21,7 @@ const read = (path: string) => readFileSync(resolve(extension, path), "utf8")
 const storefrontText: unknown = JSON.parse(read("locales/en.default.json"))
 
 const engine = new Liquid({ root: resolve(extension, "snippets"), extname: ".liquid" })
+shopifyParsing(engine)
 engine.registerTag("schema", {
   parse(_token: TagToken, remainTokens: TopLevelToken[]) {
     const stream = this.liquid.parser.parseStream(remainTokens)

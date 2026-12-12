@@ -30,6 +30,11 @@ It runs at `http://localhost:6107`.
   own cart total.
 - `tests/helpers/shopify-liquid.mjs` holds the stand-ins for Shopify's own tags and filters (`t`, `money`,
   `image_url`, `asset_url`, `form` and the rest). The unit tests and the component lab register the same ones.
+- The same file makes liquidjs read templates as Shopify does (`shopifyParsing`). When `{%-` or `{{-` trims a run of
+  text that's only whitespace, Shopify keeps its first character, so a snippet that starts with `{% enddoc %}` and a
+  line break before `{%- liquid` puts that line break before its output: strip a captured snippet before comparing
+  it. And Shopify ends `{{` at its first `}`, even inside quotes, so a template with a brace in an output tag fails to
+  render.
 - `.storybook/preview.js` writes the CSS variables `layout/theme.liquid` writes: the color schemes from
   `config/settings_data.json` and `snippets/theme-tokens.liquid`. `.storybook/preview-head.html` loads the CSS and
   scripts the layout loads on every page. A story passes `stylesheets` to `snippet()` for the CSS its section adds.
