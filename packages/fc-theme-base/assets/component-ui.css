@@ -353,10 +353,13 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   outline-offset: 0.2rem;
 }
 
+/* The track carries the tile color too: growing it on hover makes it a layer of its own, and the photos' multiply only
+   reaches colors inside that layer. */
 .ui-product-card__track {
   display: flex;
   width: 100%;
   height: 100%;
+  background: var(--muted);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
@@ -572,6 +575,34 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   }
 }
 
+/* Hovering a card clears the way to its photo: the badges and the brand logo fade out and the photo grows a little.
+   The track grows rather than each photo, so the photos' scroll positions stay put. */
+@media (hover: hover) {
+  .ui-product-card__top,
+  .ui-product-card__brand {
+    transition: opacity var(--default-transition-duration) var(--ease-out);
+  }
+
+  .ui-product-card__track {
+    transition: scale var(--duration-enter) var(--ease-out);
+  }
+
+  .ui-product-card:hover .ui-product-card__top,
+  .ui-product-card:hover .ui-product-card__brand {
+    opacity: 0;
+  }
+
+  .ui-product-card--home:hover .ui-product-card__track {
+    scale: 1.04;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .ui-product-card--home:hover .ui-product-card__track {
+    scale: none;
+  }
+}
+
 @media (hover: none) {
   .ui-product-card__quick-view {
     display: none;
@@ -700,6 +731,14 @@ button.ui-product-card__swatch:focus-visible {
 .ui-product-card__swatch[aria-pressed='true'] .swatch {
   outline: 0.15rem solid var(--foreground);
   outline-offset: 0.15rem;
+}
+
+/* A color being pointed at, whose photo shows for now, gets a grey ring; the chosen color keeps the dark one. */
+@media (hover: hover) {
+  button.ui-product-card__swatch:hover:not([aria-pressed='true']) .swatch {
+    outline: 0.15rem solid var(--muted-foreground);
+    outline-offset: 0.15rem;
+  }
 }
 
 .ui-product-card__more-colors {
@@ -1952,10 +1991,17 @@ input:disabled + .ui-checkbox-field__copy {
 
 /* UI/Rating: two rows of stars, the dark one clipped to the rating's share. */
 .ui-rating { display: inline-flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; font-size: var(--text-sm); line-height: 1.4; }
-.ui-rating__stars { position: relative; display: inline-flex; }
-.ui-rating__row { display: inline-flex; gap: 0.2rem; color: var(--input); }
-.ui-rating__row .ui-icon { fill: currentColor; stroke: none; }
-.ui-rating__row--full { position: absolute; inset: 0; overflow: hidden; color: var(--foreground); clip-path: inset(0 calc(100% - var(--rating)) 0 0); }
+.ui-rating__stars { display: inline-flex; gap: 0.2rem; }
+.ui-rating__star { position: relative; display: inline-flex; color: var(--input); }
+.ui-rating__star .ui-icon { fill: currentColor; stroke: none; }
+/* The second star paints the star's share of the rating over the first. Lucide's star spans 2 to 22 of its 24 units,
+   so the share is measured across that width, not the box: 4.3 fills the fifth star's shape 30% of the way. */
+.ui-rating__star .ui-icon + .ui-icon {
+  position: absolute;
+  inset: 0;
+  color: var(--foreground);
+  clip-path: inset(0 calc(100% - (2 + clamp(0, var(--rating) - var(--star), 1) * 20) / 24 * 100%) 0 0);
+}
 .ui-rating__value { color: var(--foreground); font-weight: 600; }
 .ui-rating__count { color: var(--muted-foreground); }
 /* Secondary links, such as the brand and the review count: muted, with the font's own underline. The Pen can't

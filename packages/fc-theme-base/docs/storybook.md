@@ -69,6 +69,9 @@ template, or when a template has no page story.
 The stand-ins only approximate Shopify. `{% form %}` renders nothing, `{% paginate %}` shows only the first page, the
 theme's own images ignore their sizes, and there are no section rendering or store requests. `divided_by` rounds down
 only when the template writes the divisor as a whole number, such as `200`, since liquidjs reads `100.0` as `100`.
+liquidjs reads a variable named `size` that nothing set as the number of globals, where Shopify reads nil, so the
+globals set `size` to nothing; without that, `ui-icon`'s `size | default: 16` drew 5px icons. The shop's Brand entries
+are keyed by the vendor's handle, as on the store, so product cards show the logos of the store catalog's vendors.
 Check sections on the contosocamp store before release.
 
 ## Writing stories

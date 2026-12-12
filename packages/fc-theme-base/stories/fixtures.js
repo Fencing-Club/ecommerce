@@ -75,7 +75,7 @@ export const cardProducts = {
   sale: cardProduct({
     id: 811,
     title: 'FIE 800N Competition Jacket',
-    vendor: 'FWF',
+    vendor: 'Fence With Fun (FWF)',
     price: 23920,
     compare_at_price: 29900,
     // The card shows the first four photos; Navy's photo is the fifth.
@@ -97,7 +97,7 @@ export const cardProducts = {
   /** A single-variant product quick add puts straight in the cart. */
   single: cardProduct({ id: 814, title: 'Fencing Socks, 2 Pack', price: 1800, photos: ['collection-fencing-socks-2-pack.jpg'], variants: 1 }),
   /** A name long enough to need two lines. */
-  longName: cardProduct({ id: 815, title: 'Stretch Fencing Pants 800N FIE with Adjustable Suspenders and Reinforced Knees', vendor: 'Blaise', price: 21900, photos: ['collection-stretch-fencing-pants.jpg'], rating: '800N', fie: 'FIE' }),
+  longName: cardProduct({ id: 815, title: 'Stretch Fencing Pants 800N FIE with Adjustable Suspenders and Reinforced Knees', vendor: 'Blaise Freres (BF)', price: 21900, photos: ['collection-stretch-fencing-pants.jpg'], rating: '800N', fie: 'FIE' }),
 };
 
 export const articles = [
@@ -192,7 +192,7 @@ export const collectionPage = ({ handle = 'clothing', title = 'Clothing', produc
   products_count: count ?? items.length,
   all_products_count: 137,
   filters,
-  all_vendors: ['Fencing Club', 'FWF', 'Blaise', 'Favero'],
+  all_vendors: ['Fencing Club', 'Fence With Fun (FWF)', 'Blaise Freres (BF)', 'Favero'],
   sort_by: '',
   default_sort_by: 'best-selling',
   sort_options: [

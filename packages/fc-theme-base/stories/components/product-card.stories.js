@@ -76,6 +76,13 @@ export const ColorPreview = {
     for (const link of canvas.getAllByRole('link', { name: 'FIE 800N Competition Jacket' })) {
       await expect(link).toHaveAttribute('href', '#product-811');
     }
+
+    // Moving from Navy to Black and choosing it puts the card's own first photo back.
+    await userEvent.hover(navy);
+    await userEvent.click(canvas.getByRole('button', { name: 'Show Black' }));
+    await expect(canvas.queryByAltText('FIE 800N Competition Jacket, photo 5')).not.toBeInTheDocument();
+    await expect(canvas.getByAltText('FIE 800N Competition Jacket, photo 1')).toBeInTheDocument();
+    await expect(segments[1]).toHaveAttribute('data-current');
   },
 };
 

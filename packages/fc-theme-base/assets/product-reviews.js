@@ -216,7 +216,7 @@ if (!customElements.get('product-reviews')) {
 
     setStars(container, rating) {
       const stars = container.querySelector('[role="img"]');
-      stars.style.setProperty('--rating', `${(rating / 5) * 100}%`);
+      stars.style.setProperty('--rating', String(rating));
       // One decimal place, as the theme writes ratings: 5.0, not 5.
       stars.setAttribute('aria-label', this.dataset.ratingLabel.replace('[rating]', rating.toFixed(1)));
     }

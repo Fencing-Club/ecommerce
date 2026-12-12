@@ -39,12 +39,18 @@ const shop = {
   address: { street: '17190 128th Pl NE', city: 'Woodinville', province_code: 'WA', zip: '98072' },
   enabled_payment_types: ['visa', 'master', 'american_express', 'paypal', 'diners_club', 'discover'],
   customer_accounts_enabled: true,
-  // Brand entries other than our own, each with the logo product cards show.
+  // Brand entries other than our own, each with the logo product cards show. As on the store, an entry's handle is
+  // its vendor's handle.
   metaobjects: {
     brand: Object.fromEntries(
-      ['fwf', 'favero', 'blaise', 'asics'].map((handle) => [
-        handle,
-        { title: handle.toUpperCase(), logo: { value: { src: assetUrl(`${handle}.png`), alt: handle.toUpperCase(), width: 240, height: 80 } } },
+      [
+        ['Fence With Fun (FWF)', 'fwf'],
+        ['Favero', 'favero'],
+        ['Blaise Freres (BF)', 'blaise'],
+        ['ASICS', 'asics'],
+      ].map(([vendor, logo]) => [
+        engine.filters.handle(vendor),
+        { title: vendor, logo: { value: { src: assetUrl(`${logo}.png`), alt: vendor, width: 240, height: 80 } } },
       ]),
     ),
   },
@@ -60,7 +66,16 @@ const localization = {
   available_languages: [english, { iso_code: 'fr', endonym_name: 'français' }],
 };
 
-const globals = { settings, shop, localization, routes: { root_url: '/', search_url: '/search', cart_url: '/cart' }, cart: { currency: { symbol: '$' } } };
+const globals = {
+  settings,
+  shop,
+  localization,
+  routes: { root_url: '/', search_url: '/search', cart_url: '/cart' },
+  cart: { currency: { symbol: '$' } },
+  // liquidjs reads a `size` variable nothing set as the number of globals, where Shopify reads nil, so a snippet's
+  // `size | default: 16` drew 5px icons. An empty `size` lets the default apply, as on the store.
+  size: undefined,
+};
 
 /**
  * Renders a snippet or section with the given variables, as `{% render name, ...variables %}` would.

@@ -55,7 +55,7 @@
   background: var(--muted);
 }
 
-.recently-viewed__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.recently-viewed__thumb img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
 
 .recently-viewed__text { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
 /* Long names wrap to three lines, two on phones, then cut off, which keeps most of a name's end, such as its color.

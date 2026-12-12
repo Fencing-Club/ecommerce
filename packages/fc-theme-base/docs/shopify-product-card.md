@@ -6,19 +6,29 @@ product page's recommendations all render it, and its stories render the same sn
 ## What it shows
 
 - **Photo.** Square, on the muted tile, with photos multiplied onto it so white backdrops blend in. A photo that isn't
-  square fits whole inside the tile instead of being cut off. Up to four of the
-  product's images. On pointer screens hovering shows arrows and a progress bar; touch screens swipe and the bar
-  follows. `assets/product-card-gallery.js` runs the arrows and the bar.
+  square fits whole inside the tile instead of being cut off, as every product photo does (see
+  [the product page](shopify-product-page.md)). Up to four of the product's images. On pointer screens hovering shows
+  arrows and a progress bar; touch screens swipe and the bar follows. `assets/product-card-gallery.js` runs the arrows
+  and the bar.
 - **Protection level**, top left, from `custom.protection_rating` and `custom.fie_status` through
   `snippets/ui-protection-badge.liquid`. Non-FIE adds nothing to the rating.
 - **Sale or Sold out**, top right. A sale shows the percentage off the compare price. A sold-out card fades its photo
   and drops the sale.
-- **Brand logo**, bottom left, for other brands only. It comes from the Brand metaobject whose handle matches the
-  vendor's handle, so our own brand, with no entry, shows none.
+- **Brand logo**, bottom left, for other brands only. It comes from the Brand entry (Content > Metaobjects > Brand)
+  whose handle is the vendor's handle: Fence With Fun (FWF) is `fence-with-fun-fwf`. Our own brand has no entry, so it
+  shows none, and a brand without an entry shows none either. Give every other vendor an entry with its logo.
 - **Name**, up to two lines. Its hover underline runs under both lines.
 - **Price row**: the price, the struck compare price, then up to three color swatches and how many more there are.
-  Card prices drop trailing zeros. A color with its own photo is a button: it shows that photo, rings the swatch and
-  points the card's links at that color. Colors without one are plain swatches.
+  Card prices drop trailing zeros. A color with its own photo is a button. Pointing at it, or tabbing onto it, shows
+  that photo for as long as the pointer or focus stays; moving on puts the photo back. Clicking it, or Enter or Space,
+  chooses it: the photo stays, the swatch gets the dark ring and the card's links point at that color. A color under the
+  pointer gets a grey ring. Touch screens choose on tap. Colors without their own photo are plain swatches.
+
+## Hover
+
+On pointer screens, hovering a grid card fades out the badges and the brand logo and grows the photo by 4%, so the
+photo is easier to see. The grey tile stays behind it. With reduced motion the photo doesn't grow. The Pen's Product
+card row draws it as the Hover state, and a color under the pointer as the Color hover state.
 
 ## Photo loading
 

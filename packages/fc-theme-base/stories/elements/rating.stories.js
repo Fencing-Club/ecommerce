@@ -44,6 +44,16 @@ export const Large = {
   },
 };
 
+/** Between whole stars, the last star fills part of the way across its shape: 4.3 fills the fifth 30%. */
+export const PartialStar = {
+  args: { rating: 4.3, count: 7, size: 'md', url: '#reviews' },
+  play: async ({ canvas }) => {
+    const stars = canvas.getByRole('img', { name: 'Rated 4.3 out of 5' });
+    await expect(stars.style.getPropertyValue('--rating')).toBe('4.3');
+    await expect(canvas.getByText('4.3')).toBeVisible();
+  },
+};
+
 /** A single review: only the stars. */
 export const StarsOnly = {
   args: { rating: 4, count: 12, stars_only: true },

@@ -22,6 +22,8 @@ default sort. Everything sits in one column at the text's width, like Overview's
   the row on phones add the count, such as Reviews (126).
 - `review-summary`: the average with `ui-rating` at its large size, Write a review under it, and a bar per star
   rating beside them. Phones leave out the bars, and Write a review spans the sheet.
+- Stars, here and wherever `ui-rating` draws them, fill one by one, and the last one fills by its share across the
+  star's own width: 4.3 fills the fifth star's shape 30% of the way.
 - `review-toolbar`: filter chips, as small `ui-pill` toggles, and the sort, the shared `ui-sort-dropdown` with the
   reviews' own options. A chip only shows when some reviews match it. With photos shows how many reviews have photos.
 - `review-card`: one review, in one column. The reviewer's name and Verified purchase sit on the top line with the

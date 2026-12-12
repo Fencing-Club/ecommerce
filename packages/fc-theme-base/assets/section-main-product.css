@@ -53,7 +53,9 @@
   background: var(--muted);
   cursor: zoom-in;
 }
-.product-gallery__open img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A photo shows whole on the muted tile, as on product cards, so a tall or wide shot isn't cut off. Multiplying lets
+   photos shot on white take the tile color. */
+.product-gallery__open img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
 .product-gallery__open:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 .product-gallery__play {
@@ -244,7 +246,7 @@
   }
   .product-sticky__product { display: flex; flex: 0 1 auto; gap: 1.2rem; align-items: center; min-width: 0; }
   .product-sticky__photo { display: block; flex: none; width: 4.4rem; height: 4.4rem; overflow: hidden; border-radius: 0.8rem; background: var(--muted); }
-  .product-sticky__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .product-sticky__photo img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
   .product-sticky__text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
   .product-sticky__title { display: block; margin: 0; overflow: hidden; color: var(--foreground); font-size: var(--text-sm); font-weight: 600; line-height: 1.4; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
   .product-sticky__nav:not([hidden]) { display: flex; flex: 1 1 auto; gap: 2.8rem; justify-content: center; }
@@ -435,7 +437,8 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  mix-blend-mode: multiply;
 }
 .product-kit__info {
   display: flex;

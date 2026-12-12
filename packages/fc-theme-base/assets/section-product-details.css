@@ -207,8 +207,8 @@ html:has(.product-details__sheet[open]) { overflow: hidden; }
    cut to two lines. Phones line it up on the left. */
 .review-caption { display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; max-width: 64rem; color: #fff; text-align: start; }
 .review-caption__who { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; justify-content: flex-start; }
-.review-caption .ui-rating__row { color: rgb(255 255 255 / 0.3); }
-.review-caption .ui-rating__row--full { color: #fff; }
+.review-caption .ui-rating__star { color: rgb(255 255 255 / 0.3); }
+.review-caption .ui-rating__star .ui-icon + .ui-icon { color: #fff; }
 .review-caption__name { font-size: var(--text-sm); font-weight: 600; }
 .review-caption__verified { display: inline-flex; gap: 0.4rem; align-items: center; color: #05df72; /* green-400 */ font-size: var(--text-xs); font-weight: 500; }
 .review-caption__text {

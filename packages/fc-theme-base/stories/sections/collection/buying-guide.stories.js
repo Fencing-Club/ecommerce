@@ -45,7 +45,7 @@ export const Default = {
     await expect(canvas.getByText(/Measure your chest/)).toBeVisible();
     // The template names no popular links menu.
     await expect(canvas.queryByRole('navigation', { name: /Popular in/ })).toBeNull();
-    await expect(canvas.getByRole('img', { name: 'FWF' })).toBeVisible();
+    await expect(canvas.getByRole('img', { name: 'Fence With Fun (FWF)' })).toBeVisible();
     await expect(canvas.queryByRole('img', { name: 'Fencing Club' })).toBeNull();
   },
 };

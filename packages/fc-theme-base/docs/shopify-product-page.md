@@ -18,6 +18,8 @@ the product page still adds the product to it.
   View all photos when there are more. Phones get a carousel that peeks at the next photo, with dots. The badges sit
   over the gallery and the zoom icon on whichever photo is first. As on product cards, the protection badge is top
   left and, while the chosen variant is on sale and in stock, its percent off is top right. Videos show a play icon.
+  Every photo shows whole on the muted tile, multiplied so white backdrops take its color, so a tall blade or a wide
+  shot isn't cut off. The buy bar's photo, Complete the kit's pieces, quick view and recently viewed do the same.
 - `snippets/product-photo-viewer.liquid`: the product's photos and videos in the shared photo viewer
   (`snippets/photo-viewer.liquid`), full size on a dark dialog with the count, arrows and thumbnails. Arrow keys,
   swipes and arrows move between photos, and a thumbnail shows its photo straight away. Close or Escape returns focus to the photo that opened it.

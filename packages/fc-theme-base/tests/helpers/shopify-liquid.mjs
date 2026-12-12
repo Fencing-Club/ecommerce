@@ -308,7 +308,8 @@ export function registerShopifyLiquid(engine, { locale = {}, schemaLocale = {}, 
       typeof format === 'string' ? format.replace(/%[bBdeY]/g, (token) => tokens[token]()) : part({ year: 'numeric', month: 'long', day: 'numeric' });
     return `<time datetime="${escapeAttribute(value)}">${escapeAttribute(label)}</time>`;
   });
-  engine.registerFilter('handle', (value) => String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+  // As Shopify's, with no dash at either end: Fence With Fun (FWF) is fence-with-fun-fwf.
+  engine.registerFilter('handle', (value) => String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
   engine.registerFilter('url_for_vendor', (vendor) => `/collections/vendors?q=${encodeURIComponent(vendor)}`);
   engine.registerFilter('pluralize', (count, singular, plural) => (count === 1 ? singular : plural));
   // Shopify prints nil as null.

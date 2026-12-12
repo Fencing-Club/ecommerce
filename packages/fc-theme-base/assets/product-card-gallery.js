@@ -1,7 +1,9 @@
 /**
  * A product card's photos. The arrows step through them and the progress bar follows the photo in view, including
- * after a swipe on a touch screen. A color button under the photo shows that color's photo, by moving to it when it's
- * one of the card's photos or by putting it first when it isn't, and points the card's links at that color.
+ * after a swipe on a touch screen. Pointing at a color button under the photo, or moving focus to it, previews that
+ * color's photo, and leaving puts the photo back. Choosing the color keeps its photo, rings the swatch and points the
+ * card's links at that color. A color's photo is one of the card's photos, which the card moves to, or another photo,
+ * which takes the first place.
  */
 class ProductCardGallery extends HTMLElement {
   connectedCallback() {
@@ -9,12 +11,43 @@ class ProductCardGallery extends HTMLElement {
     this.segments = [...this.querySelectorAll('.ui-product-card__segment')];
     this.card = this.closest('.ui-product-card');
     this.index = 0;
+    const image = this.firstImage;
+    // The card's own first photo, which a color among the card's photos puts back.
+    this.ownFirst = image && { src: image.getAttribute('src'), srcset: image.getAttribute('srcset'), alt: image.alt };
 
-    this.onSwatch = (event) => {
-      const swatch = event.target.closest('[data-card-swatch]');
-      if (swatch && this.card.contains(swatch)) this.showColor(swatch);
+    // The color button a node sits in, when it's one of this card's.
+    const swatchAt = (node) => {
+      const swatch = node instanceof Element ? node.closest('[data-card-swatch]') : null;
+      return swatch && this.card.contains(swatch) ? swatch : null;
     };
-    this.card?.addEventListener('click', this.onSwatch);
+    this.onSwatchClick = (event) => {
+      const swatch = swatchAt(event.target);
+      if (swatch) this.choose(swatch);
+    };
+    // Touch screens tap to choose, so only a mouse previews.
+    this.onSwatchOver = (event) => {
+      const swatch = swatchAt(event.target);
+      if (swatch && event.pointerType === 'mouse') this.preview(swatch);
+    };
+    this.onSwatchOut = (event) => {
+      if (event.pointerType !== 'mouse' || !swatchAt(event.target) || swatchAt(event.relatedTarget)) return;
+      // A swatch with keyboard focus keeps showing its photo when the pointer leaves.
+      const focused = this.card.querySelector('[data-card-swatch]:focus-visible');
+      if (focused) this.preview(focused);
+      else this.endPreview();
+    };
+    this.onSwatchFocus = (event) => {
+      const swatch = swatchAt(event.target);
+      if (swatch?.matches(':focus-visible')) this.preview(swatch);
+    };
+    this.onSwatchBlur = (event) => {
+      if (swatchAt(event.target) && !swatchAt(event.relatedTarget)) this.endPreview();
+    };
+    this.card?.addEventListener('click', this.onSwatchClick);
+    this.card?.addEventListener('pointerover', this.onSwatchOver);
+    this.card?.addEventListener('pointerout', this.onSwatchOut);
+    this.card?.addEventListener('focusin', this.onSwatchFocus);
+    this.card?.addEventListener('focusout', this.onSwatchBlur);
 
     if (!this.track || this.segments.length < 2) return;
     this.onClick = (event) => {
@@ -37,18 +70,22 @@ class ProductCardGallery extends HTMLElement {
   }
 
   disconnectedCallback() {
-    this.card?.removeEventListener('click', this.onSwatch);
+    this.card?.removeEventListener('click', this.onSwatchClick);
+    this.card?.removeEventListener('pointerover', this.onSwatchOver);
+    this.card?.removeEventListener('pointerout', this.onSwatchOut);
+    this.card?.removeEventListener('focusin', this.onSwatchFocus);
+    this.card?.removeEventListener('focusout', this.onSwatchBlur);
     if (this.onClick) this.removeEventListener('click', this.onClick);
     if (this.onScroll) this.track?.removeEventListener('scroll', this.onScroll);
   }
 
-  show(index) {
+  show(index, { instant = false } = {}) {
     const count = this.segments.length;
     if (count < 2) return;
     this.target = (index + count) % count;
     this.mark(this.target);
-    const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.track.scrollTo({ left: this.target * this.track.clientWidth, behavior: instant ? 'instant' : 'smooth' });
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.track.scrollTo({ left: this.target * this.track.clientWidth, behavior: instant || reduced ? 'instant' : 'smooth' });
   }
 
   mark(index) {
@@ -56,7 +93,52 @@ class ProductCardGallery extends HTMLElement {
     this.segments.forEach((segment, i) => segment.toggleAttribute('data-current', i === index));
   }
 
-  showColor(swatch) {
+  get firstImage() {
+    return this.track?.querySelector('.ui-product-card__image');
+  }
+
+  setFirstPhoto({ src, srcset, alt }) {
+    const image = this.firstImage;
+    if (!image || !src || image.getAttribute('src') === src) return;
+    image.srcset = srcset ?? '';
+    image.src = src;
+    image.alt = alt ?? '';
+  }
+
+  /** Shows a color's photo: moves to it among the card's photos, or puts it first. */
+  showColor(swatch, options) {
+    if (swatch.dataset.photoIndex !== undefined) {
+      // Another color's photo may hold the first place; the card's own goes back.
+      if (this.ownFirst) this.setFirstPhoto(this.ownFirst);
+      this.show(Number(swatch.dataset.photoIndex), options);
+      return;
+    }
+    if (!swatch.dataset.photoSrc) return;
+    this.setFirstPhoto({ src: swatch.dataset.photoSrc, srcset: swatch.dataset.photoSrcset, alt: swatch.dataset.photoAlt });
+    this.show(0, options);
+  }
+
+  /** Shows a color's photo for now, remembering what was in view so it can come back. */
+  preview(swatch) {
+    if (!this.resting) {
+      const image = this.firstImage;
+      this.resting = { index: this.index, src: image?.getAttribute('src'), srcset: image?.getAttribute('srcset'), alt: image?.alt };
+    }
+    this.showColor(swatch, { instant: true });
+  }
+
+  /** Puts back the photo that was in view before the preview. */
+  endPreview() {
+    if (!this.resting) return;
+    const { index, ...photo } = this.resting;
+    this.resting = undefined;
+    this.setFirstPhoto(photo);
+    this.show(index, { instant: true });
+  }
+
+  /** Makes a color the card's current one. */
+  choose(swatch) {
+    this.resting = undefined;
     for (const other of this.card.querySelectorAll('[data-card-swatch]')) {
       other.setAttribute('aria-pressed', String(other === swatch));
     }
@@ -65,16 +147,7 @@ class ProductCardGallery extends HTMLElement {
         link.href = swatch.dataset.url;
       }
     }
-    if (swatch.dataset.photoIndex !== undefined) {
-      this.show(Number(swatch.dataset.photoIndex));
-      return;
-    }
-    const image = this.track?.querySelector('.ui-product-card__image');
-    if (!image || !swatch.dataset.photoSrc) return;
-    image.srcset = swatch.dataset.photoSrcset;
-    image.src = swatch.dataset.photoSrc;
-    image.alt = swatch.dataset.photoAlt;
-    this.show(0);
+    this.showColor(swatch);
   }
 }
 
