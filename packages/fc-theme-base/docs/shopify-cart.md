@@ -131,6 +131,11 @@ section when it ships (see [cookie banner](shopify-cookie-banner.md)).
 - The fill moves to its new width after each cart change.
 - Progress counts the cart total after discounts, as the Reward progress states in the Pen say. Amounts are in the
   store currency and aren't converted, so a cart in another currency shows no rewards.
+- Gift cards earn no free gifts, since gifts are physical and ship with the order. The gift tiers, the gift markers
+  and the fill count the cart without its gift card lines (`cart-gift-total`); a track with no gifts fills to the cart
+  total. Gift cards still count toward free shipping, so its marker and the Shipping row count the whole cart. A cart
+  of only gift cards ships nothing and shows no progress, and a gift card's buy box shows none. What a shopper buys
+  with a gift card counts toward everything, since the card pays at checkout.
 
 ### Free shipping
 
@@ -149,6 +154,8 @@ section when it ships (see [cookie banner](shopify-cookie-banner.md)).
   - Countries: United States only.
   - Combinations: product discounts and order discounts, so a code like WELCOME10 keeps free shipping.
   - Nothing links the discount to the theme setting. Change both together.
+- Gift cards in the cart count toward the minimum, as they do for Shopify's free shipping discount
+  ([free shipping help](https://help.shopify.com/en/manual/discounts/discount-types/free-shipping)).
 
 ### Free gifts
 

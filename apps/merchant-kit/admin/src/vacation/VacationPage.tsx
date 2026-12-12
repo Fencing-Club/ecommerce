@@ -802,7 +802,7 @@ function SetupGuide(props: {
           <>
             <s-text color="subdued">{t("guide.notice.body")}</s-text>
             <s-stack direction="inline" gap="small" alignItems="center">
-              <s-button variant="primary" href={noticeEditorUrl(api.apiKey)} target="_top">
+              <s-button variant="primary" href={noticeEditorUrl(api.appId)} target="_top">
                 {t("guide.notice.action")}
               </s-button>
               <s-button variant="tertiary" loading={busy} onClick={onThemeNotice}>
@@ -816,7 +816,7 @@ function SetupGuide(props: {
           <>
             <s-text color="subdued">{t("guide.shipDate.body")}</s-text>
             <s-stack direction="inline">
-              <s-button variant="primary" href={shipDateEditorUrl(api.apiKey)} target="_top">
+              <s-button variant="primary" href={shipDateEditorUrl(api.appId)} target="_top">
                 {t("guide.shipDate.action")}
               </s-button>
             </s-stack>

@@ -137,7 +137,7 @@
             fetchpriority: image_fetchpriority
         }}
       {%- else -%}
-        <span class="ui-product-card__placeholder"></span>
+        {%- render 'ui-product-placeholder', class: 'ui-product-card__placeholder', icon_size: 32 -%}
       {%- endif -%}
     </a>
 

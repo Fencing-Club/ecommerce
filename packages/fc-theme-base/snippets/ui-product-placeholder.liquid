@@ -1,0 +1,15 @@
+{% doc %}
+  The tile a product without a photo shows wherever its photo would be, as the Pen's No photo state draws it: muted,
+  with an image icon in the middle. It fills the box it sits in; the gallery variant makes its own square with the
+  gallery's corners. The icon is decorative, since the product's name sits beside it.
+
+  @param {string} [class] - More classes, such as ui-product-placeholder--gallery for the product page and quick view.
+  @param {number} [icon_size] - The icon's size in pixels. Default: 20.
+
+  @example
+  {% render 'ui-product-placeholder', class: 'ui-product-placeholder--gallery', icon_size: 48 %}
+{% enddoc %}
+{%- assign placeholder_icon_size = icon_size | default: 20 -%}
+<span class="ui-product-placeholder{% if class != blank %} {{ class }}{% endif %}" aria-hidden="true">
+  {%- render 'ui-icon', icon: 'image', size: placeholder_icon_size -%}
+</span>

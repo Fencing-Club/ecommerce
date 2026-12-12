@@ -9,6 +9,9 @@ query CartInput($includeCollectionIds: [ID!], $excludeCollectionIds: [ID!]) {
     lines {
       id
       quantity
+      reward: attribute(key: "_reward") {
+        value
+      }
       merchandise {
         __typename
         ... on ProductVariant {

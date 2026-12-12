@@ -1,0 +1,23 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "t:name"
+description = "t:description"
+handle = "rewards-validation"
+uid = "221a0400-9724-3daf-805a-dd26104bd61c9683a48e"
+type = "function"
+
+# The Rewards checkout rule: stops checkout when a gift no longer earns its place. See docs/rewards.md.
+[[extensions.targeting]]
+target = "cart.validations.generate.run"
+input_query = "src/cart_validations_generate_run.graphql"
+# The gift tiers, on the validation, also give the query the customer tags and the custom gifts' cart attributes.
+input_variables = { namespace = "$app", key = "rewards-configuration" }
+export = "cart-validations-generate-run"
+
+[extensions.build]
+command = ""
+path = "dist/function.wasm"
+# The CLI's own typegen needs a package.json here, which pnpm would treat as a project without the codegen binary.
+# See docs/development.md.
+typegen_command = "pnpm exec graphql-code-generator --config codegen.json"

@@ -360,15 +360,26 @@ export function SettingsPage({ api }: { api: AdminApi }) {
   )
 }
 
-/** A DNS value staff copy into their DNS provider, with a button that copies it. */
+/**
+ * A DNS value staff copy into their DNS provider, with a button that copies it. A long one, such as a DKIM key, ends in
+ * an ellipsis; the button copies all of it.
+ */
 function CopyValue({ value, label, onCopy }: { value: string; label: string; onCopy(value: string): void }) {
   return (
     <s-stack direction="inline" alignItems="center" gap="small-300">
-      <s-box maxInlineSize="320px">
-        <s-text>
-          <code style={{ overflowWrap: "anywhere" }}>{value}</code>
-        </s-text>
-      </s-box>
+      <s-text>
+        <code
+          style={{
+            display: "block",
+            maxInlineSize: "320px",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap"
+          }}
+        >
+          {value}
+        </code>
+      </s-text>
       <s-button variant="tertiary" icon="clipboard" accessibilityLabel={label} onClick={() => onCopy(value)} />
     </s-stack>
   )

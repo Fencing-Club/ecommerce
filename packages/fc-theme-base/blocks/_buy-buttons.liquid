@@ -3,7 +3,7 @@
   and, while the chosen variant is in stock, Shopify's express checkout button. A gift card's Send as a gift checkbox
   and recipient fields (`snippets/product-gift-recipient.liquid`) come before the buy row. While the variant is sold
   out and the section's Show the back-in-stock form is on, the back-in-stock form follows. Under them, the static
-  `_buy-list` holds the stock line, the ships row and the trust lines. The buy bar's Add to cart and the modules'
+  `_buy-list` holds the stock line, the ships row, pickup and the trust lines. The buy bar's Add to cart and the modules'
   fields submit this form, found by its id.
 {% enddoc %}
 {%- liquid
@@ -61,6 +61,7 @@
           "blocks": [
             { "type": "_buy-stock" },
             { "type": "_buy-shipping" },
+            { "type": "_buy-pickup" },
             {
               "type": "trust-line",
               "settings": { "content": "custom", "icon": "rotate-ccw", "text": "Free returns", "detail": "30 days in the US" }

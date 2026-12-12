@@ -91,9 +91,9 @@ export function setupSteps(state: SetupState): { step: SetupStep; done: boolean 
 }
 
 /** The theme editor with the vacation notice switched on, ready to save. */
-export const noticeEditorUrl = (apiKey: string) =>
-  `shopify://admin/themes/current/editor?context=apps&template=index&activateAppId=${apiKey}/vacation-notice`
+export const noticeEditorUrl = (appId: string) =>
+  `shopify://admin/themes/current/editor?context=apps&template=index&activateAppId=${appId}/vacation-notice`
 
 /** The theme editor on a product page, adding the Ship date block to its main section. */
-export const shipDateEditorUrl = (apiKey: string) =>
-  `shopify://admin/themes/current/editor?template=product&addAppBlockId=${apiKey}/vacation-ship-date&target=mainSection`
+export const shipDateEditorUrl = (appId: string) =>
+  `shopify://admin/themes/current/editor?template=product&addAppBlockId=${appId}/vacation-ship-date&target=mainSection`

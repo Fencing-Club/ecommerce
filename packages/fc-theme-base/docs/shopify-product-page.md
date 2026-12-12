@@ -48,6 +48,9 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   A variant link (`?variant=`) whose variant has its own photo opens with that photo first, loading as the first
   photo does; each photo keeps its place in the viewer. Every photo shows whole on the muted tile, multiplied so white backdrops take its color, so a tall blade or a wide
   shot isn't cut off. The buy bar's photo, Complete the kit's pieces, quick view and recently viewed do the same.
+  A product without photos gets one muted square with an image icon in the gallery's place
+  (`snippets/ui-product-placeholder.liquid`). Product cards, quick view, cart lines, the buy bar and Complete the kit
+  show the same tile at their own size.
 - `snippets/product-photo-viewer.liquid`: the product's photos and videos in the shared photo viewer
   (`snippets/photo-viewer.liquid`), full size on a dark dialog with the count, arrows and thumbnails. Arrow keys,
   swipes and arrows move between photos, and a thumbnail shows its photo straight away. Close or Escape returns focus to the photo that opened it.
@@ -75,6 +78,8 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   days later. US shoppers see the arrival range first, then the countdown or the day Woodinville stock ships; partner
   stock's arrival range stands alone. The theme's Shipping settings hold the cutoff hour and the day ranges, which
   the search engines' shipping details share (see [Structured data](shopify-structured-data.md)).
+- [Pickup and local delivery](shopify-pickup.md): after the ships row, where the chosen variant can be picked up, with
+  Store details, and local delivery's radius and timing, which the block sets.
 - A variant on [pre-order](shopify-pre-order.md) changes the stock line, the ships row and the buttons' label, and
   puts when it ships on the cart line.
 - `snippets/product-sticky-bar.liquid`: the buy bar, shown once the page's Add to cart scrolls away. The section's
@@ -92,6 +97,10 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   buy box holds extras it would leave out: ticked add-ons, or Bundle and save's Mix and match rows.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look
   (UI/Express checkout in `assets/component-ui.css`). The stock line, the ships row and the trust lines follow.
+- Quantity rules, for a B2B buyer whose catalog sets them: the quantity starts at the minimum and steps by the
+  increment, and `snippets/product-quantity-rules.liquid` puts one line under the buy row with the rules that apply,
+  such as Minimum of 10, increments of 5, maximum of 100, then Volume pricing with a row per price break. Other
+  shoppers see neither.
 - Gift cards: a Send as a gift checkbox above the buy row opens the recipient fields Shopify emails the card with,
   and the cart line names the recipient. See [Gift card recipient](shopify-gift-card-recipient.md).
 - Back in stock: while the chosen variant is sold out, `snippets/product-restock.liquid` shows the Pen's back-in-stock
@@ -104,7 +113,8 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   [Buy box modules](shopify-buy-box-modules.md).
 - Rewards progress: under the trust lines, the cart's rewards bar (`snippets/ui-reward-progress.liquid`, described
   in [Cart rewards](shopify-cart.md#rewards)) counts the cart as it would be with this variant added, unless it's in
-  the cart already. It's left out without rewards.
+  the cart already. Gift cards in the cart count toward free shipping but not the gifts. A gift card's own buy box
+  leaves it out, as it does when the store has no rewards.
 
 ## Product details
 
@@ -135,8 +145,9 @@ saying what the product is missing and where to add it, left out of the links. S
   date.
 - Disclosures (`_product-disclosures`) shows the product's required safety and regulatory warnings: Shopify's product
   disclosures (`shopify.disclosure`) set to show on the product page, through `snippets/product-disclosures.liquid`, in
-  one disclosure whose summary names each and opens to show them. **Open by default** starts it open. It's left out
-  of the links.
+  one [accordion](shopify-accordion.md). Closed, its summary names each disclosure beside its symbol, if it has one.
+  Open, the summary keeps the first name over that one's text, and each other one follows under its own symbol and
+  name. **Open by default** starts it open. It's left out of the links.
 - A part carries its label and anchor in `data-product-section` and `id`, so the section's links and the buy bar's
   find it. Related guides and Disclosures carry no label, so they have no link. The links scroll smoothly, unless the shopper asks for less motion, and on
   desktop bring the part's top to the buy bar's bottom edge. A buy bar link to a part further up keeps the header from

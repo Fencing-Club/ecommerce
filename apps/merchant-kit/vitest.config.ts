@@ -16,12 +16,21 @@ export default defineConfig({
         "shared/offer.ts",
         "shared/preview.ts",
         "shared/storefrontOffers.ts",
+        "shared/rewards.ts",
+        "shared/rewardsCheckout.ts",
+        "shared/rewardsShipping.ts",
+        "shared/rewardsAdmin.ts",
+        "shared/storeFacts.ts",
+        "shared/storeFactsSync.ts",
+        "shared/storefrontCheck.ts",
         "shared/vacation.ts",
         "extensions/bundle-discount/src/**/*.ts",
+        "extensions/rewards-*/src/**/*.ts",
         "extensions/vacation-delivery/src/**/*.ts",
         "extensions/vacation-checkout/src/**/*.ts",
         "extensions/bundle-offer-settings/src/offerDraft.ts",
         "admin/src/offers/offerIndex.ts",
+        "admin/src/rewards/rewardsForm.ts",
         "worker/src/**/*.ts"
       ]
     }

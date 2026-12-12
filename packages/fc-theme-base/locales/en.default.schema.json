@@ -2097,6 +2097,25 @@
         }
       }
     },
+    "buy_pickup": {
+      "name": "Pickup and delivery",
+      "settings": {
+        "source": {
+          "content": "Where the chosen variant can be picked up, from Settings > Shipping and delivery > Local pickup: the stores, their ready time and address."
+        },
+        "local_delivery": {
+          "label": "Show local delivery",
+          "info": "Shopify doesn't share local delivery with themes. Match these to Settings > Shipping and delivery > Local delivery. Shows to US shoppers."
+        },
+        "delivery_radius": {
+          "label": "Delivery radius in miles"
+        },
+        "delivery_time": {
+          "label": "Delivery time",
+          "default": "Next business day"
+        }
+      }
+    },
     "buy_rewards": {
       "name": "Rewards progress",
       "settings": {

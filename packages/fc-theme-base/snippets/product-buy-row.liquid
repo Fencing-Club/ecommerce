@@ -2,8 +2,9 @@
   The buy row the product page and quick view share: the quantity and Add to cart, or a disabled Sold out while the
   chosen variant is. A variant on pre-order (`snippets/product-preorder.liquid`) says Pre-order instead, and sends a
   Pre-order property with when it ships, which the cart, checkout and order show. Both submit the product form named
-  by `form_id`. Without the quantity, Bundle and save's packs
-  set it.
+  by `form_id`. The quantity follows the variant's quantity rules, starting at the minimum and stepping by the
+  increment, and the rules and any volume pricing show under the row (`snippets/product-quantity-rules.liquid`).
+  Without the quantity, Bundle and save's packs set it.
 
   @param {object} product - The product.
   @param {object} variant - The chosen variant.
@@ -42,6 +43,10 @@
       name: 'quantity',
       product_title: product.title,
       form_id: form_id,
+      value: variant.quantity_rule.min,
+      min: variant.quantity_rule.min,
+      max: variant.quantity_rule.max,
+      step: variant.quantity_rule.increment,
       disabled: sold_out,
       size: 'lg'
     -%}
@@ -56,3 +61,6 @@
     additional_props: add_props
   -%}
 </div>
+{%- unless quantity == false -%}
+  {%- render 'product-quantity-rules', variant: variant -%}
+{%- endunless -%}

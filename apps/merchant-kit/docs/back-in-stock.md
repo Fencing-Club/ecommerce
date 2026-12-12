@@ -22,7 +22,9 @@ A stock change at any location (the `inventory_levels/update` webhook, filtered 
 that item when anyone waits for it. An hourly sweep catches anything a missed webhook left waiting.
 
 A run sends for each variant shoppers can buy online now: an active product on the online store, with stock for sale
-at the locations that fulfill online orders, or stock that isn't tracked. Each shop sets:
+at the locations that fulfill online orders, or stock that isn't tracked. A store with a password, such as a
+development store, still sends: Shopify gives its products no online store URL, so the email links to the product on
+the store's myshopify.com address, behind the password the shoppers who asked already have. Each shop sets:
 
 - **Minimum stock:** the fewest units for sale before alerts go out, so one returned unit doesn't wake the whole list.
 - **Alerts per unit:** when set, each round emails that many shoppers per unit for sale, oldest requests first, and

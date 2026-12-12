@@ -20,7 +20,7 @@ const saveButton = (saving: boolean) => ({ variant: "primary", loading: saving ?
  */
 export function SaveBar({ id, t, saving, onSave, onDiscard, discardConfirmation }: Props) {
   return (
-    <ui-save-bar id={id} discardconfirmation={discardConfirmation ? "" : undefined}>
+    <ui-save-bar id={id} discardConfirmation={discardConfirmation}>
       <button {...saveButton(saving)} onClick={onSave}>
         {t("saveBar.save")}
       </button>

@@ -73,6 +73,10 @@
                   "type": "_buy-shipping",
                   "settings": {}
                 },
+                "pickup": {
+                  "type": "_buy-pickup",
+                  "settings": {}
+                },
                 "returns": {
                   "type": "trust-line",
                   "settings": {
@@ -86,6 +90,7 @@
               "block_order": [
                 "stock",
                 "shipping",
+                "pickup",
                 "returns"
               ]
             }

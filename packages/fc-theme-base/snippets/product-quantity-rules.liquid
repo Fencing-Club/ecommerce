@@ -1,0 +1,57 @@
+{% doc %}
+  The chosen variant's quantity rules and volume pricing, under the buy row, as the Pen's Quantity rules state draws
+  them. Only a B2B buyer whose catalog sets them sees either: one line with the minimum, increment and maximum that
+  apply, then Volume pricing with a row per price break, starting from the variant's own price at its minimum. Other
+  shoppers see nothing.
+
+  @param {object} variant - The chosen variant.
+
+  @example
+  {% render 'product-quantity-rules', variant: current %}
+{% enddoc %}
+{%- liquid
+  assign rule = variant.quantity_rule
+  assign phrases = ''
+  if rule.min > 1
+    assign phrase = 'products.product.quantity.minimum_of' | t: quantity: rule.min
+    assign phrases = phrases | append: '|' | append: phrase
+  endif
+  if rule.increment > 1
+    assign phrase = 'products.product.quantity.multiples_of' | t: quantity: rule.increment
+    assign phrases = phrases | append: '|' | append: phrase
+  endif
+  if rule.max != null
+    assign phrase = 'products.product.quantity.maximum_of' | t: quantity: rule.max
+    assign phrases = phrases | append: '|' | append: phrase
+  endif
+  # One sentence from the rules that apply, such as "Minimum of 10, increments of 5, maximum of 100".
+  assign phrases = phrases | remove_first: '|' | downcase | split: '|' | join: ', ' | capitalize
+  assign first_quantity = rule.min | default: 1
+-%}
+{%- if phrases != blank or variant.quantity_price_breaks.size > 0 -%}
+  <div class="product-quantity-rules">
+    {%- if phrases != blank -%}
+      <p class="product-quantity-rules__line">{{ phrases }}</p>
+    {%- endif -%}
+    {%- if variant.quantity_price_breaks.size > 0 -%}
+      {%- assign heading_id = 'VolumePricing-' | append: variant.id -%}
+      <div class="product-quantity-rules__pricing">
+        <p class="product-quantity-rules__heading" id="{{ heading_id }}">{{ 'products.product.volume_pricing.title' | t }}</p>
+        <ul class="product-quantity-rules__breaks" role="list" aria-labelledby="{{ heading_id }}">
+          {%- assign price_text = variant.price | money -%}
+          <li class="product-quantity-rules__break">
+            <span class="product-quantity-rules__quantity">{{ first_quantity }}+</span>
+            <span>{{ 'products.product.volume_pricing.price_each' | t: price: price_text }}</span>
+          </li>
+          {%- for price_break in variant.quantity_price_breaks -%}
+            {%- assign price_text = price_break.price | money -%}
+            <li class="product-quantity-rules__break">
+              <span class="product-quantity-rules__quantity">{{ price_break.minimum_quantity }}+</span>
+              <span>{{ 'products.product.volume_pricing.price_each' | t: price: price_text }}</span>
+            </li>
+          {%- endfor -%}
+        </ul>
+      </div>
+    {%- endif -%}
+  </div>
+{%- endif -%}
