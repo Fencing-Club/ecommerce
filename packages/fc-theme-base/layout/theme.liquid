@@ -72,6 +72,10 @@
     <script src="{{ 'details-modal.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'search-form.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'standard-actions-override.js' | asset_url }}" defer="defer"></script>
+    {%- comment -%} Only in the theme editor: the page follows what the merchant selects (docs/theme-editor.md). {%- endcomment -%}
+    {%- if request.design_mode -%}
+      <script src="{{ 'theme-editor.js' | asset_url }}" type="module"></script>
+    {%- endif -%}
 
     {{ content_for_header }}
 

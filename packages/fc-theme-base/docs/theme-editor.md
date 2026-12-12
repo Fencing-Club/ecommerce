@@ -1,0 +1,62 @@
+# Theme editor
+
+How the theme works in Shopify's theme editor: the preview follows what the merchant selects in the sidebar, and
+components hold still while they edit.
+
+## The editor script
+
+`assets/theme-editor.js` is the theme's only editor code. `layout/theme.liquid` loads it only when
+`request.design_mode` is true, so shoppers never download it. It listens for Shopify's
+[editor events](https://shopify.dev/docs/storefronts/themes/best-practices/editor/integrate-sections-and-blocks),
+which bubble to the document from the section's or block's element:
+
+| Event | Fired on | Detail | When |
+| --- | --- | --- | --- |
+| `shopify:section:load` | The section | `sectionId` | The editor adds the section, or renders it again after a change |
+| `shopify:section:unload` | The section | `sectionId` | The editor is about to remove the section or render it again |
+| `shopify:section:select` | The section | `sectionId`, `load` | The merchant selects the section |
+| `shopify:section:deselect` | The section | `sectionId` | The merchant moves on from it |
+| `shopify:block:select` | The block | `blockId`, `sectionId`, `load` | The merchant selects the block |
+| `shopify:block:deselect` | The block | `blockId`, `sectionId` | The merchant moves on from it |
+
+A block's element is the one that carries `{{ block.shopify_attributes }}`, so every block's root element needs them.
+`load` is true when the event comes from the editor rendering the section again rather than from the merchant.
+
+What it does:
+
+- **Carousels** (`fc-carousel`: the announcement bar, the home hero and testimonials) don't autoplay in the editor,
+  from the first load and in every section the editor adds or renders again, so slides don't change under the
+  merchant. Selecting a slide, or a block on one, shows that slide; on the testimonials rail, the page it's on.
+- **Product details** on a phone-width preview: selecting a part opens it in the sheet, as tapping its row does, and
+  moving on closes it. Overview, and every part from 750px, is already on the page, and the editor scrolls to it.
+
+## Hooking a component in
+
+Components hold no editor code. The script drives them through their public methods, so a component that should
+react to the editor gets a method that does the job for shoppers too, such as `show()` or `open()`, and an entry in
+the script's `components` list:
+
+- `element`: the component's custom element name. Every hook waits until it's defined.
+- `ready(element)`: runs for each one on the page when the editor opens it, and in each section the editor adds or
+  renders again.
+- `unload(element)`: runs for each one in a section the editor is about to remove or render again, to undo anything
+  the component did outside itself.
+- `sectionSelect(element)` and `sectionDeselect(element)`: run for each one in the section the merchant selects or
+  moves on from.
+- `blockSelect(element, block)` and `blockDeselect(element, block)`: run for the one around the block the merchant
+  selects or moves on from, with the block's element.
+
+A mega menu that opens a panel when its block is selected would add a `blockSelect` calling the menu's open method
+and a `blockDeselect` calling its close; a cookie banner section would add a `sectionSelect` that shows the banner.
+
+The editor moves a section's element when the merchant reorders sections, and replaces it when a setting changes.
+A component sets itself up in `connectedCallback` and undoes it in `disconnectedCallback`, so both leave it working.
+`fc-carousel` adds its listeners with one `AbortController` and aborts it on disconnect, so a moved carousel doesn't
+step twice per arrow.
+
+## Stories
+
+`Components/Theme editor` (`stories/components/theme-editor.stories.js`) fires the same events, with the detail
+Shopify sends, on the same elements: the hero holds still, shows the slide or block selected, and keeps working after
+the editor renders it again or moves it; testimonials move to a selected quote; product details opens and closes a
+part's sheet on a phone and leaves the page alone from 750px.

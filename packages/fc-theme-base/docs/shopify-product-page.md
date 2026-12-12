@@ -114,7 +114,8 @@ row, so Overview doesn't repeat the product title, and no part has an eyebrow.
   drawn again after each variant loads.
 - `assets/product-details.js` defines `<product-details>`. On phones a part's row moves the part's content into the
   section's one sheet (a modal `<dialog>`) and moves it back on close, so what was picked inside, such as a Reviews
-  filter, stays. Widening past 750px closes the sheet.
+  filter, stays. Widening past 750px closes the sheet. In the theme editor, selecting a part on a phone-width preview
+  opens it the same way ([Theme editor](theme-editor.md)).
 - `assets/recently-viewed.js` defines `<recently-viewed-product>`, which the main product section renders to put the
   product at the front of this browser's Recently viewed list.
 - `assets/photo-gallery.js` scrolls the gallery, the viewer and quick view's photos; its arrows go round, sliding the

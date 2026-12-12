@@ -1,0 +1,136 @@
+import { expect, waitFor, within } from 'storybook/test';
+import { detailsJacket, detailsParts } from '../fixtures.js';
+import { loadModule, loadScript, loadStylesheet, section } from '../liquid.js';
+import { templateSection } from '../templates.js';
+
+/** Fires a theme editor event as Shopify does: on the section's or block's element, bubbling to the document. */
+const editor = (type, target, detail) => target.dispatchEvent(new CustomEvent(`shopify:${type}`, { bubbles: true, detail }));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * `assets/theme-editor.js`, which `layout/theme.liquid` loads only in the theme editor: it hands Shopify's editor
+ * events to the components on the page, so the preview follows what the merchant selects. These stories fire the same
+ * events, with the detail Shopify sends, on the elements Shopify fires them on.
+ */
+export default {
+  title: 'Components/Theme editor',
+  parameters: { layout: 'fullscreen' },
+  loaders: [
+    loadStylesheet('section-home.css'),
+    loadStylesheet('section-product-details.css'),
+    loadStylesheet('component-protection-levels.css'),
+    loadScript('fc-carousel.js'),
+    loadModule('product-details.js'),
+    loadModule('theme-editor.js'),
+  ],
+};
+
+const hero = templateSection('index', 'home-hero');
+const heroSection = { sectionId: 'template--index__hero' };
+
+/**
+ * The hero, as the homepage has it but turning every fifth of a second. In the editor it holds still, and selecting a
+ * slide, or a block on one, shows that slide. When the editor renders the section again after a change, it comes back
+ * still and working, and when the merchant moves it, each arrow press still moves one slide.
+ */
+export const HeroSlides = {
+  args: { autoplay: true, autoplay_speed: 0.2 },
+  render: hero,
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const tab = (number) => canvas.getByRole('tab', { name: `Slide ${number}` });
+    // It turns on its own until the editor's script takes over.
+    await waitFor(() => expect(tab(1)).toHaveAttribute('aria-selected', 'false'));
+    let shell = canvasElement.querySelector('.shopify-section');
+    editor('section:load', shell, heroSection);
+    const shown = canvas.getAllByRole('tab').find((dot) => dot.getAttribute('aria-selected') === 'true');
+    await wait(600);
+    await expect(shown).toHaveAttribute('aria-selected', 'true');
+
+    const slides = [...shell.querySelectorAll('[data-carousel-slide]')];
+    editor('block:select', slides.at(-1), { ...heroSection, blockId: 'slide-3', load: false });
+    await waitFor(() => expect(canvas.getByRole('group', { name: `${slides.length} of ${slides.length}` })).toBeVisible());
+    await expect(tab(slides.length)).toHaveAttribute('aria-selected', 'true');
+    // A block on the second slide, such as its link, shows that slide.
+    editor('block:select', within(slides[1]).getAllByRole('link', { hidden: true })[0], { ...heroSection, blockId: 'slide-2-button', load: false });
+    await waitFor(() => expect(canvas.getByRole('group', { name: `2 of ${slides.length}` })).toBeVisible());
+
+    // The editor renders the section again: it takes the old one away and puts the new one in its place.
+    editor('section:unload', shell, heroSection);
+    shell.insertAdjacentHTML('afterend', hero(args));
+    const fresh = shell.nextElementSibling;
+    shell.remove();
+    shell = fresh;
+    editor('section:load', shell, heroSection);
+    await wait(600);
+    await expect(tab(1)).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(canvas.getByRole('button', { name: 'Next slide' }));
+    await expect(tab(2)).toHaveAttribute('aria-selected', 'true');
+
+    // Moving the section takes it off the page and puts it back. It starts again from the first slide, still.
+    shell.parentElement.append(shell);
+    await expect(tab(1)).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(canvas.getByRole('button', { name: 'Next slide' }));
+    await expect(tab(2)).toHaveAttribute('aria-selected', 'true');
+    await wait(600);
+    await expect(tab(2)).toHaveAttribute('aria-selected', 'true');
+  },
+};
+
+/** Testimonials, as the homepage has them: selecting a quote moves the rail to the page that shows it. */
+export const TestimonialSelected = {
+  render: templateSection('index', 'testimonials'),
+  play: async ({ canvas, canvasElement }) => {
+    const detail = { sectionId: 'template--index__testimonials', load: false };
+    const quotes = [...canvasElement.querySelectorAll('[data-carousel-slide]')];
+    editor('block:select', quotes.at(-1), { ...detail, blockId: 'quote-4' });
+    await waitFor(() => expect(canvas.getAllByRole('tab').at(-1)).toHaveAttribute('aria-selected', 'true'));
+    editor('block:select', quotes[0], { ...detail, blockId: 'quote-1' });
+    await waitFor(() => expect(canvas.getAllByRole('tab')[0]).toHaveAttribute('aria-selected', 'true'));
+  },
+};
+
+const details = section('product-details', {
+  blocks: detailsParts.filter(({ type }) => ['_product-overview', '_product-specs', '_product-care'].includes(type)),
+  variables: { product: detailsJacket },
+});
+const detailsSection = { sectionId: 'template--product__details', load: false };
+
+/**
+ * Product details on a phone, where every part but Overview is a row. Selecting a part opens it in the sheet, as tapping
+ * its row does, and deselecting it closes the sheet. Overview already shows on the page.
+ */
+export const ProductPartOnPhone = {
+  globals: { viewport: { value: 'mobile2' } },
+  render: () => details({}),
+  play: async ({ canvas }) => {
+    const care = canvas.getByRole('region', { name: 'Care' });
+    const specs = canvas.getByRole('region', { name: 'Specifications' });
+    editor('block:select', care, { ...detailsSection, blockId: 'care' });
+    const sheet = await waitFor(() => canvas.getByRole('dialog', { name: 'Care' }));
+    await expect(within(sheet).getByText('Machine wash cold')).toBeVisible();
+
+    // Moving to another part deselects this one first.
+    editor('block:deselect', care, { ...detailsSection, blockId: 'care' });
+    editor('block:select', specs, { ...detailsSection, blockId: 'specs' });
+    await waitFor(() => expect(canvas.getByRole('dialog', { name: 'Specifications' })).toBeVisible());
+    editor('block:deselect', specs, { ...detailsSection, blockId: 'specs' });
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull());
+
+    editor('block:select', canvas.getByRole('region', { name: 'Overview' }), { ...detailsSection, blockId: 'overview' });
+    await wait(100);
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+  },
+};
+
+/** From 750px every part shows on the page, so selecting one opens nothing; the editor scrolls to it. */
+export const ProductPartOnDesktop = {
+  parameters: { viewport: { options: { wide: { name: 'Wide', styles: { width: '1280px', height: '800px' } } } } },
+  globals: { viewport: { value: 'wide' } },
+  render: () => details({}),
+  play: async ({ canvas }) => {
+    editor('block:select', canvas.getByRole('region', { name: 'Care' }), { ...detailsSection, blockId: 'care' });
+    await wait(100);
+    await expect(canvas.queryByRole('dialog')).toBeNull();
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
+  },
+};
