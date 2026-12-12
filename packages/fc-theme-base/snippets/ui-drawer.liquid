@@ -3,7 +3,8 @@
   @param {string} id - Unique dialog ID.
   @param {string} title - Accessible drawer title.
   @param {string} close_label - Accessible close-button label.
-  @param {string} content - Drawer body HTML.
+  @param {string} content - Drawer body HTML. Inside a `<template data-drawer-later>`, it goes in when the drawer first
+    opens, so a long body stays off the page until it's wanted.
   @param {string} [trigger] - HTML with data-drawer-open and aria-controls matching id.
   @param {string} [description] - Optional plain-text subtitle.
   @param {string} [footer] - Optional persistent footer HTML.

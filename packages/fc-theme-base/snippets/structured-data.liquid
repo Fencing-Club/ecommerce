@@ -532,6 +532,23 @@
       ]
     }
   {%- endcapture -%}
+  {%- comment -%}
+    The template's indentation is about 40% of the graph on a product with many variants. Values never hold a raw line
+    break, since `json` escapes it, so each pass takes two spaces off the start of every line, and the line breaks go
+    last.
+  {%- endcomment -%}
+  {%- capture newline %}
+{% endcapture -%}
+  {%- liquid
+    assign indent = newline | append: '  '
+    for pass in (1..20)
+      unless graph_json contains indent
+        break
+      endunless
+      assign graph_json = graph_json | replace: indent, newline
+    endfor
+    assign graph_json = graph_json | strip_newlines
+  -%}
   <script type="application/ld+json" data-structured-data-provider="fencing-club-theme">
     {{- graph_json | replace: '&', '\u0026' | replace: '<', '\u003c' | replace: '>', '\u003e' -}}
   </script>

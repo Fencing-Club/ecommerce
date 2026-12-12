@@ -684,6 +684,8 @@ export const SizeGuide = {
     await userEvent.click(guide);
     const drawer = canvas.getByRole('dialog', { name: 'Size chart: Underarm protectors' });
     await waitFor(() => expect(drawer).toBeVisible());
+    // The chart waits in a template until the drawer first opens.
+    await expect(within(drawer).getByRole('table', { name: 'Underarm protectors' })).toBeInTheDocument();
     await userEvent.click(within(drawer).getByRole('button', { name: 'Close size chart' }));
     await waitFor(() => expect(guide).toHaveFocus());
   },

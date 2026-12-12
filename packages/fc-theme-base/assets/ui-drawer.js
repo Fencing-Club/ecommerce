@@ -66,7 +66,9 @@ if (!customElements.get('ui-drawer')) {
     show(opener = document.activeElement) {
       if (!this.initialized || typeof this.dialog.showModal !== 'function' || !this.isConnected) return false;
       if (this.dialog.open && this.dataset.state !== 'closing') return true;
+      for (const template of this.dialog.querySelectorAll('template[data-drawer-later]')) template.replaceWith(template.content);
       const wasOpen = this.dialog.open;
+      const from = this.readMotion(wasOpen);
       if (!wasOpen) {
         this.opener = opener;
         this.lockScroll();
@@ -80,35 +82,44 @@ if (!customElements.get('ui-drawer')) {
       this.querySelectorAll('[data-drawer-open]').forEach((trigger) => {
         if (trigger.closest('ui-drawer') === this) trigger.setAttribute('aria-expanded', 'true');
       });
-      this.animateTo(true, wasOpen);
+      this.animateTo(true, from);
       this.panel.querySelector('[data-drawer-close]').focus({ preventScroll: true });
       return true;
     }
 
     hide() {
       if (!this.dialog?.open || this.dataset.state === 'closing') return;
-      this.animateTo(false, true);
+      this.animateTo(false, this.readMotion(true));
     }
 
-    animateTo(open, wasOpen) {
+    /**
+     * Where the panel and backdrop start from, and how long they take. Opening reads these, and the scroll lock reads
+     * the scrollbar, before anything on the page changes, so neither read forces an extra style or layout pass.
+     */
+    readMotion(wasOpen) {
       const panelStyle = getComputedStyle(this.panel);
-      const backdropStyle = getComputedStyle(this.backdrop);
-      const hiddenTransform = `translateX(${panelStyle.getPropertyValue('--drawer-direction').trim() === '-1' ? '-100%' : '100%'})`;
-      const fromTransform = wasOpen ? panelStyle.transform : hiddenTransform;
-      const fromOpacity = wasOpen ? backdropStyle.opacity : '0';
+      const hidden = `translateX(${panelStyle.getPropertyValue('--drawer-direction').trim() === '-1' ? '-100%' : '100%'})`;
+      return {
+        hidden,
+        transform: wasOpen ? panelStyle.transform : hidden,
+        opacity: wasOpen ? getComputedStyle(this.backdrop).opacity : '0',
+        duration: parseFloat(panelStyle.getPropertyValue('--drawer-duration')) || 250,
+      };
+    }
+
+    animateTo(open, { hidden, transform, opacity, duration }) {
       this.cancelTransition();
       this.dataset.state = open ? 'opening' : 'closing';
       const transition = { open, animations: [] };
       this.transition = transition;
-      const duration = parseFloat(panelStyle.getPropertyValue('--drawer-duration')) || 250;
       if (this.motion.matches || typeof this.panel.animate !== 'function') {
         this.finish(transition);
         return;
       }
       const options = { duration, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'both' };
       transition.animations = [
-        this.panel.animate([{ transform: fromTransform }, { transform: open ? 'translateX(0)' : hiddenTransform }], options),
-        this.backdrop.animate([{ opacity: fromOpacity }, { opacity: open ? '1' : '0' }], options),
+        this.panel.animate([{ transform }, { transform: open ? 'translateX(0)' : hidden }], options),
+        this.backdrop.animate([{ opacity }, { opacity: open ? '1' : '0' }], options),
       ];
       Promise.all(transition.animations.map((animation) => animation.finished)).then(
         () => this.finish(transition),

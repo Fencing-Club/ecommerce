@@ -7,6 +7,12 @@ function htmlFragment(html) {
   template.innerHTML = html;
   return template.content;
 }
+/** The size chart drawer as a shopper sees it once open: the drawer puts its waiting chart in on first open. */
+function openedDrawer(html) {
+  const fragment = htmlFragment(html);
+  for (const waiting of fragment.querySelectorAll('template[data-drawer-later]')) waiting.replaceWith(waiting.content);
+  return fragment;
+}
 
 describe('production size-chart Liquid', () => {
   it('uses menu-aligned groups with no lost or duplicated charts in either navigation view', async () => {
@@ -248,7 +254,7 @@ describe('production size-chart Liquid', () => {
   it('uses only the product metadata assignment and leaves out an unassigned chart', async () => {
     const context = sizingContext();
     const product = { title: 'Assigned product', metafields: { custom: { size_chart: { value: context.chart } } } };
-    const assigned = htmlFragment(await engine.renderFile('size-chart-flyout', { ...context, product, id: 'SizeChart-product' }));
+    const assigned = openedDrawer(await engine.renderFile('size-chart-flyout', { ...context, product, id: 'SizeChart-product' }));
     expect(assigned.querySelector('dialog').id).toBe('SizeChart-product');
     expect(assigned.querySelector('dialog [data-chart-content]')).not.toBeNull();
     expect(assigned.querySelector('ui-drawer .ui-drawer--wide')).not.toBeNull();
@@ -270,7 +276,7 @@ describe('production size-chart Liquid', () => {
     const context = sizingContext();
     const chart = chartFixtures()[index];
     const product = { title: 'Not a chart title', metafields: { custom: { size_chart: { value: chart } } } };
-    const fragment = htmlFragment(await engine.renderFile('size-chart-flyout', { ...context, product, id: 'SizeChart-product' }));
+    const fragment = openedDrawer(await engine.renderFile('size-chart-flyout', { ...context, product, id: 'SizeChart-product' }));
     expect(fragment.querySelector('.ui-drawer__title').textContent).toBe(`Size chart: ${source.charts[index].title}`);
     expect(fragment.querySelector('.ui-drawer__description')).toBeNull();
     expect(fragment.querySelectorAll('.ui-drawer__body h1, .ui-drawer__body .size-chart__heading h2')).toHaveLength(0);

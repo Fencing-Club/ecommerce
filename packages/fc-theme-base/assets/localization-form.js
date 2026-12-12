@@ -114,11 +114,11 @@ if (!customElements.get('localization-form')) {
       }
 
       openSelector() {
-        // The mobile sheet is fixed, so it needs the header's live bottom edge. Same
-        // variable, and same source element, as HeaderDrawer uses.
+        // The mobile sheet is fixed, so it needs the header's live bottom edge. Same variable, and same source
+        // element, as HeaderDrawer uses, set on this form rather than the page so only the form restyles.
         const header = document.querySelector('.section-header');
         if (header) {
-          document.documentElement.style.setProperty(
+          this.style.setProperty(
             '--header-bottom-position',
             `${Math.round(header.getBoundingClientRect().bottom)}px`
           );

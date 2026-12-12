@@ -8,10 +8,12 @@ off; turn it off only when another app writes products, articles and breadcrumbs
 
 ## Where it comes from
 
-- `snippets/structured-data.liquid`, in the layout's head: the page node (WebPage, ItemPage, CollectionPage, AboutPage
-  or ContactPage), with the page's meta description as plain text, and the page's main entity: Product or
-  ProductGroup, Blog, BlogPosting. The homepage adds the WebSite, which the store publishes. Collection pages and the
-  collection list render it from their sections instead, so it can list the products or collections that page shows.
+- `snippets/structured-data.liquid`, at the end of the layout's body: the page node (WebPage, ItemPage,
+  CollectionPage, AboutPage or ContactPage), with the page's meta description as plain text, and the page's main
+  entity: Product or ProductGroup, Blog, BlogPosting. The homepage adds the WebSite, which the store publishes.
+  Collection pages and the collection list render it from their sections instead, so it can list the products or
+  collections that page shows. The snippet takes its template's indentation out, which is a large share of a product
+  with many variants.
 - `snippets/ui-breadcrumbs.liquid`: every visible breadcrumb trail writes the same trail as a BreadcrumbList, so the
   breadcrumbs in search results always match the page. A page without visible breadcrumbs has none. Render the trail
   once per page.

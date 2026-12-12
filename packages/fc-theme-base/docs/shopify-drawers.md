@@ -10,6 +10,10 @@ Render caller content with Liquid `capture`, then pass it to `ui-drawer`. Requir
 per instance), `title`, `close_label`, and `content`. Optional parameters are `trigger`, `description`, `footer`,
 `size: 'wide'`, `side: 'start'`, and Shopify block `attributes`.
 
+Content the page doesn't need until the drawer opens, such as a large table, can wait in a
+`<template data-drawer-later>` inside `content`. The drawer puts it in the first time it opens, so the page doesn't
+build it at load.
+
 The trigger HTML belongs inside the component. Include `data-drawer-open`, `aria-haspopup="dialog"`,
 `aria-expanded="false"`, and `aria-controls` matching the dialog ID. Prefer a real page link when equivalent
 content exists, so no-JavaScript and modified clicks retain navigation. Plain titles/labels are escaped; captured
