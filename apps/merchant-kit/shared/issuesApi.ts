@@ -73,7 +73,9 @@ export type IssuesView = {
   fixed: FixedIssue[]
   ignored: IgnoredIssue[]
   chart: { days: ChartDay[]; publishes: PublishRow[]; daysWithResults: number }
-  settings: AlertSettings & { hasPassword: boolean }
+  /** The alert settings, whether the store password is saved, and whether alerts can go out: they're sent from the
+   * shop's own sending domain once it's verified. */
+  settings: AlertSettings & { hasPassword: boolean; canSend: boolean }
 }
 
 /** Whether staff get an email when new errors appear, and where it goes. Null sends it to the store's own email. */

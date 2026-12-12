@@ -23,11 +23,18 @@ export default defineConfig({
         "shared/storeFacts.ts",
         "shared/storeFactsSync.ts",
         "shared/storefrontCheck.ts",
+        "shared/pageMarkup.ts",
+        "shared/jsonSyntax.ts",
+        "shared/markupRules.ts",
+        "shared/checkPlan.ts",
+        "shared/issueReport.ts",
+        "shared/issuesApi.ts",
         "extensions/bundle-discount/src/**/*.ts",
         "extensions/rewards-*/src/**/*.ts",
         "extensions/bundle-offer-settings/src/offerDraft.ts",
         "admin/src/offers/offerIndex.ts",
         "admin/src/rewards/rewardsForm.ts",
+        "admin/src/structured-data/issues/issueWords.ts",
         "worker/src/**/*.ts"
       ]
     }

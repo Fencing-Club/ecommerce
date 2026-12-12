@@ -1212,8 +1212,8 @@
         "label": "Email me when new errors appear",
         "help": "At most 1 email a day. Sent to {{email}}.",
         "change": "Change email",
-        "noSender": "Add a sending domain in Settings to get alerts.",
-        "settings": "Settings",
+        "noSender": "Alerts go out once you verify a sending domain.",
+        "settings": "Email settings",
         "dialog": {
           "heading": "Alert email",
           "label": "Email",

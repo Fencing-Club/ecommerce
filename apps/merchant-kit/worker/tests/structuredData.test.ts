@@ -387,6 +387,10 @@ describe("alerts", () => {
   it("wait for a verified sending domain", async () => {
     await firstCheck()
     expect(world.state.sent).toEqual([])
+    expect((await view()).settings.canSend).toBe(false)
+
+    await verifiedDomain()
+    expect((await view()).settings.canSend).toBe(true)
   })
 })
 

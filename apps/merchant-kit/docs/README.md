@@ -25,6 +25,9 @@ change elsewhere, and sends the emails.
 - [The database](database.md): the Worker's D1 database, its schema and migrations.
 - [Structured data](structured-data.md): the app embed that describes the store to search engines.
 - [The Structured data page](structured-data-page.md): the admin page where staff edit what search engines see.
+- [Structured data checks](structured-data-issues.md): the daily check of every page's JSON-LD, what counts as a
+  problem, alerts and what's kept.
+- [The Issues page](structured-data-issues-page.md): the admin page where staff see and fix what checks found.
 - [Store facts](store-facts.md): the return, shipping, closure and contact facts the embed and themes read.
 - [Development](development.md): function types, builds, sample carts and tests.
 - [Releasing](releasing.md): deploying the app and installing it on a store.
@@ -59,6 +62,9 @@ change elsewhere, and sends the emails.
   which the panel and the Offers page share.
 - `shared/storeFacts.ts` and `shared/storeFactsSync.ts`: the store facts' shape and rules, and their sync with
   Shopify.
+- `shared/pageMarkup.ts`, `shared/markupRules.ts`, `shared/checkPlan.ts` and `shared/issueReport.ts`: reading a
+  page's JSON-LD, the structured data rules, which pages a check reads, and how findings become issues and counts,
+  which the Worker and the Issues page share.
 - `worker/`: the Worker, its Wrangler config and its tests. `worker/src/db` is its database schema and
   `worker/migrations` its migrations; `drizzle.config.ts` generates them. `shared/syncWorker.ts` is its address and
   how the panel and the Offers page connect to it.

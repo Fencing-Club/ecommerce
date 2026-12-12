@@ -1,7 +1,8 @@
 # The database
 
-The Worker keeps each shop's sending domain, email templates and back-in-stock requests and settings in a D1 database
-named `merchant-kit`, bound as `DATA`, through Drizzle. Each shop's tokens stay in the `TOKENS` KV namespace.
+The Worker keeps each shop's sending domain, email templates, back-in-stock requests and settings, and its
+[structured data checks](structured-data-issues.md#whats-kept) in a D1 database named `merchant-kit`, bound as `DATA`,
+through Drizzle. Each shop's tokens stay in the `TOKENS` KV namespace.
 
 - **Schema:** `worker/src/db/schema.ts`. Every row belongs to one shop, by its myshopify domain.
 - **Migrations:** generated from the schema into `worker/migrations`, never written by hand and never changed once
