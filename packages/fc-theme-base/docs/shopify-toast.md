@@ -10,9 +10,13 @@ its behavior and `UI/Toast` in `assets/component-ui.css` its look. The theme loa
   it while the bar shows.
 - **Showing one**: `document.querySelector('ui-toaster').show({ title, body, image, link })` fills in a copy of the
   toast and returns it. `image` is a photo's URL and `link` is `{ label, href }`; each part left out is left out of
-  the toast. A new toast replaces the one showing.
+  the toast. A new toast arrives over the one showing, in the same place, as that one goes.
+- **Look**: a darker edge and a deeper shadow than other cards, so it stands off the site's white pages.
+- **Motion**: it rises and grows into place, then its check pops in. It drops away as it goes. Reduced motion only
+  fades it in and out.
 - **Closing**: after 5 seconds, but not while the pointer is over it or focus is in it. Escape closes it at once, and
-  focus in it goes back where it was when it showed.
+  focus in it goes back where it was when it showed. On touch screens a swipe down or sideways throws it away; a
+  short drag springs back.
 - **Screen readers**: the toaster is a polite live region, so they read each toast as it arrives.
 
 ## Added to cart
