@@ -12,8 +12,15 @@
     {
       "idx": 1,
       "version": "6",
-      "when": 1797099408402,
-      "tag": "0001_structured_data_checks",
+      "when": 1797106492957,
+      "tag": "0001_rewards-results",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797107491270,
+      "tag": "0002_structured_data_checks",
       "breakpoints": true
     }
   ]

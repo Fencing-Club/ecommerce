@@ -251,6 +251,24 @@ function fakeShopify() {
           }
         })
       }
+      if (query.includes("query RewardsOrder") && variables.id === orderId) {
+        const none = { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } }
+        return Response.json({
+          data: {
+            shop: { currencyCode: "USD", rewardsSettings: { jsonValue: state.rewardsSettings } },
+            order: {
+              createdAt: "2026-12-01T00:00:00Z",
+              cancelledAt: null,
+              subtotalPriceSet: { shopMoney: { amount: "180.00" } },
+              totalWeight: "0",
+              customAttributes: state.orderAttributes,
+              shippingAddress: null,
+              shippingLines: { nodes: [] },
+              lineItems: none
+            }
+          }
+        })
+      }
       if (query.includes("mutation BeginGiftEdit") && variables.id === orderId) {
         state.staged = []
         const calculatedOrder = state.editErrors.length > 0 ? null : { id: "gid://shopify/CalculatedOrder/1" }

@@ -1,14 +1,14 @@
 import { expect } from 'storybook/test';
 import { giftCardProduct } from '../fixtures.js';
-import { block, loadStylesheet } from '../liquid.js';
+import { block, loadStylesheet, shop } from '../liquid.js';
 
-// A US shopper paying in dollars, who gets free shipping over the theme's minimum.
-const usStore = { shop: { currency: 'USD' }, cart: { currency: { iso_code: 'USD', symbol: '$' } } };
+// A US shopper paying in dollars, who gets free shipping over Merchant Kit's Rewards minimum.
+const usStore = { shop: { ...shop, currency: 'USD' }, cart: { currency: { iso_code: 'USD', symbol: '$' } } };
 const canada = { country: { iso_code: 'CA', name: 'Canada', currency: { iso_code: 'CAD', symbol: '$' } } };
 
 /**
  * `blocks/trust-line.liquid`: one line of reassurance through `snippets/ui-trust-line.liquid`, an icon and a short
- * sentence, the free shipping line, which reads the cart's minimum from Theme settings > Cart, or a gift card's email
+ * sentence, the free shipping line, which reads the minimum from Merchant Kit's Rewards, or a gift card's email
  * delivery line.
  */
 export default {

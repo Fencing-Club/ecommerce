@@ -533,14 +533,8 @@
         "content": "t:settings_schema.cart.settings.cart_rewards.header"
       },
       {
-        "type": "number",
-        "id": "cart_free_shipping_threshold",
-        "label": "t:settings_schema.cart.settings.cart_rewards.free_shipping.label",
-        "info": "t:settings_schema.cart.settings.cart_rewards.free_shipping.info"
-      },
-      {
         "type": "paragraph",
-        "content": "t:settings_schema.cart.settings.cart_rewards.gifts.content"
+        "content": "t:settings_schema.cart.settings.cart_rewards.source.content"
       },
       {
         "type": "header",

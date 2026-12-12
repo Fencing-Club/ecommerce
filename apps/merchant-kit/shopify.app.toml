@@ -49,10 +49,11 @@ topics = ["inventory_levels/update"]
 uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 filter = "available:>0"
 
-# The sync Worker adds the custom gifts a shopper chose to each new order, so packing slips and invoices list them. The
-# webhook carries only the order's ID; the Worker reads the rest. See docs/rewards.md.
+# The sync Worker adds the custom gifts a shopper chose to each new order, so packing slips and invoices list them, and
+# records the rewards each order got for the Rewards page's results; a cancelled order leaves them. The webhooks carry
+# only the order's ID; the Worker reads the rest. See docs/rewards.md.
 [[webhooks.subscriptions]]
-topics = ["orders/create"]
+topics = ["orders/create", "orders/cancelled"]
 uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 include_fields = ["admin_graphql_api_id"]
 
@@ -67,11 +68,13 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 # settings panel lists every bundle offer with it to rebuild the storefront copy.
 # read_products: the panel's product and collection pickers, and their titles, the Offers page's product check, the
 # Rewards page's gift products, and each variant's price, stock and page for back-in-stock alerts.
-# read_inventory: a gift product's stock and cost per item, and the stock changes that send back-in-stock alerts.
+# read_inventory: a gift product's stock and cost per item, for the Rewards page and its results, and the stock changes
+# that send back-in-stock alerts.
 # read_legal_policies: whether the store has a refund policy, which the Structured data page shows.
-# read_orders and write_order_edits: the sync Worker reads each new order and adds the custom gifts its shopper chose.
-# write_shipping: Rewards keeps its free rate in the shipping zones. It covers reading them too, for the zones, rates
-# and fulfillment time that store facts take from Shopify.
+# read_orders and write_order_edits: the sync Worker reads each new order, adds the custom gifts its shopper chose and
+# records the rewards it got. It reads where an order ships only by country and province, which aren't protected.
+# write_shipping: Rewards keeps its free rate in the shipping zones. It covers reading them too, for the other rates
+# that price free shipping in results, and the zones, rates and fulfillment time that store facts take from Shopify.
 # write_delivery_customizations: the free shipping rate's customer rule.
 # write_validations: the Rewards checkout rule, which stops gifts a cart hasn't earned.
 # write_files: a custom gift's photo, uploaded to the store's Files.
