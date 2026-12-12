@@ -426,16 +426,10 @@ class ProductBundle extends HTMLElement {
       const amount = Number(input.dataset.amount);
       // The picked pack shows the count going to the cart, which can be more than the pack.
       const items = input === pack ? count : Number(input.value);
-      // A fixed amount comes off each item, down to free. A percentage comes off a cart line as Shopify takes it: once,
-      // off the line's total, to the cent. Rows on one variant share a line.
-      const lines = new Map();
+      // As Shopify takes the saving: off each item, a fixed amount down to free or a percentage rounded down to the cent.
+      const off = (price) => (amount > 0 ? Math.min(amount, price) : Math.floor((price * percent) / 100));
       const variants = this.mix && input === pack ? this.rows.rows.map((row) => this.rows.variantOf(row)) : Array(items).fill(this.chosenVariant);
-      for (const variant of variants) {
-        const line = lines.get(variant.id) ?? { subtotal: 0, count: 0 };
-        lines.set(variant.id, { subtotal: line.subtotal + variant.price, count: line.count + 1 });
-      }
-      const saving = ({ subtotal, count }) => (amount > 0 ? Math.min(amount * count, subtotal) : Math.round((subtotal * percent) / 100));
-      const total = [...lines.values()].reduce((sum, line) => sum + line.subtotal - saving(line), 0);
+      const total = variants.reduce((sum, variant) => sum + variant.price - off(variant.price), 0);
       const card = input.closest('[data-pack]');
       card.querySelector('[data-name]').textContent = this.dataset.buyLabel.replace('[count]', String(items));
       card.querySelector('[data-total]').textContent = money(total, this.dataset.currency);

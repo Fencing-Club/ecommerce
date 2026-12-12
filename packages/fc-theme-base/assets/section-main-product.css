@@ -453,7 +453,7 @@
   min-width: 0;
 }
 /* From tablets up the kit card gets the desktop board's roomier spacing, bigger photos and heading. Phones keep the
-   Phone board's tighter card, so a piece's Hand and Size pickers fit on one line. */
+   Phone board's tighter card, where a piece's Hand and Size pickers stack. */
 @media screen and (min-width: 750px) {
   .product-kit {
     gap: 1.4rem;

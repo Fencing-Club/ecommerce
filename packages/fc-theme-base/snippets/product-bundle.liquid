@@ -136,19 +136,18 @@
         assign count = pack_parts[0] | strip | plus: 0
         assign percent = pack_parts[1] | strip | plus: 0
         assign amount = pack_parts[2] | strip | plus: 0
-        assign subtotal = variant.price | times: count
+        # As Shopify takes a pack's saving: off each item, a fixed amount down to free or a percentage rounded down
+        # to the cent (whole cents, so divided_by floors).
         if amount > 0
-          # A fixed amount comes off each item, down to free.
-          assign saving = amount | times: count
-          if saving > subtotal
-            assign saving = subtotal
+          assign off = amount
+          if off > variant.price
+            assign off = variant.price
           endif
         else
-          # As Shopify takes a percentage off a cart line: once, off the line's total, to the cent.
-          assign saving = subtotal | times: percent | divided_by: 100.0 | round
+          assign off = variant.price | times: percent | divided_by: 100
         endif
-        assign total = subtotal | minus: saving
-        assign each = total | times: 1.0 | divided_by: count | round
+        assign each = variant.price | minus: off
+        assign total = each | times: count
         assign each_money = each | money
         assign pack_id = bundle_id | append: '-pack-' | append: count
         assign offer_pack = offer_packs | where: 'quantity', count | first

@@ -40,8 +40,8 @@ export const Packs = {
     const packs = within(canvas.getByRole('radiogroup', { name: 'Bundle and save' }));
     await expect(packs.getByRole('radio', { name: /^Buy 1 / })).toBeChecked();
     await expect(packs.getByRole('radio', { name: /^Buy 1 / })).toHaveAccessibleName('Buy 1 $5.45 each $5.45');
-    // Shopify takes the saving off the line's total, to the cent, so the price per item is rounded from that.
-    await expect(packs.getByRole('radio', { name: /^Buy 3/ })).toHaveAccessibleName('Buy 3 Save 10% $4.90 each $14.71');
+    // As in the cart, 10% comes off each grip rounded down to the cent: 54 of 54.5 cents, so each is $4.91.
+    await expect(packs.getByRole('radio', { name: /^Buy 3/ })).toHaveAccessibleName('Buy 3 Save 10% $4.91 each $14.73');
     await expect(packs.getByRole('radio', { name: /^Buy 10/ })).toHaveAccessibleName('Buy 10 Save 20% $4.36 each $43.60');
     await expect(quantity(canvas)).toHaveValue(1);
 
@@ -65,7 +65,7 @@ export const AnyCount = {
     await userEvent.click(canvas.getByRole('button', { name: /^Increase quantity/ }));
     await userEvent.click(canvas.getByRole('button', { name: /^Increase quantity/ }));
     await expect(packs.getByRole('radio', { name: /^Buy 4 / })).toBeChecked();
-    await expect(packs.getByRole('radio', { name: /^Buy 4 / })).toHaveAccessibleName('Buy 4 Save 10% $4.91 each $19.62');
+    await expect(packs.getByRole('radio', { name: /^Buy 4 / })).toHaveAccessibleName('Buy 4 Save 10% $4.91 each $19.64');
     await expect(packs.getByRole('radio', { name: /^Buy 1 / })).not.toBeChecked();
 
     // Picking a pack again sets the quantity to its size.
@@ -147,7 +147,7 @@ export const DefaultPack = {
   play: async ({ canvas }) => {
     const packs = within(canvas.getByRole('radiogroup', { name: 'Bundle and save' }));
     await expect(packs.getByRole('radio', { name: /^Buy 5/ })).toBeChecked();
-    await expect(packs.getByRole('radio', { name: /^Buy 5/ })).toHaveAccessibleName('Buy 5 Save 15% Most popular $4.63 each $23.16');
+    await expect(packs.getByRole('radio', { name: /^Buy 5/ })).toHaveAccessibleName('Buy 5 Save 15% Most popular $4.64 each $23.20');
     await expect(quantity(canvas)).toHaveValue(5);
   },
 };

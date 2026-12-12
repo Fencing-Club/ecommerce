@@ -98,7 +98,7 @@ describe('how a bundle offer shapes the packs', () => {
   });
 });
 
-describe('fixed amounts and the product form', () => {
+describe('pack prices and the product form', () => {
   const covering = { include: { collections: ['11'], products: [] } };
   const amounts = offer({ ...covering, packs: [{ quantity: 3, amount: 0.5, label: '' }, { quantity: 10, amount: 6, label: '' }] });
   const totals = (page) => [...page.querySelectorAll('[data-total]')].map((total) => total.textContent.trim());
@@ -107,6 +107,13 @@ describe('fixed amounts and the product form', () => {
     const page = renderIn('USD', [amounts]);
     expect(totals(page)).toEqual(['$5.45', '$14.85', '$0.00']);
     expect(page.querySelector('[data-pack]:nth-child(2)').textContent).toContain('Save $0.50 each');
+  });
+
+  it('takes a percentage off each item, rounded down to the cent, as the cart does', () => {
+    // 5% of $5.45 is 27.25 cents, so each grip is $5.18 and five are $25.90, not $25.89 off the line's total.
+    const page = render(offer({ ...covering, packs: [{ quantity: 5, percent: 5, label: '' }, { quantity: 10, percent: 10, label: '' }] }));
+    expect(totals(page)).toEqual(['$5.45', '$25.90', '$49.10']);
+    expect(page.querySelector('[data-pack]:nth-child(2)').textContent).toContain('$5.18 each');
   });
 
   it("doesn't show an offer of fixed amounts to a shopper paying in another currency", () => {

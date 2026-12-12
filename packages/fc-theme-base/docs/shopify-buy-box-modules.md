@@ -53,9 +53,9 @@ add up to. An extra with one variant has no rows and adds one. Add to cart keeps
 `snippets/product-bundle.liquid`: packs to pick, Buy 1 first, each with its price per item, its total and the saving on
 the bigger ones. The quantity stays beside Add to cart, and any count can go to the cart: picking a pack sets the
 quantity, and changing the quantity picks the biggest pack it reaches, as the discount does. That pack's row then shows
-the count, so 2 reads Buy 2 at full price and 6 reads Buy 6 with the five-pack's saving. Each pack's total takes its
-saving off each cart line's total, to the cent, as Shopify does; the price per item is that total shared out. A pack
-bigger than the chosen variant's stock can't be picked.
+the count, so 2 reads Buy 2 at full price and 6 reads Buy 6 with the five-pack's saving. Prices follow Shopify's: the
+saving comes off each item, a percentage rounded down to the cent, so a pack's total is its price per item times its
+count. A pack bigger than the chosen variant's stock can't be picked.
 
 A percentage pack takes that share off. A fixed-amount pack takes its amount off each item, in the store's currency, up
 to the line's total. Liquid can't convert currency, so an offer of fixed amounts hides while the shopper pays in
