@@ -61,9 +61,13 @@ async function connect(request: Request, env: Env) {
 
 const syncTopics = new Set(["discounts/create", "discounts/update", "discounts/delete"])
 
+/** Uninstalling the app, and Shopify's privacy request to erase the shop's data, drop its tokens. */
+const forgetTopics = new Set(["app/uninstalled", "shop/redact"])
+
 /**
- * A discount change rebuilds the shop's copy, and uninstalling the app drops its tokens. A failed rebuild answers 500,
- * so Shopify sends the webhook again.
+ * A discount change rebuilds the shop's copy, and uninstalling or erasing the shop drops its tokens. The app keeps no
+ * customer data, so the customer privacy requests need only an answer. A failed rebuild answers 500, so Shopify sends
+ * the webhook again.
  */
 async function webhook(request: Request, env: Env) {
   const body = await request.arrayBuffer()
@@ -76,7 +80,7 @@ async function webhook(request: Request, env: Env) {
     return new Response(null, { status: 400 })
   }
   try {
-    if (topic === "app/uninstalled") {
+    if (forgetTopics.has(topic)) {
       await forgetShop(env, shop)
     } else if (syncTopics.has(topic)) {
       await syncShop(env, shop)

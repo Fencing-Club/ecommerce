@@ -1,5 +1,5 @@
 /** The sync Worker, which keeps the storefront copy in step when offers change outside the app. See docs/sync-worker.md. */
-export const syncWorkerUrl = "https://fc-bundle-discounts-sync.hoa-preview.workers.dev"
+export const syncWorkerUrl = "https://merchant-kit-sync.hoa-preview.workers.dev"
 
 /**
  * Connects the shop to the sync Worker with the admin's ID token, which the Worker swaps for the shop's offline token

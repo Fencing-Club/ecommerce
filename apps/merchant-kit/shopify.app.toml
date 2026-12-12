@@ -1,9 +1,9 @@
-# Fencing Club's Bundle and save offers: a discount function, its settings panel and the Offers page, with a sync
-# Worker that keeps product pages in step when offers change outside the app.
-# Dev Dashboard app "FC Bundle Discounts" in the Fencing Club organization that holds the contosocamp dev store.
-# See docs/README.md for releasing it.
-client_id = "476885f07df255b9d144ea84421221c9"
-name = "FC Bundle Discounts"
+# Merchant Kit: storefront features that extend Shopify for any store, built for the Shopify App Store. Today it runs
+# Bundle and save offers: a discount function, its settings panel and the Offers page, with a sync Worker that keeps
+# product pages in step when offers change outside the app.
+# Public app "Merchant Kit" in the Fencing Club organization on the Dev Dashboard. See docs/README.md for releasing it.
+client_id = "c8087a9a1300c63084ee7565d4e90bdc"
+name = "Merchant Kit"
 application_url = "https://shopify.dev/apps/default-app-home"
 embedded = true
 
@@ -17,7 +17,13 @@ api_version = "2026-10"
 # uninstalled. See docs/sync-worker.md.
 [[webhooks.subscriptions]]
 topics = ["discounts/create", "discounts/update", "discounts/delete", "app/uninstalled"]
-uri = "https://fc-bundle-discounts-sync.hoa-preview.workers.dev/webhooks"
+uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
+
+# The privacy webhooks every public app answers. The app keeps no customer data, and a shop's redaction drops its
+# tokens. See docs/sync-worker.md.
+[[webhooks.subscriptions]]
+compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 
 [access_scopes]
 # write_discounts: the admin needs it to create and edit the app's discounts, and the settings panel lists every

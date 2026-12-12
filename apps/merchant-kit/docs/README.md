@@ -1,7 +1,8 @@
-# Fencing Club bundle discounts
+# Merchant Kit
 
-A Shopify app that runs Fencing Club's Bundle and save offers. Each offer is an automatic discount made from the app's
-discount function. Staff set its packs and the products it covers in a settings panel on the discount's page, and the
+A Shopify app of storefront features that extend Shopify for any store, built for the Shopify App Store. Fencing Club
+is its first store. Its first feature is Bundle and save offers. Each offer is an automatic discount made from the
+app's discount function. Staff set its packs and the products it covers in a settings panel on the discount's page, and the
 function takes the discount off at checkout. The app's own page in the admin lists every offer, and a small Cloudflare
 Worker keeps product pages in step when offers change elsewhere.
 

@@ -1,8 +1,7 @@
 # The Offers page
 
-The app's home page in the admin, under **Apps > FC Bundle Discounts**, lists every Bundle and save offer. It's an
-admin UI extension on the `admin.app.home.render` target, so Shopify hosts it and the app needs no server. Shopify
-offers that target only to apps on custom distribution, which suits an app for one store.
+The app's home page in the admin, under **Apps > Merchant Kit**, lists every Bundle and save offer. It's an
+admin UI extension on the `admin.app.home.render` target, so Shopify hosts it and the app needs no server.
 
 ## What it shows
 

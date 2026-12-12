@@ -1,7 +1,7 @@
 # Development
 
-Run these from `apps/fc-bundle-discounts`. Shopify CLI commands need a sign-in to the Fencing Club organization on the
-Dev Dashboard that owns the app.
+Run these from `apps/merchant-kit`. Shopify CLI commands need a sign-in to the Fencing Club organization on the Dev
+Dashboard, which owns the app.
 
 ## Function types
 
