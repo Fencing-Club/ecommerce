@@ -10,7 +10,9 @@ export type BandLeadProps = {
 
 /** The white space a band sits below, held by a wrapper because the band's own table is tinted. */
 export const BandLead = ({ children, flush = false }: BandLeadProps) => (
-  <Section style={{ backgroundColor: color.bg, padding: flush ? 0 : `${bandGap}px 0 0` }}>{children}</Section>
+  <Section className="dk-page" style={{ backgroundColor: color.bg, padding: flush ? 0 : `${bandGap}px 0 0` }}>
+    {children}
+  </Section>
 )
 
 export type BandTone = "page" | "surface" | "dark"
@@ -34,7 +36,7 @@ const bandBackground: Record<BandTone, string> = {
 
 const bandClass: Record<BandTone, string> = {
   dark: "px dk-band",
-  page: "px",
+  page: "px dk-page",
   surface: "px dk-surface"
 }
 

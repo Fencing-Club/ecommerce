@@ -159,7 +159,12 @@ export const EmailDocument = ({ preview, title, children }: EmailDocumentProps) 
       <style dangerouslySetInnerHTML={{ __html: documentCss }} />
     </Head>
     <Preview>{preview}</Preview>
-    <Body className="dk-page" style={{ backgroundColor: color.bg, fontFamily: font.body, margin: 0, padding: 0 }}>
+    {/*
+     * No inline background: React Email's Body repeats it on a full-width cell that no class can
+     * reach, which kept the page white beside the email in dark mode. The page colour comes from
+     * the stylesheet's body rule instead, and is the white a client falls back to anyway.
+     */}
+    <Body className="dk-page" style={{ fontFamily: font.body, margin: 0, padding: 0 }}>
       <Container
         className="wrapper dk-card"
         style={{ backgroundColor: color.bg, margin: "0 auto", maxWidth: 600, width: "100%" }}
