@@ -4,21 +4,43 @@
   cart. Mix and match, for a product with options, gives the chosen pack a row of dropdowns per item instead, each
   starting on the chosen variant, so one pack can hold several colors or lengths; `assets/product-form.js` then sends
   the rows' variants in place of this product's own line. `<product-bundle>` (`assets/product-modules.js`) keeps the
-  rows on variants in stock, the quantity and the prices current. The prices show the store's discounts; Shopify
-  applies them in the cart.
+  rows on variants in stock, the quantity and the prices current. The packs come from the product's bundle offer, up
+  to four, each a quantity and a percentage off; Mix and match shows when the offer allows it. The prices show the
+  offer's savings; the bundle discount app applies them in the cart.
 
   @param {object} product - The product.
   @param {object} variant - The chosen variant.
-  @param {string} tiers - The packs after Buy 1, as count:percent off pairs, such as 3:10,5:15,10:20.
+  @param {object} offer - The product's bundle offer, from custom.bundle_offer.
   @param {string} id_prefix - Makes the module's ids unique on the page.
 
   @example
-  {% render 'product-bundle', product: product, variant: current, tiers: '3:10,5:15,10:20', id_prefix: section.id %}
+  {% render 'product-bundle', product: product, variant: current, offer: product.metafields.custom.bundle_offer.value, id_prefix: section.id %}
 {% enddoc %}
 {%- liquid
   assign bundle_id = 'Bundle-' | append: id_prefix
   assign heading_id = bundle_id | append: '-heading'
-  assign packs = '1:0,' | append: tiers | split: ','
+
+  # The offer's packs as count:percent, smallest first: each count padded so the text sort orders them by number.
+  assign sorted = ''
+  for slot in (1..4)
+    assign quantity_key = 'pack_' | append: slot | append: '_quantity'
+    assign percent_key = 'pack_' | append: slot | append: '_percent'
+    assign pack_count = offer[quantity_key].value | plus: 0
+    if pack_count > 1
+      assign padded = pack_count | prepend: '0000' | slice: -4, 4
+      assign pack_percent = offer[percent_key].value | plus: 0
+      assign sorted = sorted | append: ',' | append: padded | append: ':' | append: pack_percent
+    endif
+  endfor
+  assign packs = sorted | remove_first: ',' | split: ',' | sort
+  assign packs = '0001:0' | split: ',' | concat: packs
+  assign mix = false
+  if offer.mix_and_match.value == true
+    assign mix = true
+  endif
+  if product.has_only_default_variant
+    assign mix = false
+  endif
   assign row_prefix = bundle_id | append: '-item-[number]'
   assign item_label = 'products.bundle.item' | t: number: '[number]'
 -%}
@@ -33,12 +55,12 @@
 >
   <div class="product-bundle__head">
     <h2 class="product-bundle__heading" id="{{ heading_id }}">{{ 'products.bundle.heading' | t }}</h2>
-    {%- unless product.has_only_default_variant -%}
+    {%- if mix -%}
       <label class="product-bundle__mix">
         <input type="checkbox" class="ui-checkbox" data-mix>
         {{- 'products.bundle.mix' | t -}}
       </label>
-    {%- endunless -%}
+    {%- endif -%}
   </div>
   <div class="product-bundle__packs" role="radiogroup" aria-labelledby="{{ heading_id }}">
     {%- for pack in packs -%}

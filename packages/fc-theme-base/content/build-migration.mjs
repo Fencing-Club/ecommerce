@@ -97,8 +97,10 @@ export function buildMigrationManifest(sizing, navigation, assignments, pages, c
     ['features', 'Features', 'list.metaobject_reference', entries('definition.product_feature')],
     ['questions', 'Questions', 'list.metaobject_reference', entries('definition.question')],
     ['articles', 'Journal articles', 'list.article_reference'],
-    ['kit', 'Complete the kit', 'list.product_reference'],
-    ['add_ons', 'Add-ons', 'list.product_reference'],
+    // The buy box module (docs/shopify-buy-box-modules.md) and the products Complete the kit or Add to your order lists.
+    // Bundle and save reads custom.bundle_offer, which points to the bundle discount app's offers.
+    ['buy_box_module', 'Buy box module', 'single_line_text_field', [{ name: 'choices', value: JSON.stringify(['Complete the kit', 'Add to your order', 'Bundle and save']) }]],
+    ['sold_with', 'Sold with', 'list.product_reference'],
   ]) {
     resources.push({ key: `definition.${key}`, kind: 'metafield-definition', data: {
       namespace: 'custom', key, name, type, ownerType: 'PRODUCT', ...(validations ? { validations } : {}), access: { storefront: 'PUBLIC_READ' },

@@ -12,7 +12,7 @@ const onVariant = (entry, title) => {
 // foil settles, felt pads in three colors, and a body cord with one variant.
 const foil = onVariant(product('standard-electric-foil-french'), 'Right / #5');
 const extras = ['unic-foil-blade-non-fie', 'foil-felt-pad', 'unic-foil-saber-body-cord'].map(product);
-const withExtras = (main, list) => ({ ...main, metafields: { ...main.metafields, custom: { ...main.metafields?.custom, add_ons: { value: list } } } });
+const withExtras = (main, list) => ({ ...main, metafields: { ...main.metafields, custom: { ...main.metafields?.custom, sold_with: { value: list } } } });
 
 /**
  * `snippets/product-add-ons.liquid`: Add to your order, extras to tick that go to the cart with the product. Ticking

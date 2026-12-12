@@ -1,5 +1,5 @@
 import { expect, waitFor, within } from 'storybook/test';
-import { addOnProducts, kitPieces, productPageProduct } from '../../fixtures.js';
+import { addOnProducts, bundleOffer, kitPieces, productPageProduct } from '../../fixtures.js';
 import { loadModule, loadScript, loadStylesheet, section } from '../../liquid.js';
 import { templateSection } from '../../templates.js';
 
@@ -110,14 +110,18 @@ export default {
   ],
   // Room below the section lets the buy bar's story scroll past the buy row; the theme hides empty divs, so the
   // space holds a non-breaking space. The product page story renders the section without it.
-  render: ({ variant, kit, add_ons, right_hand_only = false, m_on_sale = false, spacer = true }) => {
+  render: ({ variant, module, sold_with, bundle_offer, right_hand_only = false, m_on_sale = false, spacer = true }) => {
     rightHandOnly = right_hand_only;
     mOnSale = m_on_sale;
-    moduleFields = { ...(kit && { kit: { value: kit } }), ...(add_ons && { add_ons: { value: add_ons } }) };
+    moduleFields = {
+      ...(module && { buy_box_module: { value: module } }),
+      ...(sold_with && { sold_with: { value: sold_with } }),
+      ...(bundle_offer && { bundle_offer: { value: bundle_offer } }),
+    };
     const room = spacer ? '<div style="height: 150vh" aria-hidden="true">&nbsp;</div>' : '';
     return `${renderSection(variant)}${room}`;
   },
-  args: { variant: undefined, kit: undefined, add_ons: undefined, right_hand_only: false, m_on_sale: false },
+  args: { variant: undefined, module: undefined, sold_with: undefined, bundle_offer: undefined, right_hand_only: false, m_on_sale: false },
 };
 
 /** As `templates/product.json` sets it up, on size M: the free returns line under the buy box and back-in-stock signups. */
@@ -235,7 +239,7 @@ export const BackInStockSignup = {
 
 /** A piece has a picker for each option, and picking a size that's sold out in the chosen hand moves to a hand in stock. */
 export const CompleteTheKit = {
-  args: { variant: 9204, kit: kitPieces },
+  args: { variant: 9204, module: 'Complete the kit', sold_with: kitPieces },
   play: async ({ canvas, userEvent }) => {
     const kit = within(canvas.getByRole('list', { name: 'Complete the kit' }));
     // This product leads the list, always in; both pieces start ticked in the size picked here, and the button counts
@@ -283,7 +287,7 @@ export const CompleteTheKit = {
 };
 
 export const AddOns = {
-  args: { variant: 9204, add_ons: addOnProducts },
+  args: { variant: 9204, module: 'Add to your order', sold_with: addOnProducts },
   play: async ({ canvas, userEvent }) => {
     const extras = within(canvas.getByRole('group', { name: 'Add to your order' }));
     await expect(extras.getByRole('checkbox', { name: 'Chest protector +$39.00' })).not.toBeChecked();
@@ -310,6 +314,19 @@ export const AddOns = {
     await userEvent.click(add);
     await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9205, 1], [94110, 1], [94131, 1], [94135, 1]]));
     await expect(add).toHaveAttribute('aria-disabled', 'true');
+  },
+};
+
+/** Bundle and save, for small parts: the packs take the quantity's place, and the pack picked is how many go to the cart. */
+export const BundleAndSave = {
+  args: { variant: 9204, module: 'Bundle and save', bundle_offer: bundleOffer },
+  play: async ({ canvas, userEvent }) => {
+    const packs = within(canvas.getByRole('radiogroup', { name: 'Bundle and save' }));
+    await expect(packs.getByRole('radio', { name: /^Buy 1 / })).toBeChecked();
+    await expect(canvas.queryByRole('spinbutton')).not.toBeInTheDocument();
+    await userEvent.click(packs.getByRole('radio', { name: /^Buy 3 / }));
+    await userEvent.click(canvas.getAllByRole('button', { name: 'Add to cart' })[0]);
+    await waitFor(() => expect(cartAdds.at(-1)).toEqual([[9204, 3]]));
   },
 };
 

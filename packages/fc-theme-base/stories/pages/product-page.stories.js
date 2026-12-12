@@ -17,7 +17,7 @@ const product = () => {
     ...main,
     metafields: {
       ...detailsJacket.metafields,
-      custom: { ...detailsJacket.metafields.custom, ...main.metafields.custom, kit: { value: kitPieces } },
+      custom: { ...detailsJacket.metafields.custom, ...main.metafields.custom, buy_box_module: { value: 'Complete the kit' }, sold_with: { value: kitPieces } },
       reviews: main.metafields.reviews,
     },
   };

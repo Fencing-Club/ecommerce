@@ -357,6 +357,20 @@ const buyBoxProduct = ({ id, title, photo, price, options = [], soldOut = [] }) 
   };
 };
 
+/**
+ * A bundle offer, as the bundle discount app's entries hold it: Buy 3 to save 10%, 5 to save 15% and 10 to save 20%,
+ * with Mix and match allowed.
+ */
+export const bundleOffer = {
+  pack_1_quantity: { value: 3 },
+  pack_1_percent: { value: 10 },
+  pack_2_quantity: { value: 5 },
+  pack_2_percent: { value: 15 },
+  pack_3_quantity: { value: 10 },
+  pack_3_percent: { value: 20 },
+  mix_and_match: { value: true },
+};
+
 /** Complete the kit's pieces for the product page story, in the main product's sizes. */
 export const kitPieces = [
   buyBoxProduct({

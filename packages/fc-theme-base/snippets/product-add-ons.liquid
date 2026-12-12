@@ -1,5 +1,5 @@
 {% doc %}
-  Add to your order, inside the buy row's form above Add to cart: extras from custom.add_ons that ride along with this
+  Add to your order, inside the buy row's form above Add to cart: extras from custom.sold_with that ride along with this
   product, such as a spare blade, each a card to tick. A ticked extra goes to the cart with this product
   (`assets/product-form.js` sends the fields marked `data-extra`). An option the extra shares with this product, by
   name, such as blade size on a foil, follows this product's choice and gets no dropdown when the extra offers that
@@ -15,7 +15,7 @@
   @example
   {% render 'product-add-ons', product: product, variant: current %}
 {% enddoc %}
-{%- assign extras = product.metafields.custom.add_ons.value | where: 'available' -%}
+{%- assign extras = product.metafields.custom.sold_with.value | where: 'available' -%}
 {%- capture cards -%}
   {%- for extra in extras -%}
     {%- liquid

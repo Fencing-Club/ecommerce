@@ -3762,26 +3762,32 @@
       }
     },
     {
-      "key": "definition.kit",
+      "key": "definition.buy_box_module",
       "kind": "metafield-definition",
       "data": {
         "namespace": "custom",
-        "key": "kit",
-        "name": "Complete the kit",
-        "type": "list.product_reference",
+        "key": "buy_box_module",
+        "name": "Buy box module",
+        "type": "single_line_text_field",
         "ownerType": "PRODUCT",
+        "validations": [
+          {
+            "name": "choices",
+            "value": "[\"Complete the kit\",\"Add to your order\",\"Bundle and save\"]"
+          }
+        ],
         "access": {
           "storefront": "PUBLIC_READ"
         }
       }
     },
     {
-      "key": "definition.add_ons",
+      "key": "definition.sold_with",
       "kind": "metafield-definition",
       "data": {
         "namespace": "custom",
-        "key": "add_ons",
-        "name": "Add-ons",
+        "key": "sold_with",
+        "name": "Sold with",
         "type": "list.product_reference",
         "ownerType": "PRODUCT",
         "access": {

@@ -48,7 +48,9 @@ vendor's handle), and the product filter fields `custom.weapon` (Weapon), `custo
 `custom.skill_level` (Skill Level), `custom.protection_rating` (Safety Level) and `custom.fie_status` (FIE Rating).
 It defines the product page's fields too: the Product feature and Spec metaobjects, `custom.subtitle`, the spec
 fields and `custom.care_symbols`, `custom.care_note`, `custom.features`, `custom.questions` and `custom.articles`; see
-[product specs](../docs/shopify-product-specs.md). `questions-source.json` holds the store's questions: the pack
+[product specs](../docs/shopify-product-specs.md). It defines the buy box module fields, `custom.buy_box_module` and
+`custom.sold_with`; `custom.bundle_offer` comes with the bundle discount app (see
+[buy box modules](../docs/shopify-buy-box-modules.md)). `questions-source.json` holds the store's questions: the pack
 creates them as Question entries, groups the FAQ page's into FAQ topics, and links them to the FAQ page, the Contact
 page and the collections; see [questions](../docs/shopify-questions.md). Definitions do not populate missing product values or enable
 Search & Discovery filters. See [collection filters](../docs/shopify-collection-filters.md).

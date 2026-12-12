@@ -1,8 +1,10 @@
 # Buy box modules
 
-The product page shows one module with its buttons at most, chosen by the product's fields: Complete the kit for
-uniform pieces, Bundle and save for small parts, and Add to your order for weapons and masks. They follow the Pen's Buy
-box modules board and its Variants board. All three hide while the chosen variant is sold out.
+The product page shows one module with its buttons at most, the one the product's `custom.buy_box_module` names:
+Complete the kit for uniform pieces, Add to your order for weapons and masks, or Bundle and save for small parts. The
+first two list the products in `custom.sold_with`; Bundle and save reads the bundle offer in `custom.bundle_offer`.
+They follow the Pen's Buy box modules board and its Variants board. All three hide while the chosen variant is sold
+out.
 
 `assets/product-modules.js` runs them, and `assets/product-form.js` sends what they add in the same cart add as the
 product: the form's fields marked `data-extra`, each holding a variant's id. Rows on the same variant go as one line.
@@ -19,14 +21,14 @@ the script each variant's price, options and stock, where the store stops sellin
 
 ## Complete the kit
 
-`snippets/product-kit.liquid`, from `custom.kit`: a card under the rewards with this product, then the matching
+`snippets/product-kit.liquid`: a card under the rewards with this product, then the matching
 pieces, ticked, each in the size picked here when it has it. Its outline button adds this product and the ticked
 pieces, and says how many. On phones the card is tighter, as in the Pen's phone board, so a piece's dropdowns fit on
 one line.
 
 ## Add to your order
 
-`snippets/product-add-ons.liquid`, from `custom.add_ons`, above Add to cart: a card per extra, to tick. An option the
+`snippets/product-add-ons.liquid`, above Add to cart: a card per extra, to tick. An option the
 extra shares with this product by name, such as blade size on a foil, follows this product's choice and gets no
 dropdown, as long as the extra offers that value. An extra with nothing in stock for that choice is left out.
 
@@ -37,14 +39,16 @@ add up to. An extra with one variant has no rows and adds one. Add to cart keeps
 ## Bundle and save
 
 `snippets/product-bundle.liquid`, in place of the quantity: packs to pick, Buy 1 first, each with its price per item,
-its total and the saving on the bigger ones. The pack sets the quantity of the chosen variant. Each pack's total takes
+its total and the saving on the bigger ones. The packs come from the product's bundle offer, an entry of the bundle
+discount app's Bundle offer type that many products can share: up to four packs, each a quantity and a percentage off,
+listed smallest first, and whether Mix and match is allowed. The pack sets the quantity of the chosen variant. Each pack's total takes
 its saving off each cart line's total, to the cent, as Shopify does; the price per item is that total shared out. A
 pack bigger than the chosen variant's stock can't be picked.
 
-Mix and match, for a product with options, gives the chosen pack a row of dropdowns per item, each starting on the
+Mix and match, for a product with options when the offer allows it, gives the chosen pack a row of dropdowns per item, each starting on the
 chosen variant, so one pack can hold several colors or lengths. A bigger pack adds rows copying the last, and a smaller
 one drops rows from the end. The rows then go to the cart in place of the product's own line, and the pack's total
 comes from their own prices. With Mix and match on, a pack can draw on every variant's stock.
 
-The packs show the saving; Shopify applies it in the cart. The product page doesn't show Bundle and save yet: the
-fields that set a product's packs are still to be chosen.
+The packs show the saving; the bundle discount app's discount function applies it in the cart, taking the biggest pack
+a product's cart quantity reaches off all of it. Without an offer, the product shows no module.

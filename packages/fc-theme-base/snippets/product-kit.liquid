@@ -1,5 +1,5 @@
 {% doc %}
-  Complete the kit, in a card under the rewards: this product, then the matching pieces from custom.kit, each ticked,
+  Complete the kit, in a card under the rewards: this product, then the matching pieces from custom.sold_with, each ticked,
   with a picker for each of a piece's options, such as Hand and Size, in the order the store lists them, as on the
   product page (`snippets/product-option-selects.liquid`). A piece starts in the size already picked here when it
   has one. Its button sends the buy row's form with the ticked pieces, so this product and the pieces go to the cart
@@ -14,7 +14,7 @@
   @example
   {% render 'product-kit', product: product, variant: current, form_id: form_id, size: chosen_size %}
 {% enddoc %}
-{%- assign pieces = product.metafields.custom.kit.value | where: 'available' -%}
+{%- assign pieces = product.metafields.custom.sold_with.value | where: 'available' -%}
 {%- if pieces.size > 0 -%}
   {%- liquid
     assign heading_id = 'Kit-' | append: product.id
