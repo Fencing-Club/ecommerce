@@ -1,6 +1,13 @@
 import { type AdminQuery, assertNoUserErrors, numericId, request } from "../../../shared/adminApi"
+import type { ResultPeriod, RewardResults } from "../../../shared/rewardsResults"
+import type { AdminApi } from "../adminApi"
+import { workerJson } from "../workerApi"
 
-/** What only the Rewards page reads: customer tags, other discounts, and custom gift photos. */
+/** What only the Rewards page reads: customer tags, other discounts, custom gift photos, and results. */
+
+/** The period's results, from the app's Worker, which records each order that got a reward. */
+export const loadResults = (api: Pick<AdminApi, "idToken">, days: ResultPeriod, signal?: AbortSignal) =>
+  workerJson<RewardResults>(api, `/api/rewards/results?days=${days}`, { signal })
 
 const customerTagsQuery = `#graphql
   query RewardsCustomerTags {

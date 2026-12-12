@@ -213,12 +213,8 @@
         },
         "cart_rewards": {
           "header": "Rewards",
-          "free_shipping": {
-            "label": "Free US shipping minimum",
-            "info": "Cart total after discounts, in the store currency. Shown to US shoppers only. Needs a matching free shipping automatic discount in Shopify admin. Leave blank to turn free shipping off."
-          },
-          "gifts": {
-            "content": "Free gifts are Cart gift entries in Shopify admin, under Content, Metaobjects. Each gift's minimum total sets the cart total that earns it, and gifts with the same minimum are offered as a choice."
+          "source": {
+            "content": "Set up free shipping and free gifts on the Rewards page in Merchant Kit. The cart and the product buy box show them."
           }
         },
         "cart_empty": {

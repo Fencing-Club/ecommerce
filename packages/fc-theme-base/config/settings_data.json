@@ -114,7 +114,6 @@
       "cart_type": "drawer",
       "show_vendor": false,
       "show_cart_note": true,
-      "cart_free_shipping_threshold": 375,
       "cart_empty_link": "shopify://collections/starter-kits",
       "sections": {
         "main-password-header": {

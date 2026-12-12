@@ -3,10 +3,12 @@
 // rewards change outside the app, such as an offer paused on Shopify's Discounts list or the free shipping rate edited
 // in the shipping settings. Shopify reports each change as an event, which waits in an SQS queue the Worker reads each
 // minute, and the Worker rebuilds the copy with the app's own code. It also adds the custom gifts a shopper chose to
-// each new order. Once a day it rebuilds every connected shop's copy and refreshes its store facts from Shopify's
-// shipping settings, once an hour it sends any alerts left waiting, and every five minutes it turns free shipping's
-// rates on or off at its dates. See docs/sync-worker.md and docs/events.md.
+// each new order, and records the rewards each order got for the Rewards page's results. Once a day it rebuilds every
+// connected shop's copy and refreshes its store facts from Shopify's shipping settings, once an hour it sends any
+// alerts left waiting, and every five minutes it turns free shipping's rates on or off at its dates. See
+// docs/sync-worker.md, docs/events.md and docs/app-home.md.
 import { syncFreeShippingDates, syncStorefrontRewards } from "../../shared/rewardsAdmin"
+import { rewardedOrdersMeta } from "../../shared/rewardsResults"
 import { syncStoreFacts } from "../../shared/storeFactsSync"
 import { syncStorefrontOffers } from "../../shared/storefrontOffers"
 import { handleApi } from "./api"
@@ -15,6 +17,7 @@ import { type ShopifyEvent, shopifyEvent } from "./events"
 import { addCustomGiftsToOrder } from "./orderGifts"
 import { readQueue, sqsQueue } from "./queue"
 import { forgetCustomer, forgetShopRestock, hasWaitingFor, sendRestockAlerts, sweepRestock } from "./restock"
+import { forgetRewardOrder, forgetShopResults, hasRewardedOrders, recordRewardOrder } from "./rewardResults"
 import { removeSendingDomain } from "./sender"
 import {
   accessToken,
@@ -70,15 +73,33 @@ async function connect(request: Request, env: Env) {
 const fields = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null ? Object.fromEntries(Object.entries(value)) : {}
 
-/** Adds the custom gifts a new order's shopper chose to it. A shop that never connected has no token, so it's left alone. */
-async function addOrderGifts(env: Env, shop: string, payload: unknown) {
+/** The order an order event names: it carries only the order's ID. */
+function eventOrder(payload: unknown) {
   const orderId = fields(payload).admin_graphql_api_id
   if (typeof orderId !== "string") {
     throw new Error("The order event named no order")
   }
+  return orderId
+}
+
+/**
+ * Adds the custom gifts a new order's shopper chose to it, and records the rewards it got. Each runs even when the
+ * other fails, and then the first failure is thrown. A shop that never connected has no token, so it's left alone.
+ */
+async function orderCreated(env: Env, shop: string, payload: unknown) {
+  const orderId = eventOrder(payload)
   const token = await accessToken(env, shop)
-  if (token) {
-    await addCustomGiftsToOrder(adminQuery(shop, token), orderId)
+  if (!token) {
+    return
+  }
+  const query = adminQuery(shop, token)
+  const results = await Promise.allSettled([
+    addCustomGiftsToOrder(query, orderId),
+    recordRewardOrder(env, shop, query, orderId)
+  ])
+  const failed = results.find((result) => result.status === "rejected")
+  if (failed) {
+    throw failed.reason
   }
 }
 
@@ -95,11 +116,15 @@ const syncTopics = new Set([
 /** What the Worker can hand work that outlasts the scheduled event. */
 type Context = { waitUntil(promise: Promise<unknown>): void }
 
-/** Erases everything the app holds for a shop: its sending domain, in Resend too, its email and its tokens. */
+/**
+ * Erases everything the app holds for a shop: its sending domain, in Resend too, its email, its rewarded orders and
+ * its tokens.
+ */
 async function eraseShop(env: Env, shop: string) {
   await removeSendingDomain(env, shop)
   await forgetShopRestock(env, shop)
   await forgetShopTemplates(env, shop)
+  await forgetShopResults(env, shop)
   await forgetShop(env, shop)
 }
 
@@ -121,10 +146,10 @@ async function stockChanged(env: Env, shop: string, payload: Record<string, unkn
 }
 
 /**
- * A discount or shipping profile change rebuilds the shop's copy, a stock change sends the alerts it makes due, and a
- * new order gets its custom gifts. Uninstalling drops the shop's tokens. Of Shopify's privacy requests, a customer's
- * redaction drops their back-in-stock requests, and the shop's redaction, two days after it uninstalls, erases all it
- * had. A customer's data request needs only an answer: staff find what the app holds for an address on the Back in
+ * A discount or shipping profile change rebuilds the shop's copy, a stock change sends the alerts it makes due, a new
+ * order gets its custom gifts and its rewards recorded, and a cancelled one leaves the results. Uninstalling drops the
+ * shop's tokens. Of Shopify's privacy requests, a customer's redaction drops their back-in-stock requests, and the
+ * shop's redaction, two days after it uninstalls, erases all it had. A customer's data request needs only an answer: staff find what the app holds for an address on the Back in
  * stock page.
  */
 async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
@@ -142,7 +167,9 @@ async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
   } else if (syncTopics.has(topic)) {
     await syncShop(env, shop)
   } else if (topic === "orders/create") {
-    await addOrderGifts(env, shop, payload)
+    await orderCreated(env, shop, payload)
+  } else if (topic === "orders/cancelled") {
+    await forgetRewardOrder(env, shop, eventOrder(payload))
   }
 }
 
@@ -164,6 +191,27 @@ export async function receiveEvent(env: Env, body: string) {
 }
 
 /**
+ * The app's page, marked when the shop has had an order that got a reward, so the Rewards page's skeleton has a Results
+ * card. The admin opens the app with its ID token in the address, which names the shop.
+ */
+async function markRewardedOrders(response: Response, url: URL, env: Env) {
+  const idToken = url.searchParams.get("id_token")
+  const shop = idToken ? await idTokenShop(idToken, env) : null
+  if (!shop || !response.body || !(await hasRewardedOrders(env, shop))) {
+    return response
+  }
+  const html = await response.text()
+  const marked = new Response(
+    html.replace("</head>", `<meta name="${rewardedOrdersMeta}" content="true"></head>`),
+    response
+  )
+  // The page is no longer the file as stored, so its length and tag no longer describe it.
+  marked.headers.delete("content-length")
+  marked.headers.delete("etag")
+  return marked
+}
+
+/**
  * The embedded admin's files. A page loads only inside the admin of the shop it's for: Shopify requires every HTML
  * response to name the shop and the admin in `frame-ancestors`. Any other path gets the app's one HTML page, which
  * picks the page by its path.
@@ -173,9 +221,11 @@ async function adminFile(request: Request, env: Env) {
   if (!response.headers.get("content-type")?.startsWith("text/html")) {
     return response
   }
-  const shop = new URL(request.url).searchParams.get("shop") ?? ""
+  const url = new URL(request.url)
+  const shop = url.searchParams.get("shop") ?? ""
   const ancestors = shopDomain.test(shop) ? `https://${shop} https://admin.shopify.com` : "https://admin.shopify.com"
-  const page = new Response(response.body, response)
+  const marked = await markRewardedOrders(response, url, env)
+  const page = new Response(marked.body, marked)
   page.headers.set("content-security-policy", `frame-ancestors ${ancestors};`)
   return page
 }

@@ -1,7 +1,8 @@
-// The Worker's D1 database: each shop's sending address, email templates, back-in-stock settings and requests. Every
-// row belongs to one shop, by its myshopify domain. Migrations in worker/migrations are generated from this file; see
-// docs/database.md.
-import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core"
+// The Worker's D1 database: each shop's sending address, email templates, back-in-stock settings and requests, and the
+// orders that got a Rewards reward. Every row belongs to one shop, by its myshopify domain. Migrations in
+// worker/migrations are generated from this file; see docs/database.md.
+import { foreignKey, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core"
+import { unknownCostReasons } from "../../../shared/rewardsResults"
 
 const time = (name: string) => integer(name, { mode: "timestamp_ms" })
 
@@ -61,7 +62,7 @@ export const restockRequests = sqliteTable(
     shop: text("shop").notNull(),
     productId: text("product_id").notNull(),
     variantId: text("variant_id").notNull(),
-    /** The variant's inventory item, which the inventory webhook names. */
+    /** The variant's inventory item, which the inventory event names. */
     inventoryItemId: text("inventory_item_id").notNull(),
     /** Lowercased. */
     email: text("email").notNull(),
@@ -79,5 +80,49 @@ export const restockRequests = sqliteTable(
     index("restock_requests_shop_status_variant").on(table.shop, table.status, table.variantId, table.requestedAt),
     index("restock_requests_shop_item").on(table.shop, table.inventoryItemId),
     index("restock_requests_shop_email").on(table.shop, table.email)
+  ]
+)
+
+/**
+ * An order that got a Rewards reward, for the Rewards page's results. It keeps no customer details: only the order's
+ * ID, when it was placed and its sales. A cancelled order is deleted.
+ */
+export const rewardOrders = sqliteTable(
+  "reward_orders",
+  {
+    shop: text("shop").notNull(),
+    /** The order's global ID. */
+    orderId: text("order_id").notNull(),
+    orderedAt: time("ordered_at").notNull(),
+    /** The order's total after discounts, before shipping and tax, in the store's currency. */
+    sales: real("sales").notNull()
+  },
+  (table) => [
+    primaryKey({ columns: [table.shop, table.orderId] }),
+    index("reward_orders_shop_ordered").on(table.shop, table.orderedAt)
+  ]
+)
+
+/** A reward an order got, and what it cost the store when the order came in. */
+export const orderRewards = sqliteTable(
+  "order_rewards",
+  {
+    shop: text("shop").notNull(),
+    orderId: text("order_id").notNull(),
+    /** `free-shipping`, or the ID of the tier whose gift the order got. */
+    reward: text("reward").notNull(),
+    /** The tier's amount when the order came in, or null for free shipping. Results group tiers by it. */
+    tierMinimum: real("tier_minimum"),
+    /** In the store's currency, or null when it couldn't be priced. */
+    cost: real("cost"),
+    /** Why the cost couldn't be priced. */
+    unknownCost: text("unknown_cost", { enum: unknownCostReasons })
+  },
+  (table) => [
+    primaryKey({ columns: [table.shop, table.orderId, table.reward] }),
+    foreignKey({
+      columns: [table.shop, table.orderId],
+      foreignColumns: [rewardOrders.shop, rewardOrders.orderId]
+    }).onDelete("cascade")
   ]
 )

@@ -1,9 +1,10 @@
 # Rewards
 
-Being built. Checkout's three functions and the settings they read are in (`shared/rewards.ts`,
-`shared/rewardsCheckout.ts` and `extensions/rewards-*`), and so are [the Rewards page](rewards-page.md) and the
-storefront copy, which the page and [the sync Worker](sync-worker.md) keep in step, and
-[the theme app extension](rewards-storefront.md). Results and the Rewards page's theme banner come next.
+Built. Checkout's three functions and the settings they read are in `shared/rewards.ts`,
+`shared/rewardsCheckout.ts` and `extensions/rewards-*`. [The Rewards page](rewards-page.md) and
+[the sync Worker](sync-worker.md) keep the storefront copy in step, [the theme app extension](rewards-storefront.md)
+shows it, and the Worker records the orders that [results](#results) add up (`shared/rewardsResults.ts` and
+`worker/src/rewardResults.ts`).
 This page is the spec for what Rewards does; [the Rewards page](rewards-page.md) covers the admin page staff set it on.
 
 Rewards gives shoppers free shipping or a free gift once their cart reaches an amount. Staff set both on one Rewards
@@ -183,8 +184,31 @@ worked out from the zone's own rates. Carrier-calculated rates can't be priced a
 cost, so the page says how many orders it couldn't price, and why.
 
 [The sync Worker](sync-worker.md) records each order that got a reward when it comes in (`orders/create`): its ID,
-date, sales, the rewards it got and their cost at the time, in its own database. It keeps no customer details, and a
-cancelled order (`orders/cancelled`) drops out. Results start when Rewards does.
+date, sales, the rewards it got and their cost at the time, in [its own database](database.md). It keeps no customer
+details, and a cancelled order (`orders/cancelled`) drops out. Results start when Rewards does.
+
+### How the Worker tells
+
+It reads the order once, with the Rewards settings saved at the time, and finds only what the app wrote:
+
+- **Free shipping:** a $0 shipping line, not from a carrier, named like one of the free shipping rates the settings
+  manage.
+- **A product gift:** a line marked with its tier's `_reward` property, for one of that tier's product gifts, whose
+  discount covers its price.
+- **A custom gift:** the tier's cart attribute naming one of its custom gifts.
+
+**Sales** are the order's subtotal after discounts, before shipping and tax, in the store's currency. A row's
+**% of sales** sets the cost it knows against all its orders' sales.
+
+Free shipping's cost comes from the shipping profiles of the order's shipped items. In each, the Worker finds the zone
+for the order's country and province, and the rates that are on, other than the free one, whose price and weight
+conditions the order meets. When the order is too big for every paid rate, as when they stop where free shipping
+starts, it takes the one that goes highest. Shopify adds same-named rates together across profiles, so the cost is the
+cheapest name every profile has. A cost is unknown when a zone has a carrier-calculated rate, when no other rate fits,
+or when a gift has no cost.
+
+Results group tiers by their amount at the time, so a changed tier starts a new row. A row shows only once an order in
+the period got its reward.
 
 ## Where the settings live
 
@@ -377,10 +401,11 @@ Rewards adds:
 - `read_inventory`, for product gifts' stock and cost per item;
 - `read_customers`, for the customer tags the page suggests, until `write_customers` covers it;
 - `read_themes`, to check the live theme shows rewards, with the theme app extension;
-- `read_orders` and `write_order_edits`, to add custom gifts to new orders, and `read_orders` for results;
+- `read_orders` and `write_order_edits`, to add custom gifts to new orders, and `read_orders` for results, which
+  read where an order ships only by country and province;
 - `write_customers`, to tag customers who got a gift.
 
-The order webhooks need Shopify's approval for protected customer data, even though the app keeps none. The product
+The order events need Shopify's approval for protected customer data, even though the app keeps none. The product
 picker needs nothing new.
 
 ## Open questions
@@ -395,6 +420,8 @@ picker needs nothing new.
   docs show the `$app` prefix, and from the Fencing Club theme's own code, which the docs don't cover.
 - How the zones list shows zones with the same name but different countries in two profiles.
 - Check that Shopify converts a rate's price condition for markets in other currencies.
+- Check on a development store that a free shipping line's title is the rate's name, and how a zone's provinces read
+  for countries whose provinces Shopify doesn't list.
 - Check whether `read_inventory` is enough to read a variant's cost per item.
 - Try the app embed in Horizon, the default theme for new stores, and the other free themes, to see how often it finds
   the cart drawer without help.

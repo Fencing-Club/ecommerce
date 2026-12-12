@@ -1,0 +1,479 @@
+// Rewards' results: each order that got a reward, recorded when it comes in with what each reward cost the store then,
+// and the sums the Rewards page shows for a period. It keeps no customer details. See docs/rewards.md#results.
+import { and, count, countDistinct, eq, gte, isNull, sum } from "drizzle-orm"
+import { type AdminQuery, request } from "../../shared/adminApi"
+import { type OrderAttribute, parseRewardsSettings } from "../../shared/rewards"
+import {
+  cents,
+  type Destination,
+  destinationZone,
+  freeShippingCost,
+  freeShippingReward,
+  gotFreeShipping,
+  orderGiftRewards,
+  type RateCondition,
+  type ResultLine,
+  type ResultPeriod,
+  type RewardCost,
+  type RewardResults,
+  resultRows,
+  type ResultZone,
+  rewardProperty,
+  unknownReasons
+} from "../../shared/rewardsResults"
+import { database } from "./db"
+import { orderRewards, rewardOrders } from "./db/schema"
+import type { Env } from "./shopify"
+
+/**
+ * The order with what results need: its total, weight, cart attributes, the country and province it ships to and its
+ * shipping lines, and each line's `_reward`, variant, cost per item and shipping profile. The address's country and
+ * province aren't protected customer data, unlike its street, city and zip, which this doesn't read.
+ */
+const orderQuery = `#graphql
+  query RewardsOrder($id: ID!, $after: String) {
+    shop {
+      currencyCode
+      rewardsSettings: metafield(namespace: "$app", key: "rewards-settings") {
+        jsonValue
+      }
+    }
+    order(id: $id) {
+      createdAt
+      cancelledAt
+      subtotalPriceSet {
+        shopMoney {
+          amount
+        }
+      }
+      totalWeight
+      customAttributes {
+        key
+        value
+      }
+      shippingAddress {
+        countryCodeV2
+        provinceCode
+      }
+      shippingLines(first: 5) {
+        nodes {
+          title
+          carrierIdentifier
+          originalPriceSet {
+            shopMoney {
+              amount
+            }
+          }
+        }
+      }
+      lineItems(first: 100, after: $after) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          requiresShipping
+          customAttributes {
+            key
+            value
+          }
+          originalUnitPriceSet {
+            shopMoney {
+              amount
+            }
+          }
+          totalDiscountSet {
+            shopMoney {
+              amount
+            }
+          }
+          variant {
+            id
+            deliveryProfile {
+              id
+            }
+            inventoryItem {
+              unitCost {
+                amount
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+`
+
+type Money = { shopMoney: { amount: string } }
+
+type OrderLineNode = {
+  requiresShipping: boolean
+  customAttributes: OrderAttribute[]
+  originalUnitPriceSet: Money
+  totalDiscountSet: Money
+  variant: {
+    id: string
+    deliveryProfile: { id: string } | null
+    inventoryItem: { unitCost: { amount: string } | null } | null
+  } | null
+}
+
+type OrderData = {
+  shop: { currencyCode: string; rewardsSettings: { jsonValue: unknown } | null }
+  order: {
+    createdAt: string
+    cancelledAt: string | null
+    subtotalPriceSet: Money
+    totalWeight: string | number | null
+    customAttributes: OrderAttribute[]
+    shippingAddress: { countryCodeV2: string | null; provinceCode: string | null } | null
+    shippingLines: {
+      nodes: { title: string; carrierIdentifier: string | null; originalPriceSet: Money }[]
+    }
+    lineItems: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: OrderLineNode[] }
+  } | null
+}
+
+/** The order with every line, read a page at a time, or null when it's gone. */
+async function readOrder(query: AdminQuery, id: string) {
+  const lines: OrderLineNode[] = []
+  let after: string | null = null
+  for (;;) {
+    const data: OrderData = await request<OrderData>(query, orderQuery, { id, after })
+    if (!data.order) {
+      return null
+    }
+    lines.push(...data.order.lineItems.nodes)
+    if (!data.order.lineItems.pageInfo.hasNextPage) {
+      return { shop: data.shop, order: data.order, lines }
+    }
+    after = data.order.lineItems.pageInfo.endCursor
+  }
+}
+
+const amount = (money: Money) => Number(money.shopMoney.amount)
+
+const resultLine = (line: OrderLineNode): ResultLine => {
+  const unitCost = line.variant?.inventoryItem?.unitCost
+  return {
+    reward: line.customAttributes.find(({ key }) => key === rewardProperty)?.value ?? null,
+    variantId: line.variant?.id ?? null,
+    unitCost: unitCost ? Number(unitCost.amount) : null,
+    free: amount(line.totalDiscountSet) >= amount(line.originalUnitPriceSet) - 0.005
+  }
+}
+
+/** A shipping profile's zones, with every rate, carrier-calculated ones too, and their price and weight conditions. */
+const zonesQuery = `#graphql
+  query RewardsResultZones($id: ID!, $after: String) {
+    deliveryProfile(id: $id) {
+      profileLocationGroups {
+        locationGroupZones(first: 25, after: $after) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          nodes {
+            zone {
+              id
+              countries {
+                code {
+                  countryCode
+                  restOfWorld
+                }
+                provinces {
+                  code
+                }
+              }
+            }
+            methodDefinitions(first: 25) {
+              nodes {
+                id
+                name
+                active
+                rateProvider {
+                  ... on DeliveryRateDefinition {
+                    price {
+                      amount
+                    }
+                  }
+                  ... on DeliveryParticipant {
+                    id
+                  }
+                }
+                methodConditions {
+                  field
+                  operator
+                  conditionCriteria {
+                    ... on MoneyV2 {
+                      amount
+                    }
+                    ... on Weight {
+                      unit
+                      value
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+`
+
+type MethodNode = {
+  id: string
+  name: string
+  active: boolean
+  rateProvider: { price?: { amount: string } }
+  methodConditions: {
+    field: string
+    operator: string
+    conditionCriteria: { amount?: string; unit?: string; value?: number }
+  }[]
+}
+
+type ZonesData = {
+  deliveryProfile: {
+    profileLocationGroups: {
+      locationGroupZones: {
+        pageInfo: { hasNextPage: boolean; endCursor: string | null }
+        nodes: {
+          zone: {
+            id: string
+            countries: { code: { countryCode: string | null; restOfWorld: boolean }; provinces: { code: string }[] }[]
+          }
+          methodDefinitions: { nodes: MethodNode[] }
+        }[]
+      }
+    }[]
+  } | null
+}
+
+const gramsPer: Record<string, number> = { GRAMS: 1, KILOGRAMS: 1000, OUNCES: 28.349523125, POUNDS: 453.59237 }
+
+const bounds: Record<string, RateCondition["bound"]> = {
+  GREATER_THAN_OR_EQUAL_TO: "atLeast",
+  LESS_THAN_OR_EQUAL_TO: "atMost"
+}
+
+/** A rate's condition, with a weight in grams, or null for one results don't know. */
+function condition({
+  field,
+  operator,
+  conditionCriteria
+}: MethodNode["methodConditions"][number]): RateCondition | null {
+  const bound = bounds[operator]
+  if (!bound) {
+    return null
+  }
+  if (field === "TOTAL_PRICE" && conditionCriteria.amount !== undefined) {
+    return { on: "price", bound, value: Number(conditionCriteria.amount) }
+  }
+  const grams = gramsPer[conditionCriteria.unit ?? ""]
+  if (field === "TOTAL_WEIGHT" && grams && conditionCriteria.value !== undefined) {
+    return { on: "weight", bound, value: conditionCriteria.value * grams }
+  }
+  return null
+}
+
+/** Every zone of a shipping profile, with all its rates. */
+async function profileZones(query: AdminQuery, profileId: string) {
+  const zones: (ResultZone & { id: string })[] = []
+  let after: string | null = null
+  do {
+    const { deliveryProfile }: ZonesData = await request<ZonesData>(query, zonesQuery, { id: profileId, after })
+    after = null
+    for (const group of deliveryProfile?.profileLocationGroups ?? []) {
+      for (const { zone, methodDefinitions } of group.locationGroupZones.nodes) {
+        zones.push({
+          id: zone.id,
+          countries: zone.countries.map(({ code, provinces }) => ({
+            code: code.restOfWorld ? "*" : (code.countryCode ?? "*"),
+            provinces: provinces.map((province) => province.code)
+          })),
+          rates: methodDefinitions.nodes.map((node) => ({
+            id: node.id,
+            name: node.name,
+            active: node.active,
+            price: node.rateProvider.price ? Number(node.rateProvider.price.amount) : null,
+            conditions: node.methodConditions.flatMap((each) => condition(each) ?? [])
+          }))
+        })
+      }
+      if (group.locationGroupZones.pageInfo.hasNextPage) {
+        after = group.locationGroupZones.pageInfo.endCursor
+      }
+    }
+  } while (after)
+  return zones
+}
+
+type Found = NonNullable<Awaited<ReturnType<typeof readOrder>>>
+
+/**
+ * Free shipping's cost for an order that may have got it, or null when it didn't. It reads only the shipping profiles
+ * the order's items ship from, and only when the order shipped at $0 by a rate that isn't a carrier's.
+ */
+async function freeShipping(query: AdminQuery, { order, lines }: Found, rateIds: readonly string[]) {
+  const shippingLines = order.shippingLines.nodes.map((line) => ({
+    title: line.title,
+    carrier: line.carrierIdentifier !== null,
+    price: amount(line.originalPriceSet)
+  }))
+  if (rateIds.length === 0 || !shippingLines.some((line) => !line.carrier && line.price === 0)) {
+    return null
+  }
+  const managed = new Set(rateIds)
+  const profileIds = new Set<string>()
+  for (const line of lines) {
+    if (line.requiresShipping && line.variant?.deliveryProfile) {
+      profileIds.add(line.variant.deliveryProfile.id)
+    }
+  }
+  const profiles = await Promise.all([...profileIds].map((id) => profileZones(query, id)))
+  const rateNames = new Set(
+    profiles.flat().flatMap((zone) => zone.rates.flatMap((rate) => (managed.has(rate.id) ? [rate.name] : [])))
+  )
+  if (!gotFreeShipping(shippingLines, rateNames)) {
+    return null
+  }
+  const address = order.shippingAddress
+  const destination: Destination | null = address?.countryCodeV2
+    ? { country: address.countryCodeV2, province: address.provinceCode }
+    : null
+  const zones = destination ? profiles.flatMap((zones) => destinationZone(zones, destination, managed) ?? []) : []
+  return freeShippingCost(zones, managed, {
+    subtotal: amount(order.subtotalPriceSet),
+    weight: Number(order.totalWeight ?? 0)
+  })
+}
+
+const costColumns = (cost: RewardCost) =>
+  "amount" in cost ? { cost: cost.amount, unknownCost: null } : { cost: null, unknownCost: cost.unknown }
+
+/**
+ * Records the rewards a new order got: free shipping, when it shipped by a free rate Rewards manages, and each tier's
+ * gift. Each reward's cost is worked out now, as the store has it. An order with none, or a cancelled one, isn't kept.
+ * Recording the same order again replaces what was kept, so an event the queue delivers twice records it once.
+ */
+export async function recordRewardOrder(env: Env, shop: string, query: AdminQuery, orderId: string) {
+  const found = await readOrder(query, orderId)
+  if (!found || found.order.cancelledAt) {
+    await forgetRewardOrder(env, shop, orderId)
+    return
+  }
+  const { shop: store, order, lines } = found
+  const settings = parseRewardsSettings(store.rewardsSettings?.jsonValue)
+  const gifts = orderGiftRewards(settings.gifts, store.currencyCode, order.customAttributes, lines.map(resultLine))
+  const shipping = await freeShipping(query, found, settings.freeShipping.rateIds)
+  const rewards = [
+    ...(shipping ? [{ shop, orderId, reward: freeShippingReward, tierMinimum: null, ...costColumns(shipping) }] : []),
+    ...gifts.map((gift) => ({
+      shop,
+      orderId,
+      reward: gift.tierId,
+      tierMinimum: gift.minimum,
+      ...costColumns(gift.cost)
+    }))
+  ]
+  const db = database(env)
+  const forget = [
+    db.delete(orderRewards).where(and(eq(orderRewards.shop, shop), eq(orderRewards.orderId, orderId))),
+    db.delete(rewardOrders).where(and(eq(rewardOrders.shop, shop), eq(rewardOrders.orderId, orderId)))
+  ] as const
+  if (rewards.length === 0) {
+    await db.batch(forget)
+    return
+  }
+  await db.batch([
+    ...forget,
+    db.insert(rewardOrders).values({
+      shop,
+      orderId,
+      orderedAt: new Date(order.createdAt),
+      sales: cents(amount(order.subtotalPriceSet))
+    }),
+    db.insert(orderRewards).values(rewards)
+  ])
+}
+
+/** Drops a cancelled order from the results. */
+export async function forgetRewardOrder(env: Env, shop: string, orderId: string) {
+  const db = database(env)
+  await db.batch([
+    db.delete(orderRewards).where(and(eq(orderRewards.shop, shop), eq(orderRewards.orderId, orderId))),
+    db.delete(rewardOrders).where(and(eq(rewardOrders.shop, shop), eq(rewardOrders.orderId, orderId)))
+  ])
+}
+
+/** Drops all of a shop's results, for Shopify's shop redaction. */
+export async function forgetShopResults(env: Env, shop: string) {
+  const db = database(env)
+  await db.batch([
+    db.delete(orderRewards).where(eq(orderRewards.shop, shop)),
+    db.delete(rewardOrders).where(eq(rewardOrders.shop, shop))
+  ])
+}
+
+/** Whether a shop has ever had an order that got a reward. */
+export async function hasRewardedOrders(env: Env, shop: string) {
+  const found = await database(env)
+    .select({ orderId: rewardOrders.orderId })
+    .from(rewardOrders)
+    .where(eq(rewardOrders.shop, shop))
+    .limit(1)
+    .get()
+  return found !== undefined
+}
+
+const day = 24 * 60 * 60 * 1000
+
+/**
+ * A period's results: for free shipping and each tier, by its amount at the time, the orders that got it, their sales
+ * and the costs that are known; and how many orders' costs are unknown, by reason.
+ */
+export async function rewardResults(
+  env: Env,
+  shop: string,
+  days: ResultPeriod,
+  now = Date.now()
+): Promise<RewardResults> {
+  const db = database(env)
+  const inPeriod = and(eq(orderRewards.shop, shop), gte(rewardOrders.orderedAt, new Date(now - days * day)))
+  const joined = and(eq(rewardOrders.shop, orderRewards.shop), eq(rewardOrders.orderId, orderRewards.orderId))
+  const [rewarded, groups, unknown, reasons] = await Promise.all([
+    hasRewardedOrders(env, shop),
+    db
+      .select({
+        minimum: orderRewards.tierMinimum,
+        orders: count(),
+        sales: sum(rewardOrders.sales).mapWith(Number),
+        cost: sum(orderRewards.cost).mapWith(Number),
+        priced: count(orderRewards.cost)
+      })
+      .from(orderRewards)
+      .innerJoin(rewardOrders, joined)
+      .where(inPeriod)
+      .groupBy(orderRewards.tierMinimum),
+    db
+      .select({ orders: countDistinct(orderRewards.orderId) })
+      .from(orderRewards)
+      .innerJoin(rewardOrders, joined)
+      .where(and(inPeriod, isNull(orderRewards.cost)))
+      .get(),
+    db
+      .select({ reason: orderRewards.unknownCost, orders: countDistinct(orderRewards.orderId) })
+      .from(orderRewards)
+      .innerJoin(rewardOrders, joined)
+      .where(and(inPeriod, isNull(orderRewards.cost)))
+      .groupBy(orderRewards.unknownCost)
+  ])
+  return {
+    rewarded,
+    rows: resultRows(groups),
+    unknown: { orders: unknown?.orders ?? 0, reasons: unknownReasons(reasons) }
+  }
+}

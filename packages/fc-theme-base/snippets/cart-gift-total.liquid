@@ -1,14 +1,15 @@
 {% doc %}
-  Prints the total the free gifts count, in cents: the cart total after discounts, without gift cards, which earn no
-  gifts. Free shipping counts the whole cart, gift cards included, as Shopify's free shipping discount does. What a
-  shopper buys with a gift card still counts toward gifts, since the card pays at checkout and isn't a cart line then.
+  Prints the total the free gifts count, in cents, as checkout counts it for Merchant Kit's Rewards: the cart's lines
+  before discounts, leaving out gift lines (a `_reward` property) and gift cards, which earn no gifts. Free shipping
+  counts the cart total after discounts, gift cards included, as the free rate does. What a shopper buys with a gift
+  card still counts toward gifts, since the card pays at checkout and isn't a cart line then.
 {% enddoc %}
 {%- liquid
-  assign gift_total = cart.total_price
+  assign gift_total = 0
   for item in cart.items
-    if item.product.gift_card?
-      assign gift_total = gift_total | minus: item.final_line_price
-    endif
+    unless item.properties['_reward'] or item.product.gift_card?
+      assign gift_total = gift_total | plus: item.original_line_price
+    endunless
   endfor
   echo gift_total
 -%}

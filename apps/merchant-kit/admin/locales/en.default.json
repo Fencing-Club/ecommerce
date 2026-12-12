@@ -1158,6 +1158,38 @@
     "discard": "Discard",
     "saved": "Rewards saved",
     "skeleton": "Loading rewards",
+    "results": {
+      "heading": "Results",
+      "period": "Results period",
+      "periods": {
+        "7": "Last 7 days",
+        "30": "Last 30 days",
+        "90": "Last 90 days"
+      },
+      "reward": "Reward",
+      "orders": "Orders",
+      "sales": "Sales",
+      "cost": "Cost",
+      "share": "% of sales",
+      "unknownValue": "Unknown",
+      "ordersAndSales": {
+        "one": "{{count}} order, {{sales}} in sales",
+        "other": "{{count}} orders, {{sales}} in sales"
+      },
+      "costAndShare": "Cost {{cost}}, {{share}} of sales",
+      "costOnly": "Cost {{cost}}",
+      "costUnknown": "Cost unknown",
+      "unknown": {
+        "one": "Cost unknown for {{count}} order: {{reasons}}.",
+        "other": "Cost unknown for {{count}} orders: {{reasons}}."
+      },
+      "reasons": {
+        "carrierShipping": "{{count}} used carrier-calculated shipping",
+        "noOtherRate": "{{count}} had no other shipping rate",
+        "giftWithoutCost": "{{count}} had a gift with no cost"
+      },
+      "empty": "No orders got a reward in the last {{days}} days."
+    },
     "freeShipping": {
       "heading": "Free shipping",
       "settingsLink": "Shipping and delivery",
@@ -1328,6 +1360,11 @@
       }
     },
     "banners": {
+      "themeHidden": {
+        "heading": "Your theme doesn't show rewards",
+        "body": "Shoppers can't see their progress or choose a gift until you turn on the Rewards app embed. Free shipping still works at checkout.",
+        "action": "Turn on app embed"
+      },
       "copyFailed": {
         "heading": "Storefront rewards couldn't be updated",
         "body": "Shoppers still see your previous rewards.",

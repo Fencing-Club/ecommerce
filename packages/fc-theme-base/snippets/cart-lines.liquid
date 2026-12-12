@@ -1,10 +1,13 @@
 {% doc %}
-  Product rows shared by the cart page and the cart flyout.
+  Product rows shared by the cart page and the cart flyout. A Rewards product gift's line (a `_reward` property) shows
+  with the gift lines instead.
   @param {string} context - page or drawer.
 {% enddoc %}
 <ul class="fc-lines" role="list" data-cart-lines>
   {%- for item in cart.items -%}
-    {% render 'cart-line-item', item: item, context: context %}
+    {%- unless item.properties['_reward'] -%}
+      {% render 'cart-line-item', item: item, context: context %}
+    {%- endunless -%}
   {%- endfor -%}
 </ul>
 {% render 'cart-gift-lines', context: context %}
