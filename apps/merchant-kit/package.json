@@ -10,8 +10,17 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/lang-liquid": "^6.3.4",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
     "@shopify/shopify_function": "^2.0.1",
     "@shopify/ui-extensions": "^2026.10.3",
+    "codemirror": "^6.0.2",
+    "drizzle-orm": "^0.45.4",
+    "liquidjs": "^10.30.0",
     "preact": "^10.29.8"
   },
   "devDependencies": {
@@ -22,6 +31,7 @@
     "@shopify/polaris-types": "^2.0.0",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "5.0.5",
+    "drizzle-kit": "^0.31.11",
     "typescript": "catalog:",
     "vite": "^8.3.5",
     "vitest": "5.0.5",

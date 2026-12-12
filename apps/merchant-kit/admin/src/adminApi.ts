@@ -1,5 +1,6 @@
-// What the admin pages use of the Shopify admin: Admin API calls, translations, the loading bar, toasts, Shopify's
-// own forms and the ID token. Each page takes it as `api`, so pages never reach for App Bridge's `shopify` global.
+// What the admin pages use of the Shopify admin: Admin API calls, translations, the loading bar, toasts, the save bar,
+// the variant picker, Shopify's own forms and the ID token. Each page takes it as `api`, so pages never reach for App
+// Bridge's `shopify` global.
 import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
 import type { Translate } from "../../shared/PackPriceTable"
 import defaultMessages from "../locales/en.default.json"
@@ -23,6 +24,10 @@ export type AdminApi = {
   intents: { invoke?: typeof shopify.intents.invoke }
   /** The admin's ID token, which the app's Worker checks to know the shop. */
   idToken(): Promise<string>
+  /** Shows or hides a page's `ui-save-bar`, which also keeps staff from leaving with unsaved changes. */
+  saveBar: { show(id: string): void; hide(id: string): void }
+  /** Opens Shopify's variant picker, and gives the variant chosen, or null when staff close it. */
+  pickVariant(): Promise<{ id: string; title: string } | null>
 }
 
 /** A translation file's entry, such as `prices.each`, or undefined. */
@@ -86,6 +91,14 @@ export function appBridgeApi(): AdminApi {
     loading: (isLoading) => shopify.loading(isLoading),
     toast: { show: (message, options) => void shopify.toast.show(message, options) },
     intents: { invoke: shopify.intents.invoke?.bind(shopify.intents) },
-    idToken: () => shopify.idToken()
+    idToken: () => shopify.idToken(),
+    saveBar: {
+      show: (id) => void shopify.saveBar.show(id),
+      hide: (id) => void shopify.saveBar.hide(id)
+    },
+    pickVariant: async () => {
+      const [variant] = (await shopify.resourcePicker({ type: "variant", action: "select" })) ?? []
+      return variant ? { id: variant.id, title: variant.displayName } : null
+    }
   }
 }

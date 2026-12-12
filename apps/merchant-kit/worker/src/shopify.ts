@@ -1,5 +1,6 @@
 // Shopify's side of the sync Worker: checking requests from the admin and from webhooks, and keeping each shop's
 // expiring offline access token, which Shopify renews with a refresh token. See docs/sync-worker.md.
+import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
 
 /** The part of a Workers KV namespace the Worker uses. */
 export interface TokenStore {
@@ -12,13 +13,38 @@ export interface TokenStore {
   }): Promise<{ keys: { name: string }[]; list_complete: boolean; cursor?: string }>
 }
 
+/** A prepared D1 statement, as far as Drizzle uses one. */
+export interface DatabaseStatement {
+  bind(...values: unknown[]): DatabaseStatement
+  all(): Promise<{ results: unknown[] }>
+  raw(): Promise<unknown[][]>
+  run(): Promise<unknown>
+}
+
+/** A D1 database, as far as Drizzle uses one. */
+export interface Database {
+  prepare(query: string): DatabaseStatement
+  batch(statements: DatabaseStatement[]): Promise<unknown[]>
+}
+
+/** A Workers rate limiting binding. */
+export interface RateLimit {
+  limit(options: { key: string }): Promise<{ success: boolean }>
+}
+
 export interface Env {
-  /** The embedded admin's built files. See docs/app-home.md. */
+  /** The embedded admin's built files. See docs/embedded-admin.md. */
   ASSETS: { fetch(request: Request): Promise<Response> }
   /** Each connected shop's tokens, under `shop:<domain>`. */
   TOKENS: TokenStore
+  /** Each shop's sending address, email templates and back-in-stock requests. See docs/database.md. */
+  DATA: Database
+  /** Caps how often one shopper can ask for alerts. */
+  SIGNUP_LIMIT: RateLimit
   SHOPIFY_CLIENT_ID: string
   SHOPIFY_CLIENT_SECRET: string
+  /** A Resend API key with full access, which sends email and adds and verifies each shop's sending domain. */
+  RESEND_API_KEY: string
 }
 
 export const shopDomain = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/
@@ -26,8 +52,8 @@ export const shopDomain = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 
-const hmacKey = (secret: string) =>
-  crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"])
+const hmacKey = (secret: string, usage: "sign" | "verify" = "verify") =>
+  crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [usage])
 
 const base64Bytes = (text: string) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0))
 
@@ -49,6 +75,77 @@ export async function isSignedWebhook(body: ArrayBuffer, signature: string | nul
   } catch {
     return false
   }
+}
+
+const hex = (bytes: ArrayBuffer) =>
+  [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("")
+
+/** An HMAC-SHA256 of a message with the app's secret, in hex. */
+export const signHex = async (secret: string, message: string) =>
+  hex(await crypto.subtle.sign("HMAC", await hmacKey(secret, "sign"), encoder.encode(message)))
+
+const hexBytes = (text: string) =>
+  /^(?:[0-9a-f]{2})+$/i.test(text)
+    ? Uint8Array.from(text.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16))
+    : null
+
+/**
+ * Whether `signature` is the app's HMAC-SHA256 of a message, in hex, as `signHex` makes it. The check takes the same
+ * time wherever a wrong signature differs.
+ */
+export async function isSignedHex(secret: string, message: string, signature: string) {
+  const bytes = hexBytes(signature)
+  return bytes !== null && crypto.subtle.verify("HMAC", await hmacKey(secret), bytes, encoder.encode(message))
+}
+
+/** How old a storefront request through the app proxy may be, in seconds. */
+const proxyMaxAge = 10 * 60
+
+/**
+ * The shop a storefront request came from through the app proxy, or null unless Shopify signed it and it's recent.
+ * Shopify signs the query string: every parameter but `signature`, sorted, each as `key=value` with repeated values
+ * joined by commas, run together and signed with HMAC-SHA256 and the app's secret, in hex.
+ */
+export async function proxyShop(url: URL, secret: string, now = Date.now()): Promise<string | null> {
+  const signature = url.searchParams.get("signature")
+  const shop = url.searchParams.get("shop") ?? ""
+  const timestamp = Number(url.searchParams.get("timestamp"))
+  if (!signature || !shopDomain.test(shop) || !Number.isFinite(timestamp)) {
+    return null
+  }
+  if (Math.abs(now / 1000 - timestamp) > proxyMaxAge) {
+    return null
+  }
+  const keys = [...new Set(url.searchParams.keys())].filter((key) => key !== "signature").sort()
+  const message = keys.map((key) => `${key}=${url.searchParams.getAll(key).join(",")}`).join("")
+  return (await isSignedHex(secret, message, signature)) ? shop : null
+}
+
+/** The shop an admin request is for, from the admin's ID token in its `authorization` header, or null. */
+export async function requestShop(request: Request, env: Env) {
+  const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1]
+  return token ? idTokenShop(token, env) : null
+}
+
+/** Admin API calls with the shop's offline token, in the shape the app's shared code takes. */
+export const adminQuery =
+  (shop: string, token: string): AdminQuery =>
+  async (query, options) => {
+    const response = await fetch(`https://${shop}/admin/api/${adminApiVersion}/graphql.json`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-shopify-access-token": token },
+      body: JSON.stringify({ query, variables: options?.variables })
+    })
+    if (!response.ok) {
+      throw new Error(`The Admin API answered ${response.status} for ${shop}`)
+    }
+    return response.json()
+  }
+
+/** Admin API calls for a shop with its offline token, or null when the shop never connected. */
+export async function shopAdmin(env: Env, shop: string) {
+  const token = await accessToken(env, shop)
+  return token ? adminQuery(shop, token) : null
 }
 
 /** Seconds of leeway when checking an ID token's times, for clocks that differ. */

@@ -6,6 +6,11 @@ declare module "preact" {
   namespace JSX {
     interface IntrinsicElements {
       "s-app-nav": SAppNavAttributes
+      /** The admin's save bar. Its primary button is Save and its other button is Discard. */
+      "ui-save-bar": HTMLAttributes<HTMLElement> & {
+        /** Present to ask before discarding. */
+        discardconfirmation?: ""
+      }
     }
   }
 }
