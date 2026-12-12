@@ -1,8 +1,9 @@
 // Merchant Kit's server. It serves the embedded admin, and keeps the storefront copy in step when offers change outside
 // the app, such as an offer deleted or paused on Shopify's Discounts list: Shopify reports each discount change by
-// webhook, and the Worker rebuilds the copy with the app's own code. It also rebuilds every connected shop's copy once
-// a day. See docs/sync-worker.md and docs/app-home.md.
+// webhook, and the Worker rebuilds the copy with the app's own code. Once a day it also rebuilds every connected shop's
+// copy and refreshes its store facts from Shopify's shipping settings. See docs/sync-worker.md and docs/app-home.md.
 import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
+import { syncStoreFacts } from "../../shared/storeFactsSync"
 import { syncStorefrontOffers } from "../../shared/storefrontOffers"
 import {
   accessToken,
@@ -14,6 +15,7 @@ import {
   isSignedWebhook,
   shopDomain
 } from "./shopify"
+import { checkStorefront } from "./storefront"
 
 export type { Env } from "./shopify"
 
@@ -57,6 +59,16 @@ async function connect(request: Request, env: Env) {
   }
   await connectShop(env, shop, idToken)
   return new Response(null, { status: 204, headers: corsHeaders })
+}
+
+/** The Structured data page, served from the Worker's own address, checks the live storefront of its shop. */
+async function storefrontCheck(request: Request, env: Env) {
+  const idToken = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1]
+  const shop = idToken ? await idTokenShop(idToken, env) : null
+  if (!shop) {
+    return new Response(null, { status: 401 })
+  }
+  return Response.json(await checkStorefront(shop))
 }
 
 const syncTopics = new Set(["discounts/create", "discounts/update", "discounts/delete"])
@@ -117,6 +129,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (pathname === "/connect" && request.method === "POST") {
     return connect(request, env)
   }
+  if (pathname === "/api/storefront-check" && request.method === "POST") {
+    return storefrontCheck(request, env)
+  }
   if (pathname === "/webhooks" && request.method === "POST") {
     return webhook(request, env)
   }
@@ -126,13 +141,22 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   return new Response(null, { status: 404 })
 }
 
+/** Refreshes a shop's store facts, so a change to its shipping settings reaches search engines within a day. */
+async function syncFacts(env: Env, shop: string) {
+  const token = await accessToken(env, shop)
+  if (token) {
+    await syncStoreFacts(adminQuery(shop, token))
+  }
+}
+
 /**
- * Rebuilds every connected shop's copy, which also renews each shop's tokens, so a shop that goes 90 days without a
- * discount change or an admin visit keeps its refresh token.
+ * Rebuilds every connected shop's copy and refreshes its store facts, which also renews each shop's tokens, so a shop
+ * that goes 90 days without a discount change or an admin visit keeps its refresh token.
  */
 async function syncEveryShop(env: Env) {
   for (const shop of await connectedShops(env)) {
     await syncShop(env, shop).catch((error: unknown) => console.error(`The daily sync for ${shop} failed`, error))
+    await syncFacts(env, shop).catch((error: unknown) => console.error(`The store facts for ${shop} failed`, error))
   }
 }
 

@@ -37,7 +37,8 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 # write_discounts: the admin needs it to create and edit the app's discounts, and the settings panel lists every
 # bundle offer with it to rebuild the storefront copy.
 # read_products: the panel's product and collection pickers, and their titles, and the Offers page's product check.
-scopes = "read_products,write_discounts"
+# read_shipping: the shipping zones, rates and fulfillment time that store facts take from Shopify.
+scopes = "read_products,read_shipping,write_discounts"
 
 [auth]
 redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]
@@ -49,3 +50,11 @@ type = "json"
 name = "Bundle and save offer"
 access.admin = "merchant_read_write"
 access.storefront = "none"
+
+# Store facts: what the Structured data page saves, kept in step with Shopify's shipping settings. The structured data
+# app embed reads them, and so can any theme, as shop.metafields['app--459324915713'].store_facts. Only the app writes
+# them. See docs/store-facts.md.
+[shop.metafields.app.store_facts]
+type = "json"
+name = "Store facts"
+access.admin = "merchant_read"

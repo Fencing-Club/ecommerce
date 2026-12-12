@@ -13,6 +13,8 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 - [The storefront copy](storefront-copy.md): the offer list product pages read, and when it updates.
 - [The sync Worker](sync-worker.md): the app's server, which serves the embedded admin and rebuilds that list when a
   discount changes, its tokens and deploy.
+- [Structured data](structured-data.md): the app embed that describes the store to search engines.
+- [Store facts](store-facts.md): the return, shipping, closure and contact facts the embed and themes read.
 - [Development](development.md): function types, builds, sample carts and tests.
 - [Releasing](releasing.md): deploying the app and installing it on a store.
 - [Rewards](rewards.md): the planned next feature. Free shipping and gift tiers with dates, customer rules and
@@ -21,15 +23,19 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 
 ## What goes where
 
-- `shopify.app.toml`: the app's config, access scopes, the sync Worker's webhooks and the offer metafield's declaration.
+- `shopify.app.toml`: the app's config, access scopes, the sync Worker's webhooks and the metafield declarations.
 - `extensions/bundle-discount`: the discount function, its input query, its generated types and its sample carts.
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
 - `index.html` and `admin/`: the embedded admin. `admin/src/offers` is the Offers page.
 - `vite.config.ts`: builds the embedded admin and the Worker together. `shopify.web.toml` runs them for
   `shopify app dev`.
+- `extensions/storefront`: the app's one theme app extension, with every storefront block and app embed, such as
+  structured data.
 - `shared/offer.ts`: the offer config every part reads, and its rules.
 - `shared/adminApi.ts`, `shared/storefrontOffers.ts`, `shared/coverage.ts`, `shared/preview.ts` and
   `shared/PackPriceTable.tsx`: the discount list, the storefront copy, the overlap check, and the pack price table,
   which the panel and the Offers page share.
+- `shared/storeFacts.ts` and `shared/storeFactsSync.ts`: the store facts' shape and rules, and their sync with
+  Shopify.
 - `worker/`: the sync Worker, its Wrangler config and its tests. `shared/syncWorker.ts` is its address and how the
   panel and the Offers page connect to it.
