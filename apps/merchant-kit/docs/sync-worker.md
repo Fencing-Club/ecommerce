@@ -16,7 +16,11 @@ code (`shared/storefrontOffers.ts`).
   and invoices list them; see [custom gifts](rewards.md#custom-gifts). The subscription's `include_fields` limits the
   webhook to the order's ID. A failure answers 500, so Shopify sends the webhook again.
 - **Daily run:** a cron trigger rebuilds every connected shop's copy each morning, which catches a webhook Shopify
-  gave up on.
+  gave up on. It also refreshes each shop's [store facts](store-facts.md) from its shipping settings, which Shopify
+  sends no webhook for.
+- **Storefront check:** the Structured data page posts the admin's ID token to `/api/storefront-check`. The Worker fetches
+  the shop's home page and one product page, as a visitor would, and answers whether the
+  [structured data embed](structured-data.md) is on and what else describes the store or its policies.
 - **Uninstalling:** the `app/uninstalled` webhook drops the shop's tokens.
 - **Privacy webhooks:** every public app answers Shopify's three. `shop/redact` drops the shop's tokens, like
   uninstalling. The app keeps no customer data, so `customers/data_request` and `customers/redact` need only an answer.
