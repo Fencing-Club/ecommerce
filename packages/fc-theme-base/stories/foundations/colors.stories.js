@@ -1,7 +1,7 @@
 import { expect } from 'storybook/test';
 
-// The tokens assets/base.css defines (docs/design-tokens.md). Each swatch paints with the live variable, so a change
-// to base.css shows here.
+// The color tokens (docs/design-tokens.md): assets/base.css defines them, except --primary, which the theme settings
+// write. Each swatch paints with the live variable, so a change to either shows here.
 const groups = [
   ['Surfaces', ['background', 'card', 'popover', 'muted', 'accent', 'secondary']],
   ['Text', ['foreground', 'muted-foreground', 'primary-foreground', 'accent-foreground']],

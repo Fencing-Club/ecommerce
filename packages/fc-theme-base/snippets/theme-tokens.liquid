@@ -1,7 +1,19 @@
 {% doc %}
-  The CSS variables theme settings write, shared by the storefront, Storybook and the component lab. The fixed tokens
-  are in assets/base.css.
+  The CSS variables theme settings write, shared by the storefront, Storybook and the component lab. The fixed tokens,
+  including the radii derived from --radius, are in assets/base.css.
 {% enddoc %}
+{%- liquid
+  # Text on the primary color stays white, since dark bands use --primary-foreground as their light text. A color too
+  # light for it is darkened until white text reaches 4.5:1.
+  assign primary = settings.primary_color | default: '#101012'
+  for step in (1..20)
+    assign contrast = primary | color_contrast: '#ffffff'
+    if contrast >= 4.5
+      break
+    endif
+    assign primary = primary | color_darken: 5
+  endfor
+-%}
 :root {
   --font-body-family: var(--font-sans);
   --font-body-style: normal;
@@ -12,4 +24,6 @@
   --font-heading-weight: var(--font-body-weight);
   --font-body-scale: {{ settings.body_scale | divided_by: 100.0 }};
   --font-heading-scale: {{ settings.heading_scale | times: 1.0 | divided_by: settings.body_scale }};
+  --primary: {{ primary }};
+  --radius: {{ settings.corner_radius | divided_by: 10.0 }}rem;
 }

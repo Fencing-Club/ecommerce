@@ -2050,6 +2050,129 @@
           "info": "The button shows once it has a label and a link."
         }
       }
+    },
+    "buy_gallery": {
+      "name": "Photos",
+      "settings": {
+        "source": {
+          "content": "Shows the product's photos and videos, with the chosen variant's photo first. Add them to the product in admin."
+        }
+      }
+    },
+    "buy_head": {
+      "name": "Heading"
+    },
+    "buy_brand": {
+      "name": "Brand",
+      "settings": {
+        "source": {
+          "content": "Links to everything from the product's vendor, as Shop all FWF."
+        }
+      }
+    },
+    "buy_title": {
+      "name": "Title",
+      "settings": {
+        "source": {
+          "content": "Shows the product's title as the page's main heading."
+        }
+      }
+    },
+    "buy_subtitle": {
+      "name": "Subtitle",
+      "settings": {
+        "source": {
+          "content": "Shows the product's Subtitle field. Hidden when it's empty."
+        }
+      }
+    },
+    "buy_rating": {
+      "name": "Rating",
+      "settings": {
+        "source": {
+          "content": "Shows the rating and review count from the reviews app. The count links to Reviews."
+        }
+      }
+    },
+    "buy_price": {
+      "name": "Price",
+      "settings": {
+        "source": {
+          "content": "Shows the chosen variant's price, Shop Pay Installments where the store offers them, and the shipping note."
+        }
+      }
+    },
+    "buy_variant_picker": {
+      "name": "Variant picker",
+      "settings": {
+        "source": {
+          "content": "Shows a picker for each option with more than one value, and Size guide when the product has a size chart."
+        }
+      }
+    },
+    "buy_add_ons": {
+      "name": "Add to your order",
+      "settings": {
+        "source": {
+          "content": "Shows on products whose Buy box module is Add to your order, with the extras from Sold with."
+        }
+      }
+    },
+    "buy_bundle": {
+      "name": "Bundle and save",
+      "settings": {
+        "source": {
+          "content": "Shows when a Bundle and save offer covers the product and the product has no Buy box module. Picking a pack sets the quantity. Offers are set up under Discounts."
+        }
+      }
+    },
+    "buy_buttons": {
+      "name": "Buy buttons",
+      "settings": {
+        "source": {
+          "content": "Quantity, Add to cart and the express checkout button, then the back-in-stock form while the chosen variant is sold out. The section's settings turn that form on."
+        }
+      }
+    },
+    "buy_list": {
+      "name": "Stock and trust lines",
+      "settings": {
+        "source": {
+          "content": "The lines under the buy buttons, one per row: the stock line, the shipping estimate and trust lines."
+        }
+      }
+    },
+    "buy_stock": {
+      "name": "Stock line",
+      "settings": {
+        "source": {
+          "content": "Shows whether the chosen variant is in stock and where, when few are left, or that it's on pre-order."
+        }
+      }
+    },
+    "buy_shipping": {
+      "name": "Shipping estimate",
+      "settings": {
+        "source": {
+          "content": "When the chosen variant ships and, for US shoppers, when it arrives. Theme settings > Shipping sets the cutoff and the days."
+        }
+      }
+    },
+    "buy_rewards": {
+      "name": "Rewards progress",
+      "settings": {
+        "source": {
+          "content": "How close the cart would be to the next cart reward with this product in it."
+        }
+      }
+    },
+    "buy_kit": {
+      "name": "Complete the kit",
+      "settings": {
+        "source": {
+          "content": "Shows on products whose Buy box module is Complete the kit, with the pieces from Sold with."
+        }
+      }
     }
   }
 }

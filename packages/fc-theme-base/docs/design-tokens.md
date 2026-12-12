@@ -1,9 +1,26 @@
 # Design tokens
 
-The theme's design tokens are CSS variables defined once at the top of `assets/base.css`, which every layout loads.
+The theme's design tokens are CSS variables defined once: at the top of `assets/base.css`, which every layout loads,
+or by the two theme settings below.
 Colors and radii use [shadcn/ui's theme names](https://ui.shadcn.com/docs/theming) with Fencing Club's values.
 Spacing, type, shadows and motion use [Tailwind's theme variables](https://tailwindcss.com/docs/theme), which shadcn is
 built on, with Tailwind's values. Storybook's Foundations stories show each scale.
+
+## Theme settings
+
+Two tokens are the merchant's, in Theme settings > Brand. `snippets/theme-tokens.liquid` writes them, and `base.css`
+leaves them out, since it loads later and would win. Their defaults in `config/settings_schema.json` are Fencing
+Club's values.
+
+- **Primary color** writes `--primary`, the fill of main buttons, selected options, the announcement bar and the
+  header's top bar. `--primary-foreground` stays white, because dark bands such as the footer and newsletter also use
+  it as their light text. So the text on the primary color stays readable, the snippet darkens a color too light for
+  white text until it reaches 4.5:1.
+- **Corner radius** writes `--radius`, in steps of 2px. `base.css` derives the scale from it: `--radius-sm` and
+  `--radius-md` are 4px and 2px smaller, `--radius-xl` and `--radius-3xl` 4px and 12px larger, and a derived radius
+  below 0 draws square.
+
+No other setting writes a token.
 
 ## Rules
 

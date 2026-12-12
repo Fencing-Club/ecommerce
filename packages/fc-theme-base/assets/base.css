@@ -1,6 +1,7 @@
 /*
   Design tokens. Names follow shadcn/ui; values are Fencing Club's (docs/design-tokens.md). Components use these
-  instead of raw colors and radii.
+  instead of raw colors and radii. --primary and --radius come from Theme settings > Brand, which
+  snippets/theme-tokens.liquid writes.
 */
 :root {
   --background: #ffffff;
@@ -9,7 +10,6 @@
   --card-foreground: #101012;
   --popover: #ffffff;
   --popover-foreground: #101012;
-  --primary: #101012;
   --primary-foreground: #ffffff;
   --secondary: #f4f4f2;
   --secondary-foreground: #101012;
@@ -21,7 +21,6 @@
   --border: #e3e3e0;
   --input: #c9c9c4;
   --ring: #101012;
-  --radius: 1rem;
   --radius-sm: calc(var(--radius) - 0.4rem);
   --radius-md: calc(var(--radius) - 0.2rem);
   --radius-lg: var(--radius);
