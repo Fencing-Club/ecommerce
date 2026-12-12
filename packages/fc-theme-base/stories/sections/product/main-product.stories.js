@@ -1,5 +1,5 @@
 import { expect, waitFor, within } from 'storybook/test';
-import { addOnProducts, bundleOffer, kitPieces, productPageProduct } from '../../fixtures.js';
+import { addOnProducts, bundleShop, kitPieces, productPageProduct } from '../../fixtures.js';
 import { loadModule, loadScript, loadStylesheet, section } from '../../liquid.js';
 import { templateSection } from '../../templates.js';
 
@@ -16,6 +16,8 @@ const trust = [
 
 // The product's buy box module fields, which the story being shown sets, so a variant it loads keeps them.
 let moduleFields = {};
+// Whether the story being shown has a bundle offer for the product, so a variant it loads keeps it.
+let bundled = false;
 // Whether the story being shown sells the protector in right hand only, so a variant it loads keeps that.
 let rightHandOnly = false;
 // Whether the story being shown has size M on sale, so a variant it loads keeps that.
@@ -48,7 +50,7 @@ const renderSection = (variantId) => {
   return section('main-product', {
     sectionBlocks: trust,
     variables: { product: { ...product, metafields: { ...product.metafields, custom } } },
-    globals: store,
+    globals: bundled ? { ...store, shop: { ...store.shop, ...bundleShop(product.id) } } : store,
   })({ restock_form: true });
 };
 
@@ -110,18 +112,18 @@ export default {
   ],
   // Room below the section lets the buy bar's story scroll past the buy row; the theme hides empty divs, so the
   // space holds a non-breaking space. The product page story renders the section without it.
-  render: ({ variant, module, sold_with, bundle_offer, right_hand_only = false, m_on_sale = false, spacer = true }) => {
+  render: ({ variant, module, sold_with, bundle = false, right_hand_only = false, m_on_sale = false, spacer = true }) => {
     rightHandOnly = right_hand_only;
     mOnSale = m_on_sale;
+    bundled = bundle;
     moduleFields = {
       ...(module && { buy_box_module: { value: module } }),
       ...(sold_with && { sold_with: { value: sold_with } }),
-      ...(bundle_offer && { bundle_offer: { value: bundle_offer } }),
     };
     const room = spacer ? '<div style="height: 150vh" aria-hidden="true">&nbsp;</div>' : '';
     return `${renderSection(variant)}${room}`;
   },
-  args: { variant: undefined, module: undefined, sold_with: undefined, bundle_offer: undefined, right_hand_only: false, m_on_sale: false },
+  args: { variant: undefined, module: undefined, sold_with: undefined, bundle: false, right_hand_only: false, m_on_sale: false },
 };
 
 /** As `templates/product.json` sets it up, on size M: the free returns line under the buy box and back-in-stock signups. */
@@ -317,9 +319,12 @@ export const AddOns = {
   },
 };
 
-/** Bundle and save, for small parts: the packs take the quantity's place, and the pack picked is how many go to the cart. */
+/**
+ * Bundle and save, for small parts, when a bundle offer covers the product: the packs take the quantity's place, and
+ * the pack picked is how many go to the cart.
+ */
 export const BundleAndSave = {
-  args: { variant: 9204, module: 'Bundle and save', bundle_offer: bundleOffer },
+  args: { variant: 9204, bundle: true },
   play: async ({ canvas, userEvent }) => {
     const packs = within(canvas.getByRole('radiogroup', { name: 'Bundle and save' }));
     await expect(packs.getByRole('radio', { name: /^Buy 1 / })).toBeChecked();

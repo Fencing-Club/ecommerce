@@ -3773,7 +3773,7 @@
         "validations": [
           {
             "name": "choices",
-            "value": "[\"Complete the kit\",\"Add to your order\",\"Bundle and save\"]"
+            "value": "[\"Complete the kit\",\"Add to your order\"]"
           }
         ],
         "access": {
@@ -3790,6 +3790,20 @@
         "name": "Sold with",
         "type": "list.product_reference",
         "ownerType": "PRODUCT",
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
+      "key": "definition.bundle_offers",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "bundle_offers",
+        "name": "Bundle offers",
+        "type": "json",
+        "ownerType": "SHOP",
         "access": {
           "storefront": "PUBLIC_READ"
         }

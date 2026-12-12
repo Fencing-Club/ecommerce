@@ -358,18 +358,34 @@ const buyBoxProduct = ({ id, title, photo, price, options = [], soldOut = [] }) 
 };
 
 /**
- * A bundle offer, as the bundle discount app's entries hold it: Buy 3 to save 10%, 5 to save 15% and 10 to save 20%,
- * with Mix and match allowed.
+ * The shop's bundle offers, as the bundle discount app copies them into custom.bundle_offers: one that covers the
+ * product with this id, Buy 3 to save 10%, 5 to save 15% and 10 to save 20%, with Mix and match allowed, or as changed.
  */
-export const bundleOffer = {
-  pack_1_quantity: { value: 3 },
-  pack_1_percent: { value: 10 },
-  pack_2_quantity: { value: 5 },
-  pack_2_percent: { value: 15 },
-  pack_3_quantity: { value: 10 },
-  pack_3_percent: { value: 20 },
-  mix_and_match: { value: true },
-};
+export const bundleShop = (productId, changes = {}) => ({
+  metafields: {
+    custom: {
+      bundle_offers: {
+        value: [
+          {
+            id: 'gid://shopify/DiscountAutomaticNode/1',
+            title: 'Small parts',
+            startsAt: '2026-01-01T00:00:00Z',
+            endsAt: null,
+            packs: [
+              { quantity: 3, percent: 10 },
+              { quantity: 5, percent: 15 },
+              { quantity: 10, percent: 20 },
+            ],
+            mixAndMatch: true,
+            include: { products: [String(productId)], collections: [] },
+            exclude: { products: [], collections: [] },
+            ...changes,
+          },
+        ],
+      },
+    },
+  },
+});
 
 /** Complete the kit's pieces for the product page story, in the main product's sizes. */
 export const kitPieces = [

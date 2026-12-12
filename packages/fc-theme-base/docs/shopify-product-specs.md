@@ -72,9 +72,8 @@ Question is written once, so any page that asks it links to the same entry.
 | `custom.care_note` | Multi-line text | Note under the care symbols. | Built |
 | `custom.questions` | List of [Question entries](shopify-questions.md) | Questions. A list set per product type for products without their own is designed, not built. | Built |
 | `custom.articles` | List of blog posts | Related guides: a row for each. Without them, the part is left out. | Built |
-| `custom.buy_box_module` | Choice: Complete the kit, Add to your order, Bundle and save | The one module the buy box shows; see [buy box modules](shopify-buy-box-modules.md). | Built |
+| `custom.buy_box_module` | Choice: Complete the kit, Add to your order | The module the buy box shows; see [buy box modules](shopify-buy-box-modules.md). | Built |
 | `custom.sold_with` | List of products | The pieces Complete the kit offers, or the extras Add to your order offers. | Built |
-| `custom.bundle_offer` | Bundle offer, the bundle discount app's entry | Bundle and save's packs. | Built |
 
 Filters only appear once a field is turned on in **Search & Discovery > Filters**; see
 [collection filters](shopify-collection-filters.md). The old `custom.safety_level` mixes ratings with approval labels

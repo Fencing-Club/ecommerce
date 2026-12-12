@@ -4,38 +4,78 @@
   cart. Mix and match, for a product with options, gives the chosen pack a row of dropdowns per item instead, each
   starting on the chosen variant, so one pack can hold several colors or lengths; `assets/product-form.js` then sends
   the rows' variants in place of this product's own line. `<product-bundle>` (`assets/product-modules.js`) keeps the
-  rows on variants in stock, the quantity and the prices current. The packs come from the product's bundle offer, up
-  to four, each a quantity and a percentage off; Mix and match shows when the offer allows it. The prices show the
-  offer's savings; the bundle discount app applies them in the cart.
+  rows on variants in stock, the quantity and the prices current. The packs come from the first bundle offer in the
+  shop's custom.bundle_offers that covers this product today, each a quantity and a percentage off, smallest first;
+  Mix and match shows when the offer allows it. Without one, nothing renders. The prices show the offer's savings; the
+  bundle discount app applies them in the cart. See docs/shopify-buy-box-modules.md.
 
   @param {object} product - The product.
   @param {object} variant - The chosen variant.
-  @param {object} offer - The product's bundle offer, from custom.bundle_offer.
   @param {string} id_prefix - Makes the module's ids unique on the page.
 
   @example
-  {% render 'product-bundle', product: product, variant: current, offer: product.metafields.custom.bundle_offer.value, id_prefix: section.id %}
+  {% render 'product-bundle', product: product, variant: current, id_prefix: section.id %}
 {% enddoc %}
 {%- liquid
-  assign bundle_id = 'Bundle-' | append: id_prefix
-  assign heading_id = bundle_id | append: '-heading'
-
-  # The offer's packs as count:percent, smallest first: each count padded so the text sort orders them by number.
-  assign sorted = ''
-  for slot in (1..4)
-    assign quantity_key = 'pack_' | append: slot | append: '_quantity'
-    assign percent_key = 'pack_' | append: slot | append: '_percent'
-    assign pack_count = offer[quantity_key].value | plus: 0
-    if pack_count > 1
-      assign padded = pack_count | prepend: '0000' | slice: -4, 4
-      assign pack_percent = offer[percent_key].value | plus: 0
-      assign sorted = sorted | append: ',' | append: padded | append: ':' | append: pack_percent
+  # An offer covers the product when it names the product or one of its collections, and names neither in its
+  # exclusions, between its start and end.
+  assign product_key = product.id | append: ''
+  assign collection_keys = product.collections | map: 'id' | join: ',' | prepend: ',' | append: ','
+  assign now = 'now' | date: '%s' | plus: 0
+  assign found = false
+  for candidate in shop.metafields.custom.bundle_offers.value
+    assign covered = false
+    if candidate.include.products contains product_key
+      assign covered = true
+    endif
+    for collection_id in candidate.include.collections
+      assign collection_key = ',' | append: collection_id | append: ','
+      if collection_keys contains collection_key
+        assign covered = true
+      endif
+    endfor
+    if candidate.exclude.products contains product_key
+      assign covered = false
+    endif
+    for collection_id in candidate.exclude.collections
+      assign collection_key = ',' | append: collection_id | append: ','
+      if collection_keys contains collection_key
+        assign covered = false
+      endif
+    endfor
+    if candidate.startsAt != blank
+      assign starts = candidate.startsAt | date: '%s' | plus: 0
+      if starts > now
+        assign covered = false
+      endif
+    endif
+    if candidate.endsAt != blank
+      assign ends = candidate.endsAt | date: '%s' | plus: 0
+      if ends <= now
+        assign covered = false
+      endif
+    endif
+    if covered
+      assign offer = candidate
+      assign found = true
+      break
     endif
   endfor
-  assign packs = sorted | remove_first: ',' | split: ',' | sort
-  assign packs = '0001:0' | split: ',' | concat: packs
+
+  assign bundle_id = 'Bundle-' | append: id_prefix
+  assign heading_id = bundle_id | append: '-heading'
+  # Buy 1, then the offer's packs as count:percent, smallest first.
+  assign packs = '1:0'
+  assign offer_packs = offer.packs | sort: 'quantity'
+  for pack in offer_packs
+    assign pack_count = pack.quantity | plus: 0
+    if pack_count > 1
+      assign packs = packs | append: ',' | append: pack_count | append: ':' | append: pack.percent
+    endif
+  endfor
+  assign packs = packs | split: ','
   assign mix = false
-  if offer.mix_and_match.value == true
+  if offer.mixAndMatch == true
     assign mix = true
   endif
   if product.has_only_default_variant
@@ -44,6 +84,7 @@
   assign row_prefix = bundle_id | append: '-item-[number]'
   assign item_label = 'products.bundle.item' | t: number: '[number]'
 -%}
+{%- if found -%}
 {%- comment -%} The rows' dropdowns wait in a template, where `ui-select`'s own script tag doesn't run. {%- endcomment -%}
 <script src="{{ 'ui-select.js' | asset_url }}" defer="defer"></script>
 <product-bundle
@@ -121,3 +162,4 @@
     {%- render 'product-variants-json', product: product -%}
   </script>
 </product-bundle>
+{%- endif -%}

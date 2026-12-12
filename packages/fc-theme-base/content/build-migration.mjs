@@ -98,14 +98,17 @@ export function buildMigrationManifest(sizing, navigation, assignments, pages, c
     ['questions', 'Questions', 'list.metaobject_reference', entries('definition.question')],
     ['articles', 'Journal articles', 'list.article_reference'],
     // The buy box module (docs/shopify-buy-box-modules.md) and the products Complete the kit or Add to your order lists.
-    // Bundle and save reads custom.bundle_offer, which points to the bundle discount app's offers.
-    ['buy_box_module', 'Buy box module', 'single_line_text_field', [{ name: 'choices', value: JSON.stringify(['Complete the kit', 'Add to your order', 'Bundle and save']) }]],
+    ['buy_box_module', 'Buy box module', 'single_line_text_field', [{ name: 'choices', value: JSON.stringify(['Complete the kit', 'Add to your order']) }]],
     ['sold_with', 'Sold with', 'list.product_reference'],
   ]) {
     resources.push({ key: `definition.${key}`, kind: 'metafield-definition', data: {
       namespace: 'custom', key, name, type, ownerType: 'PRODUCT', ...(validations ? { validations } : {}), access: { storefront: 'PUBLIC_READ' },
     } });
   }
+  // The bundle discount app's copy of its offers, which Bundle and save reads (docs/shopify-buy-box-modules.md).
+  resources.push({ key: 'definition.bundle_offers', kind: 'metafield-definition', data: {
+    namespace: 'custom', key: 'bundle_offers', name: 'Bundle offers', type: 'json', ownerType: 'SHOP', access: { storefront: 'PUBLIC_READ' },
+  } });
   // The FAQ page's topics, the Contact page's quick answers and a collection guide's questions.
   for (const [ownerType, key, name, definition] of [
     ['PAGE', 'faq_topics', 'FAQ topics', 'definition.faq_topic'],

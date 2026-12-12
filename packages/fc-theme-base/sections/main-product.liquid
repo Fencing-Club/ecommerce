@@ -1,9 +1,10 @@
 {%- comment -%}
   The product page's top: the photos beside the buy box. The buy box has the brand, name and rating, then the price
   and the options inside `product-options`, which reloads this section for each variant so price, stock and the
-  buttons come from Liquid. Every option starts on the first variant in stock, as in Dawn. The product's
-  custom.buy_box_module picks one module with its buttons: Add to your order above Add to cart, Bundle and save in
-  place of the quantity, or Complete the kit under the rewards. Under the buttons sit the back-in-stock form while the chosen variant is sold out, app
+  buttons come from Liquid. Every option starts on the first variant in stock, as in Dawn. One module goes with the
+  buttons: the product's custom.buy_box_module picks Add to your order above Add to cart or Complete the kit under the
+  rewards; without one, a bundle offer that covers the product puts Bundle and save in place of the quantity. Under
+  the buttons sit the back-in-stock form while the chosen variant is sold out, app
   blocks, one-line trust notes led by the ships row, then the rewards progress. The description is in the Product
   details section's Overview. The sticky buy bar, the size chart drawer and the photo viewer belong to the
   section too. `<product-page>`
@@ -111,16 +112,20 @@
         {%- liquid
           comment
             One module at most, while the chosen variant is for sale: Complete the kit for uniform pieces, Add to your
-            order for weapons and masks, or Bundle and save for small parts. See docs/shopify-buy-box-modules.md.
+            order for weapons and masks, or else Bundle and save when a bundle offer covers the product. See
+            docs/shopify-buy-box-modules.md.
           endcomment
           assign sellable = current.available
           assign buy_box_module = ''
+          assign bundle = ''
           if sellable
             assign buy_box_module = product.metafields.custom.buy_box_module.value
-          endif
-          assign bundle_offer = product.metafields.custom.bundle_offer.value
-          if buy_box_module == 'Bundle and save' and bundle_offer == blank
-            assign buy_box_module = ''
+            if buy_box_module == blank
+              capture bundle
+                render 'product-bundle', product: product, variant: current, id_prefix: section.id
+              endcapture
+              assign bundle = bundle | strip
+            endif
           endif
         -%}
         <product-form class="product-page__actions" data-section-id="{{ section.id }}">
@@ -133,12 +138,11 @@
             >
             {%- if buy_box_module == 'Add to your order' -%}
               {%- render 'product-add-ons', product: product, variant: current -%}
-            {%- elsif buy_box_module == 'Bundle and save' -%}
-              {%- render 'product-bundle', product: product, variant: current, offer: bundle_offer, id_prefix: section.id -%}
             {%- endif -%}
+            {{- bundle -}}
             {%- assign quantity_id = 'Quantity-' | append: section.id -%}
             {%- assign show_quantity = true -%}
-            {%- if buy_box_module == 'Bundle and save' -%}
+            {%- if bundle != blank -%}
               {%- assign show_quantity = false -%}
             {%- endif -%}
             {%- render 'product-buy-row',

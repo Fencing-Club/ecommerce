@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test';
 import { loadModule, loadScript, loadStylesheet, snippet } from '../liquid.js';
-import { bundleOffer } from '../fixtures.js';
+import { bundleShop } from '../fixtures.js';
 import { product } from '../store.js';
 
 /**
@@ -26,7 +26,7 @@ export default {
   title: 'Components/Product bundle',
   loaders: [loadStylesheet('section-main-product.css'), loadScript('ui-select.js'), loadModule('product-modules.js')],
   render: snippet('product-bundle', { globals: { cart: { currency: { iso_code: 'USD', symbol: '$' } } } }),
-  args: { product: grip(), variant: grip().selected_variant, offer: bundleOffer, id_prefix: 'story' },
+  args: { product: grip(), variant: grip().selected_variant, shop: bundleShop(grip().id), id_prefix: 'story' },
   decorators: [(story) => `<form style="max-width: 46rem">${story()}</form>`],
 };
 
@@ -83,13 +83,13 @@ export const MixAndMatch = {
 /** An offer that doesn't allow Mix and match has no checkbox. Its packs show smallest first, in whatever order the offer lists them. */
 export const OneColorPerPack = {
   args: {
-    offer: {
-      pack_1_quantity: { value: 10 },
-      pack_1_percent: { value: 20 },
-      pack_2_quantity: { value: 3 },
-      pack_2_percent: { value: 10 },
-      mix_and_match: { value: false },
-    },
+    shop: bundleShop(grip().id, {
+      packs: [
+        { quantity: 10, percent: 20 },
+        { quantity: 3, percent: 10 },
+      ],
+      mixAndMatch: false,
+    }),
   },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('checkbox', { name: 'Mix and match' })).not.toBeInTheDocument();
