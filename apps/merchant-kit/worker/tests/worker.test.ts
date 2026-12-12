@@ -282,6 +282,24 @@ describe("connecting a shop", () => {
     expect(shopify.state.tokenRequests).toHaveLength(1)
   })
 
+  it("connects the shop again from any admin page once Shopify stops taking its refresh token", async () => {
+    await connect(idToken())
+    shopify.state.refreshTokens.clear()
+    vi.useFakeTimers({ now: Date.now() + 2 * hour, toFake: ["Date"] })
+    expect((await webhook("discounts/update")).status).toBe(200)
+    expect(env.TOKENS.values.size).toBe(0)
+    const page = await handle(
+      new Request("https://sync.example/api/sender", { headers: { authorization: `Bearer ${idToken()}` } }),
+      env
+    )
+    expect(page.status).toBe(200)
+    expect(shopify.state.tokenRequests).toEqual([
+      "urn:ietf:params:oauth:grant-type:token-exchange",
+      "refresh_token",
+      "urn:ietf:params:oauth:grant-type:token-exchange"
+    ])
+  })
+
   it.each([
     ["no token", null],
     ["a token signed with another secret", idToken({}, "other-secret")],

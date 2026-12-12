@@ -32,17 +32,19 @@ code (`shared/storefrontOffers.ts`).
 
 The Worker acts for a shop with its expiring offline access token, which Shopify requires of new apps.
 
-- **Connecting:** the Offers page and the settings panel post the admin's ID token to `/connect` each time they open.
-  The Worker checks Shopify signed it for this app, then swaps it for the shop's offline token by token exchange. A
-  shop whose refresh token has more than 30 days left keeps the token it has. The Offers page warns when it can't
-  reach the Worker.
-- **Renewing:** an access token lasts an hour and a refresh token 90 days. The Worker renews the access token before a
-  rebuild when it has expired, which brings a new refresh token too, so the daily run keeps a quiet shop connected.
+- **Connecting:** the settings panel posts the admin's ID token to `/connect` each time it opens, and every embedded
+  admin page sends one with each call to `/api`. The Worker checks Shopify signed it for this app, then swaps it for
+  the shop's offline token by token exchange. A shop whose refresh token has more than 30 days left keeps the token it
+  has. The Offers page warns when it can't reach the Worker.
+- **Renewing:** an access token lasts an hour and a refresh token 90 days. The Worker renews the access token before
+  using it when it has expired, which brings a new refresh token too, so the daily run keeps a quiet shop connected.
+  When Shopify turns a refresh token down, the Worker drops the shop's tokens, and the next admin page connects it
+  again.
 - **Storage:** each shop's tokens sit in the `TOKENS` KV namespace under `shop:<domain>`. The app's client secret is
   the Worker secret `SHOPIFY_CLIENT_SECRET`; it signs ID tokens, webhooks and app proxy requests, and asks for tokens.
   Everything else the Worker keeps is in [its database](database.md).
 
-A shop that has never opened the Offers page or an offer has no token, so the Worker leaves it alone until it does.
+A shop that has never opened the app or an offer has no token, so the Worker leaves it alone until it does.
 
 ## Deploying
 

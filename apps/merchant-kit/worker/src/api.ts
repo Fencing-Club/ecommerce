@@ -24,7 +24,7 @@ import {
   shopSender,
   verifySendingDomain
 } from "./sender"
-import { type Env, requestShop } from "./shopify"
+import { connectShop, type Env, requestShop } from "./shopify"
 import { checkStorefront } from "./storefront"
 import {
   defaultTemplates,
@@ -201,10 +201,15 @@ async function restockRoute(request: Request, env: Env, shop: string, url: URL, 
 
 /** Answers the embedded admin. `path` is the part after /api, such as `/restock/settings`. */
 export async function handleApi(request: Request, env: Env, path: string) {
-  const shop = await requestShop(request, env)
-  if (!shop) {
+  const caller = await requestShop(request, env)
+  if (!caller) {
     return new Response(null, { status: 401 })
   }
+  const { shop } = caller
+  // Any page keeps the shop connected, so back-in-stock alerts and webhooks have a token to act with.
+  await connectShop(env, shop, caller.idToken).catch((error: unknown) =>
+    console.error(`Connecting ${shop} failed`, error)
+  )
   const url = new URL(request.url)
   const [area, ...rest] = path.split("/").filter(Boolean)
   try {
