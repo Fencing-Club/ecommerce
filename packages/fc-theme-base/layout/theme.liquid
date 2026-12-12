@@ -192,8 +192,11 @@
       {{ 'accessibility.skip_to_text' | t }}
     </a>
 
-    {%- comment -%} The homepage and About page open on a full-bleed photo, so the header floats over it. {%- endcomment -%}
-    <div class="header-group{% if request.page_type == 'index' or template.suffix == 'about' %} header-group--overlay{% endif %}">
+    {%- comment -%}
+      When the page opens on a hero with Header over this section on, section-header.css floats this group over its
+      photo. It finds the hero as the first section of the main element right after it.
+    {%- endcomment -%}
+    <div class="header-group">
       {% sections 'header-group' %}
     </div>
 

@@ -449,7 +449,12 @@
 
 /* ---------------------------------------------------------------------------
    Overlay header: the homepage and About designs draw the header on top of
-   their full-bleed hero photos (Hero Header, 214px tall).
+   their full-bleed hero photos (Hero Header, 214px tall). A hero with Header over
+   this section on marks its root with data-header-overlay. The rules below apply
+   only when that hero is the page's first section: the header group floats over
+   it from 990px, and the header is see-through while it has
+   header-wrapper--translucent, which sticky-header.js takes off once the header is
+   pinned. The page scope sits in :where() so it adds no specificity.
    --------------------------------------------------------------------------- */
 
 .header__heading-logo--light {
@@ -525,9 +530,9 @@
   opacity: 0;
 }
 
-.header-wrapper--translucent,
-.header-wrapper--translucent .header,
-.header-wrapper--translucent .header-utility {
+:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent,
+:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent .header,
+:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent .header-utility {
   background: transparent;
 }
 
@@ -537,72 +542,72 @@
   background: var(--primary);
 }
 
-:is(.header-wrapper--translucent, .header-wrapper--inverted) {
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) {
   border-bottom: 0;
 }
 
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header-utility {
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header-utility {
   border-bottom-color: color-mix(in srgb, var(--primary-foreground) 8%, transparent);
 }
 
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header-utility__link {
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header-utility__link {
   color: #9f9fa9; /* zinc-400 */
 }
 
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header-utility__link:hover,
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header-utility__link:focus-visible,
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header__menu-item,
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header__menu-item:hover,
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header__active-menu-item,
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header__icon,
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header__icon .icon,
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header__heading-link,
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header-utility .localization-form__select {
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header-utility__link:hover,
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header-utility__link:focus-visible,
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header__menu-item,
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header__menu-item:hover,
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header__active-menu-item,
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header__icon,
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header__icon .icon,
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header__heading-link,
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header-utility .localization-form__select {
   color: var(--primary-foreground);
 }
 
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header__menu-item .icon-caret,
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header-utility .localization-form__select .svg-wrapper,
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header-utility .localization-form__select svg {
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header__menu-item .icon-caret,
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header-utility .localization-form__select .svg-wrapper,
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header-utility .localization-form__select svg {
   color: #9f9fa9; /* zinc-400 */
 }
 
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header__heading-logo {
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header__heading-logo {
   display: none;
 }
 
-:is(.header-wrapper--translucent, .header-wrapper--inverted) .header__heading-logo--light {
+:is(:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent, .header-wrapper--inverted) .header__heading-logo--light {
   display: block;
 }
 
 @media screen and (max-width: 989px) {
-  .header-wrapper--translucent,
-  .header-wrapper--translucent .header,
-  .header-wrapper--translucent .header-utility {
+  :where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent,
+  :where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent .header,
+  :where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent .header-utility {
     background: var(--background);
   }
 
-  .header-wrapper--translucent {
+  :where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent {
     border-bottom: var(--header-border-thickness, 0.1rem) solid var(--border);
   }
 
-  .header-wrapper--translucent .header-utility {
+  :where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent .header-utility {
     border-bottom-color: var(--border);
   }
 
-  .header-wrapper--translucent .header-utility .localization-form__select,
-  .header-wrapper--translucent .header__icon,
-  .header-wrapper--translucent .header__icon .icon {
+  :where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent .header-utility .localization-form__select,
+  :where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent .header__icon,
+  :where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent .header__icon .icon {
     color: var(--foreground);
   }
 }
 
-.header-wrapper--translucent .header-utility .localization-form__select {
+:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent .header-utility .localization-form__select {
   background: transparent;
   border-color: transparent;
 }
 
-.header-wrapper--translucent .header-utility .localization-form__select:hover {
+:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent .header-utility .localization-form__select:hover {
   background: color-mix(in srgb, var(--primary-foreground) 8%, transparent);
 }
 
@@ -610,7 +615,7 @@
    solid, so floating it would only hide the top of the photo; it stays in the page flow
    as on every other page. */
 @media screen and (min-width: 990px) {
-  .header-group--overlay {
+  :where(body:has(main > :first-child [data-header-overlay])) .header-group {
     display: block;
     position: absolute;
     top: 0;
@@ -621,24 +626,24 @@
 
   /* The floating group is only as tall as the header, so sticky can't move the header inside it: a pinned header is
      fixed instead. Sticky header: Always pins it while it's still see-through, until the shopper is past it. */
-  .header-group--overlay .shopify-section-header-sticky,
-  .header-group--overlay .shopify-section-header-pinned {
+  :where(body:has(main > :first-child [data-header-overlay])) .header-group .shopify-section-header-sticky,
+  :where(body:has(main > :first-child [data-header-overlay])) .header-group .shopify-section-header-pinned {
     position: fixed;
     right: 0;
     left: 0;
   }
 
-  .header-group--overlay .shopify-section-header-pinned {
+  :where(body:has(main > :first-child [data-header-overlay])) .header-group .shopify-section-header-pinned {
     top: 0;
   }
 
-  .header-group--overlay .shopify-section-header-sticky .header-wrapper,
-  .header-group--overlay .shopify-section-header-sticky .header,
-  .header-group--overlay .shopify-section-header-sticky .header-utility {
+  :where(body:has(main > :first-child [data-header-overlay])) .header-group .shopify-section-header-sticky .header-wrapper,
+  :where(body:has(main > :first-child [data-header-overlay])) .header-group .shopify-section-header-sticky .header,
+  :where(body:has(main > :first-child [data-header-overlay])) .header-group .shopify-section-header-sticky .header-utility {
     background: var(--background);
   }
 
-  .header-group--overlay .shopify-section-header-sticky .header-utility {
+  :where(body:has(main > :first-child [data-header-overlay])) .header-group .shopify-section-header-sticky .header-utility {
     border-bottom-color: var(--border);
   }
 }

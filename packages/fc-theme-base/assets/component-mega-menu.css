@@ -20,8 +20,8 @@
 }
 .header__inline-menu .header__menu-item:active > span { opacity: 0.65; }
 .header__inline-menu .header__menu-item:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; box-shadow: none; }
-:is(.header-wrapper--inverted, .header-wrapper--translucent) { --header-menu-ink: #f7f7f5; }
-:is(.header-wrapper--inverted, .header-wrapper--translucent) .header__inline-menu .header__menu-item { color: var(--header-menu-ink); }
+:is(.header-wrapper--inverted, :where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent) { --header-menu-ink: #f7f7f5; }
+:is(.header-wrapper--inverted, :where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent) .header__inline-menu .header__menu-item { color: var(--header-menu-ink); }
 @media (prefers-reduced-motion: reduce) { .header__inline-menu .header__menu-item > span { transition: none; } }
 
 .header__inline-menu header-menu > details > summary.header__menu-item {
@@ -145,13 +145,13 @@
   background: #0b0b0c;
 }
 
-.header-wrapper--translucent .mega-menu__content {
+:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent .mega-menu__content {
   --color-background: 255, 255, 255;
   --color-foreground: 18, 18, 18;
   background: #ffffff;
 }
 
-.header-wrapper--translucent .fc-mega {
+:where(body:has(main > :first-child [data-header-overlay])) .header-wrapper--translucent .fc-mega {
   --fc-mega-ink: var(--foreground);
   --fc-mega-ink-soft: var(--muted-foreground);
   --fc-mega-line: var(--border);

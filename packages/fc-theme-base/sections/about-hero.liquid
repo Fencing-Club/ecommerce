@@ -2,10 +2,16 @@
 {{ 'section-shell.css' | asset_url | stylesheet_tag }}
 
 {%- comment -%}
-  The About page opens on a full-bleed photo, with the header floating over it on wide screens. A static Breadcrumbs
-  block sits at the top; the call, headline, mission and buttons sit at the bottom, over the row of chapter links.
+  The About page opens on a full-bleed photo, with the header floating over it on wide screens while Header over this
+  section is on. A static Breadcrumbs block sits at the top; the call, headline, mission and buttons sit at the bottom,
+  over the row of chapter links.
 {%- endcomment -%}
-<div class="surface-inverted about-hero">
+<div
+  class="surface-inverted about-hero"
+  {% if section.settings.header_overlay %}
+    data-header-overlay
+  {% endif %}
+>
   {%- if section.settings.image != blank -%}
     {{
       section.settings.image
@@ -33,10 +39,17 @@
 {
   "name": "t:sections.about_hero.name",
   "limit": 1,
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "@theme" }],
   "settings": [
+    {
+      "type": "checkbox",
+      "id": "header_overlay",
+      "label": "t:sections.about_hero.settings.header_overlay.label",
+      "info": "t:sections.about_hero.settings.header_overlay.info",
+      "default": true
+    },
     {
       "type": "image_picker",
       "id": "image",
@@ -47,6 +60,7 @@
   "presets": [
     {
       "name": "t:sections.about_hero.name",
+      "category": "t:categories.about",
       "blocks": [
         { "type": "breadcrumbs", "id": "breadcrumbs", "static": true },
         {

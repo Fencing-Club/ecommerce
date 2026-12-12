@@ -124,6 +124,7 @@
         "actions"
       ],
       "settings": {
+        "header_overlay": true,
         "image": "shopify://shop_images/about-hero-lunge.jpg"
       }
     },

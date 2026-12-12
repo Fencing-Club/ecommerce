@@ -5,9 +5,10 @@
  * - `always`: the header stays at the top of the screen.
  * - `none`: the header stays at the top of the page and scrolls away with it.
  *
- * A pinned header is compact and solid once the shopper has scrolled past it. Over a hero photo
- * (`data-translucent-at-top`) it's see-through only while the page is at the top. The classes go on the header's
- * section element; `section-header.css` and `base.css` style them.
+ * A pinned header is compact and solid once the shopper has scrolled past it. Over a hero photo it's see-through
+ * only while the page is at the top: the script takes `header-wrapper--translucent` off while the header is pinned,
+ * and `section-header.css` applies that class only over a hero with Header over this section on. The other classes go
+ * on the header's section element; `section-header.css` and `base.css` style them.
  */
 if (!customElements.get('sticky-header')) {
   class StickyHeader extends HTMLElement {
@@ -21,7 +22,6 @@ if (!customElements.get('sticky-header')) {
       this.mobileMediaQuery = window.matchMedia('(max-width: 990px)');
       this.stickyType = this.dataset.stickyType;
       this.headerBounds = {};
-      this.translucentAtTop = this.hasAttribute('data-translucent-at-top');
 
       this.setHeaderHeight();
       this.mobileMediaQuery.addEventListener('change', this.setHeaderHeight);
@@ -52,7 +52,6 @@ if (!customElements.get('sticky-header')) {
     }
 
     setTranslucentState(translucent) {
-      if (!this.translucentAtTop) return;
       this.classList.toggle('header-wrapper--translucent', translucent);
     }
 

@@ -123,8 +123,9 @@ So are the announcement bar and header in the header group, and the newsletter b
 The header's utility row links are `_utility-link` blocks, and each top-level menu item's mega menu panel is a
 `_mega-menu` block, with `_mega-card`, `_mega-panel` and `_mega-feature` blocks in it
 ([header menu](shopify-header-menu.md#mega-menu-panels)); its logo, main menu, selectors and icons come from the
-theme's logo, the section's menu and the store. Where it floats over a hero photo, on the homepage and About page, it
-shows Theme settings > Logo > Light logo instead, or the theme's own light mark when that's empty. The footer's
+theme's logo, the section's menu and the store. Where it floats over a hero photo, on a page that opens with a hero whose Header over this
+section setting is on ([header over a hero](shopify-header-menu.md#header-over-a-hero)), it shows Theme settings >
+Logo > Light logo instead, or the theme's own light mark when that's empty. The footer's
 brand and contact columns are the static `_footer-brand` and `_footer-contact` blocks, and its menu columns are
 `_footer-menu` blocks between them. Brand reads the logo and tagline from the theme's brand settings, and contact reads
 Shopify's store details. The bottom row is the static `_footer-legal` block: the copyright line, with its own name or
@@ -143,7 +144,7 @@ The About page (`templates/page.about.json`) follows the About Us board in the P
 chapters named after the calls of a bout, each opening with a static Phase heading: About hero (En garde), Principles
 (Prêts), Timeline (Allez), Stats (Touché) and Closing (La belle). Our story, Clubs and Programs sit between them, and
 Brand logos is the homepage section in its boxed layout. The hero is a full-bleed photo (a section setting) with the
-header floating over it on wide screens, as on the homepage. Its breadcrumbs are a static Breadcrumbs block at the
+header floating over it on wide screens while its Header over this section setting is on, as on the homepage. Its breadcrumbs are a static Breadcrumbs block at the
 top, so the template has no Breadcrumbs section. Under its copy, the static `_bout-nav` holds a `_bout-link` per chapter; each links to its
 section's anchor. Each chapter's Anchor setting defaults to the id the page has always used (`#our-story`,
 `#what-we-stand-for`, `#how-far-weve-come`, `#the-numbers`, `#work-with-us`).

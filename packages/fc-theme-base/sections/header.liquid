@@ -81,29 +81,16 @@
   }
 </style>
 
-{% liquid
-  assign header_style = 'default'
-
-  if request.page_type == 'index' or template.suffix == 'about'
-    assign header_style = 'translucent'
-  endif
-
-  assign header_modifier = blank
-  case header_style
-    when 'translucent'
-      assign header_modifier = 'header-wrapper--translucent'
-    when 'inverted'
-      assign header_modifier = 'header-wrapper--inverted'
-  endcase
-%}
-
+{%- comment -%}
+  The header can't see the page's sections, so it's always ready to float over a hero photo: it carries
+  header-wrapper--translucent and the light logo. section-header.css applies them only when the page's first section
+  is a hero with Header over this section on (data-header-overlay), and sticky-header.js takes the class off once the
+  header is pinned.
+{%- endcomment -%}
 <sticky-header
   data-sticky-type="{{ section.settings.sticky_header_type }}"
   data-toast-avoid
-  {% if header_style == 'translucent' %}
-    data-translucent-at-top
-  {% endif %}
-  class="header-wrapper gradient header-wrapper--border-bottom{% if header_modifier != blank %} {{ header_modifier }}{% endif %}"
+  class="header-wrapper gradient header-wrapper--border-bottom header-wrapper--translucent"
 >
   {%- liquid
     assign social_links = false
@@ -173,13 +160,13 @@
 
       Over the hero photo the header shows a light mark instead: Theme settings > Logo > Light logo, or the theme's own
       light PNG when that's empty. It takes the logo's width, or the fallback mark's 80px when there's no logo. Only
-      one mark shows at a time, so the light one carries the store's name too, or the home link would have no name.
+      one mark shows at a time, so the light one carries the store's name too, or the home link would have no name. The
+      light mark is on every page but shows only over a hero, so it loads lazily: pages that never show it don't fetch it.
     {%- endcomment -%}
     {%- capture logo_srcset -%}
       {{- 'fencing-club-logo.png' | asset_img_url: '200x' }} 2x, {{ 'fencing-club-logo.png' | asset_img_url: '300x' }} 3x
     {%- endcapture -%}
     {%- capture light_logo -%}
-      {%- unless header_style == 'default' -%}
         {%- liquid
           assign light_width = 80
           if settings.logo != blank
@@ -201,7 +188,7 @@
               width: light_width,
               alt: light_alt,
               sizes: light_sizes,
-              loading: 'eager'
+              loading: 'lazy'
           }}
         {%- else -%}
           {%- assign light_height = light_width | times: 243 | divided_by: 200.0 | round -%}
@@ -212,10 +199,9 @@
             width="{{ light_width }}"
             height="{{ light_height }}"
             alt="{{ light_alt }}"
-            loading="eager"
+            loading="lazy"
           >
         {%- endif -%}
-      {%- endunless -%}
     {%- endcapture -%}
 
     <div class="header__heading">

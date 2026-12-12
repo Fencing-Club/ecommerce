@@ -47,6 +47,8 @@
   </header>
   <nav class="lab-nav" aria-label="Component sections"><a href="#commands">Commands</a><a href="#selection">Selection</a><a href="#navigation">Navigation</a><a href="#browsing">Filters and sorting</a><a href="#search-components">Search</a><a href="#localization">Language and currency</a><a href="#forms">Forms</a><a href="/lab/cart">Cart</a><a href="#disclosures">Disclosures</a><a href="#menu">Mega menu</a><a href="#account">Account menu</a><a href="#cards">Cards</a><a href="#sections">Sections</a><a href="#privacy">Privacy</a><a href="#coverage">Coverage</a></nav>
   <main id="lab-main" tabindex="-1">
+    {%- comment -%} A hero's marker, so the Transparent specimen styles the header as it is over a hero photo. {%- endcomment -%}
+    <div hidden><div data-header-overlay></div></div>
     <section id="commands" class="lab-section"><h2>Commands <code>ui-button / ui-link</code></h2>
       <div class="specimen lab-row">
         {% render 'ui-button', label: 'Add to cart', variant: 'primary', action: 'simulate-save', icon: 'arrow-right' %}

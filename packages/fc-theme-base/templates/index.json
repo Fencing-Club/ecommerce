@@ -181,6 +181,7 @@
         "slide-3"
       ],
       "settings": {
+        "header_overlay": true,
         "autoplay": true,
         "autoplay_speed": 6
       }

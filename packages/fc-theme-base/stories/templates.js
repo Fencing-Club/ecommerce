@@ -129,7 +129,7 @@ const staticSection = (type, options) => {
 const groupSections = (name, options) =>
   fileOf(name)
     .order.filter((key) => !fileOf(name).sections[key].disabled)
-    .map((key) => templateSection(name, key, options)());
+    .map((key) => templateSection(name, key, options)(options.sections?.[key]));
 
 /**
  * A story `render` function for a whole page as its template lays it out: in `layout/theme.liquid`, the header group,
@@ -137,22 +137,21 @@ const groupSections = (name, options) =>
  * footer around them. `variables` adds the page's objects, such as `product`, to every section.
  *
  * @param {string} name A template: `index`, `product`, `page.about`, `metaobject/size_chart`.
- * @param {{ variables?: Record<string, unknown>, globals?: Record<string, unknown> }} [options]
+ * @param {{ variables?: Record<string, unknown>, globals?: Record<string, unknown>, sections?: Record<string, object> }} [options]
+ *   `sections` changes the template's sections' settings by key, such as `{ hero: { header_overlay: false } }`.
  */
 export const templatePage =
-  (name, { variables = {}, globals = {} } = {}) =>
+  (name, { variables = {}, globals = {}, sections = {} } = {}) =>
   () => {
     const file = fileOf(name);
     const context = { variables, globals: { ...pageContext(name), ...globals } };
-    const main = groupSections(name, context).join('');
+    const main = groupSections(name, { ...context, sections }).join('');
     if (file.layout === 'password') {
       const options = { variables, globals: { ...storeGlobals, ...context.globals } };
       return `${staticSection('main-password-header', options)}<main id="MainContent" class="password-main">${main}</main><footer>${staticSection('main-password-footer', options)}</footer>`;
     }
-    const { request, template } = context.globals;
-    const overlay = request?.page_type === 'index' || template?.suffix === 'about';
     return [
-      `<div class="header-group${overlay ? ' header-group--overlay' : ''}">${groupSections('header-group', context).join('')}</div>`,
+      `<div class="header-group">${groupSections('header-group', context).join('')}</div>`,
       `<main id="MainContent" class="content-for-layout focus-none" role="main" tabindex="-1" data-template="${name}">${main}</main>`,
       groupSections('footer-group', context).join(''),
     ].join('');

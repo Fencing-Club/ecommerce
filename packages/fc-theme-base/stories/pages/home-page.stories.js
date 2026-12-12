@@ -2,7 +2,7 @@ import { expect, within } from 'storybook/test';
 import footer from '../sections/footer/footer.stories.js';
 import newsletter from '../sections/footer/newsletter.stories.js';
 import announcementBar from '../sections/header/announcement-bar.stories.js';
-import header from '../sections/header/header.stories.js';
+import header, { OverHeroPhoto } from '../sections/header/header.stories.js';
 import bestSellers from '../sections/home/best-sellers.stories.js';
 import brandLogos from '../sections/home/brand-logos.stories.js';
 import categoryGrid from '../sections/home/category-grid.stories.js';
@@ -45,5 +45,28 @@ export const Default = {
     await expect(within(main).getByRole('heading', { level: 3, name: 'How to wash fencing whites without damaging them' })).toBeVisible();
     await expect(canvas.getByRole('banner')).toBeVisible();
     await expect(canvas.getByRole('contentinfo')).toBeVisible();
+  },
+};
+
+const homeLogo = (canvas) => within(within(canvas.getByRole('banner')).getByRole('link', { name: 'Fencing Club' })).getByRole('img', { name: 'Fencing Club' });
+
+/** From 990px the header floats over the hero's photo, as Home hero > Header over this section is on, with the light logo. */
+export const HeaderOverHero = {
+  parameters: OverHeroPhoto.parameters,
+  globals: OverHeroPhoto.globals,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('banner').getBoundingClientRect().bottom).toBeGreaterThan(canvas.getByRole('main').getBoundingClientRect().top);
+    await expect(homeLogo(canvas)).toHaveAttribute('src', expect.stringContaining('fencing-club-logo-light'));
+  },
+};
+
+/** With Header over this section off, the header sits above the hero with the logo, as on any other page. */
+export const HeaderAboveHero = {
+  parameters: OverHeroPhoto.parameters,
+  globals: OverHeroPhoto.globals,
+  render: templatePage('index', { sections: { hero: { header_overlay: false } } }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('banner').getBoundingClientRect().bottom).toBeLessThanOrEqual(canvas.getByRole('main').getBoundingClientRect().top);
+    await expect(homeLogo(canvas)).toHaveAttribute('src', expect.not.stringContaining('fencing-club-logo-light'));
   },
 };

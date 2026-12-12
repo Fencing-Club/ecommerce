@@ -65,4 +65,19 @@ Once the shopper has scrolled past it, a pinned header is compact (the logo fold
 floats over a hero photo it's see-through only at the top of the page, in every mode: Off never pins it, so it stays
 see-through as it scrolls away.
 
+## Header over a hero
+
+Home hero and About hero have a Header over this section setting, on by default. When it's on, the hero marks its root
+with `data-header-overlay`. If that hero is the page's first section, the header floats over its photo from 990px and
+is see-through, with the light logo. Turning the setting off, or putting another section first, gives the normal header
+above the page. Any page can open this way, such as a landing page that starts with a hero.
+
+The header can't see the page's sections, so it always carries `header-wrapper--translucent` and the light logo, which
+loads lazily so pages that never show it don't fetch it. `section-header.css` applies the floating and see-through
+rules only on a page whose `main` opens on the marker, with `:has()`; the scope sits in `:where()`, so it adds no
+specificity. The sticky script takes the class off while the header is pinned in every mode, which only shows over a
+hero. Below 990px the header stays solid in the page flow.
+
 The Sections/Header/Header stories scroll a page under each mode and check where the header is and which logo shows.
+The Pages/Home page stories check that the header floats over the hero with the setting on and sits above it with the
+setting off.
