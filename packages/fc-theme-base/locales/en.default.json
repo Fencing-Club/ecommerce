@@ -734,6 +734,9 @@
         "other": "{{ count }} items"
       },
       "placeholder": "Choose a collection"
+    },
+    "category_link": {
+      "placeholder": "Choose a collection"
     }
   },
   "collections": {

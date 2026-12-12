@@ -227,23 +227,6 @@
   gap: 1.6rem;
 }
 
-.article-template__categories {
-  display: flex;
-  flex-direction: column;
-  gap: 2.8rem;
-}
-
-.article-template__categories h2 {
-  font-size: 3rem;
-  font-weight: 700;
-}
-
-.article-template__category-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.6rem;
-}
-
 /* Related articles: the section under the article that lists more to read. */
 .related-articles {
   padding: 5.6rem var(--page-gutter) 6rem;
@@ -289,7 +272,6 @@
   }
 
   .article-template__discovery-tiles,
-  .article-template__category-grid,
   .related-articles__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -341,7 +323,6 @@
   }
 
   .article-template__discovery-tiles,
-  .article-template__category-grid,
   .related-articles__grid {
     grid-template-columns: 1fr;
   }

@@ -10,8 +10,8 @@ const routes = { root_url: '/', search_url: '/search', cart_url: '/cart', all_pr
 /**
  * `sections/main-article.liquid` as `templates/article.json` sets it up, on a store Journal article: its `_article-title`
  * block with breadcrumbs through the Journal and the article's first tag, then the photo, share button and content
- * blocks, then the link back to the Journal and links into the shop. The Category links and Related articles sections follow
- * it.
+ * blocks, then the link back to the Journal and links into the shop. The Category links and Related articles
+ * sections follow it.
  */
 export default {
   title: 'Sections/Journal/Article',

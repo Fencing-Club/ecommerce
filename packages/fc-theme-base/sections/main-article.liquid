@@ -46,18 +46,6 @@
           url: collections['starter-kits'].url
         -%}
       </nav>
-
-      <nav class="article-template__categories" aria-labelledby="ArticleCategories-{{ section.id }}">
-        <h2 id="ArticleCategories-{{ section.id }}">Shop by category</h2>
-        <div class="article-template__category-grid">
-          {%- render 'ui-category-link-card', label: 'Weapons', url: collections.weapons.url -%}
-          {%- render 'ui-category-link-card', label: 'Masks', url: collections.masks.url -%}
-          {%- render 'ui-category-link-card', label: 'Clothing', url: collections.clothing.url -%}
-          {%- render 'ui-category-link-card', label: 'Footwear', url: collections.footwear.url -%}
-          {%- render 'ui-category-link-card', label: 'Bags', url: collections.bags.url -%}
-          {%- render 'ui-category-link-card', label: 'Club Gear', url: collections['club-gear'].url -%}
-        </div>
-      </nav>
     </div>
   </aside>
 

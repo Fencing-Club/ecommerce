@@ -125,6 +125,11 @@ and `_contact-answers` shows the page's [Question entries](shopify-questions.md)
 `ui-contact-quick-answer`, with its heading and the link to the FAQ page. The page heading, the form and the direct contact column stay section
 settings, and its breadcrumbs are the Breadcrumbs section too.
 
+Some sections belong to no one page, so new pages can be built from them in the editor. Category links is a static
+header group over a grid of `_category-link` blocks, each a collection's name linking to it through
+`ui-category-link-card`. Its links sit in a `nav` whose name for screen readers is a section setting. Its own CSS sits in
+its `{% stylesheet %}`. The Journal article uses it; see [Journal](shopify-journal.md) for that page's sections.
+
 ## Rules
 
 - Keep each block small: one element and the settings real sections need. Reach for a group before adding layout

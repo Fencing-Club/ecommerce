@@ -32,6 +32,88 @@
         "content"
       ]
     },
+    "category_links": {
+      "type": "category-links",
+      "blocks": {
+        "header": {
+          "type": "group",
+          "static": true,
+          "settings": {
+            "direction": "column",
+            "gap": "md",
+            "align": "start",
+            "justify": "start"
+          },
+          "blocks": {
+            "heading": {
+              "type": "heading",
+              "settings": {
+                "heading": "Shop by category",
+                "tag": "h2",
+                "size": "md",
+                "alignment": "left"
+              }
+            }
+          },
+          "block_order": [
+            "heading"
+          ]
+        },
+        "weapons": {
+          "type": "_category-link",
+          "settings": {
+            "collection": "weapons",
+            "label": ""
+          }
+        },
+        "masks": {
+          "type": "_category-link",
+          "settings": {
+            "collection": "masks",
+            "label": ""
+          }
+        },
+        "clothing": {
+          "type": "_category-link",
+          "settings": {
+            "collection": "clothing",
+            "label": ""
+          }
+        },
+        "footwear": {
+          "type": "_category-link",
+          "settings": {
+            "collection": "footwear",
+            "label": ""
+          }
+        },
+        "bags": {
+          "type": "_category-link",
+          "settings": {
+            "collection": "bags",
+            "label": ""
+          }
+        },
+        "club_gear": {
+          "type": "_category-link",
+          "settings": {
+            "collection": "club-gear",
+            "label": ""
+          }
+        }
+      },
+      "block_order": [
+        "weapons",
+        "masks",
+        "clothing",
+        "footwear",
+        "bags",
+        "club_gear"
+      ],
+      "settings": {
+        "nav_label": "Shop by category"
+      }
+    },
     "related_articles": {
       "type": "related-articles",
       "settings": {
@@ -43,6 +125,7 @@
   },
   "order": [
     "main",
+    "category_links",
     "related_articles"
   ]
 }
