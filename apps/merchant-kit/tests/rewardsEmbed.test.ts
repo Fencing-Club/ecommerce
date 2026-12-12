@@ -46,7 +46,7 @@ const isApi = (value: unknown): value is Api =>
 function loadScripts() {
   const context = createContext({})
   for (const file of ["rewards.js", "rewards-gifts.js"]) {
-    runInContext(readFileSync(new URL(`../assets/${file}`, import.meta.url), "utf8"), context)
+    runInContext(readFileSync(new URL(`../extensions/storefront/assets/${file}`, import.meta.url), "utf8"), context)
   }
   const api: unknown = context.MerchantKitRewards
   if (!isApi(api)) {

@@ -31,11 +31,12 @@ const customGiftAt = (cart: Cart, index: number) =>
     cart.custom10
   ][index]?.value || null
 
-/** How much the Rewards discount takes off a line, in cents. Its allocations carry the discount's own settings. */
-const rewardDiscount = (line: CartLine) =>
-  line.discountAllocations
-    .filter((allocation) => allocation.discountApplication.rewards)
-    .reduce((sum, allocation) => sum + toCents(allocation.discountedAmount.amount), 0)
+/**
+ * How much discounts take off a line, in cents. The Rewards discount makes a gift free; another discount that does is
+ * as good. Telling them apart would mean reading each discount's metafield, which the input query can't afford.
+ */
+const lineDiscount = (line: CartLine) =>
+  line.discountAllocations.reduce((sum, allocation) => sum + toCents(allocation.discountedAmount.amount), 0)
 
 /** A gift named as "the free … gift", so plural names such as Point Protectors read well. */
 const theGift = (name: string) => `the free ${name} gift`
@@ -92,7 +93,7 @@ export function cartValidationsGenerateRun(input: CartInput): CartValidationsGen
       stop(noLonger(name))
     } else if (line.quantity > 1) {
       stop(`Change the quantity of ${name} to 1 to check out.`)
-    } else if (rewardDiscount(line) < toCents(line.cost.amountPerQuantity.amount)) {
+    } else if (lineDiscount(line) < toCents(line.cost.subtotalAmount.amount)) {
       stop(`Your discount code doesn't combine with ${name}. Remove the gift or the code to check out.`)
     }
   }
