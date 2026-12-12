@@ -7,7 +7,7 @@
   categories come from the main menu, where the collection sits up to three levels deep.
 {%- endcomment -%}
 <header class="collection-hero page-width">
-  {%- render 'collection-category-tree', collection: collection, style: 'breadcrumbs', home_label: section.settings.home_label -%}
+  {%- render 'collection-category-tree', collection: collection, style: 'breadcrumbs' -%}
 
   <div class="collection-hero__head">
     <div class="collection-hero__intro">
@@ -81,7 +81,6 @@
   "name": "t:sections.main-collection-banner.name",
   "class": "section",
   "settings": [
-    { "type": "text", "id": "home_label", "label": "Home label", "default": "Home" },
     {
       "type": "checkbox",
       "id": "show_guide",

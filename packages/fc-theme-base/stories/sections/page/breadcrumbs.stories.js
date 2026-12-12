@@ -19,10 +19,11 @@ export const Product = {
   render: templateSection('product', 'page-breadcrumbs', { variables: { product: productPageProduct(9204) } }),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
-    // The protector is in Clothing and Underarm Protectors, so the trail skips the Uniforms heading, which repeats Clothing.
+    // The protector is in each uniform collection, three levels down; the first in the menu, Men, leads to it.
     await expect(canvas.getByRole('link', { name: 'Clothing' })).toHaveAttribute('href', '/collections/clothing');
-    await expect(canvas.getByRole('link', { name: 'Underarm Protectors' })).toHaveAttribute('href', '/collections/fencing-underarm-protectors');
-    await expect(canvas.queryByRole('link', { name: 'Uniforms' })).toBeNull();
+    await expect(canvas.getByRole('link', { name: 'Uniforms' })).toHaveAttribute('href', '/collections/uniforms');
+    await expect(canvas.getByRole('link', { name: 'Men' })).toHaveAttribute('href', '/collections/mens-uniforms');
+    await expect(canvas.queryByRole('link', { name: 'Underarm Protectors' })).toBeNull();
     await expect(canvas.getByText('Novus Underarm Protector 350N')).toHaveAttribute('aria-current', 'page');
   },
 };
@@ -33,6 +34,16 @@ export const SizeChart = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('link', { name: 'Size charts' })).toHaveAttribute('href', '/pages/size-charts');
     await expect(canvas.getByText('Masks')).toHaveAttribute('aria-current', 'page');
+  },
+};
+
+/** As `templates/page.json` sets it up for a page with no template of its own. */
+export const GenericPage = {
+  render: templateSection('page', 'page-breadcrumbs', { variables: { page: { title: 'FAQ' }, routes: { root_url: '/' } } }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole('link')).toHaveLength(1);
+    await expect(canvas.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
+    await expect(canvas.getByText('FAQ')).toHaveAttribute('aria-current', 'page');
   },
 };
 

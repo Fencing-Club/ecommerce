@@ -9,7 +9,6 @@
       },
       "block_order": ["shipping", "stock", "clubs"],
       "settings": {
-        "home_label": "Home",
         "show_guide": true,
         "guide_anchor": "BuyingGuide",
         "show_categories": true

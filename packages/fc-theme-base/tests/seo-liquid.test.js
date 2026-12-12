@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Liquid } from 'liquidjs';
 import { describe, expect, it } from 'vitest';
+import { packCollections } from '../content/collections.mjs';
 import { registerShopifyLiquid } from './helpers/shopify-liquid.mjs';
 
 const themeRoot = resolve(import.meta.dirname, '..');
@@ -75,42 +76,88 @@ describe('homepage structured data', () => {
 });
 
 describe('breadcrumb structured data', () => {
-  const link = (title, handle, links = []) => ({ title, url: `/collections/${handle}`, links });
-  // The column heading under Masks links to Masks again.
-  const linklists = { 'main-menu': { links: [link('Masks', 'masks', [link('Masks', 'masks', [link('Epee', 'epee-masks')])])] } };
-  const product = { title: 'Novus Epee Mask 350N', collections: [{ url: '/collections/masks' }, { url: '/collections/epee-masks' }] };
-
-  it('lists the same trail as the visible breadcrumbs, once per menu collection', () => {
-    const { documentFragment, nodes } = jsonLdNodes(
-      'collection-category-tree',
-      { product, style: 'breadcrumbs', home_label: 'Home' },
-      { linklists, canonical_url: `${origin}/products/novus-epee-mask?variant=1` },
-    );
+  // The store's main menu and collections, from the content pack.
+  const content = (name) => JSON.parse(readFileSync(resolve(themeRoot, 'content', name), 'utf8'));
+  const toLinks = (items) => items.map((item) => ({ title: item.title, url: item.url, links: toLinks(item.items ?? []) }));
+  const mainMenu = content('navigation-source.json').menus.find((menu) => menu.handle === 'main-menu');
+  const linklists = { 'main-menu': { links: toLinks(mainMenu.items) } };
+  const packed = packCollections(content('collections-source.json').collections.nodes, content('collection-changes.json'));
+  const storeProduct = (handle, title) => ({
+    title,
+    collections: packed.filter((collection) => collection.productHandles.includes(handle)).map((collection) => ({ handle: collection.handle })),
+  });
+  const trail = (variables, extraGlobals = {}) => {
+    const { documentFragment, nodes } = jsonLdNodes('collection-category-tree', { style: 'breadcrumbs', ...variables }, { linklists, ...extraGlobals });
     const visible = [...documentFragment.querySelectorAll('nav a, nav [aria-current]')].map((item) => item.textContent.trim());
-    expect(visible).toEqual(['Home', 'Masks', 'Epee', 'Novus Epee Mask 350N']);
+    return { visible, breadcrumbs: nodes[0] };
+  };
 
-    const [breadcrumbs] = nodes;
+  it('lists the same trail as the visible breadcrumbs, naming a heading that repeats the level above once', () => {
+    // The Masks column heading under Masks links to Masks again.
+    const { visible, breadcrumbs } = trail(
+      { product: storeProduct('novus-epee-fencing-mask-350n', 'Novus Epee Mask 350N') },
+      { canonical_url: `${origin}/products/novus-epee-fencing-mask-350n?variant=1` },
+    );
+    expect(visible).toEqual(['Home', 'Masks', 'Epee', 'Novus Epee Mask 350N']);
     expect(breadcrumbs.itemListElement.map((item) => item.name)).toEqual(visible);
     expect(breadcrumbs.itemListElement.map((item) => item.position)).toEqual([1, 2, 3, 4]);
     expect(breadcrumbs.itemListElement.map((item) => item.item)).toEqual([
       `${origin}/`,
       `${origin}/collections/masks`,
       `${origin}/collections/epee-masks`,
-      `${origin}/products/novus-epee-mask`,
+      `${origin}/products/novus-epee-fencing-mask-350n`,
     ]);
   });
 
-  it('puts a product under its specific collection, not a heading that repeats the level above', () => {
-    // Uniforms is a heading that links to Clothing again; the protector is in Clothing and Underarm Protectors.
-    const clothing = { 'main-menu': { links: [link('Clothing', 'clothing', [link('Uniforms', 'clothing', [link('Mens', 'mens-clothing')]), link('Underarm Protectors', 'underarm-protectors')])] } };
-    const protector = { title: 'Novus Underarm Protector 350N', collections: [{ url: '/collections/clothing' }, { url: '/collections/underarm-protectors' }] };
-    const { documentFragment } = jsonLdNodes(
-      'collection-category-tree',
-      { product: protector, style: 'breadcrumbs', home_label: 'Home' },
-      { linklists: clothing, canonical_url: `${origin}/products/novus-underarm-protector` },
+  it('gives a collection under a repeated heading the same levels as its products', () => {
+    const { visible, breadcrumbs } = trail({ collection: { handle: 'foil-masks', title: 'Foil Masks' } }, { canonical_url: `${origin}/collections/foil-masks` });
+    expect(visible).toEqual(['Home', 'Masks', 'Foil']);
+    expect(breadcrumbs.itemListElement.map((item) => item.item)).toEqual([`${origin}/`, `${origin}/collections/masks`, `${origin}/collections/foil-masks`]);
+  });
+
+  it('names every level above a collection three levels down', () => {
+    expect(trail({ collection: { handle: 'mens-uniforms', title: 'Mens Uniforms' } }).visible).toEqual(['Home', 'Clothing', 'Uniforms', 'Men']);
+  });
+
+  it('puts a product under the deepest menu collection holding it', () => {
+    // The jacket is also in Clothing, one level up, and the kids jacket in Club Gear's Kids, two levels down.
+    expect(trail({ product: storeProduct('novus-mens-fencing-jacket-350n', 'Novus Mens Jacket 350N') }).visible).toEqual(['Home', 'Clothing', 'Uniforms', 'Men', 'Novus Mens Jacket 350N']);
+    expect(trail({ product: storeProduct('novus-kids-fencing-jacket-350n', 'Novus Kids Jacket 350N') }).visible).toEqual(['Home', 'Clothing', 'Uniforms', 'Kids', 'Novus Kids Jacket 350N']);
+  });
+
+  it('takes the first place in the menu when two are as deep', () => {
+    // The underarm protector is in every uniform collection.
+    expect(trail({ product: storeProduct('novus-fencing-underarm-protector-350n', 'Novus Underarm Protector 350N') }).visible).toEqual([
+      'Home',
+      'Clothing',
+      'Uniforms',
+      'Men',
+      'Novus Underarm Protector 350N',
+    ]);
+  });
+
+  it('matches menu links to collections by handle, whatever else their address carries', () => {
+    const localized = (links) => links.map((link) => ({ ...link, url: `${origin}/fr${link.url}?sort_by=best-selling`, links: localized(link.links) }));
+    const { visible } = trail({ collection: { handle: 'foil-masks', title: 'Foil Masks' } }, { linklists: { 'main-menu': { links: localized(linklists['main-menu'].links) } } });
+    expect(visible).toEqual(['Home', 'Masks', 'Foil']);
+  });
+
+  it('gives a page outside the menu Home and its title', () => {
+    expect(trail({ collection: { handle: 'sale', title: 'Sale' } }).visible).toEqual(['Home', 'Sale']);
+  });
+
+  it('counts a grandparent and a parent in order', () => {
+    const { nodes } = jsonLdNodes(
+      'ui-breadcrumbs',
+      { root_label: 'Home', root_url: '/', grandparent_label: 'The Journal', grandparent_url: '/blogs/journal', parent_label: 'Gear', parent_url: '/blogs/journal/tagged/gear', current_label: 'Fencing glove rules' },
+      { canonical_url: `${origin}/blogs/journal/fencing-glove-rules` },
     );
-    const visible = [...documentFragment.querySelectorAll('nav a, nav [aria-current]')].map((item) => item.textContent.trim());
-    expect(visible).toEqual(['Home', 'Clothing', 'Underarm Protectors', 'Novus Underarm Protector 350N']);
+    expect(nodes[0].itemListElement.map((item) => [item.position, item.name, item.item])).toEqual([
+      [1, 'Home', `${origin}/`],
+      [2, 'The Journal', `${origin}/blogs/journal`],
+      [3, 'Gear', `${origin}/blogs/journal/tagged/gear`],
+      [4, 'Fencing glove rules', `${origin}/blogs/journal/fencing-glove-rules`],
+    ]);
   });
 
   it('writes nothing when structured data is off', () => {

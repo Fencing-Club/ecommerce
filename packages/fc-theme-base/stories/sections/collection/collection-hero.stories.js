@@ -43,7 +43,6 @@ export const Default = {
   },
 };
 
-/** These stories show states on the story's own short menu, with a branch three levels deep. */
 export const NoCategories = {
   render: section('main-collection-banner', {
     sectionBlocks: blocks,
@@ -57,18 +56,18 @@ export const NoCategories = {
   },
 };
 
-/** A collection three levels down the menu gets every level above it. */
+/** A collection three levels down the menu gets every level above it, named as the menu names them. */
 export const DeepInTheMenu = {
   render: section('main-collection-banner', {
     sectionBlocks: blocks,
-    variables: { collection: collectionPage({ handle: 'mens-jackets', title: "Men's fencing jackets" }) },
+    variables: { collection: collectionPage({ handle: 'mens-uniforms', title: 'Mens Uniforms' }) },
     globals: { ...menu, ...usStore },
   }),
   play: async ({ canvas }) => {
     const breadcrumbs = within(canvas.getByRole('navigation', { name: 'Breadcrumb' }));
     await expect(breadcrumbs.getByRole('link', { name: 'Clothing' })).toHaveAttribute('href', '/collections/clothing');
-    await expect(breadcrumbs.getByRole('link', { name: 'Jackets' })).toHaveAttribute('href', '/collections/jackets');
-    await expect(breadcrumbs.getByText("Men's")).toHaveAttribute('aria-current', 'page');
+    await expect(breadcrumbs.getByRole('link', { name: 'Uniforms' })).toHaveAttribute('href', '/collections/uniforms');
+    await expect(breadcrumbs.getByText('Men')).toHaveAttribute('aria-current', 'page');
   },
 };
 

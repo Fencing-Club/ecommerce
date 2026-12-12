@@ -35,8 +35,14 @@ are matched by type on the destination and checked for compatibility. Keep every
 the resource arrays before validation. There is no implicit lookup by development-store ID or product title.
 
 The sizing-only pack creates a separate `size-charts` menu in the same order as `sizing-source.json` groups.
-`build-migration.mjs` adds `navigation-source.json`, `chart-assignments.json`, `pages-source.json`,
-`collections-source.json`, and `journal-source.json` to produce the complete `migration-manifest.json`.
+`build-migration.mjs` adds `navigation-source.json`, `chart-assignments.json`, `pages-source.json`, the
+collections, and `journal-source.json` to produce the complete `migration-manifest.json`. The collections are
+`collections-source.json`, a capture of the live store, with `collection-changes.json` applied: new collections, and
+title and member changes to captured ones. Keep approved collection changes there, so recapturing doesn't drop them.
+The installer creates new collections with their members, unpublished, and keeps existing ones as they are, so make
+changes to an existing collection in Shopify too.
+The build stops when the main menu breaks the category rules, and lists products that sit in two menu collections at
+the same depth; see [collection categories](../docs/shopify-collection-categories.md).
 It also defines the Brand metaobject, whose logo shows on product cards for other brands (an entry's handle is its
 vendor's handle), and the product filter fields `custom.weapon` (Weapon), `custom.gender` (Gender),
 `custom.skill_level` (Skill Level), `custom.protection_rating` (Safety Level) and `custom.fie_status` (FIE Rating).

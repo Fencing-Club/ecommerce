@@ -31,7 +31,11 @@ the footer. The rule matches the Layout section of the Tokens board in `FencingC
   `margin-inline: calc(-1 * var(--gutter))` and `padding-inline: var(--gutter)`.
 - Rows inside a band add no gutter of their own.
 - A page's breadcrumbs are the **Breadcrumbs** section (`page-breadcrumbs`), the template's first section, as in the
-  Breadcrumb Section component in the Pen. It sits on the gutter with 16px above and below, 18px from 990px.
+  Breadcrumb Section component in the Pen. It sits on the gutter with 16px above and below, 18px from 990px. A page on
+  the default template reads Home, then its title. Search and the collection list have no breadcrumbs.
+- A Journal article's breadcrumbs read Home, The Journal, the article's first tag, then the article; the tag links to
+  its page of the Journal, which reads Home, The Journal, then the tag. Collections and products follow the main menu;
+  see [collection categories](shopify-collection-categories.md).
 - Icons count as content. When a control's tap target is wider than its icon, as with the menu button or the
   announcement arrows, the icon sits on the gutter and the tap target reaches past it.
 

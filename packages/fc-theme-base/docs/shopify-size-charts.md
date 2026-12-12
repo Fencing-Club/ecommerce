@@ -54,7 +54,8 @@ active charts automatically. Manual groups use their own selected charts instead
 entries. Directory page, default measurement units, and printable-tape visibility remain shared theme settings.
 
 Always use **Mens**, **Womens**, and **Kids**, without apostrophes, in Fencing Club copy, including chart titles,
-breadcrumbs, drawer headings, size-entry names, and measurement labels such as **US Mens size**.
+drawer headings, size-entry names, and measurement labels such as **US Mens size**. The main menu, and the collection
+and product breadcrumbs that follow it, say **Men**, **Women**, and **Kids**.
 Each chart has an optional **Navigation label**. Jacket, pants, and chest protector links use these short labels;
 full chart titles add the equipment name in page headings, breadcrumbs, and drawers. Leave the navigation
 label empty to use the full title. The separate Shopify sizing menu is installation content, not the directory's

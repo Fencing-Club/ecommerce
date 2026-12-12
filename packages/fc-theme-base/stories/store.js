@@ -1,4 +1,6 @@
+import collectionChanges from '../content/collection-changes.json';
 import collectionsSource from '../content/collections-source.json';
+import { packCollections } from '../content/collections.mjs';
 import journal from '../content/journal-source.json';
 import manifest from '../content/manifest.json';
 import navigation from '../content/navigation-source.json';
@@ -209,7 +211,7 @@ export const product = (handle) => {
  * Shopify, a collection without its own photo features its first product's.
  */
 export const collections = Object.fromEntries(
-  collectionsSource.collections.nodes.map((collection) => {
+  packCollections(collectionsSource.collections.nodes, collectionChanges).map((collection) => {
     const products = collection.productHandles.map(product);
     const photo = catalog.collections[collection.handle];
     const image = photo ? cdnImage(photo, photo.alt || collection.title) : null;
@@ -228,6 +230,13 @@ export const collections = Object.fromEntries(
     ];
   }),
 );
+
+/**
+ * The collections holding a product, as its `collections` gives them.
+ *
+ * @param {string} handle
+ */
+export const productCollections = (handle) => Object.values(collections).filter((collection) => collection.products.some((entry) => entry.handle === handle));
 
 // Newest first, as Shopify lists a blog's articles.
 const articles = journal.articles.toSorted((a, b) => b.publishDate.localeCompare(a.publishDate)).map((article, index) => ({

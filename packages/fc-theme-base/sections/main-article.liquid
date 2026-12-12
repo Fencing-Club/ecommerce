@@ -1,7 +1,6 @@
 {{ 'section-blog-post.css' | asset_url | stylesheet_tag }}
 
 {%- liquid
-  assign primary_tag = article.tags.first | default: blog.title
   assign article_words = article.content | strip_html | split: ' ' | size
   assign reading_minutes = article_words | divided_by: 200 | plus: 1
 -%}
@@ -49,14 +48,32 @@
           class="article-template__header"
           {{ block.shopify_attributes }}
         >
-          {%- assign home_label = 'general.breadcrumb_home' | t -%}
-          {%- render 'ui-breadcrumbs',
-            root_label: home_label,
-            root_url: routes.root_url,
-            parent_label: blog.title,
-            parent_url: blog.url,
-            current_label: primary_tag
+          {%- liquid
+            # Home, the Journal, the article's first tag, then the article.
+            assign home_label = 'general.breadcrumb_home' | t
+            assign tag = article.tags.first
           -%}
+          {%- if tag != blank -%}
+            {%- assign tag_handle = tag | handle -%}
+            {%- assign tag_url = blog.url | append: '/tagged/' | append: tag_handle -%}
+            {%- render 'ui-breadcrumbs',
+              root_label: home_label,
+              root_url: routes.root_url,
+              grandparent_label: blog.title,
+              grandparent_url: blog.url,
+              parent_label: tag,
+              parent_url: tag_url,
+              current_label: article.title
+            -%}
+          {%- else -%}
+            {%- render 'ui-breadcrumbs',
+              root_label: home_label,
+              root_url: routes.root_url,
+              parent_label: blog.title,
+              parent_url: blog.url,
+              current_label: article.title
+            -%}
+          {%- endif -%}
           {%- if article.tags.first != blank -%}
             <p class="article-template__tag">{{ article.tags.first | upcase | escape }}</p>
           {%- endif -%}

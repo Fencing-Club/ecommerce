@@ -1,0 +1,67 @@
+{
+  "create": [
+    {
+      "handle": "uniforms",
+      "title": "Uniforms",
+      "descriptionHtml": "",
+      "sortOrder": "MANUAL",
+      "image": null,
+      "productHandles": [
+        "novus-mens-fencing-jacket-350n",
+        "novus-womens-fencing-jacket-350n",
+        "novus-kids-fencing-jacket-350n",
+        "novus-mens-fencing-pants-350n",
+        "novus-womens-fencing-pants-350n",
+        "novus-kids-fencing-pants-350n",
+        "novus-fencing-underarm-protector-350n"
+      ]
+    },
+    {
+      "handle": "mens-uniforms",
+      "title": "Mens Uniforms",
+      "descriptionHtml": "",
+      "sortOrder": "MANUAL",
+      "image": null,
+      "productHandles": ["novus-mens-fencing-jacket-350n", "novus-mens-fencing-pants-350n", "novus-fencing-underarm-protector-350n"]
+    },
+    {
+      "handle": "womens-uniforms",
+      "title": "Womens Uniforms",
+      "descriptionHtml": "",
+      "sortOrder": "MANUAL",
+      "image": null,
+      "productHandles": ["novus-womens-fencing-jacket-350n", "novus-womens-fencing-pants-350n", "novus-fencing-underarm-protector-350n"]
+    },
+    {
+      "handle": "kids-uniforms",
+      "title": "Kids Uniforms",
+      "descriptionHtml": "",
+      "sortOrder": "MANUAL",
+      "image": null,
+      "productHandles": ["novus-kids-fencing-jacket-350n", "novus-kids-fencing-pants-350n", "novus-fencing-underarm-protector-350n"]
+    }
+  ],
+  "update": [
+    { "handle": "tools", "title": "Repair Tools" },
+    { "handle": "masks", "add": ["standard-straight-foil-saber-mask-cord-2-pack"] },
+    { "handle": "mask-cords", "add": ["standard-straight-foil-saber-mask-cord-2-pack"] },
+    {
+      "handle": "body-cords",
+      "add": ["fwf-foil-saber-body-cord"],
+      "remove": ["standard-foil-saber-mask-cord", "unic-foil-saber-mask-cord", "standard-straight-foil-saber-mask-cord-2-pack"]
+    },
+    { "handle": "foil-body-cords", "add": ["fwf-foil-saber-body-cord"] },
+    { "handle": "saber-body-cords", "add": ["fwf-foil-saber-body-cord"] },
+    { "handle": "weapons", "add": ["fwf-foil-saber-body-cord"] },
+    {
+      "handle": "weapon-parts",
+      "remove": [
+        "standard-foil-saber-mask-cord",
+        "unic-foil-saber-mask-cord",
+        "standard-straight-foil-saber-mask-cord-2-pack",
+        "point-screwdriver",
+        "socket-screwdriver"
+      ]
+    }
+  ]
+}

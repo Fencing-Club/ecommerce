@@ -47,7 +47,7 @@ export const PriceFiltered = {
 };
 
 export const EmptyCollection = {
-  args: { results: collectionPage({ handle: 'jackets', title: 'Jackets', products: [], filters: [f.size()] }) },
+  args: { results: collectionPage({ handle: 'lames', title: 'Lames', products: [], filters: [f.size()] }) },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 2, name: 'Nothing here yet' })).toBeVisible();
     await expect(canvas.getByText('New gear for this collection is on its way.')).toBeVisible();

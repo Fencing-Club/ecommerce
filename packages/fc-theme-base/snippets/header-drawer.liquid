@@ -94,9 +94,6 @@
                                         tabindex="-1"
                                       >
                                         {%- for grandchildlink in childlink.links -%}
-                                          {%- liquid
-                                            assign grandchild_label = grandchildlink.title
-                                          -%}
                                           <li>
                                             <a
                                               id="HeaderDrawer-{{ link.handle }}-{{ childlink.handle }}-{{ grandchildlink.handle }}"
@@ -106,7 +103,7 @@
                                                 aria-current="page"
                                               {% endif %}
                                             >
-                                              {{ grandchild_label | escape }}
+                                              {{ grandchildlink.title | escape }}
                                             </a>
                                           </li>
                                         {%- endfor -%}

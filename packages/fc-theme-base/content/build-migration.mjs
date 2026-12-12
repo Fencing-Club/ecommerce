@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { buildSizingManifest } from './build-manifest.mjs';
+import { checkCategoryMenu, menuTies, packCollections } from './collections.mjs';
 
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: '\u00a0' };
 const decode = (text) => text.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, name) => entities[name]);
@@ -137,6 +138,9 @@ export function buildMigrationManifest(sizing, navigation, assignments, pages, c
     const link = known ? { type: kind.toUpperCase(), resourceId: { $ref: key } } : { type: 'HTTP', url: item.url };
     return { title: item.title, ...link, ...(item.items ? { items: addLinks(item.items) } : {}) };
   });
+  // The main menu is the category tree breadcrumbs follow (docs/shopify-collection-categories.md).
+  const mainMenu = navigation.menus.find((menu) => menu.handle === 'main-menu');
+  if (mainMenu) checkCategoryMenu(mainMenu.items);
   for (const menu of navigation.menus) resources.push({ key: `menu.${menu.handle}`, kind: 'menu', data: { handle: menu.handle, title: menu.title, items: addLinks(menu.items) } });
   for (const [productHandle, chartHandle] of Object.entries(assignments)) {
     if (!sizing.charts.some((chart) => chart.handle === chartHandle)) throw new Error(`Unknown chart: ${chartHandle}`);
@@ -159,6 +163,12 @@ export function buildMigrationManifest(sizing, navigation, assignments, pages, c
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const read = async (name) => JSON.parse(await readFile(new URL(name, import.meta.url), 'utf8'));
-  const manifest = buildMigrationManifest(await read('./sizing-source.json'), await read('./navigation-source.json'), await read('./chart-assignments.json'), await read('./pages-source.json'), (await read('./collections-source.json')).collections.nodes, await read('./journal-source.json'), await read('./questions-source.json'));
+  const navigation = await read('./navigation-source.json');
+  const collections = packCollections((await read('./collections-source.json')).collections.nodes, await read('./collection-changes.json'));
+  const manifest = buildMigrationManifest(await read('./sizing-source.json'), navigation, await read('./chart-assignments.json'), await read('./pages-source.json'), collections, await read('./journal-source.json'), await read('./questions-source.json'));
   await writeFile(new URL('./migration-manifest.json', import.meta.url), `${JSON.stringify(manifest, null, 2)}\n`);
+  // A product in two menu collections at its deepest level gets the first in menu order. List them so the catalog can
+  // settle each one.
+  const ties = menuTies(navigation.menus.find((menu) => menu.handle === 'main-menu').items, collections);
+  for (const { product, trails } of ties) console.log(`Tie: ${product} is under ${trails.join(' and ')}; its breadcrumbs take ${trails[0]}.`);
 }

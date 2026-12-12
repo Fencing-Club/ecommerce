@@ -3,7 +3,6 @@
     "main": {
       "type": "main-blog",
       "settings": {
-        "home_label": "Home",
         "heading": "The Journal",
         "description": "Technique, gear guides, and stories from the piste, from your first lesson to the finals.",
         "filter_label": "Filter articles by tag",

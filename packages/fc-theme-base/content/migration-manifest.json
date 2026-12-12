@@ -5197,7 +5197,8 @@
           "novus-saber-fencing-mask-350n",
           "ultima-epee-fencing-mask-1600n",
           "ultima-foil-fencing-mask-1600n",
-          "ultima-saber-fencing-mask-1600n"
+          "ultima-saber-fencing-mask-1600n",
+          "standard-straight-foil-saber-mask-cord-2-pack"
         ]
       }
     },
@@ -5288,7 +5289,8 @@
         "image": null,
         "productHandles": [
           "standard-foil-saber-mask-cord",
-          "unic-foil-saber-mask-cord"
+          "unic-foil-saber-mask-cord",
+          "standard-straight-foil-saber-mask-cord-2-pack"
         ]
       }
     },
@@ -5520,7 +5522,8 @@
           "fwf-german-foil-screws-10-pack",
           "fwf-german-epee-pressure-springs-10-pack",
           "fwf-german-epee-contact-springs-10-pack",
-          "fwf-german-foil-pressure-springs-10-pack"
+          "fwf-german-foil-pressure-springs-10-pack",
+          "fwf-foil-saber-body-cord"
         ]
       }
     },
@@ -5692,7 +5695,6 @@
         "productHandles": [
           "standard-epee-body-cord",
           "standard-foil-saber-body-cord",
-          "standard-foil-saber-mask-cord",
           "neps-advanced-epee-tip-screws",
           "neps-advanced-foil-tip-screws",
           "neps-pro-driver",
@@ -5743,8 +5745,6 @@
           "standard-foil-guard",
           "saber-socket",
           "standard-saber-guard-aluminum",
-          "socket-screwdriver",
-          "point-screwdriver",
           "saber-gaurd-insulation-sleeve",
           "body-cord-and-floor-cable-wire",
           "self-locking-washers-5-sets",
@@ -5752,12 +5752,10 @@
           "foil-transparant-pad",
           "standard-epee-body-cords-2-pack",
           "standard-foil-saber-body-cord-2-pack",
-          "standard-straight-foil-saber-mask-cord-2-pack",
           "rubber-french-grip",
           "rubber-saber-grip",
           "rubber-saber-textured-grip",
           "hex-nut-aluminum",
-          "unic-foil-saber-mask-cord",
           "unic-foil-saber-body-cord",
           "unic-epee-body-cord",
           "unic-epee-point",
@@ -5946,17 +5944,15 @@
         "productHandles": [
           "standard-epee-body-cord",
           "standard-foil-saber-body-cord",
-          "standard-foil-saber-mask-cord",
           "body-cord-and-floor-cable-wire",
           "standard-epee-body-cords-2-pack",
           "standard-foil-saber-body-cord-2-pack",
-          "standard-straight-foil-saber-mask-cord-2-pack",
-          "unic-foil-saber-mask-cord",
           "unic-foil-saber-body-cord",
           "unic-epee-body-cord",
           "ultra-durable-foil-saber-body-cord",
           "ultra-durable-epee-body-cord",
-          "fwf-epee-body-cord"
+          "fwf-epee-body-cord",
+          "fwf-foil-saber-body-cord"
         ]
       }
     },
@@ -5985,7 +5981,7 @@
       "kind": "collection",
       "data": {
         "handle": "tools",
-        "title": "Tools",
+        "title": "Repair Tools",
         "descriptionHtml": "",
         "sortOrder": "BEST_SELLING",
         "image": null,
@@ -6808,7 +6804,8 @@
           "body-cord-and-floor-cable-wire",
           "standard-foil-saber-body-cord-2-pack",
           "unic-foil-saber-body-cord",
-          "ultra-durable-foil-saber-body-cord"
+          "ultra-durable-foil-saber-body-cord",
+          "fwf-foil-saber-body-cord"
         ]
       }
     },
@@ -6845,7 +6842,8 @@
           "body-cord-and-floor-cable-wire",
           "standard-foil-saber-body-cord-2-pack",
           "unic-foil-saber-body-cord",
-          "ultra-durable-foil-saber-body-cord"
+          "ultra-durable-foil-saber-body-cord",
+          "fwf-foil-saber-body-cord"
         ]
       }
     },
@@ -6878,6 +6876,74 @@
           "saber-pro-grip-glove",
           "standard-3-weapon-washable-glove",
           "saber-electric-800n-pro-grip-glove-fie"
+        ]
+      }
+    },
+    {
+      "key": "collection.uniforms",
+      "kind": "collection",
+      "data": {
+        "handle": "uniforms",
+        "title": "Uniforms",
+        "descriptionHtml": "",
+        "sortOrder": "MANUAL",
+        "image": null,
+        "productHandles": [
+          "novus-mens-fencing-jacket-350n",
+          "novus-womens-fencing-jacket-350n",
+          "novus-kids-fencing-jacket-350n",
+          "novus-mens-fencing-pants-350n",
+          "novus-womens-fencing-pants-350n",
+          "novus-kids-fencing-pants-350n",
+          "novus-fencing-underarm-protector-350n"
+        ]
+      }
+    },
+    {
+      "key": "collection.mens-uniforms",
+      "kind": "collection",
+      "data": {
+        "handle": "mens-uniforms",
+        "title": "Mens Uniforms",
+        "descriptionHtml": "",
+        "sortOrder": "MANUAL",
+        "image": null,
+        "productHandles": [
+          "novus-mens-fencing-jacket-350n",
+          "novus-mens-fencing-pants-350n",
+          "novus-fencing-underarm-protector-350n"
+        ]
+      }
+    },
+    {
+      "key": "collection.womens-uniforms",
+      "kind": "collection",
+      "data": {
+        "handle": "womens-uniforms",
+        "title": "Womens Uniforms",
+        "descriptionHtml": "",
+        "sortOrder": "MANUAL",
+        "image": null,
+        "productHandles": [
+          "novus-womens-fencing-jacket-350n",
+          "novus-womens-fencing-pants-350n",
+          "novus-fencing-underarm-protector-350n"
+        ]
+      }
+    },
+    {
+      "key": "collection.kids-uniforms",
+      "kind": "collection",
+      "data": {
+        "handle": "kids-uniforms",
+        "title": "Kids Uniforms",
+        "descriptionHtml": "",
+        "sortOrder": "MANUAL",
+        "image": null,
+        "productHandles": [
+          "novus-kids-fencing-jacket-350n",
+          "novus-kids-fencing-pants-350n",
+          "novus-fencing-underarm-protector-350n"
         ]
       }
     },
@@ -7387,21 +7453,21 @@
                 },
                 "items": [
                   {
-                    "title": "Foil Cords",
+                    "title": "Foil Body Cords",
                     "type": "COLLECTION",
                     "resourceId": {
                       "$ref": "collection.foil-body-cords"
                     }
                   },
                   {
-                    "title": "Epee Cords",
+                    "title": "Epee Body Cords",
                     "type": "COLLECTION",
                     "resourceId": {
                       "$ref": "collection.epee-body-cords"
                     }
                   },
                   {
-                    "title": "Saber Cords",
+                    "title": "Saber Body Cords",
                     "type": "COLLECTION",
                     "resourceId": {
                       "$ref": "collection.saber-body-cords"
@@ -7445,7 +7511,7 @@
                     }
                   },
                   {
-                    "title": "Pommels",
+                    "title": "Pommels and Nuts",
                     "type": "COLLECTION",
                     "resourceId": {
                       "$ref": "collection.pommels-and-nuts"
@@ -7526,28 +7592,28 @@
                 "title": "Uniforms",
                 "type": "COLLECTION",
                 "resourceId": {
-                  "$ref": "collection.clothing"
+                  "$ref": "collection.uniforms"
                 },
                 "items": [
                   {
-                    "title": "Mens",
+                    "title": "Men",
                     "type": "COLLECTION",
                     "resourceId": {
-                      "$ref": "collection.mens-clothing"
+                      "$ref": "collection.mens-uniforms"
                     }
                   },
                   {
-                    "title": "Womens",
+                    "title": "Women",
                     "type": "COLLECTION",
                     "resourceId": {
-                      "$ref": "collection.womens-clothing"
+                      "$ref": "collection.womens-uniforms"
                     }
                   },
                   {
                     "title": "Kids",
                     "type": "COLLECTION",
                     "resourceId": {
-                      "$ref": "collection.kids"
+                      "$ref": "collection.kids-uniforms"
                     }
                   }
                 ]
@@ -7560,14 +7626,14 @@
                 },
                 "items": [
                   {
-                    "title": "Mens",
+                    "title": "Men",
                     "type": "COLLECTION",
                     "resourceId": {
                       "$ref": "collection.mens-lames"
                     }
                   },
                   {
-                    "title": "Womens",
+                    "title": "Women",
                     "type": "COLLECTION",
                     "resourceId": {
                       "$ref": "collection.womens-lames"
@@ -7675,21 +7741,21 @@
             },
             "items": [
               {
-                "title": "Foil kits",
+                "title": "Foil Kits",
                 "type": "COLLECTION",
                 "resourceId": {
                   "$ref": "collection.foil-kits"
                 }
               },
               {
-                "title": "Epee kits",
+                "title": "Epee Kits",
                 "type": "COLLECTION",
                 "resourceId": {
                   "$ref": "collection.epee-kits"
                 }
               },
               {
-                "title": "Saber kits",
+                "title": "Saber Kits",
                 "type": "COLLECTION",
                 "resourceId": {
                   "$ref": "collection.saber-kits"
@@ -7752,10 +7818,10 @@
             }
           },
           {
-            "title": "Jackets",
+            "title": "Uniforms",
             "type": "COLLECTION",
             "resourceId": {
-              "$ref": "collection.jackets"
+              "$ref": "collection.uniforms"
             }
           },
           {

@@ -67,8 +67,8 @@ the full-bleed header's 96px desktop gutters are scoped to the header rather tha
   The snippet loads `ui-select.js` itself, so only pages with a select download it.
 - `swatch-input` and `swatch` render both product color radios and collection filter checkboxes. Both share 28px swatches
   within 38px-wide, 44px-high targets: the visible circles have the .pen's 10px gap. Selection/focus/disabled styling is
-  shared. Collection values navigate their Shopify filter URLs while
-  preserving breadcrumb context; no-JavaScript links remain available. Collection Color/Colour filters are routed by
+  shared. Collection values navigate their Shopify filter URLs;
+  no-JavaScript links remain available. Collection Color/Colour filters are routed by
   parameter name and share the native-swatch-first renderer. Standard color names and recognized two-color pairs
   have representative swatches; unsupported unselected colors are omitted. Active unsupported colors remain labelled
   only so they can be deselected. Product selection behavior is unchanged.
@@ -89,8 +89,8 @@ the full-bleed header's 96px desktop gutters are scoped to the header rather tha
 - Collection filters show in a sidebar beside the grid, under the sticky toolbar band, with the filters in use as
   removable chips over the grid and one Clear all. The phone drawer keeps its own Remove all.
   Curated collections use full-page URL navigation, not Dawn's AJAX facet refresh (which requires different markup).
-  Sorting retains active filters and breadcrumb context; price changes retain other filters and sorting. Both reset
-  pagination. Clear all is a native link that removes filters and pagination while retaining sorting and breadcrumbs.
+  Sorting retains active filters; price changes retain other filters and sorting. Both reset pagination. Clear all is
+  a native link that removes filters and pagination while retaining sorting.
 - Mega-menu triggers have no hover fill or underline. Text emphasis and caret rotation supply hover/open feedback;
   keyboard focus remains visible in the foreground color. The lab renders default, inverted and transparent examples
   from the same snippet with unique ID prefixes. The transparent specimen uses a local photo backdrop, and open panels

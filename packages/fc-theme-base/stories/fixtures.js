@@ -1,6 +1,6 @@
 import { Drop } from 'liquidjs';
 import { assetUrl } from './liquid.js';
-import { collections } from './store.js';
+import { collections, linklists, productCollections } from './store.js';
 
 // Shopify image and resource objects for stories, using the theme's own sample images.
 
@@ -169,44 +169,10 @@ export const collectionFilters = {
   }),
 };
 
-const menuLink = (title, handle, links = []) => ({ title, url: `/collections/${handle}`, type: 'collection_link', links });
-
-/** The main menu branch the collection page's tiles and tree read, and the collections its items link to. */
+/** The store's main menu and collections, which a collection page's tiles, tree and breadcrumbs read, and the routes. */
 export const collectionMenu = {
-  linklists: {
-    'main-menu': {
-      links: [
-        menuLink('Weapons', 'weapons', [menuLink('Blades', 'blades')]),
-        menuLink('Clothing', 'clothing', [
-          menuLink('Jackets', 'jackets', [menuLink("Men's", 'mens-jackets'), menuLink("Women's", 'womens-jackets'), menuLink("Kids'", 'kids-jackets')]),
-          menuLink('Pants and knickers', 'pants', [menuLink("Men's", 'mens-pants')]),
-          menuLink('Plastrons', 'plastrons'),
-          menuLink('Chest protectors', 'chest-protectors'),
-          menuLink('Gloves', 'gloves'),
-          menuLink('Socks', 'socks'),
-          menuLink('Lames', 'lames'),
-        ]),
-      ],
-    },
-  },
-  collections: Object.fromEntries(
-    [
-      ['weapons', 64, null],
-      ['blades', 30, null],
-      ['clothing', 137, null],
-      ['jackets', 24, 'collection-aero-competition-jacket.jpg'],
-      ['mens-jackets', 11, null],
-      ['womens-jackets', 9, null],
-      ['kids-jackets', 4, null],
-      ['pants', 18, 'collection-knicker-pants-350n.jpg'],
-      ['mens-pants', 10, null],
-      ['plastrons', 8, 'collection-underarm-plastron-800n.jpg'],
-      ['chest-protectors', 9, 'collection-fie-800n-jacket.jpg'],
-      ['gloves', 12, 'collection-grip-fencing-glove.jpg'],
-      ['socks', 6, 'collection-fencing-socks-2-pack.jpg'],
-      ['lames', 0, null],
-    ].map(([handle, count, file]) => [handle, { handle, all_products_count: count, featured_image: file ? image(file, '') : null }]),
-  ),
+  linklists,
+  collections,
   routes: { root_url: '/', search_url: '/search', cart_url: '/cart', all_products_collection_url: '/collections/all' },
 };
 
@@ -421,7 +387,7 @@ export const productPageProduct = (variantId) => {
   const find = (variant) => variant && variants.find((candidate) => candidate.id === variant.id);
   return {
     ...product,
-    collections: ['clothing', 'unisex-clothing', 'fencing-underarm-protectors'].map((handle) => collections[handle]),
+    collections: productCollections('novus-fencing-underarm-protector-350n'),
     featured_image: productPagePhotos[0],
     media: productPagePhotos,
     variants,

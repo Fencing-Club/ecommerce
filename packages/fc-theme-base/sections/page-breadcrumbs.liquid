@@ -10,13 +10,14 @@
 -%}
 {%- comment -%}
   The breadcrumb band under the header, on the page gutter. A page or product template adds it as its first section.
-  A product's breadcrumbs follow the main menu down to the deepest collection holding it.
+  A page reads Home, its parent page when it has one, then its title. A product's breadcrumbs follow the main menu down
+  to the deepest collection holding it.
 {%- endcomment -%}
 <div class="page-breadcrumbs">
-  {%- assign home_label = 'general.breadcrumb_home' | t -%}
   {%- if request.page_type == 'product' -%}
-    {%- render 'collection-category-tree', product: product, style: 'breadcrumbs', home_label: home_label -%}
+    {%- render 'collection-category-tree', product: product, style: 'breadcrumbs' -%}
   {%- else -%}
+    {%- assign home_label = 'general.breadcrumb_home' | t -%}
     {%- render 'ui-breadcrumbs',
       root_label: home_label,
       root_url: routes.root_url,

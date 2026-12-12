@@ -3,8 +3,9 @@
 
 <policy-page class="policy-page" data-section-id="{{ section.id }}">
   <div class="policy-page__breadcrumbs">
+    {%- assign home_label = 'general.breadcrumb_home' | t -%}
     {%- render 'ui-breadcrumbs',
-      root_label: section.settings.home_label,
+      root_label: home_label,
       root_url: routes.root_url,
       current_label: page.title,
       aria_label: section.settings.breadcrumb_label
@@ -44,7 +45,6 @@
   "class": "section",
   "enabled_on": { "templates": ["page"] },
   "settings": [
-    { "type": "text", "id": "home_label", "label": "Home link", "default": "Home" },
     { "type": "text", "id": "breadcrumb_label", "label": "Breadcrumb navigation label", "default": "Breadcrumb" },
     { "type": "text", "id": "contents_label", "label": "Contents heading", "default": "On this page" },
     { "type": "text", "id": "top_label", "label": "Back to top link", "default": "Back to top" }
