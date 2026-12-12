@@ -1,4 +1,5 @@
 {
+  "buyerJourney": { "step": "CHECKOUT_INTERACTION" },
   "cart": {
     "lines": [
       { "merchandise": { "__typename": "ProductVariant", "requiresShipping": true } },
