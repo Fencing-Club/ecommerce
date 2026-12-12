@@ -6,6 +6,7 @@ import { RestockPage } from "./restock/RestockPage"
 import { RewardsPage } from "./rewards/RewardsPage"
 import { matchPath, type Params, usePath } from "./router"
 import { SettingsPage } from "./settings/SettingsPage"
+import { IssuesPage } from "./structured-data/issues/IssuesPage"
 import { StructuredDataPage } from "./structured-data/StructuredDataPage"
 
 type Page = {
@@ -27,6 +28,7 @@ export const pages: readonly Page[] = [
   { path: "/back-in-stock", nav: "restock", Page: RestockPage },
   { path: "/emails/:kind", Page: EmailEditor },
   { path: "/structured-data", nav: "structuredData", Page: StructuredDataPage },
+  { path: "/structured-data/issues", Page: IssuesPage },
   { path: "/settings", nav: "settings", Page: SettingsPage }
 ]
 
