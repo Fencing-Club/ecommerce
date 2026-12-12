@@ -40,3 +40,6 @@ The AWS resources, all in account `316338643347`, `us-east-1`:
 
 The Worker reads the queue at `SHOPIFY_EVENTS_QUEUE_URL` in `worker/wrangler.jsonc`, with the user's access key in the
 Worker secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. Until both are set, the minute cron does nothing.
+
+The Worker builds the AWS SDK's browser version, which sends with `fetch`; `vite.config.ts` picks it. A build that takes
+the Node version fails on the first queue read.
