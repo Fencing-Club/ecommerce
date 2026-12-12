@@ -3,12 +3,13 @@ import { discountTypeOf, type OfferConfig, offerCovers, packFor, parseOfferConfi
 
 const smallParts: OfferConfig = {
   packs: [
-    { quantity: 3, percent: 10, label: "" },
-    { quantity: 5, percent: 15, label: "Most popular" },
-    { quantity: 10, percent: 20, label: "" }
+    { quantity: 3, percent: 10 },
+    { quantity: 5, percent: 15 },
+    { quantity: 10, percent: 20 }
   ],
   count: "product",
   defaultQuantity: 5,
+  popularQuantity: 10,
   includeCollectionIds: ["gid://shopify/Collection/1"],
   includeProductIds: ["gid://shopify/Product/2"],
   excludeCollectionIds: ["gid://shopify/Collection/9"],
@@ -24,54 +25,54 @@ describe("parseOfferConfig", () => {
 
   it("reads an offer that takes an amount off each item", () => {
     const packs = [
-      { quantity: 3, amount: 2, label: "" },
-      { quantity: 5, amount: 3.75, label: "" }
+      { quantity: 3, amount: 2 },
+      { quantity: 5, amount: 3.75 }
     ]
-    expect(parseOfferConfig({ ...smallParts, packs, defaultQuantity: 3 })?.packs).toEqual(packs)
+    expect(parseOfferConfig({ ...smallParts, packs, defaultQuantity: 3, popularQuantity: 5 })?.packs).toEqual(packs)
   })
 
   it("reads an offer that preselects no pack", () => {
     expect(parseOfferConfig({ ...smallParts, defaultQuantity: null })).toEqual({ ...smallParts, defaultQuantity: null })
   })
 
+  it("reads an offer that marks no pack Most popular", () => {
+    expect(parseOfferConfig({ ...smallParts, popularQuantity: null })).toEqual({ ...smallParts, popularQuantity: null })
+  })
+
   it.each([
     ["no packs", { ...smallParts, packs: [] }],
-    ["a pack of 1", { ...smallParts, packs: [{ quantity: 1, percent: 10, label: "" }] }],
-    ["a fractional quantity", { ...smallParts, packs: [{ quantity: 2.5, percent: 10, label: "" }] }],
-    ["0% off", { ...smallParts, packs: [{ quantity: 3, percent: 0, label: "" }] }],
-    ["100% off", { ...smallParts, packs: [{ quantity: 3, percent: 100, label: "" }] }],
-    ["a pack without a label", { ...smallParts, packs: [{ quantity: 3, percent: 10 }] }],
-    ["a label too long for a badge", { ...smallParts, packs: [{ quantity: 3, percent: 10, label: "x".repeat(21) }] }],
-    ["a label with spaces around it", { ...smallParts, packs: [{ quantity: 3, percent: 10, label: " Hot " }] }],
+    ["a pack of 1", { ...smallParts, packs: [{ quantity: 1, percent: 10 }] }],
+    ["a fractional quantity", { ...smallParts, packs: [{ quantity: 2.5, percent: 10 }] }],
+    ["0% off", { ...smallParts, packs: [{ quantity: 3, percent: 0 }] }],
+    ["100% off", { ...smallParts, packs: [{ quantity: 3, percent: 100 }] }],
     [
       "two packs of the same quantity",
       {
         ...smallParts,
         packs: [
-          { quantity: 3, percent: 10, label: "" },
-          { quantity: 3, percent: 15, label: "" }
+          { quantity: 3, percent: 10 },
+          { quantity: 3, percent: 15 }
         ]
       }
     ],
-    ["no amount off", { ...smallParts, packs: [{ quantity: 3, amount: 0, label: "" }] }],
-    ["an amount off in fractions of a cent", { ...smallParts, packs: [{ quantity: 3, amount: 2.505, label: "" }] }],
-    [
-      "a pack with a percent and an amount",
-      { ...smallParts, packs: [{ quantity: 3, percent: 10, amount: 2, label: "" }] }
-    ],
+    ["no amount off", { ...smallParts, packs: [{ quantity: 3, amount: 0 }] }],
+    ["an amount off in fractions of a cent", { ...smallParts, packs: [{ quantity: 3, amount: 2.505 }] }],
+    ["a pack with a percent and an amount", { ...smallParts, packs: [{ quantity: 3, percent: 10, amount: 2 }] }],
     [
       "packs of both kinds",
       {
         ...smallParts,
         packs: [
-          { quantity: 3, percent: 10, label: "" },
-          { quantity: 5, amount: 2, label: "" }
+          { quantity: 3, percent: 10 },
+          { quantity: 5, amount: 2 }
         ]
       }
     ],
     ["an unknown way to count", { ...smallParts, count: "collection" }],
     ["a preselected pack the offer doesn't have", { ...smallParts, defaultQuantity: 4 }],
     ["no preselected pack setting", { ...smallParts, defaultQuantity: undefined }],
+    ["a Most popular pack the offer doesn't have", { ...smallParts, popularQuantity: 4 }],
+    ["no Most popular pack setting", { ...smallParts, popularQuantity: undefined }],
     ["a missing ID list", withoutExcludedProducts],
     ["an ID that isn't text", { ...smallParts, includeProductIds: [2] }],
     ["no offer at all", null]
@@ -101,7 +102,7 @@ describe("packFor", () => {
 describe("discountTypeOf", () => {
   it("tells an offer's discount type from its packs", () => {
     expect(discountTypeOf(smallParts.packs)).toBe("percentage")
-    expect(discountTypeOf([{ quantity: 3, amount: 2, label: "" }])).toBe("amount")
+    expect(discountTypeOf([{ quantity: 3, amount: 2 }])).toBe("amount")
   })
 })
 

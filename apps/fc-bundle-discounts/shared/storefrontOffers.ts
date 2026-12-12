@@ -21,6 +21,7 @@ export type StorefrontOffer = {
   packs: Pack[]
   count: PackCount
   defaultQuantity: number | null
+  popularQuantity: number | null
   include: { collections: string[]; products: string[] }
   exclude: { collections: string[]; products: string[] }
 }
@@ -38,6 +39,7 @@ const toStorefrontOffer = (discount: BundleDiscount, offer: OfferConfig): Storef
   packs: offer.packs,
   count: offer.count,
   defaultQuantity: offer.defaultQuantity,
+  popularQuantity: offer.popularQuantity,
   include: {
     collections: offer.includeCollectionIds.map(numericId),
     products: offer.includeProductIds.map(numericId)

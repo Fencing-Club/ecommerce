@@ -24,7 +24,6 @@ import {
   isPackCount,
   isValidPackQuantity,
   maxPackAmount,
-  maxPackLabelLength,
   maxPackPercent,
   minPackPercent,
   offerConfigMetafield,
@@ -103,7 +102,7 @@ async function loadDraft(api: Api): Promise<OfferDraft> {
 const draftValue = (draft: OfferDraft) =>
   JSON.stringify({
     ...draft,
-    packs: draft.packs.map(({ quantity, value, label }) => [quantity, value, label])
+    packs: draft.packs.map(({ quantity, value }) => [quantity, value])
   })
 
 const isThisDiscount = (discountId: string, discount: BundleDiscount) =>
@@ -527,10 +526,7 @@ export function BundleOfferSettings({ api }: { api: Api }) {
                       gap="base"
                       alignItems="start"
                     >
-                      <s-grid
-                        gridTemplateColumns={`@container (inline-size > ${widePacks}px) 1fr 1fr 1.4fr, 1fr`}
-                        gap="base"
-                      >
+                      <s-grid gridTemplateColumns={`@container (inline-size > ${widePacks}px) 1fr 1fr, 1fr`} gap="base">
                         <s-number-field
                           label={t("packs.quantity")}
                           value={row.quantity}
@@ -565,14 +561,6 @@ export function BundleOfferSettings({ api }: { api: Api }) {
                             onInput={(event) => updatePack(row.key, { value: event.currentTarget.value })}
                           />
                         )}
-                        <s-text-field
-                          label={t("packs.label")}
-                          value={row.label}
-                          defaultValue={savedRow?.label ?? ""}
-                          maxLength={maxPackLabelLength}
-                          error={problemText(errors?.label)}
-                          onInput={(event) => updatePack(row.key, { label: event.currentTarget.value })}
-                        />
                       </s-grid>
                       <s-box
                         display={`@container (inline-size > ${widePacks}px) auto, none`}
@@ -622,6 +610,22 @@ export function BundleOfferSettings({ api }: { api: Api }) {
                   </s-option>
                 ))}
               </s-select>
+              <s-select
+                label={t("popular.label")}
+                details={t("popular.details")}
+                value={draft.popularKey === null ? "" : String(draft.popularKey)}
+                onChange={(event) => {
+                  const { value } = event.currentTarget
+                  update({ popularKey: value === "" ? null : Number(value) })
+                }}
+              >
+                <s-option value="">{t("popular.none")}</s-option>
+                {draft.packs.map((row, index) => (
+                  <s-option key={row.key} value={String(row.key)}>
+                    {packName(row, index)}
+                  </s-option>
+                ))}
+              </s-select>
               <s-choice-list
                 name="count"
                 label={t("count.label")}
@@ -649,7 +653,8 @@ export function BundleOfferSettings({ api }: { api: Api }) {
               money={money}
               sample={sample}
               packs={packs}
-              defaultQuantity={Number(draft.packs.find(({ key }) => key === draft.defaultKey)?.quantity ?? Number.NaN)}
+              defaultQuantity={quantityOfRow(draft, draft.defaultKey)}
+              popularQuantity={quantityOfRow(draft, draft.popularKey)}
             />
           </s-section>
 
@@ -740,10 +745,16 @@ type PackPreviewProps = {
   packs: Pack[]
   /** NaN when no pack is preselected. */
   defaultQuantity: number
+  /** NaN when no pack is marked Most popular. */
+  popularQuantity: number
 }
 
+/** A row's quantity as typed, or NaN when there's no such row, so it matches no pack. */
+const quantityOfRow = (draft: OfferDraft, key: number | null) =>
+  Number(draft.packs.find((row) => row.key === key)?.quantity ?? Number.NaN)
+
 /** What each pack costs for one of the offer's products, as product pages will show it. */
-function PackPreview({ t, money, sample, packs, defaultQuantity }: PackPreviewProps) {
+function PackPreview({ t, money, sample, packs, defaultQuantity, popularQuantity }: PackPreviewProps) {
   if (sample === "loading") {
     return <s-spinner accessibilityLabel={t("preview.loading")} />
   }
@@ -758,7 +769,14 @@ function PackPreview({ t, money, sample, packs, defaultQuantity }: PackPreviewPr
       <s-paragraph color="subdued">
         {t("preview.intro", { product: sample.title, price: money(sample.price) })}
       </s-paragraph>
-      <PackPriceTable t={t} money={money} packs={packs} unitPrice={sample.price} defaultQuantity={defaultQuantity} />
+      <PackPriceTable
+        t={t}
+        money={money}
+        packs={packs}
+        unitPrice={sample.price}
+        defaultQuantity={defaultQuantity}
+        popularQuantity={popularQuantity}
+      />
     </s-stack>
   )
 }

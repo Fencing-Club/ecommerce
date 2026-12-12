@@ -64,11 +64,12 @@
     "metafield": {
       "jsonValue": {
         "packs": [
-          { "quantity": 2, "percent": 5, "label": "" },
-          { "quantity": 4, "percent": 10, "label": "" }
+          { "quantity": 2, "percent": 5 },
+          { "quantity": 4, "percent": 10 }
         ],
         "count": "variant",
         "defaultQuantity": null,
+        "popularQuantity": null,
         "includeCollectionIds": ["gid://shopify/Collection/200"],
         "includeProductIds": ["gid://shopify/Product/1"],
         "excludeCollectionIds": ["gid://shopify/Collection/300"],

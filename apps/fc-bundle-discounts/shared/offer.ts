@@ -1,10 +1,9 @@
 /**
  * A pack: buying this many takes a discount off each item in those cart lines, either a `percent` of its price or a
- * fixed `amount` in the store's currency. Every pack in an offer takes the same kind. `label` is an optional badge
- * product pages show on the pack, such as "Most popular"; it's empty when the pack has none.
+ * fixed `amount` in the store's currency. Every pack in an offer takes the same kind.
  */
-export type PercentPack = { quantity: number; percent: number; label: string }
-export type AmountPack = { quantity: number; amount: number; label: string }
+export type PercentPack = { quantity: number; percent: number }
+export type AmountPack = { quantity: number; amount: number }
 export type Pack = PercentPack | AmountPack
 
 /** How an offer's packs take money off: a percentage of each item's price, or a fixed amount off each item. */
@@ -36,6 +35,8 @@ export type OfferConfig = {
   count: PackCount
   /** The pack product pages select at first, by its quantity, or null to select none. */
   defaultQuantity: number | null
+  /** The pack product pages mark Most popular, by its quantity, or null to mark none. */
+  popularQuantity: number | null
   includeCollectionIds: string[]
   includeProductIds: string[]
   excludeCollectionIds: string[]
@@ -50,9 +51,6 @@ export const minPackPercent = 1
 export const maxPackPercent = 99
 /** An amount off is in the store's currency, to the cent. */
 export const maxPackAmount = 100_000
-
-/** A badge fits on one line beside the pack on a phone. */
-export const maxPackLabelLength = 20
 
 /** Shopify passes at most 100 IDs in a list input variable, so each collection list holds 100 at most. */
 export const maxCollectionsPerList = 100
@@ -82,9 +80,6 @@ export const isValidPackAmount = (value: unknown): value is number =>
 
 export const isDiscountType = (value: unknown): value is DiscountType => discountTypes.some((type) => type === value)
 
-export const isValidPackLabel = (value: unknown): value is string =>
-  typeof value === "string" && value.trim() === value && value.length <= maxPackLabelLength
-
 export const isPackCount = (value: unknown): value is PackCount => packCounts.some((count) => count === value)
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -93,14 +88,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isIdList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((id) => typeof id === "string")
 
-const isPackBase = (value: Record<string, unknown>) =>
-  isValidPackQuantity(value.quantity) && isValidPackLabel(value.label)
-
 const isPercentPack = (value: unknown): value is PercentPack =>
-  isRecord(value) && isPackBase(value) && isValidPackPercent(value.percent) && !("amount" in value)
+  isRecord(value) && isValidPackQuantity(value.quantity) && isValidPackPercent(value.percent) && !("amount" in value)
 
 const isAmountPackValue = (value: unknown): value is AmountPack =>
-  isRecord(value) && isPackBase(value) && isValidPackAmount(value.amount) && !("percent" in value)
+  isRecord(value) && isValidPackQuantity(value.quantity) && isValidPackAmount(value.amount) && !("percent" in value)
 
 /** Every pack takes a percentage, or every pack takes an amount. */
 const isPackList = (packs: unknown[]): packs is Pack[] => packs.every(isPercentPack) || packs.every(isAmountPackValue)
@@ -118,6 +110,7 @@ export function parseOfferConfig(value: unknown): OfferConfig | undefined {
     packs,
     count,
     defaultQuantity,
+    popularQuantity,
     includeCollectionIds,
     includeProductIds,
     excludeCollectionIds,
@@ -133,6 +126,9 @@ export function parseOfferConfig(value: unknown): OfferConfig | undefined {
   if (defaultQuantity !== null && !isPackQuantity(defaultQuantity)) {
     return undefined
   }
+  if (popularQuantity !== null && !isPackQuantity(popularQuantity)) {
+    return undefined
+  }
   if (
     !isIdList(includeCollectionIds) ||
     !isIdList(includeProductIds) ||
@@ -145,6 +141,7 @@ export function parseOfferConfig(value: unknown): OfferConfig | undefined {
     packs,
     count,
     defaultQuantity,
+    popularQuantity,
     includeCollectionIds,
     includeProductIds,
     excludeCollectionIds,

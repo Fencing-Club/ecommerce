@@ -62,8 +62,8 @@ describe("cartLinesDiscountsGenerateRun", () => {
   it("takes an amount off each item, converted to the cart's currency", () => {
     const input = sampleInput("by-product")
     const packs = [
-      { quantity: 3, amount: 2, label: "" },
-      { quantity: 5, amount: 3.5, label: "" }
+      { quantity: 3, amount: 2 },
+      { quantity: 5, amount: 3.5 }
     ]
     const offer = { ...parseOfferConfig(input.discount.metafield?.jsonValue), packs, defaultQuantity: null }
     const discount = { ...input.discount, metafield: { jsonValue: offer } }
