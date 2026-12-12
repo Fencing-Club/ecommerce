@@ -645,15 +645,16 @@ describe("erasing a shop", () => {
 })
 
 describe("Search Console", () => {
-  const app = "https://worker.test"
+  /** The Worker's sign-in address, which Google's client lists, apart from wherever the admin is served. */
+  const signInOrigin = "https://sign-in.test"
 
   /** Staff connect Search Console: the admin opens the Worker's sign-in in a new window, and Google sends it back. */
   async function connect(answer: (state: string) => string = (state) => `code=google-code&state=${state}`) {
     const { url } = await (await adminCall(env, "/structured-data/search-console", { method: "POST" })).json()
-    const start = await worker.fetch(new Request(`${app}${url}`), env)
+    const start = await worker.fetch(new Request(url), env)
     const signIn = new URL(start.headers.get("location") ?? "")
     const callback = await worker.fetch(
-      new Request(`${app}/google/callback?${answer(signIn.searchParams.get("state") ?? "")}`),
+      new Request(`${signInOrigin}/google/callback?${answer(signIn.searchParams.get("state") ?? "")}`),
       env
     )
     return { url, start, signIn, callback }
@@ -663,13 +664,14 @@ describe("Search Console", () => {
 
   it("connects in its own window, finds the store's property and asks Google about each page a check reads", async () => {
     await firstCheck()
-    const { start, signIn, callback } = await connect()
+    const { url, start, signIn, callback } = await connect()
 
+    expect(new URL(url).origin).toBe(signInOrigin)
     expect(start.status).toBe(302)
     expect(signIn.origin + signIn.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth")
     expect(Object.fromEntries(signIn.searchParams)).toMatchObject({
       client_id: "google-client",
-      redirect_uri: `${app}/google/callback`,
+      redirect_uri: `${signInOrigin}/google/callback`,
       scope: searchConsoleScope,
       access_type: "offline",
       code_challenge_method: "S256"
@@ -723,9 +725,9 @@ describe("Search Console", () => {
   it("works once for each window, and not at all for a stale one", async () => {
     const { url, signIn } = await connect()
 
-    expect((await worker.fetch(new Request(`${app}${url}`), env)).status).toBe(400)
+    expect((await worker.fetch(new Request(url), env)).status).toBe(400)
     const again = await worker.fetch(
-      new Request(`${app}/google/callback?code=google-code&state=${signIn.searchParams.get("state")}`),
+      new Request(`${signInOrigin}/google/callback?code=google-code&state=${signIn.searchParams.get("state")}`),
       env
     )
     expect(again.status).toBe(400)

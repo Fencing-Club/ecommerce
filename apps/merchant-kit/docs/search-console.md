@@ -12,8 +12,9 @@ Google's sign-in can't load in the admin's frame, so **Connect Search Console** 
 
 1. The admin asks the Worker for a one-time ticket (`POST /api/structured-data/search-console`), which names the shop
    its ID token proved and lasts as long as a sign-in can.
-2. The new window opens `/google/connect?ticket=…`. The Worker takes the ticket once, keeps a state and a PKCE
-   verifier in the `TOKENS` KV namespace, and sends the window to Google's sign-in.
+2. The new window opens `/google/connect?ticket=…` on the sign-in address (see [Google's setup](#googles-setup)). The
+   Worker takes the ticket once, keeps a state and a PKCE verifier in the `TOKENS` KV namespace, and sends the window
+   to Google's sign-in.
 3. Google sends it back to `/google/callback`. The Worker takes the state once, swaps the code for a refresh token,
    finds the store's property, and starts a check of the whole store so Google's verdicts arrive. The window closes
    itself; when it can't, it says to go back to the admin.
@@ -65,17 +66,19 @@ results stay until then. A property staff lose access to shows as missing on the
 The app has its own project in Google Cloud, `betterapps-merchant-kit`, owned by `admin@betterapps.io`, with the
 Search Console API turned on and an OAuth client of the Web application type:
 
-- **Redirect URI:** the Worker's address followed by `/google/callback`. Add the new one when the app moves to its own
-  domain.
+- **Sign-in address:** `GOOGLE_SIGN_IN_ORIGIN` in `worker/wrangler.jsonc`, the Worker's custom domain on
+  betterapps.io. Google's client needs a domain Better Apps owns, and the Worker's `workers.dev` address isn't one, so
+  the sign-in doesn't run where the admin is served.
+- **Redirect URI:** the sign-in address followed by `/google/callback`.
 - **Client ID:** `GOOGLE_CLIENT_ID` in `worker/wrangler.jsonc`. **Client secret:** the Worker secret
   `GOOGLE_CLIENT_SECRET`; see [deploying](sync-worker.md#deploying).
-- **Consent screen:** External, named Merchant Kit, with the privacy policy's address, its domain among the authorized
-  domains, and the `webmasters.readonly` scope.
+- **Consent screen:** External, named Merchant Kit, with the privacy policy on the sign-in address, betterapps.io as
+  the authorized domain, and the `webmasters.readonly` scope.
 
-Google lists `webmasters.readonly` as a non-sensitive scope. The app stays in Testing until it has
-[its own domain](releasing.md#a-domain-of-its-own): only the test users listed on the consent screen can connect, and
-their refresh tokens expire after 7 days, which shows as lost access. Publishing it needs a home page and the privacy
-policy on a domain verified in Search Console, and Google's review of the app's branding.
+Google lists `webmasters.readonly` as a non-sensitive scope. The app stays in Testing until it's published: only the
+test users listed on the consent screen can connect, anyone else sees Google's "Access blocked", and test users'
+refresh tokens expire after 7 days, which shows as lost access. Publishing needs betterapps.io verified in Search
+Console by the project's owner, a home page and the privacy policy on it, and Google's review of the app's branding.
 
 ## What's kept
 

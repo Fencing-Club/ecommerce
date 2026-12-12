@@ -23,6 +23,7 @@ import { forgetCustomer, forgetShopRestock, hasWaitingFor, sendRestockAlerts, sw
 import { forgetRewardOrders, forgetShopResults, hasRewardedOrders, recordRewardOrder } from "./rewardResults"
 import {
   callbackPath,
+  connectPath,
   finishSignIn,
   forgetSearchConsole,
   pruneImpressions,
@@ -302,7 +303,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (pathname === "/connect" && request.method === "POST") {
     return connect(request, env)
   }
-  if (pathname === "/google/connect" && request.method === "GET") {
+  if (pathname === connectPath && request.method === "GET") {
     return startSignIn(request, env)
   }
   if (pathname === callbackPath && request.method === "GET") {

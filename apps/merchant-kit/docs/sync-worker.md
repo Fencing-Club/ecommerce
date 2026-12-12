@@ -70,7 +70,8 @@ From `apps/merchant-kit`, signed in with `pnpm exec wrangler login`:
    `worker/wrangler.jsonc`.
 2. `pnpm exec vite build`, which builds the embedded admin and the Worker into `dist/`, then `pnpm exec wrangler
    deploy`, which serves both on the Worker's workers.dev address. That address is the app's `application_url` in
-   `shopify.app.toml`, and is in `shared/syncWorker.ts`; change both if it moves.
+   `shopify.app.toml`, and is in `shared/syncWorker.ts`; change both if it moves. The deploy also attaches the
+   custom domain `merchant-kit.betterapps.io`, where Google's sign-in runs; see [Search Console](search-console.md).
 3. Once: `pnpm exec wrangler secret put SHOPIFY_CLIENT_SECRET --config worker/wrangler.jsonc`, pasting the app's
    client secret from the Dev Dashboard or `pnpm exec shopify app env show`.
 4. Once: `pnpm exec wrangler secret put RESEND_API_KEY --config worker/wrangler.jsonc`, pasting a Resend API key with

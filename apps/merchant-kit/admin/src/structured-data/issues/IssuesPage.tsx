@@ -213,7 +213,7 @@ export function IssuesPage({ api }: { api: AdminApi }) {
   const connectGoogle = async (from: SearchConsoleView["status"]) => {
     try {
       const { url } = await connectSearchConsole(api)
-      window.open(new URL(url, window.location.origin).href, "_blank")
+      window.open(url, "_blank")
       signInRef.current = from
       setSigningIn(true)
     } catch {

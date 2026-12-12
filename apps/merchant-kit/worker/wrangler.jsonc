@@ -5,6 +5,9 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-09-01",
   "workers_dev": true,
+  // The Worker on betterapps.io as well, for Google's sign-in: Google's client needs a domain Better Apps owns, which the
+  // workers.dev address isn't. See ../docs/search-console.md.
+  "routes": [{ "pattern": "merchant-kit.betterapps.io", "custom_domain": true }],
   // The embedded admin's built files. Every request reaches the Worker first, which adds the per-shop
   // frame-ancestors header Shopify requires on each page; any other path gets the app's one HTML page.
   "assets": { "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": true },
@@ -44,7 +47,9 @@
     "SHOPIFY_EVENTS_QUEUE_URL": "https://sqs.us-east-1.amazonaws.com/316338643347/merchant-kit-shopify-events",
     // The app's Google OAuth client, for connecting Search Console. Its secret is the GOOGLE_CLIENT_SECRET Worker secret.
     // See ../docs/search-console.md.
-    "GOOGLE_CLIENT_ID": "793366124774-lmro77leiqanm41j1vbg2m77imblfndt.apps.googleusercontent.com"
+    "GOOGLE_CLIENT_ID": "793366124774-lmro77leiqanm41j1vbg2m77imblfndt.apps.googleusercontent.com",
+    // Where Google's sign-in starts and comes back to. The client lists its /google/callback as the redirect.
+    "GOOGLE_SIGN_IN_ORIGIN": "https://merchant-kit.betterapps.io"
   },
   // Keeps the Worker's logs, including failed rebuilds, in the dashboard's Observability tab.
   "observability": { "enabled": true }

@@ -50,8 +50,12 @@ const inspectionsAtOnce = 5
 /** A store whose account has no property for it looks again on the Issues page at most this often. */
 const missingRecheck = 60 * 1000
 
-/** The path Google's sign-in comes back to, which the app's Google client lists as its redirect. */
+/** Where Google's sign-in starts, and where it comes back to, which the app's Google client lists as its redirect. */
+export const connectPath = "/google/connect"
 export const callbackPath = "/google/callback"
+
+/** Both run on the sign-in address, whichever address the admin is served from. */
+const callbackUrl = (env: Env) => `${env.GOOGLE_SIGN_IN_ORIGIN}${callbackPath}`
 
 const ticketKey = (ticket: string) => `google-ticket:${ticket}`
 const stateKey = (state: string) => `google-state:${state}`
@@ -70,7 +74,7 @@ const connectionOf = (env: Env, shop: string) =>
 export async function connectTicket(env: Env, shop: string) {
   const ticket = randomToken()
   await env.TOKENS.put(ticketKey(ticket), JSON.stringify({ shop }), { expirationTtl: signInSeconds })
-  return `/google/connect?ticket=${ticket}`
+  return `${env.GOOGLE_SIGN_IN_ORIGIN}${connectPath}?ticket=${ticket}`
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
@@ -96,7 +100,7 @@ export async function startSignIn(request: Request, env: Env) {
   await env.TOKENS.put(stateKey(state), JSON.stringify({ shop: ticket.shop, verifier }), {
     expirationTtl: signInSeconds
   })
-  return Response.redirect(await authorizeUrl(env, `${url.origin}${callbackPath}`, state, verifier), 302)
+  return Response.redirect(await authorizeUrl(env, callbackUrl(env), state, verifier), 302)
 }
 
 /**
@@ -113,12 +117,10 @@ export async function finishSignIn(request: Request, env: Env, now = Date.now())
   if (!code) {
     return { shop: null, page: signInPage("cancelled", 200) }
   }
-  const tokens = await exchangeCode(env, code, `${url.origin}${callbackPath}`, pending.verifier).catch(
-    (error: unknown) => {
-      console.error(`Google refused the Search Console sign-in for ${pending.shop}`, error)
-      return null
-    }
-  )
+  const tokens = await exchangeCode(env, code, callbackUrl(env), pending.verifier).catch((error: unknown) => {
+    console.error(`Google refused the Search Console sign-in for ${pending.shop}`, error)
+    return null
+  })
   if (!tokens) {
     return { shop: null, page: signInPage("failed", 502) }
   }

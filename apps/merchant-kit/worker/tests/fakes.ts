@@ -311,7 +311,8 @@ export async function testEnv(connected: string[] = [shop]) {
     RESEND_API_KEY: "resend-key",
     DEFAULT_SENDER: defaultSender,
     GOOGLE_CLIENT_ID: "google-client",
-    GOOGLE_CLIENT_SECRET: "google-secret"
+    GOOGLE_CLIENT_SECRET: "google-secret",
+    GOOGLE_SIGN_IN_ORIGIN: "https://sign-in.test"
   } satisfies Env
   return env
 }

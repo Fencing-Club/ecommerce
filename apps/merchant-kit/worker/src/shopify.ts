@@ -58,6 +58,8 @@ export interface Env {
   /** The app's Google OAuth client, for Search Console. Its secret is a Worker secret. See docs/search-console.md. */
   GOOGLE_CLIENT_ID: string
   GOOGLE_CLIENT_SECRET: string
+  /** Where Google's sign-in starts and comes back to: the Worker on a domain Better Apps owns, which the client lists. */
+  GOOGLE_SIGN_IN_ORIGIN: string
   /** The SQS queue Shopify's events wait in. See docs/events.md. */
   SHOPIFY_EVENTS_QUEUE_URL?: string
   /** The keys of the AWS user that reads the queue, set as Worker secrets. */
