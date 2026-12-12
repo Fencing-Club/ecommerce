@@ -1,7 +1,6 @@
 # The Rewards page
 
-Built, except Results and the theme banner, which come with the results database and the theme app extension. The
-design is the Rewards area on the Merchant Kit page of `FencingClubWebsite.pen`. What the settings do is in
+Built, except the theme banner. The design is the Rewards area on the Merchant Kit page of `FencingClubWebsite.pen`. What the settings do is in
 [Rewards](rewards.md). The code is in `admin/src/rewards/`, with the reads and saves it shares with the sync Worker in
 `shared/rewardsAdmin.ts` and `shared/rewardsShipping.ts`.
 
@@ -18,7 +17,8 @@ Bridge's save bar and product picker.
   [results](rewards.md#results). Under it, a line counts the orders whose cost is unknown, and why: "Cost unknown for
   3 orders: 2 used carrier-calculated shipping, 1 had a gift with no cost." A period with none says "No orders got a
   reward in the last 7 days." The period menu sits outside the page's form, so changing it doesn't bring up the save
-  bar.
+  bar. A cost the Worker couldn't tell shows as Unknown. On a phone, each reward is a short list item: its orders and
+  sales, then its cost and share of sales.
 - **Free shipping:** **Offer free shipping**, then the minimum order total, the rate's name, the shipping zones, and the
   section's customers and dates. Unchecked, the fields hide and the rate stays in the shipping settings, turned off.
 - **Gifts:** **Offer gifts**, then the section's customers and dates, then the tiers, lowest first, so the list that
@@ -190,4 +190,4 @@ In the Free shipping section:
 
 The page loads with a skeleton of its sections and Summary while it reads the shipping profiles and the discount. The
 skeleton has a Results card when the store has rewarded orders, which the Worker knows from its own database when it
-serves the page.
+serves the page. Results load from the Worker on their own, and a new period keeps the table until its rows arrive.

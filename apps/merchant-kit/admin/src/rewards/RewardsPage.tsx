@@ -12,6 +12,7 @@ import {
   StoreLimitError,
   syncStorefrontRewards
 } from "../../../shared/rewardsAdmin"
+import { type ResultPeriod, rewardedOrdersMeta, type RewardResults } from "../../../shared/rewardsResults"
 import { foundFreeRates, freeShippingZones, ratesFingerprint } from "../../../shared/rewardsShipping"
 import type { AdminApi } from "../adminApi"
 import { createFormat, type Format } from "./format"
@@ -19,7 +20,8 @@ import { FreeShippingSection, shippingSettingsUrl, type TakeOver } from "./FreeS
 import { GiftDialog, type GiftTarget } from "./GiftDialog"
 import { GiftsSection, ids, tierName } from "./GiftsSection"
 import { DiscountList, dismiss, isDismissed } from "./parts"
-import { fetchCustomerTags, fetchOtherDiscounts, type OtherDiscounts } from "./rewardsApi"
+import { ResultsSection } from "./ResultsSection"
+import { fetchCustomerTags, fetchOtherDiscounts, loadResults, type OtherDiscounts } from "./rewardsApi"
 import {
   checkForm,
   freeShippingForm,
@@ -132,7 +134,10 @@ const Bar = ({ size }: { size: "small" | "large" }) => (
   <s-box background="subdued" borderRadius="base" blockSize={size === "small" ? "12px" : "32px"} />
 )
 
-/** The page's shape while it reads the store: its two sections and the Summary. */
+/** Whether the Worker marked the page as served to a shop that has had a rewarded order. */
+const servedWithResults = () => document.querySelector(`meta[name="${rewardedOrdersMeta}"]`) !== null
+
+/** The page's shape while it reads the store: Results when the shop has had rewarded orders, its two sections and the Summary. */
 function Skeleton({ format }: { format: Format }) {
   const { t } = format
   const section = (heading: string) => (
@@ -150,6 +155,7 @@ function Skeleton({ format }: { format: Format }) {
         <s-text accessibilityVisibility="exclusive">{t("rewards.skeleton")}</s-text>
       </s-box>
       <s-stack gap="base">
+        {servedWithResults() && section(t("rewards.results.heading"))}
         {section(t("rewards.freeShipping.heading"))}
         {section(t("rewards.gifts.heading"))}
       </s-stack>
@@ -178,6 +184,19 @@ export function RewardsPage({ api }: { api: AdminApi }) {
   const [dialog, setDialog] = useState<GiftTarget | null>(null)
   /** The button that opened the gift dialog, which gets focus back when it closes. */
   const [opener, setOpener] = useState<string | null>(null)
+  const [period, setPeriod] = useState<ResultPeriod>(30)
+  /** The period's results: undefined while they first load, null when they couldn't. */
+  const [results, setResults] = useState<RewardResults | null>()
+  const [resultsLoading, setResultsLoading] = useState(true)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setResultsLoading(true)
+    loadResults(api, period, controller.signal)
+      .then(setResults, () => !controller.signal.aborted && setResults(null))
+      .finally(() => !controller.signal.aborted && setResultsLoading(false))
+    return () => controller.abort()
+  }, [api, period])
 
   const sync = (state: RewardsState) => {
     setCopyFailed(false)
@@ -358,6 +377,8 @@ export function RewardsPage({ api }: { api: AdminApi }) {
 
   const { validation } = state.checkout
   const storeProblem = storeProblemOf(state, copyFailed)
+  // Results show once the shop has had a rewarded order, which the Worker also marks on the page it serves.
+  const showResults = results ? results.rewarded : results === undefined && servedWithResults()
   // App Bridge reads the save bar's primary button and its busy state from these plain attributes.
   const saveButton = { variant: "primary", loading: saving ? "" : undefined }
   const rateIds = state.settings.freeShipping.rateIds
@@ -459,6 +480,15 @@ export function RewardsPage({ api }: { api: AdminApi }) {
           </s-banner>
         )}
 
+        {showResults && (
+          <ResultsSection
+            results={results ?? undefined}
+            period={period}
+            onPeriod={setPeriod}
+            loading={resultsLoading}
+            format={format}
+          />
+        )}
         <FreeShippingSection
           field={form.freeShipping}
           onChange={(freeShipping) => setForm({ ...form, freeShipping })}

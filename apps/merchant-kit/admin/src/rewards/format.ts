@@ -13,6 +13,12 @@ export type Format = {
   or(items: readonly string[]): string
   /** Items joined with "and". */
   and(items: readonly string[]): string
+  /** Items joined with commas alone, such as "2 used carrier-calculated shipping, 1 had a gift with no cost". */
+  list(items: readonly string[]): string
+  /** A whole number, such as "1,200". */
+  number(value: number): string
+  /** A share as a percentage to one decimal place, such as "4.1%" from 0.041. */
+  percent(share: number): string
   /** Items joined with "or" or "and", in parts, so each item can be drawn as a link. */
   listParts: I18n["listParts"]
   /** A zone's countries: one to three named, or how many past that. */
@@ -32,6 +38,10 @@ export function createFormat(i18n: I18n, currency: string, timeZone: string): Fo
     date: (time) => i18n.formatDate(new Date(time), { dateStyle: "medium", timeZone }),
     or: (items) => i18n.formatList(items, { type: "disjunction" }),
     and: (items) => i18n.formatList(items),
+    list: (items) => i18n.formatList(items, { type: "unit" }),
+    number: (value) => i18n.formatNumber(value),
+    percent: (share) =>
+      i18n.formatNumber(share, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }),
     listParts: i18n.listParts,
     countries: (codes) => {
       if (codes.includes("*")) {
