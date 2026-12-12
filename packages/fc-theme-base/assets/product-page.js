@@ -89,7 +89,19 @@ class ProductPage extends HTMLElement {
     const track = gallery?.querySelector('[data-photo-track]');
     const item = track?.querySelector(`[data-media-id="${event.detail?.variant?.media}"]`);
     if (!gallery || !item) return;
-    if (item !== track.firstElementChild) track.prepend(item);
+    if (item !== track.firstElementChild) {
+      // The first tile is the large one, so the photo moving there takes its sizes and loads at once, and the photo it
+      // pushes down takes the small tile's. Otherwise the browser keeps the small file and stretches it.
+      const lead = track.firstElementChild.querySelector('img');
+      const moved = item.querySelector('img');
+      const set = (img, name, value) => (value === null ? img.removeAttribute(name) : img.setAttribute(name, value));
+      for (const name of lead && moved ? ['sizes', 'loading', 'fetchpriority'] : []) {
+        const value = lead.getAttribute(name);
+        set(lead, name, moved.getAttribute(name));
+        set(moved, name, value);
+      }
+      track.prepend(item);
+    }
     gallery.show(0);
     gallery.mark();
   };
