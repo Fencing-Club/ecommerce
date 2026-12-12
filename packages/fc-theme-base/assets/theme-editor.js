@@ -65,6 +65,13 @@ const components = [
     blockSelect: (menu) => menu.open(),
     blockDeselect: (menu) => menu.close(),
   },
+  {
+    // The header's Search block is its search's suggestions panel: selecting it opens the search on the suggestions a
+    // shopper sees before typing, and the search closes when the merchant moves on.
+    element: 'details-modal',
+    blockSelect: (modal) => modal.isOpen() || modal.open(),
+    blockDeselect: (modal) => modal.close(false),
+  },
 ];
 
 /** Drawers waiting to close after a deselect, each with its timer. */

@@ -297,6 +297,16 @@
             "reels-and-floor-cables",
             "repair-tools"
           ]
+        },
+        "search": {
+          "type": "_header-search",
+          "static": true,
+          "settings": {
+            "show_recent": true,
+            "show_popular": true,
+            "popular_heading": "Popular categories",
+            "popular_limit": 5
+          }
         }
       },
       "block_order": [

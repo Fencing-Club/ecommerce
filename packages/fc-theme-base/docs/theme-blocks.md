@@ -122,8 +122,9 @@ shares.
 So are the announcement bar and header in the header group, and the newsletter band and footer in the footer group.
 The header's utility row links are `_utility-link` blocks, and each top-level menu item's mega menu panel is a
 `_mega-menu` block, with `_mega-card`, `_mega-panel` and `_mega-feature` blocks in it
-([header menu](shopify-header-menu.md#mega-menu-panels)); its logo, main menu, selectors and icons come from the
-theme's logo, the section's menu and the store. Where it floats over a hero photo, on a page that opens with a hero whose Header over this
+([header menu](shopify-header-menu.md#mega-menu-panels)). The search's suggestions are the static `_header-search`
+block ([header menu](shopify-header-menu.md#search-and-localization)). The header's logo, main menu, selectors and
+icons come from the theme's logo, the section's menu and the store. Where it floats over a hero photo, on a page that opens with a hero whose Header over this
 section setting is on ([header over a hero](shopify-header-menu.md#header-over-a-hero)), it shows Theme settings >
 Logo > Light logo instead, or the theme's own light mark when that's empty. The footer's
 brand and contact columns are the static `_footer-brand` and `_footer-contact` blocks, and its menu columns are

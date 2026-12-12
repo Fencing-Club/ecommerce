@@ -325,7 +325,7 @@
       "settings": {
         "popular_collections": {
           "label": "Collections",
-          "info": "Shown in the empty cart, in search suggestions and on the search page when nothing matches. The empty cart shows the first 3, search suggestions the first 5 and the search page the first 6."
+          "info": "Shown in the empty cart, in search suggestions and on the search page when nothing matches. The empty cart shows the first 3, search suggestions the first 5 and the search page the first 6. The header's Search block can change how many show before a shopper types."
         }
       }
     }
@@ -2282,6 +2282,33 @@
         },
         "text": {
           "label": "Text"
+        }
+      }
+    },
+    "header_search": {
+      "name": "Search",
+      "settings": {
+        "intro": {
+          "content": "Suggestions show when a shopper opens search, before they type. Theme settings > Search sets what the results show."
+        },
+        "show_recent": {
+          "label": "Show recent searches",
+          "info": "Each shopper's last searches, kept in their browser."
+        },
+        "popular": {
+          "content": "Popular collections"
+        },
+        "show_popular": {
+          "label": "Show popular collections"
+        },
+        "popular_heading": {
+          "label": "Heading"
+        },
+        "popular_limit": {
+          "label": "Collections to show"
+        },
+        "source": {
+          "content": "Shows the collections chosen in Theme settings > Popular collections."
         }
       }
     }

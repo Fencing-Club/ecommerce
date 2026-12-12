@@ -214,3 +214,26 @@ export const MegaMenu = {
     await waitFor(() => expect(canvas.queryByRole('link', { name: /^Kids/ })).toBeNull());
   },
 };
+
+/**
+ * The header's Search block. Selecting it opens the search on the suggestions a shopper sees before typing, and moving
+ * on closes it.
+ */
+export const SearchBlock = {
+  parameters: OverHeroPhoto.parameters,
+  globals: OverHeroPhoto.globals,
+  loaders: [...header.loaders, loadScript('details-modal.js'), loadScript('search-form.js'), loadScript('predictive-search.js')],
+  render: templateSection('header-group', 'header', { globals: { request: { page_type: 'collection' } } }),
+  play: async ({ canvas }) => {
+    const search = canvas.getByRole('button', { name: 'Search' });
+    // The block's element is the suggestions panel, which carries its shopify_attributes on the store.
+    const suggestions = canvas.getByText('Popular categories').closest('[role="region"]');
+    editor('block:select', suggestions, { ...headerSection, blockId: 'search', load: false });
+    await waitFor(() => expect(search).toHaveAttribute('aria-expanded', 'true'));
+    await waitFor(() => expect(canvas.getByRole('region', { name: 'Popular categories' })).toBeVisible());
+
+    editor('block:deselect', suggestions, { ...headerSection, blockId: 'search' });
+    await waitFor(() => expect(search).toHaveAttribute('aria-expanded', 'false'));
+    await waitFor(() => expect(suggestions).not.toBeVisible());
+  },
+};

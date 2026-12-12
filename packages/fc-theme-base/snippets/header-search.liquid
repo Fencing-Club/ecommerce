@@ -1,15 +1,17 @@
-{% comment %}
+{% doc %}
   Renders a header search modal. Should be used with 'header.liquid'
 
   The bar, results and footer are one full-bleed surface dropping below the header,
-  matching Docs/Search in FencingClubWebsite.pen.
+  matching Docs/Search in FencingClubWebsite.pen. With predictive search on, the panel
+  before the shopper types is the header's static Search block, which the header
+  renders for this copy and passes in.
 
-  Accepts:
-  - input_id: {String} Id for the search input element (required)
+  @param {string} input_id - Id for the search input element.
+  @param {string} [suggestions] - The Search block's suggestions panel for this field.
 
-  Usage:
-  {% render 'header-search', input_id: 'My-Id'%}
-{% endcomment %}
+  @example
+  {% render 'header-search', input_id: 'My-Id', suggestions: search_suggestions %}
+{% enddoc %}
 
 <details-modal class="header__search">
   <details>
@@ -78,7 +80,7 @@
             <div id="{{ input_id }}-results" class="predictive-search predictive-search--header" tabindex="-1" data-predictive-search role="region" aria-label="{{ 'general.search.search' | t | escape }}">
               {%- render 'predictive-search-skeleton' -%}
             </div>
-            {%- render 'predictive-search-idle', id_prefix: input_id, within_modal: true -%}
+            {{- suggestions -}}
 
             <span class="predictive-search-status visually-hidden" role="status" aria-hidden="true"></span>
           {%- endif -%}

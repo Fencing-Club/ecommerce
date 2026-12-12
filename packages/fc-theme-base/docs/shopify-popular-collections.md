@@ -7,7 +7,9 @@ shopper has nothing in front of them. Every place reads the same list, in its or
   three.
 - The search page when nothing matches ([search page](shopify-search.md)): pills for the first six.
 - Search suggestions before the shopper types, and when a query finds nothing
-  (`snippets/predictive-search-categories.liquid`): rows for the first five, each with its product count.
+  (`snippets/predictive-search-categories.liquid`): rows for the first five, each with its product count. In the
+  header, the Search block sets the heading and how many show before the shopper types, or turns them off
+  ([header menu](shopify-header-menu.md#search-and-localization)).
 
 It's a collection list, not a menu, so each entry is a collection with its image and product count, and a blank list
 hides the suggestions everywhere. The theme ships the cart's three first, then the main menu's other collections.

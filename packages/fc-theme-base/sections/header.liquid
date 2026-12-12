@@ -146,13 +146,20 @@
       if section.settings.menu != blank
         render 'header-drawer', show_social_links: social_links
       endif
-
-      # This copy of search sits beside the menu button. With a menu and accounts, the header CSS hides it at every
-      # width and shows the one by the account and cart icons, so it only renders when it can show.
-      unless section.settings.menu != blank and shop.customer_accounts_enabled
-        render 'header-search', input_id: 'Search-In-Modal-1'
-      endunless
     -%}
+    {%- comment -%}
+      This copy of search sits beside the menu button. With a menu and accounts, the header CSS hides it at every width
+      and shows the one by the account and cart icons, so it only renders when it can show. Each copy's suggestions
+      panel is the static Search block, rendered for that copy's field.
+    {%- endcomment -%}
+    {%- unless section.settings.menu != blank and shop.customer_accounts_enabled -%}
+      {%- capture search_suggestions -%}
+        {%- if settings.predictive_search_enabled -%}
+          {%- content_for 'block', type: '_header-search', id: 'search', input_id: 'Search-In-Modal-1' -%}
+        {%- endif -%}
+      {%- endcapture -%}
+      {%- render 'header-search', input_id: 'Search-In-Modal-1', suggestions: search_suggestions -%}
+    {%- endunless -%}
 
     {%- comment -%}
       The logo PNGs are print size; the CDN resizes them for the mark's slot, about 82px wide. The fallback marks' width
@@ -246,7 +253,12 @@
     {%- endif -%}
 
     <div class="header__icons">
-      {% render 'header-search', input_id: 'Search-In-Modal' %}
+      {%- capture search_suggestions -%}
+        {%- if settings.predictive_search_enabled -%}
+          {%- content_for 'block', type: '_header-search', id: 'search', input_id: 'Search-In-Modal' -%}
+        {%- endif -%}
+      {%- endcapture -%}
+      {% render 'header-search', input_id: 'Search-In-Modal', suggestions: search_suggestions %}
 
       {%- if shop.customer_accounts_enabled -%}
         {%- render 'account-menu' -%}
@@ -329,7 +341,8 @@
       "name": "t:sections.header.name",
       "blocks": [
         { "type": "_utility-link", "settings": { "label": "Contact", "link": "/pages/contact" } },
-        { "type": "_utility-link", "settings": { "label": "Returns", "link": "/pages/refund-policy" } }
+        { "type": "_utility-link", "settings": { "label": "Returns", "link": "/pages/refund-policy" } },
+        { "type": "_header-search", "id": "search", "static": true }
       ]
     }
   ]

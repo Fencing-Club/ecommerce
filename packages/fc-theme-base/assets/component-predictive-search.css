@@ -111,6 +111,12 @@ details-modal.header__search > details[open]::details-content { content-visibili
   min-height: 0;
 }
 
+/* The header's suggestions panel is its Search block, inside the wrapper Shopify adds around a block. The wrapper
+   leaves the layout so the panel stays the form's flex item and scrolls within it. */
+.search-panel__form > .shopify-block {
+  display: contents;
+}
+
 .search-panel__bar {
   display: flex;
   flex-shrink: 0;

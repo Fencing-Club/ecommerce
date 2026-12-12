@@ -43,6 +43,17 @@ The Sections/Header/Header stories open each layout, and one with no Mega menu b
 The header renders one search panel, beside the account and cart icons. A second copy beside the menu button only
 renders without a menu or customer accounts, the layouts where the header CSS shows it.
 
+What the panel shows when a shopper opens it, before they type, is the header's static Search block
+(`blocks/_header-search.liquid`): recent searches beside the collections chosen in Theme settings > Popular
+collections, each of which can be turned off, with the collections' heading and how many show. The header renders the
+block in each copy of its search while predictive search is on, passing that copy's field id, and the block renders
+`snippets/predictive-search-idle.liquid` with its settings. The search page and the 404 page render that snippet with
+its defaults, which match the block's. With popular collections off, the search opens on its field alone until the
+shopper has searched; with both off there's no panel. Results come from the `predictive-search` section through
+Section Rendering, so they follow Theme settings > Search, not the block. Selecting the block in the theme editor opens
+the search on its suggestions ([theme editor](theme-editor.md)). Storybook: `Components/Predictive search`, the Header
+stories.
+
 The country picker lists every market, so `country-localization` keeps the list in a `<template>` until the picker
 first opens, when `assets/localization-form.js` puts it in. The flags only show in that list, so the template also
 holds the `country-flags.css` link and the sprite loads on first open. `section-header.css` sizes the flag box, so the

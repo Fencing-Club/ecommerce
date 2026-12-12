@@ -37,6 +37,8 @@ What it does:
 - **Mega menu** (`header-menu`) on a desktop-width preview: selecting a Mega menu block, or a Card, Panel or Feature
   block in one, opens that menu item's panel, and moving on closes it. Selecting a block in another item's panel
   switches to it, as hovering the next item does.
+- **Search** (`details-modal`): selecting the header's Search block opens the search on the suggestions a shopper
+  sees before typing, and moving on closes it.
 
 ## Hooking a component in
 
@@ -88,7 +90,8 @@ again, so a straight apostrophe would show as `&#39;`; write curly apostrophes (
 Shopify sends, on the same elements: the hero holds still, shows the slide or block selected, and keeps working after
 the editor renders it again or moves it; testimonials move to a selected quote; product details opens and closes a
 part's sheet on a phone and leaves the page alone from 750px; the cart drawer opens and closes as the merchant moves
-through it; the mega menu opens the panel of the block selected and closes it after.
+through it; the mega menu opens the panel of the block selected and closes it after; the header's search opens on
+its suggestions while its Search block is selected.
 
 A story sees the editor's placeholders by setting `request.design_mode` in its globals:
 `templateSection(template, key, { globals: { request: { page_type, design_mode: true } } })`, as the Recently viewed,
