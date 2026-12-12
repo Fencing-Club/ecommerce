@@ -1,0 +1,77 @@
+{% comment %}
+  The Rewards app embed: rewards.js puts the rewards bar at the top of the theme's cart drawer and cart page and the
+  gift choice under the cart's items, and keeps gift lines in step with the cart. A cart inside data-rewards-theme,
+  where a theme draws Rewards itself, gets nothing from it. See docs/rewards-storefront.md.
+{% endcomment %}
+{%- render 'rewards-data' -%}
+{%- capture style -%}{%- render 'rewards-style', settings: block.settings -%}{%- endcapture -%}
+<script type="application/json" data-mk-rewards-embed>
+  {
+    "drawer": {{ block.settings.drawer | json }},
+    "page": {{ block.settings.page | json }},
+    "style": {{ style | json }},
+    "drawers": "cart-drawer-component, cart-drawer, #CartDrawer, .cart-drawer, [data-cart-drawer]",
+    "items": "cart-items-component, cart-drawer-items, cart-items, .cart-items, [data-cart-items], form[action$='/cart']"
+  }
+</script>
+
+{% schema %}
+{
+  "name": "t:blocks.embed.name",
+  "target": "body",
+  "javascript": "rewards.js",
+  "stylesheet": "rewards.css",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:blocks.embed.help"
+    },
+    {
+      "type": "checkbox",
+      "id": "drawer",
+      "label": "t:settings.drawer",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "page",
+      "label": "t:settings.page",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "panel",
+      "label": "t:settings.panel",
+      "default": "#f0fdf4"
+    },
+    {
+      "type": "color",
+      "id": "text",
+      "label": "t:settings.text",
+      "info": "t:settings.text_info"
+    },
+    {
+      "type": "color",
+      "id": "accent",
+      "label": "t:settings.accent",
+      "default": "#008236"
+    },
+    {
+      "type": "color",
+      "id": "track",
+      "label": "t:settings.track",
+      "default": "#b9f8cf"
+    },
+    {
+      "type": "range",
+      "id": "radius",
+      "label": "t:settings.radius",
+      "min": 0,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    }
+  ]
+}
+{% endschema %}

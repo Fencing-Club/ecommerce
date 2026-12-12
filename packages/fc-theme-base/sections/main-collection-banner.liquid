@@ -5,7 +5,8 @@
 {%- comment -%}
   The collection's breadcrumbs, title, description, trust lines and the categories under it. The breadcrumbs (a static
   Breadcrumbs block) and categories come from the main menu, where the collection sits up to three levels deep. The
-  trust lines are Trust line blocks.
+  trust lines are Trust signals blocks, which show the signals set to Collection pages in Merchant Kit, and Trust line
+  blocks.
 {%- endcomment -%}
 <header class="collection-hero page-width">
   {%- content_for 'block', type: 'breadcrumbs', id: 'breadcrumbs' -%}
@@ -55,7 +56,7 @@
 {
   "name": "t:sections.main-collection-banner.name",
   "class": "section",
-  "blocks": [{ "type": "trust-line" }],
+  "blocks": [{ "type": "_trust-signals" }, { "type": "trust-line" }],
   "max_blocks": 4,
   "settings": [
     {

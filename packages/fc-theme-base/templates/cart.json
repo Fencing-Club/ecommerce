@@ -8,26 +8,14 @@
           "static": true,
           "settings": {},
           "blocks": {
-            "returns": {
-              "type": "trust-line",
+            "signals": {
+              "type": "_trust-signals",
               "settings": {
-                "content": "custom",
-                "icon": "rotate-ccw",
-                "text": "Free 30-day returns",
-                "detail": ""
-              }
-            },
-            "checkout": {
-              "type": "trust-line",
-              "settings": {
-                "content": "custom",
-                "icon": "shield-check",
-                "text": "Secure checkout",
-                "detail": ""
+                "place": "cart"
               }
             }
           },
-          "block_order": ["returns", "checkout"]
+          "block_order": ["signals"]
         },
         "popular": {
           "type": "_popular-collections",

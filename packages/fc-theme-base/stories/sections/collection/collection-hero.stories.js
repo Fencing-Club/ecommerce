@@ -1,23 +1,22 @@
 import { expect, within } from 'storybook/test';
 import { collectionMenu, collectionPage } from '../../fixtures.js';
-import { loadModule, section } from '../../liquid.js';
+import { loadModule, section, shop } from '../../liquid.js';
 import { templateSection } from '../../templates.js';
 
-const trust = (id, icon, text) => ({ id, type: 'trust-line', settings: { icon, text } });
-// Free shipping takes its minimum from the theme settings, as the cart does.
-const freeShipping = { id: 'shipping', type: 'trust-line', settings: { content: 'free_shipping', icon: 'truck' } };
-const blocks = [freeShipping, trust('stock', 'package-check', 'In stock and packed by our team'), trust('clubs', 'users', 'Club and team pricing')];
+// The template's Trust signals block, which shows the signals set to Collection pages in Merchant Kit.
+const blocks = [{ id: 'signals', type: '_trust-signals', settings: { place: 'collection' } }];
 const staticBlocks = [{ id: 'breadcrumbs', type: 'breadcrumbs', settings: {} }];
 // A US shopper paying in dollars, who gets free shipping.
-const usStore = { shop: { currency: 'USD' }, cart: { currency: { iso_code: 'USD', symbol: '$' } } };
+const usStore = { shop: { ...shop, currency: 'USD' }, cart: { currency: { iso_code: 'USD', symbol: '$' } } };
 const menu = { linklists: collectionMenu.linklists, collections: collectionMenu.collections, routes: collectionMenu.routes, request: { page_type: 'collection' } };
 
 /**
  * `sections/main-collection-banner.liquid` as `templates/collection.json` sets it up, on the Clothing collection: the
  * collection's breadcrumbs (a static Breadcrumbs block), title and description, a link down to the buying guide, the
- * Trust line blocks and the categories under it. The breadcrumbs and categories come from the store's main menu. A
- * free shipping trust line reads its minimum from the theme settings and shows only to shoppers who get free shipping.
- * Phones cut the description to three lines with Read more and show the categories as a row of pills.
+ * trust lines and the categories under it. The breadcrumbs and categories come from the store's main menu. The trust
+ * lines are the template's Trust signals block, with the signals set to Collection pages in Merchant Kit
+ * (`stories/merchant-kit.json`); the free shipping one reads its minimum from Merchant Kit's Rewards and shows only to
+ * US shoppers. Phones cut the description to three lines with Read more and show the categories as a row of pills.
  */
 export default {
   title: 'Sections/Collection/Hero',
@@ -32,7 +31,7 @@ export default {
 export const Default = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Clothing');
-    await expect(canvas.getByText('Free US shipping over $375')).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Free US shipping over $375' })).toHaveAttribute('href', '/policies/shipping-policy');
     await expect(canvas.getByRole('heading', { level: 1, name: 'Clothing' })).toBeVisible();
     await expect(canvas.getByText(/from 350N club kit to 800N FIE/)).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'How to choose clothing' })).toHaveAttribute('href', '#BuyingGuide');

@@ -29,12 +29,16 @@ export default defineConfig({
         "shared/checkPlan.ts",
         "shared/issueReport.ts",
         "shared/issuesApi.ts",
+        "shared/trustSignals.ts",
+        "shared/trustSignalValues.ts",
         "extensions/bundle-discount/src/**/*.ts",
         "extensions/rewards-*/src/**/*.ts",
         "extensions/bundle-offer-settings/src/offerDraft.ts",
         "admin/src/offers/offerIndex.ts",
         "admin/src/rewards/rewardsForm.ts",
         "admin/src/structured-data/issues/issueWords.ts",
+        "admin/src/trustSignals/{signalRules,storeValues,themeStatus,trustSignalsApi}.ts",
+        "extensions/trust-signals-checkout/src/thankYouSignals.ts",
         "worker/src/**/*.ts"
       ]
     }

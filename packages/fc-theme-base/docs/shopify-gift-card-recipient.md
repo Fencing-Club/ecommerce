@@ -19,7 +19,8 @@ Gift card states row. Shopify sends the card; the theme collects who gets it and
 - Unticked, the fields are disabled, so the add sends none of them and Shopify emails the card to the shopper. Shopify's
   express checkout button can't send a recipient, so it hides while the box is ticked.
 - `<gift-recipient>` (`assets/product-gift-recipient.js`) opens the panel, counts the message, sets the dates and keeps
-  the tick and what was typed when another amount reloads the buy box (`data-keep-state`).
+  the tick and what was typed when another amount reloads the buy box (`data-keep-state`). Each change sends a
+  `gift-recipient:change` event, which the [gift card page](shopify-gift-card-page.md)'s preview follows.
 
 ## Errors
 

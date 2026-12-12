@@ -76,9 +76,11 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 # write_validations: the Rewards checkout rule, which stops gifts a cart hasn't earned.
 # write_files: a custom gift's photo, uploaded to the store's Files.
 # read_customers: the store's customer tags, which the Rewards page suggests for its customer rules.
+# read_themes: the Trust signals page reads the live theme's templates to show where its blocks are, and the
+# themes/publish webhook checks the new live theme's structured data.
+# read_locales: the Trust signals page lists the store's published languages for translations.
 # write_app_proxy: Shopify requires it of every app with an app proxy, and stores approve it.
-# read_themes: the themes/publish webhook, which checks the new live theme's structured data.
-scopes = "read_themes,read_legal_policies,read_orders,read_products,write_discounts,write_order_edits,write_shipping,write_delivery_customizations,write_validations,write_files,read_inventory,read_customers,write_app_proxy"
+scopes = "read_legal_policies,read_locales,read_orders,read_products,write_discounts,write_order_edits,write_shipping,write_delivery_customizations,write_validations,write_files,read_inventory,read_customers,read_themes,write_app_proxy"
 
 # Shoppers ask for back-in-stock alerts, and unsubscribe from them, at /apps/merchant-kit on the shop's own storefront,
 # which Shopify passes to the Worker with a signature. See docs/back-in-stock.md.
@@ -144,3 +146,12 @@ type = "json"
 name = "Rewards free shipping rule"
 access.admin = "merchant_read"
 access.storefront = "none"
+
+# The trust signals list: the Trust signals page saves it, and the theme blocks, the Thank you page block and the
+# Fencing Club theme read it. Staff can see it in the admin but change it only on that page. See docs/trust-signals.md.
+[shop.metafields.app.trust_signals]
+type = "json"
+name = "Trust signals"
+description = "Edit these on the Trust signals page in Merchant Kit."
+access.admin = "merchant_read"
+access.storefront = "public_read"
