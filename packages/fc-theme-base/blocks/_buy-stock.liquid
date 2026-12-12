@@ -7,6 +7,7 @@
   capture chosen_size
     render 'product-chosen-size', product: product, variant: current
   endcapture
+  assign chosen_size = chosen_size | strip
 -%}
 <div class="product-page__trust-item product-page__trust-item--stock" {{ block.shopify_attributes }}>
   {%- render 'product-stock-line', variant: current, size: chosen_size -%}

@@ -120,7 +120,7 @@ export function pageBanner(
     return {
       kind: "nothingShows",
       place,
-      template: place === "home" || place === "announcement" ? "index" : place
+      template: place === "home" ? "index" : place
     }
   }
   const waiting = signals.filter((signal) => signal.enabled && missingValues(signal, set).length > 0)

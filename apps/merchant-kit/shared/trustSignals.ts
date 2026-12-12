@@ -14,7 +14,7 @@ export const trustSignalsMetafield = { namespace: "$app", key: "trust_signals" }
 export const trustSignalsVersion = 1
 
 /** Where a signal shows. `thank_you` is the Thank you and Order status pages, through the checkout block. */
-export const trustSignalPlaces = ["product", "collection", "cart", "home", "announcement", "thank_you"] as const
+export const trustSignalPlaces = ["product", "collection", "cart", "home", "thank_you"] as const
 export type TrustSignalPlace = (typeof trustSignalPlaces)[number]
 
 /**
@@ -151,8 +151,7 @@ function parseSignal(value: unknown): TrustSignal | undefined {
     typeof text !== "string" ||
     typeof detail !== "string" ||
     typeof link !== "string" ||
-    !Array.isArray(places) ||
-    !places.every(isTrustSignalPlace) ||
+    !isStringList(places) ||
     !isStringList(countries) ||
     !countries.every(isCountryCode) ||
     !isTime(startsAt) ||
@@ -161,7 +160,20 @@ function parseSignal(value: unknown): TrustSignal | undefined {
   ) {
     return undefined
   }
-  return { id, enabled, icon, text, detail, link, places, countries, startsAt, endsAt, translations }
+  // A place this code doesn't know is left out, so the signal still shows in the others and a save keeps it.
+  return {
+    id,
+    enabled,
+    icon,
+    text,
+    detail,
+    link,
+    places: places.filter(isTrustSignalPlace),
+    countries,
+    startsAt,
+    endsAt,
+    translations
+  }
 }
 
 /**

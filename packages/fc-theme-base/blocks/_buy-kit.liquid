@@ -11,6 +11,7 @@
     capture chosen_size
       render 'product-chosen-size', product: product, variant: current
     endcapture
+    assign chosen_size = chosen_size | strip
     capture kit
       render 'product-kit', product: product, variant: current, form_id: form_id, size: chosen_size
     endcapture

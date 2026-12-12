@@ -29,7 +29,7 @@
         "text": "Free US shipping over {free_shipping_minimum}",
         "detail": "Orders ship in 1 business day",
         "link": "/policies/shipping-policy",
-        "places": ["collection", "announcement"],
+        "places": ["collection"],
         "countries": ["US"],
         "startsAt": null,
         "endsAt": null,
@@ -70,19 +70,6 @@
         "link": null,
         "places": ["cart"],
         "countries": [],
-        "startsAt": null,
-        "endsAt": null,
-        "translations": {}
-      },
-      {
-        "id": "holiday",
-        "enabled": true,
-        "icon": "gift",
-        "text": "Order by Dec 18 for delivery by Christmas",
-        "detail": "",
-        "link": null,
-        "places": ["announcement"],
-        "countries": ["US"],
         "startsAt": null,
         "endsAt": null,
         "translations": {}

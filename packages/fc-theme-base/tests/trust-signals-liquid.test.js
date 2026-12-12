@@ -21,7 +21,7 @@ const signal = (id, text, overrides = {}) => ({
   text,
   detail: '',
   link: null,
-  places: ['product', 'collection', 'cart', 'announcement'],
+  places: ['product', 'collection', 'cart'],
   countries: [],
   startsAt: null,
   endsAt: null,
@@ -40,7 +40,7 @@ const facts = { version: 1, returns: { window: 'days', days: 30, countries: ['US
  */
 const shown = (place, signals, { country = 'US', locale = 'en', currency = 'USD', email = 'help@fencing.club', phone = '', customer, root = '/', limit, freeShipping = rewards } = {}) => {
   const container = document.createElement('div');
-  container.innerHTML = engine.renderFileSync('trust-signals', { place, style: place === 'announcement' ? 'announcement' : 'line', details: place === 'product', limit }, {
+  container.innerHTML = engine.renderFileSync('trust-signals', { place, details: place === 'product', limit }, {
     globals: {
       shop: {
         currency: 'USD',
@@ -59,7 +59,7 @@ const shown = (place, signals, { country = 'US', locale = 'en', currency = 'USD'
   });
   return container;
 };
-const texts = (container) => [...container.querySelectorAll('li, [role="group"]')].map((item) => item.textContent.replace(/\s+/g, ' ').trim());
+const texts = (container) => [...container.querySelectorAll('li')].map((item) => item.textContent.replace(/\s+/g, ' ').trim());
 
 describe('trust signals', () => {
   it('shows the signals set to each place', () => {
@@ -67,12 +67,10 @@ describe('trust signals', () => {
       signal('returns', 'Free {return_days}-day returns', { places: ['product', 'cart'] }),
       signal('stock', 'In stock and packed by our team', { places: ['collection'] }),
       signal('checkout', 'Secure checkout', { places: ['cart'] }),
-      signal('holiday', 'Order by Dec 18 for delivery by Christmas', { places: ['announcement'] }),
     ];
     expect(texts(shown('product', signals))).toEqual(['Free 30-day returns']);
     expect(texts(shown('collection', signals))).toEqual(['In stock and packed by our team']);
     expect(texts(shown('cart', signals))).toEqual(['Free 30-day returns', 'Secure checkout']);
-    expect(texts(shown('announcement', signals))).toEqual(['Order by Dec 18 for delivery by Christmas']);
   });
 
   it('gives the detail after the sentence, and links a sentence with a link', () => {
@@ -84,16 +82,6 @@ describe('trust signals', () => {
     const link = product.querySelector('a');
     expect(link.textContent).toBe('Free returns');
     expect(link.getAttribute('href')).toBe('/en-ca/policies/refund-policy');
-  });
-
-  it('gives an announcement slide the sentence, the detail and a Details link named for its signal', () => {
-    const slides = shown('announcement', [signal('shipping', 'Free US shipping over {free_shipping_minimum}', { detail: 'Orders ship in 1 business day', link: '/policies/shipping-policy' })]);
-    const [slide, ...others] = slides.querySelectorAll('[role="group"]');
-    expect(others).toEqual([]);
-    expect(slide.textContent).toContain('Free US shipping over $375');
-    expect(slide.textContent).toContain('Orders ship in 1 business day');
-    expect(slides.querySelector('a').textContent.replace(/\s+/g, ' ').trim()).toBe('Details Free US shipping over $375');
-    expect(slides.querySelector('a').getAttribute('href')).toBe('/policies/shipping-policy');
   });
 
   it('shows a signal only in the countries it lists', () => {

@@ -3,7 +3,7 @@
 import { parseThemeJson, type ThemeFile } from "../../../shared/themeFiles"
 
 /** The places a theme shows. The Thank you page is checkout's, which no API reports. */
-export const themePlaces = ["product", "collection", "cart", "home", "announcement"] as const
+export const themePlaces = ["product", "collection", "cart", "home"] as const
 export type ThemePlace = (typeof themePlaces)[number]
 export const isThemePlace = (place: string): place is ThemePlace => themePlaces.some((each) => each === place)
 
@@ -26,7 +26,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 
 /** The template types each place's templates have. The home page is `index`. */
-const templateTypes: Record<Exclude<ThemePlace, "announcement">, string> = {
+const templateTypes: Record<ThemePlace, string> = {
   product: "product",
   collection: "collection",
   cart: "cart",
@@ -45,7 +45,7 @@ function pagePlace(type: string): ThemePlace {
   }
 }
 
-const blockPattern = /\/blocks\/(trust-signals|trust-signals-bar)\//
+const blockPattern = /\/blocks\/trust-signals\//
 
 /**
  * The places the app's blocks in one JSON file show. `templateType` is the template's type, or undefined for a
@@ -58,10 +58,7 @@ function filePlaces(json: unknown, templateType: string | undefined): Set<ThemeP
     if (!isRecord(block) || block.disabled === true) {
       return
     }
-    const match = typeof block.type === "string" ? blockPattern.exec(block.type) : null
-    if (match?.[1] === "trust-signals-bar") {
-      places.add("announcement")
-    } else if (match) {
+    if (typeof block.type === "string" && blockPattern.test(block.type)) {
       const place = isRecord(block.settings) ? block.settings.place : undefined
       if (typeof place === "string" && place !== "page") {
         places.add(
@@ -134,11 +131,6 @@ export function themeStatus(themeName: string, files: readonly ThemeFile[]): The
     if (everyPage.has(place)) {
       return { kind: "added" }
     }
-    if (place === "announcement") {
-      return covered.some(({ places }) => places.has(place))
-        ? { kind: "added" }
-        : { kind: "missing", template: "index" }
-    }
     const type = templateTypes[place]
     const ofType = covered
       .filter((template) => template.type === type)
@@ -164,8 +156,7 @@ export function themeStatus(themeName: string, files: readonly ThemeFile[]): The
       product: statusFor("product"),
       collection: statusFor("collection"),
       cart: statusFor("cart"),
-      home: statusFor("home"),
-      announcement: statusFor("announcement")
+      home: statusFor("home")
     }
   }
 }

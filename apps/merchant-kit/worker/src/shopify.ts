@@ -30,7 +30,7 @@ export interface Database {
 
 /** The structured data checks' queue: each message carries a check on by a few pages. See docs/structured-data-issues.md. */
 export interface CheckQueue {
-  send(message: { shop: string; checkId: number }): Promise<void>
+  send(message: { shop: string; checkId: number }, options?: { delaySeconds?: number }): Promise<void>
 }
 
 /** A Workers rate limiting binding. */

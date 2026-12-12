@@ -40,7 +40,7 @@ button to add the block; or some signals need a store value, naming it, with a b
 - **Translations:** a row per published language with its state: not translated, translated or out of date. A dialog
   edits one, showing the default language's text now and when it was translated, so an update shows what changed.
 - **Shows on:** a checkbox per place. Beside each checked place, whether the live theme shows it, with **Add block**
-  or **Add bar** where it's missing. They're separate checkboxes rather than a choice list, so each button sits beside
+  where it's missing. They're separate checkboxes rather than a choice list, so each button sits beside
   its place instead of inside its label. The Thank you page always has **Open checkout editor**, and says when checkout
   lacks a value the signal uses.
 - **Shoppers:** everyone, or shoppers in some countries, picked in a dialog with search.
@@ -61,7 +61,7 @@ If a delete fails, its dialog stays open and says so, and **Delete signal** trie
 ## Where signals show
 
 A row per place with how many signals that are on use it, and whether the live theme shows it: shown by the theme's own
-code, block added, not added, or missing on some templates of that page type. **Add block** or **Add bar** opens the
+code, block added, not added, or missing on some templates of that page type. **Add block** opens the
 theme editor at the right template, once the place has a signal to show. The Thank you page row opens the checkout
 editor instead.
 

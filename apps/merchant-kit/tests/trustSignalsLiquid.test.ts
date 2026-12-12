@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { getAllByRole, getByRole, queryAllByRole, queryByRole } from "@testing-library/dom"
+import { getAllByRole, getByRole, queryAllByRole } from "@testing-library/dom"
 import { Liquid, type TagToken, type TopLevelToken } from "liquidjs"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
@@ -12,6 +12,7 @@ import {
   type TrustSignalTranslation
 } from "../shared/trustSignals"
 import { storeValuesFor } from "../shared/trustSignalValues"
+import { shopifyParsing } from "./shopifyLiquid"
 
 // The storefront extension's blocks, rendered with liquidjs and stand-ins for the Shopify filters they use. These
 // tests hold the Liquid to the same rules as signalsFor and storeValuesFor, which the admin's preview uses.
@@ -20,6 +21,7 @@ const read = (path: string) => readFileSync(resolve(extension, path), "utf8")
 const storefrontText: unknown = JSON.parse(read("locales/en.default.json"))
 
 const engine = new Liquid({ root: resolve(extension, "snippets"), extname: ".liquid" })
+shopifyParsing(engine)
 engine.registerTag("schema", {
   parse(_token: TagToken, remainTokens: TopLevelToken[]) {
     const stream = this.liquid.parser.parseStream(remainTokens)
@@ -83,10 +85,8 @@ async function renderBlock(name: string, store: Store, settings: Record<string, 
   }
   const block = { id: "block-1", shopify_attributes: "", settings: { ...defaults(source), ...settings } }
   const html = await engine.parseAndRender(source, { block }, { globals })
-  // In the document, so a label finds its control by `for`.
   const container = document.createElement("div")
   container.innerHTML = html
-  document.body.replaceChildren(container)
   return container
 }
 
@@ -103,7 +103,7 @@ const signal = (changes: Partial<TrustSignal>): TrustSignal => ({
   text: "Free US shipping over {free_shipping_minimum}",
   detail: "Orders ship in 1 business day",
   link: "/policies/shipping-policy",
-  places: ["product", "collection", "announcement"],
+  places: ["product", "collection"],
   countries: [],
   startsAt: null,
   endsAt: null,
@@ -133,7 +133,7 @@ const list: TrustSignal[] = [
     text: "Order by Dec 18 for Christmas",
     detail: "",
     countries: ["US"],
-    places: ["home", "announcement"]
+    places: ["home"]
   }),
   signal({ id: "ended", text: "Black Friday", endsAt: "2026-11-30T08:00:00Z", places: ["product"] }),
   signal({
@@ -212,23 +212,5 @@ describe("Trust signals block", () => {
     expect((await renderBlock("trust-signals", { signals: [] }, { payment_icons: false })).innerHTML.trim()).toBe("")
     const editor = await renderBlock("trust-signals", { signals: [], designMode: true }, { payment_icons: false })
     expect(editor.textContent).toContain("No trust signals show here.")
-  })
-})
-
-describe("Trust signals bar", () => {
-  it("shows the announcement signals, with a pause control while they rotate", async () => {
-    const container = await renderBlock("trust-signals-bar", { signals: list })
-    expect(shownText(container)).toEqual(["Free US shipping over $375", "Order by Dec 18 for Christmas"])
-    expect(getByRole(container, "checkbox", { name: "Pause announcements" })).toBeTruthy()
-  })
-
-  it("doesn't rotate a single signal", async () => {
-    const one = await renderBlock("trust-signals-bar", { signals: [signal({})] })
-    expect(shownText(one)).toEqual(["Free US shipping over $375"])
-    expect(queryByRole(one, "checkbox")).toBeNull()
-  })
-
-  it("takes no space when no signal applies", async () => {
-    expect((await renderBlock("trust-signals-bar", { signals: list, country: "CA" })).innerHTML.trim()).toBe("")
   })
 })

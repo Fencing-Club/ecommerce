@@ -9,11 +9,11 @@
 {%- capture signals -%}
   {%- case block.settings.place -%}
     {%- when 'collection' -%}
-      {%- render 'trust-signals', place: 'collection', style: 'line', limit: 4 -%}
+      {%- render 'trust-signals', place: 'collection', limit: 4 -%}
     {%- when 'cart' -%}
-      {%- render 'trust-signals', place: 'cart', style: 'line' -%}
+      {%- render 'trust-signals', place: 'cart' -%}
     {%- else -%}
-      {%- render 'trust-signals', place: 'product', style: 'line', details: true -%}
+      {%- render 'trust-signals', place: 'product', details: true -%}
   {%- endcase -%}
 {%- endcapture -%}
 {%- comment -%} Shopify starts a rendered snippet's output with a line break, so a place with no signals isn't blank until it's stripped. {%- endcomment -%}

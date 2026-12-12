@@ -59,6 +59,81 @@ function registerRenderedBlockTag(engine, name, { open = '', close = '' } = {}) 
   });
 }
 
+// Blocks whose body Shopify doesn't render as Liquid, so neither rule below applies inside them.
+const unparsedBlocks = new Set(['raw', 'comment', 'doc', 'schema', 'javascript', 'stylesheet']);
+
+// Whether a quote opened inside `markup` is still open at its end.
+const quoteOpen = (markup) => {
+  let quote;
+  for (const char of markup) {
+    if (quote) quote = char === quote ? undefined : quote;
+    else if (char === "'" || char === '"') quote = char;
+  }
+  return quote !== undefined;
+};
+
+/**
+ * Liquid source as Shopify reads it, where it differs from liquidjs. Merchant Kit's tests keep the same rules in
+ * apps/merchant-kit/tests/shopifyLiquid.ts. Shopify splits a template on its first `%}` after
+ * `{%` and its first `}` after `{{`, even inside quotes, so an output tag with a brace in it breaks there; this throws
+ * for one. And when `{%-` or `{{-` trims a run of text that's only whitespace, Shopify keeps the run's first character,
+ * unless the tag before it trimmed the run away already. So a snippet that starts with `{% enddoc %}` and a line break
+ * before `{%- liquid` puts that line break before its output. This keeps the character, and the run's other lines
+ * inside the tag, so error line numbers don't move.
+ */
+export function shopifySource(source, file = 'template') {
+  const delimiter = /\{%[\s\S]*?%\}|\{\{[\s\S]*?\}\}?/g;
+  let output = '';
+  let at = 0;
+  let previous = '';
+  let unparsed;
+  let depth = 0;
+  for (const match of String(source).matchAll(delimiter)) {
+    let text = source.slice(at, match.index);
+    let token = match[0];
+    at = match.index + token.length;
+    const name = /^\{%-?\s*(\w+)/.exec(token)?.[1];
+    if (unparsed) {
+      if (name === unparsed) depth++;
+      else if (name === `end${unparsed}` && --depth === 0) unparsed = undefined;
+      output += text + token;
+      previous = token;
+      continue;
+    }
+    if (token.startsWith('{{') && (!token.endsWith('}}') || quoteOpen(token))) {
+      const line = source.slice(0, match.index).split('\n').length;
+      throw new Error(`${file}:${line}: Shopify ends an output tag at its first }, so ${token} breaks there.`);
+    }
+    const trimmedBefore = previous.endsWith('-%}') || previous.endsWith('-}}');
+    if (token[2] === '-' && !trimmedBefore && /^\s+$/.test(text)) {
+      token = token.slice(0, 2) + text.slice(1) + token.slice(3);
+      text = text[0];
+    }
+    if (unparsedBlocks.has(name)) {
+      unparsed = name;
+      depth = 1;
+    }
+    output += text + token;
+    previous = token;
+  }
+  return output + source.slice(at);
+}
+
+/**
+ * Makes `engine` read every template as Shopify does (`shopifySource`): the ones it parses from a string and the ones it
+ * loads by name, such as snippets for `render`.
+ */
+export function shopifyParsing(engine) {
+  const parse = engine.parse.bind(engine);
+  engine.parse = (html, filepath) => parse(shopifySource(html, filepath), filepath);
+  const fs = engine.options.fs;
+  // liquidjs's own file system is a read-only module, so these are new properties over it rather than assignments.
+  engine.options.fs = Object.create(fs, {
+    readFile: { value: async (file) => shopifySource(await fs.readFile(file), file) },
+    readFileSync: { value: (file) => shopifySource(fs.readFileSync(file), file) },
+  });
+}
+
 // The defaults a section's or block's {% schema %} declares, so its settings read as they would on a store before a
 // merchant edits them. A default written as a `t:` key reads as its text in `schemaLocale`
 // (locales/en.default.schema.json), as Shopify fills it in.
@@ -240,6 +315,7 @@ export const expressCheckoutGlobals = {
  * @param {(type: string) => string | undefined} [options.readBlock] Returns `blocks/<type>.liquid`, for `content_for`.
  */
 export function registerShopifyLiquid(engine, { locale = {}, schemaLocale = {}, readAsset, readBlock } = {}) {
+  shopifyParsing(engine);
   registerContentFor(engine, readBlock, schemaLocale);
   for (const name of ['doc', 'schema', 'javascript']) registerBlockTag(engine, name, () => '');
   registerForm(engine);
@@ -250,6 +326,8 @@ export function registerShopifyLiquid(engine, { locale = {}, schemaLocale = {}, 
 
   engine.registerFilter('asset_url', (name) => `/assets/${name}`);
   engine.registerFilter('stylesheet_tag', (url) => `<link rel="stylesheet" href="${escapeAttribute(url)}">`);
+  // Files Shopify hosts for every theme, such as the Add to Apple Wallet badge.
+  engine.registerFilter('shopify_asset_url', (name) => `https://cdn.shopify.com/s/shopify/${name}`);
   engine.registerFilter('inline_asset_content', (name) => {
     if (!readAsset || !/^[a-z0-9-]+\.svg$/.test(name)) throw new Error(`Cannot inline ${name}`);
     return readAsset(name);
@@ -334,6 +412,8 @@ export function registerShopifyLiquid(engine, { locale = {}, schemaLocale = {}, 
       typeof format === 'string' ? format.replace(/%[bBdeY]/g, (token) => tokens[token]()) : part({ year: 'numeric', month: 'long', day: 'numeric' });
     return `<time datetime="${escapeAttribute(value)}">${escapeAttribute(label)}</time>`;
   });
+  // A gift card code in groups of four, as Shopify prints it: GZ7K 4MPX 9QTR WH2D.
+  engine.registerFilter('format_code', (code) => String(code).match(/.{1,4}/g)?.join(' ') ?? '');
   // As Shopify's, with no dash at either end: Fence With Fun (FWF) is fence-with-fun-fwf.
   engine.registerFilter('handle', (value) => String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
   engine.registerFilter('url_for_vendor', (vendor) => `/collections/vendors?q=${encodeURIComponent(vendor)}`);

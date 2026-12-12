@@ -86,8 +86,7 @@ the full-bleed header's 96px desktop gutters are scoped to the header rather tha
   Expandable mobile categories are full-row disclosures, not links; only leaf items navigate. A child that repeats
   both its parent's name and URL is flattened into its children, avoiding redundant Weapons/Masks levels while
   preserving destinations.
-- The announcement bar is `_announcement` blocks on `ui-banner`, then a slide for each signal set to Announcement bar
-  in Merchant Kit ([trust signals](shopify-trust-signals.md)). Each announcement's tone colours the whole bar while
+- The announcement bar is `_announcement` blocks on `ui-banner`. Each announcement's tone colours the whole bar while
   it shows. Longer copy wraps, and every announcement sits in the same grid cell, so the bar keeps the tallest one's
   height and never jumps. Autoplay pauses on hover and focus.
 - Collection filters show in a sidebar beside the grid, under the sticky toolbar band, with the filters in use as

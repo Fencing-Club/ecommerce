@@ -338,7 +338,8 @@ export async function structuredDataRoute(request: Request, env: Env, shop: stri
     if (access.status === "password") {
       return problem("wrong-password", 400)
     }
-    if (access.status === "unreachable") {
+    // A busy store couldn't say whether the password works, so staff try again as for one that didn't answer.
+    if (access.status === "unreachable" || access.status === "busy") {
       return problem("unreachable", 502)
     }
     await shopSettings(env, shop)
