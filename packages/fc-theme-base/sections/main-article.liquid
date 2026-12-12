@@ -1,117 +1,7 @@
 {{ 'section-blog-post.css' | asset_url | stylesheet_tag }}
 
-{%- liquid
-  assign article_words = article.content | strip_html | split: ' ' | size
-  assign reading_minutes = article_words | divided_by: 200 | plus: 1
--%}
-
 <article class="article-template">
-  {%- for block in section.blocks -%}
-    {%- case block.type -%}
-      {%- when '@app' -%}
-        <div class="page-width page-width--narrow">
-          {% render block %}
-        </div>
-      {%- when 'featured_image' -%}
-        {%- if article.image -%}
-          <div
-            class="article-template__hero-container"
-            {{ block.shopify_attributes }}
-          >
-            <div
-              class="article-template__hero media"
-            >
-              <img
-                srcset="
-                  {% if article.image.width >= 350 %}{{ article.image | image_url: width: 350 }} 350w,{% endif %}
-                  {% if article.image.width >= 750 %}{{ article.image | image_url: width: 750 }} 750w,{% endif %}
-                  {% if article.image.width >= 1100 %}{{ article.image | image_url: width: 1100 }} 1100w,{% endif %}
-                  {% if article.image.width >= 1500 %}{{ article.image | image_url: width: 1500 }} 1500w,{% endif %}
-                  {% if article.image.width >= 2200 %}{{ article.image | image_url: width: 2200 }} 2200w,{% endif %}
-                  {% if article.image.width >= 3000 %}{{ article.image | image_url: width: 3000 }} 3000w,{% endif %}
-                  {{ article.image | image_url }} {{ article.image.width }}w
-                "
-                sizes="(min-width: 1296px) 1248px, (min-width: 990px) calc(100vw - 4.8rem), calc(100vw - 3.2rem)"
-                src="{{ article.image | image_url: width: 1500 }}"
-                loading="eager"
-                fetchpriority="high"
-                width="{{ article.image.width }}"
-                height="{{ article.image.height }}"
-                alt="{{ article.image.alt | escape }}"
-              >
-            </div>
-          </div>
-        {%- endif -%}
-
-      {%- when 'title' -%}
-        <header
-          class="article-template__header"
-          {{ block.shopify_attributes }}
-        >
-          {%- liquid
-            # Home, the Journal, the article's first tag, then the article.
-            assign home_label = 'general.breadcrumb_home' | t
-            assign tag = article.tags.first
-          -%}
-          {%- if tag != blank -%}
-            {%- assign tag_handle = tag | handle -%}
-            {%- assign tag_url = blog.url | append: '/tagged/' | append: tag_handle -%}
-            {%- render 'ui-breadcrumbs',
-              root_label: home_label,
-              root_url: routes.root_url,
-              grandparent_label: blog.title,
-              grandparent_url: blog.url,
-              parent_label: tag,
-              parent_url: tag_url,
-              current_label: article.title
-            -%}
-          {%- else -%}
-            {%- render 'ui-breadcrumbs',
-              root_label: home_label,
-              root_url: routes.root_url,
-              parent_label: blog.title,
-              parent_url: blog.url,
-              current_label: article.title
-            -%}
-          {%- endif -%}
-          {%- if article.tags.first != blank -%}
-            <p class="article-template__tag">{{ article.tags.first | upcase | escape }}</p>
-          {%- endif -%}
-          <h1 class="article-template__title">
-            {{ article.title | escape }}
-          </h1>
-          <div class="article-template__meta">
-            {%- if block.settings.blog_show_author and article.author != blank -%}
-              <span class="article-template__avatar" aria-hidden="true">
-                {{- article.author | slice: 0 | upcase | escape -}}
-              </span>
-              <span class="article-template__author">By {{ article.author | escape }}</span>
-            {%- endif -%}
-            {%- if block.settings.blog_show_date -%}
-              <span>{{ article.published_at | time_tag: format: 'date' }}</span>
-            {%- endif -%}
-            <span>{{ reading_minutes }} min read</span>
-          </div>
-        </header>
-
-      {%- when 'content' -%}
-        <div
-          class="article-template__content page-width page-width--narrow rte"
-          {{ block.shopify_attributes }}
-        >
-          {{ article.content }}
-        </div>
-
-      {%- when 'share' -%}
-        <div
-          class="article-template__social-sharing page-width page-width--narrow"
-          {{ block.shopify_attributes }}
-        >
-          {% assign share_url = request.origin | append: article.url %}
-          {% render 'share-button', block: block, share_link: share_url %}
-        </div>
-    {%- endcase -%}
-  {%- endfor -%}
+  {%- content_for 'blocks' -%}
 
   <div class="article-template__back page-width element-margin-top center">
     <a href="{{ blog.url }}" class="article-template__link link animate-arrow">
@@ -392,51 +282,24 @@
   "name": "t:sections.main-article.name",
   "tag": "section",
   "class": "section",
+  "limit": 1,
+  "enabled_on": { "templates": ["article"] },
   "blocks": [
+    { "type": "_article-title" },
+    { "type": "_article-image" },
+    { "type": "_article-share" },
+    { "type": "_article-content" },
+    { "type": "@theme" },
+    { "type": "@app" }
+  ],
+  "presets": [
     {
-      "type": "@app"
-    },
-    {
-      "type": "featured_image",
-      "name": "t:sections.main-article.blocks.featured_image.name",
-      "limit": 1,
-      "settings": []
-    },
-    {
-      "type": "title",
-      "name": "t:sections.main-article.blocks.title.name",
-      "limit": 1,
-      "settings": [
-        {
-          "type": "checkbox",
-          "id": "blog_show_date",
-          "default": true,
-          "label": "t:sections.main-article.blocks.title.settings.blog_show_date.label"
-        },
-        {
-          "type": "checkbox",
-          "id": "blog_show_author",
-          "default": false,
-          "label": "t:sections.main-article.blocks.title.settings.blog_show_author.label"
-        }
-      ]
-    },
-    {
-      "type": "content",
-      "name": "t:sections.main-article.blocks.content.name",
-      "limit": 1
-    },
-    {
-      "type": "share",
-      "name": "t:sections.main-article.blocks.share.name",
-      "limit": 2,
-      "settings": [
-        {
-          "type": "text",
-          "id": "share_label",
-          "label": "t:sections.main-article.blocks.share.settings.text.label",
-          "default": "t:sections.main-article.blocks.share.settings.text.default"
-        }
+      "name": "t:sections.main-article.name",
+      "blocks": [
+        { "type": "_article-title" },
+        { "type": "_article-image" },
+        { "type": "_article-share" },
+        { "type": "_article-content" }
       ]
     }
   ]

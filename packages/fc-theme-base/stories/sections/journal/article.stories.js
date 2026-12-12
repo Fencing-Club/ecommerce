@@ -30,7 +30,7 @@ export const Default = {
     await expect(within(breadcrumb).getByRole('link', { name: 'Technique' })).toHaveAttribute('href', '/blogs/journal/tagged/technique');
     await expect(within(breadcrumb).getByText('How to choose your first foil')).toHaveAttribute('aria-current', 'page');
     await expect(canvas.getByRole('heading', { level: 1, name: 'How to choose your first foil' })).toBeVisible();
-    await expect(canvas.getByText('2 min read')).toBeVisible();
+    await expect(canvas.getByText('1 min read')).toBeVisible();
     await expect(canvas.queryByText(/^By /)).toBeNull();
     await expect(canvas.getByText(/Your first foil sets the tone/)).toBeVisible();
 

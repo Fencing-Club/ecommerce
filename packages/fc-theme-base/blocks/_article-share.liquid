@@ -1,0 +1,23 @@
+{% doc %}
+  A share button for the article, in the reading column. It opens the device's share sheet, or a field with the
+  article's link to copy.
+{% enddoc %}
+<div class="article-template__social-sharing page-width page-width--narrow" {{ block.shopify_attributes }}>
+  {%- assign share_url = request.origin | append: article.url -%}
+  {%- render 'share-button', block: block, share_link: share_url -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:blocks.article_share.name",
+  "settings": [
+    {
+      "type": "text",
+      "id": "share_label",
+      "label": "t:blocks.article_share.settings.share_label.label",
+      "default": "Share"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.article_share.name" }]
+}
+{% endschema %}

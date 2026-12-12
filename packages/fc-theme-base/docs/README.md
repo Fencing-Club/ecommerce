@@ -10,6 +10,7 @@ The new Fencing Club Shopify theme, built on Dawn.
 - [Page layout](shopify-page-layout.md): the one page gutter and content width every row uses.
 - [Floating layers](floating-layers.md): how the header, menus and bars stay above the page.
 - [Theme blocks](theme-blocks.md): the shared blocks sections are built from, and the rules for adding one.
+- [Theme editor](theme-editor.md): how the editor's preview follows what the merchant selects.
 - [Theme Check and translations](theme-check.md): the lint gate, and why the theme ships English only for now.
 
 ## Store features
@@ -27,6 +28,7 @@ The new Fencing Club Shopify theme, built on Dawn.
 - [Drawers](shopify-drawers.md)
 - [Header menu](shopify-header-menu.md)
 - [Interaction states](shopify-interaction-states.md)
+- [Journal](shopify-journal.md)
 - [Meta tags](shopify-meta-tags.md)
 - [Policy pages](shopify-policy-pages.md)
 - [Product card](shopify-product-card.md)

@@ -1,5 +1,15 @@
-.article-template > *:first-child:not(.article-template__hero-container) {
+/* The article's blocks each sit in Shopify's block wrapper. The first one starts flush with the top of the page. */
+.article-template > .shopify-block:first-child > * {
   margin-top: 0;
+}
+
+/* A block a merchant adds between the article's own, such as a button, an image or a product card, sits in the
+   reading column with the content. The article's own blocks set their widths themselves. */
+.article-template > .shopify-block:not(:has(> :is(.article-template__header, .article-template__hero-container, .article-template__social-sharing, .article-template__content))) {
+  max-width: calc(72.6rem + 2 * var(--gutter));
+  margin-block: 3.2rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
 .article-template {
@@ -160,8 +170,7 @@
   margin-top: 3rem;
 }
 
-.article-template__social-sharing + header,
-.article-template__social-sharing + .article-template__content {
+.shopify-block:has(> .article-template__social-sharing) + .shopify-block > :is(.article-template__header, .article-template__content) {
   margin-top: 3.2rem;
 }
 

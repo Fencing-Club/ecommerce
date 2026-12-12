@@ -515,35 +515,7 @@
       }
     },
     "main-article": {
-      "name": "Blog post",
-      "blocks": {
-        "featured_image": {
-          "name": "Featured image"
-        },
-        "title": {
-          "name": "Title",
-          "settings": {
-            "blog_show_date": {
-              "label": "Date"
-            },
-            "blog_show_author": {
-              "label": "Author"
-            }
-          }
-        },
-        "content": {
-          "name": "Content"
-        },
-        "share": {
-          "name": "Share",
-          "settings": {
-            "text": {
-              "label": "Text",
-              "default": "Share"
-            }
-          }
-        }
-      }
+      "name": "Blog post"
     },
     "main-cart-items": {
       "name": "Cart"
@@ -872,7 +844,7 @@
           "label": "Heading"
         },
         "products_to_show": {
-          "label": "Product count"
+          "label": "Products to show"
         },
         "paragraph__1": {
           "content": "Related products can be managed in the [Search & Discovery app](https://help.shopify.com/manual/online-store/search-and-discovery/product-recommendations)",
@@ -1294,7 +1266,8 @@
       },
       "alignment": {
         "label": "Alignment"
-      }
+      },
+      "none": "None"
     },
     "heading": {
       "name": "Heading",
@@ -1312,6 +1285,9 @@
             "h3": "Level 3",
             "h4": "Level 4"
           }
+        },
+        "link": {
+          "label": "Link"
         }
       }
     },
@@ -1330,6 +1306,16 @@
             "eyebrow": "Eyebrow",
             "lead": "Lead",
             "quote": "Quote"
+          }
+        },
+        "max_width": {
+          "label": "Width limit",
+          "info": "Default keeps lead text at the wide limit and other styles at full width.",
+          "options": {
+            "default": "Default",
+            "narrow": "Narrow",
+            "medium": "Medium",
+            "wide": "Wide"
           }
         }
       }
@@ -1354,6 +1340,9 @@
         },
         "show_arrow": {
           "label": "Show arrow"
+        },
+        "new_tab": {
+          "label": "Open in a new tab"
         }
       }
     },
@@ -1372,6 +1361,14 @@
             "landscape": "Landscape",
             "wide": "Wide"
           }
+        },
+        "mobile_image": {
+          "label": "Phone image",
+          "info": "Optional. Shows instead of the image on screens narrower than 750px."
+        },
+        "link": {
+          "label": "Link",
+          "info": "The image's alt text names the link, so give the image alt text."
         }
       }
     },
@@ -1402,6 +1399,32 @@
           "end": "End",
           "stretch": "Stretch",
           "between": "Space between"
+        },
+        "width": {
+          "label": "Width",
+          "info": "Fit shrinks the group to its blocks. Narrow keeps lines of text short enough to read easily.",
+          "options": {
+            "fill": "Fill",
+            "fit": "Fit",
+            "narrow": "Narrow"
+          }
+        },
+        "panel": {
+          "content": "Panel"
+        },
+        "surface": {
+          "label": "Background",
+          "options": {
+            "muted": "Muted",
+            "card": "Card",
+            "inverted": "Dark"
+          }
+        },
+        "padding": {
+          "label": "Padding"
+        },
+        "radius": {
+          "label": "Corner radius"
         }
       }
     },
@@ -1900,6 +1923,44 @@
       "settings": {
         "source": {
           "content": "Shows the articles in the product's Journal articles field."
+        }
+      }
+    },
+    "article_title": {
+      "name": "Title",
+      "settings": {
+        "paragraph": {
+          "content": "The title, first tag and author come from the blog post in admin."
+        },
+        "show_date": {
+          "label": "Show date"
+        },
+        "show_author": {
+          "label": "Show author"
+        }
+      }
+    },
+    "article_image": {
+      "name": "Featured image",
+      "settings": {
+        "paragraph": {
+          "content": "Shows the blog post's featured image from admin. Set a focal point on the image to choose how it crops."
+        }
+      }
+    },
+    "article_content": {
+      "name": "Content",
+      "settings": {
+        "paragraph": {
+          "content": "The text comes from the blog post in admin."
+        }
+      }
+    },
+    "article_share": {
+      "name": "Share",
+      "settings": {
+        "share_label": {
+          "label": "Label"
         }
       }
     }
