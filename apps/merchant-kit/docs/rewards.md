@@ -73,7 +73,17 @@ a value, shown struck through beside Free, and what the whole gift costs, for [r
 required. Its name reads like a product title, such as Club Socks, since the cart shows names as typed.
 
 The storefront saves the shopper's choice as a cart attribute named for the tier, and the order shows it under
-Additional details. Whoever packs the order adds the gift. Nothing tracks a custom gift's stock.
+Additional details. Packing slips and invoices don't show Additional details, so with **Add custom gifts to orders**
+on, as it is by default, [the sync Worker](sync-worker.md) adds the gift to the order as a free item when the order
+comes in (`orders/create`). The item has the gift's name, isn't taxed and ships with the order, so whoever
+packs the order sees it with the rest. With the setting off, they add the gift from Additional details. Nothing tracks
+a custom gift's stock.
+
+- The Worker adds a gift only when the attribute for its tier names one of that tier's custom gifts, since shoppers
+  can set cart attributes themselves.
+- One order edit adds all of an order's gifts, and doesn't email the shopper.
+- A gift the order already has as a custom item isn't added again, so a webhook Shopify sends twice adds it once.
+- The webhook carries only the order's ID. The Worker reads the order from the Admin API and keeps nothing.
 
 ## Dates
 
@@ -178,7 +188,7 @@ cancelled order (`orders/cancelled`) drops out. Results start when Rewards does.
 | Where | Holds | Read by |
 | --- | --- | --- |
 | The free shipping rates in the shipping profiles | The minimum, the rate's name and its zones | The Rewards page and the sync Worker |
-| `$app` `rewards-settings` shop metafield, declared in `shopify.app.toml`, admin only | The gift tiers, off gifts included, each product gift's name, custom gifts' costs, both rewards' dates and customer rules, and the IDs of the free shipping rates | The Rewards page and the sync Worker |
+| `$app` `rewards-settings` shop metafield, declared in `shopify.app.toml`, admin only | The gift tiers, off gifts included, each product gift's name, custom gifts' costs, both rewards' dates and customer rules, whether custom gifts are added to orders, and the IDs of the free shipping rates | The Rewards page and the sync Worker |
 | The three functions' `$app` `rewards-configuration` | Only what checkout needs: each tier's ID and amount, product gift variants and custom gifts that are on, customer rules and the free rate's name | The functions |
 | The sync Worker's database | Each order that got a reward, for [results](#results) | The Rewards page, through the Worker |
 | `$app` `storefront-rewards` shop metafield, declared in `shopify.app.toml` | [The storefront copy](#the-storefront-copy) | The app's embed and block, and the Fencing Club theme |

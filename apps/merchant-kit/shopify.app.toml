@@ -27,6 +27,13 @@ api_version = "2026-10"
 topics = ["discounts/create", "discounts/update", "discounts/delete", "app/uninstalled"]
 uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 
+# The sync Worker adds the custom gifts a shopper chose to each new order, so packing slips and invoices list them. The
+# webhook carries only the order's ID; the Worker reads the rest. See docs/rewards.md.
+[[webhooks.subscriptions]]
+topics = ["orders/create"]
+uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
+include_fields = ["admin_graphql_api_id"]
+
 # The privacy webhooks every public app answers. The app keeps no customer data, and a shop's redaction drops its
 # tokens. See docs/sync-worker.md.
 [[webhooks.subscriptions]]
@@ -37,7 +44,8 @@ uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 # write_discounts: the admin needs it to create and edit the app's discounts, and the settings panel lists every
 # bundle offer with it to rebuild the storefront copy.
 # read_products: the panel's product and collection pickers, and their titles, and the Offers page's product check.
-scopes = "read_products,write_discounts"
+# read_orders and write_order_edits: the sync Worker reads each new order and adds the custom gifts its shopper chose.
+scopes = "read_orders,read_products,write_discounts,write_order_edits"
 
 [auth]
 redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]
