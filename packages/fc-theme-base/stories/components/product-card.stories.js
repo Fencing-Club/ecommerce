@@ -1,6 +1,17 @@
 import { expect, within } from 'storybook/test';
+import brands from '../../content/brands-source.json';
 import { cardProducts, products } from '../fixtures.js';
 import { snippet } from '../liquid.js';
+import catalog from '../store-catalog.json';
+import { product } from '../store.js';
+
+// Every other brand with a logo, each with its first product in the store snapshot.
+const brandVendors = Object.keys(brands).filter((vendor) => brands[vendor]);
+const brandProducts = brandVendors.map((vendor) => {
+  const entry = catalog.products.find((candidate) => candidate.vendor === vendor);
+  if (!entry) throw new Error(`The store snapshot has no ${vendor} product.`);
+  return product(entry.handle);
+});
 
 /**
  * `snippets/ui-product-card.liquid`: the one product card for the homepage, collections, search and the product
@@ -229,5 +240,17 @@ export const Search = {
     // The predictive search row shows the photo, name and price only.
     await expect(within(card).queryByText('800N FIE')).not.toBeInTheDocument();
     await expect(within(card).queryByText('20% off')).not.toBeInTheDocument();
+  },
+};
+
+/** Every other brand's logo, each on one of its own products, from the Brand entries the content pack installs. */
+export const AllBrands = {
+  render: () =>
+    `<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 2.4rem 1.6rem">${brandProducts
+      .map((entry) => snippet('ui-product-card')({ product: entry, card_id: `card-${entry.id}`, show_price: true }))
+      .join('')}</div>`,
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole('article')).toHaveLength(brandVendors.length);
+    for (const vendor of brandVendors) await expect(canvas.getByRole('img', { name: vendor })).toBeVisible();
   },
 };
