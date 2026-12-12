@@ -3,7 +3,12 @@ import { defineConfig } from "vitest/config"
 export default defineConfig({
   test: {
     environment: "node",
-    include: ["tests/**/*.test.ts", "extensions/*/tests/**/*.test.ts", "worker/tests/**/*.test.ts"],
+    include: [
+      "tests/**/*.test.ts",
+      "extensions/*/tests/**/*.test.ts",
+      "admin/tests/**/*.test.ts",
+      "worker/tests/**/*.test.ts"
+    ],
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary"],
@@ -13,7 +18,7 @@ export default defineConfig({
         "shared/storefrontOffers.ts",
         "extensions/bundle-discount/src/**/*.ts",
         "extensions/bundle-offer-settings/src/offerDraft.ts",
-        "extensions/offers-home/src/offerIndex.ts",
+        "admin/src/offers/offerIndex.ts",
         "worker/src/**/*.ts"
       ]
     }

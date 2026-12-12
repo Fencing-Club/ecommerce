@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check:types": "tsc --noEmit",
+    "check:types": "tsc --noEmit && tsc --noEmit -p admin",
     "lint": "vp lint --max-warnings=0",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
@@ -15,11 +15,16 @@
     "preact": "^10.29.8"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "1.64.0",
     "@repo/typescript-config": "workspace:*",
+    "@shopify/app-bridge-types": "^0.7.5",
     "@shopify/cli": "^4.9.4",
+    "@shopify/polaris-types": "^2.0.0",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "5.0.5",
     "typescript": "catalog:",
-    "vitest": "5.0.5"
+    "vite": "8.3.5",
+    "vitest": "5.0.5",
+    "wrangler": "4.151.0"
   }
 }

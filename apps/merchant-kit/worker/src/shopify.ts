@@ -13,14 +13,13 @@ export interface TokenStore {
 }
 
 export interface Env {
+  /** The embedded admin's built files. See docs/app-home.md. */
+  ASSETS: { fetch(request: Request): Promise<Response> }
   /** Each connected shop's tokens, under `shop:<domain>`. */
   TOKENS: TokenStore
   SHOPIFY_CLIENT_ID: string
   SHOPIFY_CLIENT_SECRET: string
 }
-
-/** The Admin API version the Worker calls: the one the app's webhooks use. */
-export const adminApiVersion = "2026-10"
 
 export const shopDomain = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/
 

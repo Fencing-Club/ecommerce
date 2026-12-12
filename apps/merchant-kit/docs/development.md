@@ -31,15 +31,20 @@ extension folder.
 ## Tests
 
 `pnpm test` runs the Vitest unit tests: the offer rules, the function against the sample carts, the panel's checks, the
-Offers page's list and filters, the pack prices, the overlap check and how it takes products out of an offer, the
+embedded admin's translations, the Offers page's list and filters, the pack prices, the overlap check and how it takes products out of an offer, the
 storefront copy's shape, and the sync Worker against a fake Shopify. They run the TypeScript source, not the WebAssembly build, so run a sample cart through
 `function run` after changing the build.
 
-## The settings panel and the Offers page
+## The settings panel and the embedded admin
 
 Both run only inside the Shopify admin. `pnpm exec shopify app dev` serves them on a development store by installing
-the app's development preview there, so ask before running it against a shared store. Each extension's bundle must
-stay under Shopify's 64 KB compressed limit; `app dev` reports the sizes.
+the app's development preview there, so ask before running it against a shared store. For the embedded admin, it runs
+`vite dev` (from `shopify.web.toml`) behind a tunnel and points the app's address there while it runs; `vite dev` runs
+the Worker locally too, with local copies of its storage under `.cloudflare/`. The settings panel's bundle must stay
+under Shopify's 64 KB compressed limit; `app dev` reports the sizes.
+
+To try the embedded admin without a preview, deploy the Worker and release the app instead; see
+[releasing](releasing.md).
 
 The preview brings its own copy of the discount function. Offers created while it runs use that copy, and Shopify
 deletes them when the preview stops (`shopify app dev clean`). Make lasting offers on a released version, with no
