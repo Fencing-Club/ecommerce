@@ -1,59 +1,37 @@
 import { createHmac } from "node:crypto"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import worker, { type Env, handle } from "../src/index"
-
-const clientId = "client-id"
-const secret = "client-secret"
-const shop = "fencing-test.myshopify.com"
-const hour = 60 * 60 * 1000
-
-/** A Workers KV namespace in memory. */
-function memoryStore() {
-  const values = new Map<string, string>()
-  return {
-    values,
-    async get(key: string) {
-      const value = values.get(key)
-      return value === undefined ? null : JSON.parse(value)
-    },
-    async put(key: string, value: string) {
-      values.set(key, value)
-    },
-    async delete(key: string) {
-      values.delete(key)
-    },
-    async list({ prefix }: { prefix: string }) {
-      return {
-        keys: [...values.keys()].filter((key) => key.startsWith(prefix)).map((name) => ({ name })),
-        list_complete: true
-      }
-    }
-  }
-}
+import worker, { dailyCron, type Env, handle } from "../src/index"
+import { testDatabase } from "./database"
+import { adminFiles, clientId, fakeRateLimit, hour, memoryStore, secret, shop, idToken as signedIdToken } from "./fakes"
 
 let env: Env & { TOKENS: ReturnType<typeof memoryStore> }
 
-const base64Url = (text: string) => Buffer.from(text).toString("base64url")
-
 /** An admin ID token as Shopify signs it, for the shop, valid for a minute from now. */
-function idToken(claims: Record<string, unknown> = {}, signingSecret = secret) {
-  const seconds = Math.floor(Date.now() / 1000)
-  const header = base64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }))
-  const payload = base64Url(
-    JSON.stringify({
-      iss: `https://${shop}/admin`,
-      dest: `https://${shop}`,
-      aud: clientId,
-      sub: "42",
-      exp: seconds + 60,
-      nbf: seconds - 1,
-      iat: seconds - 1,
-      ...claims
-    })
-  )
-  const signature = createHmac("sha256", signingSecret).update(`${header}.${payload}`).digest("base64url")
-  return `${header}.${payload}.${signature}`
+const idToken = (claims: Record<string, unknown> = {}, signingSecret = secret) =>
+  signedIdToken(shop, claims, signingSecret)
+
+/** The live storefront's pages, as a visitor fetches them. A store behind a password sends each to /password. */
+type Storefront = { password: boolean; home: string; product: string }
+
+function storefrontPage(storefront: Storefront, url: string) {
+  const { pathname } = new URL(url)
+  const served = (body: BodyInit, finalUrl: string, status = 200) =>
+    Object.defineProperty(new Response(body, { status }), "url", { value: finalUrl })
+  if (storefront.password) {
+    return served("<form>Enter store password</form>", `https://${shop}/password`)
+  }
+  if (pathname === "/") {
+    return served(storefront.home, url)
+  }
+  if (pathname === "/products.json") {
+    return served(JSON.stringify({ products: [{ handle: "mask" }] }), url)
+  }
+  return pathname === "/products/mask" ? served(storefront.product, url) : served("", url, 404)
 }
+
+const embedScript =
+  '<script>Shopify.theme = {"name":"Dawn","role":"main"};</script>' +
+  '<script type="application/ld+json" id="merchant-kit-structured-data">{"@type":"OnlineStore","name":"Shop"}</script>'
 
 const orderId = "gid://shopify/Order/8438"
 
@@ -92,9 +70,13 @@ const rewardsSettings = (addCustomGiftsToOrders: boolean) => ({
 
 type OrderLine = { title: string; variant: { id: string } | null; price?: unknown }
 
+/** The free rate Rewards manages: $0 over $375 in a United States zone. */
+const freeRateId = "gid://shopify/DeliveryMethodDefinition/9"
+
 /**
- * A shop on Shopify with one Bundle and save offer, its token endpoint, the storefront copy the Worker writes, and an
- * order whose shopper chose Club Socks. The order's lines come one per page, so reading them pages through.
+ * A shop on Shopify with one Bundle and save offer, a United States shipping zone with a free rate over $375, its
+ * token endpoint, the storefront copies the Worker writes, and an order whose shopper chose Club Socks. The order's
+ * lines come one per page, so reading them pages through.
  */
 function fakeShopify() {
   const state = {
@@ -104,6 +86,8 @@ function fakeShopify() {
     tokenRequests: [] as string[],
     discountTitle: "Small parts",
     storefrontCopy: undefined as unknown,
+    storeFacts: undefined as unknown,
+    storefront: { password: false, home: embedScript, product: "" } as Storefront,
     rewardsSettings: rewardsSettings(true) as unknown,
     orderAttributes: [{ key: "Free gift at $175", value: "Club Socks" }],
     orderLines: [
@@ -111,7 +95,10 @@ function fakeShopify() {
     ] as OrderLine[],
     staged: [] as OrderLine[],
     edits: 0,
-    editErrors: [] as { message: string }[]
+    editErrors: [] as { message: string }[],
+    rewardsCopy: undefined as unknown,
+    freeRateActive: true,
+    freeRateMinimum: "375.00"
   }
   const issue = () => {
     state.issued += 1
@@ -148,8 +135,48 @@ function fakeShopify() {
       combinesWith: { shippingDiscounts: true, orderDiscounts: false }
     }
   })
+  const rewardsProfile = () => ({
+    profileLocationGroups: [
+      {
+        locationGroup: { id: "gid://shopify/DeliveryLocationGroup/1" },
+        locationGroupZones: {
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              zone: {
+                id: "gid://shopify/DeliveryZone/1",
+                name: "United States",
+                countries: [{ code: { countryCode: "US", restOfWorld: false } }]
+              },
+              methodDefinitions: {
+                nodes: [
+                  {
+                    id: freeRateId,
+                    name: "Free shipping",
+                    active: state.freeRateActive,
+                    rateProvider: { id: "gid://shopify/DeliveryRateDefinition/9", price: { amount: "0.0" } },
+                    methodConditions: [
+                      {
+                        id: "gid://shopify/DeliveryCondition/9",
+                        field: "TOTAL_PRICE",
+                        operator: "GREATER_THAN_OR_EQUAL_TO",
+                        conditionCriteria: { amount: state.freeRateMinimum }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  })
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
     const url = String(input)
+    if (url.startsWith(`https://${shop}/`) && !url.includes("/admin/")) {
+      return storefrontPage(state.storefront, url)
+    }
     if (url === `https://${shop}/admin/oauth/access_token`) {
       const params = new URLSearchParams(String(init?.body))
       state.tokenRequests.push(params.get("grant_type") ?? "")
@@ -184,6 +211,23 @@ function fakeShopify() {
         state.storefrontCopy = JSON.parse(variables.metafields[0].value)
         return Response.json({ data: { metafieldsSet: { userErrors: [] } } })
       }
+      if (query.includes("query StoreFactsSources")) {
+        return Response.json({
+          data: {
+            shop: {
+              id: "gid://shopify/Shop/1",
+              shopAddress: { latitude: null, longitude: null },
+              storeFacts: state.storeFacts === undefined ? null : { jsonValue: state.storeFacts }
+            },
+            deliveryPromiseSettings: { processingTime: "P1D" },
+            deliveryProfiles: { nodes: [] }
+          }
+        })
+      }
+      if (query.includes("mutation SetStoreFacts")) {
+        state.storeFacts = JSON.parse(variables.metafields[0].value)
+        return Response.json({ data: { metafieldsSet: { userErrors: [] } } })
+      }
       if (query.includes("query OrderGifts") && variables.id === orderId) {
         const index = variables.after === null ? 0 : Number(variables.after) + 1
         const lineItems = {
@@ -211,6 +255,49 @@ function fakeShopify() {
         state.edits += 1
         return Response.json({ data: { orderEditCommit: { userErrors: [] } } })
       }
+      if (query.includes("query RewardsShop")) {
+        const json = (value: unknown) => (value === null || value === undefined ? null : { jsonValue: value })
+        return Response.json({
+          data: {
+            shop: {
+              id: "gid://shopify/Shop/1",
+              currencyCode: "USD",
+              ianaTimezone: "America/Los_Angeles",
+              settings: json(state.rewardsSettings),
+              copy: json(state.rewardsCopy)
+            },
+            validations: { nodes: [] },
+            deliveryCustomizations: { nodes: [] }
+          }
+        })
+      }
+      if (query.includes("query RewardsDiscount")) {
+        return Response.json({
+          data: { discountNodes: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } }
+        })
+      }
+      if (query.includes("query RewardsProfiles")) {
+        return Response.json({
+          data: {
+            deliveryProfiles: {
+              pageInfo: { hasNextPage: false, endCursor: null },
+              nodes: [{ id: "gid://shopify/DeliveryProfile/1" }]
+            }
+          }
+        })
+      }
+      if (query.includes("query RewardsZones")) {
+        return Response.json({ data: { deliveryProfile: rewardsProfile() } })
+      }
+      if (query.includes("mutation RewardsProfileUpdate")) {
+        const update = variables.profile.locationGroupsToUpdate[0].zonesToUpdate[0].methodDefinitionsToUpdate[0]
+        state.freeRateActive = update.active
+        return Response.json({ data: { deliveryProfileUpdate: { userErrors: [] } } })
+      }
+      if (query.includes("mutation RewardsMetafieldsSet")) {
+        state.rewardsCopy = JSON.parse(variables.metafields[0].value)
+        return Response.json({ data: { metafieldsSet: { userErrors: [] } } })
+      }
     }
     return new Response(null, { status: 404 })
   })
@@ -219,18 +306,16 @@ function fakeShopify() {
 
 let shopify: ReturnType<typeof fakeShopify>
 
-/** The embedded admin's built files: a script, and the one HTML page every other path gets. */
-const adminFiles = {
-  async fetch(request: Request) {
-    if (new URL(request.url).pathname === "/assets/main.js") {
-      return new Response("export {}", { headers: { "content-type": "text/javascript" } })
-    }
-    return new Response("<!doctype html>", { headers: { "content-type": "text/html" } })
+beforeEach(async () => {
+  env = {
+    ASSETS: adminFiles,
+    TOKENS: memoryStore(),
+    DATA: await testDatabase(),
+    SIGNUP_LIMIT: fakeRateLimit(),
+    SHOPIFY_CLIENT_ID: clientId,
+    SHOPIFY_CLIENT_SECRET: secret,
+    RESEND_API_KEY: "resend-key"
   }
-}
-
-beforeEach(() => {
-  env = { ASSETS: adminFiles, TOKENS: memoryStore(), SHOPIFY_CLIENT_ID: clientId, SHOPIFY_CLIENT_SECRET: secret }
   shopify = fakeShopify()
   vi.stubGlobal("fetch", shopify.fetch)
 })
@@ -284,6 +369,24 @@ describe("connecting a shop", () => {
     expect(shopify.state.tokenRequests).toHaveLength(1)
   })
 
+  it("connects the shop again from any admin page once Shopify stops taking its refresh token", async () => {
+    await connect(idToken())
+    shopify.state.refreshTokens.clear()
+    vi.useFakeTimers({ now: Date.now() + 2 * hour, toFake: ["Date"] })
+    expect((await webhook("discounts/update")).status).toBe(200)
+    expect(env.TOKENS.values.size).toBe(0)
+    const page = await handle(
+      new Request("https://sync.example/api/sender", { headers: { authorization: `Bearer ${idToken()}` } }),
+      env
+    )
+    expect(page.status).toBe(200)
+    expect(shopify.state.tokenRequests).toEqual([
+      "urn:ietf:params:oauth:grant-type:token-exchange",
+      "refresh_token",
+      "urn:ietf:params:oauth:grant-type:token-exchange"
+    ])
+  })
+
   it.each([
     ["no token", null],
     ["a token signed with another secret", idToken({}, "other-secret")],
@@ -299,6 +402,23 @@ describe("connecting a shop", () => {
     expect(shopify.state.tokenRequests).toEqual([])
   })
 })
+
+/** Rewards settings with free shipping on, managing the free rate, between the given times. */
+const freeShippingSettings = (startsAt: string | null = null, endsAt: string | null = null) => ({
+  gifts: {
+    on: false,
+    startsAt: null,
+    endsAt: null,
+    customers: null,
+    oncePerCustomer: false,
+    addCustomGiftsToOrders: true,
+    tiers: []
+  },
+  freeShipping: { on: true, startsAt, endsAt, customers: null, rateIds: [freeRateId] }
+})
+
+const copiedMinimums = () =>
+  (shopify.state.rewardsCopy as { freeShipping: { minimums: unknown } | null } | undefined)?.freeShipping?.minimums
 
 describe("webhooks", () => {
   it("rebuilds the storefront copy when a discount changes", async () => {
@@ -327,6 +447,16 @@ describe("webhooks", () => {
   it("leaves a shop that never connected alone", async () => {
     expect((await webhook("discounts/update")).status).toBe(200)
     expect(shopify.fetch).not.toHaveBeenCalled()
+  })
+
+  it("rebuilds the rewards copy when a shipping profile changes", async () => {
+    shopify.state.rewardsSettings = freeShippingSettings()
+    await connect(idToken())
+    expect((await webhook("profiles/update")).status).toBe(200)
+    expect(copiedMinimums()).toEqual([{ minimum: 375, countries: ["US"] }])
+    shopify.state.freeRateMinimum = "300.00"
+    expect((await webhook("profiles/update")).status).toBe(200)
+    expect(copiedMinimums()).toEqual([{ minimum: 300, countries: ["US"] }])
   })
 
   it("asks Shopify to send the webhook again when the rebuild fails", async () => {
@@ -413,9 +543,101 @@ describe("the daily run", () => {
     await connect(idToken())
     vi.useFakeTimers({ now: Date.now() + 25 * hour, toFake: ["Date"] })
     const pending: Promise<unknown>[] = []
-    worker.scheduled({}, env, { waitUntil: (promise) => pending.push(promise) })
+    worker.scheduled({ cron: dailyCron }, env, { waitUntil: (promise) => pending.push(promise) })
     await Promise.all(pending)
     expect(shopify.state.tokenRequests.at(-1)).toBe("refresh_token")
     expect(copiedTitles()).toEqual(["Small parts"])
+  })
+
+  it("refreshes every connected shop's store facts from its shipping settings", async () => {
+    await connect(idToken())
+    const pending: Promise<unknown>[] = []
+    worker.scheduled({ cron: dailyCron }, env, { waitUntil: (promise) => pending.push(promise) })
+    await Promise.all(pending)
+    expect(shopify.state.storeFacts).toMatchObject({ version: 1, shipping: { fulfillmentDays: 1, zones: [] } })
+  })
+})
+
+describe("checking the storefront", () => {
+  const check = async (token: string | null = idToken()) => {
+    const response = await handle(
+      new Request("https://sync.example/api/storefront-check", {
+        method: "POST",
+        headers: token === null ? {} : { authorization: `Bearer ${token}` }
+      }),
+      env
+    )
+    return { status: response.status, body: response.status === 200 ? await response.json() : null }
+  }
+
+  it("finds the embed on and nothing else describing the store", async () => {
+    expect(await check()).toEqual({
+      status: 200,
+      body: {
+        status: "checked",
+        embed: JSON.stringify({ "@type": "OnlineStore", name: "Shop" }, null, 2),
+        theme: "Dawn",
+        home: null,
+        product: null
+      }
+    })
+  })
+
+  it("finds the embed off, a second store description and a product page's own return policy", async () => {
+    shopify.state.storefront.home =
+      '<script type="application/ld+json">{"@type":"Organization","name":"Shop",' +
+      '"hasMerchantReturnPolicy":{"merchantReturnDays":14}}</script>'
+    shopify.state.storefront.product =
+      '<script type="application/ld+json">{"@type":"Product","offers":' +
+      '{"hasMerchantReturnPolicy":{"@type":"MerchantReturnPolicy","merchantReturnDays":14}}}</script>'
+    expect((await check()).body).toMatchObject({
+      status: "checked",
+      home: { returnDays: 14, shipping: false },
+      product: { returnDays: 14, shipping: false }
+    })
+    expect((await check()).body).not.toHaveProperty("embed")
+  })
+
+  it("says when the store is behind a password", async () => {
+    shopify.state.storefront.password = true
+    expect((await check()).body).toEqual({ status: "password" })
+  })
+
+  it("refuses a request without the admin's ID token", async () => {
+    expect((await check(null)).status).toBe(401)
+    expect(shopify.fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe("the five-minute run", () => {
+  const run = async () => {
+    const pending: Promise<unknown>[] = []
+    worker.scheduled({ cron: "*/5 * * * *" }, env, { waitUntil: (promise) => pending.push(promise) })
+    await Promise.all(pending)
+  }
+  const hourFromNow = (hours: number) => new Date(Date.now() + hours * hour).toISOString()
+
+  it("turns the free rate off once its end has passed, and rebuilds the copy", async () => {
+    shopify.state.rewardsSettings = freeShippingSettings(hourFromNow(-2), hourFromNow(-1))
+    await connect(idToken())
+    await run()
+    expect(shopify.state.freeRateActive).toBe(false)
+    expect(shopify.state.rewardsCopy).toBeDefined()
+  })
+
+  it("turns the free rate on once its start has come", async () => {
+    shopify.state.rewardsSettings = freeShippingSettings(hourFromNow(-1), hourFromNow(1))
+    shopify.state.freeRateActive = false
+    await connect(idToken())
+    await run()
+    expect(shopify.state.freeRateActive).toBe(true)
+  })
+
+  it("leaves a shop whose free shipping has no dates alone", async () => {
+    shopify.state.rewardsSettings = freeShippingSettings()
+    await connect(idToken())
+    await run()
+    expect(shopify.state.freeRateActive).toBe(true)
+    expect(shopify.state.rewardsCopy).toBeUndefined()
   })
 })

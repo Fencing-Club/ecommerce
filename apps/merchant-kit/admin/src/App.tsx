@@ -1,36 +1,63 @@
 import type { ComponentType } from "preact"
 import type { AdminApi } from "./adminApi"
+import { EmailEditor } from "./emails/EmailEditor"
 import { OffersPage } from "./offers/OffersPage"
+import { RestockPage } from "./restock/RestockPage"
+import { RewardsPage } from "./rewards/RewardsPage"
+import { matchPath, type Params, usePath } from "./router"
+import { SettingsPage } from "./settings/SettingsPage"
+import { StructuredDataPage } from "./structured-data/StructuredDataPage"
 
 type Page = {
-  /** The page's path under the app. */
+  /** The page's path under the app. A part such as `:kind` takes any value, which the page gets in `params`. */
   path: string
-  /** The `nav` key of its name in the app's menu. */
-  nav: string
-  Page: ComponentType<{ api: AdminApi }>
+  /** The `nav` key of its name in the app's menu, or nothing for a page the menu doesn't list. */
+  nav?: string
+  Page: ComponentType<{ api: AdminApi; params: Params }>
 }
 
 /**
- * The app's pages. The first is its home, which the app's name in the admin's menu opens; the rest are listed under
- * it. Choosing one there loads the app at its path.
+ * The app's pages. The first is its home, which the app's name in the admin's menu also opens. Every page with a `nav`
+ * key is listed under the app's name, the home page included, so Bundle and save has its own entry beside the others.
+ * Choosing one there, or following a link to one, shows it at its path.
  */
-export const pages: readonly Page[] = [{ path: "/", nav: "offers", Page: OffersPage }]
+export const pages: readonly Page[] = [
+  { path: "/", nav: "offers", Page: OffersPage },
+  { path: "/rewards", nav: "rewards", Page: RewardsPage },
+  { path: "/back-in-stock", nav: "restock", Page: RestockPage },
+  { path: "/emails/:kind", Page: EmailEditor },
+  { path: "/structured-data", nav: "structuredData", Page: StructuredDataPage },
+  { path: "/settings", nav: "settings", Page: SettingsPage }
+]
 
-export function App({ api, path }: { api: AdminApi; path: string }) {
-  const { Page } = pages.find((page) => page.path === path) ?? pages[0]
-  const menu = pages.slice(1)
+/** The page at a path, with its parts by name. A path the app doesn't have shows its home. */
+function pageAt(path: string) {
+  for (const page of pages) {
+    const params = matchPath(page.path, path)
+    if (params) {
+      return { page, params }
+    }
+  }
+  return { page: pages[0], params: {} }
+}
+
+export function App({ api }: { api: AdminApi }) {
+  const path = usePath()
+  const { page, params } = pageAt(path)
   return (
     <>
-      {menu.length > 0 && (
-        <s-app-nav>
-          {menu.map((page) => (
-            <s-link key={page.path} href={page.path}>
-              {api.i18n.translate(`nav.${page.nav}`)}
-            </s-link>
-          ))}
-        </s-app-nav>
-      )}
-      <Page api={api} />
+      <s-app-nav>
+        {pages.flatMap(({ path, nav }) =>
+          nav
+            ? [
+                <s-link key={path} href={path}>
+                  {api.i18n.translate(`nav.${nav}`)}
+                </s-link>
+              ]
+            : []
+        )}
+      </s-app-nav>
+      <page.Page key={path} api={api} params={params} />
     </>
   )
 }

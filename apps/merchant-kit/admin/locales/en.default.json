@@ -184,5 +184,894 @@
     "variant": "Each variant counts alone",
     "product": "A product's variants count together",
     "offer": "Any mix counts together"
+  },
+  "nav": {
+    "offers": "Bundle and save",
+    "restock": "Back in stock",
+    "settings": "Settings",
+    "structuredData": "Structured data",
+    "rewards": "Rewards"
+  },
+  "emails": {
+    "status": {
+      "default": "Default",
+      "custom": "Edited"
+    },
+    "missing": {
+      "heading": "Email not found",
+      "body": "Open an email from the page it belongs to, such as Back in stock."
+    },
+    "card": {
+      "sendTest": "Send test email",
+      "settings": "Email settings",
+      "edit": "Edit email",
+      "noSender": "Emails go out once you verify a sending domain.",
+      "loadFailed": "Couldn't load the email"
+    },
+    "kinds": {
+      "back-in-stock": {
+        "name": "Back in stock email",
+        "back": "Back in stock",
+        "sentFrom": "Sent from {{address}} when an item a shopper asked about is back.",
+        "variables": {
+          "product": {
+            "title": "The product's name"
+          },
+          "variant": {
+            "title": "The size or color the customer asked for",
+            "price": "The variant's price",
+            "url": "The product page, with that variant chosen",
+            "image": "The variant's photo, or the product's",
+            "inventory_quantity": "How many are in stock"
+          },
+          "unsubscribe_url": "Stops back-in-stock emails for this shopper",
+          "shop": {
+            "name": "Your store's name",
+            "url": "Your online store's address"
+          }
+        },
+        "required": {
+          "unsubscribe_url": "Add {{tag}} so shoppers can stop these emails."
+        },
+        "samples": {
+          "sample": "Sample request",
+          "sample-no-options": "Sample request, no options"
+        },
+        "recent": "Recent requests"
+      }
+    },
+    "editor": {
+      "loading": "Loading the email",
+      "loadingEditor": "Loading the editor",
+      "loadFailed": {
+        "heading": "Couldn't load the email",
+        "body": "Reload the page to try again."
+      },
+      "template": "Template",
+      "subject": "Subject",
+      "body": "Body (HTML)",
+      "bodyHelp": "To leave the editor with the keyboard, press Esc, then Tab.",
+      "view": {
+        "label": "Email",
+        "edit": "Edit",
+        "preview": "Preview"
+      },
+      "variables": {
+        "heading": "Variables",
+        "intro": "Insert puts the variable where your cursor is.",
+        "reference": "Supported tags and filters",
+        "required": "Required",
+        "insert": "Insert",
+        "insertLabel": "Insert {{name}}",
+        "showAll": "Show all {{count}} variables"
+      },
+      "preview": {
+        "heading": "Preview",
+        "source": "Preview with",
+        "samples": "Samples",
+        "pick": {
+          "variant": {
+            "group": "Product",
+            "choose": "Choose a product…",
+            "another": "Choose another product…"
+          }
+        },
+        "size": "Preview size",
+        "desktop": "Desktop",
+        "phone": "Phone",
+        "dark": "Dark mode",
+        "from": "From",
+        "to": "To",
+        "subject": "Subject",
+        "noSender": "Add a sending domain",
+        "frame": "Email preview",
+        "paused": "Preview shows the last version without errors.",
+        "failed": "Couldn't load the preview",
+        "loading": "Loading preview"
+      },
+      "problems": {
+        "atLine": "Line {{line}}: {{text}}",
+        "empty": {
+          "subject": "Add a subject.",
+          "html": "Add the email body."
+        },
+        "too-long": "Keep the subject and body under {{count}} characters together.",
+        "unknown-variable": "{{name}} isn't a variable in this email.",
+        "unknown-filter": "{{name}} isn't a filter in this email.",
+        "unknown-tag": "{% {{name}} %} isn't a Liquid tag.",
+        "unclosed-block": "{% {{name}} %} needs a matching {% end{{name}} %}.",
+        "stray-end": "{% {{name}} %} has no {% {{opening}} %} before it.",
+        "unclosed": "{{open}} needs a matching {{close}}.",
+        "liquid": "Liquid can't read this: {{message}}"
+      },
+      "saveFailed": "Couldn't save the email",
+      "changed": {
+        "heading": "This email changed since you opened it",
+        "body": "Someone else saved it. Save again to replace their version with yours. Reloading shows theirs and drops your changes."
+      },
+      "reset": {
+        "button": "Reset to default",
+        "announce": "Default email loaded. Save to keep it."
+      },
+      "test": {
+        "button": "Send test",
+        "sent": "Test sent to {{email}}",
+        "tooMany": "Too many tests. Try again in a minute.",
+        "failed": "Couldn't send the test"
+      },
+      "noSender": {
+        "heading": "Verify a sending domain to send emails",
+        "body": "Emails go out from your own domain once it's verified.",
+        "action": "Go to Settings"
+      }
+    }
+  },
+  "settings": {
+    "heading": "Settings",
+    "loadFailed": "Couldn't load settings",
+    "failed": "Something went wrong. Try again.",
+    "domain": {
+      "heading": "Sending domain",
+      "intro": "Emails to shoppers go out from a domain you own, so they reach inboxes and show your name.",
+      "label": "Domain",
+      "placeholder": "mail.yourstore.com",
+      "details": "A subdomain keeps these emails apart from your other email.",
+      "add": "Add domain",
+      "invalid": "Enter a domain, such as mail.yourstore.com.",
+      "taken": "This domain is already in use. Try a subdomain, such as mail.yourstore.com.",
+      "addRecords": "Add these records to your DNS for {{domain}}, then check them. New records can take a few hours to show up.",
+      "check": "Check records",
+      "checking": "Checking records. This page updates when it's done.",
+      "verified": "Emails go out from {{address}}.",
+      "remove": "Remove domain",
+      "removeHeading": "Remove {{domain}}?",
+      "removeBody": "Emails to shoppers stop until you add a domain again.",
+      "removeConfirm": "Remove domain",
+      "cancel": "Cancel",
+      "removed": "Domain removed"
+    },
+    "status": {
+      "verified": "Verified",
+      "pending": "Checking",
+      "not_started": "Not verified",
+      "temporary_failure": "Not verified",
+      "failed": "Failed"
+    },
+    "records": {
+      "type": "Type",
+      "name": "Name",
+      "value": "Value",
+      "priority": "Priority",
+      "status": "Status",
+      "copyName": "Copy the {{record}} name",
+      "copyValue": "Copy the {{record}} value",
+      "copied": "Copied",
+      "copyFailed": "Couldn't copy. Select the text and copy it."
+    },
+    "sender": {
+      "heading": "Sender",
+      "fromName": "From name",
+      "fromNameDetails": "The name shoppers see. Leave it empty to use your store's name.",
+      "fromNameError": "Use 100 characters or fewer, without quotes or angle brackets.",
+      "mailbox": "Email address",
+      "mailboxDetails": "Replies go to your store's contact email.",
+      "mailboxError": "Use letters, numbers, dots, hyphens or underscores.",
+      "fixErrors": "Fix the errors to save.",
+      "saved": "Sender saved"
+    }
+  },
+  "restock": {
+    "heading": "Back in stock",
+    "loadFailed": "Couldn't load this page",
+    "failed": "Something went wrong. Try again.",
+    "export": "Export",
+    "cancel": "Cancel",
+    "metrics": {
+      "label": "Request counts",
+      "waiting": "Waiting",
+      "sent": "Emailed",
+      "failed": "Failed"
+    },
+    "item": {
+      "unknown": "Deleted item"
+    },
+    "demand": {
+      "heading": "Most requested",
+      "empty": "No one is waiting. Shoppers show up here when they ask to hear about a sold-out item.",
+      "item": "Item",
+      "waiting": "Waiting",
+      "forSale": "For sale",
+      "since": "Oldest request",
+      "actions": "Actions",
+      "untracked": "Not tracked"
+    },
+    "send": {
+      "button": "Send now",
+      "label": "Send now to everyone waiting for {{item}}",
+      "heading": {
+        "one": "Email 1 shopper about {{item}}?",
+        "other": "Email {{count}} shoppers about {{item}}?"
+      },
+      "body": "Everyone waiting gets the email now, even if stock is under the minimum or you email in rounds.",
+      "confirm": "Send emails",
+      "sent": {
+        "one": "Emailed 1 shopper",
+        "other": "Emailed {{count}} shoppers"
+      },
+      "someFailed": "Emailed {{count}}. {{failed}} failed. See Requests for why.",
+      "none": "Nothing sent. The item isn't for sale online.",
+      "held": {
+        "disabled": "Turn on back-in-stock emails to send them",
+        "no-domain": "Add a sending domain in Settings first",
+        "unverified": "Verify your sending domain in Settings first",
+        "not-connected": "Open Merchant Kit's Bundle and save page, then try again"
+      }
+    },
+    "settings": {
+      "heading": "Sending",
+      "enabled": "Email shoppers when items are back",
+      "enabledDetails": "Shoppers can still ask while this is off.",
+      "minimumStock": "Minimum stock",
+      "minimumStockDetails": "Emails wait until at least this many units are for sale.",
+      "pace": "When an item is back",
+      "all": "Email everyone waiting",
+      "rounds": "Email in rounds",
+      "roundsDetails": "Oldest requests first, a few shoppers per unit for sale, so stock lasts for the people you email.",
+      "alertsPerUnit": "Shoppers per unit",
+      "hoursBetweenRounds": "Hours between rounds",
+      "wholeNumber": "Enter a whole number from {{min}} to {{max}}.",
+      "between": "Enter a number from {{min}} to {{max}}.",
+      "fixErrors": "Fix the errors to save.",
+      "saved": "Settings saved"
+    },
+    "status": {
+      "waiting": "Waiting",
+      "sending": "Sending",
+      "sent": "Emailed",
+      "failed": "Failed"
+    },
+    "requests": {
+      "heading": "Requests",
+      "search": "Search by email",
+      "status": "Status",
+      "all": "All",
+      "email": "Email",
+      "item": "Item",
+      "asked": "Asked",
+      "result": "Result",
+      "actions": "Actions",
+      "sentOn": "Emailed {{date}}",
+      "loadFailed": "Couldn't load requests",
+      "none": "No requests yet.",
+      "noMatches": "No requests found. Try a different search or status.",
+      "delete": "Delete the request from {{email}}",
+      "deleteHeading": "Delete this request?",
+      "deleteBody": "{{email}} won't get an email about {{item}}.",
+      "deleteConfirm": "Delete request",
+      "deleted": "Request deleted"
+    }
+  },
+  "saveBar": {
+    "save": "Save",
+    "discard": "Discard"
+  },
+  "structuredData": {
+    "heading": "Structured data",
+    "loadFailed": {
+      "heading": "Store details didn't load",
+      "body": "Shopify didn't return your store's details."
+    },
+    "fixFields": "Fix the highlighted fields to save.",
+    "saveFailed": "Changes didn't save. Try again.",
+    "save": "Save",
+    "discard": "Discard",
+    "span": "{{from}} to {{to}}",
+    "to": "to",
+    "days": "days",
+    "time": {
+      "midnight": "Midnight"
+    },
+    "actions": {
+      "edit": "Edit",
+      "delete": "Delete",
+      "done": "Done",
+      "cancel": "Cancel"
+    },
+    "banners": {
+      "embedOff": {
+        "heading": "Search engines can't see these details",
+        "body": "Turn on the Merchant Kit app embed in {{theme}}, your live theme.",
+        "bodyNoTheme": "Turn on the Merchant Kit app embed in your live theme."
+      },
+      "home": {
+        "heading": "Your store is described twice",
+        "body": "Your home page has a second description of your store. It comes from your theme or another app, and search engines may use either one. Remove it from your theme code or turn it off in the other app.",
+        "bodyWithDays": {
+          "one": "Your home page has a second description of your store, with a {{count}}-day return window. It comes from your theme or another app, and search engines may use either one. Remove it from your theme code or turn it off in the other app.",
+          "other": "Your home page has a second description of your store, with a {{count}}-day return window. It comes from your theme or another app, and search engines may use either one. Remove it from your theme code or turn it off in the other app."
+        }
+      },
+      "product": {
+        "returnsHeading": "Your product pages have their own return policy",
+        "returnsBody": "Product pages describe their own return policy, and Google uses that instead of this one. It comes from your theme or another app. Remove it from your theme code or turn it off in the other app.",
+        "returnsBodyWithDays": {
+          "one": "Product pages describe a {{count}}-day return window, and Google uses that instead of this one. It comes from your theme or another app. Remove it from your theme code or turn it off in the other app.",
+          "other": "Product pages describe a {{count}}-day return window, and Google uses that instead of this one. It comes from your theme or another app. Remove it from your theme code or turn it off in the other app."
+        },
+        "shippingHeading": "Your product pages have their own shipping details",
+        "shippingBody": "Product pages describe their own shipping, and Google uses that instead of this page. It comes from your theme or another app. Remove it from your theme code or turn it off in the other app.",
+        "bothHeading": "Your product pages have their own return policy and shipping",
+        "bothBody": "Product pages describe their own return policy and shipping, and Google uses those instead of this page. They come from your theme or another app. Remove them from your theme code or turn them off in the other app."
+      },
+      "both": {
+        "heading": "Other markup describes your store and products",
+        "body": "Your home page has a second description of your store, and your product pages have their own return policy or shipping. They come from your theme or another app, and Google may use them instead of this page. Remove them from your theme code or turn them off in the other app."
+      },
+      "viewCode": "View its code"
+    },
+    "store": {
+      "heading": "Store details",
+      "intro": "From Shopify. Search engines use these to recognize your store. Change them where they're set.",
+      "brand": "From Brand settings",
+      "brandLogo": "Logo, from Brand settings",
+      "brandLogoSocial": {
+        "one": "Logo and {{count}} social profile, from Brand settings",
+        "other": "Logo and {{count}} social profiles, from Brand settings"
+      },
+      "brandLink": "Brand",
+      "noEmail": "No store email",
+      "phone": "{{phone}}, from General settings",
+      "noPhone": "No phone number, from General settings",
+      "generalLink": "General",
+      "refundPolicy": "Refund policy",
+      "refundPolicyBody": "Search engines link to it from your return policy",
+      "noRefundPolicy": "No refund policy",
+      "noRefundPolicyBody": "Add one so search engines can link to it",
+      "policiesLink": "Policies",
+      "addressSeen": "Store address, from General settings. Search engines see it because customers can visit.",
+      "addressPrivate": "Store address, from General settings. Hidden from search engines."
+    },
+    "returns": {
+      "heading": "Returns",
+      "intro": "Google can show your return window and fees beside your products.",
+      "copy": "Shopify doesn't share return rules with apps, so copy yours here.",
+      "rulesLink": "Return rules",
+      "add": "Add return policy",
+      "accept": "Accept returns",
+      "windows": {
+        "days": "Within a set number of days",
+        "unlimited": "Any time",
+        "none": "No returns"
+      },
+      "window": "Return window",
+      "windowDetails": "Counted from delivery.",
+      "countries": "Countries",
+      "noCountries": "No countries chosen",
+      "countriesDetails": "Where customers can send items back from. Starts as the countries you ship to.",
+      "countriesDetailsMany": "Where customers can send items back from. Starts as your store's country.",
+      "methods": "Return methods",
+      "methodOptions": {
+        "mail": "By mail",
+        "inStore": "In store",
+        "kiosk": "At a kiosk"
+      },
+      "shipping": "Return shipping",
+      "fees": {
+        "free": "Free",
+        "flat": "Flat fee",
+        "customer": "Customer pays"
+      },
+      "flatFee": "Return shipping fee",
+      "label": "Return label",
+      "labels": {
+        "print": "Emailed to print",
+        "inBox": "In the box",
+        "customer": "Customer arranges it"
+      },
+      "defectsFree": "Free returns for faulty items",
+      "restocking": "Restocking fee",
+      "restockingDetails": "Leave empty for no fee.",
+      "refunds": "Refunds",
+      "refundOptions": {
+        "full": "Money back",
+        "exchange": "Exchange",
+        "storeCredit": "Store credit"
+      },
+      "conditions": "Items accepted",
+      "conditionOptions": {
+        "new": "New",
+        "used": "Used",
+        "damaged": "Damaged"
+      },
+      "conditionsDetails": "Unused items in their original condition count as new."
+    },
+    "shipping": {
+      "heading": "Shipping",
+      "intro": "When orders leave and how long they take to arrive. Google uses these for delivery estimates in search results.",
+      "cutoff": "Order cutoff",
+      "noCutoff": "No cutoff",
+      "timeZone": "{{zone}}, your store's time zone.",
+      "days": "Dispatch days",
+      "daysDetails": "Orders placed after the cutoff, or on other days, leave on the next dispatch day.",
+      "noDays": "None chosen, so search engines count Monday to Friday when they work out delivery dates.",
+      "fulfillment": "Fulfillment time",
+      "fulfillmentDays": {
+        "one": "{{count}} business day, from Shipping and delivery",
+        "other": "{{count}} business days, from Shipping and delivery"
+      },
+      "fulfillmentUnset": "Not set in Shipping and delivery",
+      "settingsLink": "Shipping and delivery",
+      "zones": "Delivery times by zone",
+      "transit": "Business days in transit",
+      "fastest": "Fewest business days in transit to {{zone}}",
+      "slowest": "Most business days in transit to {{zone}}",
+      "zonesDetails": "Zones and rates come from your general shipping profile. Shopify can't tell apps how long carriers take, so enter the business days for each zone's cheapest rate.",
+      "noZones": "Your general shipping profile has no zones yet. Add them in Shipping and delivery."
+    },
+    "rates": {
+      "free": "Free",
+      "flat": "{{price}} flat",
+      "over": "{{price}} over {{total}}",
+      "under": "{{price}} under {{total}}",
+      "checkoutToo": "Rates worked out at checkout aren't shared",
+      "checkoutOnly": "Rates worked out at checkout, which aren't shared"
+    },
+    "closures": {
+      "heading": "Holidays and closures",
+      "intro": "Days you don't ship or open the shop. Delivery estimates skip them, and your opening hours show them as closed.",
+      "add": "Add closure",
+      "actions": "Actions for {{name}}",
+      "shipsOn": "Orders placed during it ship {{date}}",
+      "vacation": "Vacation",
+      "vacationShips": "Orders placed during it ship {{date}}, from vacation mode",
+      "vacationLink": "Vacation mode"
+    },
+    "closureDialog": {
+      "addHeading": "Add closure",
+      "editHeading": "Edit closure",
+      "name": "Name",
+      "starts": "Starts",
+      "ends": "Ends",
+      "ships": "Orders placed during it ship",
+      "nextDay": "On the next dispatch day, {{date}}",
+      "nextDayUnknown": "On the next dispatch day",
+      "setDate": "On a set date",
+      "shipsOn": "Ship date"
+    },
+    "support": {
+      "heading": "Customer support",
+      "intro": "When customers can reach you, and any other teams they can contact.",
+      "hours": "Support hours",
+      "hoursDetails": "For your store email and phone."
+    },
+    "contacts": {
+      "heading": "Other contacts",
+      "add": "Add contact",
+      "actions": "Actions for {{name}}",
+      "hours": "{{days}}, {{opens}} to {{closes}}"
+    },
+    "contactTypes": {
+      "customerService": "Customer service",
+      "sales": "Sales",
+      "technicalSupport": "Technical support",
+      "billingSupport": "Billing"
+    },
+    "contactDialog": {
+      "addHeading": "Add contact",
+      "editHeading": "Edit contact",
+      "type": "Type",
+      "name": "Name",
+      "nameDetails": "Such as Club and team orders.",
+      "email": "Email",
+      "phone": "Phone",
+      "phoneDetails": "Include the country code.",
+      "hours": "Hours"
+    },
+    "hours": {
+      "heading": "Opening hours",
+      "intro": "When customers can visit your shop.",
+      "visitable": "Customers can visit the shop",
+      "visitableDetails": "Search engines see your store address only when customers can visit.",
+      "closed": "Closed",
+      "anyTime": "Any time",
+      "set": "Set hours",
+      "days": "Days",
+      "opens": "{{day}} opens",
+      "closes": "{{day}} closes"
+    },
+    "countries": {
+      "heading": "Return countries",
+      "search": "Search countries",
+      "noMatches": "No countries found",
+      "shipped": "Countries you ship to",
+      "others": "Other countries",
+      "zoneChosen": {
+        "one": "{{chosen}} of {{count}} chosen",
+        "other": "{{chosen}} of {{count}} chosen"
+      },
+      "count": {
+        "one": "{{count}} country",
+        "other": "{{count}} countries"
+      },
+      "limit": {
+        "one": "Google reads up to {{max}} countries. {{count}} chosen.",
+        "other": "Google reads up to {{max}} countries. {{count}} chosen."
+      },
+      "tooMany": "Choose up to {{max}} countries."
+    },
+    "embed": {
+      "heading": "App embed",
+      "on": "On",
+      "off": "Off",
+      "checking": "Checking your live theme.",
+      "onBody": "Adds this markup to {{theme}}, your live theme. Nothing is added to your theme code.",
+      "onBodyNoTheme": "Adds this markup to your live theme. Nothing is added to your theme code.",
+      "offBody": "Nothing is added to your store while it's off.",
+      "unreachable": "Merchant Kit couldn't reach your store to check it.",
+      "password": "Your store is behind a password, so Merchant Kit can't check it.",
+      "checkInEditor": "Check in theme editor",
+      "turnOn": "Turn on app embed",
+      "test": "Test with Google",
+      "viewCode": "View code",
+      "saveFirst": "Save first to test your changes."
+    },
+    "code": {
+      "embedHeading": "Markup Merchant Kit adds",
+      "conflictHeading": "Other markup on your store",
+      "copy": "Copy code",
+      "copied": "Code copied"
+    },
+    "summary": {
+      "heading": "What search engines see",
+      "store": "{{name}}, with its {{details}}",
+      "logo": "logo",
+      "social": {
+        "one": "{{count}} social profile",
+        "other": "{{count}} social profiles"
+      },
+      "email": "email",
+      "phone": "phone",
+      "noReturns": "No returns.",
+      "returnsWithin": {
+        "one": "Returns within {{count}} day of delivery, {{methods}}.",
+        "other": "Returns within {{count}} days of delivery, {{methods}}."
+      },
+      "returnsAnyTime": "Returns any time, {{methods}}.",
+      "methods": {
+        "mail": "by mail",
+        "inStore": "in store",
+        "kiosk": "at a kiosk"
+      },
+      "feeFree": "Return shipping is free.",
+      "feeFlat": "Return shipping costs {{price}}.",
+      "feeCustomer": "Customers pay return shipping.",
+      "feeCustomerExceptFaulty": "Customers pay return shipping, except for faulty items.",
+      "orderBy": "Order by {{time}} {{zone}}, {{days}}.",
+      "orderByAnyDay": "Order by {{time}} {{zone}}.",
+      "shipsOn": "Orders leave {{days}}.",
+      "shipsIn": {
+        "one": "Ships in {{count}} business day.",
+        "other": "Ships in {{count}} business days."
+      },
+      "shipsInArrives": {
+        "one": "Ships in {{count}} business day. Delivery takes {{min}} to {{max}} business days in the {{zone}} zone.",
+        "other": "Ships in {{count}} business days. Delivery takes {{min}} to {{max}} business days in the {{zone}} zone."
+      },
+      "arrives": "Delivery takes {{min}} to {{max}} business days in the {{zone}} zone.",
+      "closed": "Closed {{dates}} for {{name}}",
+      "contacts": "{{types}} contacts",
+      "visits": {
+        "one": "Shop open {{count}} day a week",
+        "other": "Shop open {{count}} days a week"
+      },
+      "visitsIn": {
+        "one": "Shop open {{count}} day a week in {{city}}",
+        "other": "Shop open {{count}} days a week in {{city}}"
+      },
+      "noVisits": "No shop to visit, so your address stays hidden",
+      "note": "Google may take a few days to show changes. Merchant Center and Search Console settings come first where both exist."
+    },
+    "errors": {
+      "returnDays": "Enter a number of days from 1 to 365.",
+      "countries": "Choose at least one country.",
+      "methods": "Choose at least one return method.",
+      "refunds": "Choose at least one refund type.",
+      "flatFee": "Enter an amount above 0.",
+      "restocking": "Enter a whole percentage from 1 to 100, or leave it empty.",
+      "transit": "Enter days from 0 to 99, with the fewest first.",
+      "noDays": "Choose at least one day.",
+      "hours": "Choose a closing time after the opening time.",
+      "contactWays": "Add an email or phone number.",
+      "email": "Enter an email address like name@example.com.",
+      "phone": "Enter a phone number with its country code, like +1 555 555 0100.",
+      "closureName": "Enter a name.",
+      "date": "Choose a date.",
+      "endsOn": "Choose an end date on or after the start date.",
+      "shipsOn": "Choose a ship date after the closure ends."
+    }
+  },
+  "rewards": {
+    "heading": "Rewards",
+    "loadFailed": {
+      "heading": "Rewards didn't load",
+      "body": "Shopify didn't return your rewards."
+    },
+    "tryAgain": "Try again",
+    "save": "Save",
+    "discard": "Discard",
+    "saved": "Rewards saved",
+    "skeleton": "Loading rewards",
+    "freeShipping": {
+      "heading": "Free shipping",
+      "settingsLink": "Shipping and delivery",
+      "offer": "Offer free shipping",
+      "offerHelp": "Uses a free rate in Shipping and delivery. Changes in either place show in both.",
+      "offStays": "Your rate stays in Shipping and delivery, turned off.",
+      "minimum": "Minimum order total",
+      "minimumHelp": "After discounts, before tax.",
+      "rateName": "Rate name",
+      "rateNameHelp": "Shoppers see it at checkout.",
+      "zones": "Shipping zones",
+      "zonesHelp": "From your shipping profiles. The rate goes in each chosen zone, in every shipping profile that has it.",
+      "noZonesBefore": "Your shipping profiles have no zones. Add one in",
+      "noZonesAfter": "first.",
+      "zoneMinimum": "Minimum is {{amount}} in Shipping and delivery",
+      "useMinimum": "Use {{amount}}",
+      "useMinimumLabel": "Use {{amount}} for {{zone}}",
+      "rateDeleted": "Free shipping was turned off because its rate was deleted in Shipping and delivery.",
+      "found": {
+        "heading": "You already have a free rate",
+        "body": "{{name}} over {{amount}} in {{zones}}. Select Offer free shipping to manage it here."
+      },
+      "foundSeveral": {
+        "heading": "You have {{count}} free rates",
+        "body": "Select Offer free shipping to choose the one to manage here."
+      },
+      "rateToManage": "Rate to manage",
+      "foundOption": "Over {{amount}} in {{zones}}",
+      "turnOffOther": "Turn off {{name}} in Shipping and delivery",
+      "otherStillOn": "Your {{name}} rate still gives free shipping over {{amount}} in {{zones}}.",
+      "otherDiscount": {
+        "heading": {
+          "one": "Another discount gives free shipping",
+          "other": "{{count}} other discounts give free shipping"
+        },
+        "after": "can give free shipping below {{amount}}."
+      },
+      "restOfWorld": "Rest of world",
+      "manyCountries": "{{count}} countries and regions"
+    },
+    "gifts": {
+      "heading": "Gifts",
+      "offer": "Offer gifts",
+      "offerHelp": "A cart earns one gift from each tier it reaches. When a tier has more than one gift, the shopper picks one. Tiers count the subtotal before discounts.",
+      "offStays": {
+        "one": "Your tier stays saved.",
+        "other": "Your {{count}} tiers stay saved."
+      },
+      "noTiers": "Add a tier to start offering gifts.",
+      "addTier": "Add tier",
+      "oncePerCustomer": "Limit to one gift order per customer",
+      "oncePerCustomerHelp": "Customers who get a gift are tagged Rewards gift. Guests aren't limited because checkout can't tell who they are.",
+      "addToOrders": "Add custom gifts to orders",
+      "addToOrdersHelp": "Each custom gift a shopper chooses goes on their order as a free item, so packing slips and invoices list it.",
+      "cartReaches": "Cart reaches",
+      "tier": "{{amount}} tier",
+      "newTier": "New tier",
+      "removeTier": "Remove {{tier}}",
+      "addGift": "Add gift",
+      "addGiftTo": "Add gift to {{tier}}",
+      "noneOffered": "None of these gifts can be offered, so shoppers won't see this tier.",
+      "actions": "Actions for {{name}}",
+      "edit": "Edit gift",
+      "openProduct": "Open product",
+      "turnOff": "Turn off gift",
+      "turnOn": "Turn on gift",
+      "remove": "Remove gift",
+      "badge": {
+        "off": "Off",
+        "outOfStock": "Out of stock",
+        "notOnOnlineStore": "Not on the Online Store",
+        "deleted": "Product deleted"
+      },
+      "deletedHelp": "Choose another product or remove this gift.",
+      "product": "Product",
+      "custom": "Custom",
+      "value": "value {{amount}}",
+      "stock": "{{count}} in stock"
+    },
+    "customers": {
+      "label": "Customers",
+      "everyone": "Everyone",
+      "any": "Customers with any of these tags",
+      "none": "Customers with none of these tags",
+      "tags": "Tags",
+      "suggested": "Suggested",
+      "addTag": "Add {{tag}}",
+      "removeTag": "Remove {{tag}}",
+      "noSuchTag": "No customers have the tag {{tag}} yet.",
+      "guestsOut": "Guests don't qualify because they have no tags.",
+      "guestsIn": "Guests qualify because they have no tags."
+    },
+    "dates": {
+      "set": "Set dates",
+      "starts": "Starts",
+      "ends": "Ends",
+      "startDate": "Start date",
+      "startTime": "Start time",
+      "endDate": "End date",
+      "endTime": "End time",
+      "timeZone": "In your store's time zone, {{zone}}.",
+      "scheduled": "Scheduled",
+      "ended": "Ended",
+      "startsOn": "Starts {{date}}.",
+      "endedOn": "Ended {{date}}. Change the dates to offer it again."
+    },
+    "summary": {
+      "heading": "Summary",
+      "empty": "No rewards set up yet.",
+      "gifts": "Free gifts",
+      "freeShipping": "Free shipping",
+      "tier": "At {{amount}}: {{gifts}}",
+      "tierCount": "At {{amount}}: choice of {{count}} gifts",
+      "zones": "At {{amount}} in {{zones}}",
+      "currency": "Amounts are in {{currency}} and convert for other currencies.",
+      "datesBoth": "{{start}} to {{end}}",
+      "datesFrom": "From {{start}}",
+      "datesUntil": "Until {{end}}",
+      "ruleAny": "for customers tagged {{tags}}",
+      "ruleNone": "for customers not tagged {{tags}}",
+      "ruleAnyAlone": "For customers tagged {{tags}}",
+      "ruleNoneAlone": "For customers not tagged {{tags}}",
+      "datesAndRule": "{{dates}}, {{rule}}"
+    },
+    "checks": {
+      "heading": {
+        "one": "Fix 1 problem to save",
+        "other": "Fix {{count}} problems to save"
+      },
+      "inTier": "{{tier}}: {{problem}}",
+      "enterMinimum": "Enter a minimum order total",
+      "enterRateName": "Enter a rate name",
+      "chooseZone": "Choose at least one shipping zone",
+      "enterTag": "Enter a tag",
+      "endAfterStart": "Choose an end date after the start date",
+      "endInFuture": "Choose an end date in the future",
+      "enterAmount": "Enter an amount",
+      "uniqueAmount": "Enter an amount no other tier uses",
+      "addGift": "Add a gift or remove this tier",
+      "addTier": "Add a tier or deselect Offer gifts"
+    },
+    "errors": {
+      "failed": {
+        "heading": "Rewards couldn't be saved",
+        "body": "Your changes are still here. Try saving again."
+      },
+      "giftsFailed": {
+        "heading": "Free shipping saved. Gifts couldn't be saved.",
+        "body": "Your gift changes are still here. Try saving again."
+      },
+      "freeShippingFailed": {
+        "heading": "Gifts saved. Free shipping couldn't be saved.",
+        "body": "Your free shipping changes are still here. Try saving again."
+      },
+      "changed": {
+        "heading": "Free shipping was changed in Shipping and delivery",
+        "body": "Review it, then save again."
+      },
+      "discountLimit": {
+        "heading": "Gifts couldn't be turned on",
+        "body": "Your store has 25 active automatic discounts, the most Shopify allows. Deactivate one, then save again.",
+        "action": "Open Discounts"
+      },
+      "deliveryLimit": {
+        "heading": "Free shipping couldn't be saved",
+        "body": "Your store uses every delivery customization Shopify allows. Delete one in Shipping and delivery, then save again.",
+        "action": "Open Shipping and delivery"
+      }
+    },
+    "banners": {
+      "copyFailed": {
+        "heading": "Storefront rewards couldn't be updated",
+        "body": "Shoppers still see your previous rewards.",
+        "action": "Try again"
+      },
+      "discountMissing": {
+        "heading": "Checkout isn't giving gifts",
+        "body": "The Rewards discount was deleted.",
+        "action": "Turn gifts back on"
+      },
+      "ruleOff": {
+        "heading": "The Rewards checkout rule is off",
+        "body": "Checkout won't stop gifts a cart hasn't earned.",
+        "action": "Turn on checkout rule"
+      },
+      "blocking": {
+        "heading": {
+          "one": "1 discount doesn't combine with Rewards",
+          "other": "{{count}} discounts don't combine with Rewards"
+        },
+        "before": "Shoppers who use",
+        "after": "can't get a free gift.",
+        "more": {
+          "one": "1 more",
+          "other": "{{count}} more"
+        }
+      }
+    },
+    "dialog": {
+      "addHeading": "Add gift",
+      "editHeading": "Edit gift",
+      "type": "Gift type",
+      "product": "Product",
+      "productHelp": "A product from your store. Shopify tracks its stock.",
+      "custom": "Custom",
+      "customHelp": "Not a product, such as a sticker pack.",
+      "productLimit": "You can offer up to 20 product gifts. Remove one to add another.",
+      "chooseProduct": "Choose product",
+      "change": "Change",
+      "cost": "cost {{amount}}",
+      "noCost": "no cost per item",
+      "noCostHelp": "Results can't price this gift until the product has a cost per item.",
+      "openProduct": "Open product",
+      "notOnline": {
+        "heading": "{{name}} isn't on the Online Store",
+        "body": "The cart can't add a product the Online Store doesn't sell. Make it available there, even if it's only a gift."
+      },
+      "deleted": {
+        "heading": "{{name}} was deleted",
+        "body": "Choose another product, or remove this gift."
+      },
+      "name": "Name",
+      "nameHelp": "Shoppers see the name exactly as typed. Write it like a product title.",
+      "photo": "Photo",
+      "addPhoto": "Add photo",
+      "dropPhoto": "or drop an image here",
+      "uploading": "Uploading {{file}}",
+      "uploadFailed": "{{file}} couldn't upload.",
+      "wrongFile": "Use a JPG, PNG, or WebP under 20 MB.",
+      "removePhoto": "Remove photo",
+      "description": "Short description",
+      "descriptionHelp": "One line under the gift's name.",
+      "count": "Items in the gift",
+      "countHelp": "Sets how the cart words the gift.",
+      "wordingOne": "Shoppers see “a free {{name}}” in the cart.",
+      "wordingMore": "Shoppers see “free {{name}}” in the cart.",
+      "plural": "Write the name as a plural.",
+      "value": "Value",
+      "valueHelp": "Shown struck through beside Free. Blank shows Free alone.",
+      "giftCost": "Cost",
+      "giftCostHelp": "Your cost for the whole gift, used in Results.",
+      "packNote": "Custom gifts aren't added to orders. Pack them from the shopper's choice under Additional details.",
+      "cancel": "Cancel",
+      "add": "Add gift",
+      "done": "Done",
+      "chooseProductError": "Choose a product",
+      "enterName": "Enter a name",
+      "duplicate": "This product is already a gift in this tier",
+      "retry": "Try again",
+      "stock": "{{count}} in stock",
+      "remove": "Remove gift"
+    }
   }
 }

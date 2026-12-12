@@ -105,9 +105,9 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   template shows a card preview in place of photos; see [Gift card page](shopify-gift-card-page.md).
 - Back in stock: while the chosen variant is sold out, `snippets/product-restock.liquid` shows the Pen's back-in-stock
   form under the buy row: a heading naming the size, one line on what we send, then the email field and Notify me.
-  `assets/product-restock.js` sends the email to the store's STOQ app through STOQ's signup endpoint, named by the
-  shop's domain, so signups and restock emails stay in STOQ. The section's **Show the back-in-stock form** setting
-  turns it on. Keep STOQ's own app embed off on this theme, or its button shows as well.
+  `assets/product-restock.js` signs the email up with Merchant Kit through its app proxy, `/apps/merchant-kit/restock`
+  on the store's own domain, and Merchant Kit sends the email when the variant is back. The section's **Show the
+  back-in-stock form** setting turns it on.
 - One module with the buttons at most, chosen by the product's `custom.buy_box_module`: Complete the kit for uniform
   pieces, Add to your order for weapons and masks, or else Bundle and save for small parts. See
   [Buy box modules](shopify-buy-box-modules.md).

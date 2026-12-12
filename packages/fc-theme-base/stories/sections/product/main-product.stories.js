@@ -137,7 +137,7 @@ const renderSection = (variantId) => {
   })({ restock_form: true, sticky_bar: buyBarOn });
 };
 
-// Back-in-stock signups the stories sent, with STOQ's answer: the email `fail@example.com` gets an error.
+// Back-in-stock signups the stories sent to Merchant Kit's app proxy: the email `fail@example.com` gets an error.
 const signups = [];
 // The lines each add to the cart asked for. The cart never answers, so the button keeps showing its progress.
 const cartAdds = [];
@@ -151,11 +151,11 @@ const serveVariants = () => {
   const storeFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
-    if (url.hostname === 'app.stoqapp.com') {
+    if (url.pathname === '/apps/merchant-kit/restock') {
       const body = JSON.parse(init.body);
-      signups.push({ headers: init.headers, body });
-      const intents = body.customer.email === 'fail@example.com' ? [] : [{ id: signups.length }];
-      return new Response(JSON.stringify({ intents, errors: intents.length ? [] : ['Signup failed'] }), { status: intents.length ? 201 : 200 });
+      signups.push(body);
+      const failed = body.email === 'fail@example.com';
+      return Response.json(failed ? { error: 'unavailable' } : { ok: true }, { status: failed ? 503 : 200 });
     }
     if (url.pathname === '/cart/add') {
       const items = init.body.getAll('items[][id]').map((id, index) => [Number(id), Number(init.body.getAll('items[][quantity]')[index])]);
@@ -376,10 +376,7 @@ export const BackInStockSignup = {
     await userEvent.click(notify);
     await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Thanks. We’ll email you when it’s back.'));
     await expect(canvas.queryByRole('textbox', { name: 'Email' })).toBeNull();
-    const { headers, body } = signups.at(-1);
-    await expect(headers['X-Shopify-Shop-Domain']).toBe('example.myshopify.com');
-    await expect(body.intent).toMatchObject({ shopify_variant_id: 9208, channel: 'email', quantity: 1, source: 'api' });
-    await expect(body.customer.email).toBe('fencer@example.com');
+    await expect(signups.at(-1)).toEqual({ variant_id: '9208', email: 'fencer@example.com' });
   },
 };
 

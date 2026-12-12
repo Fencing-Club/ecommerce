@@ -1,0 +1,133 @@
+/* The email editor's layout and the few pieces Polaris's components don't draw: the columns, which keep the preview in
+   view, the code editors' sizes, variable chips, the preview's frame and the segmented tabs. Two columns start where
+   `wideEditor` in EmailEditor.tsx says. See docs/emails.md. */
+
+.email-editor__columns {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 960px) {
+  .email-editor__columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .email-editor__preview {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+/* The body's editor has a scroll box of its own beside the preview, and grows with its content on phones, so the page
+   scrolls instead. */
+.email-code--body .cm-editor {
+  min-height: 240px;
+}
+
+@media (min-width: 960px) {
+  .email-code--body .cm-editor {
+    height: min(62vh, 540px);
+  }
+}
+
+.email-variable {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #f1f1f1;
+  color: #8250df;
+  font:
+    12px/16px "Roboto Mono",
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+}
+
+.email-variable-row__sample {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.email-preview__stage {
+  padding: 24px;
+  background: #f1f1f1;
+}
+
+.email-preview__stage[data-device="phone"] {
+  padding-inline: 12px;
+}
+
+.email-preview__frame {
+  display: block;
+  width: 100%;
+  margin-inline: auto;
+  border: 0;
+  background: #ffffff;
+}
+
+.email-preview__stage[data-device="phone"] .email-preview__frame {
+  width: 375px;
+  max-width: 100%;
+}
+
+.segmented-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #ebebeb;
+}
+
+.segmented-tabs--fill {
+  display: flex;
+}
+
+.segmented-tabs--fill .segmented-tabs__tab {
+  flex: 1;
+}
+
+.segmented-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #616161;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.segmented-tabs__tab[aria-selected="true"] {
+  background: #ffffff;
+  color: #303030;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.segmented-tabs__tab:focus-visible {
+  outline: 2px solid #005bd3;
+  outline-offset: 1px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

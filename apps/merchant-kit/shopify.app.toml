@@ -1,6 +1,7 @@
 # Merchant Kit: storefront features that extend Shopify for any store, built for the Shopify App Store. Today it runs
-# Bundle and save offers: a discount function and its settings panel, with the app's pages in an embedded admin that
-# its Worker serves. The Worker also keeps product pages in step when offers change outside the app.
+# Bundle and save offers, a discount function and its settings panel, and back-in-stock alerts, with the app's pages
+# in an embedded admin that its Worker serves. The Worker also keeps product pages in step when offers change outside
+# the app, and sends the alerts.
 # Public app "Merchant Kit" in the Fencing Club organization on the Dev Dashboard. See docs/README.md for releasing it.
 client_id = "c8087a9a1300c63084ee7565d4e90bdc"
 name = "Merchant Kit"
@@ -21,11 +22,26 @@ embedded_app_direct_api_access = true
 [webhooks]
 api_version = "2026-10"
 
-# The sync Worker rebuilds the storefront copy when any discount changes, and forgets the shop's tokens when the app is
-# uninstalled. See docs/sync-worker.md.
+# The sync Worker rebuilds the storefront copy when any discount or shipping profile changes, and forgets the shop's
+# tokens when the app is uninstalled. Shipping profiles hold the free shipping rate Rewards manages. See
+# docs/sync-worker.md.
 [[webhooks.subscriptions]]
-topics = ["discounts/create", "discounts/update", "discounts/delete", "app/uninstalled"]
+topics = [
+  "discounts/create",
+  "discounts/update",
+  "discounts/delete",
+  "profiles/create",
+  "profiles/update",
+  "profiles/delete",
+  "app/uninstalled"
+]
 uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
+
+# Stock coming back at a location sends the back-in-stock alerts it makes due. See docs/back-in-stock.md.
+[[webhooks.subscriptions]]
+topics = ["inventory_levels/update"]
+uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
+filter = "available:>0"
 
 # The sync Worker adds the custom gifts a shopper chose to each new order, so packing slips and invoices list them. The
 # webhook carries only the order's ID; the Worker reads the rest. See docs/rewards.md.
@@ -34,18 +50,39 @@ topics = ["orders/create"]
 uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 include_fields = ["admin_graphql_api_id"]
 
-# The privacy webhooks every public app answers. The app keeps no customer data, and a shop's redaction drops its
-# tokens. See docs/sync-worker.md.
+# The privacy webhooks every public app answers. A customer's redaction drops their back-in-stock requests, and a
+# shop's erases everything the app holds for it. See docs/sync-worker.md.
 [[webhooks.subscriptions]]
 compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
 uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
 
 [access_scopes]
-# write_discounts: the admin needs it to create and edit the app's discounts, and the settings panel lists every
-# bundle offer with it to rebuild the storefront copy.
-# read_products: the panel's product and collection pickers, and their titles, and the Offers page's product check.
+# write_discounts: the admin needs it to create and edit the app's discounts, including the Rewards discount, and the
+# settings panel lists every bundle offer with it to rebuild the storefront copy.
+# read_products: the panel's product and collection pickers, and their titles, the Offers page's product check, the
+# Rewards page's gift products, and each variant's price, stock and page for back-in-stock alerts.
+# read_inventory: a gift product's stock and cost per item, and the stock changes that send back-in-stock alerts.
+# read_legal_policies: whether the store has a refund policy, which the Structured data page shows.
 # read_orders and write_order_edits: the sync Worker reads each new order and adds the custom gifts its shopper chose.
-scopes = "read_orders,read_products,write_discounts,write_order_edits"
+# write_shipping: Rewards keeps its free rate in the shipping zones. It covers reading them too, for the zones, rates
+# and fulfillment time that store facts take from Shopify.
+# write_delivery_customizations: the free shipping rate's customer rule.
+# write_validations: the Rewards checkout rule, which stops gifts a cart hasn't earned.
+# write_files: a custom gift's photo, uploaded to the store's Files.
+# read_customers: the store's customer tags, which the Rewards page suggests for its customer rules.
+# write_app_proxy: Shopify requires it of every app with an app proxy, and stores approve it.
+scopes = "read_legal_policies,read_orders,read_products,write_discounts,write_order_edits,write_shipping,write_delivery_customizations,write_validations,write_files,read_inventory,read_customers,write_app_proxy"
+
+# Shoppers ask for back-in-stock alerts, and unsubscribe from them, at /apps/merchant-kit on the shop's own storefront,
+# which Shopify passes to the Worker with a signature. See docs/back-in-stock.md.
+[app_proxy]
+url = "https://merchant-kit-sync.hoa-preview.workers.dev/proxy"
+subpath = "merchant-kit"
+prefix = "apps"
+
+# What the app proxy's pages contact besides the store: nothing. They're plain markup in the store's own theme.
+[network_access]
+allowed_sources = []
 
 [auth]
 redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]
@@ -57,6 +94,14 @@ type = "json"
 name = "Bundle and save offer"
 access.admin = "merchant_read_write"
 access.storefront = "none"
+
+# Store facts: what the Structured data page saves, kept in step with Shopify's shipping settings. The structured data
+# app embed reads them, and so can any theme, as shop.metafields['app--459324915713'].store_facts. Only the app writes
+# them. See docs/store-facts.md.
+[shop.metafields.app.store_facts]
+type = "json"
+name = "Store facts"
+access.admin = "merchant_read"
 
 # Rewards: free shipping and gift tiers. See docs/rewards.md.
 # The Rewards page's settings: the gift tiers, both rewards' dates and customer rules, and the free rates it manages.

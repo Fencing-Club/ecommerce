@@ -1,16 +1,15 @@
 # The Rewards page
 
-Planned, not built yet. The design is the Rewards area on the Merchant Kit page of `FencingClubWebsite.pen`. What the
-settings do is in [Rewards](rewards.md).
+Built, except Results and the theme banner, which come with the results database and the theme app extension. The
+design is the Rewards area on the Merchant Kit page of `FencingClubWebsite.pen`. What the settings do is in
+[Rewards](rewards.md). The code is in `admin/src/rewards/`, with the reads and saves it shares with the sync Worker in
+`shared/rewardsAdmin.ts` and `shared/rewardsShipping.ts`.
 
 ## Where it lives
 
-Rewards is the app home's second page, beside Bundle and save, under **Apps > Merchant Kit** in the admin's
-navigation (`s-app-nav`). It's built from Polaris web components and uses App Bridge's save bar.
-
-Shopify only lets custom apps build their home as an admin UI extension, so a public app's home is a page the app
-serves itself, embedded in the admin. The app home is moving to one, served by [the sync Worker](sync-worker.md), and
-the Offers page moves with it from its extension on `admin.app.home.render`. Rewards needs that move first.
+Rewards is the [embedded admin](embedded-admin.md)'s second page, at `/rewards`, listed with Bundle and save under
+**Apps > Merchant Kit** in the admin's navigation (`s-app-nav`). It's built from Polaris web components and uses App
+Bridge's save bar and product picker.
 
 ## Layout
 

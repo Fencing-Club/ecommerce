@@ -1,0 +1,105 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { adminCall, fakeWorld, otherShop, testEnv } from "./fakes"
+
+let env: Awaited<ReturnType<typeof testEnv>>
+let world: ReturnType<typeof fakeWorld>
+
+beforeEach(async () => {
+  env = await testEnv()
+  world = fakeWorld()
+  vi.stubGlobal("fetch", world.fetch)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+const addDomain = (domain: unknown, forShop?: string) =>
+  adminCall(env, "/sender", { method: "POST", body: { domain } }, forShop)
+
+const status = async () => (await adminCall(env, "/sender")).json()
+
+describe("a shop's sending domain", () => {
+  it("has none to start with", async () => {
+    expect(await status()).toBeNull()
+  })
+
+  it("is added to Resend with tracking off, and gives the DNS records to add", async () => {
+    const response = await addDomain(" HTTPS://Mail.Fencing.Test/ ")
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      sender: { domain: "mail.fencing.test", verified: false, fromName: "", mailbox: "alerts" },
+      status: "not_started",
+      records: [expect.objectContaining({ type: "TXT", name: "resend._domainkey" })]
+    })
+    expect([...world.state.domains.values()]).toEqual([{ name: "mail.fencing.test", status: "not_started" }])
+  })
+
+  it.each(["localhost", "fencing-test.myshopify.com", "merchant.workers.dev", "no-dot", "192.168.0.1", 42])(
+    "refuses %s",
+    async (domain) => {
+      const response = await addDomain(domain)
+      expect(response.status).toBe(400)
+      expect(await response.json()).toEqual({ error: "invalid-domain" })
+    }
+  )
+
+  it("can't be a domain another shop holds", async () => {
+    await addDomain("fencing.test")
+    const response = await addDomain("fencing.test", otherShop)
+    expect(response.status).toBe(409)
+    expect(await response.json()).toEqual({ error: "domain-taken" })
+  })
+
+  it("can't adopt a domain already in Resend that the app didn't add", async () => {
+    world.state.domains.set("outside", { name: "fencing.test", status: "verified" })
+    expect(await (await addDomain("fencing.test")).json()).toEqual({ error: "domain-taken" })
+  })
+
+  it("is one per shop", async () => {
+    await addDomain("fencing.test")
+    expect(await (await addDomain("other.test")).json()).toEqual({ error: "has-domain" })
+  })
+
+  it("is verified once Resend finds its records", async () => {
+    await addDomain("fencing.test")
+    for (const domain of world.state.domains.values()) {
+      domain.status = "verified"
+    }
+    const response = await adminCall(env, "/sender/verify", { method: "POST" })
+    expect(await response.json()).toMatchObject({ sender: { verified: true }, status: "verified" })
+  })
+
+  it("sends as the name and mailbox staff set", async () => {
+    await addDomain("fencing.test")
+    const response = await adminCall(env, "/sender", {
+      method: "PUT",
+      body: { fromName: " Fencing Club ", mailbox: "Restock" }
+    })
+    expect(await response.json()).toMatchObject({ fromName: "Fencing Club", mailbox: "restock" })
+  })
+
+  it.each([
+    ["a name with angle brackets", { fromName: "<Club>", mailbox: "alerts" }],
+    ["a mailbox with a space", { fromName: "Club", mailbox: "back in stock" }],
+    ["no mailbox", { fromName: "Club" }]
+  ])("refuses %s", async (_, body) => {
+    await addDomain("fencing.test")
+    const response = await adminCall(env, "/sender", { method: "PUT", body })
+    expect(await response.json()).toEqual({ error: "invalid-address" })
+  })
+
+  it("is removed from Resend too, which frees it for another shop", async () => {
+    await addDomain("fencing.test")
+    expect((await adminCall(env, "/sender", { method: "DELETE" })).status).toBe(204)
+    expect(await status()).toBeNull()
+    expect(world.state.domains.size).toBe(0)
+    expect((await addDomain("fencing.test", otherShop)).status).toBe(200)
+  })
+
+  it("can't be verified or named before it's added", async () => {
+    expect(await (await adminCall(env, "/sender/verify", { method: "POST" })).json()).toEqual({ error: "no-domain" })
+    const named = await adminCall(env, "/sender", { method: "PUT", body: { fromName: "Club", mailbox: "alerts" } })
+    expect(await named.json()).toEqual({ error: "no-domain" })
+  })
+})

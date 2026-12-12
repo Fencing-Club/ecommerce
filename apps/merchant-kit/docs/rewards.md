@@ -1,7 +1,9 @@
 # Rewards
 
 Being built. Checkout's three functions and the settings they read are in (`shared/rewards.ts`,
-`shared/rewardsCheckout.ts` and `extensions/rewards-*`); the Rewards page, the storefront copy and the blocks come next.
+`shared/rewardsCheckout.ts` and `extensions/rewards-*`), and so are [the Rewards page](rewards-page.md) and the
+storefront copy, which the page and [the sync Worker](sync-worker.md) keep in step. The theme blocks and Results come
+next.
 This page is the spec for what Rewards does; [the Rewards page](rewards-page.md) covers the admin page staff set it on.
 
 Rewards gives shoppers free shipping or a free gift once their cart reaches an amount. Staff set both on one Rewards
@@ -270,8 +272,7 @@ it changed:
 
 - when anyone opens the Rewards page, and after each save there;
 - through [the sync Worker](sync-worker.md), when any discount changes (`discounts/create`, `discounts/update`,
-  `discounts/delete`, which it already hears) or any shipping profile changes (`profiles/create`, `profiles/update`,
-  `profiles/delete`, which it adds);
+  `discounts/delete`) or any shipping profile changes (`profiles/create`, `profiles/update`, `profiles/delete`);
 - and once a day, which catches a webhook Shopify gave up on.
 
 ## On the storefront
@@ -367,12 +368,14 @@ progress states" board on the Cart page.
 
 Rewards adds:
 
-- `read_shipping` and `write_shipping`, for the free shipping rates and the profile webhooks;
+- `write_shipping`, for the free shipping rates and the profile webhooks;
 - `write_delivery_customizations`, to hide the free rate from customers a rule leaves out;
 - `write_validations`, to make the validation;
 - `write_files`, to upload custom gift photos;
-- `read_themes`, to check the live theme shows rewards;
-- `read_orders` and `read_inventory`, for results and product gifts' cost per item;
+- `read_inventory`, for product gifts' stock and cost per item;
+- `read_customers`, for the customer tags the page suggests, until `write_customers` covers it;
+- `read_themes`, to check the live theme shows rewards, with the theme app extension;
+- `read_orders` and `write_order_edits`, to add custom gifts to new orders, and `read_orders` for results;
 - `write_customers`, to tag customers who got a gift.
 
 The order webhooks need Shopify's approval for protected customer data, even though the app keeps none. The product
