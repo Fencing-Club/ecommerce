@@ -226,6 +226,11 @@
   color: var(--muted-foreground);
 }
 
+/* The Support band block, when it's shown, spans the column. */
+.search-results__empty-support {
+  width: 100%;
+}
+
 /* Page result row */
 
 .ui-page-result-row {

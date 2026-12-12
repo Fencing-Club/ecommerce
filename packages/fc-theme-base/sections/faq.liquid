@@ -1,9 +1,9 @@
 {{ 'section-faq.css' | asset_url | stylesheet_tag }}
-{{ 'component-support-band.css' | asset_url | stylesheet_tag }}
 
 {%- comment -%}
   The questions come from the page's FAQ topics (`custom.faq_topics`): each topic is a title over a list of Question
-  entries, so a question is written once and can be linked from a product, a collection or another page too.
+  entries, so a question is written once and can be linked from a product, a collection or another page too. A static
+  Support band block closes the page.
 {%- endcomment -%}
 {%- assign faq_topics = page.metafields.custom.faq_topics.value -%}
 
@@ -48,12 +48,7 @@
   </div>
 
   <div class="faq-page__contact">
-    {%- render 'ui-support-band',
-      heading: section.settings.contact_heading,
-      text: section.settings.contact_text,
-      primary_label: section.settings.contact_label,
-      primary_url: pages.contact.url
-    -%}
+    {%- content_for 'block', type: 'support-band', id: 'support-band' -%}
   </div>
 </div>
 
@@ -78,27 +73,13 @@
       "id": "subtitle",
       "label": "t:sections.faq.settings.subtitle.label",
       "default": "Everything about shipping, returns, discounts, programs, sizing, gear, and who we are, in one place."
-    },
-    { "type": "header", "content": "t:sections.faq.settings.contact.content" },
-    {
-      "type": "text",
-      "id": "contact_heading",
-      "label": "t:sections.faq.settings.contact_heading.label",
-      "default": "Questions?"
-    },
-    {
-      "type": "textarea",
-      "id": "contact_text",
-      "label": "t:sections.faq.settings.contact_text.label",
-      "default": "Cannot find the answer you are looking for? Contact us. We are happy to help."
-    },
-    {
-      "type": "text",
-      "id": "contact_label",
-      "label": "t:sections.faq.settings.contact_label.label",
-      "default": "Contact us"
     }
   ],
-  "presets": [{ "name": "t:sections.faq.name" }]
+  "presets": [
+    {
+      "name": "t:sections.faq.name",
+      "blocks": [{ "type": "support-band", "id": "support-band", "static": true }]
+    }
+  ]
 }
 {% endschema %}

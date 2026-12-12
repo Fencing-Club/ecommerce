@@ -7,12 +7,13 @@ import { templateSection } from '../../templates.js';
 // Shopify's search filters, as Search & Discovery sets them up for products.
 const filters = (on = {}) => [f.availability(), f.price(), f.protection(on.protection), f.fie(), f.brand(on.brand)];
 
-const results = (search) => templateSection('search', 'main-search', { variables: { search }, globals: { routes: collectionMenu.routes } });
+const results = (search, blocks) => templateSection('search', 'main-search', { variables: { search }, globals: { routes: collectionMenu.routes }, blocks });
 
 /**
  * `sections/main-search.liquid` as `templates/search.json` sets it up: the search form and result count, the matching
  * products with the filter drawer and sort, then pages and Journal articles. Shopify drops pages and articles once a
- * product filter is on, so a notice says so. With no results it suggests the main menu's categories.
+ * product filter is on, so a notice says so. With no results it suggests the main menu's categories and links to the
+ * contact page. Its Support band block, under that, starts hidden.
  */
 export default {
   title: 'Sections/Search/Results',
@@ -66,5 +67,16 @@ export const NoResults = {
     await expect(canvas.getByText('Check the spelling, or try a broader term.')).toBeVisible();
     await expect(canvas.getAllByRole('link', { name: 'Weapons' })[0]).toHaveAttribute('href', '/collections/weapons');
     await expect(canvas.getByRole('link', { name: 'Contact us' })).toBeVisible();
+    await expect(canvas.queryByRole('heading', { name: 'Looking for something we no longer stock?' })).toBeNull();
+  },
+};
+
+/** With its Support band block shown, the band follows the help prompt, with the 404 page's copy. */
+export const NoResultsWithSupportBand = {
+  render: results(searchPage({ terms: 'trampoline', products: [] }), { 'support-band': { disabled: false } }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Looking for something we no longer stock?' })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Browse all gear' })).toHaveAttribute('href', '/collections/all');
+    await expect(canvas.getAllByRole('link', { name: 'Contact us' })).toHaveLength(2);
   },
 };

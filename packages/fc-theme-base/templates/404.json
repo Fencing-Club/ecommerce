@@ -1,7 +1,21 @@
 {
   "sections": {
     "main": {
-      "type": "main-404"
+      "type": "main-404",
+      "blocks": {
+        "support-band": {
+          "type": "support-band",
+          "static": true,
+          "settings": {
+            "heading": "Looking for something we no longer stock?",
+            "text": "Tell us the model and we'll tell you what replaced it, or find you the closest equivalent.",
+            "primary_label": "Contact us",
+            "primary_link": "shopify://pages/contact",
+            "secondary_label": "Browse all gear",
+            "secondary_link": "shopify://collections/all"
+          }
+        }
+      }
     }
   },
   "order": [

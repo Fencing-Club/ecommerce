@@ -9,10 +9,19 @@
       "settings": {
         "kicker": "Help center",
         "heading": "Frequently asked questions",
-        "subtitle": "Everything about shipping, returns, discounts, programs, and who we are, in one place.",
-        "contact_heading": "Questions?",
-        "contact_text": "Cannot find the answer you are looking for? Contact us. We are happy to help.",
-        "contact_label": "Contact us"
+        "subtitle": "Everything about shipping, returns, discounts, programs, and who we are, in one place."
+      },
+      "blocks": {
+        "support-band": {
+          "type": "support-band",
+          "static": true,
+          "settings": {
+            "heading": "Questions?",
+            "text": "Cannot find the answer you are looking for? Contact us. We are happy to help.",
+            "primary_label": "Contact us",
+            "primary_link": "shopify://pages/contact"
+          }
+        }
       }
     }
   },

@@ -286,6 +286,10 @@
               <span>{{ section.settings.empty_help_prompt | escape }}</span>
               {%- render 'ui-link', label: contact_label, url: pages.contact.url, icon: 'arrow-right' -%}
             </p>
+
+            <div class="search-results__empty-support">
+              {%- content_for 'block', type: 'support-band', id: 'support-band' -%}
+            </div>
           </div>
         {%- endif -%}
 
@@ -335,6 +339,10 @@
     {
       "type": "paragraph",
       "content": "t:sections.main-search.settings.no_results_info.content"
+    },
+    {
+      "type": "paragraph",
+      "content": "t:sections.main-search.settings.support_info.content"
     },
     {
       "type": "text",

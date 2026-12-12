@@ -81,6 +81,10 @@ only settings that belong to the whole section, such as a carousel's timing. Eve
 - In a section, `section.blocks` lists only its theme blocks, without the static ones. Each one's `type` reads as
   `@theme` and its `settings` are empty, so a section can count its blocks with `section.blocks.size` but can't read
   them. What it needs from them comes from their rendered output.
+- A block can't read the variables its section assigns, and only a static block takes arguments
+  (`{% content_for 'block', type: '_buy-gallery', id: 'gallery', viewer_id: viewer_id %}`). A block works out what it
+  needs from `product`, `section.id`, `section.settings` and other global objects, or from a snippet both share. The
+  stories' Liquid passes section variables to blocks, so check this on the store.
 - A section's `{% stylesheet %}` goes into the `styles.css` bundle that every page loads, ahead of the CSS files
   sections link. CSS that only one page uses stays out of it: the homepage sections and their private blocks keep
   theirs in `assets/section-home.css`, and the About sections and theirs in `assets/section-about.css`. Each of those
@@ -141,6 +145,10 @@ children: `_contact-topics` holds the `_contact-topic` cards above the form, sho
 and `_contact-answers` shows the page's [Question entries](shopify-questions.md) below it as quick answers, through
 `ui-contact-quick-answer`, with its heading and the link to the FAQ page. The page heading, the form and the direct contact column stay section
 settings, and its breadcrumbs are the Breadcrumbs section too.
+
+The Product section's buy box is private `_buy-*` blocks with the static photos beside them, and takes app blocks and
+the shared Text, Link, Button, Notice, Trust line, Feature and Group blocks between them. Its stock and trust lines
+are children of the static `_buy-list` inside Buy buttons. See [product page](shopify-product-page.md#blocks).
 
 Some sections belong to no one page, so new pages can be built from them in the editor. Each is a static header group
 over its blocks, with its CSS in its own `{% stylesheet %}`:

@@ -3,8 +3,8 @@ import { collectionMenu } from '../../fixtures.js';
 import { templateSection } from '../../templates.js';
 
 /**
- * `sections/main-404.liquid` as `templates/404.json` sets it up, with its schema's defaults: a search, a link home and
- * a card for gear the store no longer stocks, which links to the contact page and all products.
+ * `sections/main-404.liquid` as `templates/404.json` sets it up: a search, a link home and a static Support band block
+ * for gear the store no longer stocks, which links to the contact page and all products.
  */
 export default {
   title: 'Sections/404/Page not found',
@@ -23,8 +23,9 @@ export const Default = {
   },
 };
 
-export const WithoutSupportCard = {
-  args: { show_support_band: false },
+/** Hiding the Support band block in the editor leaves the band out. */
+export const HiddenSupportBand = {
+  render: templateSection('404', 'main-404', { globals: { routes: collectionMenu.routes }, blocks: { 'support-band': { disabled: true } } }),
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('heading', { name: 'Looking for something we no longer stock?' })).toBeNull();
   },

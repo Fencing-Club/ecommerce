@@ -1,5 +1,9 @@
 {{ 'section-main-404.css' | asset_url | stylesheet_tag }}
-{{ 'component-support-band.css' | asset_url | stylesheet_tag }}
+
+{%- comment -%}
+  A search and a link home, then a static Support band block for gear the store no longer stocks. Hiding the block in
+  the editor leaves the band out.
+{%- endcomment -%}
 
 <section class="not-found">
   <div class="not-found__hero">
@@ -28,22 +32,9 @@
     </div>
   </div>
 
-  {%- if section.settings.show_support_band -%}
-    <div class="not-found__support">
-      {%- assign contact_url = section.settings.support_primary_url | default: pages.contact.url -%}
-      {%- assign browse_url = section.settings.support_secondary_url
-        | default: routes.all_products_collection_url
-      -%}
-      {%- render 'ui-support-band',
-        heading: section.settings.support_heading,
-        text: section.settings.support_text,
-        primary_label: section.settings.support_primary_label,
-        primary_url: contact_url,
-        secondary_label: section.settings.support_secondary_label,
-        secondary_url: browse_url
-      -%}
-    </div>
-  {%- endif -%}
+  <div class="not-found__support">
+    {%- content_for 'block', type: 'support-band', id: 'support-band' -%}
+  </div>
 </section>
 
 {% schema %}
@@ -81,53 +72,6 @@
       "id": "home_label",
       "label": "t:sections.main_404.settings.home_label.label",
       "default": "Back to homepage"
-    },
-    { "type": "header", "content": "t:sections.main_404.settings.support.content" },
-    {
-      "type": "checkbox",
-      "id": "show_support_band",
-      "label": "t:sections.main_404.settings.show_support_band.label",
-      "default": true
-    },
-    {
-      "type": "text",
-      "id": "support_heading",
-      "label": "t:sections.main_404.settings.support_heading.label",
-      "default": "Looking for something we no longer stock?",
-      "visible_if": "{{ section.settings.show_support_band }}"
-    },
-    {
-      "type": "textarea",
-      "id": "support_text",
-      "label": "t:sections.main_404.settings.support_text.label",
-      "default": "Tell us the model and we'll tell you what replaced it, or find you the closest equivalent.",
-      "visible_if": "{{ section.settings.show_support_band }}"
-    },
-    {
-      "type": "text",
-      "id": "support_primary_label",
-      "label": "t:sections.main_404.settings.support_primary_label.label",
-      "default": "Contact us",
-      "visible_if": "{{ section.settings.show_support_band }}"
-    },
-    {
-      "type": "url",
-      "id": "support_primary_url",
-      "label": "t:sections.main_404.settings.support_primary_url.label",
-      "visible_if": "{{ section.settings.show_support_band }}"
-    },
-    {
-      "type": "text",
-      "id": "support_secondary_label",
-      "label": "t:sections.main_404.settings.support_secondary_label.label",
-      "default": "Browse all gear",
-      "visible_if": "{{ section.settings.show_support_band }}"
-    },
-    {
-      "type": "url",
-      "id": "support_secondary_url",
-      "label": "t:sections.main_404.settings.support_secondary_url.label",
-      "visible_if": "{{ section.settings.show_support_band }}"
     }
   ]
 }

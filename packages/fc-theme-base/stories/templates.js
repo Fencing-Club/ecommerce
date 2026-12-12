@@ -36,17 +36,19 @@ const isAppBlock = (type) => type.startsWith('shopify://apps/');
 /**
  * The blocks a section or block holds in a template, in their order, split into the ones it renders with
  * `{% content_for 'blocks' %}` and its static ones. Each is `{ id, type, settings, blocks, static_blocks }`, with its
- * settings read from the block's schema: a theme block's own, or the section's for blocks its schema declares.
+ * settings read from the block's schema: a theme block's own, or the section's for blocks its schema declares. A hidden
+ * block is left out, and a hidden static block is marked `disabled`, so `content_for` renders nothing for it.
  */
 function templateBlocks(container, sectionBlocks = []) {
-  const entries = Object.entries(container.blocks ?? {}).filter(([, block]) => !block.disabled && !isAppBlock(block.type));
+  const entries = Object.entries(container.blocks ?? {}).filter(([, block]) => !isAppBlock(block.type));
   const convert = ([id, block]) => {
     const source = blockSource(block.type);
     const schema = source ? schemaOf(source) : (sectionBlocks.find((own) => own.type === block.type) ?? {});
     const nested = templateBlocks(block, sectionBlocks);
-    return { id, type: block.type, settings: resolveSettings(schema.settings, block.settings), blocks: nested.blocks, static_blocks: nested.static_blocks };
+    const converted = { id, type: block.type, settings: resolveSettings(schema.settings, block.settings), blocks: nested.blocks, static_blocks: nested.static_blocks };
+    return block.disabled ? { ...converted, disabled: true } : converted;
   };
-  const dynamic = new Map(entries.filter(([, block]) => !block.static));
+  const dynamic = new Map(entries.filter(([, block]) => !block.static && !block.disabled));
   const order = (container.block_order ?? [...dynamic.keys()]).filter((id) => dynamic.has(id));
   return {
     blocks: order.map((id) => convert([id, dynamic.get(id)])),
@@ -75,18 +77,20 @@ const pageContext = (name) => {
 /**
  * A story `render` function for one section of a template or section group, set up as the store has it. Its args
  * replace the section's settings. `variables` adds the page's objects, such as `product` or `collection`, and
- * `globals` replaces defaults such as `request`.
+ * `globals` replaces defaults such as `request`. `blocks` changes the template's blocks by id, such as
+ * `{ 'support-band': { disabled: false } }` to show a hidden one.
  *
  * @param {string} name A template or section group: `index`, `page.about`, `metaobject/size_chart`, `header-group`.
  * @param {string} key The section's key in the file, or its type when only one section has it.
- * @param {{ variables?: Record<string, unknown>, globals?: Record<string, unknown> }} [options]
+ * @param {{ variables?: Record<string, unknown>, globals?: Record<string, unknown>, blocks?: Record<string, object> }} [options]
  */
-export function templateSection(name, key, { variables = {}, globals = {} } = {}) {
+export function templateSection(name, key, { variables = {}, globals = {}, blocks: changes = {} } = {}) {
   const file = fileOf(name);
   const matches = file.sections[key] ? [key] : Object.keys(file.sections).filter((id) => file.sections[id].type === key);
   if (matches.length !== 1) throw new Error(`${name} has ${matches.length} sections of type ${key}; name one by its key`);
   const [id] = matches;
-  const entry = file.sections[id];
+  const stored = file.sections[id];
+  const entry = { ...stored, blocks: Object.fromEntries(Object.entries(stored.blocks ?? {}).map(([blockId, block]) => [blockId, { ...block, ...changes[blockId] }])) };
   const schema = schemaOf(sectionSource(entry.type));
   const ownBlocks = (schema.blocks ?? []).filter((own) => own.name);
   const { blocks, static_blocks } = templateBlocks(entry, ownBlocks);

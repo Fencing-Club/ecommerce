@@ -1,0 +1,61 @@
+{% doc %}
+  A dark band with a heading, a line of text and up to two buttons, through ui-support-band: the closing call to get in
+  touch on the FAQ, 404 and search pages. The primary button links to the Contact page unless it's given a link.
+
+  @example
+  {% content_for 'block', type: 'support-band', id: 'support-band' %}
+{% enddoc %}
+{%- assign primary_url = block.settings.primary_link | default: pages.contact.url -%}
+{%- render 'ui-support-band',
+  heading: block.settings.heading,
+  text: block.settings.text,
+  primary_label: block.settings.primary_label,
+  primary_url: primary_url,
+  secondary_label: block.settings.secondary_label,
+  secondary_url: block.settings.secondary_link,
+  additional_props: block.shopify_attributes
+-%}
+
+{% schema %}
+{
+  "name": "t:blocks.support_band.name",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:blocks.support_band.settings.heading.label",
+      "default": "t:blocks.support_band.settings.heading.default"
+    },
+    {
+      "type": "textarea",
+      "id": "text",
+      "label": "t:blocks.support_band.settings.text.label",
+      "default": "t:blocks.support_band.settings.text.default"
+    },
+    {
+      "type": "text",
+      "id": "primary_label",
+      "label": "t:blocks.support_band.settings.primary_label.label",
+      "default": "t:blocks.support_band.settings.primary_label.default"
+    },
+    {
+      "type": "url",
+      "id": "primary_link",
+      "label": "t:blocks.support_band.settings.primary_link.label",
+      "info": "t:blocks.support_band.settings.primary_link.info"
+    },
+    {
+      "type": "text",
+      "id": "secondary_label",
+      "label": "t:blocks.support_band.settings.secondary_label.label"
+    },
+    {
+      "type": "url",
+      "id": "secondary_link",
+      "label": "t:blocks.support_band.settings.secondary_link.label",
+      "info": "t:blocks.support_band.settings.secondary_link.info"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.support_band.name" }]
+}
+{% endschema %}
