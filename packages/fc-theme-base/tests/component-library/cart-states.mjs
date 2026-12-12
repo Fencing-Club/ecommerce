@@ -118,8 +118,11 @@ export const rewardsCopy = (tiers = cartGifts()) => ({
   freeShipping: { startsAt: null, endsAt: null, customers: null, minimums: [{ minimum: 150, countries: ['US'] }] },
   gifts: { startsAt: null, endsAt: null, customers: null, oncePerCustomer: false, tiers },
 });
-// The shop as the theme reads it, with the copy in Merchant Kit's app metafield.
-export const rewardsShop = copy => ({ currency: 'USD', metafields: { 'app--459324915713': { 'storefront-rewards': { value: copy } } } });
+// The shop as the theme reads it, with the copy in Merchant Kit's app metafield, beside any of the app's other ones.
+export const rewardsShop = (copy, metafields = {}) => ({
+  currency: 'USD',
+  metafields: { ...metafields, 'app--459324915713': { ...metafields['app--459324915713'], 'storefront-rewards': { value: copy } } },
+});
 
 // Each state names the cart it starts from. `client` states are finished by cart-states.js in the browser.
 export const cartStates = [

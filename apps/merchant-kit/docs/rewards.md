@@ -150,8 +150,8 @@ place:
 
 - a gift line whose cart dropped below the tier, whose gift was turned off, that holds more than one unit, or that
   isn't free, such as when a code that doesn't combine with Rewards replaced it, or the dates or customer rule leave it
-  out. A line is free when the Rewards discount's own allocation covers one unit; the allocation carries the
-  discount's `rewards-configuration`, which is how the validation knows it.
+  out. A line is free when its discounts cover it. That's the Rewards discount, or another discount that makes the gift
+  free just as well; telling them apart would take each discount's metafield, which the input query can't afford.
 - a custom gift's cart attribute set while the cart is below that tier, the gift is off, the dates have passed or the
   rule leaves it out. Shoppers can change cart attributes themselves, so checkout checks them too. The attribute is
   named for the tier's amount, such as `Free gift at $175`, and the copy gives each tier's name.

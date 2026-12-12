@@ -77,13 +77,10 @@
                   "type": "_buy-pickup",
                   "settings": {}
                 },
-                "returns": {
-                  "type": "trust-line",
+                "signals": {
+                  "type": "_trust-signals",
                   "settings": {
-                    "content": "custom",
-                    "icon": "rotate-ccw",
-                    "text": "Free returns",
-                    "detail": "30 days in the US"
+                    "place": "product"
                   }
                 }
               },
@@ -91,7 +88,7 @@
                 "stock",
                 "shipping",
                 "pickup",
-                "returns"
+                "signals"
               ]
             }
           }

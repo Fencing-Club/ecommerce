@@ -21,8 +21,8 @@ Price, Variant picker, Add to your order, Bundle and save, Buy buttons, Rewards 
 them merchants can add app blocks and the shared Text, Link, Button, Notice, Trust line, Feature and Group blocks, such
 as a note or a link under Add to cart.
 
-Buy buttons holds the static `_buy-list`: the Stock line, Shipping estimate and Trust line blocks under the buttons,
-one line each, Free returns by default. A ul can't hold the wrappers Shopify puts around blocks, so the list role
+Buy buttons holds the static `_buy-list`: the Stock line, Shipping estimate, Pickup and Trust signals blocks under the
+buttons, one line each, where Trust line blocks can join them. A ul can't hold the wrappers Shopify puts around blocks, so the list role
 goes on the list and the listitem role on each wrapper.
 
 A section can't pass its variables to its blocks or read their types, so each block works out what it shows from the
@@ -70,8 +70,8 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   [tooltip](shopify-tooltip.md). An option with only one value has no picker;
   Specifications shows it instead.
 - `snippets/product-stock-line.liquid`: a dot and the stock, with how many are left at five or fewer, first in the
-  list under the buttons, with the ships row and the trust lines (Free returns by default), so one group says whether it's in stock, when it
-  arrives and how returns work. Stock is in Woodinville when the variant is available at a location that offers pickup; Shopify lists
+  list under the buttons, with the ships row and the trust lines (the trust signals set to Product pages by default),
+  so one group says whether it's in stock, when it arrives and how returns work. Stock is in Woodinville when the variant is available at a location that offers pickup; Shopify lists
   locations without pickup, such as the partner warehouse, too, so stock there reads as the partner warehouse.
 - `snippets/product-ships-line.liquid`: the ships row, under the stock line. Woodinville stock
   counts down to the day's cutoff and ships that business day. Partner warehouse stock ships a set number of business
@@ -95,7 +95,8 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   variant is in stock, Shopify's express checkout button follows. It buys only this product, so it hides while the
   buy box holds extras it would leave out: ticked add-ons, or Bundle and save's Mix and match rows.
   Shopify draws Buy with Shop Pay. Where Shop Pay is off, its plain Buy it now takes the primary button's look
-  (UI/Express checkout in `assets/component-ui.css`). The stock line, the ships row and the trust lines follow.
+  (UI/Express checkout in `assets/component-ui.css`). The stock line, the ships row and the trust lines follow:
+  the signals set to Product pages in Merchant Kit ([trust signals](shopify-trust-signals.md)) and any Trust line blocks.
 - Quantity rules, for a B2B buyer whose catalog sets them: the quantity starts at the minimum and steps by the
   increment, and `snippets/product-quantity-rules.liquid` puts one line under the buy row with the rules that apply,
   such as Minimum of 10, increments of 5, maximum of 100, then Volume pricing with a row per price break. Other

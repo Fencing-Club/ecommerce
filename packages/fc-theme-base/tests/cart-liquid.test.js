@@ -96,7 +96,8 @@ describe('order summary', () => {
     expect(row.querySelector('[data-shipping-codes]')).not.toBeNull();
     expect(row.hasAttribute('data-free')).toBe(false);
     expect(row.hasAttribute('data-code-free')).toBe(false);
-    expect([...page.querySelectorAll('.fc-trust [role="listitem"]')].map(text)).toEqual(['Free 30-day returns', 'Secure checkout']);
+    // The cart's Trust signals block lists the signals set to Cart in Merchant Kit.
+    expect([...page.querySelectorAll('.fc-trust li')].map(text)).toEqual(['Free 30-day returns', 'Secure checkout']);
     const note = page.querySelector('.fc-total__note');
     expect(text(note.querySelector('[data-shipping-note="paid"]'))).toBe('Shipping and taxes calculated at checkout');
     expect(text(note.querySelector('[data-shipping-note="free"]'))).toBe('Taxes calculated at checkout');

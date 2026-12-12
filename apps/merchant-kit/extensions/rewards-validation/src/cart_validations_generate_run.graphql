@@ -61,15 +61,11 @@ query CartInput(
       value
     }
     lines {
-      id
       quantity
       reward: attribute(key: "_reward") {
         value
       }
       cost {
-        amountPerQuantity {
-          amount
-        }
         subtotalAmount {
           amount
         }
@@ -77,11 +73,6 @@ query CartInput(
       discountAllocations {
         discountedAmount {
           amount
-        }
-        discountApplication {
-          rewards: metafield(namespace: "$app", key: "rewards-configuration") {
-            type
-          }
         }
       }
       merchandise {

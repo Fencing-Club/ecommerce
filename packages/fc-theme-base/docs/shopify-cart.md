@@ -28,7 +28,9 @@ notification popup is gone too.
   products, with Change gift.
 - `cart-summary`: discount code and order note buttons (`cart-extras`), summary rows (`cart-breakdown`), the total
   with the checkout note under it on the left and the savings on the right, checkout (`cart-checkout`) with the
-  [express checkout](#express-checkout) buttons under it, and the view's Trust lines block, small [trust lines](shopify-trust-line.md). The items subtotal shows only when it differs from the total, and the Shipping row only when shipping is free.
+  [express checkout](#express-checkout) buttons under it, and the view's Trust lines block, small: the signals set to
+  Cart in Merchant Kit ([trust signals](shopify-trust-signals.md)) and any [trust lines](shopify-trust-line.md). The
+  items subtotal shows only when it differs from the total, and the Shipping row only when shipping is free.
   The checkout note says shipping and taxes are calculated at checkout, or only taxes once shipping is free.
 - `cart-message`: the empty cart and the load failed message, each a `ui-message` (an icon in a circle, a heading, a
   line of text and buttons), which quick view also uses when a product doesn't load. `cart-popular` shows the first three
@@ -157,6 +159,7 @@ the cart page carry `data-rewards-theme`, which keeps Merchant Kit's Rewards emb
   is excluded.
 - The announcement bar's free shipping announcement, the free shipping [trust line](shopify-trust-line.md) and quick
   view read the same minimum through `cart-free-shipping`, so they show only to shoppers the cart gives free shipping.
+- Trust signals read the same copy ([trust signals](shopify-trust-signals.md)).
 - Reward amounts only appear where the theme reads them from the copy: the progress and the gift panels. Fixed copy,
   such as the empty message, never names an amount.
 - Gift cards in the cart count toward the minimum, as they do for Shopify's rates.

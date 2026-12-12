@@ -8,6 +8,8 @@ import defaultMessages from "../locales/en.default.json"
 type Messages = { [key: string]: string | Messages }
 
 export type I18n = {
+  /** The admin user's language, such as `en` or `fr-CA`, for names that `Intl` gives, such as countries. */
+  locale: string
   translate: Translate
   formatNumber(value: number, options?: Intl.NumberFormatOptions): string
   formatCurrency(amount: number, options: { currency: string }): string
@@ -35,13 +37,20 @@ export type AdminApi = {
   intents: { invoke?: typeof shopify.intents.invoke }
   /** The admin's ID token, which the app's Worker checks to know the shop. */
   idToken(): Promise<string>
-  /** Shows or hides a page's `ui-save-bar`, which also keeps staff from leaving with unsaved changes. */
-  saveBar: { show(id: string): Promise<void>; hide(id: string): Promise<void> }
+  /**
+   * Shows or hides a page's `ui-save-bar`, by its ID, which also keeps staff from leaving with unsaved changes.
+   * `leaveConfirmation` waits until the page has none before it moves to another view: while a save bar shows, the
+   * admin asks staff to save or discard first, and it doesn't resolve until they do.
+   */
+  saveBar: { show(id: string): Promise<void>; hide(id: string): Promise<void>; leaveConfirmation(): Promise<void> }
   /** Opens Shopify's variant picker, and gives the variant chosen, or null when staff close it. */
   pickVariant(): Promise<{ id: string; title: string } | null>
-  /** The app's client ID, which deep links to the theme editor name the app embed by. */
+  /** The app's client ID, which deep links to the theme editor name the app embed and blocks by. */
   appId: string
 }
+
+/** What App Bridge reads from a save bar's main button, which Preact's button type doesn't list. */
+export const saveBarAttributes = (saving: boolean) => ({ variant: "primary", ...(saving ? { loading: "" } : {}) })
 
 /** A translation file's entry, such as `prices.each`, or undefined. */
 function lookup(messages: Messages, key: string) {
@@ -76,6 +85,7 @@ export function createI18n(locale: string, messages: Messages = defaultMessages)
     })
   }
   return {
+    locale,
     translate,
     formatNumber: (value, options) => new Intl.NumberFormat(locale, options).format(value),
     formatCurrency: (amount, { currency }) =>
@@ -113,7 +123,11 @@ export function appBridgeApi(): AdminApi {
     toast: { show: (message, options) => void shopify.toast.show(message, options) },
     intents: { invoke: shopify.intents.invoke?.bind(shopify.intents) },
     idToken: () => shopify.idToken(),
-    saveBar: { show: (id) => shopify.saveBar.show(id), hide: (id) => shopify.saveBar.hide(id) },
+    saveBar: {
+      show: (id) => shopify.saveBar.show(id),
+      hide: (id) => shopify.saveBar.hide(id),
+      leaveConfirmation: () => shopify.saveBar.leaveConfirmation()
+    },
     pickVariant: async () => {
       const [variant] = (await shopify.resourcePicker({ type: "variant", action: "select", multiple: false })) ?? []
       return variant ? { id: variant.id, title: variant.displayName } : null
