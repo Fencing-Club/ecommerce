@@ -13,6 +13,8 @@ const orderGiftsQuery = `#graphql
     }
     order(id: $id) {
       presentmentCurrencyCode
+      merchantEditable
+      merchantEditableErrors
       customAttributes {
         key
         value
@@ -37,6 +39,10 @@ type OrderGifts = {
   shop: { currencyCode: string; rewardsSettings: { jsonValue: unknown } | null }
   order: {
     presentmentCurrencyCode: string
+    /** False for an order Shopify won't edit, such as a cancelled or archived one. */
+    merchantEditable: boolean
+    /** Why Shopify won't edit the order. */
+    merchantEditableErrors: string[]
     customAttributes: OrderAttribute[]
     lineItems: {
       pageInfo: { hasNextPage: boolean; endCursor: string | null }
@@ -117,7 +123,8 @@ async function readOrder(query: AdminQuery, id: string) {
 /**
  * Adds each custom gift the order's shopper chose as a free, untaxed item that ships, in one order edit that doesn't
  * email the shopper. A gift the order already has as a custom item isn't added again, so an event the queue delivers
- * twice adds it once.
+ * twice adds it once. An order Shopify won't edit, such as a cancelled one, never will, so it gets a warning and no
+ * gifts rather than an error that would retry the event.
  */
 export async function addCustomGiftsToOrder(query: AdminQuery, orderId: string) {
   const found = await readOrder(query, orderId)
@@ -130,6 +137,11 @@ export async function addCustomGiftsToOrder(query: AdminQuery, orderId: string) 
     (name) => !customTitles.has(name)
   )
   if (missing.length === 0) {
+    return
+  }
+  if (!order.merchantEditable) {
+    const reasons = order.merchantEditableErrors.join(" ")
+    console.warn(`Added no custom gifts to ${orderId}, which Shopify won't let the app edit: ${reasons}`)
     return
   }
   const { orderEditBegin } = await request<BeginEdit>(query, beginEditMutation, { id: orderId })
