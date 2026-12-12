@@ -1,0 +1,23 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "t:name"
+description = "t:description"
+handle = "rewards-delivery"
+uid = "a762d6e4-067a-f7a6-baa5-f463fc11b5ec087c12f6"
+type = "function"
+
+# Free shipping's customer rule: hides the free rate from customers the rule leaves out. See docs/rewards.md.
+[[extensions.targeting]]
+target = "cart.delivery-options.transform.run"
+input_query = "src/cart_delivery_options_transform_run.graphql"
+# The rule, on the delivery customization, also gives the query the customer tags it checks.
+input_variables = { namespace = "$app", key = "rewards-configuration" }
+export = "cart-delivery-options-transform-run"
+
+[extensions.build]
+command = ""
+path = "dist/function.wasm"
+# The CLI's own typegen needs a package.json here, which pnpm would treat as a project without the codegen binary.
+# See docs/development.md.
+typegen_command = "pnpm exec graphql-code-generator --config codegen.json"

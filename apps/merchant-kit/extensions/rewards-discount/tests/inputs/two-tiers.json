@@ -1,0 +1,47 @@
+{
+  "presentmentCurrencyRate": "1.0",
+  "cart": {
+    "buyerIdentity": null,
+    "lines": [
+      {
+        "id": "gid://shopify/CartLine/1",
+        "quantity": 2,
+        "reward": null,
+        "cost": { "subtotalAmount": { "amount": "300.0" } },
+        "merchandise": { "__typename": "ProductVariant", "id": "gid://shopify/ProductVariant/1" }
+      },
+      {
+        "id": "gid://shopify/CartLine/2",
+        "quantity": 1,
+        "reward": { "value": "t1" },
+        "cost": { "subtotalAmount": { "amount": "15.0" } },
+        "merchandise": { "__typename": "ProductVariant", "id": "gid://shopify/ProductVariant/11" }
+      },
+      {
+        "id": "gid://shopify/CartLine/3",
+        "quantity": 2,
+        "reward": { "value": "t2" },
+        "cost": { "subtotalAmount": { "amount": "50.0" } },
+        "merchandise": { "__typename": "ProductVariant", "id": "gid://shopify/ProductVariant/21" }
+      }
+    ]
+  },
+  "discount": {
+    "discountClasses": ["PRODUCT"],
+    "metafield": {
+      "jsonValue": {
+        "tiers": [
+          { "id": "t1", "minimum": 175, "variantIds": ["gid://shopify/ProductVariant/11"] },
+          {
+            "id": "t2",
+            "minimum": 275,
+            "variantIds": ["gid://shopify/ProductVariant/21", "gid://shopify/ProductVariant/22"]
+          }
+        ],
+        "match": null,
+        "customerTags": [],
+        "limitTags": []
+      }
+    }
+  }
+}

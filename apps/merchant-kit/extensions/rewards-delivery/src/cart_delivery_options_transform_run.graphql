@@ -1,0 +1,20 @@
+query CartInput($customerTags: [String!]) {
+  cart {
+    buyerIdentity {
+      customer {
+        inRule: hasAnyTag(tags: $customerTags)
+      }
+    }
+    deliveryGroups {
+      deliveryOptions {
+        handle
+        title
+      }
+    }
+  }
+  deliveryCustomization {
+    metafield(namespace: "$app", key: "rewards-configuration") {
+      jsonValue
+    }
+  }
+}
