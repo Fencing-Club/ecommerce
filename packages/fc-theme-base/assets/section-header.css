@@ -509,6 +509,12 @@
   min-height: 0;
 }
 
+/* Sticky header: Always. The section is already `position: sticky`, so it stays at the top of the screen once the
+   page above it scrolls away. Where it floats over a hero, sticky-header.js pins it instead. */
+.section-header:has(> sticky-header[data-sticky-type='always']) {
+  top: 0;
+}
+
 .shopify-section-header-sticky .header__heading-logo {
   max-height: 0;
   opacity: 0;
@@ -608,10 +614,17 @@
     z-index: 4;
   }
 
-  .header-group--overlay .shopify-section-header-sticky {
+  /* The floating group is only as tall as the header, so sticky can't move the header inside it: a pinned header is
+     fixed instead. Sticky header: Always pins it while it's still see-through, until the shopper is past it. */
+  .header-group--overlay .shopify-section-header-sticky,
+  .header-group--overlay .shopify-section-header-pinned {
     position: fixed;
     right: 0;
     left: 0;
+  }
+
+  .header-group--overlay .shopify-section-header-pinned {
+    top: 0;
   }
 
   .header-group--overlay .shopify-section-header-sticky .header-wrapper,

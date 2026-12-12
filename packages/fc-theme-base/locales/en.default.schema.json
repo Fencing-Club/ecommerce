@@ -430,6 +430,12 @@
         },
         "customer_account_menu": {
           "content": "Manage customer accounts in [theme settings](/editor?context=theme&category=customer%20accounts)."
+        },
+        "sticky_header_type": {
+          "label": "Sticky header",
+          "options__on_scroll_up": "On scroll up",
+          "options__always": "Always",
+          "options__none": "Off"
         }
       }
     },
@@ -672,20 +678,6 @@
         },
         "muted_background": {
           "label": "Muted background"
-        }
-      }
-    },
-    "disclosures": {
-      "name": "Disclosures",
-      "settings": {
-        "paragraph": {
-          "content": "Required safety warnings and regulatory disclosures for this product."
-        },
-        "heading": {
-          "label": "Heading"
-        },
-        "open_by_default": {
-          "label": "Open by default"
         }
       }
     },
@@ -2111,6 +2103,20 @@
         },
         "text": {
           "label": "Text"
+        }
+      }
+    },
+    "product_disclosures": {
+      "name": "Disclosures",
+      "settings": {
+        "source": {
+          "content": "Shows the product's required safety warnings and regulatory disclosures that are set to show on the product page."
+        },
+        "heading": {
+          "label": "Heading"
+        },
+        "open_by_default": {
+          "label": "Open by default"
         }
       }
     }

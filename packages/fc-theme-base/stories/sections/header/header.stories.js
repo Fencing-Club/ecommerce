@@ -1,5 +1,5 @@
-import { expect, within } from 'storybook/test';
-import { loadStylesheet } from '../../liquid.js';
+import { expect, waitFor, within } from 'storybook/test';
+import { loadScript, loadStylesheet } from '../../liquid.js';
 import { templateSection } from '../../templates.js';
 
 /**
@@ -61,5 +61,67 @@ export const WithoutSelectors = {
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('button', { name: /United States/ })).toBeNull();
     await expect(canvas.queryByRole('button', { name: /English/ })).toBeNull();
+  },
+};
+
+// The homepage's header over a dark page to scroll: the header floats over the hero from 990px, as the layout's
+// `header-group--overlay` sets it up there. base.css hides an empty div, so the page is a span.
+const overHeroPage = (stickyType) => ({
+  parameters: OverHeroPhoto.parameters,
+  globals: OverHeroPhoto.globals,
+  loaders: [loadScript('sticky-header.js')],
+  decorators: [(story) => `<div class="header-group header-group--overlay">${story()}</div><span style="display: block; height: 300vh; background: #18181b"></span>`],
+  render: OverHeroPhoto.render,
+  args: { sticky_header_type: stickyType },
+});
+
+const logo = (canvas) => within(canvas.getByRole('link', { name: 'Fencing Club' })).getByRole('img', { name: 'Fencing Club' });
+const onScreen = (canvas) => canvas.getByRole('banner').getBoundingClientRect().bottom > 0;
+const atTop = (canvas) => canvas.getByRole('banner').getBoundingClientRect().top >= 0;
+
+/** Scrolls a pixel at a time towards `step`'s sign until `check` passes, so the header sees a scroll in that direction. */
+const scrollUntil = async (from, step, check) => {
+  let y = from;
+  await waitFor(() => {
+    window.scrollTo(0, (y += step));
+    check();
+  });
+};
+
+/**
+ * Sticky header: On scroll up, the store's setting. The header leaves as the shopper scrolls down and comes back,
+ * solid, when they scroll up. At the top of the page it's see-through over the hero again.
+ */
+export const StickyOnScrollUp = {
+  ...overHeroPage('on-scroll-up'),
+  play: async ({ canvas }) => {
+    await scrollUntil(1200, 1, () => expect(onScreen(canvas)).toBe(false));
+    await scrollUntil(1000, -1, () => expect(atTop(canvas) && onScreen(canvas)).toBe(true));
+    await expect(logo(canvas)).toHaveAttribute('src', expect.not.stringContaining('fencing-club-logo-light'));
+    window.scrollTo(0, 0);
+    await waitFor(() => expect(logo(canvas)).toHaveAttribute('src', expect.stringContaining('fencing-club-logo-light')));
+  },
+};
+
+/** Sticky header: Always. The header stays at the top of the screen and turns solid once the shopper is past it. */
+export const StickyAlways = {
+  ...overHeroPage('always'),
+  play: async ({ canvas }) => {
+    await scrollUntil(1200, 1, () => {
+      expect(atTop(canvas) && onScreen(canvas)).toBe(true);
+      expect(logo(canvas)).toHaveAttribute('src', expect.not.stringContaining('fencing-club-logo-light'));
+    });
+    window.scrollTo(0, 0);
+    await waitFor(() => expect(logo(canvas)).toHaveAttribute('src', expect.stringContaining('fencing-club-logo-light')));
+  },
+};
+
+/** Sticky header: Off. The header scrolls away with the page and stays see-through over the hero. */
+export const StickyOff = {
+  ...overHeroPage('none'),
+  play: async ({ canvas }) => {
+    await scrollUntil(1200, 1, () => expect(onScreen(canvas)).toBe(false));
+    await expect(logo(canvas)).toHaveAttribute('src', expect.stringContaining('fencing-club-logo-light'));
+    window.scrollTo(0, 0);
   },
 };

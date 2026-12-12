@@ -154,6 +154,10 @@
         "guides": {
           "type": "_product-guides",
           "settings": {}
+        },
+        "disclosures": {
+          "type": "_product-disclosures",
+          "settings": {}
         }
       },
       "block_order": [
@@ -162,16 +166,10 @@
         "care",
         "reviews",
         "questions",
-        "guides"
+        "guides",
+        "disclosures"
       ],
       "settings": {}
-    },
-    "disclosures": {
-      "type": "disclosures",
-      "settings": {
-        "padding_top": 36,
-        "padding_bottom": 0
-      }
     },
     "related-products": {
       "type": "related-products",
@@ -185,7 +183,6 @@
     "breadcrumbs",
     "main",
     "details",
-    "disclosures",
     "related-products"
   ]
 }
