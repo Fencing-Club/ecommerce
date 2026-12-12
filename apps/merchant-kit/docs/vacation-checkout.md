@@ -32,7 +32,9 @@ When orders are paused, `extensions/vacation-checkout`, a checkout validation fu
 something to ship: "We're away through Jan 4, so checkout is closed. It opens again on Jan 5." Every way of ordering
 online runs it, including Buy it now and Shop Pay. Carts with nothing to ship, such as gift cards, check out.
 
-Customers can still add to their cart, so the storefront notice and the Ship date block say when checkout opens.
+Shopify also runs the rule when items are added to or removed from the cart, and an error there would stop the change.
+The rule skips those, so customers can still fill their cart, and the storefront notice and the Ship date block say when
+checkout opens.
 
 Saving a paused vacation turns on the store's **Vacation checkout rule** (**Settings > Checkout > Checkout rules**), the
 same way.

@@ -4,11 +4,17 @@ The header renders the main menu twice: the mega menu (`snippets/header-mega-men
 drawer (`snippets/header-drawer.liquid`) for phones and tablets. CSS shows one or the other.
 
 The mega menu is always on the page, so its links are the ones search engines follow. The drawer keeps its copy of
-the menu, with its language and country pickers, inside a `<template>` until a shopper first opens it. `HeaderDrawer`
-in `assets/global.js` then builds the menu and wires its submenus. This keeps several hundred elements off every page.
+the menu, with its language and country pickers, inside a `<template>`. `HeaderDrawer` in `assets/global.js` builds
+the menu and wires its submenus once the page is idle on phones and tablets, where the drawer is the menu, so the first
+tap only slides it in. Desktops build it only if the drawer opens. Either way the parsed page skips several hundred
+elements.
 
-Anything that reads the drawer's menu has to wait for it to open, or call `renderContent()` on the `header-drawer`
+Anything that reads the drawer's menu has to wait for it to be built, or call `renderContent()` on the `header-drawer`
 first.
+
+Opening the drawer measures the header's bottom edge and sets it on the `header-drawer` as `--header-bottom-position`,
+so only the drawer restyles; its height is the rest of the screen, in `dvh`. The header's promo and utility rows,
+which phones hide while the drawer is open, come back only once it has slid away, so it doesn't jump as it closes.
 
 ## Mega menu panels
 

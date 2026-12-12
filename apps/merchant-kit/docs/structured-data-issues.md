@@ -28,8 +28,11 @@ back if it returns.
 
 A shop has one check at a time. Each check runs through the `CHECKS` queue: a message reads ten pages, five at once,
 then sends the next. A message that fails is retried twice; a check still running after two hours counts as failed.
-When a check can't read the store, a sitemap or a page, the Worker logs the address with the status and the address
-the answer ended at, or the error the request threw.
+When Shopify answers 429 (slow down) or 503, the check doesn't count the store or page as unreachable: it sends its
+message again after the answer's `Retry-After`, kept between 30 seconds and 15 minutes (two minutes when Shopify doesn't
+say), and the pages it didn't get stay for that message. A busy sitemap waits the same way, so its pages don't drop out
+of the list. A check still waiting after two hours ends as failed. When a check can't read the store, a sitemap or a
+page, the Worker logs the address with the status and the address the answer ended at, or the error the request threw.
 
 ## A store behind a password
 

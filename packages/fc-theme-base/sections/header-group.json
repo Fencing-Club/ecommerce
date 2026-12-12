@@ -51,11 +51,11 @@
         "announcement-bar-5": {
           "type": "_announcement",
           "settings": {
+            "content": "vacation",
             "title": "Traveling to our factories",
-            "message": "Orders ship from July 20",
             "tone": "vacation",
             "link": "shopify://pages/shipping-policy",
-            "link_label": "Shipping policy"
+            "link_label": "Learn more"
           }
         }
       },

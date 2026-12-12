@@ -1,15 +1,18 @@
 {% doc %}
-  The first three of Theme settings > Popular collections as photo tiles, suggested when the cart is empty. The
-  Popular collections block renders it.
+  The first three of Theme settings > Popular collections as photo tiles, suggested when the cart is empty and on a
+  gift card's own page. The Popular collections block and the gift card page render it. It loads its own stylesheet.
 
-  @param {string} heading - The heading over the tiles.
+  @param {string} [heading] - A small heading over the tiles. Leave it out when the page heads them itself.
   @param {string} [image_sizes] - The tiles' image sizes attribute. Default the drawer's fixed 150px tiles.
   @param {string} [attributes] - Extra attributes for the root, such as a block's shopify_attributes.
 {% enddoc %}
 {%- assign image_sizes = image_sizes | default: '150px' -%}
 {%- if settings.popular_collections != blank -%}
+  {{ 'component-popular-tiles.css' | asset_url | stylesheet_tag }}
   <div class="fc-popular" {{ attributes }}>
-    <h3 class="fc-popular__title">{{ heading | escape }}</h3>
+    {%- if heading != blank -%}
+      <h3 class="fc-popular__title">{{ heading | escape }}</h3>
+    {%- endif -%}
     <ul class="fc-popular__tiles" role="list">
       {%- for item in settings.popular_collections limit: 3 -%}
         {%- assign image = item.featured_image | default: item.image -%}

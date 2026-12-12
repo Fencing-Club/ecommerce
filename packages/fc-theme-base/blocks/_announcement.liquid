@@ -1,7 +1,10 @@
 {%- comment -%}
   One announcement in the announcement bar: a ui-banner in the announcement's tone. The bar fades between them.
   A free shipping announcement takes its minimum from Theme settings > Cart, as the cart does, and only shoppers who
-  get free shipping see it (snippets/cart-free-shipping.liquid).
+  get free shipping see it (snippets/cart-free-shipping.liquid). A vacation announcement takes its line from the
+  vacation set in Merchant Kit (snippets/vacation-text.liquid) and keeps its own title and link. It shows while the
+  vacation's notice runs: first in the rotation before the store is away, and the only announcement while it's away.
+  See docs/shopify-vacation.md.
 {%- endcomment -%}
 {%- liquid
   assign title = block.settings.title
@@ -19,6 +22,19 @@
       assign title = 'sections.announcement_bar.free_shipping_title' | t
       assign message = 'sections.announcement_bar.free_shipping_message' | t: amount: amount
     endif
+  elsif block.settings.content == 'vacation'
+    capture message
+      render 'vacation-text', text: 'notice'
+    endcapture
+    assign message = message | strip
+    assign shown = false
+    if message != blank
+      assign shown = true
+      capture phase
+        render 'vacation-phase'
+      endcapture
+      assign phase = phase | strip
+    endif
   endif
 -%}
 {%- if shown -%}
@@ -27,6 +43,11 @@
     data-carousel-slide
     role="group"
     aria-roledescription="{{ 'sections.announcement_bar.slide' | t }}"
+    {% if phase == 'soon' %}
+      data-carousel-first
+    {% elsif phase == 'away' %}
+      data-carousel-only
+    {% endif %}
     {{ block.shopify_attributes }}
   >
     {%- render 'ui-banner',
@@ -49,8 +70,10 @@
       opacity var(--duration-enter) var(--ease-in-out),
       visibility 0s linear var(--duration-enter);
   }
+  /* Until the carousel runs it shows the slide it starts on: the one that leads or stands alone, or else the first. */
   .announcement.is-active,
-  fc-carousel:not(:defined) > [data-carousel-track] > :first-child .announcement,
+  fc-carousel:not(:defined) > [data-carousel-track]:not(:has([data-carousel-first], [data-carousel-only])) > :first-child .announcement,
+  fc-carousel:not(:defined) .announcement:is([data-carousel-first], [data-carousel-only]),
   [data-carousel-track] > :only-child .announcement {
     opacity: 1;
     visibility: visible;
@@ -79,7 +102,8 @@
       "default": "custom",
       "options": [
         { "value": "custom", "label": "t:blocks.announcement.settings.content.options__custom" },
-        { "value": "free_shipping", "label": "t:blocks.announcement.settings.content.options__free_shipping" }
+        { "value": "free_shipping", "label": "t:blocks.announcement.settings.content.options__free_shipping" },
+        { "value": "vacation", "label": "t:blocks.announcement.settings.content.options__vacation" }
       ]
     },
     {
@@ -87,7 +111,7 @@
       "id": "title",
       "label": "t:blocks.announcement.settings.title.label",
       "default": "Hassle-free returns",
-      "visible_if": "{{ block.settings.content == 'custom' }}"
+      "visible_if": "{{ block.settings.content != 'free_shipping' }}"
     },
     {
       "type": "text",

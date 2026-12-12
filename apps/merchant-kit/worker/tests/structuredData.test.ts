@@ -49,7 +49,9 @@ function fakeStorefront() {
     /** The password that opens the store while it's closed, or null when it's open. */
     password: null as string | null,
     /** The paths visitors asked for, in order. */
-    visits: [] as string[]
+    visits: [] as string[],
+    /** How many more times Shopify answers each path with 429, asking the visitor to slow down. */
+    busy: new Map<string, number>()
   }
 
   const sitemapIndex = () =>
@@ -61,6 +63,11 @@ function fakeStorefront() {
       .join("")}</urlset>`
 
   function visit(path: string, cookie: string | null) {
+    const busy = state.busy.get(path) ?? 0
+    if (busy > 0) {
+      state.busy.set(path, busy - 1)
+      return answer(`${origin}${path}`, null, { status: 429, headers: { "retry-after": "60" } })
+    }
     if (state.password && !cookie?.includes("_shopify_essential=open")) {
       return answer(`${origin}/password`, html("Opening soon"))
     }
@@ -312,6 +319,58 @@ describe("ignoring an issue", () => {
     })
 
     expect((await view()).ignored).toMatchObject([{ pageId, page: { path: "/products/sword" } }])
+  })
+})
+
+describe("a store that asks the check to slow down", () => {
+  /** Runs the next message on the checks' queue, as Cloudflare would once its delay passes. */
+  async function runNextCheck() {
+    const message = env.CHECKS.messages.shift()
+    if (message) {
+      await worker.queue({ messages: [{ body: message, ack: () => undefined, retry: () => undefined }] }, env)
+    }
+  }
+
+  it("waits as long as Shopify asks, then checks the store", async () => {
+    store.state.busy.set("/", 1)
+
+    await firstCheck()
+
+    expect(env.CHECKS.delays).toContain(60)
+    expect((await view()).latest).toMatchObject({ status: "finished", planned: 4, done: 4, unreachable: 0 })
+  })
+
+  it("reads a page Shopify was too busy to send on the next try", async () => {
+    store.state.busy.set("/products/mask", 1)
+
+    await firstCheck()
+
+    expect((await view()).latest).toMatchObject({ status: "finished", planned: 4, done: 4, unreachable: 0 })
+    expect(store.state.visits.filter((path) => path === "/products/mask")).toHaveLength(1)
+  })
+
+  it("keeps the pages it knows when a sitemap is busy", async () => {
+    await firstCheck()
+    store.state.busy.set("/sitemap_products_1.xml?from=1&to=99", 1)
+    vi.setSystemTime(Date.now() + 60_000)
+
+    expect((await checkNow()).status).toBe(200)
+    await runChecks()
+
+    expect(await view()).toMatchObject({ pageCount: 4, latest: { status: "finished", done: 4 } })
+  })
+
+  it("ends as failed when the store stays busy past the two hours a check gets", async () => {
+    store.state.busy.set("/", Number.POSITIVE_INFINITY)
+    await summary()
+    await runNextCheck()
+    expect(await summary()).toMatchObject({ running: true })
+
+    vi.setSystemTime(Date.now() + 3 * 60 * 60 * 1000)
+    await runNextCheck()
+
+    expect((await view()).latest).toMatchObject({ status: "failed" })
+    expect(env.CHECKS.messages).toEqual([])
   })
 })
 

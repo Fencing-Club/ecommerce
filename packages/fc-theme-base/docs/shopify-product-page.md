@@ -159,7 +159,10 @@ saying what the product is missing and where to add it, left out of the links. S
 ## Scripts
 
 - `assets/product-options.js` loads the section again for each variant through the section rendering API, so price,
-  stock and buttons come from Liquid. On the product page it also puts `?variant=` in the address.
+  stock and buttons come from Liquid. On the product page it also puts `?variant=` in the address. Resting the pointer
+  on an option, focusing it or touching it starts that variant's fetch before the pick, and each variant is fetched
+  once per page. A cart change clears the kept sections, since stock and buttons depend on the cart, and an answer
+  for an option the shopper has since moved on from is dropped.
 - `assets/product-page.js` defines `<product-page>`. It opens the viewer, through `<photo-viewer>`
   (`assets/photo-viewer.js`), and Size guide's drawer, brings a picked
   variant's photo to the front, shows the buy bar and works out the ships line. Shopify's express checkout button is
@@ -175,7 +178,8 @@ saying what the product is missing and where to add it, left out of the links. S
   `Shopify.loadFeatures`.
 - `assets/photo-gallery.js` scrolls the gallery, the viewer and quick view's photos; its arrows go round, sliding the
   first photo in after the last as if it came next. `assets/photo-viewer.js` opens and closes the viewer, moves between photos with the
-  arrow keys and pauses videos.
+  arrow keys and pauses videos. The viewer's photos and thumbnails wait in templates until it first opens, so the
+  page doesn't build a second gallery at load.
 
 ## Stories
 

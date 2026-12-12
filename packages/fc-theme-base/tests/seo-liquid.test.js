@@ -432,6 +432,11 @@ describe('page title', () => {
     expect(renderText('meta-title', collection)).toBe('Masks &ndash; tagged &quot;Epee&quot; &ndash; Page 2 &ndash; Fencing Club');
     expect(renderText('meta-title', { page_title: 'Fencing Club', current_page: 1 })).toBe('Fencing Club');
   });
+
+  it("names a gift card's page without the masked code Shopify gives it", () => {
+    const giftCard = { request: { ...globals.request, page_type: 'gift_card' }, page_title: '•••• •••• •••• wh2d', current_page: 1 };
+    expect(renderText('meta-title', giftCard)).toBe('Your gift card &ndash; Fencing Club');
+  });
 });
 
 describe('social meta tags', () => {

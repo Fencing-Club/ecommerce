@@ -1,5 +1,5 @@
 import { expect } from 'storybook/test';
-import { loadStylesheet, snippet } from '../liquid.js';
+import { loadStylesheet, renderLiquid, snippet, vacationShop } from '../liquid.js';
 
 const woodinville = { available: true, pick_up_enabled: true, location: { address: { city: 'Woodinville', province_code: 'WA' } } };
 // Shopify lists the partner warehouse too, but it offers no pickup.
@@ -17,6 +17,7 @@ const preorder = (shipsBy) => ({
 
 
 const row = snippet('product-ships-line');
+const list = (html) => `<div class="product-page__trust" role="list"><div class="shopify-block" role="listitem">${html}</div></div>`;
 
 /**
  * `snippets/product-ships-line.liquid`: the product page's ships row, in the list under the buy buttons, where its
@@ -26,7 +27,7 @@ const row = snippet('product-ships-line');
 export default {
   title: 'Components/Product ships line',
   loaders: [loadStylesheet('section-main-product.css')],
-  render: (args) => `<div class="product-page__trust" role="list"><div class="shopify-block" role="listitem">${row(args)}</div></div>`,
+  render: (args) => list(row(args)),
 };
 
 export const Woodinville = {
@@ -62,5 +63,27 @@ export const SoldOut = {
   args: { variant: { available: false, store_availabilities: [woodinville] } },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('listitem')).toBeNull();
+  },
+};
+
+const away = vacationShop('away', 'keep');
+
+/** While the store is away on a vacation set in Merchant Kit, in-stock items ship on the vacation's ship date. */
+export const WhileAway = {
+  args: { variant: { available: true, store_availabilities: [woodinville] } },
+  render: (args) => list(renderLiquid('product-ships-line', args, { shop: away.shop })),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('listitem')).toHaveTextContent(`Ships ${away.dates.ships} We're away through ${away.dates.ends}`);
+  },
+};
+
+const paused = vacationShop('away', 'pause');
+
+/** With orders paused, the row says when checkout opens again. */
+export const WhileAwayOrdersPaused = {
+  args: { variant: { available: true, store_availabilities: [partnerWarehouse] } },
+  render: (args) => list(renderLiquid('product-ships-line', args, { shop: paused.shop })),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('listitem')).toHaveTextContent(`Checkout opens ${paused.dates.opens} We're away through ${paused.dates.ends}`);
   },
 };

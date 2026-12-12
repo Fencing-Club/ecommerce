@@ -2,7 +2,8 @@
   The buy box modules' dropdowns for one item: one per option of `product`, in the order the store lists them, each a
   small chip that shows the option's name before its value and starts on `variant`'s value. Options in `settled` get
   none, because the main item picks them. A hand option reads Hand, as on the product's own pickers. Each dropdown
-  carries its option's index in `data-option` for `assets/product-modules.js`.
+  carries its option's index in `data-option` for `assets/product-modules.js`. The caller loads `ui-select.js` once,
+  rather than every dropdown bringing it.
 
   @param {object} product - The product whose options the dropdowns pick.
   @param {object} variant - The variant the dropdowns start on.
@@ -45,7 +46,8 @@
       hide_label: true,
       prefix: option_name,
       options: choices,
-      additional_props: select_props
+      additional_props: select_props,
+      script: false
     -%}
   {%- endfor -%}
 </span>

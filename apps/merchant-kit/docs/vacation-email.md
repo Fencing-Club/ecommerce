@@ -37,5 +37,7 @@ store's five latest orders, each with the store's vacation dates, or dates a wee
 
 ## Permissions
 
-`read_orders` for the order topic, plus protected customer data: level 1, and the email and name fields at level 2.
-It's requested in the Dev Dashboard under **Settings > Protected customer data access**.
+`read_orders` for the order topic, plus protected customer data: level 1, and all four fields at level 2. The email
+reads the customer's email and first name. It reads no phone number or address, but Shopify gives an app the order's
+`statusPageUrl`, the order status link every template needs, only once it has the phone and address fields too. It's
+requested in the Dev Dashboard under **Settings > Protected customer data access**.
