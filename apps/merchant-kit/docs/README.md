@@ -31,7 +31,8 @@ serves those pages and keeps product pages in step when offers change elsewhere.
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
 - `extensions/rewards-discount`, `extensions/rewards-validation` and `extensions/rewards-delivery`: Rewards' gift
   discount, its checkout rule, and free shipping's customer rule.
-- `extensions/storefront`: the app's one theme app extension, with the Rewards embed, its blocks and their scripts.
+- `extensions/storefront`: the app's one theme app extension, with every storefront block and app embed: structured
+  data, and the Rewards embed with its blocks and their scripts.
 - `shared/rewards.ts` and `shared/rewardsCheckout.ts`: the Rewards settings, the storefront copy, and what each
   Rewards function reads.
 - `shared/rewardsAdmin.ts` and `shared/rewardsShipping.ts`: reading and saving Rewards, its free shipping rates and
@@ -40,8 +41,6 @@ serves those pages and keeps product pages in step when offers change elsewhere.
   Rewards page and `admin/src/structured-data` the Structured data page.
 - `vite.config.ts`: builds the embedded admin and the Worker together. `shopify.web.toml` runs them for
   `shopify app dev`.
-- `extensions/storefront`: the app's one theme app extension, with every storefront block and app embed, such as
-  structured data.
 - `shared/offer.ts`: the offer config every part reads, and its rules.
 - `shared/adminApi.ts`, `shared/storefrontOffers.ts`, `shared/coverage.ts`, `shared/preview.ts` and
   `shared/PackPriceTable.tsx`: the discount list, the storefront copy, the overlap check, and the pack price table,
