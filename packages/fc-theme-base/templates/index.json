@@ -221,7 +221,7 @@
         "card-1": {
           "type": "_pick-card",
           "settings": {
-            "image": "shopify://shop_images/starter-kits-featured-pick.jpg",
+            "image": "shopify://shop_images/starter-kit-club.jpg",
             "title": "Build Your Own Kit",
             "description": "Everything to get on the piste: uniform, blade, and mask bundled together."
           },
