@@ -55,7 +55,8 @@ function packDiscount(
 
 /**
  * Bundle and save: counts the cart lines the offer covers, per variant, per product or all together as the offer
- * says, and takes the discount of the biggest pack each count reaches off the lines in that count.
+ * says, and takes the discount of the biggest pack each count reaches off the lines in that count. A Rewards gift's
+ * line, marked with the `_reward` line property, never counts, so a free gift never completes a pack.
  */
 export function cartLinesDiscountsGenerateRun(input: CartInput): CartLinesDiscountsGenerateRunResult {
   const offer = parseOfferConfig(input.discount.metafield?.jsonValue)
@@ -65,7 +66,11 @@ export function cartLinesDiscountsGenerateRun(input: CartInput): CartLinesDiscou
 
   const groups = new Map<string, { count: number; lineIds: string[] }>()
   for (const line of input.cart.lines) {
-    if (line.merchandise.__typename !== "ProductVariant" || !covers(offer, line.merchandise.product)) {
+    if (
+      line.reward?.value ||
+      line.merchandise.__typename !== "ProductVariant" ||
+      !covers(offer, line.merchandise.product)
+    ) {
       continue
     }
     const key = countKey[offer.count](line.merchandise)

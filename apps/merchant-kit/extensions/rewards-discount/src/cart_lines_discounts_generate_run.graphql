@@ -1,0 +1,35 @@
+query CartInput($customerTags: [String!], $limitTags: [String!]) {
+  presentmentCurrencyRate
+  cart {
+    buyerIdentity {
+      customer {
+        inRule: hasAnyTag(tags: $customerTags)
+        limited: hasAnyTag(tags: $limitTags)
+      }
+    }
+    lines {
+      id
+      quantity
+      reward: attribute(key: "_reward") {
+        value
+      }
+      cost {
+        subtotalAmount {
+          amount
+        }
+      }
+      merchandise {
+        __typename
+        ... on ProductVariant {
+          id
+        }
+      }
+    }
+  }
+  discount {
+    discountClasses
+    metafield(namespace: "$app", key: "rewards-configuration") {
+      jsonValue
+    }
+  }
+}
