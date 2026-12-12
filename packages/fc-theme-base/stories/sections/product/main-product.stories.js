@@ -156,6 +156,7 @@ export const Default = {
     await expect(canvas.getByRole('group', { name: 'Size M' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: /^Add to cart/ })).toBeVisible();
     await expect(canvas.getByText(/calculated at checkout/)).toHaveTextContent('Shipping calculated at checkout');
+    await expect(canvas.queryByText('Unit price')).toBeNull();
     await expect(canvas.getByText('Free returns')).toBeVisible();
     await expect(canvas.getByText('30 days in the US')).toBeVisible();
   },
@@ -203,6 +204,17 @@ export const OnSale = {
     await userEvent.click(canvas.getByRole('radio', { name: 'S' }));
     await waitFor(() => expect(canvas.getByRole('group', { name: 'Size S' })).toBeVisible());
     await expect(canvas.queryByText('12% off')).toBeNull();
+  },
+};
+
+/** A product with a unit price, as the store's floor cable wire has, shows it under the price, above the shipping note. */
+export const UnitPrice = {
+  args: { store_product: 'body-cord-and-floor-cable-wire' },
+  play: async ({ canvas }) => {
+    const unitPrice = canvas.getByText('Unit price').parentElement;
+    await expect(unitPrice).toHaveTextContent('Unit price$1.00/ft');
+    const shipping = canvas.getByText(/calculated at checkout/);
+    await expect(unitPrice.compareDocumentPosition(shipping) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   },
 };
 

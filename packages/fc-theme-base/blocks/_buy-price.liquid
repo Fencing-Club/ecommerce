@@ -1,5 +1,5 @@
 {% doc %}
-  The buy box's price: the chosen variant's price, Shopify's Shop Pay Installments line, which `payment_terms` draws
+  The buy box's price: the chosen variant's price, its unit price when it has one, such as $1.00/ft, Shopify's Shop Pay Installments line, which `payment_terms` draws
   only on stores that offer them, and Shipping calculated at checkout, with Shipping linking to the shipping policy.
   A rule follows it.
 {% enddoc %}
@@ -10,7 +10,13 @@
 -%}
 <div class="product-page__block" {{ block.shopify_attributes }}>
   <div class="product-page__price">
-    {%- render 'ui-price', price: current.price, compare_at_price: current.compare_at_price, size: 'lg' -%}
+    {%- render 'ui-price',
+      price: current.price,
+      compare_at_price: current.compare_at_price,
+      unit_price: current.unit_price,
+      unit_price_measurement: current.unit_price_measurement,
+      size: 'lg'
+    -%}
     {%- form 'product', product, id: installments_id, class: 'product-page__installments' -%}
       <input type="hidden" name="id" value="{{ current.id }}">
       {{ form | payment_terms }}

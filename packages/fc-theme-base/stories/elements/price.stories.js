@@ -2,9 +2,10 @@ import { expect } from 'storybook/test';
 import { snippet } from '../liquid.js';
 
 /**
- * `snippets/ui-price.liquid`: a price, a badge and a unit price. On sale, the sale price leads and the regular price
- * follows it, struck through, to its right or, with `compare_position: 'above'`, above it, as the buy bar and Complete
- * the kit have it. Sizes: sm for product cards and the buy bar, md (default) for quick view, lg for the product page.
+ * `snippets/ui-price.liquid`: a price, a badge and, for a variant with a unit price, its price per unit under it. On
+ * sale, the sale price leads and the regular price follows it, struck through, to its right or, with
+ * `compare_position: 'above'`, above it, as the buy bar and Complete the kit have it. Sizes: sm for product cards and the
+ * buy bar, md (default) for quick view, lg for the product page.
  */
 export default {
   title: 'Elements/Price',
@@ -16,6 +17,7 @@ export const Default = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText('$45.00')).toBeVisible();
     await expect(canvas.queryByText('Regular price')).toBeNull();
+    await expect(canvas.queryByText('Unit price')).toBeNull();
   },
 };
 
@@ -28,8 +30,9 @@ export const Sale = {
   },
 };
 
+/** A variant sold by volume shows its price per 100ml under the price. */
 export const UnitPrice = {
-  args: { price: 1200, unit_price: '$2.40/100ml' },
+  args: { price: 1200, unit_price: 240, unit_price_measurement: { reference_value: 100, reference_unit: 'ml' } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Unit price').parentElement).toHaveTextContent('Unit price$2.40/100ml');
   },

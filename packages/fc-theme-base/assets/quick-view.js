@@ -1,16 +1,23 @@
 /**
  * Quick view: a product card's `[data-quick-view]` button opens the page's quick view dialog with that product's
- * `product-quick-view` section. Its photos are a `photo-gallery`, and picking a variant shows the variant's photo,
- * and adding to the cart closes the dialog so the toast can show. A request that fails says so, with Try again and the
- * product page.
+ * `product-quick-view` section. Its photos are a `photo-gallery`, and picking a variant shows the variant's photo and
+ * price, and adding to the cart closes the dialog so the toast can show. A request that fails says so, with Try again
+ * and the product page.
  */
 const sectionId = 'product-quick-view';
 
-/** Picking a variant shows its photo. */
-function watchGallery(content) {
+/**
+ * Picking a variant shows its photo. Its price, with any unit price, sits above `product-options`, so it takes its
+ * fresh markup from the fetched section.
+ */
+function watchVariants(content) {
   content.addEventListener('product-options:variant', (event) => {
     const mediaId = event.detail.variant.media;
     if (mediaId) content.querySelector('photo-gallery')?.showMedia(mediaId);
+  });
+  content.addEventListener('product-options:render', (event) => {
+    const fresh = event.detail?.page?.querySelector('[data-quick-view-price]');
+    if (fresh) content.querySelector('[data-quick-view-price]')?.replaceWith(document.importNode(fresh, true));
   });
 }
 
@@ -32,7 +39,7 @@ async function open(dialog, url, { retrying = false } = {}) {
     if (!content) throw new Error('Quick view returned no product');
     body.replaceChildren(document.adoptNode(content));
     dialog.setAttribute('aria-labelledby', content.dataset.titleId);
-    watchGallery(content);
+    watchVariants(content);
   } catch {
     const failed = dialog.querySelector('[data-quick-view-error]').content.cloneNode(true);
     failed.querySelector('[data-quick-view-fallback]').href = url;

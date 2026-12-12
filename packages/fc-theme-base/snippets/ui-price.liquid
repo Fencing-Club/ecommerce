@@ -5,7 +5,9 @@
   @param {number} price - The price in cents.
   @param {number} [compare_at_price] - The regular price in cents. Shown struck through only when higher than price.
   @param {string} [badge_label] - A short badge after the price, such as Sale.
-  @param {string} [unit_price] - A formatted unit price, such as $2.50/100g.
+  @param {number} [unit_price] - The variant's or line's unit price in cents.
+  @param {object} [unit_price_measurement] - Its unit_price_measurement. With one, the unit price shows under the
+    price, such as $2.50/100g.
   @param {string} [size] - sm for cards and lines, md (default), or lg for the product page.
   @param {string} [compare_position] - Where the struck-through compare-at price goes: right (default) or above.
   @param {boolean} [trim] - Drops .00 from whole amounts, so $89.00 reads $89.
@@ -41,10 +43,7 @@
       {%- render 'ui-badge', label: badge_label -%}
     {%- endif -%}
   </div>
-  {%- if unit_price != blank -%}
-    <p class="ui-price__unit">
-      <span class="visually-hidden">{{ 'products.product.price.unit_price' | t }}</span>
-      {{- unit_price | escape -}}
-    </p>
+  {%- if unit_price_measurement -%}
+    {%- render 'unit-price', price: unit_price, measurement: unit_price_measurement -%}
   {%- endif -%}
 </div>

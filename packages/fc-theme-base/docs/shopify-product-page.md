@@ -34,14 +34,17 @@ with nothing to show, such as a module the product doesn't use or an empty subti
 ## Parts
 
 - The heading: Shop all for the brand, the name, the subtitle from `custom.subtitle`, and the rating, whose review
-  count links to Reviews. Under the price, Shopify's `payment_terms` draws the Shop Pay Installments line, with the
-  installment price and the Shop Pay logo, only on stores that offer Shop Pay Installments. Elsewhere it draws
-  nothing. Under it, Shipping calculated at checkout links Shipping to the store's Shipping policy page, or to
-  Shopify's shipping policy when there's no such page.
+  count links to Reviews. A variant with a unit price, such as wire sold by the foot, shows it under the price, small
+  and muted ($1.00/ft). Shopify gives one only when the variant has Show unit price on in the admin, with its
+  measurement. Under that, Shopify's `payment_terms` draws the Shop Pay Installments line, with the installment price
+  and the Shop Pay logo, only on stores that offer Shop Pay Installments. Elsewhere it draws nothing. Under it,
+  Shipping calculated at checkout links Shipping to the store's Shipping policy page, or to Shopify's shipping policy
+  when there's no such page.
 - `snippets/product-gallery.liquid`: the first photo large over a grid of two on desktop, showing five, with
   View all photos when there are more. Phones get a carousel that peeks at the next photo, with dots. The badges sit
   over the gallery and the zoom icon on whichever photo is first. As on product cards, the protection badge is top
-  left and, while the chosen variant is on sale and in stock, its percent off is top right. Videos show a play icon.
+  left and, while the chosen variant is on sale and in stock, its percent off is top right. Videos show a play icon,
+  and 3D models a turn icon of the same size.
   A variant link (`?variant=`) whose variant has its own photo opens with that photo first, loading as the first
   photo does; each photo keeps its place in the viewer. Every photo shows whole on the muted tile, multiplied so white backdrops take its color, so a tall blade or a wide
   shot isn't cut off. The buy bar's photo, Complete the kit's pieces, quick view and recently viewed do the same.
@@ -49,6 +52,13 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   (`snippets/photo-viewer.liquid`), full size on a dark dialog with the count, arrows and thumbnails. Arrow keys,
   swipes and arrows move between photos, and a thumbnail shows its photo straight away. Close or Escape returns focus to the photo that opened it.
   Reviews opens the same viewer for review photos.
+- 3D models: Shopify's `model_viewer_tag` puts each model in the viewer on the muted tile, named by its alt text. It
+  turns as it's dragged and zooms with the scroll wheel or a pinch, and a hint says so until the first drag, with
+  pinch on phones. Left and right still move between photos when the model has focus. Shopify loads its model viewer
+  by itself; the theme leaves out Shopify's model viewer UI, whose zoom and full screen buttons aren't in the design.
+  On phones that can show the model in AR, View in your space sits under the dots and opens the phone's AR viewer on
+  the model shown, or the first one. Shopify XR decides where AR works: the button starts hidden and Shopify XR shows
+  it. Desktop never shows it.
 - `snippets/product-option-pickers.liquid`: the same pickers quick view uses, in the order the product lists its
   options in Shopify, as Dawn does. List Hand before Size in Shopify admin, as the Pen shows them. As in Dawn, every
   option starts on the first variant in stock, so Add to cart always has a variant. Size guide opens the size chart
@@ -146,6 +156,9 @@ saying what the product is missing and where to add it, left out of the links. S
   opens it the same way ([Theme editor](theme-editor.md)).
 - `assets/recently-viewed.js` defines `<recently-viewed-product>`, which the main product section renders to put the
   product at the front of this browser's Recently viewed list.
+- `assets/product-model.js` loads only for a product with a 3D model. It defines `<product-model>`, which holds a
+  model in the viewer, and `<product-ar>`, which holds View in your space and sets up Shopify XR through
+  `Shopify.loadFeatures`.
 - `assets/photo-gallery.js` scrolls the gallery, the viewer and quick view's photos; its arrows go round, sliding the
   first photo in after the last as if it came next. `assets/photo-viewer.js` opens and closes the viewer, moves between photos with the
   arrow keys and pauses videos.
@@ -153,6 +166,7 @@ saying what the product is missing and where to add it, left out of the links. S
 ## Stories
 
 `stories/sections/product/main-product.stories.js` covers picking a size, low stock, partner stock, sold out, the
-modules, blocks in another order, a merchant's link and trust line, the photo viewer, Size guide, the buy bar and a page without it. `product-details.stories.js` covers every part, What the ratings mean,
+modules, blocks in another order, a merchant's link and trust line, the photo viewer, a 3D model with and without AR
+on a phone, Size guide, the buy bar and a page without it. `product-details.stories.js` covers every part, What the ratings mean,
 features without photos, the phone rows and sheet, a product with only a description, one with nothing to show, Show
 more questions, the Reviews states, the theme editor's placeholders, Disclosures, a custom part and renamed parts. `stories/pages/product-page.stories.js` stacks the whole page.
