@@ -330,29 +330,26 @@
 .product-restock {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
-  padding: 1.8rem;
+  gap: var(--spacing-2-5);
+  padding: var(--spacing-4);
   border-radius: var(--radius-xl);
   background: var(--muted);
 }
 .product-restock__heading {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2);
   margin: 0;
-  font-family: var(--font-heading-family);
-  font-size: var(--text-base);
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--foreground);
 }
 .product-restock__text {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
+  line-height: 1.55;
   color: var(--muted-foreground);
 }
 .product-restock__form {
   display: flex;
-  gap: var(--spacing-2-5);
+  gap: var(--spacing-2);
   align-items: stretch;
 }
 .product-restock__form .ui-text-field {
@@ -378,8 +375,8 @@
   gap: var(--spacing-3);
 }
 .product-kit {
-  gap: 1.4rem;
-  padding: 1.6rem;
+  gap: 1.2rem;
+  padding: 1.4rem;
   border: 1px solid var(--border);
   border-radius: 1.2rem;
 }
@@ -392,7 +389,7 @@
 }
 .product-kit__note {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   color: var(--muted-foreground);
 }
 .product-add-ons {
@@ -406,7 +403,7 @@
 .product-add-ons__heading {
   margin: 0;
   font-family: var(--font-heading-family);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   font-weight: 700;
   line-height: 1.35;
   color: var(--foreground);
@@ -414,12 +411,12 @@
 .product-kit__items {
   display: flex;
   flex-direction: column;
-  gap: 1.4rem;
+  gap: 1.2rem;
   margin: 0;
 }
 .product-kit__item {
   display: flex;
-  gap: 1.2rem;
+  gap: 1rem;
   align-items: center;
 }
 .product-kit__item input:disabled {
@@ -428,8 +425,8 @@
 .product-kit__thumb {
   flex: none;
   overflow: hidden;
-  width: 5.6rem;
-  height: 5.6rem;
+  width: 4.8rem;
+  height: 4.8rem;
   border-radius: 0.8rem;
   background: var(--muted);
 }
@@ -444,8 +441,35 @@
   flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.6rem;
+  gap: 0.4rem;
   min-width: 0;
+}
+/* From tablets up the kit card gets the desktop board's roomier spacing, bigger photos and heading. Phones keep the
+   Phone board's tighter card, so a piece's Hand and Size pickers fit on one line. */
+@media screen and (min-width: 750px) {
+  .product-kit {
+    gap: 1.4rem;
+    padding: 1.6rem;
+  }
+  .product-kit__note {
+    font-size: var(--text-sm);
+  }
+  .product-kit__heading {
+    font-size: var(--text-lg);
+  }
+  .product-kit__items {
+    gap: 1.4rem;
+  }
+  .product-kit__item {
+    gap: 1.2rem;
+  }
+  .product-kit__thumb {
+    width: 5.6rem;
+    height: 5.6rem;
+  }
+  .product-kit__info {
+    gap: 0.6rem;
+  }
 }
 .product-kit__name {
   font-size: var(--text-sm);
@@ -489,6 +513,11 @@
 .product-kit__options .ui-icon {
   width: 1.2rem;
   height: 1.2rem;
+}
+/* The chip's chevron follows its value at the chip's own gap, as in the Pen. */
+.product-kit__options .ui-select__trigger > .ui-icon {
+  flex-basis: 1.2rem;
+  margin-inline-start: 0;
 }
 .product-kit__options .ui-select__control > .ui-icon {
   right: 0.7rem;

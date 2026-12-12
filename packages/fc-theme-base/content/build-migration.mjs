@@ -78,9 +78,10 @@ export function buildMigrationManifest(sizing, navigation, assignments, pages, c
       { key: 'value', name: 'Value', type: 'single_line_text_field', required: true },
     ],
   } });
-  // The product page's specs, care and questions (docs/shopify-product-specs.md). Care symbols are the names
+  // The product page's subtitle, specs, care and questions (docs/shopify-product-specs.md). Care symbols are the names
   // snippets/ui-care-symbol.liquid draws.
   for (const [key, name, type, validations] of [
+    ['subtitle', 'Subtitle', 'single_line_text_field'],
     ['material', 'Material', 'single_line_text_field'],
     ['insulated', 'Insulated', 'boolean'],
     ['thread', 'Thread', 'single_line_text_field'],

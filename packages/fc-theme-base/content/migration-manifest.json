@@ -3507,6 +3507,20 @@
       }
     },
     {
+      "key": "definition.subtitle",
+      "kind": "metafield-definition",
+      "data": {
+        "namespace": "custom",
+        "key": "subtitle",
+        "name": "Subtitle",
+        "type": "single_line_text_field",
+        "ownerType": "PRODUCT",
+        "access": {
+          "storefront": "PUBLIC_READ"
+        }
+      }
+    },
+    {
       "key": "definition.material",
       "kind": "metafield-definition",
       "data": {

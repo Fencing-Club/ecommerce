@@ -1,7 +1,8 @@
 {% doc %}
   The chosen variant's stock on the product page and in quick view: a dot, then where it's in stock, how many are left
-  when few are, or that it's sold out. It's in stock at our Woodinville store when Shopify lists the variant as
-  available there for pickup, otherwise at the partner warehouse. The product page's ships row is
+  when few are, or that it's sold out. It's in stock at our Woodinville store when the variant is available at a
+  location that offers pickup, otherwise at the partner warehouse. Shopify also lists locations without pickup, such
+  as the partner warehouse, so only a pickup location counts as ours. The product page's ships row is
   `snippets/product-ships-line.liquid`.
 
   @param {object} variant - The chosen variant.
@@ -13,7 +14,7 @@
 {%- liquid
   assign local = nil
   for availability in variant.store_availabilities
-    if availability.available
+    if availability.available and availability.pick_up_enabled
       assign local = availability.location
       break
     endif

@@ -10573,16 +10573,28 @@
           "height": 2048
         },
         {
+          "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/files/novus-mens-jacket-350n-fencer.png?v=1797042149",
+          "alt": "Fencer sitting in the Novus 350N jacket with a mask",
+          "width": 1000,
+          "height": 1200
+        },
+        {
           "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/files/13_c0fcd318-5772-464b-b8b9-54b60f498f09.png?v=1788888506",
           "alt": "Novus Mens Jacket 350N - alternate view 3",
           "width": 2048,
           "height": 2048
         },
         {
-          "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/files/jacket_sleeve-Photoroom.png?v=1788888506",
-          "alt": "Novus 350N fencing jacket sleeve detail",
-          "width": 2000,
-          "height": 2000
+          "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/files/novus-mens-jacket-350n-team.png?v=1797042156",
+          "alt": "Fencers in Novus 350N jackets holding their masks",
+          "width": 1360,
+          "height": 910
+        },
+        {
+          "url": "https://cdn.shopify.com/s/files/1/0787/6211/5256/files/novus-mens-jacket-350n-side.png?v=1797042143",
+          "alt": "Novus 350N jacket from the side",
+          "width": 1024,
+          "height": 1024
         }
       ],
       "options": [
@@ -10614,7 +10626,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 8,
           "options": [
             "Right",
             "44"
@@ -10625,7 +10637,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 12,
           "options": [
             "Right",
             "46"
@@ -10636,7 +10648,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 15,
           "options": [
             "Right",
             "48"
@@ -10647,7 +10659,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 3,
           "options": [
             "Right",
             "50"
@@ -10658,7 +10670,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 2,
           "options": [
             "Right",
             "52"
@@ -10668,8 +10680,8 @@
           "title": "Right / 54",
           "price": "69.95",
           "compareAtPrice": "74.00",
-          "available": true,
-          "quantity": 20,
+          "available": false,
+          "quantity": 0,
           "options": [
             "Right",
             "54"
@@ -10680,7 +10692,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 16,
           "options": [
             "Right",
             "56"
@@ -10691,7 +10703,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 9,
           "options": [
             "Right",
             "58"
@@ -10702,7 +10714,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 7,
           "options": [
             "Right",
             "60"
@@ -10713,7 +10725,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 11,
           "options": [
             "Left",
             "44"
@@ -10724,7 +10736,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 10,
           "options": [
             "Left",
             "46"
@@ -10735,7 +10747,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 9,
           "options": [
             "Left",
             "48"
@@ -10746,7 +10758,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 6,
           "options": [
             "Left",
             "50"
@@ -10757,7 +10769,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 4,
           "options": [
             "Left",
             "52"
@@ -10768,7 +10780,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 8,
           "options": [
             "Left",
             "54"
@@ -10778,8 +10790,8 @@
           "title": "Left / 56",
           "price": "69.95",
           "compareAtPrice": "74.00",
-          "available": true,
-          "quantity": 20,
+          "available": false,
+          "quantity": 0,
           "options": [
             "Left",
             "56"
@@ -10790,7 +10802,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 6,
           "options": [
             "Left",
             "58"
@@ -10801,7 +10813,7 @@
           "price": "69.95",
           "compareAtPrice": "74.00",
           "available": true,
-          "quantity": 20,
+          "quantity": 7,
           "options": [
             "Left",
             "60"

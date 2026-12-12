@@ -1,7 +1,9 @@
 import { expect } from 'storybook/test';
 import { snippet } from '../liquid.js';
 
-const woodinville = { available: true, location: { address: { city: 'Woodinville', province_code: 'WA' } } };
+const woodinville = { available: true, pick_up_enabled: true, location: { address: { city: 'Woodinville', province_code: 'WA' } } };
+// Shopify lists the partner warehouse too, but it offers no pickup.
+const partnerWarehouse = { available: true, pick_up_enabled: false, location: { address: { city: 'Toronto', province_code: 'ON' } } };
 
 /**
  * `snippets/product-stock-line.liquid`: the chosen variant's stock on the product page and in quick view. A dot, then
@@ -21,7 +23,7 @@ export const InOurStore = {
 };
 
 export const PartnerWarehouse = {
-  args: { variant: { available: true, store_availabilities: [] } },
+  args: { variant: { available: true, store_availabilities: [partnerWarehouse] } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('In stock at our partner warehouse')).toBeVisible();
   },
@@ -40,6 +42,6 @@ export const LowStock = {
 export const SoldOut = {
   args: { variant: { available: false, store_availabilities: [] }, size: '46' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Sold out in size 46')).toBeVisible();
+    await expect(canvas.getByText('Size 46 is sold out')).toBeVisible();
   },
 };
