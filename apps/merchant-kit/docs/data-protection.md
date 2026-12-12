@@ -36,8 +36,8 @@ yes, or not applicable. This page says what keeps each one true. A change that b
 
 ## Access
 
-- **Staff access.** Only the owner of Better Apps LLC can sign in to Cloudflare, the Dev Dashboard, Google Cloud, Resend, AWS and
-  GitHub. Anyone added gets only the access their work needs, and this page says who.
+- **Staff access.** Only the owner of Better Apps LLC can sign in to Cloudflare, the Dev Dashboard, Google Cloud,
+  Resend, AWS and GitHub. Anyone added gets only the access their work needs, and this page says who.
 - **Passwords.** Every one of those accounts has a strong, unique password and two-step sign-in.
 - **Access is logged.** Cloudflare's audit log, Workers Logs, Resend's logs and AWS CloudTrail record who did what.
   CloudTrail doesn't record reads of the event queues unless data events are turned on.
