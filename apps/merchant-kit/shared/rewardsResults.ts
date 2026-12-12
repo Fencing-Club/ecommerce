@@ -45,8 +45,11 @@ export type ResultLine = {
   free: boolean
 }
 
-/** A tier's gift an order got: the tier, at its amount then, and what the gift cost. */
-export type GiftReward = { tierId: string; minimum: number; cost: RewardCost }
+/**
+ * A tier's gift an order got: the tier, at its amount then, and what the gift cost. `presentmentMinimum` is the tier's
+ * own amount in the order's currency, when it had one: what checkout compared the order with in place of `minimum`.
+ */
+export type GiftReward = { tierId: string; minimum: number; presentmentMinimum: number | null; cost: RewardCost }
 
 const giftCost = (amount: number | null): RewardCost =>
   amount === null ? { unknown: "gift-without-cost" } : { amount: cents(amount) }
@@ -54,25 +57,32 @@ const giftCost = (amount: number | null): RewardCost =>
 /**
  * The gifts an order got, one per tier at most: a free line whose `_reward` names the tier and whose variant is one of
  * its product gifts, or the tier's cart attribute naming one of its custom gifts. A product gift costs its variant's
- * cost per item; a custom gift, the cost staff entered.
+ * cost per item; a custom gift, the cost staff entered. `currencies` are the store's, which names the tiers' cart
+ * attributes, and the order's, which a tier's own amount is in.
  */
 export function orderGiftRewards(
   settings: GiftSettings,
-  currency: string,
+  currencies: { store: string; order: string },
   attributes: readonly OrderAttribute[],
   lines: readonly ResultLine[]
 ): GiftReward[] {
   const chosen = new Map(attributes.map(({ key, value }) => [key, value]))
   return byMinimum(settings.tiers).flatMap((tier): GiftReward[] => {
+    const reward = (cost: RewardCost) => ({
+      tierId: tier.id,
+      minimum: tier.minimum,
+      presentmentMinimum: Object.hasOwn(tier.amounts, currencies.order) ? tier.amounts[currencies.order] : null,
+      cost
+    })
     const isGift = (line: ResultLine) =>
       tier.gifts.some((gift) => gift.type === "product" && gift.variantId === line.variantId)
     const line = lines.find((each) => each.free && each.reward === tier.id && isGift(each))
     if (line) {
-      return [{ tierId: tier.id, minimum: tier.minimum, cost: giftCost(line.unitCost) }]
+      return [reward(giftCost(line.unitCost))]
     }
-    const name = chosen.get(giftAttribute(tier.minimum, currency))
+    const name = chosen.get(giftAttribute(tier.minimum, currencies.store))
     const custom = tier.gifts.find((gift) => gift.type === "custom" && gift.name === name)
-    return custom?.type === "custom" ? [{ tierId: tier.id, minimum: tier.minimum, cost: giftCost(custom.cost) }] : []
+    return custom?.type === "custom" ? [reward(giftCost(custom.cost))] : []
   })
 }
 
@@ -221,18 +231,21 @@ export type CountedLine = {
   /** The tier its `_reward` property names, or null. */
   reward: string | null
   giftCard: boolean
+  /** Whether the gifts' counting rule counted its product when the order came in. */
+  counted: boolean
   unitPrice: number
   quantity: number
 }
 
 /**
- * What gift tiers count of an order, as checkout does: its subtotal before discounts, leaving out gift lines and gift
- * cards. With each line's units left after refunds, it's what a refund leaves.
+ * What gift tiers count of an order, as checkout does: its subtotal before discounts, leaving out gift lines, gift
+ * cards and products the counting rule left out. With each line's units left after refunds, it's what a refund leaves.
  */
 export const giftSubtotal = (lines: readonly CountedLine[]) =>
   cents(
     lines.reduce(
-      (sum, line) => (line.reward === null && !line.giftCard ? sum + line.unitPrice * line.quantity : sum),
+      (sum, line) =>
+        line.reward === null && !line.giftCard && line.counted ? sum + line.unitPrice * line.quantity : sum,
       0
     )
   )
@@ -243,27 +256,46 @@ export type OrderAmounts = {
   sales: number
   /** What gift tiers count, or null when it isn't known. */
   giftSubtotal: number | null
+  /** What gift tiers count in the order's own currency, or null when it isn't known. */
+  presentmentGiftSubtotal: number | null
   /** Whether it has had a refund. */
   refunded: boolean
 }
 
-/** A reward an order got, with the amount it needed then: its tier's, or free shipping's minimum. Null when unknown. */
-export type RecordedReward = { tierMinimum: number | null; shippingMinimum: number | null }
+/**
+ * A reward an order got, with the amount it needed then: its tier's, or free shipping's minimum. Null when unknown.
+ * `presentmentMinimum` is a tier's own amount in the order's currency, when the tier had one.
+ */
+export type RecordedReward = {
+  tierMinimum: number | null
+  presentmentMinimum: number | null
+  shippingMinimum: number | null
+}
+
+const below = (measure: number | null, minimum: number | null) =>
+  measure !== null && minimum !== null && cents(measure) < cents(minimum)
 
 /**
- * Whether refunds took an order below a reward it got, each by its own measure: a gift's tier by what gift tiers
- * count, free shipping's minimum by sales. An order no refund touched never is, nor one whose amounts aren't known.
+ * Whether an order is below one reward it got, the way checkout measured it: free shipping's minimum by sales, a tier
+ * with its own amount in the order's currency by what gift tiers count in that currency, and any other tier by what
+ * they count in the store's currency.
  */
-export function belowTier(order: OrderAmounts, rewards: readonly RecordedReward[]) {
-  const below = (measure: number | null, minimum: number | null) =>
-    measure !== null && minimum !== null && cents(measure) < cents(minimum)
-  return (
-    order.refunded &&
-    rewards.some(({ tierMinimum, shippingMinimum }) =>
-      tierMinimum === null ? below(order.sales, shippingMinimum) : below(order.giftSubtotal, tierMinimum)
-    )
-  )
+function belowReward(order: OrderAmounts, { tierMinimum, presentmentMinimum, shippingMinimum }: RecordedReward) {
+  if (tierMinimum === null) {
+    return below(order.sales, shippingMinimum)
+  }
+  if (presentmentMinimum !== null) {
+    return below(order.presentmentGiftSubtotal, presentmentMinimum)
+  }
+  return below(order.giftSubtotal, tierMinimum)
 }
+
+/**
+ * Whether refunds took an order below a reward it got, each by its own measure. An order no refund touched never is,
+ * nor one whose amounts aren't known.
+ */
+export const belowTier = (order: OrderAmounts, rewards: readonly RecordedReward[]) =>
+  order.refunded && rewards.some((reward) => belowReward(order, reward))
 
 /** A row of results: free shipping, or a tier at an amount, with its orders, their sales, and the known cost. */
 export type ResultRow = {

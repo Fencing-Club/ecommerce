@@ -4,6 +4,7 @@ import {
   deliveryConfig,
   discountConfig,
   emptyRewardsSettings,
+  chosenCustomGifts,
   type GiftSettings,
   giftAttribute,
   localTime,
@@ -53,18 +54,30 @@ const journal: ProductGift = {
   count: 1
 }
 
+/** A tier with no rules of its own. */
+const tier = (id: string, minimum: number, tierGifts: Tier["gifts"]): Tier => ({
+  id,
+  minimum,
+  amounts: {},
+  customers: null,
+  startsAt: null,
+  endsAt: null,
+  gifts: tierGifts
+})
+
 const gifts: GiftSettings = {
   on: true,
   startsAt: "2026-12-01T08:00:00.000Z",
   endsAt: null,
   customers: { match: "none", tags: ["Wholesale"] },
+  counting: null,
   oncePerCustomer: true,
   addCustomGiftsToOrders: true,
-  tiers: [
-    { id: "t2", minimum: 275, gifts: [journal] },
-    { id: "t1", minimum: 175, gifts: [protectors, socks, towel] }
-  ]
+  tiers: [tier("t2", 275, [journal]), tier("t1", 175, [protectors, socks, towel])]
 }
+
+/** A time while gifts run. */
+const now = Date.parse("2026-12-10T00:00:00Z")
 
 const settings: RewardsSettings = {
   gifts,
@@ -86,6 +99,13 @@ const offered = (tier: Tier): OfferedGifts => ({
 describe("parseRewardsSettings", () => {
   it("keeps valid settings", () => {
     expect(parseRewardsSettings(structuredClone(settings))).toEqual(settings)
+  })
+
+  it("reads settings saved before counting, currencies and tier rules as counting everything with no tier rules", () => {
+    const { counting, ...older } = gifts
+    const olderTiers = older.tiers.map(({ id, minimum, gifts: tierGifts }) => ({ id, minimum, gifts: tierGifts }))
+    expect(counting).toBeNull()
+    expect(parseRewardsSettings({ ...settings, gifts: { ...older, tiers: olderTiers } })).toEqual(settings)
   })
 
   it("reads missing or broken settings as nothing set up", () => {
@@ -120,6 +140,13 @@ describe("orderCustomGifts", () => {
   })
 })
 
+describe("chosenCustomGifts", () => {
+  it("finds the custom gifts an order chose, whether or not they go on orders", () => {
+    const attributes = [{ key: "Free gift at $175", value: "Club Socks" }]
+    expect(chosenCustomGifts({ ...gifts, addCustomGiftsToOrders: false }, "USD", attributes)).toEqual([socks])
+  })
+})
+
 describe("giftAttribute", () => {
   it("names a tier's cart attribute for its amount", () => {
     expect(giftAttribute(175, "USD")).toBe("Free gift at $175")
@@ -140,20 +167,61 @@ describe("withinDates", () => {
 
 describe("discountConfig", () => {
   it("lists each tier's product gifts that are on, lowest first, with the customer rule and the limit tag", () => {
-    expect(discountConfig(gifts, offered)).toEqual({
+    expect(discountConfig(gifts, offered, now)).toEqual({
       tiers: [
-        { id: "t1", minimum: 175, variantIds: ["gid://shopify/ProductVariant/11"] },
-        { id: "t2", minimum: 275, variantIds: ["gid://shopify/ProductVariant/21"] }
+        { id: "t1", minimum: 175, amounts: {}, customers: null, variantIds: ["gid://shopify/ProductVariant/11"] },
+        { id: "t2", minimum: 275, amounts: {}, customers: null, variantIds: ["gid://shopify/ProductVariant/21"] }
       ],
       match: "none",
       customerTags: ["Wholesale"],
-      limitTags: ["Rewards gift"]
+      limitTags: ["Rewards gift"],
+      tags: ["Wholesale", "Rewards gift"],
+      counting: "all",
+      collectionIds: []
     })
   })
 
   it("has no rule or limit tags for everyone", () => {
-    const config = discountConfig({ ...gifts, customers: null, oncePerCustomer: false }, offered)
-    expect(config).toMatchObject({ match: null, customerTags: [], limitTags: [] })
+    const config = discountConfig({ ...gifts, customers: null, oncePerCustomer: false }, offered, now)
+    expect(config).toMatchObject({ match: null, customerTags: [], limitTags: [], tags: [] })
+  })
+
+  it("passes the counting collections, a tier's own amounts and customer rule, and asks about every tag once", () => {
+    const club = {
+      ...tier("t2", 275, [journal]),
+      amounts: { CAD: 400 },
+      customers: { match: "any" as const, tags: ["Club member", "Wholesale"] }
+    }
+    const config = discountConfig(
+      {
+        ...gifts,
+        counting: { mode: "except", collectionIds: ["gid://shopify/Collection/9"] },
+        tiers: [club, gifts.tiers[1]]
+      },
+      offered,
+      now
+    )
+    expect(config).toMatchObject({
+      counting: "except",
+      collectionIds: ["gid://shopify/Collection/9"],
+      tags: ["Wholesale", "Rewards gift", "Club member"]
+    })
+    expect(config.tiers[1]).toEqual({
+      id: "t2",
+      minimum: 275,
+      amounts: { CAD: 400 },
+      customers: { match: "any", tags: ["Club member", "Wholesale"] },
+      variantIds: ["gid://shopify/ProductVariant/21"]
+    })
+  })
+
+  it("offers no gifts for a tier outside its own dates", () => {
+    const later = { ...tier("t2", 275, [journal]), startsAt: "2026-12-26T08:00:00Z", endsAt: "2027-01-01T08:00:00Z" }
+    const config = discountConfig({ ...gifts, tiers: [later] }, offered, now)
+    expect(config.tiers[0].variantIds).toEqual([])
+    expect(
+      discountConfig({ ...gifts, tiers: [later] }, offered, Date.parse("2026-12-27T00:00:00Z")).tiers[0]
+    ).toMatchObject({ variantIds: ["gid://shopify/ProductVariant/21"] })
   })
 })
 
@@ -161,11 +229,13 @@ describe("validationConfig", () => {
   const store = { currency: "USD", timeZone: "America/Los_Angeles" }
 
   it("names each tier's cart attribute and gives the dates in the store's time zone", () => {
-    const config = validationConfig(gifts, offered, store)
+    const config = validationConfig(gifts, offered, store, now)
     expect(config.tiers).toEqual([
       {
         id: "t1",
         minimum: 175,
+        amounts: {},
+        customers: null,
         variantIds: ["gid://shopify/ProductVariant/11"],
         customGifts: ["Club Socks"],
         attribute: "Free gift at $175"
@@ -173,6 +243,8 @@ describe("validationConfig", () => {
       {
         id: "t2",
         minimum: 275,
+        amounts: {},
+        customers: null,
         variantIds: ["gid://shopify/ProductVariant/21"],
         customGifts: [],
         attribute: "Free gift at $275"
@@ -189,7 +261,7 @@ describe("validationConfig", () => {
   })
 
   it("lists every tier with no gifts while gifts are off, so a gift left in a cart is stopped", () => {
-    const config = validationConfig({ ...gifts, on: false }, offered, store)
+    const config = validationConfig({ ...gifts, on: false }, offered, store, now)
     expect(config.tiers.map(({ variantIds, customGifts }) => [...variantIds, ...customGifts])).toEqual([[], []])
     expect(config.attribute1).toBe("Free gift at $175")
   })
@@ -227,7 +299,11 @@ describe("toStorefrontRewards", () => {
     handles: new Map([
       ["gid://shopify/ProductVariant/11", "point-protectors"],
       ["gid://shopify/ProductVariant/21", "training-journal"]
-    ])
+    ]),
+    collections: new Map([
+      ["gid://shopify/Collection/9", { id: "gid://shopify/Collection/9", handle: "sale", title: "Sale" }]
+    ]),
+    stock: new Map<string, number>()
   }
 
   it("copies the rewards the storefront shows: gifts that are on, and minimums with their countries", () => {
@@ -246,10 +322,15 @@ describe("toStorefrontRewards", () => {
         endsAt: null,
         customers: { match: "none", tags: ["Wholesale"] },
         oncePerCustomer: true,
+        counting: null,
         tiers: [
           {
             id: "t1",
             minimum: 175,
+            amounts: {},
+            startsAt: null,
+            endsAt: null,
+            customers: null,
             attribute: "Free gift at $175",
             gifts: [
               {
@@ -267,13 +348,18 @@ describe("toStorefrontRewards", () => {
                 image: "https://cdn.shopify.com/club-socks.jpg",
                 description: "One pair",
                 count: 2,
-                value: 12
+                value: 12,
+                available: true
               }
             ]
           },
           {
             id: "t2",
             minimum: 275,
+            amounts: {},
+            startsAt: null,
+            endsAt: null,
+            customers: null,
             attribute: "Free gift at $275",
             gifts: [
               {
@@ -288,6 +374,39 @@ describe("toStorefrontRewards", () => {
           }
         ]
       }
+    })
+  })
+
+  it("marks a custom gift whose stock ran out as unavailable", () => {
+    const copy = toStorefrontRewards({ ...sources, stock: new Map([["g2", 0]]) })
+    expect(copy.gifts?.tiers[0].gifts.find(({ id }) => id === "g2")).toMatchObject({ available: false })
+    const tracked = toStorefrontRewards({ ...sources, stock: new Map([["g2", 3]]) })
+    expect(tracked.gifts?.tiers[0].gifts.find(({ id }) => id === "g2")).toMatchObject({ available: true })
+  })
+
+  it("names the counting collections by numeric ID, handle and title, dropping a deleted one", () => {
+    const counting = {
+      mode: "only" as const,
+      collectionIds: ["gid://shopify/Collection/9", "gid://shopify/Collection/10"]
+    }
+    const copy = toStorefrontRewards({ ...sources, settings: { ...settings, gifts: { ...gifts, counting } } })
+    expect(copy.gifts?.counting).toEqual({ mode: "only", collections: [{ id: "9", handle: "sale", title: "Sale" }] })
+  })
+
+  it("carries a tier's own amounts, dates and customer rule", () => {
+    const club = {
+      ...tier("t2", 275, [journal]),
+      amounts: { CAD: 400 },
+      customers: { match: "any" as const, tags: ["Club member"] },
+      startsAt: "2026-12-01T08:00:00.000Z",
+      endsAt: "2026-12-25T08:00:00.000Z"
+    }
+    const copy = toStorefrontRewards({ ...sources, settings: { ...settings, gifts: { ...gifts, tiers: [club] } } })
+    expect(copy.gifts?.tiers[0]).toMatchObject({
+      amounts: { CAD: 400 },
+      customers: { match: "any", tags: ["Club member"] },
+      startsAt: "2026-12-01T08:00:00.000Z",
+      endsAt: "2026-12-25T08:00:00.000Z"
     })
   })
 

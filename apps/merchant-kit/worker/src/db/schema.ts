@@ -1,5 +1,5 @@
 // The Worker's D1 database: each shop's sending address, email templates, back-in-stock settings and requests, the
-// orders that got a Rewards reward, and its structured data checks and what they found. Every row belongs to one shop,
+// orders that got a Rewards reward, its custom gifts' stock, and its structured data checks and what they found. Every row belongs to one shop,
 // by its myshopify domain, directly or through its page or check. Migrations in worker/migrations are generated from
 // this file; see docs/database.md.
 import { foreignKey, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core"
@@ -104,6 +104,10 @@ export const rewardOrders = sqliteTable(
      * cards. Null when it isn't known.
      */
     giftSubtotal: real("gift_subtotal"),
+    /** The currency the customer paid in. Null for an order recorded before Results kept it. */
+    presentmentCurrency: text("presentment_currency"),
+    /** What gift tiers count of the order after refunds, like `gift_subtotal`, in the currency the customer paid in. */
+    presentmentGiftSubtotal: real("presentment_gift_subtotal"),
     /** Whether the order has had a refund. */
     refunded: integer("refunded", { mode: "boolean" }).notNull().default(false)
   },
@@ -123,6 +127,11 @@ export const orderRewards = sqliteTable(
     reward: text("reward").notNull(),
     /** The tier's amount when the order came in, or null for free shipping. Results group tiers by it. */
     tierMinimum: real("tier_minimum"),
+    /**
+     * The tier's own amount in the currency the customer paid in, when it had one then: what checkout compared the
+     * order with, and what a refund is measured against. Null for free shipping and for a tier without one.
+     */
+    presentmentMinimum: real("presentment_minimum"),
     /** Free shipping's minimum order total when the order came in. Null for a gift, or when it isn't known. */
     shippingMinimum: real("shipping_minimum"),
     /** In the store's currency, or null when it couldn't be priced. */
@@ -135,6 +144,63 @@ export const orderRewards = sqliteTable(
     foreignKey({
       columns: [table.shop, table.orderId],
       foreignColumns: [rewardOrders.shop, rewardOrders.orderId]
+    }).onDelete("cascade")
+  ]
+)
+
+/**
+ * A line of a rewarded order whose product didn't count toward gift tiers when the order came in, by the counting rule
+ * then. What gift tiers count of the order after a refund leaves it out, as checkout did.
+ */
+export const uncountedOrderLines = sqliteTable(
+  "uncounted_order_lines",
+  {
+    shop: text("shop").notNull(),
+    orderId: text("order_id").notNull(),
+    /** The line item's global ID. */
+    lineId: text("line_id").notNull()
+  },
+  (table) => [
+    primaryKey({ columns: [table.shop, table.orderId, table.lineId] }),
+    foreignKey({
+      columns: [table.shop, table.orderId],
+      foreignColumns: [rewardOrders.shop, rewardOrders.orderId]
+    }).onDelete("cascade")
+  ]
+)
+
+/**
+ * A Rewards custom gift whose stock staff track, by its ID in the Rewards settings. A gift without a row isn't tracked.
+ * The count lives here rather than in the settings, so saving the Rewards page never overwrites what orders took.
+ */
+export const customGiftStock = sqliteTable(
+  "custom_gift_stock",
+  {
+    shop: text("shop").notNull(),
+    giftId: text("gift_id").notNull(),
+    /** How many are left. Orders never take it below 0. */
+    inStock: integer("in_stock").notNull()
+  },
+  (table) => [primaryKey({ columns: [table.shop, table.giftId] })]
+)
+
+/**
+ * An order that took one of a custom gift's stock, so an event delivered twice takes one, and a cancelled order puts
+ * back what it took, once.
+ */
+export const customGiftTakes = sqliteTable(
+  "custom_gift_takes",
+  {
+    shop: text("shop").notNull(),
+    /** The order's global ID. */
+    orderId: text("order_id").notNull(),
+    giftId: text("gift_id").notNull()
+  },
+  (table) => [
+    primaryKey({ columns: [table.shop, table.orderId, table.giftId] }),
+    foreignKey({
+      columns: [table.shop, table.giftId],
+      foreignColumns: [customGiftStock.shop, customGiftStock.giftId]
     }).onDelete("cascade")
   ]
 )

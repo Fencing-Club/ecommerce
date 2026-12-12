@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks"
-import type { RewardsSettings } from "../../../shared/rewards"
+import type { GiftStock, RewardsSettings } from "../../../shared/rewards"
 import {
   enableCheckoutRule,
   fetchRewards,
@@ -19,9 +19,17 @@ import { createFormat, type Format } from "./format"
 import { FreeShippingSection, shippingSettingsUrl, type TakeOver } from "./FreeShippingSection"
 import { GiftDialog, type GiftTarget } from "./GiftDialog"
 import { GiftsSection, ids, tierName } from "./GiftsSection"
+import { currencyFieldId, OtherCurrenciesSection } from "./OtherCurrenciesSection"
 import { DiscountList, dismiss, isDismissed } from "./parts"
 import { ResultsSection } from "./ResultsSection"
-import { fetchCustomerTags, fetchOtherDiscounts, loadResults, type OtherDiscounts } from "./rewardsApi"
+import {
+  fetchCustomerTags,
+  fetchOtherDiscounts,
+  loadGiftStock,
+  loadResults,
+  type OtherDiscounts,
+  saveGiftStock
+} from "./rewardsApi"
 import {
   checkForm,
   freeShippingForm,
@@ -31,10 +39,12 @@ import {
   type ProblemField,
   productGiftCount,
   type RewardsForm,
+  stockChanges,
   toForm
 } from "./rewardsForm"
 import { Summary } from "./Summary"
 import { loadThemeShowsRewards, rewardsEmbedHandle } from "./themeRewards"
+import { TierRulesDialog } from "./TierRulesDialog"
 
 const saveBarId = "rewards-save-bar"
 const problemsId = "rewards-problems"
@@ -56,9 +66,17 @@ const noOthers: OtherDiscounts = { blockingGifts: [], freeShipping: [] }
 
 /** The element each problem's link moves focus to. */
 function fieldId(field: ProblemField) {
-  const tier = /^tier\.(.+)\.(minimum|gifts)$/.exec(field)
+  const tier = /^tier\.(.+)\.(minimum|gifts|rules)$/.exec(field)
   if (tier) {
-    return tier[2] === "minimum" ? ids.tierMinimum(tier[1]) : ids.addGift(tier[1])
+    const [, tierId, part] = tier
+    if (part === "minimum") {
+      return ids.tierMinimum(tierId)
+    }
+    return part === "gifts" ? ids.addGift(tierId) : ids.tierRules(tierId)
+  }
+  const currency = /^currency\.([A-Z]+)\.(.+)$/.exec(field)
+  if (currency) {
+    return currencyFieldId(currency[1], currency[2])
   }
   const fixed: Record<string, string> = {
     "freeShipping.minimum": "free-shipping-minimum",
@@ -67,6 +85,7 @@ function fieldId(field: ProblemField) {
     "freeShipping.tags": "free-shipping-tags",
     "freeShipping.dates": "free-shipping-end-date",
     "gifts.tags": "gifts-tags",
+    "gifts.collections": "gifts-collections",
     "gifts.dates": "gifts-end-date",
     "gifts.tiers": ids.addTier
   }
@@ -106,6 +125,19 @@ function saveResult(
     return shipping.changed ? "giftsFailed" : "failed"
   }
   return null
+}
+
+/** The stock after a save's changes: a count, or null for a gift no longer tracked. */
+function withChanges(stock: GiftStock, changes: Record<string, number | null>): GiftStock {
+  const next = new Map(stock)
+  for (const [id, count] of Object.entries(changes)) {
+    if (count === null) {
+      next.delete(id)
+    } else {
+      next.set(id, count)
+    }
+  }
+  return next
 }
 
 /** Whether a reward is on in the saved settings, so shoppers should see it. */
@@ -192,7 +224,9 @@ export function RewardsPage({ api }: { api: AdminApi }) {
   const [fixing, setFixing] = useState(false)
   const [blockingDismissed, setBlockingDismissed] = useState(false)
   const [dialog, setDialog] = useState<GiftTarget | null>(null)
-  /** The button that opened the gift dialog, which gets focus back when it closes. */
+  /** The tier whose own dates and customers are being edited. */
+  const [rulesTierId, setRulesTierId] = useState<string | null>(null)
+  /** The button that opened a dialog, which gets focus back when it closes. */
   const [opener, setOpener] = useState<string | null>(null)
   const [period, setPeriod] = useState<ResultPeriod>(30)
   /** The period's results: undefined while they first load, null when they couldn't. */
@@ -224,7 +258,12 @@ export function RewardsPage({ api }: { api: AdminApi }) {
 
   /** Shows the store as it is now, keeping edits to a section whose save failed. */
   const show = (state: RewardsState, keep: Partial<RewardsForm> = {}) => {
-    const fresh = toForm(state.settings, state.zones, state.shop.timeZone)
+    const fresh = toForm(state.settings, state.zones, {
+      timeZone: state.shop.timeZone,
+      otherCurrencies: state.shop.otherCurrencies,
+      collections: state.collections,
+      stock: state.stock
+    })
     setLoaded((current) => ({
       state,
       tags: current?.tags ?? [],
@@ -236,12 +275,15 @@ export function RewardsPage({ api }: { api: AdminApi }) {
     setForm({ ...fresh, ...keep })
   }
 
+  /** Reads the store, with the custom gifts' stock from the Worker. */
+  const readRewards = () => fetchRewards(api.query, () => loadGiftStock(api))
+
   const load = async () => {
     setLoadFailed(false)
     api.loading(true)
     try {
       const [state, tags, others] = await Promise.all([
-        fetchRewards(api.query),
+        readRewards(),
         fetchCustomerTags(api.query).catch(() => []),
         fetchOtherDiscounts(api.query).catch(() => noOthers)
       ])
@@ -290,19 +332,28 @@ export function RewardsPage({ api }: { api: AdminApi }) {
   }
 
   const { state, tags, others } = loaded
-  const problems: Problem[] = tried ? checkForm(form, saved, timeZone) : []
+  const sources = { timeZone, otherCurrencies: state.shop.otherCurrencies }
+  const problems: Problem[] = tried ? checkForm(form, saved, sources) : []
+  /** A problem's message, naming the lower tier's amount when a currency's amount isn't more than it. */
+  const problemMessage = ({ message, before }: Problem) =>
+    before
+      ? t(`rewards.checks.${message}`, {
+          amount: format.moneyIn(before.amount, before.currency),
+          tier: t("rewards.gifts.tier", { amount: format.money(before.minimum) })
+        })
+      : t(`rewards.checks.${message}`)
   const errors: Record<string, string | undefined> = Object.fromEntries(
-    problems.map((problem) => [problem.field, t(`rewards.checks.${problem.message}`)])
+    problems.map((problem) => [problem.field, problemMessage(problem)])
   )
   const problemText = (problem: Problem) => {
-    const message = t(`rewards.checks.${problem.message}`)
+    const message = problemMessage(problem)
     const tier = problem.tierId && form.gifts.tiers.find((each) => each.id === problem.tierId)
     return tier ? t("rewards.checks.inTier", { tier: tierName(tier, format), problem: message }) : message
   }
 
   const save = async () => {
     setTried(true)
-    if (checkForm(form, saved, timeZone).length > 0) {
+    if (checkForm(form, saved, sources).length > 0) {
       focusLater(problemsId)
       return
     }
@@ -330,8 +381,11 @@ export function RewardsPage({ api }: { api: AdminApi }) {
     }
     if (giftsChanged) {
       const gifts = giftSettings(form.gifts, timeZone)
+      const changes = stockChanges(form.gifts, saved.gifts)
       try {
-        await saveGifts(api.query, { ...state, products }, gifts)
+        // The Worker keeps the stock, so it's set first: checkout then leaves out a gift staff set to 0.
+        await saveGiftStock(api, changes)
+        await saveGifts(api.query, { ...state, products, stock: withChanges(state.stock, changes) }, gifts)
         settings = { ...settings, gifts }
       } catch (error) {
         giftsError = error
@@ -341,7 +395,7 @@ export function RewardsPage({ api }: { api: AdminApi }) {
       if (settings !== state.settings) {
         await saveRewardsSettings(api.query, state.shop.id, settings)
       }
-      const next = await fetchRewards(api.query)
+      const next = await readRewards()
       const changed = shippingError instanceof FreeShippingChangedError
       show(next, {
         ...(shippingError && !changed ? { freeShipping: form.freeShipping } : {}),
@@ -385,7 +439,7 @@ export function RewardsPage({ api }: { api: AdminApi }) {
     api.loading(true)
     try {
       await action()
-      const next = await fetchRewards(api.query)
+      const next = await readRewards()
       show(next, dirty ? { freeShipping: form.freeShipping, gifts: form.gifts } : {})
       sync(next)
     } catch {
@@ -407,6 +461,20 @@ export function RewardsPage({ api }: { api: AdminApi }) {
   const rateDeleted =
     state.settings.freeShipping.on && rateIds.length > 0 && freeShippingZones(state.zones, rateIds).length === 0
   const dialogTier = dialog ? form.gifts.tiers.find((tier) => tier.id === dialog.tierId) : undefined
+  const rulesTier = form.gifts.tiers.find((tier) => tier.id === rulesTierId) ?? null
+  const updateTier = (next: RewardsForm["gifts"]["tiers"][number]) =>
+    setForm({
+      ...form,
+      gifts: { ...form.gifts, tiers: form.gifts.tiers.map((each) => (each.id === next.id ? next : each)) }
+    })
+  const browseCollections = async (chosen: readonly string[], most: number) => {
+    try {
+      return await api.pickCollections(chosen, most)
+    } catch {
+      api.toast.show(t("rewards.errors.failed.heading"), { isError: true })
+      return null
+    }
+  }
   const saveErrorText = saveError && {
     heading: t(`rewards.errors.${saveError}.heading`),
     body: t(`rewards.errors.${saveError}.body`)
@@ -554,8 +622,23 @@ export function RewardsPage({ api }: { api: AdminApi }) {
                 form.gifts.tiers.find((tier) => tier.id === tierId)?.gifts.find((gift) => gift.id === giftId) ?? null
             })
           }}
+          onEditTierRules={(tierId, from) => {
+            setOpener(from)
+            setRulesTierId(tierId)
+          }}
+          onBrowseCollections={browseCollections}
           focus={focusLater}
         />
+        {state.shop.otherCurrencies.length > 0 && form.gifts.on && form.gifts.tiers.length > 0 && (
+          <OtherCurrenciesSection
+            tiers={form.gifts.tiers}
+            currencies={state.shop.otherCurrencies}
+            storeCurrency={state.shop.currency}
+            errors={errors}
+            onChange={updateTier}
+            format={format}
+          />
+        )}
       </s-stack>
 
       <s-box slot="aside">
@@ -565,6 +648,7 @@ export function RewardsPage({ api }: { api: AdminApi }) {
           zones={state.zones}
           rateIds={rateIds}
           currency={state.shop.currency}
+          otherCurrencies={state.shop.otherCurrencies}
           timeZone={timeZone}
           format={format}
         />
@@ -577,15 +661,18 @@ export function RewardsPage({ api }: { api: AdminApi }) {
         productGifts={productGiftCount(form.gifts.tiers)}
         addsToOrders={form.gifts.addCustomGiftsToOrders}
         products={products}
+        stock={form.gifts.stock}
         onProduct={(product) => setProducts(new Map([...products, [product.variantId, product]]))}
-        onSave={(gift) => {
+        onSave={(gift, inStock) => {
           if (!dialog) {
             return
           }
+          const otherStock = Object.fromEntries(Object.entries(form.gifts.stock).filter(([id]) => id !== gift.id))
           setForm({
             ...form,
             gifts: {
               ...form.gifts,
+              stock: inStock === null ? otherStock : { ...otherStock, [gift.id]: inStock },
               tiers: form.gifts.tiers.map((tier) =>
                 tier.id === dialog.tierId
                   ? {
@@ -622,6 +709,31 @@ export function RewardsPage({ api }: { api: AdminApi }) {
         }}
         onClose={() => {
           setDialog(null)
+          if (opener) {
+            focusLater(opener)
+            setOpener(null)
+          }
+        }}
+        format={format}
+      />
+
+      <TierRulesDialog
+        tier={rulesTier}
+        tierName={rulesTier ? tierName(rulesTier, format) : ""}
+        storeTags={tags}
+        timeZone={timeZone}
+        onSave={(rules) => {
+          if (!rulesTier) {
+            return
+          }
+          updateTier({ ...rulesTier, ...rules })
+          const own = rules.customers.match !== "everyone" || rules.dates.set
+          setOpener(null)
+          setRulesTierId(null)
+          focusLater(own ? ids.tierRules(rulesTier.id) : ids.tierActions(rulesTier.id))
+        }}
+        onClose={() => {
+          setRulesTierId(null)
           if (opener) {
             focusLater(opener)
             setOpener(null)

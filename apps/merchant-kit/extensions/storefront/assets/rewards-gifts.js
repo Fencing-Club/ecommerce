@@ -5,7 +5,7 @@
  */
 ;(() => {
   const R = globalThis.MerchantKitRewards
-  const { cents, tierOf, giftsOn, offered, fill, giftTotal } = R
+  const { cents, inDates, tierOf, giftsOn, offered, fill, giftTotal, tierCents } = R
   const attributePrefix = "Free gift at "
   const giftLine = (tier, gift) => ({ id: Number(gift.variantId), quantity: 1, properties: { _reward: tier.id } })
   const isLineOf = (gift, item) => gift.type === "product" && String(gift.variantId) === String(item.variant_id)
@@ -16,9 +16,9 @@
     const on = giftsOn(data, now)
     const tiers = data.gifts ? data.gifts.tiers : []
     const attributes = cart.attributes || {}
-    const total = giftTotal(cart)
+    const total = giftTotal(data, cart)
     for (const tier of tiers) {
-      const reached = on && total >= cents(tier.minimum, data.rate)
+      const reached = on && inDates(tier, now) && total >= tierCents(tier, data.rate)
       const gifts = offered(tier)
       let kept = null
       for (const item of cart.items.filter((line) => tierOf(line) === tier.id)) {
@@ -69,6 +69,40 @@
   const isEmpty = (plan) =>
     Object.keys(plan.updates).length + Object.keys(plan.attributes).length + plan.add.length === 0
 
+  /** Whether a line is a product that doesn't count toward gifts, as opposed to a gift or a gift card. */
+  const leftOut = (data, item) => !tierOf(item) && !item.gift_card && Boolean(data.gifts.skip[item.product_id])
+
+  /**
+   * The bar's note when the cart has a line that doesn't count toward gifts, naming the collections: "Sale and
+   * Clearance items don't count toward free gifts."
+   */
+  function note(ctx) {
+    const { data, cart, escape } = ctx
+    const counting = giftsOn(data, Date.now()) && data.gifts.counting
+    if (!counting || !cart.items.some((item) => leftOut(data, item))) return ""
+    const names = new Intl.ListFormat(ctx.locale, { type: "conjunction" }).format(counting.titles)
+    const words = fill(counting.mode === "only" ? data.text.countOnly : data.text.countExcept, { collections: names })
+    return `<p class="mk-rewards__note">${escape(words)}</p>`
+  }
+
+  /**
+   * Learns whether the cart's products added since the page was drawn count toward gifts. Liquid lists the products
+   * the page knew; the app proxy renders the collections of the cart's products, as Shopify has them now. Gives true
+   * when it learned any.
+   */
+  async function learn(ctx) {
+    const { counting, skip } = ctx.data.gifts
+    const unknown = ctx.cart.items.filter((item) => !tierOf(item) && !item.gift_card && !(item.product_id in skip))
+    if (!counting || unknown.length === 0) return false
+    const response = await ctx.nativeFetch(counting.url, { headers: { Accept: "application/json" } })
+    const found = response.ok ? await response.json() : {}
+    for (const { product_id: id } of unknown) {
+      const inCollections = (found[id] || []).some((collection) => counting.ids.includes(String(collection)))
+      skip[id] = inCollections !== (counting.mode === "only")
+    }
+    return true
+  }
+
   function giftHtml(ctx, gift, tier, group, chosen, preview) {
     const { escape, money, data } = ctx
     const value = gift.type === "product" ? gift.price : gift.value === null ? null : cents(gift.value, data.rate)
@@ -90,8 +124,11 @@
     const now = Date.now()
     if (!giftsOn(data, now)) return ""
     const text = data.text
-    const total = giftTotal(cart)
-    const tiers = data.gifts.tiers.map((tier) => ({ tier, amount: cents(tier.minimum, data.rate) }))
+    const total = giftTotal(data, cart)
+    const tiers = data.gifts.tiers
+      .filter((tier) => inDates(tier, now))
+      .map((tier) => ({ tier, amount: tierCents(tier, data.rate) }))
+      .sort((a, b) => a.amount - b.amount)
     let reached = tiers.filter(({ amount }) => total >= amount)
     const preview = ctx.design && reached.length === 0
     if (preview) reached = tiers.filter(({ tier }) => offered(tier).length > 1).slice(0, 1)
@@ -165,6 +202,7 @@
     let rounds = 0
     /** Brings the cart in step. It stops after three rounds, so a cart that won't change can't loop. */
     async function sync() {
+      if (await learn(ctx).catch(() => false)) ctx.renderAll(true)
       const plan = syncPlan(data, ctx.cart, Date.now())
       if (isEmpty(plan) || ctx.design) {
         rounds = 0
@@ -214,5 +252,5 @@
     return sync()
   }
 
-  R.gifts = { syncPlan, choosePlan, chosenGift, isEmpty, start }
+  R.gifts = { syncPlan, choosePlan, chosenGift, isEmpty, note, learn, start }
 })()

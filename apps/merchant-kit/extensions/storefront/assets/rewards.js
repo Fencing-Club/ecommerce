@@ -9,21 +9,27 @@
   const giftsOn = (data, now) => Boolean(data.gifts && inDates(data.gifts, now))
   const offered = (tier) => tier.gifts.filter((gift) => gift.available)
   const fill = (text, values) => text.replace(/\[(\w+)\]/g, (match, key) => (key in values ? values[key] : match))
-  /** Gifts count the subtotal before discounts, leaving out gift lines. */
-  const giftTotal = (cart) =>
-    cart.items.reduce((sum, item) => (tierOf(item) || item.gift_card ? sum : sum + item.original_line_price), 0)
+  /** Gifts count the subtotal before discounts, less gift lines and lines that don't count. */
+  const giftTotal = (data, cart) =>
+    cart.items.reduce(
+      (sum, item) =>
+        tierOf(item) || item.gift_card || data.gifts?.skip[item.product_id] ? sum : sum + item.original_line_price,
+      0
+    )
+  /** A tier's amount in cents: its own in the cart's currency, or its minimum converted. */
+  const tierCents = (tier, rate) => tier.own ?? cents(tier.minimum, rate)
 
   /** Each reward as a stop with the total it counts, the next stop, and the fill: to the next stop's total. */
   function progress(data, cart, now) {
-    const gifts = giftTotal(cart)
+    const gifts = giftTotal(data, cart)
     const stops = []
     if (data.shipping && inDates(data.shipping, now)) {
       stops.push({ kind: "shipping", amount: cents(data.shipping.minimum, data.rate), total: cart.total_price })
     }
     for (const tier of giftsOn(data, now) ? data.gifts.tiers : []) {
       const list = offered(tier)
-      if (list.length)
-        stops.push({ kind: "gift", tier, gifts: list, amount: cents(tier.minimum, data.rate), total: gifts })
+      if (list.length && inDates(tier, now))
+        stops.push({ kind: "gift", tier, gifts: list, amount: tierCents(tier, data.rate), total: gifts })
     }
     stops.sort((a, b) => a.amount - b.amount)
     const next = stops.find((stop) => stop.total < stop.amount) || null
@@ -41,15 +47,12 @@
     return fill(gifts[0].count > 1 ? text.freeGiftSet : text.freeGift, { gift: names })
   }
 
-  Object.assign(R, { cents, inDates, tierOf, giftsOn, offered, fill, giftTotal, progress, giftWords })
+  Object.assign(R, { cents, inDates, tierOf, giftsOn, offered, fill, giftTotal, tierCents, progress, giftWords })
   if (typeof document === "undefined") return
 
   const shopify = globalThis.Shopify || {}
   const nativeFetch = globalThis.fetch.bind(globalThis)
-  const read = (selector) => {
-    const script = document.querySelector(selector)
-    return script && JSON.parse(script.textContent)
-  }
+  const read = (selector) => JSON.parse(document.querySelector(selector)?.textContent || "null")
   let ctx, data, embed, gifts, timer, queued
   const escape = (value) => String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
   const icon = (name, size) =>
@@ -86,7 +89,7 @@
       markers += `<span class="mk-rewards__stop" style="${at}" data-tooltip="${escape(reward)}"${stop.total >= stop.amount ? " data-reached" : ""}>${icon(stop.kind === "shipping" ? "truck" : "gift", 16)}</span>`
       labels += `<span class="mk-rewards__amount" style="${at}">${escape(amount)}</span>`
     }
-    return `<div class="mk-rewards"><p class="mk-rewards__message">${message}</p><div class="mk-rewards__meter" aria-hidden="true"><span class="mk-rewards__fill" style="width:${filled.toFixed(2)}%"></span>${markers}</div><div class="mk-rewards__labels" aria-hidden="true">${labels}</div><p class="mk-sr">${escape(fill(text.summary, { rewards: summary.join(", ") }))}</p></div>`
+    return `<div class="mk-rewards"><p class="mk-rewards__message">${message}</p>${R.gifts?.note?.(ctx) || ""}<div class="mk-rewards__meter" aria-hidden="true"><span class="mk-rewards__fill" style="width:${filled.toFixed(2)}%"></span>${markers}</div><div class="mk-rewards__labels" aria-hidden="true">${labels}</div><p class="mk-sr">${escape(fill(text.summary, { rewards: summary.join(", ") }))}</p></div>`
   }
 
   function renderAll(fresh) {
@@ -94,7 +97,7 @@
     document.querySelectorAll("[data-mk-rewards-bar], [data-mk-gift-choice]").forEach((host, index) => {
       if (host.dataset.mkVersion === String(ctx.version) || host.closest("[data-rewards-theme]")) return
       const bar = host.hasAttribute("data-mk-rewards-bar")
-      const html = bar ? barHtml() : R.gifts && R.gifts.html ? R.gifts.html(ctx, index) : ""
+      const html = bar ? barHtml() : R.gifts?.html?.(ctx, index) || ""
       const note = host.querySelector(".mk-editor-note")
       if (html || !note) host.innerHTML = html
       host.hidden = !html && !note
@@ -111,12 +114,7 @@
     ]
     for (const place of places) {
       const items = place && !place.closest("[data-rewards-theme]") && place.querySelector(embed.items)
-      for (const [kind, where] of items
-        ? [
-            ["rewards-bar", "before"],
-            ["gift-choice", "after"]
-          ]
-        : []) {
+      for (const [kind, where] of items ? Object.entries({ "rewards-bar": "before", "gift-choice": "after" }) : []) {
         if (place.querySelector(`[data-mk-${kind}]`)) continue
         const host = document.createElement("div")
         host.className = "mk-rewards-host mk-rewards-host--embed"
@@ -145,7 +143,7 @@
     if (!response.ok) return
     ctx.cart = await response.json()
     renderAll(true)
-    if (R.gifts && R.gifts.sync) await R.gifts.sync()
+    if (R.gifts?.sync) await R.gifts.sync()
     else loadGifts()
   }
 
@@ -158,8 +156,8 @@
     data = read("script[data-mk-rewards]")
     if (!data || document.querySelector("[data-rewards-theme]")) return
     embed = read("script[data-mk-rewards-embed]")
-    data.rate = Number((shopify.currency && shopify.currency.rate) || 1)
-    const root = (shopify.routes && shopify.routes.root) || "/"
+    data.rate = Number(shopify.currency?.rate || 1)
+    const root = shopify.routes?.root || "/"
     const locale = document.documentElement.lang || undefined
     ctx = { data, cart: data.cart, root, locale, design: Boolean(shopify.designMode), version: 0 }
     Object.assign(ctx, { nativeFetch, escape, icon, money, renderAll, refresh })
@@ -169,7 +167,7 @@
     const changes = /\/cart\/(add|change|update|clear)(\.js)?(\?|$)/
     globalThis.fetch = (input, init) => {
       const request = nativeFetch(input, init)
-      if (changes.test(String((input && (input.url || input.href)) || input))) {
+      if (changes.test(String(input?.url || input?.href || input))) {
         request.then((response) => response.ok && changed()).catch(() => {})
       }
       return request
