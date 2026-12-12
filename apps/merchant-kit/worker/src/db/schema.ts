@@ -104,6 +104,10 @@ export const rewardOrders = sqliteTable(
      * cards. Null when it isn't known.
      */
     giftSubtotal: real("gift_subtotal"),
+    /** The currency the customer paid in. Null for an order recorded before Results kept it. */
+    presentmentCurrency: text("presentment_currency"),
+    /** What gift tiers count of the order after refunds, like `gift_subtotal`, in the currency the customer paid in. */
+    presentmentGiftSubtotal: real("presentment_gift_subtotal"),
     /** Whether the order has had a refund. */
     refunded: integer("refunded", { mode: "boolean" }).notNull().default(false)
   },
@@ -123,6 +127,11 @@ export const orderRewards = sqliteTable(
     reward: text("reward").notNull(),
     /** The tier's amount when the order came in, or null for free shipping. Results group tiers by it. */
     tierMinimum: real("tier_minimum"),
+    /**
+     * The tier's own amount in the currency the customer paid in, when it had one then: what checkout compared the
+     * order with, and what a refund is measured against. Null for free shipping and for a tier without one.
+     */
+    presentmentMinimum: real("presentment_minimum"),
     /** Free shipping's minimum order total when the order came in. Null for a gift, or when it isn't known. */
     shippingMinimum: real("shipping_minimum"),
     /** In the store's currency, or null when it couldn't be priced. */

@@ -283,6 +283,7 @@ function fakeShopify() {
             order: {
               createdAt: "2026-12-01T00:00:00Z",
               cancelledAt: null,
+              presentmentCurrencyCode: "USD",
               subtotalPriceSet: { shopMoney: { amount: "180.00" } },
               currentSubtotalPriceSet: { shopMoney: { amount: "180.00" } },
               refunds: [],

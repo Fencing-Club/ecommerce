@@ -171,6 +171,7 @@ Shopify uses for that cart, so the bar and checkout agree:
 - Free shipping always converts: Shopify sets a rate's minimum in the store's currency, and converts it for each
   market itself.
 - The storefront uses the tier's own amount, or converts with the cart's rate from Shopify, never a rate of its own.
+- After a refund, Results measure the order the way checkout did. See [refunds](#refunds).
 
 The page lists the store's enabled presentment currencies. In each currency a tier's own amount must be more than that
 of the nearest lower tier with one. An amount for a currency the store no longer sells in drops out on the next save.
@@ -260,6 +261,12 @@ time.
 What counts toward tiers is decided once, when the order comes in. With a counting rule, the Worker asks the Admin API
 whether each line's product is in any of the rule's collections, and keeps the lines that didn't count. A refund then
 counts the rest, even if staff have changed the rule or the collections since.
+
+An order paid in another currency is measured in that currency when its tier had an amount of its own in it, as checkout
+did: what's left of the subtotal in that currency against the tier's own amount when the order came in. The Worker keeps
+the order's currency, what gift tiers count in it, and the tier's own amount, so a later change to the amount or the
+exchange rate doesn't move it. A tier without its own amount in that currency is measured in the store's currency, and
+so is an order recorded before the Worker kept them.
 
 ### How the Worker tells
 

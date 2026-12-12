@@ -54,6 +54,14 @@ const rewardsSettings = {
 
 const money = (amount: number) => ({ shopMoney: { amount: amount.toFixed(2) } })
 
+/** A price in the store's currency and the one the customer paid in. */
+type Price = { store: number; customer: number }
+
+const moneyBag = ({ store, customer }: Price) => ({
+  ...money(store),
+  presentmentMoney: { amount: customer.toFixed(2) }
+})
+
 type Rate = { id: string; name: string; price: number | null; conditions?: unknown[] }
 
 /** A ShopifyQL result as the Admin API answers it: one row of values by column name. */
@@ -73,6 +81,12 @@ function fakeShopify() {
     jacketsLeft: 2,
     /** Masks are in the Sale collection. The order has none unless a test adds them. */
     masksLeft: 0,
+    /** The currency the customer paid in, and a jacket's and a mask's price in the store's currency and in it. */
+    currency: "USD",
+    jacket: { store: 210, customer: 210 },
+    mask: { store: 100, customer: 100 },
+    /** The $175 tier's own amounts in other currencies. */
+    tierAmounts: {} as Record<string, number>,
     /** What counts toward gift tiers, in the Rewards settings. */
     counting: null as { mode: "except" | "only"; collectionIds: string[] } | null,
     /** Times the Worker asked which collections the order's products are in. */
@@ -96,7 +110,7 @@ function fakeShopify() {
   const orderLine = (
     id: number,
     variantId: string,
-    price: number,
+    price: Price,
     discount: number,
     attributes: unknown[],
     unitCost: number | null,
@@ -107,7 +121,7 @@ function fakeShopify() {
     isGiftCard: false,
     currentQuantity: quantity,
     customAttributes: attributes,
-    originalUnitPriceSet: money(price),
+    originalUnitPriceSet: moneyBag(price),
     totalDiscountSet: money(discount),
     variant: {
       id: variantId,
@@ -120,7 +134,8 @@ function fakeShopify() {
       return new Response(null, { status: 404 })
     }
     const { query, variables } = JSON.parse(String(init?.body))
-    const settings = { ...rewardsSettings, gifts: { ...rewardsSettings.gifts, counting: state.counting } }
+    const tiers = rewardsSettings.gifts.tiers.map((tier) => ({ ...tier, amounts: state.tierAmounts }))
+    const settings = { ...rewardsSettings, gifts: { ...rewardsSettings.gifts, tiers, counting: state.counting } }
     const shopData = { currencyCode: "USD", rewardsSettings: { jsonValue: settings } }
     if (query.includes("query VacationOrderCheck(")) {
       // A store that isn't away, so its orders get no vacation email.
@@ -153,10 +168,17 @@ function fakeShopify() {
     if (query.includes("query RewardsOrder(") && variables.id === orderId) {
       state.orderReads += 1
       const lines = [
-        orderLine(1, "gid://shopify/ProductVariant/5", 210, 0, [], 80, state.jacketsLeft),
-        orderLine(2, giftVariant, 9, state.giftFree ? 9 : 0, [{ key: "_reward", value: "t1" }], state.giftCost),
+        orderLine(1, "gid://shopify/ProductVariant/5", state.jacket, 0, [], 80, state.jacketsLeft),
+        orderLine(
+          2,
+          giftVariant,
+          { store: 9, customer: 9 },
+          state.giftFree ? 9 : 0,
+          [{ key: "_reward", value: "t1" }],
+          state.giftCost
+        ),
         ...(state.masksLeft > 0
-          ? [orderLine(3, "gid://shopify/ProductVariant/7", 100, 0, [], 30, state.masksLeft)]
+          ? [orderLine(3, "gid://shopify/ProductVariant/7", state.mask, 0, [], 30, state.masksLeft)]
           : [])
       ]
       return Response.json({
@@ -165,6 +187,7 @@ function fakeShopify() {
           order: {
             createdAt: state.createdAt,
             cancelledAt: state.cancelledAt,
+            presentmentCurrencyCode: state.currency,
             subtotalPriceSet: money(state.subtotal),
             currentSubtotalPriceSet: money(state.currentSubtotal),
             refunds: state.refunds,
@@ -418,6 +441,48 @@ describe("refunds", () => {
     await refund()
     expect((await results(30)).belowTier).toBe(0)
     expect(shopify.state.tags).toEqual([])
+  })
+
+  describe("in another currency", () => {
+    /**
+     * An order paid in Canadian dollars with a jacket and a mask, which reached the $175 tier. A refund of the mask
+     * leaves the jacket.
+     */
+    const order = async (jacket: Price, mask: Price, tierAmounts: Record<string, number>) => {
+      Object.assign(shopify.state, { currency: "CAD", jacket, mask, tierAmounts, jacketsLeft: 1, masksLeft: 1 })
+      const subtotal = jacket.store + mask.store
+      Object.assign(shopify.state, {
+        subtotal,
+        currentSubtotal: subtotal,
+        shippingTitle: "Standard",
+        shippingPrice: 12
+      })
+      await orderEvent("orders/create")
+      Object.assign(shopify.state, { refunds: [{ id: "gid://shopify/Refund/1" }], currentSubtotal: jacket.store })
+      Object.assign(shopify.state, { masksLeft: 0 })
+      await refund()
+    }
+
+    it("leaves an order untagged while what's left reaches the tier's own amount in its currency", async () => {
+      // CA$235 reached a CA$230 tier, and the refund leaves CA$232, though that's $170 in the store's currency.
+      await order({ store: 170, customer: 232 }, { store: 2.2, customer: 3 }, { CAD: 230 })
+      expect((await results(30)).belowTier).toBe(0)
+      expect(shopify.state.tags).toEqual([])
+    })
+
+    it("tags an order when a refund leaves it below the tier's own amount in its currency", async () => {
+      // The refund leaves CA$225, under CA$230, though that's $180 in the store's currency.
+      await order({ store: 180, customer: 225 }, { store: 8, customer: 10 }, { CAD: 230 })
+      expect((await results(30)).belowTier).toBe(1)
+      expect(shopify.state.tags).toEqual(["Below rewards tier"])
+    })
+
+    it("measures a tier with no amount of its own in the order's currency in the store's currency", async () => {
+      // The refund leaves CA$232, or $170, under the tier's $175.
+      await order({ store: 170, customer: 232 }, { store: 2.2, customer: 3 }, {})
+      expect((await results(30)).belowTier).toBe(1)
+      expect(shopify.state.tags).toEqual(["Below rewards tier"])
+    })
   })
 
   it("reads no collections while every product counts", async () => {
