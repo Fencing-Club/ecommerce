@@ -47,10 +47,8 @@
       "gift_remaining_html": "Add {{ amount }} to unlock a free gift",
       "shipping_remaining_html": "Add {{ amount }} to unlock free US shipping",
       "unlocked": "Every reward unlocked",
-      "free_gift": "Free gift",
-      "free_shipping": "Free US shipping",
-      "stop_free_gift": "a free gift",
-      "stop_free_shipping": "free US shipping",
+      "free_gift": "a free gift",
+      "free_shipping": "free US shipping",
       "stop": "{{ reward }} at {{ amount }}",
       "summary": "{{ rewards }}."
     },

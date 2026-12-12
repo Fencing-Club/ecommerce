@@ -2328,9 +2328,8 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-trust-line--sm { gap: var(--spacing-1-5); font-size: var(--text-xs); }
 
 /* UI/Reward progress: a green box, or a band across the cart drawer, with the message, a track whose markers sit at
-   each reward's share of the highest amount, and each amount over its reward's name. Every label ends where its
-   marker ends, as the last one does at the track's end, so each amount sits under its icon. Under 400px wide the
-   names hide and the sentence after them shows; screen readers always get the sentence. */
+   each reward's share of the highest amount, each amount centred under its marker, and a sentence naming the
+   rewards. */
 .ui-reward-progress {
   --marker: 3.2rem;
   display: flex;
@@ -2339,7 +2338,6 @@ a.ui-rating__count:hover { color: var(--foreground); }
   padding: var(--spacing-4);
   border-radius: var(--radius-xl);
   background: #f0fdf4; /* green-50 */
-  container-type: inline-size;
 }
 .ui-reward-progress--band { padding: var(--spacing-4) var(--spacing-6); border-radius: 0; }
 @media screen and (max-width: 749px) {
@@ -2385,39 +2383,20 @@ a.ui-rating__count:hover { color: var(--foreground); }
 }
 .ui-reward-progress__stop[data-reached] { border-color: #008236; /* green-700 */ background: #008236; /* green-700 */ color: var(--background); }
 .ui-reward-progress__stop:last-child { right: 0; left: auto; transform: none; }
-.ui-reward-progress__labels { display: flex; }
-.ui-reward-progress__label {
-  display: flex;
-  flex: 0 0 var(--span);
-  flex-direction: column;
-  align-items: flex-end;
-  min-width: 0;
-  padding-left: var(--spacing-2);
+/* Amounts sit centred under their markers, so the same clamp keeps the first and last inside the box. */
+.ui-reward-progress__labels { position: relative; height: calc(var(--text-xs) * var(--leading-tight)); }
+.ui-reward-progress__amount {
+  position: absolute;
+  top: 0;
+  left: clamp(calc(var(--marker) / 2), var(--at), calc(100% - var(--marker) / 2));
+  color: var(--foreground);
   font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
   line-height: var(--leading-tight);
-  text-align: right;
+  white-space: nowrap;
+  transform: translateX(-50%);
 }
-/* --span runs from the previous marker's centre to this one's; the first label takes half a marker more and the
-   last half a marker less, so each ends at its marker's right edge. */
-.ui-reward-progress__label:first-child { flex-basis: calc(var(--span) + var(--marker) / 2); }
-.ui-reward-progress__label:last-child { flex-basis: calc(var(--span) - var(--marker) / 2); }
-.ui-reward-progress__label:only-child { flex-basis: 100%; }
-.ui-reward-progress__amount { color: var(--foreground); font-weight: var(--font-weight-semibold); }
-.ui-reward-progress__reward { color: var(--muted-foreground); }
 .ui-reward-progress__summary { margin: 0; color: var(--muted-foreground); font-size: var(--text-xs); line-height: 1.4; }
-@container (width >= 400px) {
-  .ui-reward-progress__summary {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-@container (width < 400px) {
-  .ui-reward-progress__reward { display: none; }
-}
 @media (prefers-reduced-motion: reduce) {
   .ui-reward-progress__fill { transition: none; }
 }

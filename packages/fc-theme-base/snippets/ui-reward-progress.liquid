@@ -2,11 +2,10 @@
   UI/Reward progress: how far a total is from the store's free gifts and free US shipping, on one track, as the Pen's
   Reward progress states draw it. The product page's buy box, the cart drawer and the cart page all render it.
 
-  Each stop sits at its share of the highest amount: a gift or truck marker, then its amount over the reward's name,
-  the gift's own name or Free gift when a tier has several. A sentence after the track names every reward with its
-  amount; it shows when the bar is under 400px wide, where the names hide, and screen readers always get it. The
-  message says what kind of reward is next, never the gift's name, so a long name can't stretch it. Renders nothing
-  when no reward is set up or there's nothing to count.
+  Each stop sits at its share of the highest amount: a gift or truck marker with its amount under it. A sentence after
+  the amounts names every reward, the gift's own name or a free gift when a tier has several, so names never crowd
+  the track. The message says what kind of reward is next, never the gift's name, so a long name can't stretch it.
+  Renders nothing when no reward is set up or there's nothing to count.
 
   Stops are "amount:kind" text with the amount padded to the same length, so a text sort orders them by amount.
 
@@ -96,18 +95,13 @@
       {%- endfor -%}
     </div>
     <div class="ui-reward-progress__labels" aria-hidden="true">
-      {%- assign previous_at = 0 -%}
       {%- assign summary = '' -%}
       {%- for stop in stops -%}
         {%- liquid
           assign amount = stop | split: ':' | first | minus: 10000000000
           assign at = amount | times: 100.0 | divided_by: highest | round: 2
-          assign span = at | minus: previous_at | round: 2
-          assign previous_at = at
           assign amount_money = amount | money_without_trailing_zeros
-
           assign reward = 'general.rewards.free_shipping' | t
-          assign reward_words = 'general.rewards.stop_free_shipping' | t
           if stop contains ':gift'
             capture gift_name
               render 'cart-gift-tier-name', amount: amount
@@ -115,25 +109,19 @@
             assign gift_name = gift_name | strip
             if gift_name == blank
               assign reward = 'general.rewards.free_gift' | t
-              assign reward_words = 'general.rewards.stop_free_gift' | t
             else
-              assign reward = gift_name
               assign first_letter = gift_name | slice: 0 | downcase
               assign rest = gift_name | slice: 1, 200
-              assign reward_words = first_letter | append: rest
+              assign reward = first_letter | append: rest
             endif
           endif
-
-          assign stop_words = 'general.rewards.stop' | t: reward: reward_words, amount: amount_money
+          assign stop_words = 'general.rewards.stop' | t: reward: reward, amount: amount_money
           if summary != blank
             assign summary = summary | append: ', '
           endif
           assign summary = summary | append: stop_words
         -%}
-        <span class="ui-reward-progress__label" style="--span: {{ span }}%">
-          <span class="ui-reward-progress__amount">{{ amount_money }}</span>
-          <span class="ui-reward-progress__reward">{{ reward | escape }}</span>
-        </span>
+        <span class="ui-reward-progress__amount" style="--at: {{ at }}%">{{ amount_money }}</span>
       {%- endfor -%}
     </div>
     {%- liquid

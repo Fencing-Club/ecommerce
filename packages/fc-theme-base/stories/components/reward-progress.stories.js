@@ -1,4 +1,4 @@
-import { expect, waitFor } from 'storybook/test';
+import { expect } from 'storybook/test';
 import { snippet } from '../liquid.js';
 
 // The store's rewards: a gift at $175 and at $275, and free US shipping at $375.
@@ -26,15 +26,12 @@ const meta = {
 };
 export default meta;
 
-/** Short of the first gift: each stop's amount sits over its reward's name. */
+/** Short of the first gift: each stop's amount sits under its marker, and a sentence names the rewards. */
 export const Start = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Add $135 to unlock a free gift')).toBeVisible();
-    for (const name of ['$175', 'Point protectors', '$275', 'Journal', '$375', 'Free US shipping']) {
-      await expect(canvas.getByText(name)).toBeVisible();
-    }
-    // Screen readers get every reward in one sentence.
-    await expect(canvas.getByText(sentence)).toBeInTheDocument();
+    for (const amount of ['$175', '$275', '$375']) await expect(canvas.getByText(amount)).toBeVisible();
+    await expect(canvas.getByText(sentence)).toBeVisible();
   },
 };
 
@@ -66,26 +63,15 @@ export const Band = {
   decorators: [(story) => `<div style="max-width: 52rem">${story()}</div>`],
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Add $75 to unlock free US shipping')).toBeVisible();
-    await expect(canvas.getByText('Free US shipping')).toBeVisible();
-  },
-};
-
-/** Under 400px wide, as on a phone, only the amounts show under the track and the sentence names every reward. */
-export const Narrow = {
-  decorators: [(story) => `<div style="max-width: 34.3rem">${story()}</div>`],
-  play: async ({ canvas }) => {
-    await waitFor(() => expect(canvas.getByText('Journal')).not.toBeVisible());
-    await expect(canvas.getByText('$275')).toBeVisible();
     await expect(canvas.getByText(sentence)).toBeVisible();
   },
 };
 
-/** A tier with several gifts to choose from reads Free gift. */
+/** A tier with several gifts to choose from reads a free gift. */
 export const GiftChoice = {
   args: { gifts: [gift('Club socks', 175), gift('Training towel', 175), gift('Journal', 275)] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Free gift')).toBeVisible();
-    await expect(canvas.getByText('A free gift at $175, journal at $275, free US shipping at $375.')).toBeInTheDocument();
+    await expect(canvas.getByText('A free gift at $175, journal at $275, free US shipping at $375.')).toBeVisible();
   },
 };
 
@@ -94,8 +80,7 @@ export const OutsideTheUs = {
   args: { country: 'CA' },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Add $135 to unlock a free gift')).toBeVisible();
-    await expect(canvas.getByText('$275')).toBeVisible();
-    await expect(canvas.queryByText('Free US shipping')).toBeNull();
+    await expect(canvas.getByText('Point protectors at $175, journal at $275.')).toBeVisible();
     await expect(canvas.queryByText('$375')).toBeNull();
   },
 };

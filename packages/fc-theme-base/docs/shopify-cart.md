@@ -98,13 +98,12 @@ section when it ships (see [cookie banner](shopify-cookie-banner.md)).
   flyout's header, a box above the cart page's lines and a box in the product page's buy box. It follows the Pen's
   Reward progress states.
 - Free shipping and the gift tiers share one track, each marker at its share of the highest amount: a gift or a
-  truck, filled once the total reaches it. Under the track, each amount sits over its reward's name, the gift's own
-  name or Free gift when a tier has several to choose from. Each name is as wide as its stretch of the track, so a
-  long name wraps.
+  truck, filled once the total reaches it, with its amount under it.
+- A sentence after the amounts names every reward, as in Point protectors at $175, journal at $275, free US shipping
+  at $375. A gift reads by its own name, or as a free gift when its tier has several to choose from. The names stay
+  out of the track so they never crowd each other, and screen readers read the sentence instead of the track.
 - The message says what kind of reward is next, as in Add $86 to unlock a free gift, then Every reward unlocked.
   It never names the gift, so a long gift name can't stretch it. A whole dollar amount drops the cents.
-- Under 400px wide, as on phones, the names hide and a sentence after the track lists every reward with its amount.
-  Screen readers always get that sentence, since the track and names are hidden from them.
 - The fill moves to its new width after each cart change.
 - Progress counts the cart total after discounts, as the Reward progress states in the Pen say. Amounts are in the
   store currency and aren't converted, so a cart in another currency shows no rewards.
