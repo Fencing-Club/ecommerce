@@ -35,7 +35,6 @@
     "@vitest/coverage-v8": "5.0.5",
     "drizzle-kit": "^0.31.11",
     "happy-dom": "^21.0.4",
-    "liquidjs": "^10.30.0",
     "lucide-static": "^1.61.0",
     "typescript": "catalog:",
     "vite": "^8.3.5",
