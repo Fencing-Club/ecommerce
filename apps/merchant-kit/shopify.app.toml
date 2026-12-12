@@ -13,17 +13,19 @@ automatically_update_urls_on_dev = true
 [webhooks]
 api_version = "2026-10"
 
+# Every event goes to the app's Amazon EventBridge source, whose rule puts it in the SQS queue the sync Worker reads.
+# See docs/events.md.
 # The sync Worker rebuilds the storefront copy when any discount changes, and forgets the shop's tokens when the app is
 # uninstalled. See docs/sync-worker.md.
 [[webhooks.subscriptions]]
 topics = ["discounts/create", "discounts/update", "discounts/delete", "app/uninstalled"]
-uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
+uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/459324915713/merchant-kit"
 
-# The privacy webhooks every public app answers. The app keeps no customer data, and a shop's redaction drops its
+# The privacy events every public app answers. The app keeps no customer data, and a shop's redaction drops its
 # tokens. See docs/sync-worker.md.
 [[webhooks.subscriptions]]
 compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
-uri = "https://merchant-kit-sync.hoa-preview.workers.dev/webhooks"
+uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/459324915713/merchant-kit"
 
 [access_scopes]
 # write_discounts: the admin needs it to create and edit the app's discounts, and the settings panel lists every

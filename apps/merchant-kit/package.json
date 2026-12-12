@@ -10,6 +10,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@aws-sdk/client-sqs": "^3.1157.0",
     "@shopify/shopify_function": "^2.0.1",
     "@shopify/ui-extensions": "^2026.10.3",
     "preact": "^10.29.8"

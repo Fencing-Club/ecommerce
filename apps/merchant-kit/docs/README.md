@@ -11,12 +11,13 @@ Worker keeps product pages in step when offers change elsewhere.
 - [The discount function](discount-function.md): how checkout counts items and picks a pack.
 - [The storefront copy](storefront-copy.md): the offer list product pages read, and when it updates.
 - [The sync Worker](sync-worker.md): the server that rebuilds that list when a discount changes, its tokens and deploy.
+- [Events](events.md): how Shopify's events reach the sync Worker, through Amazon EventBridge and an SQS queue.
 - [Development](development.md): function types, builds, sample carts and tests.
 - [Releasing](releasing.md): deploying the app and installing it on a store.
 
 ## What goes where
 
-- `shopify.app.toml`: the app's config, access scopes, the sync Worker's webhooks and the offer metafield's declaration.
+- `shopify.app.toml`: the app's config, access scopes, the event subscriptions and the offer metafield's declaration.
 - `extensions/bundle-discount`: the discount function, its input query, its generated types and its sample carts.
 - `extensions/bundle-offer-settings`: the settings panel, a Preact admin UI extension.
 - `extensions/offers-home`: the Offers page, a Preact admin UI extension on the app's home.
@@ -24,5 +25,6 @@ Worker keeps product pages in step when offers change elsewhere.
 - `shared/adminApi.ts`, `shared/storefrontOffers.ts`, `shared/coverage.ts`, `shared/preview.ts` and
   `shared/PackPriceTable.tsx`: the discount list, the storefront copy, the overlap check, and the pack price table,
   which the panel and the Offers page share.
-- `worker/`: the sync Worker, its Wrangler config and its tests. `shared/syncWorker.ts` is its address and how the
+- `worker/`: the sync Worker, its Wrangler config and its tests. `worker/src/queue.ts` reads the event queue and
+  `worker/src/events.ts` reads each event. `shared/syncWorker.ts` is its address and how the
   panel and the Offers page connect to it.

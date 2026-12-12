@@ -5,7 +5,7 @@ the contosocamp development store. A release uploads the function, the settings 
 Its one server, the sync Worker, deploys apart to Cloudflare; see [the sync Worker](sync-worker.md).
 
 1. From `apps/merchant-kit`, run `pnpm exec shopify app deploy`, which releases a new app version with the
-   `function-configuration` metafield declaration and the sync Worker's webhook subscriptions from `shopify.app.toml`.
+   `function-configuration` metafield declaration and the event subscriptions from `shopify.app.toml`.
    Deploy the Worker first when the release needs a change to it.
 2. Install the app from **Install app** on its row in the Dev Dashboard's app list. Until the App Store approves it, a
    public app installs only on development stores. It asks for `write_discounts`, to save and list every offer, and

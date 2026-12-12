@@ -1,19 +1,12 @@
 // The sync Worker keeps the storefront copy in step when offers change outside the app, such as an offer deleted or
-// paused on Shopify's Discounts list. Shopify reports each discount change by webhook, and the Worker rebuilds the copy
-// with the app's own code. It also rebuilds every connected shop's copy once a day. See docs/sync-worker.md.
+// paused on Shopify's Discounts list. Shopify reports each discount change as an event, which waits in an SQS queue
+// the Worker reads each minute, and the Worker rebuilds the copy with the app's own code. It also rebuilds every
+// connected shop's copy once a day. See docs/sync-worker.md and docs/events.md.
 import type { AdminQuery } from "../../shared/adminApi"
 import { syncStorefrontOffers } from "../../shared/storefrontOffers"
-import {
-  accessToken,
-  adminApiVersion,
-  connectedShops,
-  connectShop,
-  type Env,
-  forgetShop,
-  idTokenShop,
-  isSignedWebhook,
-  shopDomain
-} from "./shopify"
+import { type ShopifyEvent, shopifyEvent } from "./events"
+import { readQueue, sqsQueue } from "./queue"
+import { accessToken, adminApiVersion, connectedShops, connectShop, type Env, forgetShop, idTokenShop } from "./shopify"
 
 export type { Env } from "./shopify"
 
@@ -66,30 +59,28 @@ const forgetTopics = new Set(["app/uninstalled", "shop/redact"])
 
 /**
  * A discount change rebuilds the shop's copy, and uninstalling or erasing the shop drops its tokens. The app keeps no
- * customer data, so the customer privacy requests need only an answer. A failed rebuild answers 500, so Shopify sends
- * the webhook again.
+ * customer data, so the customer privacy requests need nothing. A failed rebuild throws, so the event stays queued.
  */
-async function webhook(request: Request, env: Env) {
-  const body = await request.arrayBuffer()
-  if (!(await isSignedWebhook(body, request.headers.get("x-shopify-hmac-sha256"), env.SHOPIFY_CLIENT_SECRET))) {
-    return new Response(null, { status: 401 })
+async function handleEvent(env: Env, event: ShopifyEvent) {
+  if (forgetTopics.has(event.topic)) {
+    await forgetShop(env, event.shop)
+  } else if (syncTopics.has(event.topic)) {
+    await syncShop(env, event.shop)
   }
-  const shop = request.headers.get("x-shopify-shop-domain") ?? ""
-  const topic = request.headers.get("x-shopify-topic") ?? ""
-  if (!shopDomain.test(shop)) {
-    return new Response(null, { status: 400 })
+}
+
+/** Handles one queue message. One that isn't a Shopify event is logged and dropped, as trying it again can't help. */
+export async function receiveEvent(env: Env, body: string) {
+  const event = shopifyEvent(body)
+  if (!event) {
+    console.warn("Dropped a queue message that isn't a Shopify event")
+    return
   }
   try {
-    if (forgetTopics.has(topic)) {
-      await forgetShop(env, shop)
-    } else if (syncTopics.has(topic)) {
-      await syncShop(env, shop)
-    }
+    await handleEvent(env, event)
   } catch (error) {
-    console.error(`The ${topic} webhook for ${shop} failed`, error)
-    return new Response(null, { status: 500 })
+    throw new Error(`The ${event.topic} event for ${event.shop} failed`, { cause: error })
   }
-  return new Response(null, { status: 200 })
 }
 
 export async function handle(request: Request, env: Env): Promise<Response> {
@@ -99,9 +90,6 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
   if (pathname === "/connect" && request.method === "POST") {
     return connect(request, env)
-  }
-  if (pathname === "/webhooks" && request.method === "POST") {
-    return webhook(request, env)
   }
   return new Response(null, { status: 404 })
 }
@@ -116,8 +104,19 @@ async function syncEveryShop(env: Env) {
   }
 }
 
+/** Reads the events waiting in the queue, once it's set up. */
+async function readEvents(env: Env) {
+  const queue = sqsQueue(env)
+  if (queue) {
+    await readQueue(queue, (body) => receiveEvent(env, body))
+  }
+}
+
+/** The cron that reads the queue each minute; the other is the daily run. */
+export const everyMinute = "* * * * *"
+
 export default {
   fetch: handle,
-  scheduled: (_controller: unknown, env: Env, context: { waitUntil(promise: Promise<unknown>): void }) =>
-    context.waitUntil(syncEveryShop(env))
+  scheduled: (controller: { cron: string }, env: Env, context: { waitUntil(promise: Promise<unknown>): void }) =>
+    context.waitUntil(controller.cron === everyMinute ? readEvents(env) : syncEveryShop(env))
 }
