@@ -3,7 +3,7 @@
  * after a swipe on a touch screen. Pointing at a color button under the photo, or moving focus to it, previews that
  * color's photo, and leaving puts the photo back; each change fades the new photo in. Choosing the color keeps its photo, rings the swatch and points the
  * card's links at that color. A color's photo is one of the card's photos, which the card moves to, or another photo,
- * which takes the first place.
+ * which takes the first place. Photos after the first load only once the shopper reaches for them.
  */
 class ProductCardGallery extends HTMLElement {
   connectedCallback() {
@@ -50,6 +50,11 @@ class ProductCardGallery extends HTMLElement {
     this.card?.addEventListener('focusout', this.onSwatchBlur);
 
     if (!this.track || this.segments.length < 2) return;
+    // Pointing at the photos, touching them or tabbing in readies the next photo, before an arrow or swipe needs it.
+    this.onReach = () => this.loadPhotos(1);
+    this.addEventListener('pointerenter', this.onReach);
+    this.addEventListener('focusin', this.onReach);
+    this.track.addEventListener('touchstart', this.onReach, { passive: true });
     this.onClick = (event) => {
       const arrow = event.target.closest('.ui-product-card__arrow');
       if (!arrow) return;
@@ -57,6 +62,7 @@ class ProductCardGallery extends HTMLElement {
       this.show(this.index + Number(arrow.dataset.step));
     };
     this.onScroll = () => {
+      this.loadPhotos();
       const index = Math.round(this.track.scrollLeft / this.track.clientWidth);
       // While an arrow's scroll is under way, the bar already shows where it is going.
       if (this.target !== undefined) {
@@ -77,11 +83,32 @@ class ProductCardGallery extends HTMLElement {
     this.card?.removeEventListener('focusout', this.onSwatchBlur);
     if (this.onClick) this.removeEventListener('click', this.onClick);
     if (this.onScroll) this.track?.removeEventListener('scroll', this.onScroll);
+    if (this.onReach) {
+      this.removeEventListener('pointerenter', this.onReach);
+      this.removeEventListener('focusin', this.onReach);
+      this.track?.removeEventListener('touchstart', this.onReach);
+    }
+  }
+
+  /**
+   * Gives photos after the first their sources, the next `count` of them or all. The card renders them without, so a
+   * page of cards downloads one photo each until the shopper reaches for more. They stay lazy, so only the ones near
+   * the photo in view download.
+   */
+  loadPhotos(count = Infinity) {
+    const waiting = [...this.track.querySelectorAll('.ui-product-card__image[data-src]')].slice(0, count);
+    for (const image of waiting) {
+      if (image.dataset.srcset) image.srcset = image.dataset.srcset;
+      image.src = image.dataset.src;
+      delete image.dataset.srcset;
+      delete image.dataset.src;
+    }
   }
 
   show(index, { instant = false } = {}) {
     const count = this.segments.length;
     if (count < 2) return;
+    this.loadPhotos();
     this.target = (index + count) % count;
     this.mark(this.target);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

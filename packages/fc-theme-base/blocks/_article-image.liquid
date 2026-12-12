@@ -1,19 +1,23 @@
 {% doc %}
   The article's featured image, cropped to the hero's shape. `image_tag` writes the focal point set in admin as the
-  image's position, so the crop keeps it. Shows nothing when the article has no image.
+  image's position, so the crop keeps it. Shows nothing when the article has no image. It's the page's largest image,
+  so it loads at high priority and is preloaded. Shopify leaves out an image preload whose Link header runs long,
+  which articles' long file names reach with more than four widths, so the image comes in four, from phones to retina
+  desktops.
 {% enddoc %}
 {%- if article.image -%}
   <div class="article-template__hero-container" {{ block.shopify_attributes }}>
     <div class="article-template__hero media">
       {{
         article.image
-        | image_url: width: 3000
+        | image_url: width: 2500
         | image_tag:
-          widths: '350, 750, 1100, 1500, 2200, 3000',
+          widths: '750, 1100, 1500, 2500',
           sizes: '(min-width: 1296px) 1248px, (min-width: 990px) calc(100vw - 4.8rem), calc(100vw - 3.2rem)',
           alt: article.image.alt,
           loading: 'eager',
-          fetchpriority: 'high'
+          fetchpriority: 'high',
+          preload: true
       }}
     </div>
   </div>

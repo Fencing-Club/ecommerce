@@ -464,6 +464,11 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   mix-blend-mode: multiply;
 }
 
+/* A later photo waiting for its source shows the bare tile, not its alt text. */
+.ui-product-card__image[data-src] {
+  visibility: hidden;
+}
+
 .ui-product-placeholder.ui-product-card__placeholder {
   flex: 0 0 100%;
   scroll-snap-align: start;
