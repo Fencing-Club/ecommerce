@@ -18,7 +18,13 @@ import { type ShopifyEvent, shopifyEvent } from "./events"
 import { addCustomGiftsToOrder } from "./orderGifts"
 import { readQueue, sqsQueue } from "./queue"
 import { forgetCustomer, forgetShopRestock, hasWaitingFor, sendRestockAlerts, sweepRestock } from "./restock"
-import { forgetRewardOrders, forgetShopResults, hasRewardedOrders, recordRewardOrder } from "./rewardResults"
+import {
+  forgetRewardOrders,
+  forgetShopResults,
+  hasRewardedOrders,
+  recordRefund,
+  recordRewardOrder
+} from "./rewardResults"
 import { removeSendingDomain } from "./sender"
 import {
   accessToken,
@@ -124,6 +130,21 @@ async function orderCreated(env: Env, shop: string, payload: unknown) {
   }
 }
 
+/**
+ * Keeps a refunded order's sales in step for Results, and tags it when refunds took it below a reward it got. The
+ * event carries only the order's ID, which the refund gives as a number.
+ */
+async function orderRefunded(env: Env, shop: string, payload: unknown) {
+  const orderId = fields(payload).order_id
+  if (typeof orderId !== "number" && typeof orderId !== "string") {
+    throw new Error("The refund event named no order")
+  }
+  const query = await shopAdmin(env, shop)
+  if (query) {
+    await recordRefund(env, shop, query, `gid://shopify/Order/${orderId}`)
+  }
+}
+
 /** Discounts hold the offers and the Rewards gifts; shipping profiles hold the free shipping rate. */
 const syncTopics = new Set([
   "discounts/create",
@@ -169,11 +190,11 @@ async function stockChanged(env: Env, shop: string, payload: Record<string, unkn
 
 /**
  * A discount or shipping profile change rebuilds the shop's copy, a stock change sends the alerts it makes due, a new
- * order gets its custom gifts, its rewards recorded and, while the store is away, the vacation email, and a cancelled
- * one leaves the results. Uninstalling drops the shop's tokens. Of Shopify's privacy requests, a customer's redaction
- * drops their back-in-stock requests and their orders' results, and the shop's redaction, two days after it
- * uninstalls, erases all it had. A customer's data request needs only an answer: staff find what the app holds for an
- * address on the Back in stock page.
+ * order gets its custom gifts, its rewards recorded and, while the store is away, the vacation email, a refund updates
+ * a rewarded order's sales, and a cancelled one leaves the results. Uninstalling drops the shop's tokens. Of Shopify's
+ * privacy requests, a customer's redaction drops their back-in-stock requests and their orders' results, and the
+ * shop's redaction, two days after it uninstalls, erases all it had. A customer's data request needs only an answer:
+ * staff find what the app holds for an address on the Back in stock page.
  */
 async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
   if (topic === "app/uninstalled") {
@@ -193,6 +214,8 @@ async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
     await syncShop(env, shop)
   } else if (topic === "orders/create") {
     await orderCreated(env, shop, payload)
+  } else if (topic === "refunds/create") {
+    await orderRefunded(env, shop, payload)
   } else if (topic === "orders/cancelled") {
     await forgetRewardOrders(env, shop, [eventOrder(payload)])
   } else if (topic === "themes/publish") {

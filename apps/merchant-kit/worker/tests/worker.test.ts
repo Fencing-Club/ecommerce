@@ -273,6 +273,8 @@ function fakeShopify() {
               createdAt: "2026-12-01T00:00:00Z",
               cancelledAt: null,
               subtotalPriceSet: { shopMoney: { amount: "180.00" } },
+              currentSubtotalPriceSet: { shopMoney: { amount: "180.00" } },
+              refunds: [],
               totalWeight: "0",
               customAttributes: state.orderAttributes,
               shippingAddress: null,

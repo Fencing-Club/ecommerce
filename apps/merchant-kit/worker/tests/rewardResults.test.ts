@@ -55,30 +55,48 @@ const money = (amount: number) => ({ shopMoney: { amount: amount.toFixed(2) } })
 
 type Rate = { id: string; name: string; price: number | null; conditions?: unknown[] }
 
+/** A ShopifyQL result as the Admin API answers it: one row of values by column name. */
+const report = (row: Record<string, string>) => ({ tableData: { rows: [row] }, parseErrors: [] })
+
 /**
- * A shop's Admin API with one order and one shipping profile. The order ships to Washington with the free rate and
- * has a free Point Protectors line for the $175 tier. The United States zone has the free rate over $375 and Standard.
+ * A shop's Admin API with one order and one shipping profile. The order ships to Washington with the free rate: two
+ * $210 jackets and a free Point Protectors line for the $175 tier. The United States zone has the free rate over $375
+ * and Standard. Shopify's reports have the store's sales.
  */
 function fakeShopify() {
   const state = {
-    createdAt: new Date(Date.now() - day).toISOString(),
+    createdAt: new Date(Date.now() - day - 30 * 60 * 1000).toISOString(),
     subtotal: 420,
+    /** The order's subtotal after discounts and refunds, and the jackets left after refunds. */
+    currentSubtotal: 420,
+    jacketsLeft: 2,
+    refunds: [] as { id: string }[],
+    cancelledAt: null as string | null,
     shippingTitle: "Free shipping",
     shippingPrice: 0,
     giftCost: 2.4 as number | null,
     giftFree: true,
     attributes: [] as { key: string; value: string }[],
     rates: [{ id: "gid://shopify/DeliveryMethodDefinition/2", name: "Standard", price: 12 }] as Rate[],
-    zoneReads: 0
+    zoneReads: 0,
+    orderReads: 0,
+    /** The tags the Worker added to the order. */
+    tags: [] as string[],
+    /** The ShopifyQL the Worker ran, and whether the shop has granted read_reports. */
+    reports: [] as string[],
+    reportsGranted: true
   }
   const orderLine = (
     variantId: string,
     price: number,
     discount: number,
     attributes: unknown[],
-    unitCost: number | null
+    unitCost: number | null,
+    quantity = 1
   ) => ({
     requiresShipping: true,
+    isGiftCard: false,
+    currentQuantity: quantity,
     customAttributes: attributes,
     originalUnitPriceSet: money(price),
     totalDiscountSet: money(discount),
@@ -105,8 +123,9 @@ function fakeShopify() {
       })
     }
     if (query.includes("query RewardsOrder") && variables.id === orderId) {
+      state.orderReads += 1
       const lines = [
-        orderLine("gid://shopify/ProductVariant/5", 420, 0, [], 80),
+        orderLine("gid://shopify/ProductVariant/5", 210, 0, [], 80, state.jacketsLeft),
         orderLine(giftVariant, 9, state.giftFree ? 9 : 0, [{ key: "_reward", value: "t1" }], state.giftCost)
       ]
       return Response.json({
@@ -114,8 +133,10 @@ function fakeShopify() {
           shop: shopData,
           order: {
             createdAt: state.createdAt,
-            cancelledAt: null,
+            cancelledAt: state.cancelledAt,
             subtotalPriceSet: money(state.subtotal),
+            currentSubtotalPriceSet: money(state.currentSubtotal),
+            refunds: state.refunds,
             totalWeight: "1800",
             customAttributes: state.attributes,
             shippingAddress: { countryCodeV2: "US", provinceCode: "WA" },
@@ -126,6 +147,22 @@ function fakeShopify() {
             },
             lineItems: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: lines }
           }
+        }
+      })
+    }
+    if (query.includes("mutation RewardsBelowTierTag") && variables.id === orderId) {
+      state.tags.push(...variables.tags)
+      return Response.json({ data: { tagsAdd: { userErrors: [] } } })
+    }
+    if (query.includes("query RewardsStoreSales")) {
+      if (!state.reportsGranted) {
+        return Response.json({ errors: [{ message: "Access denied for shopifyqlQuery field." }] })
+      }
+      state.reports.push(variables.period, variables.before)
+      return Response.json({
+        data: {
+          period: report({ average_order_value: "156.20", orders: "211", net_sales: "13000.00" }),
+          before: report({ average_order_value: "144.10", orders: "540" })
         }
       })
     }
@@ -202,7 +239,12 @@ describe("recording rewarded orders", () => {
         { reward: "free-shipping", minimum: null, orders: 1, sales: 420, cost: 12 },
         { reward: "tier", minimum: 175, orders: 1, sales: 420, cost: 2.4 }
       ],
-      unknown: { orders: 0, reasons: [] }
+      unknown: { orders: 0, reasons: [] },
+      belowTier: 0,
+      store: {
+        period: { averageOrderValue: 156.2, orders: 211, netSales: 13000 },
+        beforeRewards: { averageOrderValue: 144.1, orders: 540 }
+      }
     })
   })
 
@@ -226,7 +268,7 @@ describe("recording rewarded orders", () => {
 
   it("records an order once when the queue delivers the event again", async () => {
     await orderEvent("orders/create")
-    shopify.state.subtotal = 450
+    Object.assign(shopify.state, { subtotal: 450, currentSubtotal: 450 })
     await orderEvent("orders/create")
     expect((await results(30)).rows[0]).toMatchObject({ orders: 1, sales: 450 })
   })
@@ -236,7 +278,7 @@ describe("recording rewarded orders", () => {
     shopify.state.shippingPrice = 12
     shopify.state.giftFree = false
     await orderEvent("orders/create")
-    expect(await results(30)).toEqual({ rewarded: false, rows: [], unknown: { orders: 0, reasons: [] } })
+    expect(await results(30)).toMatchObject({ rewarded: false, rows: [], unknown: { orders: 0, reasons: [] } })
     expect(shopify.state.zoneReads).toBe(0)
   })
 
@@ -263,11 +305,112 @@ describe("recording rewarded orders", () => {
   })
 })
 
+describe("refunds", () => {
+  const refund = () => eventCall(env, "refunds/create", { order_id: 9100 })
+
+  it("keeps the sales after a refund, and tags the order when that took it below free shipping's minimum", async () => {
+    await orderEvent("orders/create")
+    Object.assign(shopify.state, { refunds: [{ id: "gid://shopify/Refund/1" }], currentSubtotal: 210, jacketsLeft: 1 })
+    await refund()
+    const { rows, belowTier } = await results(30)
+    expect(rows.map((row: { sales: number }) => row.sales)).toEqual([210, 210])
+    expect(belowTier).toBe(1)
+    expect(shopify.state.tags).toEqual(["Below rewards tier"])
+  })
+
+  it("keeps an order refunded in full in the results, below every reward it got", async () => {
+    await orderEvent("orders/create")
+    Object.assign(shopify.state, { refunds: [{ id: "gid://shopify/Refund/1" }], currentSubtotal: 0, jacketsLeft: 0 })
+    await refund()
+    expect(await results(30)).toMatchObject({
+      rows: [
+        { reward: "free-shipping", orders: 1, sales: 0, cost: 12 },
+        { reward: "tier", orders: 1, sales: 0, cost: 2.4 }
+      ],
+      belowTier: 1
+    })
+  })
+
+  it("leaves an order untagged while what's left still reaches every reward it got", async () => {
+    Object.assign(shopify.state, { subtotal: 630, currentSubtotal: 630, jacketsLeft: 3 })
+    await orderEvent("orders/create")
+    Object.assign(shopify.state, { refunds: [{ id: "gid://shopify/Refund/1" }], currentSubtotal: 420, jacketsLeft: 2 })
+    await refund()
+    expect(await results(30)).toMatchObject({ rows: [{ sales: 420 }, { sales: 420 }], belowTier: 0 })
+    expect(shopify.state.tags).toEqual([])
+  })
+
+  it("counts a gift's tier by the subtotal before discounts, not by sales", async () => {
+    // With a $300 code, a jacket's refund leaves $60 in sales, but the tier counts the other jacket's $210.
+    shopify.state.shippingTitle = "Standard"
+    shopify.state.shippingPrice = 12
+    shopify.state.currentSubtotal = 120
+    await orderEvent("orders/create")
+    Object.assign(shopify.state, { refunds: [{ id: "gid://shopify/Refund/1" }], currentSubtotal: 60, jacketsLeft: 1 })
+    await refund()
+    expect((await results(30)).belowTier).toBe(0)
+    Object.assign(shopify.state, { currentSubtotal: 0, jacketsLeft: 0 })
+    await refund()
+    expect((await results(30)).belowTier).toBe(1)
+    expect(shopify.state.tags).toEqual(["Below rewards tier"])
+  })
+
+  it("keeps the refund when the queue delivers the order's event again", async () => {
+    await orderEvent("orders/create")
+    Object.assign(shopify.state, { refunds: [{ id: "gid://shopify/Refund/1" }], currentSubtotal: 210, jacketsLeft: 1 })
+    await refund()
+    await orderEvent("orders/create")
+    expect(await results(30)).toMatchObject({ rows: [{ sales: 210 }, { sales: 210 }], belowTier: 1 })
+  })
+
+  it("reads nothing for an order no reward was recorded for", async () => {
+    await refund()
+    expect(shopify.state.orderReads).toBe(0)
+    expect(shopify.state.tags).toEqual([])
+  })
+
+  it("drops an order that was cancelled by the time its refund comes in", async () => {
+    await orderEvent("orders/create")
+    shopify.state.cancelledAt = new Date().toISOString()
+    await refund()
+    expect((await results(30)).rows).toEqual([])
+    expect(shopify.state.tags).toEqual([])
+  })
+})
+
+describe("the store's sales", () => {
+  it("reads the period and the 90 days before the first recorded order from Shopify's reports", async () => {
+    await orderEvent("orders/create")
+    await results(30)
+    expect(shopify.state.reports).toEqual([
+      "FROM sales SHOW average_order_value, orders, net_sales SINCE -720h UNTIL now",
+      "FROM sales SHOW average_order_value, orders SINCE -2185h UNTIL -25h"
+    ])
+  })
+
+  it("leaves them out when Shopify's reports can't be read, and still answers the rest", async () => {
+    const warned = vi.spyOn(console, "warn").mockReturnValue()
+    shopify.state.reportsGranted = false
+    await orderEvent("orders/create")
+    const { rows, store } = await results(30)
+    expect(rows).toHaveLength(2)
+    expect(store).toBeNull()
+    expect(warned).toHaveBeenCalledOnce()
+  })
+})
+
 describe("the results API", () => {
   it("counts only the period's orders, while knowing the shop has had one", async () => {
     shopify.state.createdAt = new Date(Date.now() - 10 * day).toISOString()
     await orderEvent("orders/create")
-    expect(await results(7)).toEqual({ rewarded: true, rows: [], unknown: { orders: 0, reasons: [] } })
+    expect(await results(7)).toEqual({
+      rewarded: true,
+      rows: [],
+      unknown: { orders: 0, reasons: [] },
+      belowTier: 0,
+      store: null
+    })
+    expect(shopify.state.reports).toEqual([])
     expect((await results(30)).rows).toHaveLength(2)
   })
 

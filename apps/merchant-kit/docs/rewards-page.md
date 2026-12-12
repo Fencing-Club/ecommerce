@@ -14,11 +14,23 @@ Bridge's save bar and product picker.
 
 - **Results:** shown once an order has had a reward. A table has a row for free shipping and one for each tier, with
   orders, sales, cost and cost as a percentage of sales over the last 7, 30 or 90 days. See
-  [results](rewards.md#results). Under it, a line counts the orders whose cost is unknown, and why: "Cost unknown for
-  3 orders: 2 used carrier-calculated shipping, 1 had a gift with no cost." A period with none says "No orders got a
-  reward in the last 7 days." The period menu sits outside the page's form, so changing it doesn't bring up the save
-  bar. A cost the Worker couldn't tell shows as Unknown. On a phone, each reward is a short list item: its orders and
-  sales, then its cost and share of sales.
+  [results](rewards.md#results). Above it, two figures sit side by side, stacked on a phone, each a bordered card
+  with a label, a large value and a line under it:
+  - **Average order value**, with how it compares with the 90 days before Rewards: "Up 8.4% from $144.10 in the 90
+    days before Rewards" in green with an up arrow, or starting "Down" in red with a down arrow. When the change
+    rounds to 0.0%, the line starts "No change from" and has no arrow. With fewer than 30 orders in the period or the
+    90 days before, it says "Too few orders in the last 7 days to compare", and with none before Rewards, "No orders
+    before Rewards to compare".
+  - **Reward cost**, the table's costs added up, with "3.4% of all sales" under it.
+
+  The figures follow the period menu, and are left out when Shopify's reports can't be read. Under the table, a line
+  counts the orders whose cost is unknown, and why: "Cost unknown for 3 orders: 2 used carrier-calculated shipping, 1
+  had a gift with no cost." When refunds took any of the period's orders below their tier, another line says "Sales
+  are after refunds, which took 2 orders below their tier." with **View orders**, which opens Orders filtered by the
+  `Below rewards tier` tag; on a phone the link goes under the text. A period with no rewarded orders says "No orders
+  got a reward in the last 7 days." and shows no figures. The period menu sits outside the page's form, so changing it
+  doesn't bring up the save bar. A cost the Worker couldn't tell shows as Unknown. On a phone, each reward is a short
+  list item: its orders and sales, then its cost and share of sales.
 - **Free shipping:** **Offer free shipping**, then the minimum order total, the rate's name, the shipping zones, and the
   section's customers and dates. Unchecked, the fields hide and the rate stays in the shipping settings, turned off.
 - **Gifts:** **Offer gifts**, then the section's customers and dates, then the tiers, lowest first, so the list that
