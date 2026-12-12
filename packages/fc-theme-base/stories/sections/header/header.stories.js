@@ -39,15 +39,20 @@ export const Default = {
   },
 };
 
+// A page that opens on a hero with Header over this section on: the root of its first section carries the hero's
+// marker, and the header group comes before it, as in the layout. The hero is a dark span, as base.css hides an empty div.
+const overHero = (height) => (story) =>
+  `<div class="header-group">${story()}</div><main><section class="shopify-section"><span data-header-overlay style="display: block; height: ${height}; background: #18181b"></span></section></main>`;
+
 /**
- * On the homepage and About page the header sits over the hero photo, so it shows Theme settings > Logo > Light logo
- * in place of the logo. The home link keeps the store's name. The bar only has room for the logo from 1250px.
+ * When the page opens on a hero with Header over this section on, as the homepage and About page do, the header sits
+ * over the hero photo, so it shows Theme settings > Logo > Light logo in place of the logo. The home link keeps the
+ * store's name. The bar only has room for the logo from 1250px.
  */
 export const OverHeroPhoto = {
   parameters: { viewport: { options: { wide: { name: 'Wide', styles: { width: '1280px', height: '800px' } } } } },
   globals: { viewport: { value: 'wide' } },
-  // The header is see-through here; on the page, the hero photo is behind it.
-  decorators: [(story) => `<div style="background: #18181b">${story()}</div>`],
+  decorators: [overHero('40rem')],
   render: templateSection('header-group', 'header', { globals: { request: { page_type: 'index' }, cart: { item_count: 2 } } }),
   play: async ({ canvas }) => {
     const home = canvas.getByRole('link', { name: 'Fencing Club' });
@@ -64,12 +69,11 @@ export const WithoutSelectors = {
   },
 };
 
-// The homepage's header over a dark page to scroll: the header floats over the hero from 990px, as the layout's
-// `header-group--overlay` sets it up there. base.css hides an empty div, so the page is a span.
+// The homepage's header over a tall dark hero to scroll: the header floats over the hero from 990px.
 const overHeroPage = (stickyType) => ({
   parameters: OverHeroPhoto.parameters,
   globals: OverHeroPhoto.globals,
-  decorators: [(story) => `<div class="header-group header-group--overlay">${story()}</div><span style="display: block; height: 300vh; background: #18181b"></span>`],
+  decorators: [overHero('300vh')],
   render: OverHeroPhoto.render,
   args: { sticky_header_type: stickyType },
 });

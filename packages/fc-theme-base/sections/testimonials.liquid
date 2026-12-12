@@ -46,7 +46,7 @@
 {% schema %}
 {
   "name": "t:sections.testimonials.name",
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "_testimonial" }],
   "settings": [
@@ -82,6 +82,7 @@
   "presets": [
     {
       "name": "t:sections.testimonials.name",
+      "category": "t:categories.home",
       "blocks": [
         {
           "type": "group",

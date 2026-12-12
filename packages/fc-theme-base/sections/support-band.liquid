@@ -21,13 +21,14 @@
 {% schema %}
 {
   "name": "t:sections.support_band.name",
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "class": "section",
   "settings": [],
   "presets": [
     {
       "name": "t:sections.support_band.name",
+      "category": "t:categories.content",
       "blocks": [{ "type": "support-band", "id": "support-band", "static": true }]
     }
   ]

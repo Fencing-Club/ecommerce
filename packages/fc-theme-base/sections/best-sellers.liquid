@@ -14,7 +14,7 @@
 {% schema %}
 {
   "name": "t:sections.best_sellers.name",
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "product-card" }],
   "settings": [
@@ -95,6 +95,7 @@
   "presets": [
     {
       "name": "t:sections.best_sellers.name",
+      "category": "t:categories.home",
       "blocks": [
         {
           "type": "group",

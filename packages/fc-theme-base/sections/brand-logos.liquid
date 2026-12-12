@@ -77,7 +77,7 @@
 {% schema %}
 {
   "name": "t:sections.brand_logos.name",
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "_logo" }],
   "settings": [
@@ -123,6 +123,7 @@
   "presets": [
     {
       "name": "t:sections.brand_logos.name",
+      "category": "t:categories.home",
       "blocks": [
         {
           "type": "group",

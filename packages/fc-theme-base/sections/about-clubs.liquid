@@ -10,7 +10,7 @@
 {% schema %}
 {
   "name": "t:sections.about_clubs.name",
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "_club" }],
   "settings": [
@@ -46,6 +46,7 @@
   "presets": [
     {
       "name": "t:sections.about_clubs.name",
+      "category": "t:categories.about",
       "blocks": [
         {
           "type": "group",

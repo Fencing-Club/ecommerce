@@ -76,7 +76,7 @@
 {% schema %}
 {
   "name": "t:sections.page_links.name",
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "_page-link" }],
   "settings": [
@@ -91,6 +91,7 @@
   "presets": [
     {
       "name": "t:sections.page_links.name",
+      "category": "t:categories.content",
       "blocks": [
         {
           "type": "group",

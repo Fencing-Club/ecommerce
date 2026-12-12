@@ -9,7 +9,7 @@
 {% schema %}
 {
   "name": "t:sections.featured_picks.name",
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "max_blocks": 3,
   "blocks": [{ "type": "_pick-card" }],
@@ -46,6 +46,7 @@
   "presets": [
     {
       "name": "t:sections.featured_picks.name",
+      "category": "t:categories.home",
       "blocks": [
         {
           "type": "group",

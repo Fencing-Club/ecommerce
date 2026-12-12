@@ -9,7 +9,7 @@
 {% schema %}
 {
   "name": "t:sections.about_programs.name",
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "_program" }],
   "settings": [
@@ -45,6 +45,7 @@
   "presets": [
     {
       "name": "t:sections.about_programs.name",
+      "category": "t:categories.about",
       "blocks": [
         {
           "type": "group",

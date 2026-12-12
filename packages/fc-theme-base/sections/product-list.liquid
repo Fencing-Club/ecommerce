@@ -15,7 +15,7 @@
 {% schema %}
 {
   "name": "t:sections.product_list.name",
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "product-card" }],
   "settings": [
@@ -96,6 +96,7 @@
   "presets": [
     {
       "name": "t:sections.product_list.name",
+      "category": "t:categories.products",
       "blocks": [
         {
           "type": "group",

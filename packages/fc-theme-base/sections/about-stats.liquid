@@ -21,7 +21,7 @@
 {
   "name": "t:sections.about_stats.name",
   "limit": 1,
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "_stat" }],
   "settings": [
@@ -58,6 +58,7 @@
   "presets": [
     {
       "name": "t:sections.about_stats.name",
+      "category": "t:categories.about",
       "settings": { "surface": "inverted" },
       "blocks": [
         {

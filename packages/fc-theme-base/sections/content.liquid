@@ -27,7 +27,7 @@
 {% schema %}
 {
   "name": "t:sections.content.name",
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "@theme" }],
   "settings": [
@@ -74,6 +74,7 @@
   "presets": [
     {
       "name": "t:sections.content.name",
+      "category": "t:categories.content",
       "blocks": [
         {
           "type": "group",

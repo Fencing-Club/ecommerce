@@ -63,7 +63,7 @@
 {% schema %}
 {
   "name": "t:sections.category_links.name",
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "blocks": [{ "type": "_category-link" }],
   "settings": [
@@ -78,6 +78,7 @@
   "presets": [
     {
       "name": "t:sections.category_links.name",
+      "category": "t:categories.collections",
       "blocks": [
         {
           "type": "group",

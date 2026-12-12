@@ -63,10 +63,16 @@ only settings that belong to the whole section, such as a carousel's timing. Eve
 - The repeating items render with `{% content_for 'blocks' %}`. An item only that section uses is a private block,
   such as `_category-card` in Category grid or `_hero-slide` in Hero.
 - Every section has a preset whose blocks show the design, so a merchant who adds it starts from the real layout.
+- Each preset names a category, which Add section groups it under: Home, About, Products, Collections, Content or
+  Forms. Public blocks do the same in Add block: Basic, Layout, Products or Forms. The names are `t:` keys under
+  `categories` in `locales/en.default.schema.json`. Sections that only ever sit alone in their group, such as the
+  header, and private blocks need none.
 - A section that belongs to one kind of page says so with `enabled_on` (`"templates": ["product"]`), so Add section
   only offers it there. A page section that suits any template instead sets
-  `"disabled_on": { "groups": ["header", "footer"] }`, so it isn't offered in the header or footer. Apps is the only
-  section left open everywhere, since it's how app blocks reach the groups.
+  `"disabled_on": { "groups": ["header", "footer", "custom.overlays"] }`, so it isn't offered in the header, the
+  footer or Overlays, the group of layers that float over every page, such as the cart drawer
+  (see [cart](shopify-cart.md)). Apps is the only section left open everywhere, since it's how app blocks reach the
+  groups.
 - A section that makes sense once per page, such as a hero, the product details or the buying guide, sets
   `"limit": 1`.
 - Every homepage and About shell but the two heroes has three settings of its own: Background (none, muted or dark),
@@ -221,6 +227,8 @@ The Journal article uses both; see [Journal](shopify-journal.md) for that page's
 - A block a section renders as a static block starts with a `{% doc %}` header, which Theme Check expects.
 - Blocks add no page gutter. The section around them puts its content on the gutter, as described in
   [page layout](shopify-page-layout.md).
+- A block or section that hides content until a shopper acts, such as a carousel slide, a drawer or a closed panel,
+  shows it when the merchant selects it in the theme editor. See [theme editor](theme-editor.md).
 
 ## Stories
 

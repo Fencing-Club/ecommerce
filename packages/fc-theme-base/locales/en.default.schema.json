@@ -676,6 +676,10 @@
         },
         "autoplay_speed": {
           "label": "Time per slide"
+        },
+        "header_overlay": {
+          "label": "Header over this section",
+          "info": "When this section is first on the page, the header sits over its photo on wide screens."
         }
       }
     },
@@ -835,6 +839,10 @@
         "image": {
           "label": "Photo",
           "info": "Fills the hero behind the text. Choose a wide photo with room on the left."
+        },
+        "header_overlay": {
+          "label": "Header over this section",
+          "info": "When this section is first on the page, the header sits over its photo on wide screens."
         }
       }
     },
@@ -2277,5 +2285,15 @@
         }
       }
     }
+  },
+  "categories": {
+    "home": "Home",
+    "about": "About",
+    "products": "Products",
+    "collections": "Collections",
+    "content": "Content",
+    "forms": "Forms",
+    "basic": "Basic",
+    "layout": "Layout"
   }
 }

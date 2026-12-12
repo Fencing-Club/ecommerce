@@ -13,7 +13,7 @@
 {% schema %}
 {
   "name": "t:sections.media_with_content.name",
-  "disabled_on": { "groups": ["header", "footer"] },
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
   "tag": "section",
   "settings": [
     {
@@ -68,6 +68,7 @@
   "presets": [
     {
       "name": "t:sections.media_with_content.name",
+      "category": "t:categories.content",
       "blocks": [
         { "type": "image", "id": "image", "static": true, "settings": { "aspect_ratio": "landscape" } },
         {
