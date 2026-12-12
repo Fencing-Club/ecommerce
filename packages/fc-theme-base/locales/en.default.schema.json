@@ -910,26 +910,6 @@
           "label": "Popular links",
           "info": "A menu of curated filter pages."
         }
-      },
-      "blocks": {
-        "level": {
-          "name": "Protection level",
-          "settings": {
-            "label": {
-              "label": "Level"
-            },
-            "meaning": {
-              "label": "What it means"
-            },
-            "where": {
-              "label": "Where you'll wear it"
-            },
-            "link": {
-              "label": "Shop link",
-              "info": "Leave empty to link to this collection filtered by the level."
-            }
-          }
-        }
       }
     },
     "main_404": {
@@ -2217,6 +2197,86 @@
         "link": {
           "label": "Shop link",
           "info": "Leave empty to link to this collection filtered by the level."
+        }
+      }
+    },
+    "mega_menu": {
+      "name": "Mega menu",
+      "settings": {
+        "title": {
+          "label": "Menu item",
+          "info": "The title of a top-level item in the header's menu, such as Weapons. Its panel opens from that item when the item has links under it."
+        },
+        "layout": {
+          "label": "Layout",
+          "info": "Cards show a photo for each of the item's links. Columns list its links under their headings. Panels list its links in each panel you add.",
+          "options__cards": "Cards",
+          "options__columns": "Columns",
+          "options__panels": "Panels"
+        }
+      }
+    },
+    "mega_card": {
+      "name": "Card",
+      "settings": {
+        "paragraph": {
+          "content": "Shows in the Cards layout, on the card for one of the menu item's links."
+        },
+        "title": {
+          "label": "Menu item",
+          "info": "The title of the link the card is for, such as Shoes."
+        },
+        "image": {
+          "label": "Image",
+          "info": "Uses the theme's photo for this card, or the collection's image, when empty."
+        },
+        "text": {
+          "label": "Text",
+          "info": "Uses the start of the collection's description when empty."
+        }
+      }
+    },
+    "mega_feature": {
+      "name": "Feature",
+      "settings": {
+        "style": {
+          "label": "Style",
+          "options__photo": "Photo",
+          "options__tool": "Tool"
+        },
+        "image": {
+          "label": "Image",
+          "info": "Uses the theme's sizing guide photo when empty."
+        },
+        "label": {
+          "label": "Label",
+          "info": "A small tag above the title, such as Interactive tool."
+        },
+        "title": {
+          "label": "Title"
+        },
+        "text": {
+          "label": "Text"
+        },
+        "link": {
+          "label": "Link"
+        },
+        "link_label": {
+          "label": "Button label"
+        }
+      }
+    },
+    "mega_panel": {
+      "name": "Panel",
+      "settings": {
+        "paragraph": {
+          "content": "Lists the menu item's links under its title and text."
+        },
+        "title": {
+          "label": "Title"
+        },
+        "text": {
+          "label": "Text"
         }
       }
     }

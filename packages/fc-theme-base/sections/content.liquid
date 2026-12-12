@@ -1,0 +1,94 @@
+{%- comment -%}
+  Any blocks, in a column on the homepage's section shell, for building a new page. Width Narrow keeps them to the
+  reading column of the page and article templates, centered on the page.
+{%- endcomment -%}
+{{ 'section-home.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign shell_class = 'home-section content-section'
+  if section.settings.width == 'narrow'
+    assign shell_class = shell_class | append: ' content-section--narrow'
+  endif
+-%}
+<div {% render 'section-shell-attributes', class: shell_class %}>
+  {%- content_for 'blocks' -%}
+</div>
+
+{% stylesheet %}
+  /* Narrow centers each block in the reading column of the page and article templates. */
+  .content-section--narrow > * {
+    width: 100%;
+    max-width: 72.6rem;
+    margin-inline: auto;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:sections.content.name",
+  "disabled_on": { "groups": ["header", "footer"] },
+  "tag": "section",
+  "blocks": [{ "type": "@theme" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "width",
+      "label": "t:sections.content.settings.width.label",
+      "info": "t:sections.content.settings.width.info",
+      "default": "page",
+      "options": [
+        { "value": "page", "label": "t:sections.content.settings.width.options.page" },
+        { "value": "narrow", "label": "t:sections.content.settings.width.options.narrow" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.content.name",
+      "blocks": [
+        {
+          "type": "group",
+          "settings": { "direction": "column", "gap": "md", "align": "start" },
+          "blocks": [
+            { "type": "text", "settings": { "text": "<p>From Fencing Club</p>", "style": "eyebrow" } },
+            { "type": "heading", "settings": { "heading": "A fencing-only shop", "size": "xl" } }
+          ]
+        },
+        {
+          "type": "text",
+          "settings": { "text": "<p>Dependable gear, fair prices, and support from people who fence.</p>", "style": "lead" }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
