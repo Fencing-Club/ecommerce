@@ -1,0 +1,272 @@
+/* Trust signals blocks. They take the theme's fonts and colors; the list layout matches Fencing Club's trust items. */
+.mk-trust-block {
+  padding-block: var(--mk-pad-top, 0) var(--mk-pad-bottom, 0);
+}
+
+.mk-trust {
+  --mk-muted: color-mix(in srgb, currentColor 70%, transparent);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875em;
+  line-height: 1.45;
+}
+
+.mk-trust__item {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin: 0;
+}
+
+.mk-trust__icon-wrap {
+  display: inline-flex;
+  flex: none;
+}
+
+.mk-trust__icon {
+  display: block;
+  width: var(--mk-icon, 16px);
+  height: var(--mk-icon, 16px);
+}
+
+.mk-trust--icons-circle .mk-trust__icon-wrap {
+  padding: calc(var(--mk-icon, 16px) * 0.6);
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.mk-trust__text {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.6em;
+  min-width: 0;
+}
+
+.mk-trust--details-below .mk-trust__text {
+  flex-direction: column;
+}
+
+.mk-trust__sentence {
+  font-weight: 600;
+  color: inherit;
+}
+
+a.mk-trust__sentence {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+a.mk-trust__sentence:hover {
+  text-decoration-thickness: 2px;
+}
+
+.mk-trust__detail {
+  color: var(--mk-muted);
+}
+
+/* List: one signal per line. */
+.mk-trust--list {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+}
+
+/* Row: side by side, wrapping to another line instead of shrinking. */
+.mk-trust--row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 1.25em;
+}
+
+.mk-trust--row .mk-trust__item {
+  gap: 0.4em;
+}
+
+/* Grid: up to four across, two on narrower screens. */
+.mk-trust--grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5em;
+}
+
+@media (min-width: 990px) {
+  .mk-trust--grid {
+    grid-template-columns: repeat(var(--mk-columns, 4), minmax(0, 1fr));
+  }
+}
+
+/* Two across leaves little room beside the icon on phones, so it goes above the text. */
+@media (max-width: 749px) {
+  .mk-trust--grid .mk-trust__item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75em;
+  }
+}
+
+.mk-trust--grid.mk-trust--details-beside .mk-trust__text {
+  flex-direction: column;
+}
+
+.mk-trust-block--center .mk-trust--list,
+.mk-trust-block--center .mk-trust--row,
+.mk-trust-block--center .mk-trust__payments {
+  align-items: center;
+  justify-content: center;
+}
+
+.mk-trust-block--center .mk-trust--grid .mk-trust__item {
+  flex-direction: column;
+  text-align: center;
+}
+
+.mk-trust-block--center .mk-trust--grid .mk-trust__text {
+  align-items: center;
+}
+
+.mk-trust__payments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin: 1em 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mk-trust__payment svg {
+  display: block;
+  width: 38px;
+  height: 24px;
+}
+
+.mk-trust__hint {
+  margin: 0;
+  padding: 1em;
+  border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
+  font-size: 0.875em;
+}
+
+/* Bar: a fixed-height strip. */
+.mk-trust-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding-inline: 16px;
+  background: var(--mk-bar-background, transparent);
+  color: var(--mk-bar-text, inherit);
+}
+
+.mk-trust--bar {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25em 2em;
+  padding-block: 0.6em;
+}
+
+.mk-trust--bar .mk-trust__item {
+  gap: 0.5em;
+}
+
+.mk-trust--bar .mk-trust__sentence {
+  font-weight: 500;
+}
+
+.mk-trust__pause-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mk-trust__pause {
+  display: none;
+}
+
+.mk-trust__visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* On phones the bar shows one signal at a time, fading to the next every 5 seconds. */
+@media (max-width: 749px) {
+  .mk-trust--bar.mk-trust--rotating {
+    display: grid;
+    padding-inline: 32px;
+  }
+
+  .mk-trust--rotating .mk-trust__item {
+    grid-area: 1 / 1;
+    justify-content: center;
+    text-align: center;
+    animation: var(--mk-fade) calc(var(--mk-count) * 5s) linear infinite;
+    animation-delay: calc(var(--mk-index) * 5s);
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .mk-trust--rotating:hover .mk-trust__item,
+  .mk-trust--rotating:focus-within .mk-trust__item,
+  .mk-trust__pause-input:checked ~ .mk-trust--rotating .mk-trust__item {
+    animation-play-state: paused;
+  }
+
+  .mk-trust--rotating ~ .mk-trust__pause {
+    position: absolute;
+    inset-inline-end: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .mk-trust__play-icon,
+  .mk-trust__pause-input:checked ~ .mk-trust__pause .mk-trust__pause-icon {
+    display: none;
+  }
+
+  .mk-trust__pause-input:checked ~ .mk-trust__pause .mk-trust__play-icon {
+    display: block;
+  }
+
+  .mk-trust__pause-input:focus-visible ~ .mk-trust__pause {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+
+/* With reduced motion nothing fades: the shopper swipes the row instead. */
+@media (max-width: 749px) and (prefers-reduced-motion: reduce) {
+  .mk-trust--bar.mk-trust--rotating {
+    display: flex;
+    flex-wrap: nowrap;
+    padding-inline: 0;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .mk-trust--rotating .mk-trust__item {
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+    animation: none;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .mk-trust--rotating ~ .mk-trust__pause {
+    display: none;
+  }
+}

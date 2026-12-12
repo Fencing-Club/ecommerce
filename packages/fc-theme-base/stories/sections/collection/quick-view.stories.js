@@ -1,10 +1,10 @@
 import { expect, waitFor, within } from 'storybook/test';
 import { quickViewProduct } from '../../fixtures.js';
-import { loadModule, loadScript, renderLiquid } from '../../liquid.js';
+import { loadModule, loadScript, renderLiquid, shop } from '../../liquid.js';
 import { product as storeProduct } from '../../store.js';
 
-// A US shopper paying in dollars, who gets free shipping.
-const store = { shop: { currency: 'USD' }, cart: { currency: { iso_code: 'USD', symbol: '$' } } };
+// A US shopper paying in dollars, who gets free shipping from Merchant Kit's Rewards.
+const store = { shop: { ...shop, currency: 'USD' }, cart: { currency: { iso_code: 'USD', symbol: '$' } } };
 
 // The store's floor cable wire, sold by the foot, with a unit price.
 const cableWireUrl = '/products/body-cord-and-floor-cable-wire';

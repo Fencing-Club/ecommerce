@@ -22,7 +22,8 @@
         widths: '750, 1100, 1500, 2200, 2880',
         sizes: '100vw',
         loading: 'eager',
-        fetchpriority: 'high'
+        fetchpriority: 'high',
+        preload: true
     }}
   {%- endif -%}
   <div class="about-hero__crumbs">{%- content_for 'block', type: 'breadcrumbs', id: 'breadcrumbs' -%}</div>

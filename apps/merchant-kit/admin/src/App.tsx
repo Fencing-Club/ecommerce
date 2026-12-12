@@ -7,6 +7,7 @@ import { RewardsPage } from "./rewards/RewardsPage"
 import { matchPath, type Params, usePath } from "./router"
 import { SettingsPage } from "./settings/SettingsPage"
 import { StructuredDataPage } from "./structured-data/StructuredDataPage"
+import { TrustSignalsPage } from "./trustSignals/TrustSignalsPage"
 import { VacationPage } from "./vacation/VacationPage"
 
 type Page = {
@@ -29,6 +30,7 @@ export const pages: readonly Page[] = [
   { path: "/vacation", nav: "vacation", Page: VacationPage },
   { path: "/emails/:kind", Page: EmailEditor },
   { path: "/structured-data", nav: "structuredData", Page: StructuredDataPage },
+  { path: "/trust-signals", nav: "trustSignals", Page: TrustSignalsPage },
   { path: "/settings", nav: "settings", Page: SettingsPage }
 ]
 

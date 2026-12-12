@@ -464,6 +464,11 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   mix-blend-mode: multiply;
 }
 
+/* A later photo waiting for its source shows the bare tile, not its alt text. */
+.ui-product-card__image[data-src] {
+  visibility: hidden;
+}
+
 .ui-product-placeholder.ui-product-card__placeholder {
   flex: 0 0 100%;
   scroll-snap-align: start;
@@ -1823,6 +1828,12 @@ button.ui-product-card__swatch .swatch {
   transform: rotate(180deg);
 }
 
+/* A trust signal with a link (snippets/trust-signals.liquid) keeps its line's color and is underlined as a link. */
+.trust-signal__link {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .ui-badge {
   padding: var(--spacing-0-5) var(--spacing-2);
   border-radius: 999px;
@@ -2429,6 +2440,10 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-trust-line__detail { color: var(--muted-foreground); }
 .ui-trust-line--sm { gap: var(--spacing-1-5); font-size: var(--text-xs); }
 
+/* Trust signals (blocks/_trust-signals.liquid): the signals one block shows, a list of trust lines inside the list item
+   that the block's wrapper is. Each list it sits in sets its gap. */
+.trust-signals { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+
 /* UI/Reward progress: a green box, or a band across the cart drawer, with the message, a track whose markers sit at
    each reward's share of the highest amount, and each amount centred under its marker. Hovering a marker names its
    reward in the theme's tooltip. */
@@ -2660,6 +2675,8 @@ a.ui-rating__count:hover { color: var(--foreground); }
 }
 .ui-variant-picker__name { color: var(--foreground); font-weight: 600; }
 .ui-variant-picker__name::after { content: ':'; }
+/* A label with no chosen value after it, such as a gift card's Amount, drops the colon. */
+.ui-variant-picker__name:last-child::after { content: none; }
 .ui-variant-picker__selected { color: var(--muted-foreground); }
 .ui-variant-picker__guide {
   float: right;

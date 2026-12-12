@@ -37,7 +37,7 @@ function line(index, { key, productId, variantId, handle, options = [], quantity
   const price = cents(first.price);
   const compareAt = cents(first.compareAtPrice);
   return {
-    index, key, quantity, url: '#product', url_to_remove: '#remove', product_id: productId, properties,
+    index, key, quantity, url: '#product', url_to_remove: '#remove', product_id: productId, variant_id: variantId, properties,
     product: { id: productId, title, has_only_default_variant: options.length === 0 },
     variant: {
       id: variantId, available, price, compare_at_price: compareAt, quantity_price_breaks: [],
@@ -60,6 +60,7 @@ const kit = index => line(index, {
 const glove = (index, stock = 20) => line(index, { key: '8031:glove', productId: 803, variantId: 8031, handle: '3-weapon-washable-pro-grip-glove', options: [['Hand Orientation', 'Right'], ['Size', '8']], quantity: 2, stock });
 const mask = index => line(index, { key: '8051:mask', productId: 805, variantId: 8051, handle: 'novus-epee-fencing-mask-350n', options: [['Size', 'M']] });
 const bag = index => line(index, { key: '8061:bag', productId: 806, variantId: 8061, handle: 'wheel-bag', options: [['Color', 'Black']] });
+const tapeGift = index => line(index, { key: '8071:tape', productId: 807, variantId: 8071, handle: 'point-tape', properties: { _reward: 't250' } });
 const plastron = index => line(index, { key: '8041:plastron', productId: 804, variantId: 8041, handle: 'novus-fencing-underarm-protector-350n', options: [['Hand Orientation', 'Right'], ['Size', 'M']], available: false });
 
 function cart(items, { note = '', discounts = [], codes = [], attributes = {} } = {}) {
@@ -87,33 +88,51 @@ const giftCart = (options = {}) => cart([jacket(0), kit(1), glove(2), mask(3)], 
 const bothGiftsCart = () => cart([jacket(0, 2), kit(1), glove(2), mask(3), bag(4)]);
 const socks = { 'Free gift at $250': 'Standard Socks' };
 
-// Cart gift metaobject entries, shaped like shop.metaobjects.cart_gift.values.
-const gift = (handle, name, value, minimum, picture, available = true, description = '', items = null) => ({
-  system: { handle }, name: { value: name }, description: { value: description }, value: { value },
-  minimum_total: { value: minimum }, available: { value: available }, image: { value: typeof picture === 'string' ? storePhoto(picture) : picture },
-  item_count: { value: items },
+// Merchant Kit's Rewards copy, shaped like the storefront-rewards app metafield. A custom gift has its own name and
+// photo; a product gift names one of the store's products, which all_products gives the theme.
+const custom = (id, name, value, picture, description = '', count = 1) => ({
+  id, type: 'custom', name, value, description, count, image: typeof picture === 'string' ? storePhoto(picture).src : picture.src,
 });
-// Gifts with the same minimum total share a tier: two of the store's products to choose from at $250 and at $500.
-export const cartGifts = (tapeAvailable = true) => [
-  gift('standard-socks', 'Standard Socks', 1195, 250, 'standard-socks', true, 'Knee-high socks for training.'),
-  gift('point-tape', 'Point Tape', 895, 250, 'point-tape', tapeAvailable),
-  gift('single-weapon-bag', 'Single Weapon Bag', 895, 500, 'single-weapon-bag'),
-  gift('epee-rewire-kit', 'Epee Rewire Kit (FIE)', 895, 500, 'epee-rewire-kit'),
+const tier = (id, minimum, gifts) => ({ id, minimum, attribute: `Free gift at $${minimum}`, gifts });
+// Point Tape is a product gift, so it can sell out: variant 8071, White.
+export const tapeVariant = 8071;
+const tape = { id: 'g-tape', type: 'product', handle: 'point-tape', variantId: String(tapeVariant), description: '', count: 1 };
+// Two gifts to choose from at $250 and at $500.
+export const cartGifts = () => [
+  tier('t250', 250, [custom('g-socks', 'Standard Socks', 11.95, 'standard-socks', 'Knee-high socks for training.'), tape]),
+  tier('t500', 500, [custom('g-bag', 'Single Weapon Bag', 8.95, 'single-weapon-bag'), custom('g-rewire', 'Epee Rewire Kit (FIE)', 8.95, 'epee-rewire-kit')]),
 ];
 // One gift per tier, as the store runs it: each is added without a choice.
 export const singleGifts = () => [
-  gift('harut-point-protectors', 'Harut point protectors', null, 175, labImage('harut-point-protectors.jpg'), true, 'A set of 3 to keep your point safe in your bag.', 3),
-  gift('fencing-journal', 'The Fencing Journal', null, 375, labImage('fencing-journal.jpg'), true, 'Log bouts, drills and goals in one place.'),
+  tier('t175', 175, [custom('g-protectors', 'Harut point protectors', null, labImage('harut-point-protectors.jpg'), 'A set of 3 to keep your point safe in your bag.', 3)]),
+  tier('t375', 375, [custom('g-journal', 'The Fencing Journal', null, labImage('fencing-journal.jpg'), 'Log bouts, drills and goals in one place.')]),
 ];
+// The store's products a product gift can name, as all_products has them.
+export const giftProducts = (tapeAvailable = true) => {
+  const { title, variants: [first] } = storeProduct('point-tape');
+  const photo = storePhoto('point-tape');
+  return { 'point-tape': { title, featured_image: photo, variants: [{ id: tapeVariant, price: cents(first.price), available: tapeAvailable, image: null }] } };
+};
+// The copy with free shipping over $150 in the United States and these gift tiers.
+export const rewardsCopy = (tiers = cartGifts()) => ({
+  freeShipping: { startsAt: null, endsAt: null, customers: null, minimums: [{ minimum: 150, countries: ['US'] }] },
+  gifts: { startsAt: null, endsAt: null, customers: null, oncePerCustomer: false, tiers },
+});
+// The shop as the theme reads it, with the copy in Merchant Kit's app metafield, beside any of the app's other ones.
+export const rewardsShop = (copy, metafields = {}) => ({
+  currency: 'USD',
+  metafields: { ...metafields, 'app--459324915713': { ...metafields['app--459324915713'], 'storefront-rewards': { value: copy } } },
+});
 
 // Each state names the cart it starts from. `client` states are finished by cart-states.js in the browser.
 export const cartStates = [
   { id: 'ready', group: 'Flyout and cart page', label: 'Items', cart: standard },
   { id: 'below-free-shipping', group: 'Reward progress', label: 'Below free shipping', cart: () => cart([glove(0)]) },
   { id: 'gift-ready', group: 'Gifts', label: 'Choose a gift', cart: giftCart },
-  { id: 'gift-unavailable', group: 'Gifts', label: 'Choose a gift, one unavailable', cart: giftCart, gifts: () => cartGifts(false) },
+  { id: 'gift-unavailable', group: 'Gifts', label: 'Choose a gift, one unavailable', cart: giftCart, tapeAvailable: false },
   { id: 'gift-two-ready', group: 'Gifts', label: 'Two gifts to choose', cart: bothGiftsCart },
   { id: 'gift-chosen', group: 'Gifts', label: 'Free gift line', cart: () => giftCart({ attributes: socks }) },
+  { id: 'gift-product', group: 'Gifts', label: 'Product gift line', cart: () => cart([jacket(0), kit(1), glove(2), mask(3), tapeGift(4)]) },
   { id: 'gift-changing', group: 'Gifts', label: 'Changing gift', cart: () => giftCart({ attributes: socks }), client: true },
   { id: 'gift-change-error', group: 'Gifts', label: 'Gift change failed', cart: () => giftCart({ attributes: socks }), client: true },
   { id: 'gift-removed', group: 'Gifts', label: 'Gift removed', cart: () => cart([jacket(0), kit(1), glove(2)], { attributes: socks }) },
@@ -159,6 +178,5 @@ export const cartSettings = {
     collection('Weapons', 'mega-club-reels.jpg'),
   ],
   cart_empty_link: '#collection',
-  cart_free_shipping_threshold: 150,
 };
 

@@ -12,9 +12,13 @@ type CartLine = CartInput["cart"]["lines"][number]
 /** A gift's cart line carries its tier's ID in the `_reward` line property. */
 const tierOf = (line: CartLine) => line.reward?.value ?? null
 
+/** Gifts ship with the order, so gift cards don't count toward them. */
+const isGiftCard = (line: CartLine) =>
+  line.merchandise.__typename === "ProductVariant" && line.merchandise.product.isGiftCard
+
 /**
  * Rewards: for each gift tier the cart reaches, makes one unit of the first gift line for that tier free. A cart
- * reaches a tier with its subtotal before discounts, leaving out gift lines, converted to the cart's currency at
+ * reaches a tier with its subtotal before discounts, leaving out gift lines and gift cards, converted to the cart's currency at
  * checkout's rate. The customer rule and the one gift order per customer come from the customer's tags.
  */
 export function cartLinesDiscountsGenerateRun(input: CartInput): CartLinesDiscountsGenerateRunResult {
@@ -29,7 +33,7 @@ export function cartLinesDiscountsGenerateRun(input: CartInput): CartLinesDiscou
 
   const { lines } = input.cart
   const subtotal = lines
-    .filter((line) => tierOf(line) === null)
+    .filter((line) => tierOf(line) === null && !isGiftCard(line))
     .reduce((sum, line) => sum + toCents(line.cost.subtotalAmount.amount), 0)
   const rate = Number(input.presentmentCurrencyRate)
 

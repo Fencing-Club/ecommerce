@@ -216,6 +216,7 @@ cart-discount.fc-editor,
 .fc-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin: 0; padding: 0; color: var(--muted-foreground); font: var(--text-xs)/1.3 var(--cart-body); }
 .fc-trust .ui-trust-line { gap: var(--spacing-1-5); font-size: var(--text-xs); }
 .fc-trust .ui-trust-line > .ui-icon { width: 14px; height: 14px; }
+.fc-trust .trust-signals { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 20px; }
 .fc-summary:has([data-shipping-row]:is([data-free], [data-code-free])) [data-shipping-note='paid'],
 .fc-summary:not(:has([data-shipping-row]:is([data-free], [data-code-free]))) [data-shipping-note='free'] { display: none; }
 

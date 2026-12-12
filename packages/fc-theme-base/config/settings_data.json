@@ -114,7 +114,6 @@
       "cart_type": "drawer",
       "show_vendor": false,
       "show_cart_note": true,
-      "cart_free_shipping_threshold": 375,
       "cart_empty_link": "shopify://collections/starter-kits",
       "sections": {
         "main-password-header": {
@@ -133,6 +132,11 @@
       "blocks": {
         "judgeme_core": {
           "type": "shopify://apps/judge-me-reviews/blocks/judgeme_core/61ccd3b1-a9f2-4160-9fe9-4fec8413e5d8",
+          "disabled": false,
+          "settings": {}
+        },
+        "merchant_kit_structured_data": {
+          "type": "shopify://apps/merchant-kit/blocks/structured-data/01a26b2b-11f1-705e-a731-e00e9daa0090",
           "disabled": false,
           "settings": {}
         }

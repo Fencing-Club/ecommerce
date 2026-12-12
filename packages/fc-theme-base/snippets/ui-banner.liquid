@@ -6,6 +6,8 @@
   @param {string} [message] - The message.
   @param {string} [link_label] - The link's text. Shown only with url.
   @param {string} [url] - The link's destination.
+  @param {string} [link_hidden_label] - Text after the link's text for screen readers only, when the text alone is
+    generic.
   @param {string} [icon] - A ui-icon name before the text.
   @param {string} [tone] - default, sale, event or vacation.
 {% enddoc %}
@@ -21,7 +23,13 @@
       <span class="ui-banner__body">{{ message | escape }}</span>
     {%- endif -%}
     {%- if url != blank and link_label != blank -%}
-      {%- render 'ui-link', label: link_label, url: url, icon: 'arrow-right', class: 'ui-banner__link' -%}
+      {%- render 'ui-link',
+        label: link_label,
+        hidden_label: link_hidden_label,
+        url: url,
+        icon: 'arrow-right',
+        class: 'ui-banner__link'
+      -%}
     {%- endif -%}
   </p>
 </div>

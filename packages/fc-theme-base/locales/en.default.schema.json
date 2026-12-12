@@ -213,12 +213,8 @@
         },
         "cart_rewards": {
           "header": "Rewards",
-          "free_shipping": {
-            "label": "Free US shipping minimum",
-            "info": "Cart total after discounts, in the store currency. Shown to US shoppers only. Needs a matching free shipping automatic discount in Shopify admin. Leave blank to turn free shipping off."
-          },
-          "gifts": {
-            "content": "Free gifts are Cart gift entries in Shopify admin, under Content, Metaobjects. Each gift's minimum total sets the cart total that earns it, and gifts with the same minimum are offered as a choice."
+          "source": {
+            "content": "Set up free shipping and free gifts on the Rewards page in Merchant Kit. The cart and the product buy box show them."
           }
         },
         "cart_empty": {
@@ -236,7 +232,7 @@
       "name": "Shipping",
       "settings": {
         "paragraph": {
-          "content": "Match these to your US shipping rate's delivery time in Settings > Shipping and delivery. The product page's ships row and the shipping details search engines read both use them."
+          "content": "Match these to your US shipping rate's delivery time in Settings > Shipping and delivery. The product page's ships row uses them."
         },
         "shipping_cutoff_hour": {
           "label": "Same-day cutoff hour",
@@ -303,7 +299,7 @@
       "settings": {
         "structured_data_enabled": {
           "label": "Enable custom structured data",
-          "info": "Enable only when no other app provides JSON-LD for this theme."
+          "info": "Describes products, articles and breadcrumbs for search engines. Turn on Merchant Kit's Structured data app embed to describe the store."
         }
       }
     },
@@ -738,9 +734,17 @@
     "journal_highlights": {
       "name": "Journal highlights",
       "settings": {
+        "source": {
+          "label": "Articles",
+          "info": "On a product page, the product’s articles are the blog posts in its custom.articles metafield.",
+          "options": {
+            "blog": "A blog’s latest posts",
+            "product": "The product’s articles"
+          }
+        },
         "blog": {
           "label": "Blog",
-          "info": "Shows its three latest posts."
+          "info": "Shows its three latest posts when Articles is set to a blog’s latest posts."
         },
         "read_label": {
           "label": "Read more label",
@@ -1920,10 +1924,11 @@
       "settings": {
         "content": {
           "label": "Shows",
-          "info": "Free shipping uses the minimum in Theme settings > Cart and shows only to shoppers who get it.",
+          "info": "Free shipping uses the minimum in Theme settings > Cart and shows only to shoppers who get it. Gift card delivery shows only on gift cards.",
           "options": {
             "custom": "Your own text",
-            "free_shipping": "Free shipping"
+            "free_shipping": "Free shipping",
+            "gift_delivery": "Gift card delivery"
           }
         },
         "icon": {
@@ -1935,7 +1940,8 @@
             "shield": "Shield",
             "returns": "Returns",
             "badge": "Badge",
-            "message": "Message"
+            "message": "Message",
+            "infinity": "Infinity"
           }
         },
         "text": {
@@ -1945,6 +1951,22 @@
         "detail": {
           "label": "Detail",
           "info": "Follows the text, which then reads as a title."
+        }
+      }
+    },
+    "trust_signals": {
+      "name": "Trust signals",
+      "settings": {
+        "place": {
+          "label": "Show signals set to",
+          "options": {
+            "product": "Product pages",
+            "collection": "Collection pages",
+            "cart": "Cart"
+          }
+        },
+        "source": {
+          "content": "Edit these signals on Merchant Kit's Trust signals page."
         }
       }
     },

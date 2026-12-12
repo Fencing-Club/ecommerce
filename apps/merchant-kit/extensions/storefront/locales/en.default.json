@@ -14,5 +14,37 @@
       "opens": "Checkout opens {{ date }}",
       "paused_detail": "We're away through {{ ends }}. You can add to your cart now."
     }
+  },
+  "trust_signals": {
+    "pause": "Pause announcements",
+    "none_here": "No trust signals show here. Choose this place for a signal on the Trust signals page in Merchant Kit."
+  },
+  "rewards": {
+    "shipping_remaining": "Add [amount] to unlock free shipping",
+    "gift_remaining": "Add [amount] to unlock [gift]",
+    "unlocked": "Every reward unlocked",
+    "free_shipping": "Free shipping",
+    "free_gift": "a free [gift]",
+    "free_gift_set": "free [gift]",
+    "free_gift_choice": "a free gift: [gifts]",
+    "free_gift_choice_many": "a choice of [total] free gifts",
+    "gift_choice": "Choice of [total] gifts",
+    "stop": "[reward] at [amount]",
+    "summary": "[rewards]."
+  },
+  "gifts": {
+    "ready": "Your free gift is ready",
+    "tier_ready": "Your [amount] gift is ready",
+    "ready_body": "Pick one and it's added to your order at no cost.",
+    "next": "Another gift unlocks at [amount]. You're [remaining] away.",
+    "yours": "Your free gift",
+    "free": "Free",
+    "unavailable": "Unavailable",
+    "change": "Change gift",
+    "add_error": "We couldn't add [gift].",
+    "change_error": "We couldn't switch to [gift]."
+  },
+  "editor": {
+    "empty": "Turn on free shipping or gifts on the Rewards page in Merchant Kit to show them here."
   }
 }

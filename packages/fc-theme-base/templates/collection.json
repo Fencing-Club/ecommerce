@@ -4,11 +4,9 @@
       "type": "main-collection-banner",
       "blocks": {
         "breadcrumbs": { "type": "breadcrumbs", "static": true, "settings": {} },
-        "shipping": { "type": "trust-line", "settings": { "content": "free_shipping", "icon": "truck" } },
-        "stock": { "type": "trust-line", "settings": { "icon": "package-check", "text": "In stock and packed by our team" } },
-        "clubs": { "type": "trust-line", "settings": { "icon": "users", "text": "Club and team pricing" } }
+        "signals": { "type": "_trust-signals", "settings": { "place": "collection" } }
       },
-      "block_order": ["shipping", "stock", "clubs"],
+      "block_order": ["signals"],
       "settings": {
         "show_guide": true,
         "show_categories": true

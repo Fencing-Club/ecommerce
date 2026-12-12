@@ -1,0 +1,157 @@
+/* A gift card's product page (blocks/_buy-gallery.liquid on a gift card): the card preview and How it works in place
+   of the photos, as the Pen's Gift card page draws them. Loaded only on a gift card's page. */
+
+/* Phones: the preview sits above the buy box and the steps under it, so the column's wrapper steps aside and its two
+   parts take their own places in the page's column. From tablets up they stack beside the buy box. */
+@media screen and (max-width: 749px) {
+  .product-page__gallery--gift { display: contents; }
+  .product-page__gallery--gift > .gift-steps { order: 1; padding-top: var(--spacing-4); }
+}
+
+@media screen and (min-width: 750px) {
+  .product-page__gallery--gift { display: flex; flex-direction: column; gap: var(--spacing-10); }
+}
+
+/* The preview: a muted panel with a label over the card, which overlaps the sheet that says what arrives. Sizes inside
+   the stack follow its width (cqi), so the phone's smaller card keeps the desktop card's proportions. */
+.gift-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  padding: var(--spacing-4) var(--spacing-4) var(--spacing-6);
+  border-radius: var(--radius-xl);
+  background: var(--muted);
+}
+
+.gift-preview__label {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.gift-preview__stack {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(56rem, 100%);
+  margin-inline: auto;
+}
+
+.gift-preview__card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 88%;
+  aspect-ratio: 480 / 302;
+  padding: 5cqi;
+  border-radius: 3.6cqi;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-xl);
+}
+
+.gift-preview__card-top,
+.gift-preview__card-bottom {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+}
+
+.gift-preview__card-bottom { align-items: flex-end; }
+.gift-preview__crest { display: block; width: 16.5cqi; height: auto; }
+.gift-preview__card-label { font-size: max(1.2rem, 2.9cqi); font-weight: var(--font-weight-semibold); }
+
+.gift-preview__motto {
+  color: color-mix(in srgb, var(--primary-foreground) 70%, transparent);
+  font-size: max(1rem, 2.1cqi);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.gift-preview__amount {
+  font-family: var(--font-heading-family);
+  font-size: 10.5cqi;
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.gift-preview__sheet {
+  width: 100%;
+  margin-top: -9.5cqi;
+  padding: calc(9.5cqi + 5cqi) 6cqi 5cqi;
+  border-radius: var(--radius-xl);
+  background: var(--background);
+  box-shadow: var(--shadow-md);
+}
+
+.gift-preview__text { display: flex; flex-direction: column; gap: var(--spacing-2-5); }
+.gift-preview__text[hidden] { display: none; }
+.gift-preview__text p { margin: 0; }
+
+.gift-preview__lead,
+.gift-preview__message {
+  color: var(--foreground);
+  font-size: clamp(var(--text-base), 3.9cqi, 2.2rem);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.gift-preview__message { white-space: pre-line; }
+.gift-preview__note { color: var(--muted-foreground); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.gift-preview__when { padding-top: var(--spacing-3); border-top: 1px solid var(--border); }
+
+@media screen and (min-width: 750px) {
+  .gift-preview { gap: var(--spacing-7); padding: var(--spacing-8) var(--spacing-10) var(--spacing-12); }
+}
+
+/* How it works: numbered rows on phones and tablets, three columns on desktops. */
+.gift-steps { display: flex; flex-direction: column; gap: var(--spacing-6); }
+
+.gift-steps__heading {
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.gift-steps__list { display: flex; flex-direction: column; gap: var(--spacing-5); margin: 0; }
+.gift-steps__step { display: flex; align-items: flex-start; gap: var(--spacing-4); }
+
+.gift-steps__number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--spacing-8);
+  height: var(--spacing-8);
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.gift-steps__text { display: flex; flex-direction: column; gap: var(--spacing-1); }
+.gift-steps__title { margin: 0; color: var(--foreground); font-size: var(--text-base); font-weight: var(--font-weight-semibold); }
+.gift-steps__body { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: var(--leading-normal); }
+
+@media screen and (min-width: 990px) {
+  .gift-steps__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-6); }
+  .gift-steps__step { flex-direction: column; gap: var(--spacing-3); }
+}
+
+/* The email delivery line's detail follows the Send as a gift checkbox. */
+[data-gift-delivery='recipient'],
+.product-page__options:has([data-gift-recipient-toggle]:checked) [data-gift-delivery='self'] { display: none; }
+.product-page__options:has([data-gift-recipient-toggle]:checked) [data-gift-delivery='recipient'] { display: inline; }

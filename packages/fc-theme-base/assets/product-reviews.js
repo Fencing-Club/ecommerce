@@ -2,10 +2,11 @@
  * The product page's Reviews (`blocks/_product-reviews.liquid`). The block renders the first page of reviews from the
  * data Judge.me keeps on the product; this element loads the rest from Judge.me's public review API: another filter
  * chip or sort replaces the list, and Show all loads every matching review. It sends Helpful votes, remembering them
- * in the same browser storage Judge.me's widget uses, opens Judge.me's own Write a review form from the hidden app
- * block, and shows each review's date as a relative one, such as 2 weeks ago. Read more opens text cut off at four
- * lines, and review photos open in the photo viewer (`<photo-viewer>`) with the review under them. New cards are
- * copies of the block's empty `review-card`, filled in. It's safe to load more than once.
+ * in the same browser storage Judge.me's widget uses, opens Judge.me's own Write a review form, starting Judge.me's
+ * widget from the template the block keeps it in, and shows each review's date as a relative one, such as 2 weeks
+ * ago. Read more opens text cut off at four lines, and review photos open in the photo viewer (`<photo-viewer>`) with
+ * the review under them. New cards are copies of the block's empty `review-card`, filled in. It's safe to load more
+ * than once.
  */
 if (!customElements.get('product-reviews')) {
   const VOTES_KEY = 'judgeme_voted_reviews';
@@ -68,11 +69,15 @@ if (!customElements.get('product-reviews')) {
     connectedCallback() {
       if (!this.ready) this.setUp();
       this.addEventListener('click', this.onClick);
+      this.addEventListener('pointerover', this.onReachWrite);
+      this.addEventListener('focusin', this.onReachWrite);
       this.select?.addEventListener('change', this.onSort);
     }
 
     disconnectedCallback() {
       this.removeEventListener('click', this.onClick);
+      this.removeEventListener('pointerover', this.onReachWrite);
+      this.removeEventListener('focusin', this.onReachWrite);
       this.select?.removeEventListener('change', this.onSort);
     }
 
@@ -102,7 +107,8 @@ if (!customElements.get('product-reviews')) {
       const chip = target?.closest('[data-review-filter]');
       if (chip) return this.chooseFilter(chip);
       if (target?.closest('[data-action="show-all-reviews"]')) return this.showAll();
-      if (target?.closest('[data-action="write-review"]')) return this.write();
+      const write = target?.closest('[data-action="write-review"]');
+      if (write) return this.write(write);
       const helpful = target?.closest('[data-action="helpful"]');
       if (helpful) return this.vote(helpful);
       const more = target?.closest('[data-action="read-more"]');
@@ -341,9 +347,71 @@ if (!customElements.get('product-reviews')) {
       await fetch(`${this.dataset.api}/thumbs`, { method: 'POST', body, headers: { Accept: 'application/json' } }).catch(() => {});
     }
 
-    /** Opens Judge.me's Write a review form, which its hidden widget owns. */
-    write() {
-      this.querySelector('.product-reviews__app .jm-action-buttons__button, .product-reviews__app .jdgm-write-rev-link')?.click();
+    /** Starts Judge.me's widget when the pointer or focus reaches Write a review, ahead of the click. */
+    onReachWrite = (event) => {
+      if (event.target instanceof Element && event.target.closest('[data-action="write-review"]')) this.loadApp();
+    };
+
+    /**
+     * Puts Judge.me's widget on the page and starts Judge.me, once. Resolves with the widget's own Write a review
+     * button, or nothing when Judge.me isn't on the page. The block keeps the widget in a template, so a product page
+     * loads Judge.me's widget, with its many scripts and styles, only for a shopper about to write a review.
+     */
+    loadApp() {
+      this.app ??= new Promise((resolve) => {
+        const holder = this.querySelector('.product-reviews__app');
+        const template = holder?.querySelector('template');
+        const judgeme = window.jdgm;
+        // Without Judge.me's app embed, or with Judge.me switched off for the page, there's no form to open.
+        if (!template || !judgeme?.CDN_BASE_URL || judgeme._blocked) return resolve(null);
+        // Judge.me's widget draws this button, which opens the form as a dialog. The widget's server-rendered markup
+        // also holds an older Write a review link, but that one opens the form inside the hidden widget.
+        const drawn = new Promise((done) => {
+          const observer = new MutationObserver(() => {
+            const button = holder.querySelector('.jm-action-buttons__button');
+            if (!button) return;
+            observer.disconnect();
+            done(button);
+          });
+          observer.observe(holder, { childList: true, subtree: true });
+        });
+        // Judge.me sets the form up just after drawing the button, and a click before then does nothing.
+        const ready = new Promise((done) => document.addEventListener('jdgm.doneSetupReviewForm', done, { once: true }));
+        resolve(Promise.all([drawn, ready]).then(([button]) => button));
+        const widget = template.content.cloneNode(true);
+        // Scripts copied out of a template don't run; fresh ones do. The widget's script hands Judge.me its data.
+        for (const script of widget.querySelectorAll('script')) {
+          const fresh = document.createElement('script');
+          for (const { name, value } of script.attributes) fresh.setAttribute(name, value);
+          fresh.textContent = script.textContent;
+          script.replaceWith(fresh);
+        }
+        template.replaceWith(widget);
+        // Judge.me's loader looks for widgets once, when it first runs, and found none then. Clearing its run-once flag
+        // and running it again starts the widget now on the page.
+        judgeme._loaderExecuted = false;
+        const loader = document.createElement('script');
+        loader.src = `${judgeme.CDN_BASE_URL}loader.js`;
+        document.head.append(loader);
+      });
+      return this.app;
+    }
+
+    /** Opens Judge.me's Write a review form, with the button's spinner showing while Judge.me's widget loads. */
+    async write(button) {
+      if (button.classList.contains('loading')) return;
+      button.classList.add('loading');
+      button.setAttribute('aria-busy', 'true');
+      button.querySelector('.loading__spinner')?.classList.remove('hidden');
+      // A widget that never comes, such as on a broken connection, stops the spinner rather than leave it turning.
+      const open = await Promise.race([this.loadApp(), new Promise((resolve) => setTimeout(resolve, 15000))]);
+      button.classList.remove('loading');
+      button.removeAttribute('aria-busy');
+      button.querySelector('.loading__spinner')?.classList.add('hidden');
+      if (!open) return;
+      // On phones, Reviews opens in the details section's sheet, a modal dialog that would cover Judge.me's form.
+      this.closest('dialog[open]')?.close();
+      open.click();
     }
   }
 

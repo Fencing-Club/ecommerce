@@ -1,0 +1,104 @@
+{
+  "trust_signals": {
+    "version": 1,
+    "signals": [
+      {
+        "id": "returns",
+        "enabled": true,
+        "icon": "rotate-ccw",
+        "text": "Free {return_days}-day returns",
+        "detail": "Prepaid label on US returns",
+        "link": null,
+        "places": ["product", "cart"],
+        "countries": [],
+        "startsAt": null,
+        "endsAt": null,
+        "translations": {
+          "fr": {
+            "text": "Retours gratuits sous {return_days} jours",
+            "detail": "Étiquette prépayée pour les retours aux États-Unis",
+            "sourceText": "Free {return_days}-day returns",
+            "sourceDetail": "Prepaid label on US returns"
+          }
+        }
+      },
+      {
+        "id": "shipping",
+        "enabled": true,
+        "icon": "truck",
+        "text": "Free US shipping over {free_shipping_minimum}",
+        "detail": "Orders ship in 1 business day",
+        "link": "/policies/shipping-policy",
+        "places": ["collection", "announcement"],
+        "countries": ["US"],
+        "startsAt": null,
+        "endsAt": null,
+        "translations": {}
+      },
+      {
+        "id": "stock",
+        "enabled": true,
+        "icon": "package-check",
+        "text": "In stock and packed by our team",
+        "detail": "",
+        "link": null,
+        "places": ["collection"],
+        "countries": [],
+        "startsAt": null,
+        "endsAt": null,
+        "translations": {}
+      },
+      {
+        "id": "clubs",
+        "enabled": true,
+        "icon": "users",
+        "text": "Club and team pricing",
+        "detail": "",
+        "link": null,
+        "places": ["collection"],
+        "countries": [],
+        "startsAt": null,
+        "endsAt": null,
+        "translations": {}
+      },
+      {
+        "id": "checkout",
+        "enabled": true,
+        "icon": "shield-check",
+        "text": "Secure checkout",
+        "detail": "",
+        "link": null,
+        "places": ["cart"],
+        "countries": [],
+        "startsAt": null,
+        "endsAt": null,
+        "translations": {}
+      },
+      {
+        "id": "holiday",
+        "enabled": true,
+        "icon": "gift",
+        "text": "Order by Dec 18 for delivery by Christmas",
+        "detail": "",
+        "link": null,
+        "places": ["announcement"],
+        "countries": ["US"],
+        "startsAt": null,
+        "endsAt": null,
+        "translations": {}
+      }
+    ]
+  },
+  "storefront-rewards": {
+    "freeShipping": {
+      "startsAt": null,
+      "endsAt": null,
+      "customers": null,
+      "minimums": [{ "minimum": 375, "countries": ["US"] }]
+    }
+  },
+  "store_facts": {
+    "version": 1,
+    "returns": { "window": "days", "days": 30, "countries": ["US", "CA"] }
+  }
+}

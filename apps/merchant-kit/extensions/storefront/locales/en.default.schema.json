@@ -17,6 +17,110 @@
           "content": "Shows only while you're away, so it can stay on the page all year. Set the dates in Merchant Kit."
         }
       }
+    },
+    "trust_signals": {
+      "name": "Trust signals",
+      "settings": {
+        "edit_note": {
+          "content": "Edit signals, their order and where they show on the Trust signals page in Merchant Kit."
+        },
+        "place": {
+          "label": "Place",
+          "info": "\"This page\" shows signals for the template the block is on: product, collection or cart. Other templates show Home page signals.",
+          "options": {
+            "page": "This page",
+            "product": "Product pages",
+            "collection": "Collection pages",
+            "cart": "Cart",
+            "home": "Home page"
+          }
+        },
+        "layout": {
+          "label": "Layout",
+          "options": {
+            "list": "List",
+            "row": "Row",
+            "grid": "Grid"
+          }
+        },
+        "icons": {
+          "label": "Icons",
+          "options": {
+            "plain": "Plain",
+            "circle": "In a circle",
+            "hidden": "Hidden"
+          }
+        },
+        "details": {
+          "label": "Details",
+          "options": {
+            "beside": "Beside the sentence",
+            "below": "Under the sentence",
+            "hidden": "Hidden"
+          }
+        },
+        "alignment": {
+          "label": "Alignment",
+          "options": {
+            "start": "Left",
+            "center": "Center"
+          }
+        },
+        "icon_size": {
+          "label": "Icon size",
+          "options": {
+            "small": "Small",
+            "medium": "Medium",
+            "large": "Large"
+          }
+        },
+        "payment_icons": {
+          "label": "Show payment icons",
+          "info": "The payment methods your store accepts, from Shopify."
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      }
+    },
+    "trust_signals_bar": {
+      "name": "Trust signals bar",
+      "settings": {
+        "edit_note": {
+          "content": "Shows the signals set to Announcement bar. Edit them on the Trust signals page in Merchant Kit."
+        },
+        "background": {
+          "label": "Background"
+        },
+        "text": {
+          "label": "Text"
+        }
+      }
+    },
+    "embed": {
+      "name": "Rewards",
+      "help": "Shows the rewards bar and gift choice in your cart drawer and cart page. If rewards don't show in your cart, add the Rewards bar and Gift choice blocks to your cart page."
+    },
+    "bar": {
+      "name": "Rewards bar",
+      "help": "Shows how close the cart is to free shipping and free gifts. Use the same settings as the Rewards app embed."
+    },
+    "gift_choice": {
+      "name": "Gift choice",
+      "help": "Lets shoppers pick a free gift when a tier has more than one. Use the same settings as the Rewards app embed."
     }
+  },
+  "settings": {
+    "drawer": "Show in cart drawer",
+    "page": "Show on cart page",
+    "panel": "Background",
+    "text": "Text",
+    "text_info": "Leave empty to use your theme's text color.",
+    "accent": "Accent",
+    "track": "Track",
+    "radius": "Corner radius"
   }
 }
