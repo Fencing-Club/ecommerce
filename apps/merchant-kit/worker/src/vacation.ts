@@ -1,7 +1,6 @@
 // Vacation mode's side of the sync Worker: on each new order, it checks whether the store was away when the order was
 // placed and, if so, emails the customer when it ships. See docs/vacation.md.
-import { type AdminQuery, request } from "../../shared/adminApi"
-import { localDate, parseVacation, type Vacation, vacationPhase } from "../../shared/vacation"
+import { localDate, type Vacation, vacationPhase } from "../../shared/vacation"
 
 /** The parts of the orders/create webhook's order the vacation email reads. */
 export type OrderPayload = {
@@ -65,24 +64,4 @@ export function vacationEmailFor(order: OrderPayload, vacation: Vacation, timeZo
     vacation: { starts_on: vacation.startsOn, ends_on: vacation.endsOn, ships_on: vacation.shipsOn }
   }
   return { to: order.email, currency: order.currency, variables }
-}
-
-type ShopVacationData = { shop: { ianaTimezone: string; vacation: { jsonValue: unknown } | null } }
-
-const shopVacationQuery = `#graphql
-  query ShopVacation {
-    shop {
-      ianaTimezone
-      vacation: metafield(namespace: "$app", key: "vacation") {
-        jsonValue
-      }
-    }
-  }
-`
-
-/** The store's vacation and time zone, or null when it has no vacation set. */
-export async function fetchShopVacation(query: AdminQuery) {
-  const { shop } = await request<ShopVacationData>(query, shopVacationQuery)
-  const vacation = parseVacation(shop.vacation?.jsonValue)
-  return vacation ? { vacation, timeZone: shop.ianaTimezone } : null
 }

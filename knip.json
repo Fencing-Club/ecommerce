@@ -52,12 +52,12 @@
     },
     "apps/merchant-kit": {
       "entry": [
-        "extensions/bundle-discount/src/index.ts",
+        "extensions/*/src/index.ts",
         "extensions/bundle-offer-settings/src/index.tsx",
         "admin/src/main.tsx",
         "worker/src/index.ts"
       ],
-      "ignore": ["extensions/bundle-discount/generated/**"],
+      "ignore": ["extensions/*/generated/**"],
       "ignoreDependencies": ["@shopify/cli", "@shopify/shopify_function"]
     }
   }
