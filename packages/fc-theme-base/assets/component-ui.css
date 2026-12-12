@@ -2508,7 +2508,7 @@ a.ui-rating__count:hover { color: var(--foreground); }
 .ui-quantity-stepper {
   display: inline-flex;
   align-items: stretch;
-  height: var(--spacing-11);
+  height: var(--spacing-10);
   border: 1px solid var(--input);
   border-radius: var(--radius-md);
   background: var(--background);
@@ -2519,7 +2519,7 @@ a.ui-rating__count:hover { color: var(--foreground); }
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--spacing-11);
+  width: var(--spacing-10);
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);

@@ -41,7 +41,8 @@ No other setting writes a token.
   fully rounded.
 - Controls come in three heights, as the Pen's Design language board has them: 36px for compact ones (`--spacing-9`),
   44px by default and for touch targets (`--spacing-11`), and 52px for checkout and Add to cart. Icon buttons are
-  square at 32px, 36px or 44px; filter chips are pills at 32px or 36px.
+  square at 32px, 36px or 44px; filter chips are pills at 32px or 36px. The quantity stepper is the one exception: 40px
+  (`--spacing-10`) in cart lines and 52px beside Add to cart.
 - Space with the step tokens, `--spacing-0-5` to `--spacing-24`, named after Tailwind's steps (its `p-4` is
   `--spacing-4`, 16px). Half steps use a hyphen: `--spacing-1-5`.
 - Size text with `--text-xs` to `--text-5xl` and their `--text-*--line-height` pairs, and weight it with
