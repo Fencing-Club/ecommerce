@@ -85,6 +85,10 @@
     "heading": "Product pages may show old offers",
     "body": "Shopify didn't save the offer list that product pages read."
   },
+  "connect": {
+    "heading": "Product pages may miss offer changes",
+    "body": "Offers changed under Discounts reach product pages only when this page or the offer opens."
+  },
   "limit": {
     "reachedHeading": "{{max}} automatic discounts are active",
     "reachedBody": "That's Shopify's limit. Deactivate a discount you no longer need before you start another offer.",

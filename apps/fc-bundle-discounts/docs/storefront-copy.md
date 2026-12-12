@@ -46,11 +46,11 @@ The app rebuilds the whole list from the discounts themselves, and writes it whe
 
 - when anyone opens [the Offers page](app-home.md), and after each action there;
 - when anyone opens a Bundle and save discount;
-- after a save in the settings panel, once Shopify has the saved offer. The panel checks for up to half a minute.
+- after a save in the settings panel, once Shopify has the saved offer. The panel checks for up to half a minute;
+- when any discount changes anywhere, such as an offer deleted, paused or rescheduled from the Discounts list, through
+  [the sync Worker](sync-worker.md), and once a day.
 
-A change made elsewhere, such as deleting, deactivating or rescheduling an offer from the Discounts list, reaches
-product pages the next time anyone opens the Offers page or a Bundle and save discount. So open the Offers page after
-such a change. If Shopify refuses the write, the page or panel shows a warning.
+If Shopify refuses the write, the page or panel shows a warning.
 
 ## Collections on the Online Store
 

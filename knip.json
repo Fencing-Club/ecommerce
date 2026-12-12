@@ -54,7 +54,8 @@
       "entry": [
         "extensions/bundle-discount/src/index.ts",
         "extensions/bundle-offer-settings/src/index.tsx",
-        "extensions/offers-home/src/index.tsx"
+        "extensions/offers-home/src/index.tsx",
+        "worker/src/index.ts"
       ],
       "ignore": ["extensions/bundle-discount/generated/**"],
       "ignoreDependencies": ["@shopify/cli", "@shopify/shopify_function"]

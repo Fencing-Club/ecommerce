@@ -1,0 +1,14 @@
+// The Bundle and save sync Worker. Deployed with `pnpm dlx wrangler deploy` from this folder; see
+// ../docs/sync-worker.md.
+{
+  "name": "fc-bundle-discounts-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  // Each connected shop's expiring offline token and refresh token.
+  "kv_namespaces": [{ "binding": "TOKENS", "id": "TODO-create-at-first-deploy" }],
+  // The daily rebuild of every connected shop's storefront copy, which also renews its tokens.
+  "triggers": { "crons": ["17 9 * * *"] },
+  // The app's client ID. Its secret is the SHOPIFY_CLIENT_SECRET Worker secret.
+  "vars": { "SHOPIFY_CLIENT_ID": "476885f07df255b9d144ea84421221c9" }
+}

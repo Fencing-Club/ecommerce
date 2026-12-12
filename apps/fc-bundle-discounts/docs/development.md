@@ -31,8 +31,8 @@ extension folder.
 ## Tests
 
 `pnpm test` runs the Vitest unit tests: the offer rules, the function against the sample carts, the panel's checks, the
-Offers page's list and filters, the pack prices, the overlap check and how it takes products out of an offer, and the
-storefront copy's shape. They run the TypeScript source, not the WebAssembly build, so run a sample cart through
+Offers page's list and filters, the pack prices, the overlap check and how it takes products out of an offer, the
+storefront copy's shape, and the sync Worker against a fake Shopify. They run the TypeScript source, not the WebAssembly build, so run a sample cart through
 `function run` after changing the build.
 
 ## The settings panel and the Offers page
