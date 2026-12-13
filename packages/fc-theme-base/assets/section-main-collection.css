@@ -480,3 +480,10 @@ body:has(.section-header.shopify-section-header-sticky:not(.shopify-section-head
   .collection-load-more__bar { width: 100%; }
   .collection-load-more__bar { max-width: 16rem; }
 }
+
+/* A mouse can't swipe, so in a narrow desktop window the pill rows wrap instead of scrolling sideways. */
+@media screen and (max-width: 749px) and (hover: hover) and (pointer: fine) {
+  .collection-tiles { flex-wrap: wrap; overflow-x: visible; margin-inline: 0; padding-inline: 0; }
+  .collection-toolbar__levels { overflow-x: visible; }
+  .collection-levels { flex-wrap: wrap; }
+}

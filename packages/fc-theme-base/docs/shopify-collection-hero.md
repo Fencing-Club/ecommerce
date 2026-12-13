@@ -17,7 +17,8 @@ categories under this one.
   Kit ([trust signals](shopify-trust-signals.md)), and any [Trust line](shopify-trust-line.md) blocks, up to four
   blocks in all. Phones leave them out, along with the guide link.
 - The tiles are the children of this collection in the main menu, each with its photo and product count. They wrap onto
-  more rows on tablets and small laptops, and become a sideways row of pills on phones. See
+  more rows on tablets and small laptops, and become a sideways row of pills on phones. With a mouse, which can't
+  swipe, the pills wrap in a narrow window too, and so do the level chips. See
   [collection categories](shopify-collection-categories.md).
 
 Link to the buying guide and Show categories turn those parts off for collections without a guide or a menu branch.
