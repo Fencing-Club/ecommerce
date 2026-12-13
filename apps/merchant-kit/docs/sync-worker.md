@@ -48,7 +48,7 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
 - **Uninstalling:** the `app/uninstalled` event drops the shop's tokens.
 - **Privacy events:** every public app answers Shopify's three. `shop/redact` erases everything the app holds for the
   shop, its results, stock and tokens too. `customers/redact` drops the customer's back-in-stock requests, see
-  [back in stock](back-in-stock.md), and the Rewards results and stock takes of the orders it names.
+  [back in stock](back-in-stock.md), and the Rewards results, stock takes and vacation emails of the orders it names.
 - **Logs:** a failed rebuild logs the topic, the shop and the error. Workers Logs keeps them: open the Worker in the
   Cloudflare dashboard, then its Observability tab.
 
