@@ -4,8 +4,8 @@ While the store is away, nothing it shows should promise a date it can't meet. S
 **Vacation** page, under **Apps > Merchant Kit** in the admin's sidebar, and choose what happens to orders placed
 meanwhile:
 
-- **Keep taking orders:** orders come in as usual and wait in Unfulfilled. Checkout adds the ship date to each delivery
-  option, and each order that has something to ship gets an email saying when it ships.
+- **Keep taking orders:** orders come in as usual and wait in Unfulfilled. Checkout adds the ship date to each shipping
+  and local delivery option, and each order that has something to ship gets an email saying when it ships.
 - **Pause orders:** checkout closes for carts with something to ship, saying when it opens again. Gift cards and other
   items that don't ship still check out.
 

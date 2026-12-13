@@ -418,19 +418,11 @@ export function VacationPage({ api }: { api: AdminApi }) {
                     {
                       rate: t("checkout.rate", { rate: t("checkout.sampleUps"), date: day(draft.shipsOn) }),
                       price: 12.15
-                    },
-                    {
-                      rate: t("checkout.pickup", { rate: t("checkout.samplePickup"), date: day(draft.shipsOn) }),
-                      price: 0
                     }
                   ].map(({ rate, price }) => (
                     <s-table-row key={rate}>
                       <s-table-cell>{rate}</s-table-cell>
-                      <s-table-cell>
-                        {price === 0
-                          ? t("checkout.free")
-                          : api.i18n.formatCurrency(price, { currency: settings.currencyCode })}
-                      </s-table-cell>
+                      <s-table-cell>{api.i18n.formatCurrency(price, { currency: settings.currencyCode })}</s-table-cell>
                     </s-table-row>
                   ))}
                 </s-table-body>
