@@ -101,6 +101,8 @@ class ProductDetails extends HTMLElement {
 
   /** Opens a part in the sheet, under the part's heading. Closing it sends focus back to what opened it. */
   open(part) {
+    // A part tapped again straight after the sheet closed, before the close event, still has its content in the sheet.
+    if (!this.sheet?.open) this.giveBack();
     const content = part?.querySelector('[data-part-content]');
     if (!this.sheet || !content) return;
     this.giveBack();
