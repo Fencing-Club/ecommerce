@@ -6,18 +6,21 @@ import {
   type Operation
 } from "../generated/api"
 
-/** What each way of delivering adds to its name while the store is away: when the parcel leaves or can be collected. */
+/**
+ * What each way of delivering adds to its name while the store is away: when the parcel leaves or arrives. Store
+ * pickup has none: checkout shows each pickup location's own name and ready time, and ignores a rename of it.
+ */
 const waitWords: Partial<Record<DeliveryMethod, string>> = {
   [DeliveryMethod.Shipping]: "ships",
   [DeliveryMethod.PickupPoint]: "ships",
-  [DeliveryMethod.PickUp]: "ready",
   [DeliveryMethod.Local]: "from"
 }
 
 /**
- * While the store is away and still taking orders, renames each delivery option to say when the order goes out:
- * "Ground Advantage, ships Jan 6", "Pick up in store, ready Jan 6". Checkout puts the carrier's name in front. Prices
- * stay as they are. When orders are paused, the checkout rule stops the order instead (see vacation-checkout).
+ * While the store is away and still taking orders, renames each shipping and local delivery option to say when the
+ * order goes out: "Ground Advantage, ships Jan 6", "Local delivery, from Jan 6". Checkout puts the carrier's name in
+ * front. Prices stay as they are. When orders are paused, the checkout rule stops the order instead (see
+ * vacation-checkout).
  */
 export function cartDeliveryOptionsTransformRun(input: CartInput): CartDeliveryOptionsTransformRunResult {
   const vacation = parseVacation(input.shop.vacation?.jsonValue)

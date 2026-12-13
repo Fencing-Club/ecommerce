@@ -1,18 +1,23 @@
 import { type AdminQuery, assertNoUserErrors, request } from "./adminApi"
 import {
-  discountConfig,
   deliveryConfig,
+  discountConfig,
   type FreeShippingSettings,
   type GiftSettings,
+  type GiftStock,
+  inStock,
   type OfferedGifts,
   parseRewardsSettings,
   type RewardsSettings,
+  type StorefrontCollection,
   type StorefrontRewards,
   type Tier,
+  tiersHaveDates,
   toStorefrontRewards,
   validationConfig,
   withinDates
 } from "./rewards"
+import { parseValidationConfig } from "./rewardsCheckout"
 import {
   type FreeShippingForm,
   freeShippingZones,
@@ -55,14 +60,23 @@ export type GiftProduct = {
   onlineStore: boolean
 }
 
-export type RewardsShop = { id: string; currency: string; timeZone: string }
+export type RewardsShop = {
+  id: string
+  currency: string
+  timeZone: string
+  /** The other currencies the store sells in, which tiers can have amounts of their own in. */
+  otherCurrencies: string[]
+}
 
-/** The Rewards discount, validation and delivery customization, when they exist. */
+/** The Rewards discount, validation and delivery customization, when they exist, with the functions' settings. */
 export type RewardsCheckout = {
-  discount: { id: string; status: "ACTIVE" | "EXPIRED" | "SCHEDULED"; startsAt: string } | null
-  validation: { id: string; enabled: boolean } | null
+  discount: { id: string; status: "ACTIVE" | "EXPIRED" | "SCHEDULED"; startsAt: string; config: unknown } | null
+  validation: { id: string; enabled: boolean; config: unknown } | null
   delivery: { id: string; enabled: boolean } | null
 }
+
+/** Reads the custom gifts' stock: the Worker from its database, the page through the Worker. */
+export type ReadStock = () => Promise<GiftStock>
 
 export type RewardsState = {
   shop: RewardsShop
@@ -73,7 +87,13 @@ export type RewardsState = {
   zones: Zone[]
   /** Each product gift's variant, by its global ID, while it exists. */
   products: Map<string, GiftProduct>
+  /** The collections that decide what counts toward tiers, by global ID, while they exist. */
+  collections: Map<string, StorefrontCollection>
+  stock: GiftStock
 }
+
+/** What writing checkout's gift settings needs. */
+export type GiftsCheckoutState = Pick<RewardsState, "shop" | "settings" | "checkout" | "products" | "stock">
 
 const shopQuery = `#graphql
   query RewardsShop {
@@ -81,6 +101,7 @@ const shopQuery = `#graphql
       id
       currencyCode
       ianaTimezone
+      enabledPresentmentCurrencies
       settings: metafield(namespace: "$app", key: "rewards-settings") {
         jsonValue
       }
@@ -94,6 +115,7 @@ const shopQuery = `#graphql
         enabled
         rewards: metafield(namespace: "$app", key: "rewards-configuration") {
           id
+          jsonValue
         }
       }
     }
@@ -109,13 +131,14 @@ const shopQuery = `#graphql
   }
 `
 
-type Owned = { id: string; enabled: boolean; rewards: { id: string } | null }
+type Owned = { id: string; enabled: boolean; rewards: { id: string; jsonValue?: unknown } | null }
 
 type ShopData = {
   shop: {
     id: string
     currencyCode: string
     ianaTimezone: string
+    enabledPresentmentCurrencies: string[]
     settings: { jsonValue: unknown } | null
     copy: { jsonValue: unknown } | null
   }
@@ -134,6 +157,7 @@ const discountsQuery = `#graphql
         id
         rewards: metafield(namespace: "$app", key: "rewards-configuration") {
           id
+          jsonValue
         }
         discount {
           ... on DiscountAutomaticApp {
@@ -151,7 +175,7 @@ type DiscountsData = {
     pageInfo: { hasNextPage: boolean; endCursor: string | null }
     nodes: {
       id: string
-      rewards: { id: string } | null
+      rewards: { id: string; jsonValue: unknown } | null
       discount: { status?: "ACTIVE" | "EXPIRED" | "SCHEDULED"; startsAt?: string }
     }[]
   }
@@ -164,7 +188,8 @@ async function fetchDiscount(query: AdminQuery): Promise<RewardsCheckout["discou
     const { discountNodes }: DiscountsData = await request<DiscountsData>(query, discountsQuery, { after })
     const found = discountNodes.nodes.find(({ rewards }) => rewards)
     if (found?.discount.status && found.discount.startsAt) {
-      return { id: found.id, status: found.discount.status, startsAt: found.discount.startsAt }
+      const { status, startsAt } = found.discount
+      return { id: found.id, status, startsAt, config: found.rewards?.jsonValue ?? null }
     }
     after = discountNodes.pageInfo.hasNextPage ? discountNodes.pageInfo.endCursor : null
   } while (after)
@@ -420,54 +445,114 @@ export async function fetchGiftProducts(query: AdminQuery, variantIds: readonly 
   return products
 }
 
+const collectionsQuery = `#graphql
+  query RewardsCollections($ids: [ID!]!) {
+    nodes(ids: $ids) {
+      ... on Collection {
+        id
+        handle
+        title
+      }
+    }
+  }
+`
+
+type CollectionsData = { nodes: ({ id?: string; handle?: string; title?: string } | null)[] }
+
+/** Collections by global ID, with their handles and titles. Deleted ones are missing. */
+export async function fetchCollections(query: AdminQuery, ids: readonly string[]) {
+  const collections = new Map<string, StorefrontCollection>()
+  for (let start = 0; start < ids.length; start += 100) {
+    const { nodes } = await request<CollectionsData>(query, collectionsQuery, { ids: ids.slice(start, start + 100) })
+    for (const node of nodes) {
+      if (node?.id && node.handle !== undefined && node.title !== undefined) {
+        collections.set(node.id, { id: node.id, handle: node.handle, title: node.title })
+      }
+    }
+  }
+  return collections
+}
+
 /** Every product gift's variant ID, across every tier. */
 const productGiftIds = (gifts: GiftSettings) =>
   gifts.tiers.flatMap((tier) => tier.gifts.flatMap((gift) => (gift.type === "product" ? [gift.variantId] : [])))
 
+/** The app's validation or delivery customization: the one carrying its Rewards settings. */
+function owned(nodes: Owned[]) {
+  const node = nodes.find(({ rewards }) => rewards)
+  return node ? { id: node.id, enabled: node.enabled, config: node.rewards?.jsonValue ?? null } : null
+}
+
+const rewardsShop = (shop: ShopData["shop"]): RewardsShop => ({
+  id: shop.id,
+  currency: shop.currencyCode,
+  timeZone: shop.ianaTimezone,
+  otherCurrencies: shop.enabledPresentmentCurrencies.filter((currency) => currency !== shop.currencyCode)
+})
+
 /** Reads everything the Rewards page and the storefront copy need. */
-export async function fetchRewards(query: AdminQuery): Promise<RewardsState> {
-  const [{ shop, validations, deliveryCustomizations }, discount, zones] = await Promise.all([
+export async function fetchRewards(query: AdminQuery, readStock: ReadStock): Promise<RewardsState> {
+  const [{ shop, validations, deliveryCustomizations }, discount, zones, stock] = await Promise.all([
     request<ShopData>(query, shopQuery),
     fetchDiscount(query),
-    fetchZones(query)
+    fetchZones(query),
+    readStock()
   ])
   const settings = parseRewardsSettings(shop.settings?.jsonValue)
-  const owned = (nodes: Owned[]) => {
-    const node = nodes.find(({ rewards }) => rewards)
-    return node ? { id: node.id, enabled: node.enabled } : null
-  }
+  const delivery = owned(deliveryCustomizations.nodes)
+  const [products, collections] = await Promise.all([
+    fetchGiftProducts(query, productGiftIds(settings.gifts)),
+    fetchCollections(query, settings.gifts.counting?.collectionIds ?? [])
+  ])
   return {
-    shop: { id: shop.id, currency: shop.currencyCode, timeZone: shop.ianaTimezone },
+    shop: rewardsShop(shop),
     settings,
     copy: shop.copy?.jsonValue ?? null,
     checkout: {
       discount,
       validation: owned(validations.nodes),
-      delivery: owned(deliveryCustomizations.nodes)
+      delivery: delivery && { id: delivery.id, enabled: delivery.enabled }
     },
     zones,
-    products: await fetchGiftProducts(query, productGiftIds(settings.gifts))
+    products,
+    collections,
+    stock
   }
 }
 
-/** The gifts checkout gives for a tier: those that are on, and for a product, whose product still exists. */
+/**
+ * The gifts checkout gives for a tier: those that are on, for a product, whose product still exists, and for a custom
+ * gift, with stock left when it's tracked.
+ */
 export const offeredGifts =
-  (products: ReadonlyMap<string, GiftProduct>) =>
+  (products: ReadonlyMap<string, GiftProduct>, stock: GiftStock) =>
   (tier: Tier): OfferedGifts => ({
     variantIds: tier.gifts.flatMap((gift) =>
       gift.on && gift.type === "product" && products.has(gift.variantId) ? [gift.variantId] : []
     ),
-    customGifts: tier.gifts.flatMap((gift) => (gift.on && gift.type === "custom" ? [gift.name] : []))
+    customGifts: tier.gifts.flatMap((gift) =>
+      gift.on && gift.type === "custom" && inStock(gift, stock) ? [gift.name] : []
+    )
   })
 
 /** The storefront copy the state calls for. */
-export const storefrontCopy = ({ shop, settings, checkout, zones, products }: RewardsState): StorefrontRewards =>
+export const storefrontCopy = ({
+  shop,
+  settings,
+  checkout,
+  zones,
+  products,
+  collections,
+  stock
+}: RewardsState): StorefrontRewards =>
   toStorefrontRewards({
     settings,
     currency: shop.currency,
     freeShippingZones: freeShippingZones(zones, settings.freeShipping.rateIds),
     giftsAtCheckout: checkout.discount !== null && checkout.discount.status !== "EXPIRED",
-    handles: new Map([...products].map(([id, product]) => [id, product.handle]))
+    handles: new Map([...products].map(([id, product]) => [id, product.handle])),
+    collections,
+    stock
   })
 
 const metafieldsSetMutation = `#graphql
@@ -501,13 +586,13 @@ async function setShopJson(
 
 /**
  * Rebuilds the storefront copy and writes it when it changed. The page runs this when it opens and after each save,
- * and the sync Worker when a discount or shipping profile changes and once a day.
+ * and the sync Worker when a discount or shipping profile changes, when a custom gift runs out or comes back, and once
+ * a day.
  */
-export async function syncStorefrontRewards(query: AdminQuery, state?: RewardsState) {
-  const current = state ?? (await fetchRewards(query))
-  const copy = storefrontCopy(current)
-  if (JSON.stringify(current.copy) !== JSON.stringify(copy)) {
-    await setShopJson(query, current.shop.id, [{ metafield: storefrontRewardsMetafield, value: copy }])
+export async function syncStorefrontRewards(query: AdminQuery, state: RewardsState) {
+  const copy = storefrontCopy(state)
+  if (JSON.stringify(state.copy) !== JSON.stringify(copy)) {
+    await setShopJson(query, state.shop.id, [{ metafield: storefrontRewardsMetafield, value: copy }])
   }
   return copy
 }
@@ -801,8 +886,7 @@ export async function saveGifts(query: AdminQuery, state: RewardsState, gifts: G
     }
     return
   }
-  const offered = offeredGifts(state.products)
-  const checkRule = validationConfig(gifts, offered, { currency: state.shop.currency, timeZone: state.shop.timeZone })
+  const { checkRule, discountRule } = giftsCheckoutConfigs({ ...state, settings: { ...state.settings, gifts } }, now)
   if (validation) {
     await mutate(query, validationUpdateMutation, "validationUpdate", {
       id: validation.id,
@@ -823,7 +907,7 @@ export async function saveGifts(query: AdminQuery, state: RewardsState, gifts: G
     title: titles.discount,
     combinesWith: { productDiscounts: true, orderDiscounts: true, shippingDiscounts: true },
     discountClasses: ["PRODUCT"],
-    metafields: configMetafield(discountConfig(gifts, offered))
+    metafields: configMetafield(discountRule)
   }
   if (!gifts.on) {
     if (discount) {
@@ -852,6 +936,79 @@ export async function saveGifts(query: AdminQuery, state: RewardsState, gifts: G
       discountLimits
     )
   }
+}
+
+/** The discount's and the checkout rule's settings for the gift settings, the products and the stock, now. */
+function giftsCheckoutConfigs({ shop, settings, products, stock }: GiftsCheckoutState, now: number) {
+  const offered = offeredGifts(products, stock)
+  return {
+    checkRule: validationConfig(settings.gifts, offered, shop, now),
+    discountRule: discountConfig(settings.gifts, offered, now)
+  }
+}
+
+/** JSON with each object's keys in order, so two settings compare equal however Shopify ordered their keys. */
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalJson).join(",")}]`
+  }
+  if (typeof value === "object" && value !== null) {
+    // An object's keys differ from one another, so no two compare equal.
+    const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))
+    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(",")}}`
+  }
+  return JSON.stringify(value) ?? "null"
+}
+
+/**
+ * Writes the discount's and the checkout rule's settings again when they changed: when a tier's dates start or end,
+ * or a custom gift runs out or comes back. Only the page makes or removes them, so this leaves alone a store without
+ * them. Gives whether it wrote either.
+ */
+export async function syncGiftsCheckout(query: AdminQuery, state: GiftsCheckoutState, now = Date.now()) {
+  const { discount, validation } = state.checkout
+  if (state.settings.gifts.tiers.length === 0) {
+    return false
+  }
+  const { checkRule, discountRule } = giftsCheckoutConfigs(state, now)
+  let wrote = false
+  if (validation && canonicalJson(validation.config) !== canonicalJson(checkRule)) {
+    await mutate(query, validationUpdateMutation, "validationUpdate", {
+      id: validation.id,
+      input: { metafields: configMetafield(checkRule) }
+    })
+    wrote = true
+  }
+  if (discount && canonicalJson(discount.config) !== canonicalJson(discountRule)) {
+    await mutate(query, discountUpdateMutation, "discountAutomaticAppUpdate", {
+      id: discount.id,
+      input: { metafields: configMetafield(discountRule) }
+    })
+    wrote = true
+  }
+  return wrote
+}
+
+/**
+ * Keeps checkout in step with each tier's own dates, which functions can't check: the sync Worker runs this every
+ * five minutes. It also writes settings left in a shape the functions no longer read, as after an update to them.
+ * Gives whether it wrote any.
+ */
+export async function syncGiftDates(query: AdminQuery, readStock: ReadStock, now = Date.now()) {
+  const { shop, validations } = await request<ShopData>(query, shopQuery)
+  const settings = parseRewardsSettings(shop.settings?.jsonValue)
+  const validation = owned(validations.nodes)
+  const current = validation === null || parseValidationConfig(validation.config) !== null
+  if (settings.gifts.tiers.length === 0 || (current && !tiersHaveDates(settings.gifts))) {
+    return false
+  }
+  const [discount, products, stock] = await Promise.all([
+    fetchDiscount(query),
+    fetchGiftProducts(query, productGiftIds(settings.gifts)),
+    readStock()
+  ])
+  const checkout = { discount, validation, delivery: null }
+  return syncGiftsCheckout(query, { shop: rewardsShop(shop), settings, checkout, products, stock }, now)
 }
 
 /** Turns the Rewards checkout rule back on after someone turned it off in Settings > Checkout. */

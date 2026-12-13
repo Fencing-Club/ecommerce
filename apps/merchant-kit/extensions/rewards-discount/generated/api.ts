@@ -3507,9 +3507,9 @@ export enum WeightUnit {
 }
 
 export type CartInputVariables = Exact<{
-  customerTags?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
-  limitTags?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
+  tags?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
+  collectionIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
 }>;
 
 
-export type CartInput = { __typename?: 'Input', presentmentCurrencyRate: string, cart: { __typename?: 'Cart', buyerIdentity?: { __typename?: 'BuyerIdentity', customer?: { __typename?: 'Customer', inRule: boolean, limited: boolean } | null } | null, lines: Array<{ __typename?: 'CartLine', id: string, quantity: number, reward?: { __typename?: 'Attribute', value?: string | null } | null, cost: { __typename?: 'CartLineCost', subtotalAmount: { __typename?: 'MoneyV2', amount: string } }, merchandise: { __typename: 'CustomProduct' } | { __typename: 'ProductVariant', id: string, product: { __typename?: 'Product', isGiftCard: boolean } } }> }, discount: { __typename?: 'Discount', discountClasses: Array<DiscountClass>, metafield?: { __typename?: 'Metafield', jsonValue: unknown } | null } };
+export type CartInput = { __typename?: 'Input', presentmentCurrencyRate: string, cart: { __typename?: 'Cart', buyerIdentity?: { __typename?: 'BuyerIdentity', customer?: { __typename?: 'Customer', tagged: Array<{ __typename?: 'HasTagResponse', tag: string, hasTag: boolean }> } | null } | null, cost: { __typename?: 'CartCost', subtotalAmount: { __typename?: 'MoneyV2', currencyCode: CurrencyCode } }, lines: Array<{ __typename?: 'CartLine', id: string, quantity: number, reward?: { __typename?: 'Attribute', value?: string | null } | null, cost: { __typename?: 'CartLineCost', subtotalAmount: { __typename?: 'MoneyV2', amount: string } }, merchandise: { __typename: 'CustomProduct' } | { __typename: 'ProductVariant', id: string, product: { __typename?: 'Product', isGiftCard: boolean, inCollections: boolean } } }> }, discount: { __typename?: 'Discount', discountClasses: Array<DiscountClass>, metafield?: { __typename?: 'Metafield', jsonValue: unknown } | null } };

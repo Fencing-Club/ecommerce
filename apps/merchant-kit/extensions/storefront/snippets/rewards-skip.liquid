@@ -1,0 +1,27 @@
+{% doc %}
+  Prints a product's entry in the Rewards copy's `skip`: its ID, and true when it doesn't count toward gifts. Liquid
+  lists only the collections the Online Store sells, so a counting collection must be on it.
+
+  @param {product} product - A product in the cart, or the page's.
+  @param {string} mode - `except` to leave out the collections' products, or `only` to count only theirs.
+  @param {string[]} ids - The counting collections' IDs.
+{% enddoc %}
+{%- liquid
+  assign in_collections = false
+  for collection in product.collections
+    assign id = collection.id | append: ''
+    if ids contains id
+      assign in_collections = true
+      break
+    endif
+  endfor
+  assign skip = in_collections
+  if mode == 'only'
+    if in_collections
+      assign skip = false
+    else
+      assign skip = true
+    endif
+  endif
+  echo '"' | append: product.id | append: '":' | append: skip
+-%}

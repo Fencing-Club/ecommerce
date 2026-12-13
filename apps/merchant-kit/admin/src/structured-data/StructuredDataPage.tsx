@@ -1061,6 +1061,8 @@ function EmbedCard({
     body = t("embed.unreachable")
   } else if (typeof check === "object" && check.status === "password") {
     body = t("embed.password")
+  } else if (typeof check === "object" && check.status === "busy") {
+    body = t("embed.busy")
   }
   const testUrl = `https://search.google.com/test/rich-results?url=${encodeURIComponent(shopUrl)}`
   let action = (

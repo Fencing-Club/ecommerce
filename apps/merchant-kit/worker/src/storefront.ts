@@ -5,9 +5,25 @@ import {
   type StorefrontCheck,
   themeName
 } from "../../shared/storefrontCheck"
+import { isBusy, retryAfter } from "./busyStore"
 
-/** Storefront pages, fetched as a visitor would. A store behind a password sends every page to /password. */
-const page = (url: string) => fetch(url, { headers: { "user-agent": "Merchant Kit storefront check" } })
+/** Seconds the check waits before trying a busy store again: Shopify's Retry-After up to the most, or the usual. */
+const busyWait = { usual: 2, most: 5 }
+
+/**
+ * Storefront pages, fetched as a visitor would. A store behind a password sends every page to /password. Staff wait
+ * for the answer, so a busy store gets one more try after a few seconds rather than a long wait.
+ */
+async function page(url: string) {
+  const load = () => fetch(url, { headers: { "user-agent": "Merchant Kit storefront check" } })
+  const first = await load()
+  if (!isBusy(first)) {
+    return first
+  }
+  const wait = Math.min(busyWait.most, retryAfter(first) ?? busyWait.usual)
+  await new Promise((resolve) => setTimeout(resolve, wait * 1000))
+  return load()
+}
 
 const isPasswordPage = (response: Response) => new URL(response.url).pathname.startsWith("/password")
 
@@ -31,6 +47,9 @@ async function anyProductHandle(shop: string): Promise<string | undefined> {
  */
 export async function checkStorefront(shop: string): Promise<StorefrontCheck> {
   const home = await page(`https://${shop}/`)
+  if (isBusy(home)) {
+    return { status: "busy" }
+  }
   if (isPasswordPage(home)) {
     return { status: "password" }
   }
