@@ -117,6 +117,9 @@ export const searchConsoleLink = (siteUrl?: string | null) =>
     ? `https://search.google.com/search-console?resource_id=${encodeURIComponent(siteUrl)}`
     : "https://search.google.com/search-console"
 
+/** Search Console's page for adding a property, for a store whose connected account has none for it. */
+export const addSiteLink = "https://search.google.com/search-console/welcome"
+
 /** Search Console's URL Inspection for one page, where staff can ask Google to crawl it again. */
 export const inspectionLink = (siteUrl: string, url: string) =>
   `https://search.google.com/search-console/inspect?resource_id=${encodeURIComponent(siteUrl)}&id=${encodeURIComponent(url)}`

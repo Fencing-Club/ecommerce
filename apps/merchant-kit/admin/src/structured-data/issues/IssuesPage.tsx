@@ -195,6 +195,22 @@ export function IssuesPage({ api }: { api: AdminApi }) {
     }
   }, [signingIn])
 
+  // While the connected account has no property for the store, staff may be adding it in Search Console's own tab, so the
+  // page looks again whenever they come back.
+  const googleMissing = view?.searchConsole.status === "missing"
+  useEffect(() => {
+    if (!googleMissing) {
+      return
+    }
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        setRead((last) => ({ count: last.count + 1, silent: true }))
+      }
+    }
+    document.addEventListener("visibilitychange", onVisible)
+    return () => document.removeEventListener("visibilitychange", onVisible)
+  }, [googleMissing])
+
   /** Runs a change, then reads the results again; a refused change shows its reason as a toast. */
   const change = async (run: () => Promise<unknown>, done?: string) => {
     try {
