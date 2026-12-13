@@ -71,8 +71,10 @@ with nothing to show, such as a module the product doesn't use or an empty subti
   Specifications shows it instead.
 - `snippets/product-stock-line.liquid`: a dot and the stock, with how many are left at five or fewer, first in the
   list under the buttons, with the ships row and the trust lines (the trust signals set to Product pages by default),
-  so one group says whether it's in stock, when it arrives and how returns work. Stock is in Woodinville when the variant is available at a location that offers pickup; Shopify lists
-  locations without pickup, such as the partner warehouse, too, so stock there reads as the partner warehouse.
+  so one group says whether it's in stock, when it arrives and how returns work. Stock is in Woodinville when the
+  variant is available at our own location, the one in the city the Shipping setting **Our location's city** names
+  (`snippets/product-local-stock.liquid`). Stock at any other location, such as the partner warehouse, reads as the
+  partner warehouse.
 - `snippets/product-ships-line.liquid`: the ships row, under the stock line. Woodinville stock
   counts down to the day's cutoff and ships that business day. Partner warehouse stock ships a set number of business
   days later. US shoppers see the arrival range first, then the countdown or the day Woodinville stock ships; partner
