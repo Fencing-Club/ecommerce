@@ -4,7 +4,7 @@ import { loadScript, snippet } from '../liquid.js';
 const option = (name, value) => ({ name, value });
 const collection = {
   sort_by: '',
-  default_sort_by: 'manual',
+  default_sort_by: 'best-selling',
   sort_options: [
     option('Featured', 'manual'),
     option('Best selling', 'best-selling'),
@@ -20,12 +20,13 @@ export default {
   title: 'Inputs/Sort dropdown',
   loaders: [loadScript('ui-select.js')],
   render: (args) => `<div style="max-width: 24rem">${snippet('ui-sort-dropdown')(args)}</div>`,
-  args: { results: collection, sort_label: 'Sort:', default_label: 'Featured' },
+  args: { results: collection, sort_label: 'Sort:' },
 };
 
+/** A collection's default sort shows by its own name, the same name as in the list. */
 export const Collection = {
   play: async ({ canvasElement }) => {
-    await waitFor(() => expect(canvasElement.querySelector('.ui-select__trigger')).toHaveTextContent('Featured'));
+    await waitFor(() => expect(canvasElement.querySelector('.ui-select__trigger')).toHaveTextContent('Best selling'));
   },
 };
 
@@ -33,7 +34,6 @@ export const Search = {
   args: {
     results: { sort_by: '', default_sort_by: 'relevance', sort_options: [option('Relevance', 'relevance'), option('Price, low to high', 'price-ascending'), option('Price, high to low', 'price-descending')] },
     sort_label: 'Sort by',
-    default_label: undefined,
   },
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(canvasElement.querySelector('.ui-select__trigger')).toHaveTextContent('Relevance'));

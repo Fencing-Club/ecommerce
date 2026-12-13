@@ -189,10 +189,11 @@ export const collectionMenu = {
  *
  * @param {{ handle?: string, title?: string, products?: object[], filters?: object[], count?: number }} [details]
  */
-export const collectionPage = ({ handle = 'clothing', title = 'Clothing', products: items = Object.values(cardProducts), filters = [], count } = {}) => ({
+export const collectionPage = ({ handle = 'clothing', title = 'Clothing', heading, products: items = Object.values(cardProducts), filters = [], count } = {}) => ({
   id: 9001,
   handle,
   title,
+  metafields: { custom: heading ? { page_heading: { value: heading } } : {} },
   url: `/collections/${handle}`,
   description:
     '<p>Jackets, knickers, plastrons and gloves for every level, from 350N club kit to 800N FIE for international events. We stock every item in our Woodinville warehouse, and our own team packs your order.</p>',

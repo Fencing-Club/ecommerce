@@ -12,18 +12,19 @@ export function collectionHandle(url) {
 }
 
 /**
- * The captured store collections with the approved changes applied: titles and members changed, then the new
- * collections added. `collections-source.json` is a capture of the live store, so changes live in
+ * The captured store collections with the approved changes applied: titles, sort orders and members changed, then
+ * the new collections added. `collections-source.json` is a capture of the live store, so changes live in
  * `collection-changes.json`, which recapturing leaves alone.
  */
 export function packCollections(captured, changes) {
   const collections = captured.map((collection) => ({ ...collection, productHandles: [...collection.productHandles] }));
   const byHandle = new Map(collections.map((collection) => [collection.handle, collection]));
   const products = new Set(collections.flatMap((collection) => collection.productHandles));
-  for (const { handle, title, add = [], remove = [] } of changes.update) {
+  for (const { handle, title, sortOrder, add = [], remove = [] } of changes.update) {
     const collection = byHandle.get(handle);
     if (!collection) throw new Error(`Unknown collection to change: ${handle}`);
     if (title) collection.title = title;
+    if (sortOrder) collection.sortOrder = sortOrder;
     for (const product of remove) {
       if (!collection.productHandles.includes(product)) throw new Error(`${product} isn't in ${handle}`);
       collection.productHandles = collection.productHandles.filter((member) => member !== product);

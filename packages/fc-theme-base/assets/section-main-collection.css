@@ -86,9 +86,10 @@
   display: none;
 }
 
+/* Tiles share the row up to the Pen's tile width, so two or three tiles don't stretch across a wide screen. */
 .collection-tiles {
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: minmax(0, 19.8rem);
   grid-auto-flow: column;
   gap: 1.2rem;
   padding-top: 0.8rem;
@@ -140,14 +141,20 @@
 
 /* Toolbar */
 
-/* Under the sticky header (3), so the header's menus open over it, and over the grid's cards (1). */
+/* Under the sticky header (3), so the header's menus open over it, and over the grid's cards (1). While the header
+   shows at the top of the screen, the band sits below it, and follows it in and out as fast as it slides. */
 .collection-toolbar-band {
   position: sticky;
-  top: var(--header-sticky-offset, 0);
+  top: 0;
   z-index: 2;
+  transition: top 0.15s ease-out;
   padding: 1.2rem var(--page-gutter);
   border-block: 1px solid var(--border);
   background: var(--background);
+}
+
+body:has(.section-header.shopify-section-header-sticky:not(.shopify-section-header-hidden)) .collection-toolbar-band {
+  top: var(--header-height);
 }
 
 .collection-toolbar {
@@ -238,6 +245,7 @@
 .collection-level-chip__input:focus-visible + label { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 .collection-toolbar__count { font-size: 1.3rem; color: var(--muted-foreground); white-space: nowrap; }
+.collection-count { display: none; }
 
 .collection-toolbar__sort-icon { display: none; }
 
@@ -431,15 +439,17 @@
   .collection-tiles .ui-category-tile__label { font-size: 1.3rem; font-weight: 500; white-space: nowrap; }
   .collection-tiles .ui-category-tile__count { display: none; }
 
-  .collection-toolbar-band { position: static; padding-block: 1.2rem; border-bottom: 0; }
+  /* Filters, Sort and the level chips stay at the top of the screen; the count sits under them and scrolls away. */
+  .collection-toolbar-band { padding-block: 1rem; }
   .collection-toolbar,
   .collection-toolbar__start,
   .collection-toolbar__end { display: contents; }
-  .collection-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 0.8rem; }
+  .collection-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.8rem; }
   .collection-toolbar__drawer { grid-column: 1; grid-row: 1; }
   .collection-toolbar__sort { grid-column: 2; grid-row: 1; }
   .collection-toolbar__levels { grid-column: 1 / -1; grid-row: 2; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); padding-left: var(--gutter) !important; border-left: 0 !important; scrollbar-width: none; }
-  .collection-toolbar__count { grid-column: 1 / -1; grid-row: 3; padding-top: 0.4rem; text-align: left; }
+  .collection-toolbar__count { display: none; }
+  .collection-count { display: block; margin: 0; padding: 1.2rem var(--page-gutter) 0.4rem; font-size: 1.3rem; color: var(--muted-foreground); }
   .collection-toolbar__drawer-trigger,
   .collection-toolbar__sort .ui-select__trigger { width: 100%; height: 4.4rem; border-radius: var(--radius-md); font-size: var(--text-sm); }
   .collection-toolbar__sort .ui-select__control { position: relative; }

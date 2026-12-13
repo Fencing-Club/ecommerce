@@ -38,7 +38,7 @@ The sizing-only pack creates a separate `size-charts` menu in the same order as 
 `build-migration.mjs` adds `navigation-source.json`, `chart-assignments.json`, `pages-source.json`, the
 collections, and `journal-source.json` to produce the complete `migration-manifest.json`. The collections are
 `collections-source.json`, a capture of the live store, with `collection-changes.json` applied: new collections, and
-title and member changes to captured ones. Keep approved collection changes there, so recapturing doesn't drop them.
+title, sort order and member changes to captured ones. Category collections sort by Best selling. Keep approved collection changes there, so recapturing doesn't drop them.
 The installer creates new collections with their members, unpublished, and keeps existing ones as they are, so make
 changes to an existing collection in Shopify too.
 The build stops when the main menu breaks the category rules, and lists products that sit in two menu collections at

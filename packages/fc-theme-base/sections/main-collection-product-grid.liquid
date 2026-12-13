@@ -108,6 +108,13 @@
           guide_url: guide_url
         -%}
       </div>
+      {%- comment -%}
+        Phones keep the count out of the sticky bar, under it, as the Pen's phone board does. The toolbar's own count
+        shows everywhere else.
+      {%- endcomment -%}
+      <p class="collection-count" role="status">
+        {{- 'products.facets.product_count_simple' | t: count: collection.products_count -}}
+      </p>
 
       <div class="collection-layout{% unless section.settings.enable_filtering %} collection-layout--no-filters{% endunless %}" data-collection-layout>
         {%- if section.settings.enable_filtering -%}
