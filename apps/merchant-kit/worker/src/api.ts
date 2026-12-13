@@ -2,6 +2,7 @@
 // shop only ever reaches its own data. See docs/embedded-admin.md.
 import { parseRestockSettings } from "../../shared/restockSettings"
 import { isResultPeriod } from "../../shared/rewardsResults"
+import { isIsoDate } from "../../shared/vacation"
 import { checkEmail, emailData, previewSource } from "./emails"
 import { parseStockChanges, readGiftStock, setGiftStock } from "./giftStock"
 import { ResendError, sendBatch } from "./resend"
@@ -42,6 +43,7 @@ import {
   TemplateChangedError,
   TemplateError
 } from "./templates"
+import { vacationEmailPage } from "./vacation"
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 
@@ -249,6 +251,13 @@ export async function handleApi(request: Request, env: Env, path: string) {
     }
     if (area === "rewards" && rest[0] === "stock") {
       return await stockRoute(request, env, shop)
+    }
+    if (area === "vacation" && rest[0] === "emails" && request.method === "GET") {
+      const startsOn = url.searchParams.get("startsOn")
+      const page = Number(url.searchParams.get("page") ?? 1)
+      return isIsoDate(startsOn) && Number.isSafeInteger(page) && page > 0
+        ? json(await vacationEmailPage(env, shop, startsOn, page))
+        : problem("invalid-page", 400)
     }
   } catch (error) {
     if (error instanceof SenderError) {

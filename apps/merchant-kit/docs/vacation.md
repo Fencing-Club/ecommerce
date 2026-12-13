@@ -73,9 +73,11 @@ it off; a banner says so when one is off while it's needed.
   notice instead**, in the notice section, and **Use the app's block instead**, under the done Ship date step, delete
   them again.
 - **Before the vacation**, **Cancel vacation** deletes the metafield.
-- **While away**, the first day is fixed, and the page shows how many orders have come in. **End vacation** makes
-  yesterday the last day, or deletes the vacation on its first day.
-- **After**, the page shows how the vacation went and reminds staff to turn delivery dates back on.
+- **While away**, the first day is fixed, and the page shows how many orders have come in, how many got the email,
+  and the [vacation emails sent](vacation-email.md#the-emails-sent). **End vacation** makes yesterday the last day, or
+  deletes the vacation on its first day.
+- **After**, the page shows how the vacation went, with its emails sent, and reminds staff to turn delivery dates back
+  on.
 
 ## Permissions
 

@@ -127,9 +127,10 @@
         <li>Link to the order status page</li>
       </ul>
       <p>
-        It uses them to send that customer one email saying when the order ships. The app doesn't store them, though
-        Amazon Web Services and Resend can hold copies for the times listed below. The email editor's preview reads one
-        of your latest orders the same way and shows it only to you.
+        It uses them to send that customer one email saying when the order ships. For each email sent, the app keeps the
+        order's ID and number and when the email was sent, so your Vacation page can list them. It doesn't store the
+        other details, though Amazon Web Services and Resend can hold copies for the times listed below. The email
+        editor's preview reads one of your latest orders the same way and shows it only to you.
       </p>
 
       <h3>What the app doesn't collect</h3>
@@ -178,7 +179,10 @@
           <strong>Everything else about your store:</strong> erased 48 hours after you uninstall, when Shopify asks the
           app to.
         </li>
-        <li><strong>Vacation email details:</strong> not stored by the app.</li>
+        <li>
+          <strong>Vacation emails sent:</strong> until your next vacation sends its first email, Shopify asks the app to
+          erase that customer's data, or your store's data is erased after you uninstall.
+        </li>
         <li>
           <strong>Shopify notifications passed through Amazon Web Services:</strong> deleted once the app handles them,
           or after up to 14 days if it can't.

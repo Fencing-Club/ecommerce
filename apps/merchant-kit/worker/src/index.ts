@@ -56,7 +56,7 @@ import {
   themePublished
 } from "./structuredDataChecks"
 import { forgetShopTemplates } from "./templates"
-import { sendVacationEmail } from "./vacation"
+import { forgetShopVacations, forgetVacationEmails, sendVacationEmail } from "./vacation"
 
 export type { Env } from "./shopify"
 
@@ -185,8 +185,8 @@ const syncTopics = new Set([
 type Context = { waitUntil(promise: Promise<unknown>): void }
 
 /**
- * Erases everything the app holds for a shop: its sending domain, in Resend too, its email, its rewarded orders and
- * its tokens.
+ * Erases everything the app holds for a shop: its sending domain, in Resend too, its email, its rewarded orders, its
+ * vacation emails and its tokens.
  */
 async function eraseShop(env: Env, shop: string) {
   await removeSendingDomain(env, shop)
@@ -194,6 +194,7 @@ async function eraseShop(env: Env, shop: string) {
   await forgetShopTemplates(env, shop)
   await forgetShopResults(env, shop)
   await forgetShopGiftStock(env, shop)
+  await forgetShopVacations(env, shop)
   await forgetShopChecks(env, shop)
   await forgetShop(env, shop)
 }
@@ -219,9 +220,9 @@ async function stockChanged(env: Env, shop: string, payload: Record<string, unkn
  * A discount or shipping profile change rebuilds the shop's copy, a stock change sends the alerts it makes due, a new
  * order gets its custom gifts, its rewards recorded and, while the store is away, the vacation email, a refund updates
  * a rewarded order's sales, and a cancelled one leaves the results. Uninstalling drops the shop's tokens. Of Shopify's
- * privacy requests, a customer's redaction drops their back-in-stock requests and their orders' results, and the
- * shop's redaction, two days after it uninstalls, erases all it had. A customer's data request needs only an answer:
- * staff find what the app holds for an address on the Back in stock page.
+ * privacy requests, a customer's redaction drops their back-in-stock requests and their orders' results and vacation
+ * emails, and the shop's redaction, two days after it uninstalls, erases all it had. A customer's data request needs
+ * only an answer: staff find what the app holds for an address on the Back in stock page.
  */
 async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
   if (topic === "app/uninstalled") {
@@ -234,8 +235,10 @@ async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
     if (typeof email === "string") {
       await forgetCustomer(env, shop, email)
     }
-    await forgetRewardOrders(env, shop, redactedOrders(orders_to_redact))
-    await forgetGiftTakes(env, shop, redactedOrders(orders_to_redact))
+    const orderIds = redactedOrders(orders_to_redact)
+    await forgetRewardOrders(env, shop, orderIds)
+    await forgetGiftTakes(env, shop, orderIds)
+    await forgetVacationEmails(env, shop, orderIds)
   } else if (topic === "inventory_levels/update") {
     await stockChanged(env, shop, fields(payload))
   } else if (syncTopics.has(topic)) {
