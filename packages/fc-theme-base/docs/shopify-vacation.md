@@ -36,6 +36,7 @@ shipping is free, as at other times, and its label carries the ship date.
 ## Pickup and local delivery
 
 While the store is away and orders keep coming in, the pickup row and the Store details drawer say pickup is ready on
-the ship date, and the local delivery row that it runs from then, as Merchant Kit's checkout renames those options.
-With orders paused, both rows stay hidden: nothing can be ordered, and the ships row already says when checkout
-opens.
+the ship date, and the local delivery row that it runs from then. Merchant Kit's checkout dates local delivery the same
+way, but Shopify won't let an app rename pickup there, so checkout keeps the location's expected pickup time. Staff can
+change it under **Settings > Shipping and delivery > Pickup in store** while they're away. With orders paused, both rows
+stay hidden: nothing can be ordered, and the ships row already says when checkout opens.
