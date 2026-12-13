@@ -1,8 +1,9 @@
 {% doc %}
   Free gift lines for the tiers in Merchant Kit's Rewards copy the cart has reached, after the product rows. A tier's
   gift is its product gift's line (a `_reward` property, which cart-lines leaves to this snippet), else the custom
-  gift its cart attribute names, else, for a tier with only one gift, that gift, which cart-gifts adds. Gift lines have
-  no quantity or remove controls; Change gift opens the tier's radios when the tier has more than one gift.
+  gift its cart attribute names while it's in stock, else, for a tier with only one gift, that gift, which cart-gifts
+  adds. Tiers are known by their amount in the cart's currency (`cart-gift-amount`). Gift lines have no quantity or
+  remove controls; Change gift opens the tier's radios when the tier has more than one gift.
   @param {string} context - Unique cart view name.
 {% enddoc %}
 {%- liquid
@@ -23,8 +24,11 @@
       assign match = nil
       if gift_total >= tier
         for each in copy_tiers
-          assign minimum = each.minimum | times: 100 | round
-          if minimum == tier
+          capture each_amount
+            render 'cart-gift-amount', tier: each
+          endcapture
+          assign each_amount = each_amount | strip | plus: 0
+          if each_amount == tier
             assign entry = each
             break
           endif
@@ -45,7 +49,13 @@
         if match == nil and chosen != blank
           for gift in entry.gifts
             if gift.type == 'custom' and gift.name == chosen
-              assign match = gift
+              capture stocked
+                render 'cart-gift-stocked', gift: gift
+              endcapture
+              assign stocked = stocked | strip
+              if stocked == 'true'
+                assign match = gift
+              endif
             endif
           endfor
         endif
@@ -65,8 +75,13 @@
           assign variant_id = match.variantId | plus: 0
           assign gift_variant = all_products[match.handle].variants | where: 'id', variant_id | first
           assign worth = gift_variant.price
-        else
+        elsif cart.currency.iso_code == shop.currency
+          comment
+            A custom gift's value is in the store's currency, which Liquid can't convert, so other currencies leave it out.
+          endcomment
           assign worth = match.value | times: 100 | round
+        else
+          assign worth = 0
         endif
       -%}
       <li class="fc-line fc-line--gift" data-gift-line data-gift-key="{{ key | escape }}">

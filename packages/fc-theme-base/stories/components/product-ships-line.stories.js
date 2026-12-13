@@ -73,7 +73,7 @@ export const WhileAway = {
   args: { variant: { available: true, store_availabilities: [woodinville] } },
   render: (args) => list(renderLiquid('product-ships-line', args, { shop: away.shop })),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('listitem')).toHaveTextContent(`Ships ${away.dates.ships} We're away through ${away.dates.ends}`);
+    await expect(canvas.getByRole('listitem')).toHaveTextContent(`Ships ${away.dates.ships} We're closed`);
   },
 };
 
@@ -84,6 +84,6 @@ export const WhileAwayOrdersPaused = {
   args: { variant: { available: true, store_availabilities: [partnerWarehouse] } },
   render: (args) => list(renderLiquid('product-ships-line', args, { shop: paused.shop })),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('listitem')).toHaveTextContent(`Checkout opens ${paused.dates.opens} We're away through ${paused.dates.ends}`);
+    await expect(canvas.getByRole('listitem')).toHaveTextContent(`Checkout opens ${paused.dates.opens} We're closed`);
   },
 };

@@ -417,6 +417,12 @@
   .header-group:has(.section-header.menu-open) .announcement-bar-section {
     display: none;
   }
+
+  /* The rows come back as the drawer starts to close, so the header lifts over the promo row until the drawer has slid
+     away, or the drawer's top would slide out under it. */
+  .section-header:has(.menu-closing) {
+    z-index: 5;
+  }
 }
 
 /* Below the design's 1248 content width the navigation needs the room more than the

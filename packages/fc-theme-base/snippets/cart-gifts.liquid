@@ -1,13 +1,14 @@
 {% doc %}
   Gift choice panels, from the Gift states in the Pen, for the tiers in Merchant Kit's Rewards copy. A reached tier
-  with two or more gifts and none chosen gets a panel, which shows sold-out product gifts too; a chosen tier shows as a
-  gift line instead (cart-gift-lines). A reached tier with one gift needs no choice: its gift line shows right away and
-  cart-gift-sync adds it, a custom gift as the tier's cart attribute and a product gift as a line with the tier's ID in
-  its `_reward` property.
+  with two or more gifts and none chosen gets a panel, which shows gifts that have run out too; a chosen tier shows as
+  a gift line instead (cart-gift-lines). A reached tier with one gift needs no choice: its gift line shows right away
+  and cart-gift-sync adds it, a custom gift as the tier's cart attribute and a product gift as a line with the tier's
+  ID in its `_reward` property. Tiers are known by their amount in the cart's currency (`cart-gift-amount`).
 
   cart-gift-sync also keeps the cart to what checkout gives, as Rewards' checkout rule expects: one unit of one gift
   per reached tier. It removes gift lines and clears attributes of tiers the cart dropped under, of gifts no longer
-  offered and of tiers that are gone, without a notice; the reward progress shows the distance back.
+  offered or out of stock, and of tiers that are gone or don't apply now, without a notice; the reward progress shows
+  the distance back.
   @param {string} context - Unique cart view name.
 {% enddoc %}
 {%- liquid
@@ -33,8 +34,11 @@
   for tier_text in tiers
     assign tier = tier_text | plus: 0
     for each in copy_tiers
-      assign minimum = each.minimum | times: 100 | round
-      if minimum == tier
+      capture each_amount
+        render 'cart-gift-amount', tier: each
+      endcapture
+      assign each_amount = each_amount | strip | plus: 0
+      if each_amount == tier
         assign entry = each
         break
       endif
@@ -73,7 +77,13 @@
       if kept_line == '' and chosen != blank
         for gift in entry.gifts
           if gift.type == 'custom' and gift.name == chosen
-            assign custom_kept = true
+            capture stocked
+              render 'cart-gift-stocked', gift: gift
+            endcapture
+            assign stocked = stocked | strip
+            if stocked == 'true'
+              assign custom_kept = true
+            endif
           endif
         endfor
       endif
@@ -142,8 +152,11 @@
     {%- liquid
       assign tier = tier_text | plus: 0
       for each in copy_tiers
-        assign minimum = each.minimum | times: 100 | round
-        if minimum == tier
+        capture each_amount
+          render 'cart-gift-amount', tier: each
+        endcapture
+        assign each_amount = each_amount | strip | plus: 0
+        if each_amount == tier
           assign key = each.attribute
           break
         endif

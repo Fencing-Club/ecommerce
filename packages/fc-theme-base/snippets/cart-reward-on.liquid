@@ -1,11 +1,12 @@
 {% doc %}
   Prints true when a reward in Merchant Kit's Rewards copy runs for this shopper now: within its dates, and allowed by
   its customer rule, where a guest has no tags. With gifts set to one order per customer, a customer tagged Rewards gift
-  gets no more gifts. Checkout checks the same, so the cart never offers what checkout would stop.
+  gets no more gifts. A gift tier's own dates and customer rule work the same, on top of the gifts' own; a tier without
+  them runs whenever the gifts do. Checkout checks the same, so the cart never offers what checkout would stop.
 
   Shopify puts a line break before a rendered snippet's output, so strip what you capture.
 
-  @param {object} reward - The copy's `freeShipping` or `gifts`, or nil when that reward is off.
+  @param {object} reward - The copy's `freeShipping` or `gifts`, or one gift tier; nil when that reward is off.
 
   @example
   {% capture offered %}{% render 'cart-reward-on', reward: gifts %}{% endcapture %}

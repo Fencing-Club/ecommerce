@@ -14,7 +14,9 @@ first.
 
 Opening the drawer measures the header's bottom edge and sets it on the `header-drawer` as `--header-bottom-position`,
 so only the drawer restyles; its height is the rest of the screen, in `dvh`. The header's promo and utility rows,
-which phones hide while the drawer is open, come back only once it has slid away, so it doesn't jump as it closes.
+which phones hide while the drawer is open, come back as soon as it starts closing, so the page moves with the tap or
+key press and browsers don't count it as a layout shift. The drawer is pinned where it opened (`menu-closing`) until it
+has slid away, so it doesn't jump.
 
 ## Mega menu panels
 

@@ -1,9 +1,10 @@
 {% doc %}
-  The gift radios for one tier of Merchant Kit's Rewards copy, sold-out product gifts included but not choosable. A
-  choice applies right away (cart-controls.js). A custom gift is saved as the cart attribute named by `key`, so it
-  shows on the order. A product gift is added as a line with the tier's ID in its `_reward` property, which the Rewards
-  discount makes free at checkout. Choosing either replaces the tier's other gift.
-  @param {number} tier - Tier minimum in cents.
+  The gift radios for one tier of Merchant Kit's Rewards copy, gifts that have run out included but not choosable
+  (`cart-gift-stocked`). A choice applies right away (cart-controls.js). A custom gift is saved as the cart attribute
+  named by `key`, so it shows on the order. A product gift is added as a line with the tier's ID in its `_reward`
+  property, which the Rewards discount makes free at checkout. Choosing either replaces the tier's other gift. A custom
+  gift's value is in the store's currency, so it shows struck through only in that currency.
+  @param {number} tier - The tier's amount in the cart's currency, in cents (`cart-gift-amount`).
   @param {string} key - Cart attribute that holds a custom gift.
   @param {string} context - Unique cart view name.
   @param {string} labelled_by - Id of the element that names the group.
@@ -20,8 +21,11 @@
   endif
   assign entry = nil
   for each in shop.metafields['app--459324915713']['storefront-rewards'].value.gifts.tiers
-    assign minimum = each.minimum | times: 100 | round
-    if minimum == tier
+    capture each_amount
+      render 'cart-gift-amount', tier: each
+    endcapture
+    assign each_amount = each_amount | strip | plus: 0
+    if each_amount == tier
       assign entry = each
       break
     endif
@@ -67,10 +71,16 @@
           endif
         else
           assign value = gift_name
-          assign worth = gift.value | times: 100 | round
+          assign worth = 0
+          if cart.currency.iso_code == shop.currency
+            assign worth = gift.value | times: 100 | round
+          endif
           if chosen_variant == 0 and chosen == gift_name
             assign checked = true
           endif
+        endif
+        if stocked != 'true'
+          assign checked = false
         endif
       -%}
       <label class="fc-gift"{% unless stocked == 'true' %} data-unavailable{% endunless %}>

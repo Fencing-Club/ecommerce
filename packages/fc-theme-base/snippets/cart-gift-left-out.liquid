@@ -1,0 +1,26 @@
+{% doc %}
+  Prints true when the cart holds a product that doesn't count toward gift tiers (`cart-gift-counts`). Gift lines and
+  gift cards don't count either, but for their own reasons, so they never make it true.
+
+  Shopify puts a line break before a rendered snippet's output, so strip what you capture.
+
+  @example
+  {% capture left_out %}{% render 'cart-gift-left-out' %}{% endcapture %}
+  {% assign left_out = left_out | strip %}
+{% enddoc %}
+{%- liquid
+  assign left_out = false
+  for item in cart.items
+    unless item.properties['_reward'] or item.product.gift_card?
+      capture counts
+        render 'cart-gift-counts', product: item.product
+      endcapture
+      assign counts = counts | strip
+      if counts == 'false'
+        assign left_out = true
+        break
+      endif
+    endunless
+  endfor
+  echo left_out
+-%}

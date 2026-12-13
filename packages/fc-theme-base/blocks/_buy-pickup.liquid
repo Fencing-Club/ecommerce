@@ -1,7 +1,8 @@
 {% doc %}
   The pickup rows in the list under the buy buttons, through `snippets/product-pickup.liquid`: where the chosen variant
   can be picked up, Shopify's ready time and the Store details drawer, plus local delivery with the radius and timing
-  set here. Renders nothing when no store offers pickup or the variant is sold out.
+  set here. Renders nothing when no store offers pickup, the variant is sold out, or a vacation set in Merchant Kit
+  has paused orders.
 {% enddoc %}
 {%- liquid
   assign current = product.selected_or_first_available_variant
