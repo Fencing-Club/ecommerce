@@ -151,7 +151,7 @@ export const collectionFilters = {
   weapon: (on = []) => listFilter('Weapon', 'filter.p.m.custom.weapon', [['Foil', 64], ['Épée', 71], ['Sabre', 58]].map(([l, c]) => [l, c, { active: on.includes(l) }])),
   protection: (on = []) => listFilter('Safety Level', 'filter.p.m.custom.protection_rating', [['350N', 46], ['800N', 50], ['1600N', 0]].map(([l, c]) => [l, c, { active: on.includes(l) }])),
   fie: (on = []) => listFilter('FIE Rating', 'filter.p.m.custom.fie_status', [['FIE', 55], ['Non-FIE', 41]].map(([l, c]) => [l, c, { active: on.includes(l) }])),
-  hand: (on = []) => listFilter('Hand', 'filter.v.option.hand-orientation', [['Left-handed', 9], ['Right-handed', 41]].map(([l, c]) => [l, c, { active: on.includes(l) }])),
+  hand: (on = []) => listFilter('Hand', 'filter.v.option.hand orientation', [['Left-handed', 9], ['Right-handed', 41]].map(([l, c]) => [l, c, { active: on.includes(l) }])),
   size: (on = []) => listFilter('Size', 'filter.v.option.size', ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', 'Kids'].map((l, i) => [l, i === 6 ? 14 : 20, { active: on.includes(l) }])),
   color: (on = []) =>
     listFilter(

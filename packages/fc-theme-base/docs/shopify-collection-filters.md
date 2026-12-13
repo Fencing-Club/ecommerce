@@ -53,7 +53,7 @@ comes from its Shopify source, not its label:
   values as chips, from `snippets/collection-protection-filter.liquid`, with a What the levels mean popover
   (`snippets/protection-levels-help.liquid`) that links to the [buying guide](shopify-buying-guide.md).
 - **Size** and **Hand** are pill grids. Size adds a Size guide link when the store has a `size-charts` page. Hand is
-  the Search & Discovery filter on the Hand orientation option (`filter.v.option.hand-orientation`).
+  the Search & Discovery filter on the Hand orientation option (`filter.v.option.hand orientation`).
 - **Color** is swatches, and **Availability** is one In stock only switch.
 - **Price** is a slider with a handle for each end over the lowest and highest price fields
   (`snippets/price-facet.liquid`, kept in step by `price-range` in `assets/price-range.js`). Letting go of a handle applies
