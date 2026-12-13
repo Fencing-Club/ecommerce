@@ -889,6 +889,7 @@
       "heading": "While you're away",
       "orders": "Orders placed",
       "viewOrders": "View orders",
+      "emails": "Emails sent",
       "back": "Back on",
       "paused": "Checkout opens again {{back}}. Gift card and digital orders still come in."
     },
@@ -965,8 +966,22 @@
         "one": "{{count}} order came in while you were away.",
         "other": "{{count}} orders came in while you were away."
       },
+      "ordersEmailed": {
+        "one": "{{count}} order came in while you were away, and {{emailed}} got the vacation email.",
+        "other": "{{count}} orders came in while you were away, and {{emailed}} got the vacation email."
+      },
+      "emailed": {
+        "one": "{{count}} order got the vacation email.",
+        "other": "{{count}} orders got the vacation email."
+      },
       "viewOrders": "View orders",
       "plan": "Plan another vacation"
+    },
+    "sentEmails": {
+      "heading": "Vacation emails",
+      "order": "Order",
+      "sent": "Sent",
+      "loadFailed": "Couldn't load your vacation emails."
     },
     "guide": {
       "heading": "Setup guide",
