@@ -1,12 +1,13 @@
 // The Worker's D1 database: each shop's sending address, email templates, back-in-stock settings and requests, the
-// orders that got a Rewards reward, its custom gifts' stock, the vacation emails it sent, and its structured data
-// checks and what they found. Every row belongs to one shop, by its myshopify domain, directly or through its
-// vacation, page or check. Migrations in worker/migrations are generated from
-// this file; see docs/database.md.
+// orders that got a Rewards reward, its custom gifts' stock, the vacation emails it sent, its structured data checks
+// and what they found, and what Search Console says about its pages. Every row belongs to one shop, by its myshopify
+// domain, directly or through its vacation, page or check. Migrations in worker/migrations are generated from this
+// file; see docs/database.md.
 import { foreignKey, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core"
 import { checkStatuses, checkTriggers } from "../../../shared/issuesApi"
 import { pageKinds } from "../../../shared/pageMarkup"
 import { unknownCostReasons } from "../../../shared/rewardsResults"
+import { productAppearances, verdicts } from "../../../shared/searchConsole"
 
 const time = (name: string) => integer(name, { mode: "timestamp_ms" })
 
@@ -417,4 +418,65 @@ export const structuredDataThemePublishes = sqliteTable(
     publishedAt: time("published_at").notNull()
   },
   (table) => [index("structured_data_theme_publishes_shop").on(table.shop, table.publishedAt)]
+)
+
+/**
+ * A shop's Search Console connection: the Google account's refresh token and the property its storefront is in. See
+ * docs/search-console.md.
+ */
+export const searchConsoleConnections = sqliteTable("search_console_connections", {
+  shop: text("shop").primaryKey(),
+  /** The connected Google account's refresh token, for read-only Search Console access. Null once Google refused it. */
+  refreshToken: text("refresh_token"),
+  /** The property the storefront's pages are in, such as `sc-domain:fencing.club`, or null when the account has none. */
+  siteUrl: text("site_url"),
+  connectedAt: time("connected_at").notNull(),
+  /** When Merchant Kit last read the account's properties and the store's rich result impressions. */
+  refreshedAt: time("refreshed_at"),
+  /** When Google stopped taking the refresh token, such as when staff removed Merchant Kit's access. */
+  lostAt: time("lost_at")
+})
+
+/** Google's latest URL Inspection of a page: whether it's in Google's index, and what its rich results gave. */
+export const searchConsoleInspections = sqliteTable("search_console_inspections", {
+  pageId: integer("page_id")
+    .primaryKey()
+    .references(() => structuredDataPages.id, { onDelete: "cascade" }),
+  inspectedAt: time("inspected_at").notNull(),
+  /** PASS when the page is in Google's index. */
+  indexVerdict: text("index_verdict", { enum: verdicts }).notNull(),
+  lastCrawlAt: time("last_crawl_at"),
+  /** Google's verdict on the page's rich results, or null when it found none. */
+  richVerdict: text("rich_verdict", { enum: verdicts })
+})
+
+/** A problem Google found in one of a page's rich results, at its latest inspection. */
+export const searchConsoleIssues = sqliteTable(
+  "search_console_issues",
+  {
+    pageId: integer("page_id")
+      .notNull()
+      .references(() => searchConsoleInspections.pageId, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    /** The rich result, as Google names it, such as `Merchant listings`. */
+    type: text("type").notNull(),
+    severity: text("severity", { enum: ["error", "warning"] }).notNull(),
+    /** Google's words, such as `Missing field "price" (in "offers")`. */
+    message: text("message").notNull()
+  },
+  (table) => [primaryKey({ columns: [table.pageId, table.position] })]
+)
+
+/** How often a shop's pages showed in Google with a product rich result on one day, from Search Analytics. */
+export const searchConsoleImpressions = sqliteTable(
+  "search_console_impressions",
+  {
+    shop: text("shop").notNull(),
+    /** The day, `YYYY-MM-DD` in Google's time (Pacific). */
+    date: text("date").notNull(),
+    /** The search appearance, such as `PRODUCT_SNIPPETS`. */
+    appearance: text("appearance", { enum: productAppearances }).notNull(),
+    impressions: integer("impressions").notNull()
+  },
+  (table) => [primaryKey({ columns: [table.shop, table.date, table.appearance] })]
 )

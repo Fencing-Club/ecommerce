@@ -396,7 +396,10 @@ beforeEach(async () => {
     SHOPIFY_CLIENT_ID: clientId,
     SHOPIFY_CLIENT_SECRET: secret,
     RESEND_API_KEY: "resend-key",
-    DEFAULT_SENDER: "noreply@mail.app.test"
+    DEFAULT_SENDER: "noreply@mail.app.test",
+    GOOGLE_CLIENT_ID: "google-client",
+    GOOGLE_CLIENT_SECRET: "google-secret",
+    GOOGLE_SIGN_IN_ORIGIN: "https://sign-in.test"
   }
   shopify = fakeShopify()
   vi.stubGlobal("fetch", shopify.fetch)

@@ -1,6 +1,6 @@
 // What the Issues page and the Structured data page's Issues card read and change: check results, checks, ignores,
-// alert settings and the storefront password. The admin calls it under /api/structured-data. See
-// docs/structured-data-issues.md.
+// alert settings, the storefront password and the Search Console connection. The admin calls it under
+// /api/structured-data. See docs/structured-data-issues.md and docs/search-console.md.
 import { and, asc, count, desc, eq, inArray, isNotNull, ne } from "drizzle-orm"
 import { nextCheckAt } from "../../shared/checkPlan"
 import {
@@ -38,6 +38,7 @@ import {
   structuredDataScripts as scripts,
   structuredDataSettings as settings
 } from "./db/schema"
+import { connectTicket, forgetSearchConsole, searchConsoleView } from "./searchConsole"
 import type { Env } from "./shopify"
 import {
   CheckRunningError,
@@ -170,7 +171,13 @@ export async function issuesView(env: Env, shop: string, range: ChartRange, now 
       alerts: stored.alerts,
       email: stored.alertEmail,
       hasPassword: stored.storefrontPassword !== null
-    }
+    },
+    searchConsole: await searchConsoleView(
+      env,
+      shop,
+      { origin: withOrigin?.origin ?? null, pages: rows.pages, findings: rows.findings },
+      now
+    )
   }
 }
 
@@ -347,6 +354,13 @@ export async function structuredDataRoute(request: Request, env: Env, shop: stri
       }
       throw error
     }
+  }
+  if (section === "search-console" && request.method === "POST") {
+    return json({ url: await connectTicket(env, shop) })
+  }
+  if (section === "search-console" && request.method === "DELETE") {
+    await forgetSearchConsole(env, shop)
+    return new Response(null, { status: 204 })
   }
   if (section === "code" && request.method === "GET") {
     const findingId = Number(url.searchParams.get("finding"))

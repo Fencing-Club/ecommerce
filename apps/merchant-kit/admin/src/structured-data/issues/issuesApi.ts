@@ -1,5 +1,6 @@
-// What the Issues page asks of the app's Worker, which runs the checks and keeps their results, and of Shopify: the
-// store's email for alerts and the staff member's name for ignores. See docs/structured-data-issues-page.md.
+// What the Issues page asks of the app's Worker, which runs the checks, keeps their results and connects Search
+// Console, and of Shopify: the store's email for alerts and the staff member's name for ignores. See
+// docs/structured-data-issues-page.md.
 import { type AdminQuery, request } from "../../../../shared/adminApi"
 import {
   type AlertSettings,
@@ -70,6 +71,15 @@ export const saveAlertSettings = (api: Api, settings: Partial<AlertSettings>) =>
 /** Saves the storefront password and starts the first check with it. A wrong one is refused as `wrong-password`. */
 export const saveStorePassword = (api: Api, password: string) =>
   call<CheckState>(api, "password", { method: "PUT", body: { password } })
+
+/**
+ * Starts connecting Search Console: the address of Google's sign-in, through the Worker, for a new window. It works
+ * once, for 10 minutes.
+ */
+export const connectSearchConsole = (api: Api) => call<{ url: string }>(api, "search-console", { method: "POST" })
+
+/** Disconnects Search Console, at Google too, and forgets what Google said. */
+export const disconnectSearchConsole = (api: Api) => send(api, "search-console", { method: "DELETE" })
 
 /** The scripts behind one page's finding, as that page last sent them. */
 export const fetchFindingCode = (api: Api, findingId: number) => call<FindingCode>(api, `code?finding=${findingId}`)

@@ -37,11 +37,14 @@ either kind.
 ## A domain of its own
 
 Merchant Kit should buy a domain of its own before it goes to the App Store. Today the Worker runs on a `workers.dev`
-address under a personal Cloudflare account, and every part of the app points there:
+address under a personal Cloudflare account, and these point there:
 
 - the embedded admin's `application_url`;
 - the app proxy target in `shopify.app.toml`;
 - `shared/syncWorker.ts`.
+
+Google's sign-in for Search Console already runs on betterapps.io and needn't move; see
+[Search Console](search-console.md#googles-setup).
 
 Shoppers' unsubscribe links go through each storefront's app proxy, so links in emails already sent keep working once
 the app proxy points at the new address. Keep the old address serving for a while after the move, for admin pages already

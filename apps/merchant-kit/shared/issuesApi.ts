@@ -5,6 +5,7 @@
 import type { ChartDay, FixedIssue, IgnoredIssue, Issue, PublishRow, summary } from "./issueReport"
 import { isRuleId, type RuleId } from "./markupRules"
 import type { PageKind, ScriptSource } from "./pageMarkup"
+import type { SearchConsoleView } from "./searchConsole"
 
 /** What started a check: the daily run, Check now, staff checking chosen pages, or a theme publish. */
 export const checkTriggers = ["scheduled", "manual", "pages", "theme"] as const
@@ -76,6 +77,8 @@ export type IssuesView = {
   /** The alert settings, whether the store password is saved, and whether alerts can go out: they're sent from the
    * shop's own sending domain once it's verified. */
   settings: AlertSettings & { hasPassword: boolean }
+  /** Google's own view of the store's pages, for a store that connected Search Console. */
+  searchConsole: SearchConsoleView
 }
 
 /** Whether staff get an email when new errors appear, and where it goes. Null sends it to the store's own email. */
