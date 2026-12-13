@@ -31,8 +31,9 @@ the token at Google and deletes everything the app kept from Search Console.
 The Worker reads the store's primary domain from Shopify and picks the property it belongs to from the account's
 list: a domain property (`sc-domain:`) first, then the longest URL-prefix property the storefront's address starts
 with. Properties the account can't read are skipped. When none fits, the Issues page says the store isn't in the
-account's Search Console, and looks again at most once a minute while staff have it open, so a property they just
-added shows up.
+connected account's Search Console and links to Search Console's page for adding a property; the card's menu offers
+another account or disconnecting. The page looks again whenever staff come back to its tab, at most once a minute, so
+a property they just added shows up.
 
 ## What Google is asked
 

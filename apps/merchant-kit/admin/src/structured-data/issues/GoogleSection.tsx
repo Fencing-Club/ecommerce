@@ -1,7 +1,8 @@
 // The Issues page's Search Console card, in its aside: connect, Google's verdict on the store's pages and how often its
 // products showed as rich results, or what to do when the account has no property for the store or Merchant Kit lost
-// access. See docs/search-console.md.
-import { type SearchConsoleView, searchConsoleLink } from "../../../../shared/searchConsole"
+// access. Once connected, the account's own actions sit in the card's menu. See docs/search-console.md.
+import type { ComponentChildren } from "preact"
+import { addSiteLink, type SearchConsoleView, searchConsoleLink } from "../../../../shared/searchConsole"
 import type { I18n } from "../../adminApi"
 import { onDayPhrase } from "./issueWords"
 
@@ -9,24 +10,15 @@ type Translate = (name: string, options?: Record<string, string | number>) => st
 
 const menuId = "search-console-menu"
 
-/** A note with its icon, for the missing and lost states. */
-function Note({ text }: { text: string }) {
+/** The card's heading, with a menu of what staff can do with the connected account. */
+function Header({ t, children }: { t: Translate; children: ComponentChildren }) {
   return (
-    <s-grid gridTemplateColumns="auto 1fr" gap="small-200" alignItems="start">
-      <s-icon type="alert-triangle" tone="warning" />
-      <s-text>{text}</s-text>
-    </s-grid>
-  )
-}
-
-/** A link to Search Console, which opens in a new tab. */
-function SearchConsoleLink({ t, siteUrl }: { t: Translate; siteUrl?: string }) {
-  return (
-    <s-stack direction="inline" gap="small-100" alignItems="center">
-      <s-link href={searchConsoleLink(siteUrl)} target="_blank">
-        {t("google.open")}
-      </s-link>
-      <s-icon type="external" tone="neutral" size="small" />
+    <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small-200">
+      <s-heading>{t("google.heading")}</s-heading>
+      <s-button variant="tertiary" icon="menu-horizontal" commandFor={menuId} accessibilityLabel={t("google.menu")} />
+      <s-menu id={menuId} accessibilityLabel={t("google.menu")}>
+        {children}
+      </s-menu>
     </s-stack>
   )
 }
@@ -48,10 +40,9 @@ export function GoogleSection({
   onConnect(): void
   onDisconnect(): void
 }) {
-  const heading = t("google.heading")
   if (view.status === "off") {
     return (
-      <s-section heading={heading}>
+      <s-section heading={t("google.heading")}>
         <s-stack gap="base">
           <s-paragraph color="subdued">{t("google.connectBody")}</s-paragraph>
           <s-stack gap="small-200" alignItems="start">
@@ -62,14 +53,26 @@ export function GoogleSection({
       </s-section>
     )
   }
+  const disconnect = (
+    <s-button icon="exit" tone="critical" onClick={onDisconnect}>
+      {t("google.disconnect")}
+    </s-button>
+  )
   if (view.status === "missing") {
     return (
-      <s-section heading={heading}>
+      <s-section>
         <s-stack gap="base">
-          <Note text={t("google.missing", { host: view.host })} />
-          <s-stack gap="small-200" alignItems="start">
-            <s-button onClick={onConnect}>{t("google.another")}</s-button>
-            <SearchConsoleLink t={t} />
+          <Header t={t}>
+            <s-button icon="person" onClick={onConnect}>
+              {t("google.another")}
+            </s-button>
+            {disconnect}
+          </Header>
+          <s-paragraph>{t("google.missing", { host: view.host })}</s-paragraph>
+          <s-stack alignItems="start">
+            <s-button icon="external" href={addSiteLink} target="_blank">
+              {t("google.add")}
+            </s-button>
           </s-stack>
         </s-stack>
       </s-section>
@@ -77,9 +80,10 @@ export function GoogleSection({
   }
   if (view.status === "lost") {
     return (
-      <s-section heading={heading}>
+      <s-section>
         <s-stack gap="base">
-          <Note text={t("google.lost", { when: onDayPhrase(t, i18n, view.lostAt, now, timeZone) })} />
+          <Header t={t}>{disconnect}</Header>
+          <s-paragraph>{t("google.lost", { when: onDayPhrase(t, i18n, view.lostAt, now, timeZone) })}</s-paragraph>
           <s-stack alignItems="start">
             <s-button onClick={onConnect}>{t("google.reconnect")}</s-button>
           </s-stack>
@@ -98,23 +102,12 @@ export function GoogleSection({
   return (
     <s-section>
       <s-stack gap="base">
-        <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small-200">
-          <s-heading>{heading}</s-heading>
-          <s-button
-            variant="tertiary"
-            icon="menu-horizontal"
-            commandFor={menuId}
-            accessibilityLabel={t("google.menu")}
-          />
-          <s-menu id={menuId} accessibilityLabel={t("google.menu")}>
-            <s-button icon="external" href={searchConsoleLink(view.siteUrl)} target="_blank">
-              {t("google.open")}
-            </s-button>
-            <s-button icon="exit" tone="critical" onClick={onDisconnect}>
-              {t("google.disconnect")}
-            </s-button>
-          </s-menu>
-        </s-stack>
+        <Header t={t}>
+          <s-button icon="external" href={searchConsoleLink(view.siteUrl)} target="_blank">
+            {t("google.open")}
+          </s-button>
+          {disconnect}
+        </Header>
         {view.impressions === null ? null : (
           <s-stack gap="small-100">
             <s-heading>{i18n.formatNumber(view.impressions)}</s-heading>
