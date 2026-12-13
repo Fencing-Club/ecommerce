@@ -12,7 +12,7 @@ import { isNode, type JsonLdNode, liveTheme, list, nodeTypes, pageScripts } from
 export type OtherMarkup = { returns: boolean; returnDays?: number; shipping: boolean; code: string }
 
 export type StorefrontCheck =
-  /** Behind a password, not answering, or still busy (429 or 503) after a second try. */
+  /** Behind a password with no right one saved, not answering, or still busy (429 or 503) after a second try. */
   | { status: "password" | "unreachable" | "busy" }
   | {
       status: "checked"

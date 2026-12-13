@@ -88,22 +88,25 @@ function unreadable(url: string, outcome: unknown): null {
   return null
 }
 
-/** Seconds a check waits for a busy store when Shopify doesn't say, and the least and most it waits. */
-const busyWait = { usual: 120, least: 30, most: 15 * 60 }
+/** Seconds to wait for a busy store when Shopify doesn't say, and the least and most to wait. */
+export type BusyWait = { usual: number; least: number; most: number }
+
+/** A check's waits: it reads again later, from the queue. */
+const checkWait: BusyWait = { usual: 120, least: 30, most: 15 * 60 }
 
 /**
- * Shopify asking the check to slow down (429) or briefly down (503): the check reads again after `wait` seconds, the
- * answer's Retry-After within limits, instead of counting the store as unreachable.
+ * Shopify asking the visitor to slow down (429) or briefly down (503): read again after `wait` seconds, the answer's
+ * Retry-After within limits, instead of counting the store as unreachable.
  */
 type Busy = { status: "busy"; wait: number }
 
-function busy(url: string, response: Response, now = Date.now()): Busy | undefined {
+function busy(url: string, response: Response, waits = checkWait): Busy | undefined {
   if (!isBusy(response)) {
     return undefined
   }
   unreadable(url, response)
-  const wait = retryAfter(response, now) ?? busyWait.usual
-  return { status: "busy", wait: Math.min(busyWait.most, Math.max(busyWait.least, wait)) }
+  const wait = retryAfter(response) ?? waits.usual
+  return { status: "busy", wait: Math.min(waits.most, Math.max(waits.least, wait)) }
 }
 
 /** The storefront's address, and the cookie its password gives, when the store is closed. */
@@ -117,15 +120,19 @@ export type StorefrontAccess =
 
 /**
  * Opens the storefront as a visitor: its own domain, from where the myshopify address sends visitors, and, for a store
- * behind a password, the cookie typing the password gives.
+ * behind a password, the cookie typing the password gives. A busy store's wait follows `waits`: a check's by default.
  */
-export async function openStorefront(shop: string, password: string | null): Promise<StorefrontAccess> {
+export async function openStorefront(
+  shop: string,
+  password: string | null,
+  waits = checkWait
+): Promise<StorefrontAccess> {
   const homeUrl = `https://${shop}/`
   const home = await load(homeUrl, undefined).catch((error: unknown) => unreadable(homeUrl, error))
   if (!home) {
     return { status: "unreachable" }
   }
-  const homeBusy = busy(homeUrl, home)
+  const homeBusy = busy(homeUrl, home, waits)
   if (homeBusy) {
     return homeBusy
   }
@@ -149,7 +156,7 @@ export async function openStorefront(shop: string, password: string | null): Pro
   if (!login) {
     return { status: "unreachable" }
   }
-  const loginBusy = busy(`${origin}/password`, login)
+  const loginBusy = busy(`${origin}/password`, login, waits)
   if (loginBusy) {
     return loginBusy
   }
@@ -167,7 +174,7 @@ export async function openStorefront(shop: string, password: string | null): Pro
   if (!opened) {
     return { status: "unreachable" }
   }
-  const openedBusy = busy(`${origin}/`, opened)
+  const openedBusy = busy(`${origin}/`, opened, waits)
   if (openedBusy) {
     return openedBusy
   }

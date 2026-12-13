@@ -47,7 +47,8 @@ reads the JSON-LD on the home page and one product page, outside the embed's own
 - another node describes the store, rather than only pointing at it by `@id`;
 - a product's offer carries its own return policy or shipping details.
 
-A store behind a password can't be checked, and the page says so.
+A store behind a password is checked with the password staff entered on the Issues page. Without one, or with a
+wrong one, the page says it can't check the store.
 
 ## Testing it
 

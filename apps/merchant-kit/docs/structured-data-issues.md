@@ -40,7 +40,8 @@ page, the Worker logs the address with the status and the address the answer end
 Every page of a closed store leads to `/password`. Staff can enter the storefront password on the Issues page; the
 Worker posts it to `/password` like a visitor and keeps the cookies Shopify sets. Shopify sets them for a wrong password
 too, so the Worker loads the home page with them: the password worked if that page isn't `/password`. Pages are then
-read with those cookies. The password is kept in D1 and used for nothing else. Without one, a check ends waiting for
+read with those cookies. The password is kept in D1 and used only to read the store: by checks, and by the
+Structured data page's storefront check. Without one, a check ends waiting for
 it; a password that stops working ends the check the same way, and the page asks again. A store that removes its
 password is checked the next morning.
 

@@ -238,7 +238,7 @@ export async function handleApi(request: Request, env: Env, path: string) {
       return await senderRoute(request, env, shop, rest[0])
     }
     if (area === "storefront-check" && request.method === "POST") {
-      return json(await checkStorefront(shop))
+      return json(await checkStorefront(env, shop))
     }
     if (area === "structured-data") {
       return await structuredDataRoute(request, env, shop, url, rest)

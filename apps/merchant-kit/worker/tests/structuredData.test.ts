@@ -488,6 +488,16 @@ describe("a store behind a password", () => {
     expect((await view()).settings.hasPassword).toBe(true)
   })
 
+  it("lets the Structured data page's storefront check read the store with the saved password", async () => {
+    const storefrontCheck = async () => (await adminCall(env, "/storefront-check", { method: "POST" })).json()
+    await firstCheck()
+    expect(await storefrontCheck()).toEqual({ status: "password" })
+
+    await adminCall(env, "/structured-data/password", { method: "PUT", body: { password: "fence" } })
+
+    expect(await storefrontCheck()).toMatchObject({ status: "checked", theme: "Dawn" })
+  })
+
   it("asks again when the store's password changes", async () => {
     await firstCheck()
     await adminCall(env, "/structured-data/password", { method: "PUT", body: { password: "fence" } })
