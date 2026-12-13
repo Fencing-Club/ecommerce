@@ -1,7 +1,8 @@
 // The Worker's D1 database: each shop's sending address, email templates, back-in-stock settings and requests, the
-// orders that got a Rewards reward, its custom gifts' stock, its structured data checks and what they found, and what
-// Search Console says about its pages. Every row belongs to one shop, by its myshopify domain, directly or through its
-// page or check. Migrations in worker/migrations are generated from this file; see docs/database.md.
+// orders that got a Rewards reward, its custom gifts' stock, the vacation emails it sent, its structured data checks
+// and what they found, and what Search Console says about its pages. Every row belongs to one shop, by its myshopify
+// domain, directly or through its vacation, page or check. Migrations in worker/migrations are generated from this
+// file; see docs/database.md.
 import { foreignKey, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core"
 import { checkStatuses, checkTriggers } from "../../../shared/issuesApi"
 import { pageKinds } from "../../../shared/pageMarkup"
@@ -203,6 +204,40 @@ export const customGiftTakes = sqliteTable(
       columns: [table.shop, table.giftId],
       foreignColumns: [customGiftStock.shop, customGiftStock.giftId]
     }).onDelete("cascade")
+  ]
+)
+
+/**
+ * A vacation that sent its email, by its first day, which can't change once the vacation starts. A shop keeps only its
+ * latest: the next vacation's first email deletes the one before, with its emails. See docs/vacation-email.md.
+ */
+export const vacations = sqliteTable(
+  "vacations",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    shop: text("shop").notNull(),
+    /** The first day away, as `YYYY-MM-DD` in the store's time zone. */
+    startsOn: text("starts_on").notNull()
+  },
+  (table) => [uniqueIndex("vacations_shop_starts_on").on(table.shop, table.startsOn)]
+)
+
+/** A vacation email Resend took, for the Vacation page's list. It keeps nothing that names the customer. */
+export const vacationEmails = sqliteTable(
+  "vacation_emails",
+  {
+    vacationId: integer("vacation_id")
+      .notNull()
+      .references(() => vacations.id, { onDelete: "cascade" }),
+    /** The order's global ID. */
+    orderId: text("order_id").notNull(),
+    /** The order's name, such as `#1001`. */
+    orderName: text("order_name").notNull(),
+    sentAt: time("sent_at").notNull()
+  },
+  (table) => [
+    primaryKey({ columns: [table.vacationId, table.orderId] }),
+    index("vacation_emails_vacation_sent").on(table.vacationId, table.sentAt)
   ]
 )
 

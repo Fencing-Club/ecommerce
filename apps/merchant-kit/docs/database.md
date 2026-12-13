@@ -1,9 +1,10 @@
 # The database
 
 The Worker keeps each shop's sending domain, email templates, back-in-stock requests and settings, the orders that got
-a reward, custom gifts' stock, its [structured data checks](structured-data-issues.md#whats-kept) and what
-[Search Console](search-console.md#whats-kept) said in a D1 database named `merchant-kit`, bound as `DATA`, through
-Drizzle. Each shop's Shopify tokens stay in the `TOKENS` KV namespace; its Google refresh token is in the database.
+a reward, custom gifts' stock, the vacation emails it sent, its
+[structured data checks](structured-data-issues.md#whats-kept) and what [Search Console](search-console.md#whats-kept)
+said in a D1 database named `merchant-kit`, bound as `DATA`, through Drizzle. Each shop's Shopify tokens stay in the
+`TOKENS` KV namespace; its Google refresh token is in the database.
 
 - **Schema:** `worker/src/db/schema.ts`. Every row belongs to one shop, by its myshopify domain.
 - **Rewarded orders:** `reward_orders` has one row per order that got a reward, with its date, the currency the customer
@@ -16,6 +17,9 @@ Drizzle. Each shop's Shopify tokens stay in the `TOKENS` KV namespace; its Googl
 - **Custom gifts' stock:** `custom_gift_stock` has one row per tracked custom gift, with how many are left, and
   `custom_gift_takes` one per order that took one, so a repeated event takes once and a cancellation puts back once.
   Untracking a gift deletes its takes. See [custom gifts' stock](rewards.md#custom-gifts-stock).
+- **Vacation emails:** `vacations` has one row per shop for its latest vacation that sent the email, by its first day,
+  and `vacation_emails` one per email sent, with the order's ID and name and when it went out. Deleting a vacation
+  deletes its emails. See [the emails sent](vacation-email.md#the-emails-sent).
 - **Migrations:** generated from the schema into `worker/migrations`, never written by hand and never changed once
   applied. After changing the schema, from `apps/merchant-kit`:
 

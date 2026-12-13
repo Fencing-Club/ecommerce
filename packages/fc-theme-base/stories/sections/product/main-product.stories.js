@@ -259,7 +259,7 @@ export const PickASize = {
     await expect(canvas.getByRole('group', { name: 'Hand Right' })).toBeVisible();
     await expect(canvas.getByRole('group', { name: 'Size XS' })).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Buy it now' })).toBeVisible();
-    await expect(canvas.getByText('No pickup in size XS')).toBeVisible();
+    await expect(canvas.getByText('No pickup or local delivery in size XS')).toBeVisible();
 
     // Picking a size loads that variant, keeps the choice and brings its photo to the front.
     await userEvent.click(canvas.getByRole('radio', { name: 'M' }));
@@ -346,13 +346,14 @@ export const PartnerWarehouse = {
   args: { variant: 9206 },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('In stock at our partner warehouse')).toBeVisible();
-    // Under the buttons, the stock line leads the ships row, pickup and the trust signals. US shoppers see partner stock's
-    // arrival dates, which allow for its dispatch. The store doesn't have the size, so there's no pickup.
+    // Under the buttons, the stock line leads the ships row, pickup and the trust signals. US shoppers see partner
+    // stock's arrival dates, which allow for its dispatch. The store doesn't have the size, so there's no pickup or
+    // local delivery.
     const [stock, ships, pickup, returns] = trustLines(canvas);
     await expect(stock).toHaveTextContent('In stock at our partner warehouse');
     await expect(canvas.getAllByRole('button', { name: 'Add to cart' })[0].compareDocumentPosition(stock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await expect(ships).toHaveTextContent(/^Arrives \w{3} \d+ to \w{3} \d+$/);
-    await expect(pickup).toHaveTextContent('No pickup in size L');
+    await expect(pickup).toHaveTextContent('No pickup or local delivery in size L');
     await expect(returns).toHaveTextContent(/^Free 30-day returns\s*Prepaid label on US returns$/);
   },
 };

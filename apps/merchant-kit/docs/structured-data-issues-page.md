@@ -16,7 +16,8 @@ file (Structured data / Desktop / Issues, with its phone board and state cards).
   keyboard.
 - **Issues**: errors then warnings, worst first, each with its title, what it means, how many pages and when it was
   first found, where it comes from (naming the theme files behind it, when the check found them), and the fix: a link
-  to the product or the bulk editor for data, the code editor, or View code. Opening one lists its pages, ten at first, each with its value, a Rich Results Test link and its own
+  to the product, or for several the bulk editor with just those products (a variant field such as the barcode opens
+  through the products, since the variant editor's own address opens every variant), the code editor, or View code. Opening one lists its pages, ten at first, each with its value, a Rich Results Test link and its own
   fix. **Page type** narrows the list to one kind of page. **Fixed** and **Ignored** follow, closed.
 - **Google's own results**: with [Search Console](search-console.md) connected, how often products showed as rich
   results in the last 30 days, and pages Google says are valid, have errors, aren't indexed or have no markup. Under

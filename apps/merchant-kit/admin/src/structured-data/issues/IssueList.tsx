@@ -280,8 +280,7 @@ function PageRows({ context, issue }: { context: ListContext; issue: Issue }) {
   const [all, setAll] = useState(false)
   const shown = all ? issue.pages : issue.pages.slice(0, visibleRows)
   const noun = pagesNoun(t, issue.pages)
-  const bulk =
-    issue.rule === "no-barcode" ? bulkEditorLink("ProductVariant", "barcode", resourceIds(issue.pages)) : undefined
+  const bulk = issue.rule === "no-barcode" ? bulkEditorLink("variants.barcode", resourceIds(issue.pages)) : undefined
   return (
     <s-box background="subdued" padding="none base base">
       <s-stack gap="none">

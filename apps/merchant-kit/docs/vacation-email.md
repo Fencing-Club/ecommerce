@@ -17,6 +17,19 @@ Worker, by opening any Merchant Kit page, get no email. The email's idempotency 
 that comes again within a day sends nothing new. An address Resend refuses drops the email; any other failure leaves
 the event in the queue, to be tried again.
 
+## The emails sent
+
+Each email Resend takes is kept for the Vacation page, so staff can see which orders got one. Only the order's ID, its
+name, such as `#1001`, and when the email went out are kept, under the vacation's first day: never the customer's name
+or address. A repeated event keeps the first time. The tables are `vacations` and `vacation_emails`; see
+[the database](database.md).
+
+- **The page:** while away and after, a vacation that kept taking orders shows how many emails went out, and lists
+  them newest first, 25 at a time, each linked to its order in the admin, at its time in the store's time zone.
+  `VacationEmails` in `admin/src/vacation/` draws it from the Worker's `GET /api/vacation/emails?startsOn=&page=`.
+- **How long:** a shop keeps only its latest vacation's emails. The next vacation's first email deletes the ones
+  before. `customers/redact` drops the orders it names, and `shop/redact` drops them all.
+
 ## The template
 
 The email comes from the store's own template or the app's default, `worker/src/templates/vacation.ts`. Its card on

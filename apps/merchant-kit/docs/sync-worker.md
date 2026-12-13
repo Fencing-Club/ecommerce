@@ -39,14 +39,16 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
   alerts that are due; see [back in stock](back-in-stock.md).
 - **Storefront check:** the Structured data page posts the admin's ID token to `/api/storefront-check`. The Worker fetches
   the shop's home page and one product page, as a visitor would, and answers whether the
-  [structured data embed](structured-data.md) is on and what else describes the store or its policies.
+  [structured data embed](structured-data.md) is on and what else describes the store or its policies. Staff wait for
+  the answer, so when Shopify is busy (429 or 503) it tries once more after its `Retry-After`, five seconds at most, and
+  then answers busy, which the page shows instead of the embed's state.
 - **Structured data checks:** the hourly cron starts each shop's daily check at 6 AM in its time zone, and
   `themes/publish` checks one page of each kind when a theme goes live. The `CHECKS` queue reads the pages a few at a
   time. See [structured data checks](structured-data-issues.md).
 - **Uninstalling:** the `app/uninstalled` event drops the shop's tokens.
 - **Privacy events:** every public app answers Shopify's three. `shop/redact` erases everything the app holds for the
   shop, its results, stock and tokens too. `customers/redact` drops the customer's back-in-stock requests, see
-  [back in stock](back-in-stock.md), and the Rewards results and stock takes of the orders it names.
+  [back in stock](back-in-stock.md), and the Rewards results, stock takes and vacation emails of the orders it names.
 - **Logs:** a failed rebuild logs the topic, the shop and the error. Workers Logs keeps them: open the Worker in the
   Cloudflare dashboard, then its Observability tab.
 

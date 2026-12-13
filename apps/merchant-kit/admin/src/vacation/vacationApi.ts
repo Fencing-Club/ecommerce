@@ -1,7 +1,17 @@
 // What the Vacation page reads from and writes to Shopify: the vacation metafield, checkout's two functions, the live
-// theme's blocks and the orders placed while away. See docs/vacation.md.
+// theme's blocks and the orders placed while away. It reads the vacation emails sent from the app's server. See
+// docs/vacation.md.
 import { type AdminQuery, assertNoUserErrors, request } from "../../../shared/adminApi"
-import { addDays, parseVacation, type Vacation, vacationMetafield } from "../../../shared/vacation"
+import {
+  addDays,
+  parseVacation,
+  type Vacation,
+  type VacationEmailPage,
+  vacationMetafield,
+  vacationPhase
+} from "../../../shared/vacation"
+import type { AdminApi } from "../adminApi"
+import { workerJson } from "../workerApi"
 import { type ThemeDraws, type ThemePart, type ThemeSetup, themeSetup } from "./vacationSetup"
 
 /** The functions' handles in their `shopify.extension.toml`. */
@@ -331,4 +341,37 @@ export async function saveThemeDraws(query: AdminQuery, settings: VacationSettin
   const metafields = [metafield]
   const deleted = await request<{ metafieldsDelete: UserErrors }>(query, deleteMetafieldsMutation, { metafields })
   assertNoUserErrors(deleted.metafieldsDelete.userErrors)
+}
+
+/**
+ * The first day of the vacation whose emails the page lists: one under way or over that kept taking orders, as only
+ * those send the email. Null when there's none to list.
+ */
+export function emailedVacation(vacation: Vacation | null, today: string) {
+  if (!vacation || vacation.orders !== "keep") {
+    return null
+  }
+  const phase = vacationPhase(vacation, today)
+  return phase === "away" || phase === "over" ? vacation.startsOn : null
+}
+
+/**
+ * How many emails a vacation sent, for the page's count: null when the server couldn't say, or when the vacation never
+ * had the email on and sent none.
+ */
+export const emailsSent = (vacation: Vacation, emails: VacationEmailPage | "failed" | undefined) =>
+  emails && emails !== "failed" && (vacation.email || emails.total > 0) ? emails.total : null
+
+/** A page of the emails a vacation sent, newest first, or "failed" when the app's server couldn't say. */
+export async function fetchVacationEmails(
+  api: Pick<AdminApi, "idToken">,
+  startsOn: string,
+  page: number
+): Promise<VacationEmailPage | "failed"> {
+  const search = new URLSearchParams({ startsOn, page: String(page) })
+  try {
+    return await workerJson<VacationEmailPage>(api, `/api/vacation/emails?${search}`)
+  } catch {
+    return "failed"
+  }
 }

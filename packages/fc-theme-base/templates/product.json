@@ -75,7 +75,10 @@
                 },
                 "pickup": {
                   "type": "_buy-pickup",
-                  "settings": {}
+                  "settings": {
+                    "local_delivery": true,
+                    "delivery_radius": 8
+                  }
                 },
                 "signals": {
                   "type": "_trust-signals",

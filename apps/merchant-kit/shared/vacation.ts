@@ -143,3 +143,12 @@ const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 /** "Jan 6" for 2027-01-06. Functions have no Intl, so the month names are written out. */
 export const shortDate = (date: string) => `${months[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8, 10))}`
+
+/** A vacation email the app sent: the order it was about, and when Resend took it, in milliseconds. */
+export type SentVacationEmail = { orderId: string; orderName: string; sentAt: number }
+
+/** One page of a vacation's emails, newest first, and how many the vacation sent in all. */
+export type VacationEmailPage = { total: number; emails: SentVacationEmail[] }
+
+/** How many emails the Vacation page lists at a time. */
+export const vacationEmailsPerPage = 25

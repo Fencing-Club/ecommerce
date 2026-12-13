@@ -4,8 +4,8 @@ While the store is away, nothing it shows should promise a date it can't meet. S
 **Vacation** page, under **Apps > Merchant Kit** in the admin's sidebar, and choose what happens to orders placed
 meanwhile:
 
-- **Keep taking orders:** orders come in as usual and wait in Unfulfilled. Checkout adds the ship date to each delivery
-  option, and each order that has something to ship gets an email saying when it ships.
+- **Keep taking orders:** orders come in as usual and wait in Unfulfilled. Checkout adds the ship date to each shipping
+  and local delivery option, and each order that has something to ship gets an email saying when it ships.
 - **Pause orders:** checkout closes for carts with something to ship, saying when it opens again. Gift cards and other
   items that don't ship still check out.
 
@@ -73,9 +73,11 @@ it off; a banner says so when one is off while it's needed.
   notice instead**, in the notice section, and **Use the app's block instead**, under the done Ship date step, delete
   them again.
 - **Before the vacation**, **Cancel vacation** deletes the metafield.
-- **While away**, the first day is fixed, and the page shows how many orders have come in. **End vacation** makes
-  yesterday the last day, or deletes the vacation on its first day.
-- **After**, the page shows how the vacation went and reminds staff to turn delivery dates back on.
+- **While away**, the first day is fixed, and the page shows how many orders have come in, how many got the email,
+  and the [vacation emails sent](vacation-email.md#the-emails-sent). **End vacation** makes yesterday the last day, or
+  deletes the vacation on its first day.
+- **After**, the page shows how the vacation went, with its emails sent, and reminds staff to turn delivery dates back
+  on.
 
 ## Permissions
 

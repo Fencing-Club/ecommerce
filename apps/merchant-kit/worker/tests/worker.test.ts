@@ -22,13 +22,22 @@ let env: Env & { TOKENS: ReturnType<typeof memoryStore> }
 const idToken = (claims: Record<string, unknown> = {}, signingSecret = secret) =>
   signedIdToken(shop, claims, signingSecret)
 
-/** The live storefront's pages, as a visitor fetches them. A store behind a password sends each to /password. */
-type Storefront = { password: boolean; home: string; product: string }
+/**
+ * The live storefront's pages, as a visitor fetches them. A store behind a password sends each to /password, and
+ * `busy` counts the requests Shopify answers with 429 before it answers again.
+ */
+type Storefront = { password: boolean; home: string; product: string; busy: number }
 
 function storefrontPage(storefront: Storefront, url: string) {
   const { pathname } = new URL(url)
   const served = (body: BodyInit, finalUrl: string, status = 200) =>
     Object.defineProperty(new Response(body, { status }), "url", { value: finalUrl })
+  if (storefront.busy > 0) {
+    storefront.busy -= 1
+    return Object.defineProperty(new Response(null, { status: 429, headers: { "retry-after": "0" } }), "url", {
+      value: url
+    })
+  }
   if (storefront.password) {
     return served("<form>Enter store password</form>", `https://${shop}/password`)
   }
@@ -99,7 +108,7 @@ function fakeShopify() {
     discountTitle: "Small parts",
     storefrontCopy: undefined as unknown,
     storeFacts: undefined as unknown,
-    storefront: { password: false, home: embedScript, product: "" } as Storefront,
+    storefront: { password: false, home: embedScript, product: "", busy: 0 } as Storefront,
     rewardsSettings: rewardsSettings(true) as unknown,
     orderAttributes: [{ key: "Free gift at $175", value: "Club Socks" }],
     orderLines: [
@@ -752,6 +761,16 @@ describe("checking the storefront", () => {
   it("says when the store is behind a password", async () => {
     shopify.state.storefront.password = true
     expect((await check()).body).toEqual({ status: "password" })
+  })
+
+  it("tries a busy store once more before answering", async () => {
+    shopify.state.storefront.busy = 1
+    expect((await check()).body).toMatchObject({ status: "checked", theme: "Dawn" })
+  })
+
+  it("says when the store is still busy after the second try", async () => {
+    shopify.state.storefront.busy = 2
+    expect((await check()).body).toEqual({ status: "busy" })
   })
 
   it("refuses a request without the admin's ID token", async () => {

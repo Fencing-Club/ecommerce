@@ -889,6 +889,7 @@
       "heading": "While you're away",
       "orders": "Orders placed",
       "viewOrders": "View orders",
+      "emails": "Emails sent",
       "back": "Back on",
       "paused": "Checkout opens again {{back}}. Gift card and digital orders still come in."
     },
@@ -926,14 +927,11 @@
       "heading": "Checkout",
       "keepIntro": "While you're away, checkout adds the ship date to each rate name.",
       "rate": "{{rate}}, ships {{date}}",
-      "pickup": "{{rate}}, ready {{date}}",
-      "free": "Free",
       "sampleGround": "USPS Ground Advantage",
       "sampleUps": "UPS Ground",
-      "samplePickup": "Store pickup",
       "rateHeader": "Rate",
       "priceHeader": "Price",
-      "keepHelp": "Prices don't change.",
+      "keepHelp": "Prices don't change. Pickup in store keeps the expected pickup date from your shipping settings.",
       "pauseIntro": "What customers see when they try to check out",
       "pauseMessage": "We're closed. Checkout opens again {{back}}."
     },
@@ -965,8 +963,22 @@
         "one": "{{count}} order came in while you were away.",
         "other": "{{count}} orders came in while you were away."
       },
+      "ordersEmailed": {
+        "one": "{{count}} order came in while you were away, and {{emailed}} got the vacation email.",
+        "other": "{{count}} orders came in while you were away, and {{emailed}} got the vacation email."
+      },
+      "emailed": {
+        "one": "{{count}} order got the vacation email.",
+        "other": "{{count}} orders got the vacation email."
+      },
       "viewOrders": "View orders",
       "plan": "Plan another vacation"
+    },
+    "sentEmails": {
+      "heading": "Vacation emails",
+      "order": "Order",
+      "sent": "Sent",
+      "loadFailed": "Couldn't load your vacation emails."
     },
     "guide": {
       "heading": "Setup guide",
@@ -1258,6 +1270,7 @@
       "offBody": "Nothing is added to your store while it's off.",
       "unreachable": "Merchant Kit couldn't reach your store to check it.",
       "password": "Your store is behind a password, so Merchant Kit can't check it.",
+      "busy": "Shopify is busy right now, so Merchant Kit couldn't check your store. Reload the page in a few minutes.",
       "checkInEditor": "Check in theme editor",
       "turnOn": "Turn on app embed",
       "test": "Test with Google",

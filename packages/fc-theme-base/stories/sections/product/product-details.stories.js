@@ -150,6 +150,12 @@ export const Phone = {
       reviews = within(canvas.getByRole('dialog', { name: 'Reviews' }));
       await expect(reviews.getByRole('button', { name: '4 stars' })).toHaveAttribute('aria-pressed', 'true');
       await expect(reviews.getAllByRole('article')).toHaveLength(1);
+
+      // Tapping the row again straight after closing, before the sheet's close event comes, opens it again.
+      reviews.getByRole('button', { name: 'Close' }).click();
+      rows[2].click();
+      reviews = within(canvas.getByRole('dialog', { name: 'Reviews' }));
+      await expect(reviews.getAllByRole('article')).toHaveLength(1);
     } finally {
       api.restore();
     }

@@ -1,8 +1,21 @@
 // Vacation mode's side of the sync Worker: on each new order, it checks whether the store was away when the order was
-// placed and, if so, emails the customer when it ships. See docs/vacation.md.
+// placed and, if so, emails the customer when it ships, and keeps which orders it emailed for the Vacation page. See
+// docs/vacation.md.
+import { and, count, desc, eq, inArray, ne, sql } from "drizzle-orm"
 import { type AdminQuery, numericId, request } from "../../shared/adminApi"
 import type { emailKinds } from "../../shared/emailKinds"
-import { addDays, localDate, parseVacation, shortDate, type Vacation, vacationPhase } from "../../shared/vacation"
+import {
+  addDays,
+  localDate,
+  parseVacation,
+  shortDate,
+  type Vacation,
+  type VacationEmailPage,
+  vacationEmailsPerPage,
+  vacationPhase
+} from "../../shared/vacation"
+import { database } from "./db"
+import { vacationEmails, vacations } from "./db/schema"
 import type { EmailContext, EmailKindData, EmailSource } from "./emails"
 import { isRefused, ResendError, sendBatch } from "./resend"
 import { NotConnectedError } from "./restock"
@@ -231,11 +244,75 @@ export const vacationEmail: EmailKindData = {
 }
 
 /**
+ * Keeps that a vacation emailed an order: its ID and name, and when, under the vacation's first day. The first email
+ * of a shop's next vacation deletes the one before. An order already kept keeps its first time.
+ */
+async function recordVacationEmail(env: Env, shop: string, startsOn: string, orderId: string, orderName: string) {
+  const db = database(env)
+  const vacationId = sql`(select ${vacations.id} from ${vacations} where ${vacations.shop} = ${shop} and ${vacations.startsOn} = ${startsOn})`
+  await db.batch([
+    db.delete(vacations).where(and(eq(vacations.shop, shop), ne(vacations.startsOn, startsOn))),
+    db.insert(vacations).values({ shop, startsOn }).onConflictDoNothing(),
+    db.insert(vacationEmails).values({ vacationId, orderId, orderName, sentAt: new Date() }).onConflictDoNothing()
+  ])
+}
+
+/**
+ * A page of the emails a shop's vacation sent, newest first, by the vacation's first day, and how many it sent. A
+ * vacation the app kept nothing for sent none.
+ */
+export async function vacationEmailPage(
+  env: Env,
+  shop: string,
+  startsOn: string,
+  page: number
+): Promise<VacationEmailPage> {
+  const db = database(env)
+  const ofVacation = and(eq(vacations.shop, shop), eq(vacations.startsOn, startsOn))
+  const joined = eq(vacations.id, vacationEmails.vacationId)
+  const [counted, rows] = await db.batch([
+    db.select({ total: count() }).from(vacationEmails).innerJoin(vacations, joined).where(ofVacation),
+    db
+      .select({ orderId: vacationEmails.orderId, orderName: vacationEmails.orderName, sentAt: vacationEmails.sentAt })
+      .from(vacationEmails)
+      .innerJoin(vacations, joined)
+      .where(ofVacation)
+      .orderBy(desc(vacationEmails.sentAt), desc(vacationEmails.orderId))
+      .limit(vacationEmailsPerPage)
+      .offset((page - 1) * vacationEmailsPerPage)
+  ])
+  return {
+    total: counted[0]?.total ?? 0,
+    emails: rows.map((row) => ({ ...row, sentAt: row.sentAt.getTime() }))
+  }
+}
+
+/** Drops the orders Shopify erases with a customer's data from a shop's vacation emails. */
+export async function forgetVacationEmails(env: Env, shop: string, orderIds: readonly string[]) {
+  const db = database(env)
+  const shopVacations = db.select({ id: vacations.id }).from(vacations).where(eq(vacations.shop, shop))
+  const [first, ...rest] = orderIds.map((orderId) =>
+    db
+      .delete(vacationEmails)
+      .where(and(inArray(vacationEmails.vacationId, shopVacations), eq(vacationEmails.orderId, orderId)))
+  )
+  if (first) {
+    await db.batch([first, ...rest])
+  }
+}
+
+/** Drops a shop's vacation and its emails, for Shopify's shop redaction. */
+export async function forgetShopVacations(env: Env, shop: string) {
+  await database(env).delete(vacations).where(eq(vacations.shop, shop))
+}
+
+/**
  * Emails a new order's customer when it ships, when the store was away the day it was placed and something in the order
  * ships. The order's details are read only then. It comes from the store's verified domain, or the app's address until
  * the store has one. An order whose event comes again within a day is emailed once: Resend sends a key's email once for
- * 24 hours, and turns the key away with a 409 when the email changed. An address Resend refuses is logged, as sending
- * again can't help; any other failure throws, so the event is tried again.
+ * 24 hours, and turns the key away with a 409 when the email changed. Each email Resend took is kept for the Vacation
+ * page. An address Resend refuses is logged, as sending again can't help; any other failure throws, so the event is
+ * tried again.
  */
 export async function sendVacationEmail(env: Env, shop: string, query: AdminQuery, orderId: string) {
   const check = await request<{
@@ -266,13 +343,14 @@ export async function sendVacationEmail(env: Env, shop: string, query: AdminQuer
   try {
     await sendBatch(env, [email], `vacation-${numericId(orderId)}`)
   } catch (error) {
-    if (error instanceof ResendError && error.status === 409) {
-      // Resend took this order's email already, perhaps rendered from a template saved since.
+    if (isRefused(error)) {
+      console.warn(`Resend refused the vacation email for order ${numericId(orderId)} at ${shop}`, error)
       return
     }
-    if (!isRefused(error)) {
+    // A 409 means Resend took this order's email already, perhaps rendered from a template saved since.
+    if (!(error instanceof ResendError && error.status === 409)) {
       throw error
     }
-    console.warn(`Resend refused the vacation email for order ${numericId(orderId)} at ${shop}`, error)
   }
+  await recordVacationEmail(env, shop, vacation.startsOn, orderId, order.name)
 }

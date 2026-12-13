@@ -12,7 +12,8 @@ import { isNode, type JsonLdNode, liveTheme, list, nodeTypes, pageScripts } from
 export type OtherMarkup = { returns: boolean; returnDays?: number; shipping: boolean; code: string }
 
 export type StorefrontCheck =
-  | { status: "password" | "unreachable" }
+  /** Behind a password, not answering, or still busy (429 or 503) after a second try. */
+  | { status: "password" | "unreachable" | "busy" }
   | {
       status: "checked"
       /** The embed's JSON-LD as the home page sends it, or undefined when the embed is off. */

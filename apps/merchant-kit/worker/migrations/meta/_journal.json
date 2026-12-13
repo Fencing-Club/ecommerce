@@ -61,8 +61,15 @@
     {
       "idx": 8,
       "version": "6",
-      "when": 1797119875056,
-      "tag": "0008_search_console",
+      "when": 1797120202654,
+      "tag": "0008_vacation-emails",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797121189195,
+      "tag": "0009_search_console",
       "breakpoints": true
     }
   ]
