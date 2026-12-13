@@ -4,11 +4,13 @@ import { useState } from "preact/hooks"
 import type { FixedIssue, IgnoredIssue, Issue, IssuePage } from "../../../../shared/issueReport"
 import { ruleFeatures } from "../../../../shared/markupRules"
 import type { PageKind } from "../../../../shared/pageMarkup"
+import { type GoogleFinding, inspectionLink } from "../../../../shared/searchConsole"
 import type { I18n } from "../../adminApi"
 import { issueDialogIds } from "./IssueDialogs"
 import {
   bulkEditorLink,
   fixedLine,
+  googleLine,
   issueAction,
   issueBody,
   issueMeta,
@@ -42,6 +44,8 @@ export type ListContext = {
   checkedByKind: ReadonlyMap<PageKind, number>
   /** Whether a check is running, which holds back new ones. */
   running: boolean
+  /** Search Console's property and what Google says about each open finding's page, while it's connected. */
+  google: { siteUrl: string; results: ReadonlyMap<number, GoogleFinding> } | null
   onCheck(pageIds: readonly number[]): void
   onIgnore(issue: Pick<Issue, "rule" | "key">, pageIds: readonly number[] | null): void
   onStopIgnoring(id: number): void
@@ -154,6 +158,7 @@ function IssueItem({ context, issue, first }: { context: ListContext; issue: Iss
   const kind = sharedKind(issue.pages)
   const action = issueAction(t, issue, context.themeId)
   const source = sinceLine(t, i18n, issue, now, timeZone) ?? sourceLine(t, i18n, issue)
+  const google = context.google && googleLine(t, issue.pages, context.google.results)
   const features = ruleFeatures(
     issue.rule,
     issue.pages.map((page) => page.kind)
@@ -207,6 +212,14 @@ function IssueItem({ context, issue, first }: { context: ListContext; issue: Iss
                     <s-icon type={sourceIcon(issue)} tone="neutral" size="small" />
                     <s-text color="subdued">{source}</s-text>
                   </s-stack>
+                </s-box>
+              ) : null}
+              {google ? (
+                <s-box display={wideOnly}>
+                  <s-grid gridTemplateColumns="auto 1fr" gap="small-200" alignItems="start">
+                    <s-icon type="search" tone="neutral" size="small" />
+                    <s-text color="subdued">{google.text}</s-text>
+                  </s-grid>
                 </s-box>
               ) : null}
               <s-box display={phoneOnly}>{primary}</s-box>
@@ -412,10 +425,20 @@ function FixedRow({ context, issue }: { context: ListContext; issue: FixedIssue 
         <s-box paddingInlineStart="large-100" paddingBlockStart="small-200">
           <s-stack gap="small-200">
             {issue.pages.map((page) => (
-              <s-stack key={page.findingId} gap="none">
-                <s-text>{page.title ?? page.path}</s-text>
-                <s-text color="subdued">{page.path}</s-text>
-              </s-stack>
+              <s-grid key={page.findingId} gridTemplateColumns="1fr auto" gap="small-200 base" alignItems="center">
+                <s-stack gap="none">
+                  <s-text>{page.title ?? page.path}</s-text>
+                  <s-text color="subdued">{page.path}</s-text>
+                </s-stack>
+                {context.google && context.origin ? (
+                  <s-stack direction="inline" gap="small-100" alignItems="center">
+                    <s-link href={inspectionLink(context.google.siteUrl, context.origin + page.path)} target="_blank">
+                      {t("google.requestIndexing")}
+                    </s-link>
+                    <s-icon type="external" tone="neutral" size="small" />
+                  </s-stack>
+                ) : null}
+              </s-grid>
             ))}
           </s-stack>
         </s-box>

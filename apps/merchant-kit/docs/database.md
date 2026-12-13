@@ -1,9 +1,10 @@
 # The database
 
 The Worker keeps each shop's sending domain, email templates, back-in-stock requests and settings, the orders that got
-a reward, custom gifts' stock, the vacation emails it sent, and its
-[structured data checks](structured-data-issues.md#whats-kept) in a D1 database named `merchant-kit`, bound as `DATA`,
-through Drizzle. Each shop's tokens stay in the `TOKENS` KV namespace.
+a reward, custom gifts' stock, the vacation emails it sent, its
+[structured data checks](structured-data-issues.md#whats-kept) and what [Search Console](search-console.md#whats-kept)
+said in a D1 database named `merchant-kit`, bound as `DATA`, through Drizzle. Each shop's Shopify tokens stay in the
+`TOKENS` KV namespace; its Google refresh token is in the database.
 
 - **Schema:** `worker/src/db/schema.ts`. Every row belongs to one shop, by its myshopify domain.
 - **Rewarded orders:** `reward_orders` has one row per order that got a reward, with its date, the currency the customer

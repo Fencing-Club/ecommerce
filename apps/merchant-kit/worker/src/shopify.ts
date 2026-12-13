@@ -5,7 +5,8 @@ import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
 /** The part of a Workers KV namespace the Worker uses. */
 export interface TokenStore {
   get(key: string, type: "json"): Promise<unknown>
-  put(key: string, value: string): Promise<void>
+  /** `expirationTtl` drops the value after that many seconds. */
+  put(key: string, value: string, options?: { expirationTtl: number }): Promise<void>
   delete(key: string): Promise<void>
   list(options: {
     prefix: string
@@ -40,7 +41,7 @@ export interface RateLimit {
 export interface Env {
   /** The embedded admin's built files. See docs/embedded-admin.md. */
   ASSETS: { fetch(request: Request): Promise<Response> }
-  /** Each connected shop's tokens, under `shop:<domain>`. */
+  /** Each connected shop's tokens, under `shop:<domain>`, and Search Console's sign-ins in progress. */
   TOKENS: TokenStore
   /** Each shop's sending address, email templates, back-in-stock requests and structured data checks. See docs/database.md. */
   DATA: Database
@@ -54,6 +55,11 @@ export interface Env {
   RESEND_API_KEY: string
   /** The app's own address, which a shop's email comes from until the shop verifies a domain of its own. */
   DEFAULT_SENDER: string
+  /** The app's Google OAuth client, for Search Console. Its secret is a Worker secret. See docs/search-console.md. */
+  GOOGLE_CLIENT_ID: string
+  GOOGLE_CLIENT_SECRET: string
+  /** Where Google's sign-in starts and comes back to: the Worker on a domain Better Apps owns, which the client lists. */
+  GOOGLE_SIGN_IN_ORIGIN: string
   /** The SQS queue Shopify's events wait in. See docs/events.md. */
   SHOPIFY_EVENTS_QUEUE_URL?: string
   /** The keys of the AWS user that reads the queue, set as Worker secrets. */

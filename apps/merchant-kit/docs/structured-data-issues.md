@@ -3,8 +3,9 @@
 The sync Worker reads the store's pages as a visitor would and checks the JSON-LD on each: the theme's, the
 [structured data embed's](structured-data.md), and any app's. It keeps what each page got wrong, so staff see problems
 grouped by type on [the Issues page](structured-data-issues-page.md), with how many pages had them each day, and get an
-email when new errors appear. The app never edits theme code: it points staff at the page, the markup and the place to
-fix it.
+email when new errors appear. A store that connects [Search Console](search-console.md) also sees Google's own
+verdict on the same pages. The app never edits theme code: it points staff at the page, the markup and the place to fix
+it.
 
 ## Which pages a check reads
 
@@ -92,14 +93,10 @@ Normalized tables in [the database](database.md), every row tied to a shop direc
 - `structured_data_scripts`: the scripts each page sent when last read, with the theme file that wrote each, for View
   code.
 - `structured_data_ignores` and `structured_data_theme_publishes`.
+- Search Console's connection, inspections and impressions; see [what's kept](search-console.md#whats-kept).
 
 The daily run drops checks, fixed findings, publishes and pages that left the store after 90 days, the chart's longest
 range. `shop/redact` erases everything.
-
-## Later
-
-- **Search Console:** Google's own view of the same problems, for a store that connects it. Findings are keyed by
-  rule, page and source, which Search Console's rich result issues map onto.
 
 ## Where things are
 

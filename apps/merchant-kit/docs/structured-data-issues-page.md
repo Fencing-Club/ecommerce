@@ -19,6 +19,11 @@ file (Structured data / Desktop / Issues, with its phone board and state cards).
   to the product, or for several the bulk editor with just those products (a variant field such as the barcode opens
   through the products, since the variant editor's own address opens every variant), the code editor, or View code. Opening one lists its pages, ten at first, each with its value, a Rich Results Test link and its own
   fix. **Page type** narrows the list to one kind of page. **Fixed** and **Ignored** follow, closed.
+- **Google's own results**: with [Search Console](search-console.md) connected, how often products showed as rich
+  results in the last 30 days, and pages Google says are valid, have errors, aren't indexed or have no markup. Under
+  each issue, on wide screens, whether Google found the same problem, and each fixed page's **Request indexing** link.
+  Before connecting, a button to connect; when the store isn't in the account's Search Console or access was lost, a
+  warning and a way to connect again.
 - **Alerts**: the daily email for new errors, and where it goes.
 - **What Merchant Kit adds**: what the embed covers that themes leave out.
 
@@ -33,6 +38,8 @@ file (Structured data / Desktop / Issues, with its phone board and state cards).
   theme as the dialog opens, with the lines behind the marked ones marked too; one such line is named in the
   explanation. **Open code editor** opens that file. If the file no longer writes the script, or can't be read, the
   dialog shows the page's script alone.
+- **Connect Search Console** opens Google's sign-in in a new window, and the page updates once it's done. The card's
+  menu opens Search Console or disconnects it.
 
 ## Where things are
 
@@ -40,7 +47,8 @@ file (Structured data / Desktop / Issues, with its phone board and state cards).
 - `IssueList.tsx`: the issue groups, rows and menus.
 - `ResultsChart.tsx`: the chart, its table and legend.
 - `IssueDialogs.tsx`: the View code, alert email and How checks work dialogs.
+- `GoogleSection.tsx`: the Search Console card.
 - `IssuesCard.tsx`: the Issues card on the Structured data page.
 - `issueWords.ts`: how issues are worded and linked. `issuesApi.ts`: the calls to the Worker.
 - Copy is under `structuredData.issues` and `structuredData.issuesCard` in `admin/locales`.
-- `admin/tests/issueWords.test.ts`: titles, counts, dates and fixes.
+- `admin/tests/issueWords.test.ts`: titles, counts, dates, fixes and Google's line under an issue.
