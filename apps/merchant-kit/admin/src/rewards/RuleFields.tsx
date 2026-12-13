@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks"
 import { halfHours, type Format } from "./format"
-import type { CustomersField, DatesField } from "./rewardsForm"
+import { type CountingField, type CustomersField, type DatesField, maxCountingCollections } from "./rewardsForm"
 
 const matches = ["everyone", "any", "none"] as const
 
@@ -17,6 +17,7 @@ export function CustomersFields({
   onChange,
   storeTags,
   tagsError,
+  everyoneLabel,
   format: { t }
 }: {
   id: string
@@ -24,6 +25,8 @@ export function CustomersFields({
   onChange: (value: CustomersField) => void
   storeTags: readonly string[]
   tagsError?: string
+  /** The first item's words in place of Everyone, such as a tier's "Same as all gifts". */
+  everyoneLabel?: string
   format: Format
 }) {
   const [draft, setDraft] = useState("")
@@ -66,7 +69,7 @@ export function CustomersFields({
         >
           {matches.map((match) => (
             <s-option key={match} value={match}>
-              {t(`rewards.customers.${match}`)}
+              {match === "everyone" && everyoneLabel ? everyoneLabel : t(`rewards.customers.${match}`)}
             </s-option>
           ))}
         </s-select>
@@ -193,5 +196,108 @@ export function DatesFields({
         </s-box>
       )}
     </s-stack>
+  )
+}
+
+const countingModes = ["all", "except", "only"] as const
+
+/**
+ * What counts toward gift tiers: all products, all but those in some collections, or only those in some. Browse opens
+ * the admin's collection picker, and each chosen collection is a chip that removes it.
+ */
+export function CountingFields({
+  value,
+  onChange,
+  error,
+  onBrowse,
+  format: { t }
+}: {
+  value: CountingField
+  onChange: (value: CountingField) => void
+  error?: string
+  /** Opens the collection picker with the chosen collections, and gives the new choice, or null if it was closed. */
+  onBrowse: (chosen: readonly string[], most: number) => Promise<CountingField["collections"] | null>
+  format: Format
+}) {
+  const [browsing, setBrowsing] = useState(false)
+  const browse = async () => {
+    setBrowsing(true)
+    try {
+      const collections = await onBrowse(
+        value.collections.map(({ id }) => id),
+        maxCountingCollections
+      )
+      if (collections) {
+        onChange({ ...value, collections })
+      }
+    } finally {
+      setBrowsing(false)
+    }
+  }
+  return (
+    <s-grid gridTemplateColumns="@container (inline-size > 500px) 1fr 1fr, 1fr" gap="base">
+      <s-select
+        id="gifts-counting"
+        label={t("rewards.counting.label")}
+        value={value.mode}
+        onChange={(event) => {
+          const mode = countingModes.find((each) => each === event.currentTarget.value) ?? "all"
+          onChange({ ...value, mode })
+        }}
+      >
+        {countingModes.map((mode) => (
+          <s-option key={mode} value={mode}>
+            {t(`rewards.counting.${mode}`)}
+          </s-option>
+        ))}
+      </s-select>
+      {value.mode !== "all" && (
+        <s-stack gap="small-200">
+          <s-text id="gifts-collections-label">{t("rewards.counting.collections")}</s-text>
+          {/* A fieldset, so a screen reader names the chips and Browse together. It draws nothing of its own. */}
+          <fieldset
+            aria-labelledby="gifts-collections-label"
+            aria-describedby={error ? "gifts-collections-error" : "gifts-collections-help"}
+            style={{ border: 0, margin: 0, padding: 0, minInlineSize: 0 }}
+          >
+            <s-box border="base" borderRadius="base" padding="small-200">
+              <s-grid gridTemplateColumns="1fr auto" gap="small-200" alignItems="center">
+                <s-stack direction="inline" gap="small-200">
+                  {value.collections.map((collection) => (
+                    <s-clickable-chip
+                      key={collection.id}
+                      removable
+                      accessibilityLabel={t("rewards.counting.remove", { collection: collection.title })}
+                      onRemove={() =>
+                        onChange({ ...value, collections: value.collections.filter((each) => each !== collection) })
+                      }
+                    >
+                      {collection.title}
+                    </s-clickable-chip>
+                  ))}
+                </s-stack>
+                <s-button
+                  id="gifts-collections"
+                  loading={browsing}
+                  accessibilityLabel={t("rewards.counting.browseLabel")}
+                  onClick={() => void browse()}
+                >
+                  {t("rewards.counting.browse")}
+                </s-button>
+              </s-grid>
+            </s-box>
+          </fieldset>
+          {error ? (
+            <s-text id="gifts-collections-error" tone="critical">
+              {error}
+            </s-text>
+          ) : (
+            <s-text id="gifts-collections-help" color="subdued">
+              {t("rewards.counting.help")}
+            </s-text>
+          )}
+        </s-stack>
+      )}
+    </s-grid>
   )
 }

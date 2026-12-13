@@ -1,13 +1,24 @@
 # The database
 
 The Worker keeps each shop's sending domain, email templates, back-in-stock requests and settings, the orders that got
-a reward, and its [structured data checks](structured-data-issues.md#whats-kept) in a D1 database named
-`merchant-kit`, bound as `DATA`, through Drizzle. Each shop's tokens stay in the `TOKENS` KV namespace.
+a reward, custom gifts' stock, the vacation emails it sent, and its
+[structured data checks](structured-data-issues.md#whats-kept) in a D1 database named `merchant-kit`, bound as `DATA`,
+through Drizzle. Each shop's tokens stay in the `TOKENS` KV namespace.
 
 - **Schema:** `worker/src/db/schema.ts`. Every row belongs to one shop, by its myshopify domain.
-- **Rewarded orders:** `reward_orders` has one row per order that got a reward, with its date and sales, and
-  `order_rewards` one per reward it got, with its tier's amount and its cost, or why the cost is unknown. Deleting an
-  order deletes its rewards. See [results](rewards.md#results).
+- **Rewarded orders:** `reward_orders` has one row per order that got a reward, with its date, the currency the customer
+  paid in, and its amounts as they stand after refunds: its sales, what gift tiers count in the store's currency and in
+  the customer's, and whether it has had a refund. `order_rewards` has one per reward it got, with the amount it needed
+  (a tier's amount, or free shipping's minimum order total), a tier's own amount in the customer's currency when it had
+  one, and its cost, or why the cost is unknown. `uncounted_order_lines` has one per line whose product didn't count
+  toward gift tiers when the order came in, so a refund counts what checkout counted. Deleting an order deletes its
+  rewards and its lines. See [results](rewards.md#results).
+- **Custom gifts' stock:** `custom_gift_stock` has one row per tracked custom gift, with how many are left, and
+  `custom_gift_takes` one per order that took one, so a repeated event takes once and a cancellation puts back once.
+  Untracking a gift deletes its takes. See [custom gifts' stock](rewards.md#custom-gifts-stock).
+- **Vacation emails:** `vacations` has one row per shop for its latest vacation that sent the email, by its first day,
+  and `vacation_emails` one per email sent, with the order's ID and name and when it went out. Deleting a vacation
+  deletes its emails. See [the emails sent](vacation-email.md#the-emails-sent).
 - **Migrations:** generated from the schema into `worker/migrations`, never written by hand and never changed once
   applied. After changing the schema, from `apps/merchant-kit`:
 

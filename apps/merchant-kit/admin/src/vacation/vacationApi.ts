@@ -1,15 +1,28 @@
 // What the Vacation page reads from and writes to Shopify: the vacation metafield, checkout's two functions, the live
-// theme's blocks and the orders placed while away. See docs/vacation.md.
+// theme's blocks and the orders placed while away. It reads the vacation emails sent from the app's server. See
+// docs/vacation.md.
 import { type AdminQuery, assertNoUserErrors, request } from "../../../shared/adminApi"
-import { addDays, parseVacation, type Vacation, vacationMetafield } from "../../../shared/vacation"
-import { type ThemeSetup, themeSetup } from "./vacationSetup"
+import {
+  addDays,
+  parseVacation,
+  type Vacation,
+  type VacationEmailPage,
+  vacationMetafield,
+  vacationPhase
+} from "../../../shared/vacation"
+import type { AdminApi } from "../adminApi"
+import { workerJson } from "../workerApi"
+import { type ThemeDraws, type ThemePart, type ThemeSetup, themeSetup } from "./vacationSetup"
 
 /** The functions' handles in their `shopify.extension.toml`. */
 const shipDatesHandle = "vacation-delivery"
 const checkoutRuleHandle = "vacation-checkout"
 
-/** Whether the store's theme draws its own notice from the vacation, so the app's notice isn't needed. */
-const themeNoticeMetafield = { namespace: "$app", key: "vacation_theme_notice" } as const
+/** For each part a theme can draw itself, the metafield that says it does, so the app's block isn't needed. */
+const themeDrawsMetafields: Record<ThemePart, { namespace: "$app"; key: string }> = {
+  notice: { namespace: "$app", key: "vacation_theme_notice" },
+  shipDate: { namespace: "$app", key: "vacation_theme_ship_date" }
+}
 
 type SettingsData = {
   shop: {
@@ -19,6 +32,7 @@ type SettingsData = {
     currencyCode: string
     vacation: { jsonValue: unknown } | null
     themeNotice: { jsonValue: unknown } | null
+    themeShipDate: { jsonValue: unknown } | null
   }
   deliveryPromiseSettings: { deliveryDatesEnabled: boolean }
   shopifyFunctions: { nodes: { id: string; handle: string }[] }
@@ -37,6 +51,9 @@ const settingsQuery = `#graphql
         jsonValue
       }
       themeNotice: metafield(namespace: "$app", key: "vacation_theme_notice") {
+        jsonValue
+      }
+      themeShipDate: metafield(namespace: "$app", key: "vacation_theme_ship_date") {
         jsonValue
       }
     }
@@ -124,8 +141,8 @@ export type VacationSettings = {
   shipDates: Installed
   /** The checkout rule that closes checkout while orders are paused. */
   checkoutRule: Installed
-  /** Whether staff said their theme draws its own notice. */
-  themeNotice: boolean
+  /** Which parts staff said their theme draws itself. */
+  themeDraws: ThemeDraws
   /** What the live theme has of the app's blocks, or null when the app can't read the theme. */
   theme: ThemeSetup | null
   /** How many orders came in while the store was away, for a vacation that has started, when Shopify says. */
@@ -184,7 +201,10 @@ export async function fetchVacationSettings(query: AdminQuery, today: (timeZone:
     deliveryDatesEnabled: data.deliveryPromiseSettings.deliveryDatesEnabled,
     shipDates: installed(data, shipDatesHandle, data.deliveryCustomizations.nodes, (node) => node.functionId),
     checkoutRule: installed(data, checkoutRuleHandle, data.validations.nodes, (node) => node.shopifyFunction.id),
-    themeNotice: data.shop.themeNotice?.jsonValue === true,
+    themeDraws: {
+      notice: data.shop.themeNotice?.jsonValue === true,
+      shipDate: data.shop.themeShipDate?.jsonValue === true
+    },
     theme,
     ordersWhileAway: started ? await fetchOrdersWhileAway(query, vacation) : null
   }
@@ -311,13 +331,47 @@ export async function clearVacation(query: AdminQuery, settings: VacationSetting
   assertNoUserErrors(deleted.metafieldsDelete.userErrors)
 }
 
-/** Saves whether the store's theme draws its own notice. */
-export async function saveThemeNotice(query: AdminQuery, settings: VacationSettings, themeNotice: boolean) {
-  if (themeNotice) {
-    await setMetafields(query, [{ ownerId: settings.shopId, ...themeNoticeMetafield, type: "boolean", value: "true" }])
+/** Saves whether the store's theme draws one of the parts itself. */
+export async function saveThemeDraws(query: AdminQuery, settings: VacationSettings, part: ThemePart, draws: boolean) {
+  const metafield = { ownerId: settings.shopId, ...themeDrawsMetafields[part] }
+  if (draws) {
+    await setMetafields(query, [{ ...metafield, type: "boolean", value: "true" }])
     return
   }
-  const metafields = [{ ownerId: settings.shopId, ...themeNoticeMetafield }]
+  const metafields = [metafield]
   const deleted = await request<{ metafieldsDelete: UserErrors }>(query, deleteMetafieldsMutation, { metafields })
   assertNoUserErrors(deleted.metafieldsDelete.userErrors)
+}
+
+/**
+ * The first day of the vacation whose emails the page lists: one under way or over that kept taking orders, as only
+ * those send the email. Null when there's none to list.
+ */
+export function emailedVacation(vacation: Vacation | null, today: string) {
+  if (!vacation || vacation.orders !== "keep") {
+    return null
+  }
+  const phase = vacationPhase(vacation, today)
+  return phase === "away" || phase === "over" ? vacation.startsOn : null
+}
+
+/**
+ * How many emails a vacation sent, for the page's count: null when the server couldn't say, or when the vacation never
+ * had the email on and sent none.
+ */
+export const emailsSent = (vacation: Vacation, emails: VacationEmailPage | "failed" | undefined) =>
+  emails && emails !== "failed" && (vacation.email || emails.total > 0) ? emails.total : null
+
+/** A page of the emails a vacation sent, newest first, or "failed" when the app's server couldn't say. */
+export async function fetchVacationEmails(
+  api: Pick<AdminApi, "idToken">,
+  startsOn: string,
+  page: number
+): Promise<VacationEmailPage | "failed"> {
+  const search = new URLSearchParams({ startsOn, page: String(page) })
+  try {
+    return await workerJson<VacationEmailPage>(api, `/api/vacation/emails?${search}`)
+  } catch {
+    return "failed"
+  }
 }

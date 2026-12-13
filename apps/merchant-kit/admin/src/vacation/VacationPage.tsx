@@ -1,16 +1,27 @@
+import type { ComponentChildren } from "preact"
 import { useEffect, useRef, useState } from "preact/hooks"
 import type { Translate } from "../../../shared/PackPriceTable"
 import { connectSyncWorker } from "../../../shared/syncWorker"
-import { addDays, isIsoDate, localDate, type Vacation, vacationPhase } from "../../../shared/vacation"
+import {
+  addDays,
+  isIsoDate,
+  localDate,
+  type Vacation,
+  type VacationEmailPage,
+  vacationPhase
+} from "../../../shared/vacation"
 import type { AdminApi } from "../adminApi"
 import { EmailCard } from "../emails/EmailCard"
 import { SaveBar } from "../SaveBar"
 import {
   clearVacation,
+  emailedVacation,
+  emailsSent,
   enableCheckoutRule,
   enableShipDates,
+  fetchVacationEmails,
   fetchVacationSettings,
-  saveThemeNotice,
+  saveThemeDraws,
   saveVacation,
   type VacationSettings
 } from "./vacationApi"
@@ -26,7 +37,8 @@ import {
   vacationOf,
   withDate
 } from "./vacationDraft"
-import { noticeEditorUrl, type SetupStep, setupSteps, shipDateEditorUrl } from "./vacationSetup"
+import { VacationEmails } from "./VacationEmails"
+import { noticeEditorUrl, type SetupStep, setupSteps, shipDateEditorUrl, type ThemePart } from "./vacationSetup"
 
 const saveBarId = "vacation-save-bar"
 const cancelModalId = "cancel-vacation"
@@ -68,6 +80,10 @@ export function VacationPage({ api }: { api: AdminApi }) {
   const [saving, setSaving] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const [busy, setBusy] = useState(false)
+  /** The emails the vacation under way or over sent, a page at a time, when it kept taking orders. */
+  const [emails, setEmails] = useState<VacationEmailPage | "failed">()
+  const [emailPage, setEmailPage] = useState(1)
+  const [emailsLoading, setEmailsLoading] = useState(false)
   const cancelModal = useRef<HTMLElementTagNameMap["s-modal"]>(null)
   const endModal = useRef<HTMLElementTagNameMap["s-modal"]>(null)
 
@@ -84,11 +100,15 @@ export function VacationPage({ api }: { api: AdminApi }) {
     api.loading(true)
     void Promise.all([
       fetchVacationSettings(api.query, (timeZone) => localDate(new Date(), timeZone))
-        .then((settings) => {
+        .then(async (settings) => {
+          const today = localDate(new Date(), settings.timeZone)
+          const emailedFrom = emailedVacation(settings.vacation, today)
+          const sent = emailedFrom ? await fetchVacationEmails(api, emailedFrom, 1) : undefined
           if (current) {
-            const today = localDate(new Date(), settings.timeZone)
             const upcoming = settings.vacation && vacationPhase(settings.vacation, today) !== "over"
             setLoaded({ ...settings, today })
+            setEmails(sent)
+            setEmailPage(1)
             setDraft(draftOf(upcoming ? settings.vacation : null))
             setPlanning(false)
             setChecked(false)
@@ -121,6 +141,31 @@ export function VacationPage({ api }: { api: AdminApi }) {
   useEffect(() => () => api.saveBar.hide(saveBarId), [api])
 
   const reload = () => setReloads((count) => count + 1)
+
+  /** Shows a page of the vacation's emails: another one, or the same one again after it failed. */
+  async function showEmails(page: number) {
+    const emailedFrom = loaded ? emailedVacation(loaded.vacation, loaded.today) : null
+    if (!emailedFrom) {
+      return
+    }
+    setEmailPage(page)
+    setEmailsLoading(true)
+    setEmails(await fetchVacationEmails(api, emailedFrom, page))
+    setEmailsLoading(false)
+  }
+
+  const emailList = (timeZone: string) =>
+    emails ? (
+      <VacationEmails
+        api={api}
+        t={t}
+        timeZone={timeZone}
+        emails={emails}
+        page={emailPage}
+        loading={emailsLoading}
+        onPage={(page) => void showEmails(page)}
+      />
+    ) : null
 
   if (loadFailed) {
     return (
@@ -205,6 +250,8 @@ export function VacationPage({ api }: { api: AdminApi }) {
             day={day}
             settings={settings}
             vacation={vacation}
+            emailsSent={emailsSent(vacation, emails)}
+            emailList={emailList(settings.timeZone)}
             onPlan={() => setPlanning(true)}
           />
         ) : (
@@ -230,7 +277,7 @@ export function VacationPage({ api }: { api: AdminApi }) {
     saved: active !== null,
     orders: draft.orders,
     theme: settings.theme,
-    themeNotice: settings.themeNotice,
+    themeDraws: settings.themeDraws,
     deliveryDatesEnabled: settings.deliveryDatesEnabled
   })
 
@@ -339,7 +386,18 @@ export function VacationPage({ api }: { api: AdminApi }) {
         </s-banner>
       ) : null}
 
-      {away && active ? <WhileAway t={t} day={day} vacation={active} orders={settings.ordersWhileAway} /> : null}
+      {away && active ? (
+        <>
+          <WhileAway
+            t={t}
+            day={day}
+            vacation={active}
+            orders={settings.ordersWhileAway}
+            emailsSent={emailsSent(active, emails)}
+          />
+          {emailList(settings.timeZone)}
+        </>
+      ) : null}
 
       <s-section heading={t("dates.heading")}>
         <s-stack gap="base">
@@ -394,7 +452,7 @@ export function VacationPage({ api }: { api: AdminApi }) {
         datesSet={datesSet}
         busy={busy}
         onChange={(change) => setDraft((current) => ({ ...current, ...change }))}
-        onUseAppNotice={() => void run(() => saveThemeNotice(api.query, settings, false))}
+        onUseAppNotice={() => void run(() => saveThemeDraws(api.query, settings, "notice", false))}
       />
 
       <s-section heading={t("checkout.heading")}>
@@ -418,19 +476,11 @@ export function VacationPage({ api }: { api: AdminApi }) {
                     {
                       rate: t("checkout.rate", { rate: t("checkout.sampleUps"), date: day(draft.shipsOn) }),
                       price: 12.15
-                    },
-                    {
-                      rate: t("checkout.pickup", { rate: t("checkout.samplePickup"), date: day(draft.shipsOn) }),
-                      price: 0
                     }
                   ].map(({ rate, price }) => (
                     <s-table-row key={rate}>
                       <s-table-cell>{rate}</s-table-cell>
-                      <s-table-cell>
-                        {price === 0
-                          ? t("checkout.free")
-                          : api.i18n.formatCurrency(price, { currency: settings.currencyCode })}
-                      </s-table-cell>
+                      <s-table-cell>{api.i18n.formatCurrency(price, { currency: settings.currencyCode })}</s-table-cell>
                     </s-table-row>
                   ))}
                 </s-table-body>
@@ -441,11 +491,7 @@ export function VacationPage({ api }: { api: AdminApi }) {
         ) : (
           <s-stack gap="base">
             <s-text color="subdued">{t("checkout.pauseIntro")}</s-text>
-            {datesSet ? (
-              <s-banner tone="critical">
-                {t("checkout.pauseMessage", { end: day(draft.endsOn), back: day(back) })}
-              </s-banner>
-            ) : null}
+            {datesSet ? <s-banner tone="critical">{t("checkout.pauseMessage", { back: day(back) })}</s-banner> : null}
           </s-stack>
         )}
       </s-section>
@@ -474,7 +520,7 @@ export function VacationPage({ api }: { api: AdminApi }) {
         draft={draft}
         away={away}
         busy={busy}
-        onThemeNotice={() => void run(() => saveThemeNotice(api.query, settings, true))}
+        onThemeDraws={(part, draws) => void run(() => saveThemeDraws(api.query, settings, part, draws))}
       />
 
       {active ? (
@@ -526,17 +572,19 @@ export function VacationPage({ api }: { api: AdminApi }) {
 
 type Day = (iso: string) => string
 
-/** What's happened since the store left: orders placed, and the day it's back. */
+/** What's happened since the store left: orders placed, emails sent, and the day it's back. */
 function WhileAway({
   t,
   day,
   vacation,
-  orders
+  orders,
+  emailsSent
 }: {
   t: Translate
   day: Day
   vacation: Vacation
   orders: number | null
+  emailsSent: number | null
 }) {
   const back = day(addDays(vacation.endsOn, 1))
   if (vacation.orders === "pause") {
@@ -553,10 +601,14 @@ function WhileAway({
       </s-section>
     )
   }
+  const stats = [orders, emailsSent, back].filter((stat) => stat !== null).length
   return (
     <s-section heading={t("away.heading")}>
       <s-query-container>
-        <s-grid gridTemplateColumns="@container (inline-size > 400px) 1fr 1fr, 1fr" gap="base">
+        <s-grid
+          gridTemplateColumns={`@container (inline-size > 400px) ${Array(stats).fill("1fr").join(" ")}, 1fr`}
+          gap="base"
+        >
           {orders === null ? null : (
             <s-stack gap="small-200">
               <s-text color="subdued">{t("away.orders")}</s-text>
@@ -564,6 +616,12 @@ function WhileAway({
               <s-link href={ordersUrl} target="_top">
                 {t("away.viewOrders")}
               </s-link>
+            </s-stack>
+          )}
+          {emailsSent === null ? null : (
+            <s-stack gap="small-200">
+              <s-text color="subdued">{t("away.emails")}</s-text>
+              <s-heading>{String(emailsSent)}</s-heading>
             </s-stack>
           )}
           <s-stack gap="small-200">
@@ -576,21 +634,31 @@ function WhileAway({
   )
 }
 
-/** A vacation that has ended: how it went, and a reminder to set back what staff changed before leaving. */
+/**
+ * A vacation that has ended: how it went and the emails it sent, and a reminder to set back what staff changed before
+ * leaving.
+ */
 function LastVacation(props: {
   api: AdminApi
   t: Translate
   day: Day
   settings: Loaded
   vacation: Vacation
+  emailsSent: number | null
+  emailList: ComponentChildren
   onPlan(): void
 }) {
-  const { api, t, day, settings, vacation, onPlan } = props
+  const { api, t, day, settings, vacation, emailsSent, emailList, onPlan } = props
   const orders = settings.ordersWhileAway
-  const summary = [
-    t("last.dates", { start: day(vacation.startsOn), end: day(vacation.endsOn) }),
-    orders === null ? "" : api.i18n.translate("vacation.last.orders", { count: orders })
-  ]
+  function outcome() {
+    if (orders === null) {
+      return emailsSent === null ? "" : t("last.emailed", { count: emailsSent })
+    }
+    return emailsSent === null
+      ? api.i18n.translate("vacation.last.orders", { count: orders })
+      : t("last.ordersEmailed", { count: orders, emailed: emailsSent })
+  }
+  const summary = [t("last.dates", { start: day(vacation.startsOn), end: day(vacation.endsOn) }), outcome()]
   return (
     <s-stack gap="base">
       {vacation.orders === "keep" && !settings.deliveryDatesEnabled ? (
@@ -616,6 +684,7 @@ function LastVacation(props: {
           </s-stack>
         </s-stack>
       </s-section>
+      {emailList}
     </s-stack>
   )
 }
@@ -633,7 +702,8 @@ function NoticeSection(props: {
   onUseAppNotice(): void
 }) {
   const { t, day, settings, draft, errors, datesSet, busy, onChange, onUseAppNotice } = props
-  const { theme, themeNotice } = settings
+  const { theme } = settings
+  const themeNotice = settings.themeDraws.notice
   const keep = draft.orders === "keep"
   const days = Number(draft.daysBefore)
   const values = {
@@ -770,9 +840,10 @@ function SetupGuide(props: {
   /** Whether the vacation is under way. */
   away: boolean
   busy: boolean
-  onThemeNotice(): void
+  /** Saves whether the theme draws a part itself. */
+  onThemeDraws(part: ThemePart, draws: boolean): void
 }) {
-  const { api, t, day, steps, settings, draft, away, busy, onThemeNotice } = props
+  const { api, t, day, steps, settings, draft, away, busy, onThemeDraws } = props
   const done = steps.filter((step) => step.done).length
   const next = steps.find((step) => !step.done)?.step
   const dates = isIsoDate(draft.startsOn) && isIsoDate(draft.endsOn)
@@ -782,8 +853,14 @@ function SetupGuide(props: {
     theme: settings.theme?.name ?? ""
   }
 
-  /** A step's title. Delivery dates are due by the first day away, which a vacation under way has passed. */
+  /**
+   * A step's title. The Ship date step says so when the theme draws its own. Delivery dates are due by the first day
+   * away, which a vacation under way has passed.
+   */
   function title(step: SetupStep) {
+    if (step === "shipDate" && settings.themeDraws.shipDate) {
+      return "guide.shipDate.themeTitle"
+    }
     if (step !== "deliveryDates") {
       return `guide.${step}.title`
     }
@@ -805,7 +882,7 @@ function SetupGuide(props: {
               <s-button variant="primary" href={noticeEditorUrl(api.appId)} target="_top">
                 {t("guide.notice.action")}
               </s-button>
-              <s-button variant="tertiary" loading={busy} onClick={onThemeNotice}>
+              <s-button variant="tertiary" loading={busy} onClick={() => onThemeDraws("notice", true)}>
                 {t("guide.notice.theme")}
               </s-button>
             </s-stack>
@@ -815,9 +892,12 @@ function SetupGuide(props: {
         return (
           <>
             <s-text color="subdued">{t("guide.shipDate.body")}</s-text>
-            <s-stack direction="inline">
+            <s-stack direction="inline" gap="small" alignItems="center">
               <s-button variant="primary" href={shipDateEditorUrl(api.appId)} target="_top">
                 {t("guide.shipDate.action")}
+              </s-button>
+              <s-button variant="tertiary" loading={busy} onClick={() => onThemeDraws("shipDate", true)}>
+                {t("guide.shipDate.theme")}
               </s-button>
             </s-stack>
           </>
@@ -863,6 +943,13 @@ function SetupGuide(props: {
                     </s-text>
                   </s-text>
                   {step === next ? body(step) : null}
+                  {step === "shipDate" && settings.themeDraws.shipDate ? (
+                    <s-stack direction="inline">
+                      <s-button variant="tertiary" loading={busy} onClick={() => onThemeDraws("shipDate", false)}>
+                        {t("guide.shipDate.useApp")}
+                      </s-button>
+                    </s-stack>
+                  ) : null}
                 </s-stack>
               </s-grid>
             </s-box>

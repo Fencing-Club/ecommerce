@@ -1,3 +1,4 @@
+import { localTime } from "../../../shared/rewards"
 import type { I18n } from "../adminApi"
 
 /** The words and formats every part of the Rewards page shares, in the admin user's language. */
@@ -5,10 +6,18 @@ export type Format = {
   t: I18n["translate"]
   /** An amount in the store's currency. */
   money(amount: number): string
+  /** An amount in another currency, such as "CA$250.00". */
+  moneyIn(amount: number, currency: string): string
+  /** A currency's name, such as "Canadian Dollar". */
+  currencyName(currency: string): string
   /** A UTC time as a date and time in the store's time zone, such as "Dec 1, 2026, 12:00 AM". */
   dateTime(time: string): string
   /** A UTC time as a date in the store's time zone, such as "Dec 1, 2026". */
   date(time: string): string
+  /** A date without its year when it's this year, such as "Dec 24". */
+  shortDate(time: string, now?: number): string
+  /** Two dates as a range, the first without its year when both share one: "Jan 5 to Jan 31, 2027". */
+  dateRange(start: string, end: string): string
   /** Items joined with "or", such as "Journal, Point Protectors, or Club Socks". */
   or(items: readonly string[]): string
   /** Items joined with "and". */
@@ -31,11 +40,19 @@ export type Format = {
 
 export function createFormat(i18n: I18n, currency: string, timeZone: string): Format {
   const t = i18n.translate
+  const year = (time: string | number) => localTime(new Date(time).toISOString(), timeZone).slice(0, 4)
+  const monthDay = (time: string) => i18n.formatDate(new Date(time), { month: "short", day: "numeric", timeZone })
+  const date = (time: string) => i18n.formatDate(new Date(time), { dateStyle: "medium", timeZone })
   return {
     t,
     money: (amount) => i18n.formatCurrency(amount, { currency }),
+    moneyIn: (amount, other) => i18n.formatCurrency(amount, { currency: other }),
+    currencyName: (other) => new Intl.DisplayNames(i18n.locale, { type: "currency" }).of(other) ?? other,
     dateTime: (time) => i18n.formatDate(new Date(time), { dateStyle: "medium", timeStyle: "short", timeZone }),
-    date: (time) => i18n.formatDate(new Date(time), { dateStyle: "medium", timeZone }),
+    date,
+    shortDate: (time, now = Date.now()) => (year(time) === year(now) ? monthDay(time) : date(time)),
+    dateRange: (start, end) =>
+      t("rewards.dates.range", { start: year(start) === year(end) ? monthDay(start) : date(start), end: date(end) }),
     or: (items) => i18n.formatList(items, { type: "disjunction" }),
     and: (items) => i18n.formatList(items),
     list: (items) => i18n.formatList(items, { type: "unit" }),

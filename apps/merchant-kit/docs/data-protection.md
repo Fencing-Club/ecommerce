@@ -7,10 +7,12 @@ yes, or not applicable. This page says what keeps each one true. A change that b
 
 ## Purpose
 
-- **Only the data the app needs.** Order events carry only the order's ID. Each feature reads only the order fields it
-  uses, and only the vacation email reads a customer's name and email. The app can also see phone numbers and
-  addresses, only because Shopify gives the order status link to apps with all four level 2 fields; it reads neither.
-  A new field in an order query is a privacy change: the policy has to list it.
+- **Only the data the app needs.** Order and refund events carry only the order's ID. Each feature reads only the
+  order fields it uses, and only the vacation email reads a customer's name and email. Of each vacation email, the
+  app keeps only the order's ID and name and when it was sent. The app can also see phone
+  numbers and addresses, only because Shopify gives the order status link and ShopifyQL's sales reports to apps with
+  all four level 2 fields; it reads neither. A new field in an order query is a privacy change: the policy has to list
+  it.
 - **Merchants are told what and why.** The privacy policy lists each kind of data, why the app reads it, who else
   receives it and how long it's kept.
 - **Used only for that.** Data is used only for the feature that read it.

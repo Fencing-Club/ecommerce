@@ -6,15 +6,19 @@ away, and only in its own orders mode. Functions have no `Intl`, so their dates 
 ## Ship dates on delivery options
 
 When the store keeps taking orders, `extensions/vacation-delivery`, a delivery customization function, renames each
-delivery option to say when it happens:
+shipping, pickup point and local delivery option to say when it happens:
 
 | Option | Reads |
 | --- | --- |
 | Shipping and pickup points | "USPS Ground Advantage, ships Jan 6" |
-| Store pickup | "Pick up in store, ready Jan 6" |
 | Local delivery | "Local delivery, from Jan 6" |
 
 Prices stay the carrier's. Checkout puts the carrier's name in front of the new name.
+
+Store pickup keeps Shopify's own wording: the location's name and its expected pickup date, such as "Usually ready in
+1 hour". Checkout ignores a delivery customization's rename of a pickup location, so the function leaves pickup alone,
+and Shopify lets only Shopify Plus stores generate their own pickup options. Staff can change each location's
+**Expected pickup date** under **Settings > Shipping and delivery > Pickup in store** while they're away.
 
 Fencing Club uses calculated carrier rates, whose transit times the app can't change, and Shopify lets only approved
 delivery promise partners set the fulfillment delay that would push checkout's own dates back. So the app renames the
@@ -29,10 +33,12 @@ nothing.
 ## Closing checkout
 
 When orders are paused, `extensions/vacation-checkout`, a checkout validation function, stops checkout for any cart with
-something to ship: "We're away through Jan 4, so checkout is closed. It opens again on Jan 5." Every way of ordering
+something to ship: "We're closed. Checkout opens again Jan 5." Every way of ordering
 online runs it, including Buy it now and Shop Pay. Carts with nothing to ship, such as gift cards, check out.
 
-Customers can still add to their cart, so the storefront notice and the Ship date block say when checkout opens.
+Shopify also runs the rule when items are added to or removed from the cart, and an error there would stop the change.
+The rule skips those, so customers can still fill their cart, and the storefront notice and the Ship date block say when
+checkout opens.
 
 Saving a paused vacation turns on the store's **Vacation checkout rule** (**Settings > Checkout > Checkout rules**), the
 same way.

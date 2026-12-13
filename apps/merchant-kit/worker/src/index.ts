@@ -8,17 +8,32 @@
 // Shopify's shipping settings, once an hour it sends any alerts left waiting and starts the structured data checks due
 // at 6 AM in each shop's time zone, and every five minutes it turns free shipping's rates on or off at its dates. See
 // docs/sync-worker.md, docs/events.md, docs/app-home.md and docs/structured-data-issues.md.
-import { syncFreeShippingDates, syncStorefrontRewards } from "../../shared/rewardsAdmin"
+import type { AdminQuery } from "../../shared/adminApi"
+import { fetchRewards, syncFreeShippingDates, syncGiftDates, syncStorefrontRewards } from "../../shared/rewardsAdmin"
 import { rewardedOrdersMeta } from "../../shared/rewardsResults"
 import { syncStoreFacts } from "../../shared/storeFactsSync"
 import { syncStorefrontOffers } from "../../shared/storefrontOffers"
 import { handleApi } from "./api"
 import { handleAppProxy } from "./appProxy"
 import { type ShopifyEvent, shopifyEvent } from "./events"
+import {
+  forgetGiftTakes,
+  forgetShopGiftStock,
+  giftStockChanged,
+  readGiftStock,
+  returnGiftStock,
+  takeGiftStock
+} from "./giftStock"
 import { addCustomGiftsToOrder } from "./orderGifts"
 import { readQueue, sqsQueue } from "./queue"
 import { forgetCustomer, forgetShopRestock, hasWaitingFor, sendRestockAlerts, sweepRestock } from "./restock"
-import { forgetRewardOrders, forgetShopResults, hasRewardedOrders, recordRewardOrder } from "./rewardResults"
+import {
+  forgetRewardOrders,
+  forgetShopResults,
+  hasRewardedOrders,
+  recordRefund,
+  recordRewardOrder
+} from "./rewardResults"
 import { removeSendingDomain } from "./sender"
 import {
   accessToken,
@@ -41,7 +56,7 @@ import {
   themePublished
 } from "./structuredDataChecks"
 import { forgetShopTemplates } from "./templates"
-import { sendVacationEmail } from "./vacation"
+import { forgetShopVacations, forgetVacationEmails, sendVacationEmail } from "./vacation"
 
 export type { Env } from "./shopify"
 
@@ -62,7 +77,8 @@ async function syncShop(env: Env, shop: string) {
   if (!admin) {
     return
   }
-  const results = await Promise.allSettled([syncStorefrontOffers(admin), syncStorefrontRewards(admin)])
+  const rewards = async () => syncStorefrontRewards(admin, await fetchRewards(admin, () => readGiftStock(env, shop)))
+  const results = await Promise.allSettled([syncStorefrontOffers(admin), rewards()])
   const failed = results.find((result) => result.status === "rejected")
   if (failed) {
     throw failed.reason
@@ -101,10 +117,25 @@ function eventOrder(payload: unknown) {
   return orderId
 }
 
+/** Takes a new order's custom gifts from their stock, and updates checkout and the storefront when one ran out. */
+async function takeOrderGifts(env: Env, shop: string, query: AdminQuery, orderId: string) {
+  if ((await takeGiftStock(env, shop, query, orderId)).length > 0) {
+    await giftStockChanged(env, shop, query)
+  }
+}
+
+/** Puts back a cancelled order's custom gifts, and updates checkout and the storefront when one came back. */
+async function returnOrderGifts(env: Env, shop: string, orderId: string) {
+  const query = (await returnGiftStock(env, shop, orderId)).length > 0 ? await shopAdmin(env, shop) : null
+  if (query) {
+    await giftStockChanged(env, shop, query)
+  }
+}
+
 /**
- * Adds the custom gifts a new order's shopper chose to it, records the rewards it got, and sends the vacation email
- * when the store was away. Each runs even when another fails, and then the first failure is thrown. A shop that never
- * connected has no token, so it's left alone.
+ * Adds the custom gifts a new order's shopper chose to it, takes them from their stock, records the rewards it got,
+ * and sends the vacation email when the store was away. Each runs even when another fails, and then the first failure
+ * is thrown. A shop that never connected has no token, so it's left alone.
  */
 async function orderCreated(env: Env, shop: string, payload: unknown) {
   const orderId = eventOrder(payload)
@@ -115,12 +146,28 @@ async function orderCreated(env: Env, shop: string, payload: unknown) {
   const query = adminQuery(shop, token)
   const results = await Promise.allSettled([
     addCustomGiftsToOrder(query, orderId),
+    takeOrderGifts(env, shop, query, orderId),
     recordRewardOrder(env, shop, query, orderId),
     sendVacationEmail(env, shop, query, orderId)
   ])
   const failed = results.find((result) => result.status === "rejected")
   if (failed) {
     throw failed.reason
+  }
+}
+
+/**
+ * Keeps a refunded order's sales in step for Results, and tags it when refunds took it below a reward it got. The
+ * event carries only the order's ID, which the refund gives as a number.
+ */
+async function orderRefunded(env: Env, shop: string, payload: unknown) {
+  const orderId = fields(payload).order_id
+  if (typeof orderId !== "number" && typeof orderId !== "string") {
+    throw new Error("The refund event named no order")
+  }
+  const query = await shopAdmin(env, shop)
+  if (query) {
+    await recordRefund(env, shop, query, `gid://shopify/Order/${orderId}`)
   }
 }
 
@@ -138,14 +185,16 @@ const syncTopics = new Set([
 type Context = { waitUntil(promise: Promise<unknown>): void }
 
 /**
- * Erases everything the app holds for a shop: its sending domain, in Resend too, its email, its rewarded orders and
- * its tokens.
+ * Erases everything the app holds for a shop: its sending domain, in Resend too, its email, its rewarded orders, its
+ * vacation emails and its tokens.
  */
 async function eraseShop(env: Env, shop: string) {
   await removeSendingDomain(env, shop)
   await forgetShopRestock(env, shop)
   await forgetShopTemplates(env, shop)
   await forgetShopResults(env, shop)
+  await forgetShopGiftStock(env, shop)
+  await forgetShopVacations(env, shop)
   await forgetShopChecks(env, shop)
   await forgetShop(env, shop)
 }
@@ -169,11 +218,11 @@ async function stockChanged(env: Env, shop: string, payload: Record<string, unkn
 
 /**
  * A discount or shipping profile change rebuilds the shop's copy, a stock change sends the alerts it makes due, a new
- * order gets its custom gifts, its rewards recorded and, while the store is away, the vacation email, and a cancelled
- * one leaves the results. Uninstalling drops the shop's tokens. Of Shopify's privacy requests, a customer's redaction
- * drops their back-in-stock requests and their orders' results, and the shop's redaction, two days after it
- * uninstalls, erases all it had. A customer's data request needs only an answer: staff find what the app holds for an
- * address on the Back in stock page.
+ * order gets its custom gifts, its rewards recorded and, while the store is away, the vacation email, a refund updates
+ * a rewarded order's sales, and a cancelled one leaves the results. Uninstalling drops the shop's tokens. Of Shopify's
+ * privacy requests, a customer's redaction drops their back-in-stock requests and their orders' results and vacation
+ * emails, and the shop's redaction, two days after it uninstalls, erases all it had. A customer's data request needs
+ * only an answer: staff find what the app holds for an address on the Back in stock page.
  */
 async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
   if (topic === "app/uninstalled") {
@@ -186,15 +235,22 @@ async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
     if (typeof email === "string") {
       await forgetCustomer(env, shop, email)
     }
-    await forgetRewardOrders(env, shop, redactedOrders(orders_to_redact))
+    const orderIds = redactedOrders(orders_to_redact)
+    await forgetRewardOrders(env, shop, orderIds)
+    await forgetGiftTakes(env, shop, orderIds)
+    await forgetVacationEmails(env, shop, orderIds)
   } else if (topic === "inventory_levels/update") {
     await stockChanged(env, shop, fields(payload))
   } else if (syncTopics.has(topic)) {
     await syncShop(env, shop)
   } else if (topic === "orders/create") {
     await orderCreated(env, shop, payload)
+  } else if (topic === "refunds/create") {
+    await orderRefunded(env, shop, payload)
   } else if (topic === "orders/cancelled") {
-    await forgetRewardOrders(env, shop, [eventOrder(payload)])
+    const orderId = eventOrder(payload)
+    await forgetRewardOrders(env, shop, [orderId])
+    await returnOrderGifts(env, shop, orderId)
   } else if (topic === "themes/publish") {
     const { id, name } = fields(payload)
     await themePublished(env, shop, { id, name })
@@ -309,18 +365,24 @@ async function readEvents(env: Env) {
 }
 
 /**
- * Turns each connected shop's free shipping rates on when its dates start and off when they end, and rebuilds the copy
- * when it changed one. A shop's rates change at most five minutes late.
+ * Turns each connected shop's free shipping rates on when its dates start and off when they end, rebuilding the copy
+ * when it changed one, and writes checkout's gift settings again when a tier's own dates start or end. Each changes at
+ * most five minutes late.
  */
 async function syncEveryShopDates(env: Env) {
   for (const shop of await connectedShops(env)) {
     try {
       const admin = await shopAdmin(env, shop)
-      if (admin && (await syncFreeShippingDates(admin))) {
-        await syncStorefrontRewards(admin)
+      if (!admin) {
+        continue
       }
+      const readStock = () => readGiftStock(env, shop)
+      if (await syncFreeShippingDates(admin)) {
+        await syncStorefrontRewards(admin, await fetchRewards(admin, readStock))
+      }
+      await syncGiftDates(admin, readStock)
     } catch (error) {
-      console.error(`The free shipping dates for ${shop} failed`, error)
+      console.error(`The reward dates for ${shop} failed`, error)
     }
   }
 }

@@ -2,38 +2,68 @@
   "presentmentCurrencyRate": "1.0",
   "cart": {
     "buyerIdentity": null,
+    "cost": {
+      "subtotalAmount": {
+        "currencyCode": "USD"
+      }
+    },
     "lines": [
       {
         "id": "gid://shopify/CartLine/1",
         "quantity": 2,
         "reward": null,
-        "cost": { "subtotalAmount": { "amount": "300.0" } },
+        "cost": {
+          "subtotalAmount": {
+            "amount": "300.0"
+          }
+        },
         "merchandise": {
           "__typename": "ProductVariant",
           "id": "gid://shopify/ProductVariant/1",
-          "product": { "isGiftCard": false }
+          "product": {
+            "isGiftCard": false,
+            "inCollections": false
+          }
         }
       },
       {
         "id": "gid://shopify/CartLine/2",
         "quantity": 1,
-        "reward": { "value": "t1" },
-        "cost": { "subtotalAmount": { "amount": "15.0" } },
+        "reward": {
+          "value": "t1"
+        },
+        "cost": {
+          "subtotalAmount": {
+            "amount": "15.0"
+          }
+        },
         "merchandise": {
           "__typename": "ProductVariant",
           "id": "gid://shopify/ProductVariant/11",
-          "product": { "isGiftCard": false }
+          "product": {
+            "isGiftCard": false,
+            "inCollections": false
+          }
         }
       },
       {
         "id": "gid://shopify/CartLine/3",
         "quantity": 2,
-        "reward": { "value": "t2" },
-        "cost": { "subtotalAmount": { "amount": "50.0" } },
+        "reward": {
+          "value": "t2"
+        },
+        "cost": {
+          "subtotalAmount": {
+            "amount": "50.0"
+          }
+        },
         "merchandise": {
           "__typename": "ProductVariant",
           "id": "gid://shopify/ProductVariant/21",
-          "product": { "isGiftCard": false }
+          "product": {
+            "isGiftCard": false,
+            "inCollections": false
+          }
         }
       }
     ]
@@ -43,16 +73,27 @@
     "metafield": {
       "jsonValue": {
         "tiers": [
-          { "id": "t1", "minimum": 175, "variantIds": ["gid://shopify/ProductVariant/11"] },
+          {
+            "id": "t1",
+            "minimum": 175,
+            "amounts": {},
+            "customers": null,
+            "variantIds": ["gid://shopify/ProductVariant/11"]
+          },
           {
             "id": "t2",
             "minimum": 275,
+            "amounts": {},
+            "customers": null,
             "variantIds": ["gid://shopify/ProductVariant/21", "gid://shopify/ProductVariant/22"]
           }
         ],
         "match": null,
         "customerTags": [],
-        "limitTags": []
+        "limitTags": [],
+        "tags": [],
+        "counting": "all",
+        "collectionIds": []
       }
     }
   }

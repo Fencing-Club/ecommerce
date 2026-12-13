@@ -62,6 +62,13 @@ topics = ["orders/create", "orders/cancelled"]
 uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/459324915713/merchant-kit"
 include_fields = ["admin_graphql_api_id"]
 
+# A refund updates the results' sales for an order that got a reward, and tags the order when refunds took it below a
+# reward it got. The event carries only the order's ID. See docs/rewards.md.
+[[webhooks.subscriptions]]
+topics = ["refunds/create"]
+uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/459324915713/merchant-kit"
+include_fields = ["order_id"]
+
 # The privacy events every public app answers. A customer's redaction drops their back-in-stock requests, and a
 # shop's erases everything the app holds for it. See docs/sync-worker.md.
 [[webhooks.subscriptions]]
@@ -79,6 +86,8 @@ uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/4593249157
 # read_orders and write_order_edits: the sync Worker reads each new order, adds the custom gifts its shopper chose,
 # records the rewards it got, and sends the vacation email. It reads where an order ships only by country and
 # province, which aren't protected.
+# write_orders: the sync Worker tags an order Below rewards tier when refunds took it below a reward it got.
+# read_reports: the Rewards page's results read the store's average order value and net sales from Shopify's reports.
 # write_shipping: Rewards keeps its free rate in the shipping zones. It covers reading them too, for the other rates
 # that price free shipping in results, the zones, rates and fulfillment time that store facts take from Shopify, and
 # the Vacation page's check that checkout shows delivery dates.
@@ -93,7 +102,7 @@ uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/4593249157
 # the new live theme's structured data.
 # read_locales: the Trust signals page lists the store's published languages for translations.
 # write_app_proxy: Shopify requires it of every app with an app proxy, and stores approve it.
-scopes = "read_legal_policies,read_locales,read_orders,read_products,write_discounts,write_order_edits,write_shipping,write_delivery_customizations,write_validations,write_files,read_inventory,read_customers,read_themes,write_app_proxy"
+scopes = "read_legal_policies,read_locales,read_orders,read_products,write_discounts,write_order_edits,write_shipping,write_delivery_customizations,write_validations,write_files,read_inventory,read_customers,read_themes,write_app_proxy,write_orders,read_reports"
 
 # Shoppers ask for back-in-stock alerts, and unsubscribe from them, at /apps/merchant-kit on the shop's own storefront,
 # which Shopify passes to the Worker with a signature. See docs/back-in-stock.md.

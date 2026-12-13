@@ -86,6 +86,10 @@
           Your store's customer tags, which the Rewards page suggests for its customer rules. The page reads them from
           Shopify and the app doesn't keep them.
         </li>
+        <li>
+          Your store's sales totals from Shopify's reports, such as its average order value and net sales, which the
+          Rewards page sets beside what rewards cost. The app reads them when the page asks and doesn't keep them.
+        </li>
       </ul>
       <p>
         Bundle offers, Rewards, store facts, and vacation settings are saved in your own Shopify store, not by the app.
@@ -108,8 +112,10 @@
         its additional details, where the storefront saves the gift a shopper chose. Rewards uses them to work out which
         rewards the order got. When the Rewards page's Add custom gifts to orders setting is on, it adds the chosen gift
         to the order as a free item. It keeps none of it. The exception is an order that gets a Rewards reward: the app
-        keeps the order's ID, when it was placed, its subtotal after discounts, and which rewards it got and what each
-        cost, so the Rewards page can show results. None of it names the customer.
+        keeps the order's ID, when it was placed, its subtotals after refunds, whether it was refunded, and which
+        rewards it got, the amount each needed, and what each cost, so the Rewards page can show results. When such an
+        order is refunded, the app reads it again to update what it keeps, and tags the order in your store when refunds
+        took it below a reward it got. None of it names the customer.
       </p>
 
       <h3>About customers who order while your store is away</h3>
@@ -121,9 +127,10 @@
         <li>Link to the order status page</li>
       </ul>
       <p>
-        It uses them to send that customer one email saying when the order ships. The app doesn't store them, though
-        Amazon Web Services and Resend can hold copies for the times listed below. The email editor's preview reads one
-        of your latest orders the same way and shows it only to you.
+        It uses them to send that customer one email saying when the order ships. For each email sent, the app keeps the
+        order's ID and number and when the email was sent, so your Vacation page can list them. It doesn't store the
+        other details, though Amazon Web Services and Resend can hold copies for the times listed below. The email
+        editor's preview reads one of your latest orders the same way and shows it only to you.
       </p>
 
       <h3>What the app doesn't collect</h3>
@@ -172,7 +179,10 @@
           <strong>Everything else about your store:</strong> erased 48 hours after you uninstall, when Shopify asks the
           app to.
         </li>
-        <li><strong>Vacation email details:</strong> not stored by the app.</li>
+        <li>
+          <strong>Vacation emails sent:</strong> until your next vacation sends its first email, Shopify asks the app to
+          erase that customer's data, or your store's data is erased after you uninstall.
+        </li>
         <li>
           <strong>Shopify notifications passed through Amazon Web Services:</strong> deleted once the app handles them,
           or after up to 14 days if it can't.

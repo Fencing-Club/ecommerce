@@ -6,7 +6,8 @@ import {
   type RewardsState,
   saveFreeShipping,
   saveGifts,
-  StoreLimitError
+  StoreLimitError,
+  syncGiftsCheckout
 } from "../shared/rewardsAdmin"
 import { type FreeShippingForm, ratesFingerprint, type Zone } from "../shared/rewardsShipping"
 
@@ -112,12 +113,14 @@ function fakeAdmin(answers: Record<string, unknown> = {}, current: Zone[] = zone
 const freeShipping: FreeShippingSettings = { ...emptyRewardsSettings.freeShipping, on: true, rateIds: ["free"] }
 
 const state = (fields: Partial<RewardsState> = {}): RewardsState => ({
-  shop: { id: "gid://shopify/Shop/1", currency: "USD", timeZone: "America/Los_Angeles" },
+  shop: { id: "gid://shopify/Shop/1", currency: "USD", timeZone: "America/Los_Angeles", otherCurrencies: [] },
   settings: { ...emptyRewardsSettings, freeShipping },
   copy: null,
   checkout: { discount: null, validation: null, delivery: null },
   zones,
   products: new Map(),
+  collections: new Map(),
+  stock: new Map(),
   ...fields
 })
 
@@ -192,6 +195,10 @@ const gifts: GiftSettings = {
     {
       id: "a",
       minimum: 175,
+      amounts: {},
+      customers: null,
+      startsAt: null,
+      endsAt: null,
       gifts: [
         {
           id: "g",
@@ -230,8 +237,8 @@ describe("saving gifts", () => {
   it("deactivates the discount and keeps the checkout rule when gifts are turned off", async () => {
     const admin = fakeAdmin()
     const checkout = {
-      discount: { id: "discount", status: "ACTIVE" as const, startsAt: "2026-12-01T00:00:00Z" },
-      validation: { id: "validation", enabled: true },
+      discount: { id: "discount", status: "ACTIVE" as const, startsAt: "2026-12-01T00:00:00Z", config: null },
+      validation: { id: "validation", enabled: true, config: null },
       delivery: null
     }
     await saveGifts(admin.query, state({ checkout }), { ...gifts, on: false }, now)
@@ -245,8 +252,8 @@ describe("saving gifts", () => {
   it("deletes both once no tier is left", async () => {
     const admin = fakeAdmin()
     const checkout = {
-      discount: { id: "discount", status: "ACTIVE" as const, startsAt: "2026-12-01T00:00:00Z" },
-      validation: { id: "validation", enabled: true },
+      discount: { id: "discount", status: "ACTIVE" as const, startsAt: "2026-12-01T00:00:00Z", config: null },
+      validation: { id: "validation", enabled: true, config: null },
       delivery: null
     }
     await saveGifts(admin.query, state({ checkout }), { ...gifts, tiers: [] }, now)
@@ -260,5 +267,66 @@ describe("saving gifts", () => {
       }
     })
     await expect(saveGifts(admin.query, state(), gifts, now)).rejects.toEqual(new StoreLimitError("automaticDiscounts"))
+  })
+
+  it("leaves a custom gift out of checkout once its stock runs out", async () => {
+    const admin = fakeAdmin()
+    await saveGifts(admin.query, state({ stock: new Map([["g", 0]]) }), gifts, now)
+    const [validation] = admin.calls
+    expect(configOf(validation).tiers[0].customGifts).toEqual([])
+  })
+})
+
+/** The settings a call wrote to a Rewards function. */
+const configOf = (call: Call | undefined) => {
+  const input = call?.variables.input
+  const [metafield] = (input as { metafields: { value: string }[] }).metafields
+  return JSON.parse(metafield.value)
+}
+
+describe("syncing checkout's gift settings", () => {
+  const now = Date.parse("2026-12-12T12:00:00Z")
+  const settings = { ...emptyRewardsSettings, gifts }
+
+  /** Checkout as the page saved it at a time, with the settings it wrote. */
+  async function saved(from: GiftSettings, at: number) {
+    const admin = fakeAdmin()
+    await saveGifts(admin.query, state({ settings: { ...settings, gifts: from } }), from, at)
+    const [validation, discount] = admin.calls
+    return {
+      discount: {
+        id: "discount",
+        status: "ACTIVE" as const,
+        startsAt: "2026-12-01T00:00:00Z",
+        config: configOf(discount)
+      },
+      validation: { id: "validation", enabled: true, config: configOf(validation) },
+      delivery: null
+    }
+  }
+
+  it("writes nothing while checkout's settings are current", async () => {
+    const admin = fakeAdmin()
+    const checkout = await saved(gifts, now)
+    expect(await syncGiftsCheckout(admin.query, state({ settings, checkout }), now)).toBe(false)
+    expect(admin.operations()).toEqual([])
+  })
+
+  it("writes the checkout rule again when a custom gift runs out", async () => {
+    const admin = fakeAdmin()
+    const out = state({ settings, checkout: await saved(gifts, now), stock: new Map([["g", 0]]) })
+    expect(await syncGiftsCheckout(admin.query, out, now)).toBe(true)
+    expect(admin.operations()).toEqual(["RewardsValidationUpdate"])
+  })
+
+  it("writes the checkout rule again once a tier's own dates start", async () => {
+    const tier = { ...gifts.tiers[0], startsAt: "2026-12-20T08:00:00Z", endsAt: "2026-12-25T08:00:00Z" }
+    const scheduled = { ...gifts, tiers: [tier] }
+    const checkout = await saved(scheduled, now)
+    const later = state({ settings: { ...settings, gifts: scheduled }, checkout })
+    const admin = fakeAdmin()
+    expect(await syncGiftsCheckout(admin.query, later, Date.parse("2026-12-19T00:00:00Z"))).toBe(false)
+    expect(await syncGiftsCheckout(admin.query, later, Date.parse("2026-12-21T00:00:00Z"))).toBe(true)
+    expect(configOf(admin.calls.at(-1)).tiers[0].customGifts).toEqual(["Club Socks"])
   })
 })

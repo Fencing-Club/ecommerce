@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import type { CartValidationsGenerateRunInput } from "../generated/api"
+import { BuyerJourneyStep, type CartValidationsGenerateRunInput } from "../generated/api"
 import { cartValidationsGenerateRun } from "../src/cart_validations_generate_run"
 
 /** The sample cart in tests/inputs, which `shopify app function run` also takes: a store paused until Jan 4. */
@@ -16,9 +16,7 @@ const closed = {
   operations: [
     {
       validationAdd: {
-        errors: [
-          { message: "We're away through Jan 4, so checkout is closed. It opens again on Jan 5.", target: "$.cart" }
-        ]
+        errors: [{ message: "We're closed. Checkout opens again Jan 5.", target: "$.cart" }]
       }
     }
   ]
@@ -34,6 +32,13 @@ describe("cartValidationsGenerateRun", () => {
     expect(cartValidationsGenerateRun(on("2027-01-04"))).toEqual(closed)
     expect(cartValidationsGenerateRun(on("2026-12-23"))).toEqual({ operations: [] })
     expect(cartValidationsGenerateRun(on("2027-01-05"))).toEqual({ operations: [] })
+  })
+
+  it("lets customers add to and change their cart", () => {
+    const input = pausedInput()
+    expect(cartValidationsGenerateRun({ ...input, buyerJourney: { step: BuyerJourneyStep.CartInteraction } })).toEqual({
+      operations: []
+    })
   })
 
   it("lets a cart with nothing to ship check out", () => {

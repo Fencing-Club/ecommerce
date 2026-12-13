@@ -1,22 +1,24 @@
 import { numericId } from "../../../shared/adminApi"
-import type { Gift } from "../../../shared/rewards"
+import type { Gift, RewardDates } from "../../../shared/rewards"
 import type { GiftProduct } from "../../../shared/rewardsAdmin"
 import type { Format } from "./format"
-import { GiftThumbnail, ScheduleNote, SectionHeader } from "./parts"
+import { GiftThumbnail, ScheduleBadge, ScheduleNote, SectionHeader } from "./parts"
 import {
   canAddTier,
+  type CountingField,
+  datesOverlap,
   type GiftState,
   type GiftsField,
   giftName,
   giftState,
-  newId,
+  newTier,
   offeredList,
   parseAmount,
   rewardDates,
   scheduleState,
   type TierField
 } from "./rewardsForm"
-import { CustomersFields, DatesFields } from "./RuleFields"
+import { CountingFields, CustomersFields, DatesFields } from "./RuleFields"
 
 const badgeTones: Record<NonNullable<GiftState>, "neutral" | "warning" | "critical"> = {
   off: "neutral",
@@ -30,6 +32,8 @@ export const ids = {
   addTier: "add-tier",
   tierMinimum: (tierId: string) => `tier-${tierId}-minimum`,
   addGift: (tierId: string) => `tier-${tierId}-add-gift`,
+  tierActions: (tierId: string) => `tier-${tierId}-actions`,
+  tierRules: (tierId: string) => `tier-${tierId}-rules`,
   giftActions: (giftId: string) => `gift-${giftId}-actions`
 }
 
@@ -41,12 +45,19 @@ export function tierName(tier: TierField, { t, money }: Format) {
     : t("rewards.gifts.tier", { amount: money(amount) })
 }
 
-/** A gift row's details: its type, variant, value and, for a product, its stock. */
-function giftMeta(gift: Gift, product: GiftProduct | undefined, state: GiftState, { t, money }: Format) {
+/** A gift row's details: its type, variant, value and its stock, when it's counted. */
+function giftMeta(
+  gift: Gift,
+  product: GiftProduct | undefined,
+  state: GiftState,
+  stock: Record<string, number>,
+  { t, money }: Format
+) {
   if (gift.type === "custom") {
     return [
       t("rewards.gifts.custom"),
-      ...(gift.value === null ? [] : [t("rewards.gifts.value", { amount: money(gift.value) })])
+      ...(gift.value === null ? [] : [t("rewards.gifts.value", { amount: money(gift.value) })]),
+      ...(gift.id in stock && state !== "outOfStock" ? [t("rewards.gifts.stock", { count: stock[gift.id] })] : [])
     ]
   }
   if (!product) {
@@ -65,6 +76,7 @@ function giftMeta(gift: Gift, product: GiftProduct | undefined, state: GiftState
 function GiftRow({
   gift,
   products,
+  stock,
   format,
   onEdit,
   onToggle,
@@ -72,16 +84,17 @@ function GiftRow({
 }: {
   gift: Gift
   products: ReadonlyMap<string, GiftProduct>
+  stock: Record<string, number>
   format: Format
   onEdit: () => void
   onToggle: () => void
   onRemove: () => void
 }) {
   const { t } = format
-  const state = giftState(gift, products)
+  const state = giftState(gift, products, stock)
   const name = giftName(gift, products)
   const product = gift.type === "product" ? products.get(gift.variantId) : undefined
-  const meta = giftMeta(gift, product, state, format)
+  const meta = giftMeta(gift, product, state, stock, format)
   const menuId = `gift-${gift.id}-menu`
   return (
     <s-box padding="small-200">
@@ -119,31 +132,80 @@ function GiftRow({
   )
 }
 
+/** Whether a tier has customers or dates of its own. */
+const hasOwnRules = (tier: TierField) => tier.customers.match !== "everyone" || tier.dates.set
+
+/**
+ * A tier's own rules as one line: "Only customers tagged Club member, Dec 1 to Dec 24, 2026". An ended tier says when
+ * it ended instead.
+ */
+function tierRuleLine(tier: TierField, dates: RewardDates, schedule: "scheduled" | "ended" | null, format: Format) {
+  const { t } = format
+  if (schedule === "ended" && dates.endsAt) {
+    return t("rewards.tierRules.ended", { date: format.date(dates.endsAt) })
+  }
+  const { match, tags } = tier.customers
+  const customers =
+    match === "everyone" || tags.length === 0
+      ? null
+      : t(match === "any" ? "rewards.tierRules.tagged" : "rewards.tierRules.notTagged", { tags: format.or(tags) })
+  const when = datesText(dates, format)
+  return customers && when ? t("rewards.tierRules.both", { customers, dates: when }) : (customers ?? when)
+}
+
+/** A tier's dates on its rule line: "Dec 1 to Dec 24, 2026", "From Dec 1, 2026" or "Until Dec 24, 2026". */
+function datesText({ startsAt, endsAt }: RewardDates, format: Format) {
+  const { t } = format
+  if (startsAt && endsAt) {
+    return format.dateRange(startsAt, endsAt)
+  }
+  if (startsAt) {
+    return t("rewards.summary.datesFrom", { start: format.date(startsAt) })
+  }
+  return endsAt ? t("rewards.summary.datesUntil", { end: format.date(endsAt) }) : null
+}
+
 function TierCard({
   tier,
   products,
+  stock,
+  giftDates,
   errors,
+  timeZone,
   format,
   onChange,
   onRemove,
+  onEditRules,
   onAddGift,
   onEditGift,
   onRemoveGift
 }: {
   tier: TierField
   products: ReadonlyMap<string, GiftProduct>
+  stock: Record<string, number>
+  /** The dates for all gifts, which a tier's own dates must overlap for shoppers to see it. */
+  giftDates: RewardDates
   errors: Record<string, string | undefined>
+  timeZone: string
   format: Format
   onChange: (tier: TierField) => void
   onRemove: () => void
+  /** Opens the tier's dates and customers, from the button with this ID. */
+  onEditRules: (from: string) => void
   onAddGift: () => void
   onEditGift: (gift: Gift) => void
   onRemoveGift: (gift: Gift) => void
 }) {
   const { t } = format
   const name = tierName(tier, format)
-  const noneOffered = tier.gifts.length > 0 && offeredList(tier, products) === null
+  const noneOffered = tier.gifts.length > 0 && offeredList(tier, products, stock) === null
   const giftsError = errors[`tier.${tier.id}.gifts`]
+  const rulesError = errors[`tier.${tier.id}.rules`]
+  const dates = rewardDates(tier.dates, timeZone)
+  const schedule = scheduleState(dates)
+  const ruleLine = hasOwnRules(tier) ? tierRuleLine(tier, dates, schedule, format) : null
+  const outsideGiftDates = tier.dates.set && schedule !== "ended" && !datesOverlap(dates, giftDates)
+  const menuId = `tier-${tier.id}-menu`
   return (
     // A fieldset, so a screen reader names the tier when focus moves into it. It draws nothing of its own.
     <fieldset
@@ -165,14 +227,40 @@ function TierCard({
                 error={errors[`tier.${tier.id}.minimum`]}
                 onInput={(event) => onChange({ ...tier, minimum: event.currentTarget.value })}
               />
-              <span />
+              <span>
+                <ScheduleBadge schedule={schedule} format={format} />
+              </span>
               <s-button
+                id={ids.tierActions(tier.id)}
                 variant="tertiary"
-                icon="delete"
-                accessibilityLabel={t("rewards.gifts.removeTier", { tier: name })}
-                onClick={onRemove}
+                icon="menu-horizontal"
+                accessibilityLabel={t("rewards.gifts.actions", { name })}
+                commandFor={menuId}
               />
+              <s-menu id={menuId} accessibilityLabel={t("rewards.gifts.actions", { name })}>
+                <s-button icon="calendar-time" onClick={() => onEditRules(ids.tierActions(tier.id))}>
+                  {t("rewards.tierRules.set")}
+                </s-button>
+                <s-button icon="delete" tone="critical" onClick={onRemove}>
+                  {t("rewards.gifts.removeTier")}
+                </s-button>
+              </s-menu>
             </s-grid>
+            {(ruleLine || rulesError) && (
+              <s-stack direction="inline" gap="small-200" alignItems="center">
+                <s-icon type="calendar-time" tone="neutral" />
+                {ruleLine && <s-text color="subdued">{ruleLine}</s-text>}
+                <s-link
+                  id={ids.tierRules(tier.id)}
+                  accessibilityLabel={t("rewards.tierRules.editLabel", { tier: name })}
+                  onClick={() => onEditRules(ids.tierRules(tier.id))}
+                >
+                  {t("rewards.tierRules.edit")}
+                </s-link>
+              </s-stack>
+            )}
+            {rulesError && <s-text tone="critical">{rulesError}</s-text>}
+            {outsideGiftDates && <s-text tone="caution">{t("rewards.tierRules.outsideGiftDates")}</s-text>}
             {noneOffered && <s-text tone="caution">{t("rewards.gifts.noneOffered")}</s-text>}
           </s-stack>
         </s-box>
@@ -182,6 +270,7 @@ function TierCard({
             <GiftRow
               gift={gift}
               products={products}
+              stock={stock}
               format={format}
               onEdit={() => onEditGift(gift)}
               onToggle={() =>
@@ -219,8 +308,9 @@ function TierCard({
 }
 
 /**
- * Gifts: Offer gifts, the customers and dates, the one gift order per customer limit, then the tiers, lowest first.
- * Unchecked, the tiers hide and stay saved.
+ * Gifts: Offer gifts, the customers, what counts toward tiers, the dates, the one gift order per customer limit, then
+ * the tiers, lowest first, each with its own dates and customers behind its menu. Unchecked, the tiers hide and stay
+ * saved.
  */
 export function GiftsSection({
   field,
@@ -232,6 +322,8 @@ export function GiftsSection({
   format,
   onAddGift,
   onEditGift,
+  onEditTierRules,
+  onBrowseCollections,
   focus
 }: {
   field: GiftsField
@@ -243,13 +335,17 @@ export function GiftsSection({
   format: Format
   onAddGift: (tierId: string) => void
   onEditGift: (tierId: string, giftId: string) => void
+  /** Opens a tier's dates and customers, from the button with the ID `from`. */
+  onEditTierRules: (tierId: string, from: string) => void
+  onBrowseCollections: (chosen: readonly string[], most: number) => Promise<CountingField["collections"] | null>
   /** Moves focus to the element with this ID once the page has drawn. */
   focus: (id: string) => void
 }) {
   const { t } = format
-  const schedule = field.on ? scheduleState(rewardDates(field.dates, timeZone)) : null
+  const giftDates = rewardDates(field.dates, timeZone)
+  const schedule = field.on ? scheduleState(giftDates) : null
   const addTier = () => {
-    const tier = { id: newId("t"), minimum: "", gifts: [] }
+    const tier = newTier()
     onChange({ ...field, tiers: [...field.tiers, tier] })
     focus(ids.tierMinimum(tier.id))
   }
@@ -306,6 +402,13 @@ export function GiftsSection({
               tagsError={errors["gifts.tags"]}
               format={format}
             />
+            <CountingFields
+              value={field.counting}
+              onChange={(counting) => onChange({ ...field, counting })}
+              error={errors["gifts.collections"]}
+              onBrowse={onBrowseCollections}
+              format={format}
+            />
             <DatesFields
               id="gifts"
               value={field.dates}
@@ -339,10 +442,14 @@ export function GiftsSection({
                   key={tier.id}
                   tier={tier}
                   products={products}
+                  stock={field.stock}
+                  giftDates={giftDates}
                   errors={errors}
+                  timeZone={timeZone}
                   format={format}
                   onChange={updateTier}
                   onRemove={() => removeTier(tier)}
+                  onEditRules={(from) => onEditTierRules(tier.id, from)}
                   onAddGift={() => onAddGift(tier.id)}
                   onEditGift={(gift) => onEditGift(tier.id, gift.id)}
                   onRemoveGift={(gift) => removeGift(tier, gift)}
