@@ -406,8 +406,8 @@ body:has(.section-header.shopify-section-header-sticky:not(.shopify-section-head
 
 @media screen and (max-width: 989px) {
   .collection-hero__head { flex-direction: column; align-items: flex-start; gap: 2rem; }
-  .collection-tiles { display: flex; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scrollbar-width: none; }
-  .collection-tiles .ui-category-tile { flex: 0 0 22rem; }
+  /* Tiles wrap onto more rows, so a mouse can reach every one on a small laptop. */
+  .collection-tiles { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
 
   .collection-layout { --collection-columns: 3; grid-template-columns: minmax(0, 1fr); padding-top: 2rem; }
   .collection-filter-panel,
@@ -433,7 +433,7 @@ body:has(.section-header.shopify-section-header-sticky:not(.shopify-section-head
   .collection-hero__trust { display: none; }
   .collection-hero__more { font-size: 1.3rem; }
 
-  .collection-tiles { gap: 0.8rem; padding-top: 0; }
+  .collection-tiles { display: flex; overflow-x: auto; gap: 0.8rem; margin-inline: calc(var(--gutter) * -1); padding: 0 var(--gutter); scrollbar-width: none; }
   .collection-tiles .ui-category-tile { flex: 0 0 auto; gap: 0.8rem; padding: 0.4rem 1.4rem 0.4rem 0.4rem; border-radius: 999px; }
   .collection-tiles .ui-category-tile__thumb { width: 3.2rem; height: 3.2rem; border-radius: 50%; }
   .collection-tiles .ui-category-tile__label { font-size: 1.3rem; font-weight: 500; white-space: nowrap; }
