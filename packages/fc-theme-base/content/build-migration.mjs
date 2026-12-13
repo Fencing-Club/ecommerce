@@ -121,6 +121,10 @@ export function buildMigrationManifest(sizing, navigation, assignments, pages, c
   resources.push({ key: 'definition.bundle_offers', kind: 'metafield-definition', data: {
     namespace: 'custom', key: 'bundle_offers', name: 'Bundle offers', type: 'json', ownerType: 'SHOP', access: { storefront: 'PUBLIC_READ' },
   } });
+  // A collection's page heading, the H1 its hero shows in place of its short name (docs/shopify-collection-hero.md).
+  resources.push({ key: 'definition.collection.page_heading', kind: 'metafield-definition', data: {
+    namespace: 'custom', key: 'page_heading', name: 'Page heading', type: 'single_line_text_field', ownerType: 'COLLECTION', access: { storefront: 'PUBLIC_READ' },
+  } });
   // The FAQ page's topics, the Contact page's quick answers and a collection guide's questions.
   for (const [ownerType, key, name, definition] of [
     ['PAGE', 'faq_topics', 'FAQ topics', 'definition.faq_topic'],

@@ -9,8 +9,17 @@ the shared [product card](shopify-product-card.md).
 `snippets/collection-toolbar.liquid` holds Hide filters, the protection level chips, the product count, sorting, and
 the choice of three or four products per row. Hide filters and products per row are desktop only; this browser
 remembers both (`assets/collection-page.js`). A remembered row count never applies on tablets or phones, which keep
-their own counts. On phones the toolbar becomes Filters and Sort side by side, the chips
-underneath, then the count. The band sticks to the top of the window on desktop.
+their own counts. On phones the toolbar becomes Filters and Sort side by side with the chips underneath, and the
+count sits below the band. The band sticks under the header on every screen size, so phones keep Filters, Sort and
+the chips in reach while scrolling.
+
+## Default sort
+
+Every category collection sorts by Best selling unless a shopper picks another order. A curated list, such as
+Featured Products, keeps its manual order, and a new arrivals list would sort newest first. Each collection's default
+is its sort order in Shopify, which the [content pack](../content/README.md) sets (`sortOrder` in
+`content/collection-changes.json`). The sort control names the default as Shopify does, so it reads Sort: Best
+selling.
 
 ## Load more
 
