@@ -14,14 +14,26 @@ export const hour = 60 * 60 * 1000
 /** A Workers KV namespace in memory. */
 export function memoryStore() {
   const values = new Map<string, string>()
+  /** When each value given an `expirationTtl` goes, in milliseconds. */
+  const expiries = new Map<string, number>()
   return {
     values,
     async get(key: string) {
+      const expiry = expiries.get(key)
+      if (expiry !== undefined && expiry <= Date.now()) {
+        values.delete(key)
+        expiries.delete(key)
+      }
       const value = values.get(key)
       return value === undefined ? null : JSON.parse(value)
     },
-    async put(key: string, value: string) {
+    async put(key: string, value: string, options?: { expirationTtl: number }) {
       values.set(key, value)
+      if (options) {
+        expiries.set(key, Date.now() + options.expirationTtl * 1000)
+      } else {
+        expiries.delete(key)
+      }
     },
     async delete(key: string) {
       values.delete(key)

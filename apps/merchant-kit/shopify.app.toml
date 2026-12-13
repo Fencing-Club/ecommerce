@@ -97,12 +97,14 @@ uri = "arn:aws:events:us-east-1::event-source/aws.partner/shopify.com/4593249157
 # pauses orders.
 # write_files: a custom gift's photo, uploaded to the store's Files.
 # read_customers: the store's customer tags, which the Rewards page suggests for its customer rules.
-# read_themes: the Trust signals page reads the live theme's templates to show where its blocks are, the Vacation page's
-# setup guide checks whether the live theme has the notice and the Ship date block, and the themes/publish event checks
-# the new live theme's structured data.
+# write_themes: structured data checks sign their storefront requests with crawler signatures the app makes, so
+# Shopify's bot protection doesn't throttle them; making one needs it. It covers reading themes too: the Trust signals
+# page reads the live theme's templates to show where its blocks are, the Vacation page's setup guide checks whether
+# the live theme has the notice and the Ship date block, and the themes/publish event checks the new live theme's
+# structured data. The app never changes theme files.
 # read_locales: the Trust signals page lists the store's published languages for translations.
 # write_app_proxy: Shopify requires it of every app with an app proxy, and stores approve it.
-scopes = "read_legal_policies,read_locales,read_orders,read_products,write_discounts,write_order_edits,write_shipping,write_delivery_customizations,write_validations,write_files,read_inventory,read_customers,read_themes,write_app_proxy,write_orders,read_reports"
+scopes = "read_legal_policies,read_locales,read_orders,read_products,write_discounts,write_order_edits,write_shipping,write_delivery_customizations,write_validations,write_files,read_inventory,read_customers,write_themes,write_app_proxy,write_orders,read_reports"
 
 # Shoppers ask for back-in-stock alerts, and unsubscribe from them, at /apps/merchant-kit on the shop's own storefront,
 # which Shopify passes to the Worker with a signature. See docs/back-in-stock.md.

@@ -27,6 +27,7 @@ import {
   readPassword
 } from "../../shared/issuesApi"
 import type { PageKind, ScriptSource } from "../../shared/pageMarkup"
+import { storefrontSigner } from "./crawlerSignatures"
 import { database } from "./db"
 import {
   structuredDataChecks as checks,
@@ -75,7 +76,8 @@ async function checkState(env: Env, check: CheckRow): Promise<CheckState> {
     done: planned - of("pending"),
     unreachable: of("unreachable"),
     theme: check.themeName,
-    wrongPassword: check.wrongPassword
+    wrongPassword: check.wrongPassword,
+    resumesAt: check.status === "running" ? (check.resumesAt?.getTime() ?? null) : null
   }
 }
 
@@ -334,7 +336,7 @@ export async function structuredDataRoute(request: Request, env: Env, shop: stri
     if (!password) {
       return problem("invalid", 400)
     }
-    const access = await openStorefront(shop, password)
+    const access = await openStorefront(shop, password, await storefrontSigner(env, shop))
     if (access.status === "password") {
       return problem("wrong-password", 400)
     }

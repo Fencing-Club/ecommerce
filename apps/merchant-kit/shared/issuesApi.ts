@@ -34,6 +34,8 @@ export type CheckState = {
   theme: string | null
   /** Whether a stored password was refused, for the password state. */
   wrongPassword: boolean
+  /** When a running check that Shopify asked to slow down reads again, while it waits. */
+  resumesAt: number | null
 }
 
 /** What a check changed: issues it found that weren't open before, and issues it found fixed. */

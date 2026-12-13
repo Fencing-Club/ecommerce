@@ -22,6 +22,8 @@ Resend and AWS accounts, responds and can be reached at `admin@betterapps.io`.
      refresh token from getting new ones, since refreshing needs the secret. Deleting a shop's `shop:<domain>` key
      from the `TOKENS` KV namespace removes the app's own copy. Until staff open the app again, that shop's offers
      sync, back-in-stock alerts and vacation emails stop.
+   - For leaked crawler signatures (`crawler:<domain>` in `TOKENS`): Shopify can't revoke one. It only lets a crawler
+     read that store's storefront without being throttled, and it expires within 90 days.
    - Roll the Worker back to its last good version with `wrangler rollback` when a deploy caused it.
 2. **Assess.** Export Workers Logs first, since they're kept for only 7 days. Then work out which data and systems
    were accessed, which shops and people it affects, and when it started. Cloudflare's audit log, Resend's logs and

@@ -7,6 +7,7 @@ import {
   themeName
 } from "../../shared/storefrontCheck"
 import { isBusy, retryAfter } from "./busyStore"
+import { type Signer, storefrontSigner, visit } from "./crawlerSignatures"
 import { database } from "./db"
 import { structuredDataSettings } from "./db/schema"
 import type { Env } from "./shopify"
@@ -20,10 +21,9 @@ const busyWait: BusyWait = { usual: 2, least: 0, most: 5 }
 
 const pause = (seconds: number) => new Promise((resolve) => setTimeout(resolve, seconds * 1000))
 
-/** A storefront page, fetched as a visitor would, with the password's cookie when the store is closed. */
-async function page(url: string, cookie: string | undefined) {
-  const load = () =>
-    fetch(url, { headers: { "user-agent": "Merchant Kit storefront check", ...(cookie ? { cookie } : {}) } })
+/** A storefront page, fetched as a visitor would, with the password's cookie when the store is closed, and signed. */
+async function page(url: string, { cookie, sign }: Storefront) {
+  const load = () => visit(url, { "user-agent": "Merchant Kit storefront check", ...(cookie ? { cookie } : {}) }, sign)
   const first = await load()
   if (!isBusy(first)) {
     return first
@@ -35,8 +35,8 @@ async function page(url: string, cookie: string | undefined) {
 const isPasswordPage = (response: Response) => new URL(response.url).pathname.startsWith("/password")
 
 /** The handle of one product the storefront lists, from its public product feed. */
-async function anyProductHandle({ origin, cookie }: Storefront): Promise<string | undefined> {
-  const response = await page(`${origin}/products.json?limit=1`, cookie)
+async function anyProductHandle(storefront: Storefront): Promise<string | undefined> {
+  const response = await page(`${storefront.origin}/products.json?limit=1`, storefront)
   if (!response.ok || isPasswordPage(response)) {
     return undefined
   }
@@ -59,13 +59,13 @@ async function savedPassword(env: Env, shop: string) {
 }
 
 /** Opens the storefront as a visitor, with the saved password for a closed store, trying a busy store once more. */
-async function open(shop: string, password: string | null) {
-  const access = await openStorefront(shop, password, busyWait)
+async function open(shop: string, password: string | null, sign: Signer) {
+  const access = await openStorefront(shop, password, sign, busyWait)
   if (access.status !== "busy") {
     return access
   }
   await pause(access.wait)
-  return openStorefront(shop, password, busyWait)
+  return openStorefront(shop, password, sign, busyWait)
 }
 
 /**
@@ -74,12 +74,12 @@ async function open(shop: string, password: string | null) {
  * with the password staff entered on the Issues page.
  */
 export async function checkStorefront(env: Env, shop: string): Promise<StorefrontCheck> {
-  const access = await open(shop, await savedPassword(env, shop))
+  const access = await open(shop, await savedPassword(env, shop), await storefrontSigner(env, shop))
   if (access.status !== "open") {
     return { status: access.status }
   }
   const { storefront } = access
-  const home = await page(`${storefront.origin}/`, storefront.cookie)
+  const home = await page(`${storefront.origin}/`, storefront)
   if (isBusy(home)) {
     return { status: "busy" }
   }
@@ -92,7 +92,7 @@ export async function checkStorefront(env: Env, shop: string): Promise<Storefron
   const html = await home.text()
   const handle = await anyProductHandle(storefront)
   const product = handle
-    ? await page(`${storefront.origin}/products/${encodeURIComponent(handle)}`, storefront.cookie)
+    ? await page(`${storefront.origin}/products/${encodeURIComponent(handle)}`, storefront)
     : undefined
   return {
     status: "checked",

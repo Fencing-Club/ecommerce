@@ -89,7 +89,7 @@ the product, collection and cart places this way, with a call for each in its Tr
 
 ## Access scopes
 
-- `read_themes` lets the page check which places the live theme shows.
+- `write_themes`, which covers reading themes, lets the page check which places the live theme shows.
 - `read_locales` lets it list the store's published languages for translations.
 
 The store details and the metafields need no extra scope.

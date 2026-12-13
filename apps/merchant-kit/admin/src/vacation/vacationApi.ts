@@ -161,7 +161,7 @@ function installed<T extends { id: string; enabled: boolean }>(
   return node ? { id: node.id, enabled: node.enabled } : null
 }
 
-/** The live theme's blocks. A store that hasn't approved `read_themes` yet answers with an error, read as unknown. */
+/** The live theme's blocks. A store that hasn't approved theme access yet answers with an error, read as unknown. */
 async function fetchTheme(query: AdminQuery) {
   try {
     const data = await request<ThemeData>(query, themeQuery)

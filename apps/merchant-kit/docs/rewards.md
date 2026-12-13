@@ -468,7 +468,8 @@ work:
 
 A theme with its own code marks the cart it draws with `data-rewards-theme`, and with that mark on the page the
 extension does nothing, so the Fencing Club theme never shows two bars or two sets of gift lines with the embed on.
-The Rewards page finds a theme's own code by looking for `storefront-rewards` in the live theme's files, with `read_themes`.
+The Rewards page finds a theme's own code by looking for `storefront-rewards` in the live theme's files, with theme
+access (`write_themes`).
 
 Their default look is the Fencing Club bar: a pale green panel with 12px corners, a gift or truck icon beside the
 message, a 6px track, 32px gift and truck markers with each amount centred under its marker, marker tooltips, and the
@@ -509,7 +510,7 @@ Rewards adds:
 - `write_files`, to upload custom gift photos;
 - `read_inventory`, for product gifts' stock and cost per item;
 - `read_customers`, for the customer tags the page suggests, until `write_customers` covers it;
-- `read_themes`, to check the live theme shows rewards, with the theme app extension;
+- `write_themes`, which covers reading themes, to check the live theme shows rewards, with the theme app extension;
 - `read_orders` and `write_order_edits`, to add custom gifts to new orders, and `read_orders` for results, which
   read where an order ships only by country and province;
 - `write_orders`, to tag an order refunds took below a reward it got;

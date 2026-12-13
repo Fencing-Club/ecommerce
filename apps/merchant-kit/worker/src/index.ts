@@ -17,6 +17,7 @@ import { syncStoreFacts } from "../../shared/storeFactsSync"
 import { syncStorefrontOffers } from "../../shared/storefrontOffers"
 import { handleApi } from "./api"
 import { handleAppProxy } from "./appProxy"
+import { forgetSignatures } from "./crawlerSignatures"
 import { type ShopifyEvent, shopifyEvent } from "./events"
 import {
   forgetGiftTakes,
@@ -200,7 +201,8 @@ type Context = { waitUntil(promise: Promise<unknown>): void }
 
 /**
  * Erases everything the app holds for a shop: its sending domain, in Resend too, its email, its rewarded orders, its
- * vacation emails, its structured data checks, its Search Console connection, at Google too, and its tokens.
+ * vacation emails, its structured data checks, its Search Console connection, at Google too, and its tokens and crawler
+ * signatures.
  */
 async function eraseShop(env: Env, shop: string) {
   await removeSendingDomain(env, shop)
@@ -211,6 +213,7 @@ async function eraseShop(env: Env, shop: string) {
   await forgetShopGiftStock(env, shop)
   await forgetShopVacations(env, shop)
   await forgetShopChecks(env, shop)
+  await forgetSignatures(env, shop)
   await forgetShop(env, shop)
 }
 
@@ -250,14 +253,15 @@ async function stockChanged(env: Env, shop: string, payload: Record<string, unkn
 /**
  * A discount or shipping profile change rebuilds the shop's copy, a stock change sends the alerts it makes due, a new
  * order gets its custom gifts, its rewards recorded and, while the store is away, the vacation email, a refund updates
- * a rewarded order's sales, and a cancelled one leaves the results. Uninstalling drops the shop's tokens. Of Shopify's
- * privacy requests, a customer's redaction drops their back-in-stock requests and their orders' results and vacation
- * emails, and the shop's redaction, two days after it uninstalls, erases all it had. A customer's data request needs
- * only an answer: staff find what the app holds for an address on the Back in stock page.
+ * a rewarded order's sales, and a cancelled one leaves the results. Uninstalling drops the shop's tokens and crawler
+ * signatures. Of Shopify's privacy requests, a customer's redaction drops their back-in-stock requests and their
+ * orders' results and vacation emails, and the shop's redaction, two days after it uninstalls, erases all it had. A
+ * customer's data request needs only an answer: staff find what the app holds for an address on the Back in stock page.
  */
 async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
   if (topic === "app/uninstalled") {
     await forgetShop(env, shop)
+    await forgetSignatures(env, shop)
   } else if (topic === "shop/redact") {
     await eraseShop(env, shop)
   } else if (topic === "customers/redact") {
