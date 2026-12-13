@@ -106,7 +106,6 @@ const pausedAway = onVacation('away', 'pause');
 export const VacationOrdersPausedAway = {
   render: pausedAway.render,
   play: async ({ canvas }) => {
-    const { ends, opens } = pausedAway.dates;
-    await waitFor(() => expect(canvas.getByText(`We're away through ${ends}. Checkout opens again ${opens}.`)).toBeVisible());
+    await waitFor(() => expect(canvas.getByText(`We're closed. Checkout opens again ${pausedAway.dates.opens}.`)).toBeVisible());
   },
 };

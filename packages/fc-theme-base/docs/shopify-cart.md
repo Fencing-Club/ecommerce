@@ -132,13 +132,16 @@ section when it ships (see [cookie banner](shopify-cookie-banner.md)).
   dollar amount drops the cents.
 - The fill moves to its new width after each cart change.
 - Free shipping counts the cart total after discounts, as Shopify's rates do. Gifts count the cart's lines before
-  discounts, as Rewards' checkout discount does, so a code never takes away a gift the bar showed as reached. Amounts
-  are in the store currency and aren't converted, so a cart in another currency shows no rewards.
+  discounts, as Rewards' checkout discount does, so a code never takes away a gift the bar showed as reached.
+- Free shipping's minimum is in the store currency, and Liquid can't convert it, so a cart in another currency shows
+  no free shipping. A gift tier can have an amount of its own in another currency (`cart-gift-amount`): a cart in that
+  currency compares its gift total with that amount and shows it. A tier without one shows only in the store currency.
 - Gift cards earn no free gifts, since gifts are physical and ship with the order. The gift tiers, the gift markers
-  and the fill count the cart without its gift card lines and gift lines (`cart-gift-total`); a track with no gifts
-  fills to the cart total. Gift cards still count toward free shipping, so its marker and the Shipping row count the
-  whole cart. A cart of only gift cards ships nothing and shows no progress, and a gift card's buy box shows none.
-  What a shopper buys with a gift card counts toward everything, since the card pays at checkout.
+  and the fill count the cart without its gift card lines, gift lines and products left out of the tiers
+  (`cart-gift-total`, see [What counts toward gifts](#what-counts-toward-gifts)); a track with no gifts fills to the
+  cart total. Gift cards and left-out products still count toward free shipping, so its marker and the Shipping row
+  count the whole cart. A cart of only gift cards ships nothing and shows no progress, and a gift card's buy box shows
+  none. What a shopper buys with a gift card counts toward everything, since the card pays at checkout.
 
 ### Where rewards come from
 
@@ -148,7 +151,11 @@ keeps its copy in the `storefront-rewards` app metafield. The theme reads it in 
 the cart page carry `data-rewards-theme`, which keeps Merchant Kit's Rewards embed out of them.
 
 - Each reward runs only within its dates and for the customers its rule allows, and gifts set to one order per
-  customer skip a customer tagged Rewards gift (`cart-reward-on`). Checkout checks the same.
+  customer skip a customer tagged Rewards gift (`cart-reward-on`). A gift tier can have dates and a customer rule of
+  its own, on top of the gifts' own, and shows only while both allow it, as in Merchant Kit's own bar. Checkout checks
+  the same.
+- Copy saved before a field existed leaves it out, and the theme reads a missing field as the behavior before it:
+  every product counts, a tier has no other amounts, dates or customer rule, and a custom gift is in stock.
 - Checkout gives free shipping and gifts: free shipping through the free rate Rewards keeps in Shipping and delivery,
   gifts through Rewards' discount and checkout rule. The theme only shows them.
 
@@ -167,19 +174,36 @@ the cart page carry `data-rewards-theme`, which keeps Merchant Kit's Rewards emb
 ### Free gifts
 
 - Each tier on the Rewards page has its gifts: custom gifts, which aren't products, and product gifts. A tier needs a
-  gift to give, so a tier whose product gifts are all sold out disappears.
+  gift to give, so a tier whose gifts have all run out disappears. A product gift runs out with its variant, and a
+  custom gift when the copy marks it unavailable, once its tracked stock in Merchant Kit runs out
+  (`cart-gift-stocked`).
 - A tier with one gift needs no choice: when the cart reaches it, the gift shows as a free line after the products.
   The theme saves a custom gift as a cart attribute named for the tier, such as `Free gift at $175`, with the gift's
   name as the value, and adds a product gift as a cart line with the tier's ID in its `_reward` property. Checkout's
   Rewards discount makes that line free, and the gift lines show it instead of the product rows.
-- A tier with two or more gifts shows a panel above the lines with that tier's gifts, sold-out product gifts included.
-  A pick applies right away, replacing the tier's other gift, and the gift then shows as a free line with Change gift.
+- A tier with two or more gifts shows a panel above the lines with that tier's gifts, those that have run out
+  included as Unavailable, which can't be picked. A pick applies right away, replacing the tier's other gift, and the
+  gift then shows as a free line with Change gift. A custom gift's value shows struck through only in the store
+  currency, which it's set in.
 - When the cart drops under a chosen tier, the theme removes that tier's gift without a notice; the reward progress
   shows how far the cart is from it again. It also clears a choice that no longer matches a gift on offer, such as
-  after a gift is renamed or turned off, so the shopper chooses again, and keeps one unit of one gift per tier.
+  after a gift is renamed, turned off or runs out, or its tier no longer applies, so the shopper chooses again, and
+  keeps one unit of one gift per tier.
 - Merchant Kit adds a custom gift to the order as a free item, so packing slips and invoices list it; the order also
   shows it under Additional details, for example `Free gift at $175: Point Protectors`.
 - Checkout stops a gift the cart hasn't earned, so a shopper can't check out with one the theme failed to remove.
+
+### What counts toward gifts
+
+- The copy's `gifts.counting` can leave products out of the gift tiers by collection: every product but those in its
+  collections (`except`), or only those in them (`only`). `cart-gift-counts` checks a product's collections against
+  it. Free shipping still counts the whole cart.
+- While the cart holds a product that doesn't count, the bar shows a note under its message, from the Pen's Rewards /
+  Storefront / Items that don't count board, naming the collections: Sale and Clearance items don't count toward free
+  gifts, or Only Weapons and Uniforms items count toward free gifts. The wording matches Merchant Kit's own bar. The
+  buy box counts its product as added, so a product that doesn't count shows the note there too.
+- Liquid lists only a product's collections on the Online Store (`product.collections`), so a counting collection
+  must be on the Online Store for the bar to count it right. Checkout counts correctly either way.
 
 ## Boundaries
 

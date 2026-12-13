@@ -46,6 +46,13 @@ menu-drawer > details[open] > summary::before {
   height: calc(100dvh - var(--header-bottom-position, 100%));
 }
 
+/* The header's rows come back as soon as the drawer starts closing, which moves the header down, so the drawer is
+   pinned where it opened until it has slid away. */
+.js details.menu-closing > .menu-drawer {
+  position: fixed;
+  top: var(--menu-drawer-top);
+}
+
 .js details[open] > .menu-drawer,
 .js details[open] > .menu-drawer__submenu {
   transition: transform var(--duration-default) ease, visibility var(--duration-default) ease;

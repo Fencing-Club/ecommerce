@@ -7,6 +7,11 @@
   themes. When the product is picked up somewhere but not in the chosen variant, one muted line says so instead. Renders
   nothing for a sold out or pre-order variant, or when no store offers pickup.
 
+  While the store is away on a vacation set in Merchant Kit, pickup is ready and local delivery runs from the day orders
+  ship ("Ready Jan 6", "From Jan 6"). Checkout dates local delivery the same way, but Shopify keeps pickup's own ready
+  time there. With orders paused, nothing renders: checkout is closed, and the ships row says when it opens
+  (docs/shopify-vacation.md).
+
   Shopify lists only the stores that stock a variant, so a store that never stocked the chosen size isn't in its list.
   The first available variant's list says whether the product is picked up anywhere.
 
@@ -33,12 +38,28 @@
     assign known = product.first_available_variant.store_availabilities | where: 'pick_up_enabled', true
   endif
   assign here = stores | where: 'available', true | first
+  capture vacation_phase
+    render 'vacation-phase'
+  endcapture
+  assign vacation_phase = vacation_phase | strip
+  assign vacation_closed = false
+  if vacation_phase == 'away' and shop.metafields['app--459324915713'].vacation.value.orders == 'pause'
+    assign vacation_closed = true
+  endif
+  capture vacation_ready
+    render 'vacation-text', text: 'ready'
+  endcapture
+  assign vacation_ready = vacation_ready | strip
+  capture vacation_delivery
+    render 'vacation-text', text: 'delivery'
+  endcapture
+  assign vacation_delivery = vacation_delivery | strip
   assign delivery = false
   if local_delivery and delivery_radius > 0 and localization.country.iso_code == 'US'
     assign delivery = true
   endif
 -%}
-{%- if variant.available and preorder == blank -%}
+{%- if variant.available and preorder == blank and vacation_closed == false -%}
   {%- if here -%}
     {%- liquid
       assign variant_name = ''
@@ -108,7 +129,9 @@
                   <span class="store-details__status-text">
                     {%- if availability.available -%}
                       <span class="store-details__status-title">{{ 'products.pickup.available' | t }}</span>
-                      {% if availability.pick_up_time != blank -%}
+                      {% if vacation_ready != blank -%}
+                        <span>{{ vacation_ready }}</span>
+                      {%- elsif availability.pick_up_time != blank -%}
                         <span>{{ availability.pick_up_time }}</span>
                       {%- endif -%}
                     {%- else -%}
@@ -157,7 +180,9 @@
         {%- render 'ui-icon', icon: 'store', size: 16 -%}
         <span class="product-page__trust-text">
           <span class="product-page__trust-title">{{ 'products.pickup.pick_up_in' | t: store: here.location.name }}</span>
-          {% if here.pick_up_time != blank -%}
+          {% if vacation_ready != blank -%}
+            <span class="product-page__trust-detail">{{ vacation_ready }}</span>
+          {%- elsif here.pick_up_time != blank -%}
             <span class="product-page__trust-detail">{{ here.pick_up_time }}</span>
           {%- endif -%}
         </span>
@@ -177,7 +202,9 @@
             <span class="product-page__trust-title">
               {{- 'products.pickup.local_delivery' | t: count: delivery_radius -}}
             </span>
-            {% if delivery_time != blank -%}
+            {% if vacation_delivery != blank -%}
+              <span class="product-page__trust-detail">{{ vacation_delivery }}</span>
+            {%- elsif delivery_time != blank -%}
               <span class="product-page__trust-detail">{{ delivery_time | escape }}</span>
             {%- endif -%}
           </span>

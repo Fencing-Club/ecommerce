@@ -1,12 +1,15 @@
 {% doc %}
-  The vacation set in Merchant Kit, in the words one of the theme's parts shows, with its dates the short way ("Jan 6").
-  While the notice runs, `notice` is the announcement's line: when orders placed during the vacation ship, or when
-  checkout closes and opens again if orders are paused. While the store is away, `ships` is the ships row's title
-  ("Ships Jan 6", or "Checkout opens Jan 5" when orders are paused), `away` its detail, and `cart` the cart's Shipping
-  row ("Shipping, ships Jan 6"). Renders nothing at other times, or without a vacation. See docs/shopify-vacation.md.
-  Shopify puts a line break before a rendered snippet's output, so strip what you capture.
+  The vacation set in Merchant Kit, in the words one of the theme's parts shows, with its dates the short way ("Jan 6")
+  and a no-break space between month and day, so a line never wraps between them. While the notice runs, `notice` is
+  the announcement's line: when orders placed during the vacation ship, or when checkout closes and opens again if
+  orders are paused. While the store is away, `ships` is the ships row's title ("Ships Jan 6", or "Checkout opens Jan 5"
+  when orders are paused), `away` its detail, and `cart` the cart's Shipping row ("Shipping, ships Jan 6"). While away
+  with orders still coming in, `ready` is the pickup row's detail ("Ready Jan 6") and `delivery` the local delivery
+  row's ("From Jan 6"); with orders paused, those rows don't show, so these say nothing. Renders nothing at other
+  times, or without a vacation. See docs/shopify-vacation.md. Shopify puts a line break before a rendered snippet's
+  output, so strip what you capture.
 
-  @param {string} text - Which words: `notice`, `ships`, `away` or `cart`.
+  @param {string} text - Which words: `notice`, `ships`, `away`, `cart`, `ready` or `delivery`.
 
   @example
   {%- capture vacation_ships -%}{%- render 'vacation-text', text: 'ships' -%}{%- endcapture -%}
@@ -19,10 +22,11 @@
   assign phase = phase | strip
   if phase == 'soon' or phase == 'away'
     assign vacation = shop.metafields['app--459324915713'].vacation.value
-    assign starts = vacation.startsOn | date: '%s' | plus: 43200 | date: '%b %-d'
-    assign ends = vacation.endsOn | date: '%s' | plus: 43200 | date: '%b %-d'
-    assign opens = vacation.endsOn | date: '%s' | plus: 129600 | date: '%b %-d'
-    assign ships = vacation.shipsOn | date: '%s' | plus: 43200 | date: '%b %-d'
+    assign short = '%b %-d'
+    assign starts = vacation.startsOn | date: '%s' | plus: 43200 | date: short
+    assign ends = vacation.endsOn | date: '%s' | plus: 43200 | date: short
+    assign opens = vacation.endsOn | date: '%s' | plus: 129600 | date: short
+    assign ships = vacation.shipsOn | date: '%s' | plus: 43200 | date: short
     assign paused = false
     if vacation.orders == 'pause'
       assign paused = true
@@ -31,7 +35,7 @@
       if paused and phase == 'soon'
         echo 'general.vacation.paused_soon' | t: starts: starts, ends: ends
       elsif paused
-        echo 'general.vacation.paused_away' | t: ends: ends, opens: opens
+        echo 'general.vacation.paused_away' | t: opens: opens
       elsif phase == 'soon'
         echo 'general.vacation.keep_soon' | t: starts: starts, ends: ends, ships: ships
       else
@@ -46,13 +50,21 @@
             echo 'general.vacation.ships' | t: date: ships
           endif
         when 'away'
-          echo 'general.vacation.away_through' | t: date: ends
+          echo 'general.vacation.closed' | t
         when 'cart'
           if paused
             echo 'general.vacation.opens' | t: date: opens
           else
             echo 'general.vacation.cart_ships' | t: date: ships
           endif
+        when 'ready'
+          unless paused
+            echo 'general.vacation.ready' | t: date: ships
+          endunless
+        when 'delivery'
+          unless paused
+            echo 'general.vacation.delivers_from' | t: date: ships
+          endunless
       endcase
     endif
   endif

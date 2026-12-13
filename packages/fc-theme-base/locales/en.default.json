@@ -49,6 +49,9 @@
       "unlocked": "Every reward unlocked",
       "free_shipping": "Free US shipping",
       "or": "or",
+      "and": "and",
+      "count_except": "{{ collections }} items don't count toward free gifts.",
+      "count_only": "Only {{ collections }} items count toward free gifts.",
       "gift_choice": "Choice of {{ total }} gifts",
       "free_gift": "a free {{ gift }}",
       "free_gift_set": "free {{ gift }}",
@@ -82,11 +85,13 @@
       "keep_soon": "Orders placed {{ starts }} to {{ ends }} ship {{ ships }}.",
       "keep_away": "Orders placed now ship {{ ships }}.",
       "paused_soon": "Checkout closes {{ starts }} to {{ ends }}.",
-      "paused_away": "We're away through {{ ends }}. Checkout opens again {{ opens }}.",
+      "paused_away": "We're closed. Checkout opens again {{ opens }}.",
       "ships": "Ships {{ date }}",
       "opens": "Checkout opens {{ date }}",
-      "away_through": "We're away through {{ date }}",
-      "cart_ships": "Shipping, ships {{ date }}"
+      "closed": "We're closed",
+      "cart_ships": "Shipping, ships {{ date }}",
+      "ready": "Ready {{ date }}",
+      "delivers_from": "From {{ date }}"
     }
   },
   "newsletter": {

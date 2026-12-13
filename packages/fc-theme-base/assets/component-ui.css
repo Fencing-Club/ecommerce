@@ -2476,6 +2476,15 @@ a.ui-rating__count:hover { color: var(--foreground); }
   margin-block: calc((var(--text-sm) * var(--text-sm--line-height) - 1.6rem) / 2);
   color: #008236; /* green-700 */
 }
+.ui-reward-progress__head { display: flex; flex-direction: column; gap: var(--spacing-0-5); }
+/* The note on items that don't count toward gifts lines up with the message's text, past its icon. */
+.ui-reward-progress__note {
+  margin: 0;
+  padding-inline-start: calc(1.6rem + var(--spacing-2));
+  color: var(--muted-foreground);
+  font-size: 1.3rem;
+  line-height: 1.4;
+}
 .ui-reward-progress__meter { position: relative; height: var(--marker); }
 .ui-reward-progress__meter::before,
 .ui-reward-progress__fill {

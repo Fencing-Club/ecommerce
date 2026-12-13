@@ -6,7 +6,7 @@
   Socks or Point Tape, or a choice of 4 free gifts. Names show as typed, and only gifts that can be given count
   (`cart-gift-stocked`). Prints nothing when the tier has none. The text isn't escaped.
 
-  @param {number} amount - The tier's minimum total, in cents.
+  @param {number} amount - The tier's amount in the cart's currency, in cents (`cart-gift-amount`).
   @param {boolean} [message] - Word it for the rewards message.
 
   @example
@@ -17,8 +17,11 @@
   assign count = 0
   assign items = 1
   for tier in shop.metafields['app--459324915713']['storefront-rewards'].value.gifts.tiers
-    assign minimum = tier.minimum | times: 100 | round
-    if minimum == amount
+    capture tier_amount
+      render 'cart-gift-amount', tier: tier
+    endcapture
+    assign tier_amount = tier_amount | strip | plus: 0
+    if tier_amount == amount
       for gift in tier.gifts
         capture stocked
           render 'cart-gift-stocked', gift: gift
@@ -48,20 +51,10 @@
   elsif count > 0
     assign names = names | remove_first: '|~|' | split: '|~|'
     assign or_word = 'general.rewards.or' | t
-    assign label = ''
-    for name in names
-      assign name = name | strip
-      if forloop.first
-        assign label = name
-      elsif forloop.last
-        if names.size > 2
-          assign label = label | append: ','
-        endif
-        assign label = label | append: ' ' | append: or_word | append: ' ' | append: name
-      else
-        assign label = label | append: ', ' | append: name
-      endif
-    endfor
+    capture label
+      render 'list-words', items: names, word: or_word
+    endcapture
+    assign label = label | strip
     if message == blank
       echo label
     elsif count > 1

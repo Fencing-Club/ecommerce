@@ -319,9 +319,9 @@ customElements.define('menu-drawer', MenuDrawer);
 class HeaderDrawer extends MenuDrawer {
   constructor() {
     super();
-    // The header's promo and utility rows come back only once the drawer has slid away, so it doesn't jump while it closes.
+    // Closing pins the drawer where it opened, so it can slide away without moving; it lets go once it's gone.
     this.mainDetailsToggle.addEventListener('toggle', () => {
-      if (!this.mainDetailsToggle.open) this.header?.classList.remove('menu-open');
+      if (!this.mainDetailsToggle.open) this.mainDetailsToggle.classList.remove('menu-closing');
     });
     // On phones and tablets the drawer is the menu, so its links go in once the page is idle, not on the first tap.
     if (!window.matchMedia('(max-width: 989px)').matches) return;
@@ -333,6 +333,7 @@ class HeaderDrawer extends MenuDrawer {
 
   openMenuDrawer(summaryElement) {
     this.renderContent();
+    this.mainDetailsToggle.classList.remove('menu-closing');
     this.header = this.header || document.querySelector('.section-header');
     this.borderOffset =
       this.borderOffset || this.closest('.header-wrapper').classList.contains('header-wrapper--border-bottom') ? 1 : 0;
@@ -363,6 +364,14 @@ class HeaderDrawer extends MenuDrawer {
 
   closeMenuDrawer(event, elementToFocus) {
     if (!elementToFocus) return;
+    // The header's promo and utility rows come back as the drawer starts to close, so the page moves with the tap or
+    // key press, which browsers don't count as a layout shift. The pinned drawer stays put over them as it slides away.
+    if (this.mainDetailsToggle.open) {
+      const drawerTop = this.mainDetailsToggle.querySelector('.menu-drawer').getBoundingClientRect().top;
+      this.style.setProperty('--menu-drawer-top', `${drawerTop}px`);
+      this.mainDetailsToggle.classList.add('menu-closing');
+    }
+    this.header?.classList.remove('menu-open');
     super.closeMenuDrawer(event, elementToFocus);
     window.removeEventListener('resize', this.onResize);
   }
