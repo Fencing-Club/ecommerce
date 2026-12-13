@@ -53,10 +53,14 @@ A card's first photo loads when it nears the screen. The collection grid and sea
 their first page right away, and the first card's photo at high priority and preloaded (`image_fetchpriority: 'high'`,
 `image_preload: true`), since it is the largest image on screen when the page opens.
 
-The photos after the first render without their source. Pointing at the photos, touching them or tabbing in gives the
-next one its source; an arrow, a swipe or a color among them gives the rest theirs, still lazy, so only the ones near
-the photo in view download. Lazy loading alone isn't enough: the browser loads lazy photos beside the one in view in a
-scroller, so every card on screen would download several photos at once.
+The card renders only its first photo. The others come as data, a `<script type="application/json" data-card-photos>`
+with each photo's address and alt text, so a page of cards stays small. Until they're built, the track keeps room for
+them (`--photos`), so a swipe can start on the first touch.
+
+Pointing at the photos, touching them or tabbing in builds the others without their sources and gives the next one its
+source; an arrow, a swipe or a color among them gives the rest theirs, still lazy, so only the ones near the photo in
+view download. Lazy loading alone isn't enough: the browser loads lazy photos beside the one in view in a scroller, so
+every card on screen would download several photos at once.
 
 ## Quick add and quick view
 

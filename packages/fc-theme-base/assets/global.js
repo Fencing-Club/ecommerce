@@ -325,8 +325,15 @@ class HeaderDrawer extends MenuDrawer {
     });
     // On phones and tablets the drawer is the menu, so its links go in once the page is idle, not on the first tap.
     if (!window.matchMedia('(max-width: 989px)').matches) return;
+    // The drawer's pickers are copies of the header's, so while the shopper has one of those open, the drawer waits for
+    // its first tap instead, which closes it.
+    const render = () => {
+      if (!this.closest('.header-wrapper')?.querySelector('.header-utility__localization [aria-expanded="true"]')) {
+        this.renderContent();
+      }
+    };
     const renderWhenIdle = () =>
-      'requestIdleCallback' in window ? requestIdleCallback(() => this.renderContent()) : setTimeout(() => this.renderContent(), 200);
+      'requestIdleCallback' in window ? requestIdleCallback(render) : setTimeout(render, 200);
     if (document.readyState === 'complete') renderWhenIdle();
     else window.addEventListener('load', renderWhenIdle, { once: true });
   }
@@ -352,14 +359,90 @@ class HeaderDrawer extends MenuDrawer {
     document.body.classList.add(`overflow-hidden-${this.dataset.breakpoint}`);
   }
 
-  // The drawer's menu waits in a template until the drawer first opens; the mega menu carries the same links.
+  // The drawer's menu waits in a template until the drawer first opens; the mega menu carries the same links. The
+  // template holds them as a plain list, built here into the drawer's submenus, and the drawer's language and country
+  // pickers are copies of the header's own.
   renderContent() {
     const template = this.querySelector('template[data-menu-drawer-content]');
     if (!template) return;
     const container = template.parentElement;
-    template.replaceWith(template.content.cloneNode(true));
+    const content = template.content.cloneNode(true);
+    const caret = content.querySelector('[data-menu-drawer-caret]');
+    caret.remove();
+    caret.removeAttribute('data-menu-drawer-caret');
+    const links = content.querySelector('[data-menu-drawer-links]');
+    links.replaceWith(this.buildMenu(links, caret));
+    content.querySelector('.menu-drawer__localization').append(this.copyLocalizationForms());
+    template.replaceWith(content);
     initDetailsSummaries(container);
     this.bindEvents(container);
+  }
+
+  /**
+   * Builds the drawer's menu from the template's list: a link stays a link, and an item with links under it becomes a
+   * submenu that opens in place, with the caret after its name. The top level's submenus hold an inner wrapper.
+   */
+  buildMenu(list, caret, path = '') {
+    const itemClass = 'menu-drawer__menu-item list-menu__item link link--text focus-inset';
+    const menu = document.createElement('ul');
+    menu.className = path ? 'menu-drawer__menu list-menu' : 'menu-drawer__menu has-submenu list-menu';
+    menu.setAttribute('role', 'list');
+    if (path) menu.tabIndex = -1;
+    [...list.children].forEach((source, index) => {
+      const item = document.createElement('li');
+      const [label, sublist] = source.children;
+      if (!sublist) {
+        label.className = itemClass;
+        label.classList.toggle('menu-drawer__menu-item--active', label.hasAttribute('aria-current'));
+        item.append(label);
+      } else {
+        const id = path ? `${path}-${index + 1}` : `${index + 1}`;
+        const details = document.createElement('details');
+        details.id = `Details-menu-drawer-menu-item-${id}`;
+        const summary = document.createElement('summary');
+        summary.className = itemClass;
+        summary.classList.toggle('menu-drawer__menu-item--active', source.hasAttribute('data-active'));
+        summary.append(label, caret.cloneNode(true));
+        const submenu = document.createElement('div');
+        submenu.id = `MenuDrawer-submenu-${id}`;
+        submenu.className = 'menu-drawer__submenu has-submenu gradient motion-reduce';
+        const childMenu = this.buildMenu(sublist, caret, id);
+        if (path) {
+          submenu.append(childMenu);
+        } else {
+          submenu.tabIndex = -1;
+          const inner = document.createElement('div');
+          inner.className = 'menu-drawer__inner-submenu';
+          inner.append(childMenu);
+          submenu.append(inner);
+        }
+        details.append(summary, submenu);
+        item.append(details);
+      }
+      menu.append(item);
+    });
+    return menu;
+  }
+
+  // The header's language and country pickers, copied for the drawer: the header hides its own row while the drawer is
+  // open. Their ids start Utility, and the copies' start Drawer, including those in the country list's template. The
+  // copies go through a template, as the drawer's menu does, so they start up only once they're in the drawer.
+  copyLocalizationForms() {
+    const forms = this.closest('.header-wrapper').querySelectorAll('.header-utility__localization > localization-form');
+    const copies = document.createElement('template');
+    copies.innerHTML = [...forms].map((form) => form.outerHTML).join('');
+    const elementsIn = (root) =>
+      [...root.querySelectorAll('*')].flatMap((element) =>
+        element instanceof HTMLTemplateElement ? [element, ...elementsIn(element.content)] : [element]
+      );
+    for (const form of copies.content.children) form.removeAttribute('data-prevent-hide');
+    for (const element of elementsIn(copies.content)) {
+      for (const name of ['id', 'aria-controls', 'aria-describedby']) {
+        const value = element.getAttribute(name);
+        if (value) element.setAttribute(name, value.replace(/(^|\s)Utility/g, '$1Drawer'));
+      }
+    }
+    return copies.content;
   }
 
   closeMenuDrawer(event, elementToFocus) {

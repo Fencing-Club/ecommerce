@@ -81,7 +81,15 @@
   class="ui-product-card ui-product-card--{{ variant }}{% if sold_out %} ui-product-card--sold-out{% endif %}"
   {{ block_attributes }}
 >
-  <product-card-gallery class="ui-product-card__media" data-photos="{{ photo_count }}">
+  {%- comment -%}
+    --photos is how many photos the card has, which the track keeps room for until it builds the later ones.
+  {%- endcomment -%}
+  <product-card-gallery
+    class="ui-product-card__media"
+    {% if photo_count > 1 %}
+      style="--photos: {{ photo_count }}"
+    {% endif %}
+  >
     <a
       class="ui-product-card__track"
       href="{{ card_url }}"
@@ -101,46 +109,23 @@
           fetchpriority="{{ image_fetchpriority }}"
         >
       {%- elsif photo_count > 0 -%}
-        {%- for media in card_images limit: photo_count -%}
-          {%- liquid
-            assign photo = media.preview_image | default: media
-            # A filter inside image_tag's arguments would end them, so the alt text is worked out first.
-            assign photo_alt = photo.alt | default: card_title
-          -%}
-          {%- if forloop.first -%}
-            {{
-              photo
-              | image_url: width: image_width
-              | image_tag:
-                class: 'ui-product-card__image',
-                widths: image_widths,
-                sizes: image_sizes,
-                alt: photo_alt,
-                loading: image_loading,
-                fetchpriority: image_fetchpriority,
-                preload: image_preload
-            }}
-          {%- else -%}
-            {%- comment -%}
-              Later photos wait without their source until the shopper reaches for the photos, which
-              product-card-gallery.js watches for. Lazy loading alone isn't enough: the browser loads lazy photos
-              beside the one in view in a scroller, so every card would download several at once.
-            {%- endcomment -%}
-            {%- capture waiting_photo -%}
-              {{
-                photo
-                | image_url: width: image_width
-                | image_tag:
-                  class: 'ui-product-card__image',
-                  widths: image_widths,
-                  sizes: image_sizes,
-                  alt: photo_alt,
-                  loading: 'lazy'
-              }}
-            {%- endcapture -%}
-            {{ waiting_photo | replace: ' srcset="', ' data-srcset="' | replace: ' src="', ' data-src="' }}
-          {%- endif -%}
-        {%- endfor -%}
+        {%- liquid
+          assign photo = card_images.first.preview_image | default: card_images.first
+          # A filter inside image_tag's arguments would end them, so the alt text is worked out first.
+          assign photo_alt = photo.alt | default: card_title
+        -%}
+        {{
+          photo
+          | image_url: width: image_width
+          | image_tag:
+            class: 'ui-product-card__image',
+            widths: image_widths,
+            sizes: image_sizes,
+            alt: photo_alt,
+            loading: image_loading,
+            fetchpriority: image_fetchpriority,
+            preload: image_preload
+        }}
       {%- elsif product.featured_image -%}
         {%- assign featured_alt = product.featured_image.alt | default: card_title -%}
         {{
@@ -158,6 +143,27 @@
         {%- render 'ui-product-placeholder', class: 'ui-product-card__placeholder', icon_size: 32 -%}
       {%- endif -%}
     </a>
+
+    {%- if photo_count > 1 -%}
+      {%- comment -%}
+        The later photos come as data, not as elements, so a page of cards stays small. product-card-gallery.js builds
+        them, still without their sources, when the shopper reaches for the photos, and gives each its source when it's
+        needed: lazy loading alone isn't enough, since the browser loads lazy photos beside the one in view in a
+        scroller, so every card would download several at once. Each photo's srcset is its src at each of the widths.
+      {%- endcomment -%}
+      <script type="application/json" data-card-photos>
+        {"sizes":{{ image_sizes | json }},"widths":{{ image_widths | json }},"photos":[
+        {%- for media in card_images offset: 1 -%}
+          {%- liquid
+            assign photo = media.preview_image | default: media
+            assign photo_alt = photo.alt | default: card_title
+          -%}
+          {"src":{{ photo | image_url: width: image_width | json }},"alt":{{ photo_alt | json }}}
+          {%- unless forloop.last %},{% endunless -%}
+        {%- endfor -%}
+        ]}
+      </script>
+    {%- endif -%}
 
     {%- unless variant == 'search' -%}
       {%- capture protection_badge -%}{%- render 'ui-protection-badge', product: product -%}{%- endcapture -%}

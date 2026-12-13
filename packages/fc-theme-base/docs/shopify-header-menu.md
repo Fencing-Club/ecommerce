@@ -4,10 +4,11 @@ The header renders the main menu twice: the mega menu (`snippets/header-mega-men
 drawer (`snippets/header-drawer.liquid`) for phones and tablets. CSS shows one or the other.
 
 The mega menu is always on the page, so its links are the ones search engines follow. The drawer keeps its copy of
-the menu, with its language and country pickers, inside a `<template>`. `HeaderDrawer` in `assets/global.js` builds
-the menu and wires its submenus once the page is idle on phones and tablets, where the drawer is the menu, so the first
-tap only slides it in. Desktops build it only if the drawer opens. Either way the parsed page skips several hundred
-elements.
+the menu inside a `<template>`, as a plain list of the same `<a href>` links, with one copy of the caret icon.
+`HeaderDrawer` in `assets/global.js` builds that list into the drawer's submenus and wires them once the page is idle
+on phones and tablets, where the drawer is the menu, so the first tap only slides it in. Desktops build it only if the
+drawer opens. The drawer's language and country pickers are copies of the utility row's, made at the same time, with
+ids that start `Drawer` where the row's start `Utility`. Either way the parsed page skips several hundred elements.
 
 Anything that reads the drawer's menu has to wait for it to be built, or call `renderContent()` on the `header-drawer`
 first.
