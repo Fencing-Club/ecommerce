@@ -280,6 +280,12 @@ export function IssuesPage({ api }: { api: AdminApi }) {
   const hasResults = view.summary.checked > 0
   const behindPassword = view.latest?.status === "password" && !view.running
   const firstCheck = Boolean(view.running) && !hasResults
+  const resumesAt = view.running?.resumesAt ?? null
+  // A check Shopify asked to slow down says when it reads again, in the shop's time.
+  const waitingUntil =
+    resumesAt !== null && resumesAt > now
+      ? api.i18n.formatDate(new Date(resumesAt), { timeZone, hour: "numeric", minute: "2-digit" })
+      : null
   const running = Boolean(view.running) || starting
   const issues = issuesOfType(view.issues, pageType)
   const context: ListContext = {
@@ -352,11 +358,17 @@ export function IssuesPage({ api }: { api: AdminApi }) {
         <s-section>
           <s-stack gap="base">
             <s-stack direction="inline" gap="small-200" alignItems="center">
-              <s-spinner size="base" accessibilityLabel={t("status.progress")} />
+              {waitingUntil ? (
+                <s-icon type="clock" tone="neutral" />
+              ) : (
+                <s-spinner size="base" accessibilityLabel={t("status.progress")} />
+              )}
               <s-text>
-                {t("status.firstCheck", {
-                  count: Math.max(1, Math.ceil((view.running.planned - view.running.done) / 100))
-                })}
+                {waitingUntil
+                  ? t("status.firstCheckWaiting", { time: waitingUntil })
+                  : t("status.firstCheck", {
+                      count: Math.max(1, Math.ceil((view.running.planned - view.running.done) / 100))
+                    })}
               </s-text>
             </s-stack>
             <s-progress
@@ -371,7 +383,7 @@ export function IssuesPage({ api }: { api: AdminApi }) {
       {hasResults ? (
         <s-section>
           <s-stack gap="base">
-            <CheckStatus t={t} view={view} when={when} />
+            <CheckStatus t={t} view={view} when={when} waitingUntil={waitingUntil} />
             <Stats t={t} view={view} />
             {view.chart.daysWithResults >= chartDays ? (
               <>
@@ -602,14 +614,33 @@ const dateOnly = (when: (time: number) => string, time: number) =>
     .replace(/^on /, "")
     .replace(/ at .*$/, "")
 
-function CheckStatus({ t, view, when }: { t: Translate; view: IssuesView; when(time: number): string }) {
+function CheckStatus({
+  t,
+  view,
+  when,
+  waitingUntil
+}: {
+  t: Translate
+  view: IssuesView
+  when(time: number): string
+  /** The time a check Shopify asked to slow down reads again, while it waits. */
+  waitingUntil: string | null
+}) {
   const { running, latest, pageCount } = view
   if (running) {
     return (
       <s-stack gap="small-200">
         <s-stack direction="inline" gap="small-200" alignItems="center">
-          <s-spinner size="base" accessibilityLabel={t("status.progress")} />
-          <s-text>{t("status.checking", { done: running.done, count: running.planned })}</s-text>
+          {waitingUntil ? (
+            <s-icon type="clock" tone="neutral" />
+          ) : (
+            <s-spinner size="base" accessibilityLabel={t("status.progress")} />
+          )}
+          <s-text>
+            {waitingUntil
+              ? t("status.waiting", { done: running.done, count: running.planned, time: waitingUntil })
+              : t("status.checking", { done: running.done, count: running.planned })}
+          </s-text>
         </s-stack>
         <s-progress value={running.done} max={Math.max(1, running.planned)} accessibilityLabel={t("status.progress")} />
       </s-stack>

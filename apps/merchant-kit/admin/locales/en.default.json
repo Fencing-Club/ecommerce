@@ -1382,10 +1382,12 @@
         },
         "unreachableNote": "Pages that didn't load keep their last result. A page that's gone (404) leaves the list.",
         "checking": "Checking {{done}} of {{count}} pages",
+        "waiting": "Paused at {{done}} of {{count}} pages until {{time}}. Shopify asked Merchant Kit to slow down.",
         "firstCheck": {
           "one": "Running your first check. Results in about 1 minute.",
           "other": "Running your first check. Results in about {{count}} minutes."
         },
+        "firstCheckWaiting": "Your first check is paused until {{time}}. Shopify asked Merchant Kit to slow down.",
         "progress": "Check progress"
       },
       "summary": {

@@ -28,6 +28,7 @@ import {
 } from "../../shared/pageMarkup"
 import { sectionNames, writingScript } from "../../shared/themeScripts"
 import { isBusy, retryAfter } from "./busyStore"
+import { type Signer, storefrontSigner, visit } from "./crawlerSignatures"
 import { chunks, database } from "./db"
 import {
   structuredDataChecks as checks,
@@ -68,9 +69,12 @@ const alertEvery = 20 * 60 * 60 * 1000
 
 const userAgent = "Merchant Kit structured data check"
 
-/** A storefront page, fetched as a visitor would, with the password's cookie when the store is closed. */
-const load = (url: string, cookie: string | undefined) =>
-  fetch(url, { headers: { "user-agent": userAgent, ...(cookie ? { cookie } : {}) }, redirect: "follow" })
+/**
+ * A storefront page, fetched as a visitor would, with the password's cookie when the store is closed, and signed for
+ * its host so Shopify doesn't throttle the check.
+ */
+const load = (url: string, cookie: string | undefined, sign: Signer) =>
+  visit(url, { "user-agent": userAgent, ...(cookie ? { cookie } : {}) }, sign)
 
 /** A closed store sends every page to /password. */
 const isPasswordPage = (response: Response) => new URL(response.url).pathname.startsWith("/password")
@@ -109,8 +113,8 @@ function busy(url: string, response: Response, waits = checkWait): Busy | undefi
   return { status: "busy", wait: Math.min(waits.most, Math.max(waits.least, wait)) }
 }
 
-/** The storefront's address, and the cookie its password gives, when the store is closed. */
-export type Storefront = { origin: string; cookie: string | undefined }
+/** The storefront's address, the cookie its password gives when the store is closed, and the signer for its requests. */
+export type Storefront = { origin: string; cookie: string | undefined; sign: Signer }
 
 export type StorefrontAccess =
   | { status: "open"; storefront: Storefront }
@@ -120,15 +124,17 @@ export type StorefrontAccess =
 
 /**
  * Opens the storefront as a visitor: its own domain, from where the myshopify address sends visitors, and, for a store
- * behind a password, the cookie typing the password gives. A busy store's wait follows `waits`: a check's by default.
+ * behind a password, the cookie typing the password gives. Every request is signed with `sign`. A busy store's wait
+ * follows `waits`: a check's by default.
  */
 export async function openStorefront(
   shop: string,
   password: string | null,
+  sign: Signer,
   waits = checkWait
 ): Promise<StorefrontAccess> {
   const homeUrl = `https://${shop}/`
-  const home = await load(homeUrl, undefined).catch((error: unknown) => unreadable(homeUrl, error))
+  const home = await load(homeUrl, undefined, sign).catch((error: unknown) => unreadable(homeUrl, error))
   if (!home) {
     return { status: "unreachable" }
   }
@@ -142,7 +148,7 @@ export async function openStorefront(
       unreadable(homeUrl, home)
       return { status: "unreachable" }
     }
-    return { status: "open", storefront: { origin, cookie: undefined } }
+    return { status: "open", storefront: { origin, cookie: undefined, sign } }
   }
   if (!password) {
     return { status: "password", wrong: false }
@@ -150,7 +156,11 @@ export async function openStorefront(
   const login = await fetch(`${origin}/password`, {
     method: "POST",
     redirect: "manual",
-    headers: { "user-agent": userAgent, "content-type": "application/x-www-form-urlencoded" },
+    headers: {
+      "user-agent": userAgent,
+      "content-type": "application/x-www-form-urlencoded",
+      ...sign(`${origin}/password`)
+    },
     body: new URLSearchParams({ form_type: "storefront_password", utf8: "✓", password })
   }).catch((error: unknown) => unreadable(`${origin}/password`, error))
   if (!login) {
@@ -170,7 +180,7 @@ export async function openStorefront(
     return { status: "password", wrong: true }
   }
   // Which cookie holds the password is Shopify's business, so the home page answers whether the cookies opened it.
-  const opened = await load(`${origin}/`, cookie).catch((error: unknown) => unreadable(`${origin}/`, error))
+  const opened = await load(`${origin}/`, cookie, sign).catch((error: unknown) => unreadable(`${origin}/`, error))
   if (!opened) {
     return { status: "unreachable" }
   }
@@ -180,16 +190,16 @@ export async function openStorefront(
   }
   return isPasswordPage(opened)
     ? { status: "password", wrong: true }
-    : { status: "open", storefront: { origin, cookie } }
+    : { status: "open", storefront: { origin, cookie, sign } }
 }
 
 /**
  * The pages a store's sitemap lists, the home page first, null when the sitemap can't be read, or busy when Shopify
  * asks the check to wait.
  */
-export async function listPages({ origin, cookie }: Storefront): Promise<ListedPage[] | Busy | null> {
+export async function listPages({ origin, cookie, sign }: Storefront): Promise<ListedPage[] | Busy | null> {
   const indexUrl = `${origin}/sitemap.xml`
-  const index = await load(indexUrl, cookie).catch((error: unknown) => unreadable(indexUrl, error))
+  const index = await load(indexUrl, cookie, sign).catch((error: unknown) => unreadable(indexUrl, error))
   if (!index) {
     return null
   }
@@ -203,7 +213,7 @@ export async function listPages({ origin, cookie }: Storefront): Promise<ListedP
   const root = readSitemap(await index.text(), origin)
   const listed = [...root.pages]
   for (const location of ownSitemaps(root.sitemaps, origin).slice(0, maxSitemaps)) {
-    const file = await load(location, cookie).catch((error: unknown) => unreadable(location, error))
+    const file = await load(location, cookie, sign).catch((error: unknown) => unreadable(location, error))
     const fileBusy = file ? busy(location, file) : undefined
     if (fileBusy) {
       return fileBusy
@@ -426,7 +436,7 @@ export async function readPage(
   page: { path: string; kind: PageKind }
 ): Promise<PageRead | Busy> {
   const url = `${storefront.origin}${page.path}`
-  const response = await load(url, storefront.cookie).catch((error: unknown) => unreadable(url, error))
+  const response = await load(url, storefront.cookie, storefront.sign).catch((error: unknown) => unreadable(url, error))
   if (!response) {
     return { outcome: "unreachable" }
   }
@@ -627,8 +637,11 @@ export async function continueCheck(env: Env, message: CheckMessage, now = Date.
   if (!check || check.status !== "running") {
     return
   }
+  if (check.resumesAt) {
+    await db.update(checks).set({ resumesAt: null }).where(eq(checks.id, check.id))
+  }
   const { storefrontPassword } = await shopSettings(env, check.shop)
-  const access = await openStorefront(check.shop, storefrontPassword)
+  const access = await openStorefront(check.shop, storefrontPassword, await storefrontSigner(env, check.shop, now))
   if (access.status === "busy") {
     await readLater(env, check, message, access.wait, now)
     return
@@ -710,8 +723,9 @@ export async function continueCheck(env: Env, message: CheckMessage, now = Date.
 }
 
 /**
- * Sends the check's message again once a busy store should answer. A check that has run past the two hours a check
- * gets ends as failed instead, so a store that stays busy doesn't keep it going.
+ * Sends the check's message again once a busy store should answer, and keeps when, so the admin can say the check is
+ * waiting. A check that has run past the two hours a check gets ends as failed instead, so a store that stays busy
+ * doesn't keep it going.
  */
 async function readLater(
   env: Env,
@@ -724,6 +738,10 @@ async function readLater(
     await endCheck(env, check.id, "failed", now)
     return
   }
+  await database(env)
+    .update(checks)
+    .set({ resumesAt: new Date(now + wait * 1000) })
+    .where(eq(checks.id, check.id))
   await env.CHECKS.send(message, { delaySeconds: wait })
 }
 

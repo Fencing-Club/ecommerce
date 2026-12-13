@@ -65,7 +65,8 @@ The Worker acts for a shop with its expiring offline access token, which Shopify
   using it when it has expired, which brings a new refresh token too, so the daily run keeps a quiet shop connected.
   When Shopify turns a refresh token down, the Worker drops the shop's tokens, and the next admin page connects it
   again.
-- **Storage:** each shop's tokens sit in the `TOKENS` KV namespace under `shop:<domain>`. The app's client secret is
+- **Storage:** each shop's tokens sit in the `TOKENS` KV namespace under `shop:<domain>`, and its
+  [crawler signatures](structured-data-issues.md#signed-requests) under `crawler:<domain>`. The app's client secret is
   the Worker secret `SHOPIFY_CLIENT_SECRET`; it signs ID tokens and app proxy requests, and asks for tokens.
   Everything else the Worker keeps is in [its database](database.md).
 

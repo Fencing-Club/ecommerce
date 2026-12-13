@@ -10,10 +10,10 @@ file (Structured data / Desktop / Issues, with its phone board and state cards).
 - **Banners**: the embed is off in the live theme (or was turned off by a theme publish), with a link to the theme
   editor at the embed; or the last check failed, with how old the results are.
 - **Store password**: for a store behind a password, a field to enter it and start checks.
-- **Summary**: when the last check ran and how many pages it read, a progress bar while one runs, and pages with
-  errors, with warnings and with no issues. The chart shows pages by result each day over 7, 30 or 90 days, with
-  theme publishes marked; **Show as table** gives the same numbers as a table. The chart's days are a slider for the
-  keyboard.
+- **Summary**: when the last check ran and how many pages it read, a progress bar while one runs, with the time it
+  continues while Shopify has paused it, and pages with errors, with warnings and with no issues. The chart shows pages
+  by result each day over 7, 30 or 90 days, with theme publishes marked; **Show as table** gives the same numbers as a
+  table. The chart's days are a slider for the keyboard.
 - **Issues**: errors then warnings, worst first, each with its title, what it means, how many pages and when it was
   first found, where it comes from (naming the theme files behind it, when the check found them), and the fix: a link
   to the product, or for several the bulk editor with just those products (a variant field such as the barcode opens

@@ -297,7 +297,9 @@ export const structuredDataChecks = sqliteTable(
     themeId: text("theme_id"),
     embedOn: integer("embed_on", { mode: "boolean" }),
     /** Whether the stored storefront password was refused. */
-    wrongPassword: integer("wrong_password", { mode: "boolean" }).notNull().default(false)
+    wrongPassword: integer("wrong_password", { mode: "boolean" }).notNull().default(false),
+    /** When a check that Shopify asked to slow down reads again, while it waits. */
+    resumesAt: time("resumes_at")
   },
   (table) => [index("structured_data_checks_shop_started").on(table.shop, table.startedAt)]
 )
