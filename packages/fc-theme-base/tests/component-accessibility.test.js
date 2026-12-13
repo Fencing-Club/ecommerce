@@ -194,6 +194,59 @@ describe('component accessibility contracts', () => {
     expect(masks.getAttribute('aria-expanded')).toBe('true');
     expect(drawer.querySelector('a[href="/collections/epee-masks"]')).not.toBeNull();
   });
+  it("gives the phone menu its own copy of the header's country picker", () => {
+    const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    registerShopifyLiquid(engine, { readAsset: name => readFileSync(resolve('assets', name), 'utf8') });
+    const country = (iso_code, name, currency) => ({ iso_code, name, currency: { iso_code: currency, symbol: '$' } });
+    const countries = [country('US', 'United States', 'USD'), country('CA', 'Canada', 'CAD')];
+    const localization = { country: countries[0], available_countries: countries, available_languages: [] };
+    const menu = { links: [{ title: 'Masks', handle: 'masks', url: '/collections/masks', links: [] }] };
+    const globals = { section: { settings: { menu } }, settings: {}, localization };
+    const picker = engine.renderFileSync('country-localization', { localPosition: 'UtilityCountry' }, { globals });
+    const isolated = new Window({ url: 'https://example.test/' });
+    isolated.document.body.innerHTML = `<div class="section-header"><div class="header-wrapper">
+      <div class="header-utility__localization"><localization-form data-prevent-hide><form id="UtilityCountryForm"><h2 id="UtilityCountryLabel">Country/region</h2>${picker}</form></localization-form></div>
+      ${engine.renderFileSync('header-drawer', {}, { globals })}</div></div>`;
+    // happy-dom starts custom elements before their children are in, which the picker's script can't take, so this
+    // leaves the picker unscripted and checks the names and ids that tie each copy to its own parts.
+    isolated.eval(['constants.js', 'pubsub.js', 'global.js'].map(name => readFileSync(resolve('assets', name), 'utf8')).join('\n'));
+    const drawer = isolated.document.querySelector('header-drawer');
+    drawer.querySelector('summary').click();
+
+    const copy = drawer.querySelector('.menu-drawer__localization localization-form');
+    expect(copy.hasAttribute('data-prevent-hide')).toBe(false);
+    const button = copy.querySelector('button');
+    expect(copy.querySelector(`#${button.getAttribute('aria-describedby')}`).textContent).toBe('Country/region');
+    const list = copy.querySelector('template[data-country-list]').content.querySelector(`#${button.getAttribute('aria-controls')}`);
+    expect([...list.querySelectorAll('.country')].map(name => name.textContent.replace(/\s+/g, ' '))).toEqual(['United States (USD $)', 'Canada (CAD $)']);
+    // The header's own picker keeps its ids, so each picker names and opens only its own list.
+    const own = isolated.document.querySelector('.header-utility__localization button');
+    expect(own.getAttribute('aria-controls')).not.toBe(button.getAttribute('aria-controls'));
+    expect(isolated.document.querySelectorAll(`[id="${button.getAttribute('aria-describedby')}"]`)).toHaveLength(1);
+  });
+  it("builds the phone menu once the page is idle, unless the shopper has the header's picker open", async () => {
+    const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    registerShopifyLiquid(engine, { readAsset: name => readFileSync(resolve('assets', name), 'utf8') });
+    const menu = { links: [{ title: 'Masks', handle: 'masks', url: '/collections/masks', links: [] }] };
+    const globals = { section: { settings: { menu } }, settings: {}, localization: { available_languages: [], available_countries: [] } };
+    const idlePhoneMenu = async (pickerOpen) => {
+      const isolated = new Window({ url: 'https://example.test/', width: 375, height: 812 });
+      isolated.document.body.innerHTML = `<div class="section-header"><div class="header-wrapper">
+        <div class="header-utility__localization"><localization-form><button class="localization-form__select" aria-expanded="${pickerOpen}">Country/region</button></localization-form></div>
+        ${engine.renderFileSync('header-drawer', {}, { globals })}</div></div>`;
+      isolated.eval(['constants.js', 'pubsub.js', 'global.js'].map(name => readFileSync(resolve('assets', name), 'utf8')).join('\n'));
+      isolated.dispatchEvent(new isolated.Event('load'));
+      await isolated.happyDOM.waitUntilComplete();
+      return isolated.document.querySelector('header-drawer');
+    };
+
+    expect((await idlePhoneMenu(false)).querySelector('a[href="/collections/masks"]')).not.toBeNull();
+    // The drawer's picker would be a copy of an open one, so the drawer waits for its first tap, which closes it.
+    const waiting = await idlePhoneMenu(true);
+    expect(waiting.querySelector('a[href="/collections/masks"]')).toBeNull();
+    waiting.querySelector('summary').click();
+    expect(waiting.querySelector('a[href="/collections/masks"]')).not.toBeNull();
+  });
   it('reuses the same choice renderer for radio options and multi-select buttons', () => {
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
     shopifyParsing(engine);
