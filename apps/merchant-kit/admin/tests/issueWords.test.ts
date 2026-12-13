@@ -114,8 +114,19 @@ describe("the fix for an issue", () => {
     expect(one).toMatchObject({ kind: "link", href: "shopify://admin/products/7" })
 
     const several = issueAction(t, { rule: "no-barcode", pages: pages(3) }, null)
-    expect(several).toMatchObject({ kind: "link" })
-    expect(several.kind === "link" && several.href).toContain("product_ids=1,2,3")
+    expect(several).toMatchObject({
+      kind: "link",
+      href: "shopify://admin/bulk?resource_name=Product&edit=variants.barcode&ids=1,2,3"
+    })
+  })
+
+  it("opens the bulk editor at the issue's products for a variant field", () => {
+    expect(issueAction(t, { rule: "price-zero", pages: pages(2) }, null)).toMatchObject({
+      href: "shopify://admin/bulk?resource_name=Product&edit=variants.price&ids=1,2"
+    })
+    expect(issueAction(t, { rule: "no-brand", pages: pages(2) }, null)).toMatchObject({
+      href: "shopify://admin/bulk?resource_name=Product&edit=vendor&ids=1,2"
+    })
   })
 
   it("opens the code editor at the live theme for missing product markup", () => {

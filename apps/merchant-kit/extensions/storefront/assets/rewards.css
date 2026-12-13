@@ -66,6 +66,14 @@
   margin-block: 2px;
   color: var(--mk-accent);
 }
+/* Under the message's text, past its icon: what in the cart doesn't count toward gifts. */
+.mk-rewards__note {
+  margin: -10px 0 0;
+  padding-left: 24px;
+  font-size: 13px;
+  line-height: 18px;
+  opacity: 0.75;
+}
 .mk-rewards__meter {
   position: relative;
   height: var(--mk-marker);

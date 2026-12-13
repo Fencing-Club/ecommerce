@@ -6,7 +6,8 @@ puts it in an SQS queue, and the Worker reads the queue each minute. An event wa
 it, so a Worker that's down or failing loses nothing.
 
 1. `shopify.app.toml` subscribes every topic, the privacy ones too, to the app's EventBridge source, `merchant-kit`,
-   which the Dev Dashboard's Settings page added for AWS account `316338643347` in `us-east-1`.
+   which the Dev Dashboard's Settings page added for AWS account `316338643347` in `us-east-1`. A subscription's
+   `include_fields` trims each event to what the Worker reads, such as the order's ID for an order or a refund.
 2. That source feeds the partner event bus `aws.partner/shopify.com/459324915713/merchant-kit`, whose rule
    `merchant-kit-shopify-to-sqs` forwards every event to the SQS queue `merchant-kit-shopify-events`. The queue only
    accepts messages from that rule.

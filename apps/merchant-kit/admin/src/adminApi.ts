@@ -45,6 +45,11 @@ export type AdminApi = {
   saveBar: { show(id: string): Promise<void>; hide(id: string): Promise<void>; leaveConfirmation(): Promise<void> }
   /** Opens Shopify's variant picker, and gives the variant chosen, or null when staff close it. */
   pickVariant(): Promise<{ id: string; title: string } | null>
+  /**
+   * Opens the admin's collection picker with these collections chosen, up to `most`. Gives the collections chosen, or
+   * null when the picker was closed without choosing.
+   */
+  pickCollections(chosen: readonly string[], most: number): Promise<{ id: string; title: string }[] | null>
   /** The app's client ID, which deep links to the theme editor name the app embed and blocks by. */
   appId: string
 }
@@ -131,6 +136,15 @@ export function appBridgeApi(): AdminApi {
     pickVariant: async () => {
       const [variant] = (await shopify.resourcePicker({ type: "variant", action: "select", multiple: false })) ?? []
       return variant ? { id: variant.id, title: variant.displayName } : null
+    },
+    pickCollections: async (chosen, most) => {
+      const selection = await shopify.resourcePicker({
+        type: "collection",
+        action: "select",
+        multiple: most,
+        selectionIds: chosen.map((id) => ({ id }))
+      })
+      return selection ? selection.map(({ id, title }) => ({ id, title })) : null
     },
     appId: shopify.config.apiKey
   }

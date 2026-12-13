@@ -12,7 +12,7 @@ in the theme editor; the Vacation page's setup guide links there.
 | Orders | Before the first day | While away |
 | --- | --- | --- |
 | Keep taking orders | "Orders placed Dec 24 to Jan 4 ship Jan 6." | "Orders placed now ship Jan 6." |
-| Pause orders | "Checkout closes Dec 24 to Jan 4." | "We're away through Jan 4. Checkout opens again Jan 5." |
+| Pause orders | "Checkout closes Dec 24 to Jan 4." | "We're closed. Checkout opens again Jan 5." |
 
 `notice.message` shows before the line, and `notice.link` adds **Learn more**. Its background and text colors are the
 embed's settings.
@@ -20,8 +20,8 @@ embed's settings.
 ## The Ship date block
 
 `blocks/vacation-ship-date.liquid` is an app block for product pages and the cart page. While the store is away it says
-"Ships Jan 6 / We're away through Jan 4", or "Checkout opens Jan 5" when orders are paused. It takes the theme's font
-and text color, so it can stay on the page all year.
+"Ships Jan 6 / We're closed", or "Checkout opens Jan 5 / We're closed. You can add to your cart now." when orders
+are paused. It takes the theme's font and text color, so it can stay on the page all year.
 
 ## Dates in Liquid
 
@@ -34,5 +34,6 @@ a daylight saving change can't move a date to the day before.
 A theme can read the metafield and draw vacation with its own parts, and leave the embed off. Fencing Club's theme
 (`packages/fc-theme-base`, its `docs/shopify-vacation.md`) does: its announcement block has a vacation source, which
 leads the bar before the store is away and is its only announcement while away; its product page's ships row counts
-from `shipsOn`; and its cart's Shipping row reads "Shipping, ships Jan 6". The Vacation page's setup guide has **My
-theme shows the notice** for these themes, which skips the embed's step.
+from `shipsOn`; and its cart's Shipping row reads "Shipping, ships Jan 6". The Vacation page's setup guide has **Use
+your theme's notice** and **Use your theme's ship date** for these themes, which count the embed's and the block's
+steps as done. See [the page](vacation.md#the-page).

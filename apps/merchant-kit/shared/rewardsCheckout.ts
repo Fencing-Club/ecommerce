@@ -1,10 +1,11 @@
 /**
  * What checkout reads for Rewards: the settings each of its three functions keeps in its `$app`
  * `rewards-configuration` metafield, and the rules they share. The Rewards page writes them from the Rewards settings
- * on each save. See docs/rewards.md.
+ * on each save, and the sync Worker writes them again when a tier's dates start or end or a custom gift runs out or
+ * comes back. See docs/rewards.md.
  *
- * The functions read their tags and the custom gifts' cart attributes as input query variables, so those keys must
- * match the variable names in each function's input query.
+ * The functions read their tags, collections and the custom gifts' cart attributes as input query variables, so those
+ * keys must match the variable names in each function's input query.
  */
 
 /** The tag a customer gets with their first gift order, when gifts are limited to one order per customer. */
@@ -16,8 +17,17 @@ export const rewardedTag = "Rewards gift"
  */
 export const maxTiers = 10
 
+/**
+ * The most tags the customer rules name together: both gift functions pass them to `hasTags` in one input variable,
+ * and Shopify passes at most 100 items in a list input variable.
+ */
+export const maxRuleTags = 100
+
 /** Who gets a reward: customers with any of the tags, or with none of them. A guest has no tags. */
 export type CustomerMatch = "any" | "none"
+
+/** A customer rule as checkout reads it. */
+export type TagRule = { match: CustomerMatch; tags: string[] }
 
 /** Whether a customer qualifies: everyone does without a rule. */
 export function qualifies(match: CustomerMatch | null, hasAnyTag: boolean) {
@@ -30,35 +40,53 @@ export function qualifies(match: CustomerMatch | null, hasAnyTag: boolean) {
 /** An amount in whole cents of the cart's currency: a store amount converted at checkout's rate, or a cart amount. */
 export const toCents = (amount: number | string, rate = 1) => Math.round(Number(amount) * rate * 100)
 
-/** A tier as checkout needs it: its ID, its amount in the store's currency, and the product gifts that are on. */
-export type CheckoutTier = { id: string; minimum: number; variantIds: string[] }
+/** What counts toward tiers: every line, every line but those in the collections, or only those in them. */
+export type Counting = "all" | "except" | "only"
 
-/** The Rewards discount's settings. */
-export type RewardsDiscountConfig = {
-  tiers: CheckoutTier[]
-  match: CustomerMatch | null
-  /** The customer rule's tags, or none. An input query variable. */
-  customerTags: string[]
-  /** `Rewards gift` when gifts are limited to one order per customer, or none. An input query variable. */
-  limitTags: string[]
+/** A tier as checkout needs it. */
+export type CheckoutTier = {
+  id: string
+  /** The tier's amount in the store's currency, converted for a cart in a currency without an amount of its own. */
+  minimum: number
+  /** The tier's own amounts in other currencies, by currency code, compared without converting. */
+  amounts: Record<string, number>
+  /** The tier's own customer rule, on top of the gifts' rule, or null. */
+  customers: TagRule | null
+  /** Its product gifts on offer now: none while it's outside its own dates. */
+  variantIds: string[]
 }
 
-/** A tier as the checkout rule needs it, with the custom gifts that are on and the cart attribute that holds one. */
+/** What both gift functions read beyond their tiers. */
+export type GiftCheckoutRules = {
+  /** The gifts' customer rule: its match, or null for everyone, and its tags. */
+  match: CustomerMatch | null
+  customerTags: string[]
+  /** `Rewards gift` when gifts are limited to one order per customer, or none. */
+  limitTags: string[]
+  /** Every tag the rules name, for the customer's `hasTags`. An input query variable. */
+  tags: string[]
+  counting: Counting
+  /** The collections `counting` names, for each line's `inAnyCollection`. An input query variable. */
+  collectionIds: string[]
+}
+
+/** The Rewards discount's settings. */
+export type RewardsDiscountConfig = GiftCheckoutRules & { tiers: CheckoutTier[] }
+
+/** A tier as the checkout rule needs it, with the custom gifts on offer and the cart attribute that holds one. */
 export type ValidationTier = CheckoutTier & { customGifts: string[]; attribute: string }
 
 /** The cart attribute variables the checkout rule's input query names, one per tier: `attribute1` to `attribute10`. */
 export type AttributeVariables = { [key: `attribute${number}`]: string | null }
 
 /** The checkout rule's settings. */
-export type RewardsValidationConfig = AttributeVariables & {
-  tiers: ValidationTier[]
-  match: CustomerMatch | null
-  customerTags: string[]
-  limitTags: string[]
-  /** When gifts start and end, in the store's time zone, as checkout's local time compares them. Input variables. */
-  startsAt: string
-  endsAt: string
-}
+export type RewardsValidationConfig = AttributeVariables &
+  GiftCheckoutRules & {
+    tiers: ValidationTier[]
+    /** When gifts start and end, in the store's time zone, as checkout's local time compares them. Input variables. */
+    startsAt: string
+    endsAt: string
+  }
 
 /** Free shipping's customer rule: the rate's name, which checkout shows, and who it's for. */
 export type RewardsDeliveryConfig = { rateName: string; match: CustomerMatch; customerTags: string[] }
@@ -70,6 +98,37 @@ export const noEnd = "2999-12-31T23:59:59"
 /** The attribute variable for the tier at this index. */
 export const attributeVariable = (index: number) => `attribute${index + 1}` as const
 
+/** The customer's tags as `hasTags` answers: each tag asked about, and whether the customer has it. */
+export type TagAnswers = readonly { tag: string; hasTag: boolean }[]
+
+const hasAny = (answers: TagAnswers, tags: readonly string[]) =>
+  answers.some(({ tag, hasTag }) => hasTag && tags.includes(tag))
+
+/** Whether the customer gets gifts at all: the gifts' customer rule, and one gift order per customer. */
+export const giftsFor = (rules: GiftCheckoutRules, answers: TagAnswers) =>
+  qualifies(rules.match, hasAny(answers, rules.customerTags)) && !hasAny(answers, rules.limitTags)
+
+/** Whether a tier's own customer rule lets the customer have it. */
+export const tierFor = (tier: CheckoutTier, answers: TagAnswers) =>
+  tier.customers === null || qualifies(tier.customers.match, hasAny(answers, tier.customers.tags))
+
+/** A line's product as the gift functions read it, or null for a line that isn't a product variant. */
+export type LineProduct = { isGiftCard: boolean; inCollections: boolean } | null
+
+/**
+ * Whether a line counts toward tiers. Gifts ship with the order, so a gift card never counts; otherwise the counting
+ * rule decides by whether its product is in any of the collections.
+ */
+export const countsTowardTiers = (counting: Counting, product: LineProduct) =>
+  !product?.isGiftCard && (counting === "all" || (counting === "only") === (product?.inCollections ?? false))
+
+/**
+ * A tier's amount in cents of the cart's currency: its own amount for that currency, or its amount in the store's
+ * currency converted at checkout's rate.
+ */
+export const tierCents = (tier: CheckoutTier, currency: string, rate: number) =>
+  Object.hasOwn(tier.amounts, currency) ? toCents(tier.amounts[currency]) : toCents(tier.minimum, rate)
+
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
 
 const isStringList = (value: unknown): value is string[] =>
@@ -77,48 +136,60 @@ const isStringList = (value: unknown): value is string[] =>
 
 const isMatch = (value: unknown): value is CustomerMatch => value === "any" || value === "none"
 
+const isTagRule = (value: unknown): value is TagRule | null =>
+  value === null || (isRecord(value) && isMatch(value.match) && isStringList(value.tags))
+
+const isAmounts = (value: unknown): value is Record<string, number> =>
+  isRecord(value) && Object.values(value).every((amount) => typeof amount === "number" && amount > 0)
+
 const isCheckoutTier = (value: unknown): value is CheckoutTier =>
   isRecord(value) &&
   typeof value.id === "string" &&
   typeof value.minimum === "number" &&
   value.minimum > 0 &&
+  isAmounts(value.amounts) &&
+  isTagRule(value.customers) &&
   isStringList(value.variantIds)
 
 const isValidationTier = (value: unknown): value is ValidationTier =>
-  isRecord(value) &&
-  typeof value.id === "string" &&
-  typeof value.minimum === "number" &&
-  value.minimum > 0 &&
-  isStringList(value.variantIds) &&
-  isStringList(value.customGifts) &&
-  typeof value.attribute === "string"
+  isCheckoutTier(value) &&
+  isStringList(Reflect.get(value, "customGifts")) &&
+  typeof Reflect.get(value, "attribute") === "string"
+
+/** The rules both gift functions read, or null when they're missing or invalid. */
+function parseRules(value: Record<string, unknown>): GiftCheckoutRules | null {
+  const { match, customerTags, limitTags, tags, counting, collectionIds } = value
+  if (
+    !(match === null || isMatch(match)) ||
+    !isStringList(customerTags) ||
+    !isStringList(limitTags) ||
+    !isStringList(tags) ||
+    !(counting === "all" || counting === "except" || counting === "only") ||
+    !isStringList(collectionIds)
+  ) {
+    return null
+  }
+  return { match, customerTags, limitTags, tags, counting, collectionIds }
+}
 
 /** The Rewards discount's settings, or null when they're missing or invalid, so it gives nothing. */
 export function parseDiscountConfig(value: unknown): RewardsDiscountConfig | null {
-  if (
-    !isRecord(value) ||
-    !Array.isArray(value.tiers) ||
-    !value.tiers.every(isCheckoutTier) ||
-    !(value.match === null || isMatch(value.match)) ||
-    !isStringList(value.customerTags) ||
-    !isStringList(value.limitTags)
-  ) {
+  if (!isRecord(value) || !Array.isArray(value.tiers) || !value.tiers.every(isCheckoutTier)) {
     return null
   }
-  return { tiers: value.tiers, match: value.match, customerTags: value.customerTags, limitTags: value.limitTags }
+  const rules = parseRules(value)
+  return rules && { ...rules, tiers: value.tiers }
 }
 
 /** The checkout rule's settings, or null when they're missing or invalid, so it stops nothing. */
-export function parseValidationConfig(value: unknown): Pick<RewardsValidationConfig, "tiers" | "match"> | null {
-  if (
-    !isRecord(value) ||
-    !Array.isArray(value.tiers) ||
-    !value.tiers.every(isValidationTier) ||
-    !(value.match === null || isMatch(value.match))
-  ) {
+export function parseValidationConfig(
+  value: unknown
+): (GiftCheckoutRules & Pick<RewardsValidationConfig, "tiers">) | null {
+  if (!isRecord(value) || !Array.isArray(value.tiers) || !value.tiers.every(isValidationTier)) {
     return null
   }
-  return { tiers: value.tiers, match: value.match }
+  const rules = parseRules(value)
+  return rules && { ...rules, tiers: value.tiers }
 }
 
 /** Free shipping's customer rule, or null when it's missing or invalid, so it hides nothing. */

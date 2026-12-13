@@ -2,7 +2,9 @@
 // shop only ever reaches its own data. See docs/embedded-admin.md.
 import { parseRestockSettings } from "../../shared/restockSettings"
 import { isResultPeriod } from "../../shared/rewardsResults"
+import { isIsoDate } from "../../shared/vacation"
 import { checkEmail, emailData, previewSource } from "./emails"
+import { parseStockChanges, readGiftStock, setGiftStock } from "./giftStock"
 import { ResendError, sendBatch } from "./resend"
 import {
   deleteRestockRequest,
@@ -26,7 +28,7 @@ import {
   shopSender,
   verifySendingDomain
 } from "./sender"
-import { connectShop, type Env, requestShop } from "./shopify"
+import { connectShop, type Env, requestShop, shopAdmin } from "./shopify"
 import { checkStorefront } from "./storefront"
 import { structuredDataRoute } from "./structuredDataIssues"
 import {
@@ -41,6 +43,7 @@ import {
   TemplateChangedError,
   TemplateError
 } from "./templates"
+import { vacationEmailPage } from "./vacation"
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 
@@ -195,6 +198,22 @@ async function restockRoute(request: Request, env: Env, shop: string, url: URL, 
   return new Response(null, { status: 404 })
 }
 
+/** Rewards custom gifts' stock: the counts the Rewards page shows, and the counts staff set when they save. */
+async function stockRoute(request: Request, env: Env, shop: string) {
+  if (request.method === "GET") {
+    return json({ stock: Object.fromEntries(await readGiftStock(env, shop)) })
+  }
+  if (request.method === "PUT") {
+    const changes = parseStockChanges((await body(request)).stock)
+    if (!changes) {
+      return problem("invalid-stock", 400)
+    }
+    await setGiftStock(env, shop, changes)
+    return new Response(null, { status: 204 })
+  }
+  return new Response(null, { status: 404 })
+}
+
 /** Answers the embedded admin. `path` is the part after /api, such as `/restock/settings`. */
 export async function handleApi(request: Request, env: Env, path: string) {
   const caller = await requestShop(request, env)
@@ -226,7 +245,19 @@ export async function handleApi(request: Request, env: Env, path: string) {
     }
     if (area === "rewards" && rest[0] === "results" && request.method === "GET") {
       const days = Number(url.searchParams.get("days") ?? 30)
-      return isResultPeriod(days) ? json(await rewardResults(env, shop, days)) : problem("invalid-period", 400)
+      return isResultPeriod(days)
+        ? json(await rewardResults(env, shop, days, await shopAdmin(env, shop)))
+        : problem("invalid-period", 400)
+    }
+    if (area === "rewards" && rest[0] === "stock") {
+      return await stockRoute(request, env, shop)
+    }
+    if (area === "vacation" && rest[0] === "emails" && request.method === "GET") {
+      const startsOn = url.searchParams.get("startsOn")
+      const page = Number(url.searchParams.get("page") ?? 1)
+      return isIsoDate(startsOn) && Number.isSafeInteger(page) && page > 0
+        ? json(await vacationEmailPage(env, shop, startsOn, page))
+        : problem("invalid-page", 400)
     }
   } catch (error) {
     if (error instanceof SenderError) {

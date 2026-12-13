@@ -1,6 +1,7 @@
 // What shoppers reach through the app proxy, at /apps/merchant-kit on each shop's storefront: asking for a
-// back-in-stock alert, and unsubscribing from them. Shopify signs each request, which names the shop. See
-// docs/back-in-stock.md.
+// back-in-stock alert, unsubscribing from them, and the collections of the products in the cart, which the Rewards bar
+// counts gifts with. Shopify signs each request, which names the shop. See docs/back-in-stock.md and
+// docs/rewards-storefront.md.
 import { addRestockRequest, NotConnectedError, RequestError, unsubscribe } from "./restock"
 import { type Env, proxyShop } from "./shopify"
 
@@ -75,6 +76,17 @@ async function unsubscribeRequest(request: Request, env: Env, shop: string, url:
   return done ? unsubscribePages.done() : unsubscribePages.broken()
 }
 
+/**
+ * The collections of each product in the shopper's cart, as JSON keyed by product ID, for a Rewards bar that counts
+ * only some collections toward gifts and has a product it didn't know when the page was drawn. Shopify renders the
+ * Liquid with the shopper's own cart, so the answer is the same template for every shop.
+ */
+const cartCollections = () =>
+  new Response(
+    `{% layout none %}{ {%- for item in cart.items -%}{%- unless forloop.first -%},{%- endunless -%}"{{ item.product_id }}": {{ item.product.collections | map: 'id' | json }}{%- endfor -%} }`,
+    { headers: { "content-type": "application/liquid" } }
+  )
+
 export async function handleAppProxy(request: Request, env: Env, path: string) {
   const url = new URL(request.url)
   const shop = await proxyShop(url, env.SHOPIFY_CLIENT_SECRET)
@@ -86,6 +98,9 @@ export async function handleAppProxy(request: Request, env: Env, path: string) {
   }
   if (path === "/unsubscribe" && (request.method === "GET" || request.method === "POST")) {
     return unsubscribeRequest(request, env, shop, url)
+  }
+  if (path === "/rewards-cart" && request.method === "GET") {
+    return cartCollections()
   }
   return new Response(null, { status: 404 })
 }
