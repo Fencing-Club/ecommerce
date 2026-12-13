@@ -1,10 +1,20 @@
+import type { JSX } from "preact"
 import { useMediaQuery } from "../useMediaQuery"
 import type { Format } from "./format"
 import { tierName } from "./GiftsSection"
+import { SectionHeader } from "./parts"
 import { sortTiers, type TierField } from "./rewardsForm"
 
 /** Wide enough for a column per tier beside the currency's name. */
 const wideTable = "(min-width: 490px)"
+
+/** The currency codes a money field takes. */
+type MoneyCurrency = Exclude<NonNullable<JSX.IntrinsicElements["s-money-field"]["currencyCode"]>, "auto">
+
+const knownCurrencies = new Set<string>(Intl.supportedValuesOf("currency"))
+
+/** Whether a currency code is one a money field can show. Shopify's currencies all are. */
+const isMoneyCurrency = (currency: string): currency is MoneyCurrency => knownCurrencies.has(currency)
 
 /** The ID of a currency's amount field for a tier, which a check's problem links to. */
 export const currencyFieldId = (currency: string, tierId: string) => `currency-${currency}-${tierId}`
@@ -33,24 +43,24 @@ export function OtherCurrenciesSection({
   const { t } = format
   const wide = useMediaQuery(wideTable)
   const sorted = sortTiers(tiers)
-  const field = (currency: string, tier: TierField, label: string, labelHidden: boolean) => (
-    <s-number-field
+  const shown = currencies.filter(isMoneyCurrency)
+  const field = (currency: MoneyCurrency, tier: TierField, label: string, labelHidden: boolean) => (
+    <s-money-field
       key={tier.id}
       id={currencyFieldId(currency, tier.id)}
       label={label}
       labelAccessibilityVisibility={labelHidden ? "exclusive" : "visible"}
-      prefix={format.currencySymbol(currency)}
+      currencyCode={currency}
       min={0}
-      step={0.01}
-      inputMode="decimal"
       value={tier.amounts[currency] ?? ""}
       error={errors[`currency.${currency}.${tier.id}`]}
       onInput={(event) => onChange({ ...tier, amounts: { ...tier.amounts, [currency]: event.currentTarget.value } })}
     />
   )
   return (
-    <s-section heading={t("rewards.currencies.heading")}>
+    <s-section>
       <s-stack gap="base">
+        <SectionHeader heading={t("rewards.currencies.heading")} schedule={null} format={format} />
         {wide ? (
           <s-table>
             <s-table-header-row>
@@ -60,7 +70,7 @@ export function OtherCurrenciesSection({
               ))}
             </s-table-header-row>
             <s-table-body>
-              {currencies.map((currency) => (
+              {shown.map((currency) => (
                 <s-table-row key={currency}>
                   <s-table-cell>
                     <s-stack gap="small-100">
@@ -83,7 +93,7 @@ export function OtherCurrenciesSection({
             </s-table-body>
           </s-table>
         ) : (
-          currencies.map((currency) => (
+          shown.map((currency) => (
             <s-stack key={currency} gap="small-200">
               <s-heading>{t("rewards.currencies.block", { name: format.currencyName(currency), currency })}</s-heading>
               <s-grid gridTemplateColumns={`repeat(${Math.min(sorted.length, 2)}, 1fr)`} gap="small-200">
