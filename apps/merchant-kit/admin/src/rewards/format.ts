@@ -10,8 +10,6 @@ export type Format = {
   moneyIn(amount: number, currency: string): string
   /** A currency's name, such as "Canadian Dollar". */
   currencyName(currency: string): string
-  /** A currency's symbol, for its amount fields, such as "CA$". */
-  currencySymbol(currency: string): string
   /** A UTC time as a date and time in the store's time zone, such as "Dec 1, 2026, 12:00 AM". */
   dateTime(time: string): string
   /** A UTC time as a date in the store's time zone, such as "Dec 1, 2026". */
@@ -50,10 +48,6 @@ export function createFormat(i18n: I18n, currency: string, timeZone: string): Fo
     money: (amount) => i18n.formatCurrency(amount, { currency }),
     moneyIn: (amount, other) => i18n.formatCurrency(amount, { currency: other }),
     currencyName: (other) => new Intl.DisplayNames(i18n.locale, { type: "currency" }).of(other) ?? other,
-    currencySymbol: (other) =>
-      new Intl.NumberFormat(i18n.locale, { style: "currency", currency: other })
-        .formatToParts(0)
-        .find(({ type }) => type === "currency")?.value ?? other,
     dateTime: (time) => i18n.formatDate(new Date(time), { dateStyle: "medium", timeStyle: "short", timeZone }),
     date,
     shortDate: (time, now = Date.now()) => (year(time) === year(now) ? monthDay(time) : date(time)),
