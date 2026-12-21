@@ -187,7 +187,7 @@ const Forecast = ({ t }: { t: number }) => {
         style={centered}
       />
       {(t < moments.warned[0] || t >= moments.warned[1]) && (
-        <Pin t={t} from={28.2} to={moments.arrives} shot={shot} point={spots.gap} stem={150} tone="danger">
+        <Pin t={t} from={28.6} to={moments.arrives} shot={shot} point={spots.gap} stem={150} tone="danger">
           Out of stock for {leadTime - bestSeller.daysLeft} days
         </Pin>
       )}

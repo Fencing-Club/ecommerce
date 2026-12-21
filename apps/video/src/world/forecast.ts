@@ -62,8 +62,8 @@ export const spots = {
 }
 
 export const forecastShot = camera([
-  { at: 22, eye: [-3.4, 3.3, 11.2], look: [-3.6, 2.5, 0], fov: 32, focus: 11.2, aperture: 0.02 },
-  { at: 23, eye: [-2.4, 3.3, 14.4], look: [-2.5, 2.5, 0], fov: 32, focus: 14.4, aperture: 0.02 },
+  { at: 22, eye: [-3.4, 2.8, 11.6], look: [-3.6, 2, 0], fov: 32, focus: 11.6, aperture: 0.02 },
+  { at: 23, eye: [-2.4, 3.1, 14.4], look: [-2.5, 2.3, 0], fov: 32, focus: 14.4, aperture: 0.02 },
   { at: 24.2, eye: [-0.2, 3.3, 18.2], look: [-1.1, 2.5, 0], fov: 32, focus: 18.2, aperture: 0.02 },
   { at: 27.6, eye: [-1.4, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
   { at: 29.5, eye: [-0.1, 3.2, 17.8], look: [-1.1, 2.5, 0], fov: 32, focus: 17.8, aperture: 0.02 },
