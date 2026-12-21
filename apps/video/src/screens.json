@@ -1,0 +1,128 @@
+{
+  "listing": {
+    "size": {
+      "width": 1120,
+      "height": 700
+    },
+    "stock": {
+      "x": 867,
+      "y": 221.3,
+      "width": 206,
+      "height": 46
+    },
+    "button": {
+      "x": 867,
+      "y": 322.3,
+      "width": 206,
+      "height": 38
+    }
+  },
+  "shop": {
+    "size": {
+      "width": 1120,
+      "height": 700
+    },
+    "stock": {
+      "x": 640,
+      "y": 432.3,
+      "width": 432,
+      "height": 26
+    },
+    "button": {
+      "x": 640,
+      "y": 472.3,
+      "width": 432,
+      "height": 58
+    }
+  },
+  "sales": {
+    "size": {
+      "width": 1120,
+      "height": 960
+    },
+    "first": {
+      "x": 288,
+      "y": 417.5,
+      "width": 162.4,
+      "height": 20
+    },
+    "second": {
+      "x": 288,
+      "y": 472.5,
+      "width": 55.1,
+      "height": 20
+    }
+  },
+  "restock": {
+    "size": {
+      "width": 1000,
+      "height": 640
+    },
+    "lost": {
+      "x": 339,
+      "y": 401,
+      "width": 588,
+      "height": 20
+    },
+    "reorder": {
+      "x": 869.9,
+      "y": 571,
+      "width": 74.1,
+      "height": 32
+    }
+  },
+  "draft": {
+    "size": {
+      "width": 1000,
+      "height": 640
+    },
+    "submit": {
+      "x": 781.6,
+      "y": 143.5,
+      "width": 142.4,
+      "height": 36
+    }
+  },
+  "sent": {
+    "size": {
+      "width": 1000,
+      "height": 640
+    }
+  },
+  "packet": {
+    "size": {
+      "width": 640,
+      "height": 760
+    },
+    "cartons": {
+      "x": 16,
+      "y": 153.5,
+      "width": 131.4,
+      "height": 36
+    },
+    "carriers": {
+      "x": 155.4,
+      "y": 153.5,
+      "width": 131.7,
+      "height": 36
+    }
+  },
+  "cartons": {
+    "size": {
+      "width": 816,
+      "height": 175.6875
+    }
+  },
+  "timeline": {
+    "size": {
+      "width": 512,
+      "height": 372
+    }
+  },
+  "profit": {
+    "size": {
+      "width": 468,
+      "height": 321
+    }
+  }
+}

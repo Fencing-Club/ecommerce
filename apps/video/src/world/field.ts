@@ -1,0 +1,251 @@
+import * as THREE from "three"
+import { bestSeller } from "../data"
+import { chance, clamp, easeIn, easeOut, hop, mixed, ramp, span, spring } from "../motion"
+import { moments, sections } from "../timeline"
+import { camera, shaken } from "./camera"
+import {
+  at,
+  bottleShapes,
+  crowd,
+  engraving,
+  ground,
+  hidden,
+  logoFace,
+  type Materials,
+  mesh,
+  paint,
+  posed,
+  sent,
+  setAll,
+  sheet,
+  tile,
+  words
+} from "./kit"
+import { alarm, behind, blend, night, sunrise, tide } from "./light"
+import type { Set3D } from "./set"
+
+// The best-seller and all its stock, standing on the floor: 1,140 bottles with one out in front. They sell until none
+// are left, the logo lands and the shelf fills again from where it hit. The film comes back here at the end, with the
+// bottle still in stock.
+
+const columns = 38
+const gap = 0.52
+const total = bestSeller.inStock
+const [sellFrom, sellTo] = moments.selling
+const rush = 1.7
+
+// Where each bottle stands. The first is the one the camera knows.
+const places = Array.from({ length: total }, (_, i) => {
+  const row = Math.floor(i / columns)
+  // Fills out from the middle, so the first is in the middle of the front row.
+  const step = i % columns
+  const column = step % 2 ? -(step + 1) / 2 : step / 2
+  return { x: (column + (row % 2 ? 0.5 : 0)) * gap, z: -row * gap * 0.92 }
+})
+// When each sells: the far rows first, a little out of order, and quicker and quicker, down to the last one.
+const sells = (() => {
+  const queue = places
+    .map((place, i) => ({ i, turn: i === 0 ? Infinity : place.z + chance(i) * 7 }))
+    .sort((a, b) => a.turn - b.turn)
+  const times = new Float32Array(total)
+  queue.forEach(({ i }, rank) => {
+    times[i] = sellFrom + (sellTo - sellFrom) * (rank / (total - 1)) ** (1 / rush)
+  })
+  return times
+})()
+// How many are left at a moment of the opening.
+export const stockAt = (t: number) => Math.max(0, total - total * span(t, sellFrom, sellTo) ** rush)
+
+const { lands, landsAgain } = moments
+const tileAt = { x: 0, z: 1.15 }
+
+// The front bottle turns to face the camera as each of its scenes opens.
+const heroTurn = (t: number) => {
+  if (t < 7) {
+    return mixed(-2.4, 0, easeOut(span(t, 0, 2.6)))
+  }
+  return t > 40 ? mixed(0.35, 0, ramp(t, 84, 88)) : 0
+}
+
+// How far the shadows reach, from the front bottle alone (0) to the whole field (1).
+const shadowsWide = (t: number) => {
+  if (t < 12) {
+    return t < sections.selling.from ? 0 : 1 - ramp(t, 6.2, 7)
+  }
+  return t < 40 ? 1 - ramp(t, 15.5, 16) : 1 - ramp(t, 85, 86) * (1 - ramp(t, 88, 88.4))
+}
+
+export const field = (made: Materials): Set3D => {
+  const group = new THREE.Group()
+  group.add(ground(made))
+
+  const engraved = engraving()
+  const steel = paint("#dedbd6", {
+    roughness: 0.26,
+    metalness: 1,
+    envMapIntensity: 1,
+    map: engraved,
+    anisotropy: 0.55,
+    anisotropyRotation: Math.PI / 2
+  })
+  const hero = new THREE.Group()
+  const fine = bottleShapes(128)
+  const body = mesh(fine.body, steel)
+  body.rotation.y = Math.PI
+  hero.add(body, mesh(fine.cap, made.orange), mesh(fine.loop, made.orange))
+  group.add(hero)
+
+  const rough = bottleShapes(28)
+  rough.body.rotateY(Math.PI)
+  const crowds = [
+    crowd(rough.body, steel, total),
+    crowd(rough.cap, made.orange, total),
+    crowd(rough.loop, made.orange, total)
+  ]
+  group.add(...crowds)
+
+  // The mark the last bottle leaves on the floor.
+  const gone = new THREE.Mesh(
+    new THREE.RingGeometry(0.185, 0.2, 64).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: "#ff5a40", transparent: true, opacity: 0, depthWrite: false })
+  )
+  group.add(at(gone, 0, 0.004, 0))
+
+  // Where each of the others stood, once it's sold.
+  const empty = new THREE.InstancedMesh(
+    new THREE.RingGeometry(0.15, 0.164, 40).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: "#ff5a40", transparent: true, opacity: 0, depthWrite: false }),
+    total
+  )
+  empty.frustumCulled = false
+  places.forEach(({ x, z }, i) => empty.setMatrixAt(i, i ? posed({ x, y: 0.004, z }) : hidden))
+  group.add(empty)
+
+  const logo = tile(1.7, 0.42, made.orange, logoFace(), 0.62, 0.3)
+  group.add(logo)
+  // Air pushed out along the floor where the logo lands.
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.94, 1, 96).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: "#ff8a3d", transparent: true, opacity: 0, depthWrite: false })
+  )
+  group.add(at(ring, tileAt.x, 0.01, tileAt.z))
+  const shelf = words("STEEL BOTTLE 32 OZ", { weight: 600, spacing: 0.02 })
+  const name = sheet(shelf.texture, 0.075 * shelf.ratio, 0.075, { opacity: 0.7 }, true)
+  group.add(at(name, 0, 0.002, 0.34))
+
+  const pose = (t: number) => {
+    const opening = t < sections.reveal.from
+    const landing = t < 40 ? lands : landsAgain
+    for (let i = 0; i < total; i++) {
+      const { x, z } = places[i] ?? { x: 0, z: 0 }
+      const lift = { y: 0, s: 1, sy: 1, ry: 0 }
+      if (opening) {
+        const x = span(t, sells[i] ?? 0, (sells[i] ?? 0) + 0.42)
+        lift.y = easeIn(x) * 2.4 + hop(span(x, 0, 0.35)) * 0.08
+        lift.s = 1 - easeIn(span(x, 0.35, 1))
+        lift.sy = lift.s * (1 + 0.8 * x)
+        lift.ry = easeIn(x) * 5
+      } else if (t < 40) {
+        // The shelf fills outward from the logo, each bottle dropping the last little way into place.
+        const away = Math.hypot(x - tileAt.x, z - tileAt.z)
+        const start = lands + 0.1 + away * 0.085 + chance(i, 3) * 0.12
+        const fall = span(t, start, start + 0.24)
+        lift.s = fall > 0 ? easeOut(span(fall, 0, 0.6)) : 0
+        lift.y = (1 - easeIn(fall)) * 1.5
+        const landed = t - start - 0.24
+        lift.sy = lift.s * (landed > 0 ? 1 - 0.13 * Math.exp(-landed * 13) * Math.cos(landed * 34) : 1)
+      } else {
+        // At the end they sell all the time, and there's always another.
+        const cycle = 2.2 + chance(i, 5) * 9
+        const x = ((t + chance(i, 7) * cycle) % cycle) / 0.42
+        if (i > 0 && x < 1 && t < landsAgain) {
+          lift.y = easeIn(x) * 2.4
+          lift.s = 1 - easeIn(span(x, 0.35, 1))
+          lift.sy = lift.s * (1 + 0.8 * x)
+        } else if (i > 0 && t < landsAgain) {
+          lift.s = lift.sy = spring((x - 1) * 0.42, 0, 0.5, 17)
+        }
+      }
+      if (i === 0) {
+        hero.visible = lift.s > 0.001
+        hero.position.set(x, lift.y, z)
+        hero.rotation.y = lift.ry + heroTurn(t)
+        hero.scale.set(lift.s || 1e-5, lift.sy || 1e-5, lift.s || 1e-5)
+      }
+      setAll(crowds, i, i === 0 || lift.s <= 0.001 ? hidden : posed({ x, z, ...lift }))
+    }
+    sent(crowds)
+    // In the dark opening only the one bottle shows.
+    for (const each of crowds) {
+      each.visible = t > moments.lights
+    }
+
+    const drop = span(t, landing - 0.34, landing)
+    logo.visible = drop > 0 && (t < 40 || t > 80)
+    const since = t - landing
+    const squash = since > 0 ? 0.07 * Math.exp(-since * 9) * Math.cos(since * 30) : 0
+    logo.position.set(tileAt.x, (1 - easeIn(drop)) * 9, tileAt.z)
+    logo.scale.set(1 + squash * 0.7, 1 - squash, 1 + squash * 0.7)
+    logo.rotation.set(0, (1 - drop) * -0.7, (1 - drop) * 0.25)
+
+    const wave = span(t, landing, landing + 0.9)
+    ring.visible = wave > 0 && wave < 1
+    ring.scale.setScalar(0.8 + easeOut(wave) * 9)
+    ring.material.opacity = 0.7 * (1 - wave) ** 2
+    gone.material.opacity = t > 6.9 && t < 12 ? ramp(t, 7.05, 7.35) * (0.55 + 0.3 * Math.sin(t * 6)) : 0
+    empty.visible = t > 6 && t < 12
+    empty.material.opacity = 0.34 * ramp(t, 6.3, 7.2)
+    name.visible = t > moments.lights
+  }
+
+  const open = camera([
+    { at: 0, eye: [0.62, 0.5, 1.72], look: [-0.38, 0.58, 0], fov: 32, focus: 1.8, aperture: 0.02 },
+    { at: 2.5, eye: [0.25, 0.62, 2.05], look: [-0.42, 0.55, 0], fov: 32, focus: 2.05, aperture: 0.02, hold: true },
+    { at: 5, eye: [0.5, 2.6, 7.4], look: [0, 1.4, -3.4], fov: 34, focus: 7.6, aperture: 0.03 },
+    { at: 6, eye: [0.3, 2.2, 6.2], look: [0, 1.15, -3], fov: 34, focus: 6.4, aperture: 0.03 },
+    { at: 7, eye: [0, 1.5, 4.3], look: [0, 0.85, 0], fov: 32, focus: 4.2, aperture: 0.03 },
+    { at: 12, eye: [0, 1.35, 3.8], look: [0, 0.85, 0], fov: 32, focus: 3.8, aperture: 0.02 }
+  ])
+  const refill = camera([
+    { at: 12, eye: [0, 1.1, 7.2], look: [0, 1.5, 1.1], fov: 34, focus: 6, aperture: 0.03 },
+    { at: 13.4, eye: [0, 2, 8.3], look: [0, 1.62, 1.1], fov: 34, focus: 7.2, aperture: 0.03 },
+    { at: 15.4, eye: [0, 2.25, 7.9], look: [0, 1.62, 1.1], fov: 34, focus: 6.8, aperture: 0.03 },
+    { at: 16, eye: [0, 0.95, 2.3], look: [0, 0.87, 1.1], fov: 30, focus: 1, aperture: 0.01 }
+  ])
+  const close = camera([
+    { at: 84, eye: [0.9, 2.6, 7.4], look: [0, 1.4, -3], fov: 34, focus: 7.4, aperture: 0.03 },
+    { at: 86, eye: [0.5, 1.75, 4.9], look: [0, 1.05, -0.6], fov: 32, focus: 4.9, aperture: 0.03 },
+    { at: 88, eye: [0.25, 1.5, 4.2], look: [0, 1, -0.4], fov: 32, focus: 4.2, aperture: 0.03 },
+    { at: 89.4, eye: [0, 2, 9], look: [0, 1, 1.1], fov: 34, focus: 7.8, aperture: 0.035 },
+    { at: 94, eye: [0, 2.15, 8.4], look: [0, 1.02, 1.1], fov: 34, focus: 7.3, aperture: 0.035 }
+  ])
+  return {
+    group,
+    pose,
+    shot: (t) => {
+      if (t < 12) {
+        return shaken(open(t), t - moments.lastSold, 0.03)
+      }
+      return t < 40 ? shaken(refill(t), t - lands, 0.16) : shaken(close(t), t - landsAgain, 0.07)
+    },
+    light: (t) => {
+      if (t < sections.soldOut.from) {
+        return t < moments.lights ? behind(night, 0.9, 1.1, -14) : blend(tide, alarm, ramp(t, 6.1, 7.1))
+      }
+      if (t < 12) {
+        return { ...alarm, exposure: mixed(1, 0.42, ramp(t, 10.8, 11.8)) }
+      }
+      if (t < 40) {
+        return {
+          ...blend(night, behind(sunrise, 0, 3.4, -30), clamp(ramp(t, 11.98, 12.35))),
+          exposure: 1 + 0.5 * Math.exp(-(t - 12) * 7)
+        }
+      }
+      return { ...behind(sunrise, 0, 3.4, -30), haze: [10, 34] }
+    },
+    reach: (t) => {
+      const wide = shadowsWide(t)
+      return { center: new THREE.Vector3(0, 0.4, mixed(-0.2, -5, wide)), radius: mixed(2.4, 10.5, wide) }
+    }
+  }
+}

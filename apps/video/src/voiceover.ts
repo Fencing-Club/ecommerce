@@ -1,61 +1,86 @@
-// The ad's voiceover, line by line, in order. `caption` is burned in on screen; `spoken` is what ElevenLabs reads,
-// spelling out how to say "Copacker" and the acronyms. Both have the same number of words, so captions can follow the
-// take word by word.
+// The film's voiceover, line by line, in order, told to a seller about their own best-seller. `caption` is burned in on
+// screen; `spoken` is what ElevenLabs reads, spelling out how to say "Copacker", the numbers and the acronyms. Both
+// have the same number of words, so captions can follow the take word by word.
 export const voiceover = {
-  meet: {
-    caption: "Meet Copacker.",
-    spoken: "Meet Co-packer."
+  bestSeller: {
+    caption: "This is your best-seller.",
+    spoken: "This is your best-seller."
   },
-  onePlace: {
-    caption: "Every product, supplier, and shipment, in one place.",
-    spoken: "Every product, supplier, and shipment, in one place."
+  sells: {
+    caption: "It sells 61 a day.",
+    spoken: "It sells sixty-one a day."
+  },
+  gone: {
+    caption: "In 18 days, it’s gone.",
+    spoken: "In eighteen days, it’s gone."
+  },
+  supplier: {
+    caption: "Your supplier needs 60.",
+    spoken: "Your supplier needs sixty."
+  },
+  late: {
+    caption: "You needed to reorder six weeks ago.",
+    spoken: "You needed to reorder six weeks ago."
+  },
+  told: {
+    caption: "Copacker would have told you.",
+    spoken: "Co-packer would have told you."
   },
   connect: {
-    caption: "Connect Amazon and Shopify, and Copacker tracks every unit you sell.",
-    spoken: "Connect Amazon and Shopify, and Co-packer tracks every unit you sell."
+    caption: "Connect Amazon, Shopify and eBay, and it tracks every unit you sell.",
+    spoken: "Connect Amazon, Shopify and eBay, and it tracks every unit you sell."
   },
   forecast: {
-    caption: "It tells you what to restock, when to order, and exactly how much.",
-    spoken: "It tells you what to restock, when to order, and exactly how much."
+    caption: "It knows the day you’ll run out, the day to reorder, and exactly how many.",
+    spoken: "It knows the day you’ll run out, the day to reorder, and exactly how many."
   },
-  stockout: {
-    caption: "It even predicts what a stockout would cost you, and when to order to beat your busy season.",
-    spoken: "It even predicts what a stockout would cost you, and when to order to beat your busy season."
+  lost: {
+    caption: "Miss that day, and you’ll see what it costs you, right before the holidays.",
+    spoken: "Miss that day, and you’ll see what it costs you, right before the holidays."
   },
   order: {
-    caption: "One click turns a restock into a purchase order for your supplier.",
-    spoken: "One click turns a restock into a purchase order for your supplier."
+    caption: "One click writes the order. One more sends it to your supplier.",
+    spoken: "One click writes the order. One more sends it to your supplier."
   },
   packing: {
-    caption: "They fill in the packing list right in Copacker.",
-    spoken: "They fill in the packing list right in Co-packer."
+    caption: "They pack it, and fill in the packing list for you.",
+    spoken: "They pack it, and fill in the packing list for you."
   },
   amazon: {
-    caption: "Shipping to Amazon? Copacker creates the shipment for you, and prints every label.",
-    spoken: "Shipping to Amazon? Co-packer creates the shipment for you, and prints every label."
+    caption: "Selling on Amazon? Copacker creates the shipment, and makes every label.",
+    spoken: "Selling on Amazon? Co-packer creates the shipment, and makes every label."
   },
   split: {
-    caption:
-      "It splits your inventory between FBA and AWD, including AWD warehouses in China and Vietnam, where storage costs even less.",
-    spoken:
-      "It splits your inventory between F.B.A. and A.W.D., including A.W.D. warehouses in China and Vietnam, where storage costs even less."
+    caption: "Some to FBA, some to AWD, the rest near the factory.",
+    spoken: "Some to F.B.A., some to A.W.D., the rest near the factory."
   },
-  handoffs: {
-    caption: "Suppliers, forwarders, and warehouses all work from the same record.",
-    spoken: "Suppliers, forwarders, and warehouses all work from the same record."
+  voyage: {
+    caption: "Then it ships, and your supplier, forwarder and warehouse all work from the same order.",
+    spoken: "Then it ships, and your supplier, forwarder and warehouse all work from the same order."
   },
   updates: {
-    caption: "They download labels, check the requirements, and post updates. No more chasing email threads.",
-    spoken: "They download labels, check the requirements, and post updates. No more chasing email threads."
+    caption: "No more emails asking where it is.",
+    spoken: "No more emails asking where it is."
+  },
+  profit: {
+    caption: "And when it sells, you see what it cost, and what you kept.",
+    spoken: "And when it sells, you see what it cost, and what you kept."
   },
   agents: {
     caption:
-      "And it's AI-native. Copacker connects to your agents over MCP, so they can plan, order, and ship right alongside you.",
+      "Or ask your agent. Connect Claude, ChatGPT or any other over MCP, and it can plan, order and ship for you.",
     spoken:
-      "And it's A.I.-native. Co-packer connects to your agents over M.C.P., so they can plan, order, and ship right alongside you."
+      "Or ask your agent. Connect Claude, ChatGPT or any other over M.C.P., and it can plan, order and ship for you."
+  },
+  stocked: {
+    caption: "61 a day, and still in stock.",
+    spoken: "Sixty-one a day, and still in stock."
   },
   end: {
     caption: "Copacker. Restocking, handled.",
     spoken: "Co-packer. Restocking, handled."
   }
 } as const
+
+export type Line = keyof typeof voiceover
+export const isLine = (id: string): id is Line => id in voiceover

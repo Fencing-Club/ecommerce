@@ -1,7 +1,11 @@
-// A small synthesis kit for the ad's score and sound effects: oscillators, filters, envelopes, reverb and a WAV
-// writer, all at 44.1 kHz stereo.
-import { mkdir, writeFile } from "node:fs/promises"
-import { dirname } from "node:path"
+// What the score and the sound effects are put together with: reading recordings, placing and mixing them, filters,
+// reverb and a WAV writer, all at 44.1 kHz stereo.
+import { execFile } from "node:child_process"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { createRequire } from "node:module"
+import { tmpdir } from "node:os"
+import { dirname, join } from "node:path"
+import { promisify } from "node:util"
 
 export const rate = 44100
 
@@ -12,8 +16,6 @@ export const stereo = (seconds: number): Stereo => ({
   right: new Float32Array(Math.ceil(seconds * rate))
 })
 
-export const midi = (note: number) => 440 * 2 ** ((note - 69) / 12)
-
 // A seeded random (Park-Miller), so every render is identical.
 export const seeded = (seed: number) => {
   let state = seed
@@ -23,8 +25,45 @@ export const seeded = (seed: number) => {
   }
 }
 
-// White noise from a seeded random, -1 to 1.
-export const noise = (random: () => number) => random() * 2 - 1
+// Reads recordings, in one go. Remotion's own ffmpeg decodes them.
+export const read = async (paths: string[]): Promise<Stereo[]> => {
+  const folder = await mkdtemp(join(tmpdir(), "copacker-audio-"))
+  try {
+    const cli = join(dirname(createRequire(import.meta.url).resolve("@remotion/cli/package.json")), "remotion-cli.js")
+    const outputs = paths.map((_, i) => join(folder, `${i}.wav`))
+    await promisify(execFile)(process.execPath, [
+      cli,
+      "ffmpeg",
+      ...paths.flatMap((path) => ["-i", path]),
+      ...outputs.flatMap((output, i) => [
+        "-map",
+        `${i}:a`,
+        "-ac",
+        "2",
+        "-ar",
+        String(rate),
+        "-c:a",
+        "pcm_s16le",
+        output
+      ])
+    ])
+    return await Promise.all(
+      outputs.map(async (output) => {
+        const file = await readFile(output)
+        const start = file.indexOf("data", 12, "ascii") + 8
+        const frames = Math.floor((file.length - start) / 4)
+        const bus = stereo(frames / rate)
+        for (let i = 0; i < frames; i++) {
+          bus.left[i] = file.readInt16LE(start + i * 4) / 32768
+          bus.right[i] = file.readInt16LE(start + i * 4 + 2) / 32768
+        }
+        return bus
+      })
+    )
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+}
 
 // Adds a mono signal into a stereo bus at `at` seconds; `pan` runs from -1 (left) to 1 (right).
 export const place = (bus: Stereo, signal: Float32Array, at: number, gain = 1, pan = 0) => {
@@ -46,20 +85,6 @@ export const mix = (target: Stereo, source: Stereo, gain: number | Float32Array 
     target.right[i] += source.right[i] * g
   }
 }
-
-// A saw with polyBLEP smoothing at the wrap, so high notes don't alias.
-const blep = (phase: number, step: number) => {
-  if (phase < step) {
-    const x = phase / step
-    return x + x - x * x - 1
-  }
-  if (phase > 1 - step) {
-    const x = (phase - 1) / step
-    return x * x + x + x + 1
-  }
-  return 0
-}
-export const saw = (phase: number, step: number) => 2 * phase - 1 - blep(phase, step)
 
 type FilterType = "lowpass" | "highpass" | "bandpass"
 
@@ -110,18 +135,6 @@ export const filter = (type: FilterType, q = 0.707) => {
   }
 }
 
-// Attack, then exponential decay toward `sustain`, then release after `hold` seconds.
-export const envelope = (t: number, attack: number, decay: number, sustain: number, hold: number, release: number) => {
-  if (t < attack) {
-    return t / attack
-  }
-  const level = sustain + (1 - sustain) * Math.exp(-(t - attack) / decay)
-  if (t < hold) {
-    return level
-  }
-  return level * Math.exp(-(t - hold) / release)
-}
-
 // Freeverb: eight damped combs into four allpasses per side. Returns only the wet signal.
 export const reverb = (input: Stereo, room = 0.84, damp = 0.3) => {
   const combs = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617]
@@ -153,21 +166,6 @@ export const reverb = (input: Stereo, room = 0.84, damp = 0.3) => {
   return { left: side(0), right: side(23) }
 }
 
-// A ping-pong echo: each repeat swaps sides and fades by `feedback`.
-export const echo = (input: Stereo, delay: number, feedback: number, repeats = 5) => {
-  const out = stereo(input.left.length / rate)
-  const shift = Math.round(delay * rate)
-  for (let r = 1; r <= repeats; r++) {
-    const gain = feedback ** r
-    const swap = r % 2 === 1
-    for (let i = 0; i + r * shift < out.left.length; i++) {
-      out.left[i + r * shift] += (swap ? input.right[i] : input.left[i]) * gain
-      out.right[i + r * shift] += (swap ? input.left[i] : input.right[i]) * gain
-    }
-  }
-  return out
-}
-
 // Soft-clips, removes rumble below 30 Hz, and scales the loudest peak to `peak`.
 export const master = (bus: Stereo, peak = 0.89) => {
   for (const channel of [bus.left, bus.right]) {
@@ -188,7 +186,7 @@ export const master = (bus: Stereo, peak = 0.89) => {
 }
 
 // Writes 16-bit stereo PCM.
-export const writeWav = async (path: string, bus: Stereo) => {
+export const writeWav = async (path: string, bus: Stereo, at = rate) => {
   const frames = bus.left.length
   const data = Buffer.alloc(frames * 4)
   for (let i = 0; i < frames; i++) {
@@ -202,8 +200,8 @@ export const writeWav = async (path: string, bus: Stereo) => {
   header.writeUInt32LE(16, 16)
   header.writeUInt16LE(1, 20)
   header.writeUInt16LE(2, 22)
-  header.writeUInt32LE(rate, 24)
-  header.writeUInt32LE(rate * 4, 28)
+  header.writeUInt32LE(at, 24)
+  header.writeUInt32LE(at * 4, 28)
   header.writeUInt16LE(4, 32)
   header.writeUInt16LE(16, 34)
   header.write("data", 36)

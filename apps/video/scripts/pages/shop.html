@@ -1,0 +1,161 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Ridgeline Goods</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap");
+  * {
+    box-sizing: border-box;
+    margin: 0;
+  }
+  body {
+    width: 1120px;
+    height: 700px;
+    font: 500 15px/1.5 Geist;
+    color: #1f1b18;
+    background: #fff;
+    overflow: hidden;
+  }
+  .bar {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 18px;
+    background: #ece7e0;
+  }
+  .bar i {
+    width: 12px;
+    height: 12px;
+    border-radius: 9px;
+    background: #cfc7bc;
+  }
+  .bar b {
+    margin: 0 auto;
+    width: 420px;
+    height: 28px;
+    border-radius: 9px;
+    background: #fff;
+    text-align: center;
+    font: 500 13px/28px Geist;
+    color: #5d554d;
+    translate: -26px;
+  }
+  header {
+    height: 68px;
+    display: flex;
+    align-items: center;
+    padding: 0 48px;
+    border-bottom: 1px solid #eee7de;
+  }
+  .logo {
+    font: 700 21px Geist;
+    letter-spacing: 0.06em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  nav {
+    display: flex;
+    gap: 34px;
+    margin: 0 auto;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 588px 1fr;
+    height: 588px;
+  }
+  .photo {
+    width: 588px;
+    height: 588px;
+    object-fit: cover;
+  }
+  .buy {
+    padding: 46px 48px 0 52px;
+  }
+  .crumb {
+    font-size: 14px;
+    color: #8b8177;
+  }
+  h1 {
+    margin-top: 10px;
+    font: 600 45px/1.05 Geist;
+    letter-spacing: -0.045em;
+  }
+  .price {
+    margin-top: 14px;
+    font: 600 27px Geist;
+    letter-spacing: -0.03em;
+  }
+  .text {
+    margin-top: 14px;
+    color: #6f675f;
+    font-size: 15.5px;
+  }
+  .sizes {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  .sizes span {
+    padding: 9px 18px;
+    border-radius: 11px;
+    box-shadow: inset 0 0 0 1.5px #ddd4c9;
+    font-weight: 600;
+  }
+  .sizes .on {
+    box-shadow: inset 0 0 0 2px #1f1b18;
+  }
+  .stock {
+    height: 26px;
+    margin-top: 24px;
+  }
+  button {
+    display: block;
+    width: 100%;
+    height: 58px;
+    margin-top: 14px;
+    border: 0;
+    border-radius: 15px;
+    background: #f04e06;
+    color: #fff;
+    font: 600 18px Geist;
+    letter-spacing: -0.01em;
+  }
+  .ship {
+    margin-top: 18px;
+    font-size: 14px;
+    color: #6f675f;
+  }
+</style>
+<div class="bar"><i></i><i></i><i></i><b>Ridgeline Goods</b></div>
+<header>
+  <div class="logo">
+    <svg
+      width="30"
+      height="20"
+      viewBox="0 0 30 20"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.6"
+      stroke-linejoin="round"
+    >
+      <path d="M1 19 11 3l6 8 5-6 7 14" />
+    </svg>
+    RIDGELINE
+  </div>
+  <nav><span>Bottles</span><span>Mugs</span><span>Camp</span><span>Our story</span></nav>
+  <span>Cart</span>
+</header>
+<main>
+  <img class="photo" src="/film/bottle.png" />
+  <div class="buy">
+    <div class="crumb">Bottles</div>
+    <h1>Steel Bottle 32 oz</h1>
+    <div class="price">$30.00</div>
+    <div class="text">Stays cold for 24 hours, survives every drop, and clips to any pack.</div>
+    <div class="sizes"><span>21 oz</span><span class="on">32 oz</span><span>40 oz</span></div>
+    <div class="stock" data-mark="stock"></div>
+    <button data-mark="button">Add to cart</button>
+    <div class="ship">Free shipping, and free returns for 60 days</div>
+  </div>
+</main>

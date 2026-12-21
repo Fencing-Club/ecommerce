@@ -1,141 +1,137 @@
-// The ad's timeline, in seconds: 105 seconds at 60 fps on a 120 BPM grid, so a beat falls every half second and a bar
-// every 2. The score, the sound effects and every scene read their timing from here. Sections the score plays grooves
-// across start and end on a bar.
+import type { Line } from "./voiceover"
+
+// The film's timeline, in seconds: 94 seconds at 60 fps on a 120 BPM grid, so a beat falls every half second and a bar
+// every 2. The world, the words on screen, the score and the sound effects all read their timing from here. Every
+// section starts on a beat.
 export const fps = 60
-export const seconds = 105
+export const seconds = 94
 
 export const sections = {
-  hook: { from: 0, to: 10 },
-  reveal: { from: 10, to: 17 },
-  forecast: { from: 17, to: 36 },
-  reorder: { from: 36, to: 46 },
-  amazon: { from: 46, to: 64 },
-  handoffs: { from: 64, to: 78 },
-  agents: { from: 78, to: 90 },
-  recap: { from: 90, to: 94 },
-  outcome: { from: 94, to: 98 },
-  end: { from: 98, to: 105 }
+  seller: { from: 0, to: 2.5 },
+  listings: { from: 2.5, to: 5 },
+  selling: { from: 5, to: 7 },
+  soldOut: { from: 7, to: 12 },
+  reveal: { from: 12, to: 16 },
+  connect: { from: 16, to: 22 },
+  forecast: { from: 22, to: 34 },
+  reorder: { from: 34, to: 40 },
+  packing: { from: 40, to: 44 },
+  labels: { from: 44, to: 52 },
+  split: { from: 52, to: 56 },
+  voyage: { from: 56, to: 66 },
+  profit: { from: 66, to: 72 },
+  agents: { from: 72, to: 84 },
+  stocked: { from: 84, to: 88 },
+  end: { from: 88, to: 94 }
 } as const
 
 export type Section = keyof typeof sections
 
-// The sections in the order they play.
-export const order = [
-  "hook",
-  "reveal",
-  "forecast",
-  "reorder",
-  "amazon",
-  "handoffs",
-  "agents",
-  "recap",
-  "outcome",
-  "end"
-] as const satisfies readonly Section[]
-
-// The section playing at `t` seconds.
-export const sectionAt = (t: number): Section =>
-  order.find((name) => t >= sections[name].from && t < sections[name].to) ?? "end"
-
 // When each voiceover line starts.
-export const cues = [
-  { id: "meet", at: 10.8 },
-  { id: "onePlace", at: 12.95 },
-  { id: "connect", at: 17.7 },
-  { id: "forecast", at: 23.3 },
-  { id: "stockout", at: 28.4 },
-  { id: "order", at: 36.8 },
-  { id: "packing", at: 41.8 },
-  { id: "amazon", at: 46.8 },
-  { id: "split", at: 53.4 },
-  { id: "handoffs", at: 64.8 },
-  { id: "updates", at: 70 },
-  { id: "agents", at: 77.8 },
-  { id: "end", at: 98.6 }
-] as const
+export const cues = {
+  bestSeller: 0.35,
+  sells: 2.6,
+  gone: 5.1,
+  supplier: 7.65,
+  late: 9.55,
+  told: 12.95,
+  connect: 16.3,
+  forecast: 22.4,
+  lost: 27.6,
+  order: 34.4,
+  packing: 40.35,
+  amazon: 44.3,
+  split: 51,
+  voyage: 56.35,
+  updates: 62.9,
+  profit: 66.4,
+  agents: 72.3,
+  stocked: 84.5,
+  end: 88.55
+} as const satisfies Record<Line, number>
 
-// What happens when inside each section, in seconds from the section's start.
+// What happens when, in seconds from the film's start.
 export const moments = {
-  hook: {
-    // The first pieces of the mess land in the opening half second, so the ad starts already moving.
-    open: [0.05, 0.2, 0.35],
-    lines: [0.1, 2, 3, 4.5, 6],
-    emails: [3, 3.18, 3.36, 3.54, 3.72, 3.9, 4.08, 4.26],
-    sheets: [4.5, 4.75, 5, 5.25],
-    stockout: 6,
-    stamps: [7, 7.5, 8, 8.5],
-    errors: [7.25, 7.75, 8.25, 8.75, 9, 9.25],
-    freeze: 9.5
-  },
-  reveal: { snap: 0, assemble: 0.45, logo: 1, tiles: 1, rows: 2, out: 6.6 },
-  forecast: {
-    window: 0.3,
-    connectShopify: 1.6,
-    connectAmazon: 2.6,
-    synced: 3.4,
-    restock: 4.6,
-    rows: [5, 5.15, 5.3, 5.45],
-    zoom: 7.2,
-    maths: [7.8, 8.2, 8.6, 9, 9.4],
-    answer: 9.9,
-    // The holiday forecast: the chart arrives, stock runs out and falls into lost sales, which count up, then the order
-    // date, the order's flight through its lead time, and its landing ahead of the busy season.
-    season: 11.1,
-    runsOut: 12.6,
-    lost: 13.4,
-    orderBy: 14.6,
-    arrives: 15.6,
-    out: 18.6
-  },
-  reorder: {
-    window: 0.3,
-    reorder: 1.4,
-    lines: [2, 2.2, 2.4],
-    submit: 3.6,
-    supplier: 5,
-    cartons: [5.9, 6.2, 6.5, 6.8],
-    packed: 8,
-    out: 9.6
-  },
-  amazon: {
-    window: 0.3,
-    steps: [1.4, 2, 2.6, 3.2, 3.8, 4.4],
-    labels: [5.2, 5.35, 5.5, 5.65, 5.8, 5.95],
-    // The split lands on the voice's words: FBA, AWD, then the two slide aside at "including" to make room, and AWD
-    // offshore lands on "China", with the fees at "where storage costs even less".
-    split: 7.4,
-    fba: 9.2,
-    awd: 10.1,
-    reflow: 11.3,
-    offshore: 13.55,
-    fees: 15.1,
-    out: 17.6
-  },
-  handoffs: {
-    windows: [0.4, 0.6, 0.8],
-    links: 1.4,
-    supplier: 4.6,
-    download: 6.5,
-    checklist: [7.3, 7.6, 7.9, 8.2],
-    forwarder: 8.7,
-    shipped: 9.3,
-    buyer: 10.1,
-    documents: [10.5, 10.7, 10.9, 11.1, 11.3, 11.5],
-    out: 13.6
-  },
-  agents: {
-    panels: 0.3,
-    typing: [0.8, 2.4],
-    send: 2.5,
-    steps: [3.4, 4.8, 6.2, 7.6],
-    partners: [8.8, 9.6],
-    out: 11.6
-  },
-  recap: { cuts: [0, 1, 2, 3] },
-  outcome: { headline: 0.15, chart: 0.3, stocked: 1.2, out: 3.65 },
-  // The final hit lands after the voiceover's last word, as the call to action settles.
-  end: { logo: 0, tagline: 1.2, cta: 2.4, final: 4, fade: 6.4 }
+  // The lights come up on a day's sales, then on everything in stock, which sells until the last one goes.
+  lights: 2.5,
+  day: [2.72, 4.35],
+  selling: [5.1, 7],
+  lastSold: 7,
+  // The logo lands, and the shelves fill from where it hits.
+  lands: 12,
+  // The three stores open, each as it's named, then their orders run in.
+  stores: [16.7, 17.6, 18.55],
+  // Copacker's Sales page comes up behind them, with every order on it.
+  sales: 19,
+  // The forecast: stock runs down over the days to the day it runs out, the day to order, how many, the sales a
+  // stockout would lose, then the order flying to its arrival and filling the season.
+  days: [22.1, 23.8],
+  runsOut: 23.75,
+  orderBy: 24.85,
+  howMany: 26.5,
+  lost: [28, 29.4],
+  // The film cuts to the Restock page's own warning, and back.
+  warned: [29.5, 31.5],
+  flight: [31.6, 32.5],
+  arrives: 32.5,
+  // Reorder is pressed and the order writes itself. Then it's sent, and goes off to the supplier.
+  press: 34.75,
+  lines: [34.98, 35.2, 35.5],
+  sent: 37.5,
+  paper: 38,
+  leaves: 39.15,
+  // The case fills, closes and is taped.
+  bottles: [40.2, 42],
+  closes: [42.4, 43],
+  tape: [43, 43.4],
+  // The labels are ready, each kind is picked, then two land on the carton, on the words "every" and "label".
+  packet: 45,
+  picked: [47.4, 47.9],
+  labels: [48.85, 49.4],
+  wall: 50,
+  // The order parts into its three warehouses, each signed as it's named.
+  parts: 51.7,
+  signs: [51.95, 53, 54.35],
+  // What everyone sees of the shipment as it sails.
+  updates: [59.6, 61, 62.5],
+  // What each cost takes out of sales, and what's left.
+  costs: [67.1, 67.8, 68.5, 69.2],
+  kept: 70,
+  // The agent: asked, connected, doing the job, then planning, ordering and shipping as the voice says so.
+  asked: [72.7, 74.5],
+  linked: 75,
+  works: [77.9, 78.4, 78.9, 79.4],
+  plan: 80.15,
+  order: 80.95,
+  ship: 81.65,
+  alongside: 83.2,
+  // The end: the logo lands again, and the tagline arrives word by word.
+  landsAgain: 88,
+  restocking: 90.05,
+  handled: 91.05,
+  join: 91.9
 } as const
 
-// A moment's time from the start of the ad.
-export const at = (section: Section, offset: number) => sections[section].from + offset
+export const sectionAt = (t: number): Section => {
+  const found = Object.entries(sections).find(([, { from, to }]) => t >= from && t < to)
+  return found ? (found[0] as Section) : "end"
+}
+
+// Which set the film is in at a moment, and the moment it plays. They're the film's own, except when the agent works:
+// then it cuts back through the forecast, the order and the ship. The forecast itself cuts to the page that warns of it.
+export const scene = (t: number): { section: Section; at: number } => {
+  const { plan, order, ship, alongside, warned } = moments
+  if (t >= warned[0] && t < warned[1]) {
+    return { section: "reorder", at: t }
+  }
+  if (t >= plan && t < order) {
+    return { section: "forecast", at: 31.9 + (t - plan) }
+  }
+  if (t >= order && t < ship) {
+    return { section: "reorder", at: 38.5 + (t - order) }
+  }
+  if (t >= ship && t < alongside) {
+    return { section: "voyage", at: 64.3 + (t - ship) }
+  }
+  return { section: sectionAt(t), at: t }
+}
