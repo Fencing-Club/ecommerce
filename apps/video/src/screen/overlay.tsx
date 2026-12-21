@@ -13,6 +13,7 @@ import { Card, Figure, quiet, Steps } from "./cards"
 import { Pin } from "./pin"
 import { Cartons, GrossProfit, Updates } from "./shots"
 import { beside, centered, Headline, Rise } from "./type"
+import { Wait } from "./wait"
 
 // Everything written over the 3D picture, section by section.
 
@@ -89,24 +90,25 @@ const SoldOut = ({ t }: { t: number }) => (
   <>
     <Headline
       t={t}
-      from={cues.supplier}
+      from={cues.restock}
       to={cues.late}
-      lines={[`Your supplier needs ${leadTime} days.`]}
-      size={140}
-      color="#fff3ee"
-      align="center"
-      style={{ left: 0, right: 0, top: 230 }}
-    />
-    <Headline
-      t={t}
-      from={cues.late}
-      to={12}
-      lines={["You needed to reorder", "six weeks ago."]}
-      size={150}
+      lines={[`But restocking takes ${leadTime} days.`]}
+      size={132}
       color="#fff3ee"
       align="center"
       style={{ left: 0, right: 0, top: 170 }}
     />
+    <Headline
+      t={t}
+      from={cues.late}
+      to={14}
+      lines={["You needed to reorder", "six weeks ago."]}
+      size={132}
+      color="#fff3ee"
+      align="center"
+      style={{ left: 0, right: 0, top: 96 }}
+    />
+    <Wait t={t} />
   </>
 )
 
@@ -121,17 +123,17 @@ const Forecast = ({ t }: { t: number }) => {
       </Pin>
       <Headline
         t={t}
-        from={22.5}
-        to={27.6}
+        from={24.5}
+        to={29.6}
         lines={["Know when", "to reorder."]}
         size={128}
         color={cream}
         style={{ right: 110, left: "auto", top: 110, textAlign: "right" }}
       />
-      <Pin t={t} from={moments.runsOut} to={27.55} shot={shot} point={spots.soldOut} stem={130} tone="danger">
+      <Pin t={t} from={moments.runsOut} to={29.55} shot={shot} point={spots.soldOut} stem={130} tone="danger">
         Runs out Nov 24
       </Pin>
-      <Pin t={t} from={moments.orderBy} to={27.55} shot={shot} point={spots.today} stem={80} lean={14} tone="orange">
+      <Pin t={t} from={moments.orderBy} to={29.55} shot={shot} point={spots.today} stem={80} lean={14} tone="orange">
         Reorder by Sep 25
         {t >= moments.howMany && (
           <div
@@ -147,7 +149,7 @@ const Forecast = ({ t }: { t: number }) => {
       </Pin>
       <Headline
         t={t}
-        from={27.85}
+        from={29.85}
         to={moments.warned[0]}
         lines={["Miss it, and you lose"]}
         size={92}
@@ -178,8 +180,8 @@ const Forecast = ({ t }: { t: number }) => {
       )}
       <Headline
         t={t}
-        from={31.95}
-        to={33.9}
+        from={33.95}
+        to={35.9}
         lines={["Order on time. Stay in stock."]}
         size={112}
         color={cream}
@@ -187,14 +189,14 @@ const Forecast = ({ t }: { t: number }) => {
         style={centered}
       />
       {(t < moments.warned[0] || t >= moments.warned[1]) && (
-        <Pin t={t} from={28.6} to={moments.arrives} shot={shot} point={spots.gap} stem={150} tone="danger">
+        <Pin t={t} from={30.6} to={moments.arrives} shot={shot} point={spots.gap} stem={150} tone="danger">
           Out of stock for {leadTime - bestSeller.daysLeft} days
         </Pin>
       )}
       <Pin
         t={t}
         from={moments.arrives + 0.1}
-        to={33.9}
+        to={35.9}
         shot={shot}
         point={spots.restocked}
         stem={70}
@@ -211,8 +213,8 @@ const Packing = ({ t }: { t: number }) => (
   <>
     <Headline
       t={t}
-      from={40.25}
-      to={43.8}
+      from={42.25}
+      to={45.8}
       lines={["Your supplier", "fills in the rest."]}
       size={104}
       color={cream}
@@ -220,8 +222,8 @@ const Packing = ({ t }: { t: number }) => (
     />
     <Card
       t={t}
-      from={40.5}
-      to={43.85}
+      from={42.5}
+      to={45.85}
       style={{ left: 111, top: 712, padding: 0, overflow: "hidden", borderRadius: 26 }}
     >
       <Cartons t={t} />
@@ -232,8 +234,8 @@ const Packing = ({ t }: { t: number }) => (
 const Labels = ({ t }: { t: number }) => (
   <Headline
     t={t}
-    from={44.3}
-    to={49.95}
+    from={46.3}
+    to={51.95}
     lines={["Every label, made for you."]}
     size={124}
     color={cream}
@@ -246,8 +248,8 @@ const Split = ({ t }: { t: number }) => (
   <>
     <Headline
       t={t}
-      from={51.5}
-      to={55.6}
+      from={53.5}
+      to={57.6}
       lines={["Stock where you need it."]}
       size={124}
       color={cream}
@@ -259,7 +261,7 @@ const Split = ({ t }: { t: number }) => (
         key={network.name}
         t={t}
         from={moments.signs[i] ?? 0}
-        to={55.55}
+        to={57.55}
         shot={caseShot(t)}
         point={blockTop(i, t)}
         stem={46}
@@ -275,8 +277,8 @@ const Voyage = ({ t }: { t: number }) => (
   <>
     <Headline
       t={t}
-      from={58.7}
-      to={65.85}
+      from={60.7}
+      to={67.85}
       lines={["Everyone on", "the same order."]}
       size={104}
       color="#2b160c"
@@ -285,7 +287,7 @@ const Voyage = ({ t }: { t: number }) => (
     <Card
       t={t}
       from={moments.updates[0] - 0.05}
-      to={65.85}
+      to={67.85}
       style={{ left: 110, top: 336, padding: "8px 10px", overflow: "hidden" }}
     >
       <Updates t={t} at={moments.updates} scale={1.55} />
@@ -301,7 +303,7 @@ const Profit = ({ t }: { t: number }) => {
     <>
       <Headline
         t={t}
-        from={66.7}
+        from={68.7}
         to={swap}
         lines={["What you sold."]}
         size={112}
@@ -311,7 +313,7 @@ const Profit = ({ t }: { t: number }) => {
       <Headline
         t={t}
         from={swap}
-        to={71.85}
+        to={73.85}
         lines={["What you kept."]}
         size={112}
         color={cream}
@@ -329,15 +331,15 @@ const Profit = ({ t }: { t: number }) => {
           letterSpacing: "-0.055em",
           fontVariantNumeric: "tabular-nums",
           color: kept ? "#ffb04a" : cream,
-          opacity: span(t, 66.75, 67) * (1 - span(t, 71.6, 71.85)),
+          opacity: span(t, 68.75, 69) * (1 - span(t, 73.6, 73.85)),
           transformOrigin: "0 50%",
           scale: String(1 + 0.06 * Math.exp(-Math.max(0, t - swap) * 7) * (kept ? 1 : 0))
         }}
       >
-        {money(month.sales * easeOut(span(t, 66.7, 67.1)) - spent)}
+        {money(month.sales * easeOut(span(t, 68.7, 69.1)) - spent)}
       </div>
-      <Card t={t} from={66.55} to={71.85} style={{ left: 110, top: 400, padding: 0, overflow: "hidden" }}>
-        <GrossProfit t={t} at={[66.75, ...moments.costs, moments.kept - 0.15]} />
+      <Card t={t} from={68.55} to={73.85} style={{ left: 110, top: 400, padding: 0, overflow: "hidden" }}>
+        <GrossProfit t={t} at={[68.75, ...moments.costs, moments.kept - 0.15]} />
       </Card>
     </>
   )
@@ -370,7 +372,7 @@ const Agents = ({ t }: { t: number }) => {
         align="center"
         style={{ left: 0, right: 0, top: 170 }}
       />
-      {t >= 72.2 && t < moments.linked && (
+      {t >= 74.2 && t < moments.linked && (
         <div
           style={{
             position: "absolute",
@@ -388,8 +390,8 @@ const Agents = ({ t }: { t: number }) => {
             lineHeight: 1.22,
             letterSpacing: "-0.03em",
             color: cream,
-            opacity: easeOut(span(t, 72.2, 72.6)) * (1 - sent),
-            transform: `translateY(${mixed(60, 0, easeOutHard(span(t, 72.2, 72.9))) + sent * 130}px) scale(${1 - sent * 0.5})`
+            opacity: easeOut(span(t, 74.2, 74.6)) * (1 - sent),
+            transform: `translateY(${mixed(60, 0, easeOutHard(span(t, 74.2, 74.9))) + sent * 130}px) scale(${1 - sent * 0.5})`
           }}
         >
           {typed}
@@ -408,8 +410,8 @@ const Agents = ({ t }: { t: number }) => {
       )}
       <Headline
         t={t}
-        from={75.5}
-        to={77.75}
+        from={77.5}
+        to={79.75}
         lines={["Works with the agents you use."]}
         size={104}
         color={cream}
@@ -437,7 +439,7 @@ const Agents = ({ t }: { t: number }) => {
           </Rise>
         </div>
       )}
-      <Card t={t} from={77.7} to={moments.plan} style={{ right: 110, top: 270, width: 800 }}>
+      <Card t={t} from={79.7} to={moments.plan} style={{ right: 110, top: 270, width: 800 }}>
         <Steps
           t={t}
           gap={30}
@@ -460,7 +462,7 @@ const Ending = ({ t }: { t: number }) => {
       <Headline
         t={t}
         from={cues.stocked}
-        to={87.9}
+        to={89.9}
         lines={[`${bestSeller.perDay} a day. Still in stock.`]}
         size={128}
         color={brand.ink}
@@ -534,7 +536,7 @@ export const Overlay = ({ t }: { t: number }) => {
         <Headline
           t={t}
           from={cues.told}
-          to={15.7}
+          to={17.7}
           lines={["Copacker would have told you."]}
           size={124}
           color={brand.ink}
@@ -545,7 +547,7 @@ export const Overlay = ({ t }: { t: number }) => {
       {section === "connect" && (
         <Headline
           t={t}
-          from={16.1}
+          from={18.1}
           to={moments.sales + 0.1}
           lines={["Every sale, from every store."]}
           size={124}
@@ -559,8 +561,8 @@ export const Overlay = ({ t }: { t: number }) => {
         <>
           <Headline
             t={t}
-            from={35.45}
-            to={36.75}
+            from={37.45}
+            to={38.75}
             lines={["Reorder in one click."]}
             size={124}
             color={cream}
@@ -569,8 +571,8 @@ export const Overlay = ({ t }: { t: number }) => {
           />
           <Headline
             t={t}
-            from={38.3}
-            to={39.8}
+            from={40.3}
+            to={41.8}
             lines={["Sent to your supplier."]}
             size={124}
             color={cream}

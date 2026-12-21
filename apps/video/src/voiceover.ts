@@ -14,9 +14,9 @@ export const voiceover = {
     caption: "In 18 days, it’s gone.",
     spoken: "In eighteen days, it’s gone."
   },
-  supplier: {
-    caption: "Your supplier needs 60.",
-    spoken: "Your supplier needs sixty."
+  restock: {
+    caption: "But restocking takes 60 days.",
+    spoken: "But restocking takes sixty days."
   },
   late: {
     caption: "You needed to reorder six weeks ago.",

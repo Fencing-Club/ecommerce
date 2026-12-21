@@ -36,7 +36,7 @@ export function Film({ className }: { className?: string }) {
       >
         <Play className="fill-current" />
         {t("watch")}
-        <span className="tabular-nums opacity-60">1:34</span>
+        <span className="tabular-nums opacity-60">1:36</span>
       </Button>
       {wanted && (
         <Suspense>

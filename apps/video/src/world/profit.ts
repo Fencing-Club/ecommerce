@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import { month } from "../data"
 import { chance, easeIn, easeOut, hop, mixed, ramp, span, spring } from "../motion"
-import { moments } from "../timeline"
+import { moments, sections } from "../timeline"
 import { camera } from "./camera"
 import { crowd, ground, hidden, type Materials, paint, posed, printed, sent, setAll } from "./kit"
 import { ink } from "./light"
@@ -72,7 +72,7 @@ export const profit = (made: Materials): Set3D => {
       const owner = owners[i] ?? -1
       let x = (column - (columns - 1) / 2) * gap
       let z = (row - (deep - 1) / 2) * gap
-      const arrive = 66 + (column / columns) * 0.42 + chance(i) * 0.05
+      const arrive = sections.profit.from + (column / columns) * 0.42 + chance(i) * 0.05
       let squeeze = 1
       let lift = 0
       if (owner < 0) {
@@ -119,11 +119,11 @@ export const profit = (made: Materials): Set3D => {
     sent([coins, marks])
   }
   const shot = camera([
-    { at: 66, eye: [2.6, 2.8, 9.2], look: [-0.6, 0.6, 0], fov: 32, focus: 8.4, aperture: 0.05 },
-    { at: 67, eye: [-2.6, 7.4, 18.4], look: [-4.7, 1.9, 0], fov: 34, focus: 18, aperture: 0.05 },
-    { at: 69.6, eye: [-3.4, 6.6, 17.2], look: [-4.8, 1.9, 0], fov: 34, focus: 16.8, aperture: 0.05 },
-    { at: 70.3, eye: [-1.4, 4.2, 13.2], look: [-2.75, 1.55, 0], fov: 32, focus: 11.6, aperture: 0.06 },
-    { at: 72, eye: [-1, 4, 12.6], look: [-2.6, 1.5, 0], fov: 32, focus: 10.8, aperture: 0.06 }
+    { at: 68, eye: [2.6, 2.8, 9.2], look: [-0.6, 0.6, 0], fov: 32, focus: 8.4, aperture: 0.05 },
+    { at: 69, eye: [-2.6, 7.4, 18.4], look: [-4.7, 1.9, 0], fov: 34, focus: 18, aperture: 0.05 },
+    { at: 71.6, eye: [-3.4, 6.6, 17.2], look: [-4.8, 1.9, 0], fov: 34, focus: 16.8, aperture: 0.05 },
+    { at: 72.3, eye: [-1.4, 4.2, 13.2], look: [-2.75, 1.55, 0], fov: 32, focus: 11.6, aperture: 0.06 },
+    { at: 74, eye: [-1, 4, 12.6], look: [-2.6, 1.5, 0], fov: 32, focus: 10.8, aperture: 0.06 }
   ])
   return {
     group,

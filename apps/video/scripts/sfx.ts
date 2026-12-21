@@ -1,6 +1,6 @@
 // The film's sound effects, recorded by scripts/effects.ts and placed here on the moments in src/timeline.ts, so
 // everything that lands, sells, prints or splashes is heard doing it. Written to public/audio/sfx.wav.
-import { cues, moments, sections, seconds } from "../src/timeline.ts"
+import { moments, sections, seconds } from "../src/timeline.ts"
 import { master, mix, place, rate, read, reverb, seeded, stereo, writeWav } from "./audio/dsp.ts"
 import { type Effect, effects } from "./effects.ts"
 
@@ -115,9 +115,11 @@ many(
   1.7
 )
 play("stop", moments.lastSold, { gain: 0.95, room: 0.4 })
-play("empty", moments.lastSold + 0.3, { gain: 0.16, length: 4.4, fade: [1, 0.5] })
+play("empty", moments.lastSold + 0.3, { gain: 0.16, length: 6.4, fade: [1, 0.5] })
 play("clink", moments.lastSold + 0.55, { gain: 0.2, room: 1.4, speed: 0.8 })
-play("stop", cues.late + 1.15, { gain: 0.34, speed: 0.8, length: 1.2, fade: [0, 0.8] })
+play("stack", moments.made[0], { gain: 0.3, room: 0.3, speed: 0.8 })
+play("stack", moments.shipped[0], { gain: 0.3, pan: 0.3, room: 0.3, speed: 0.72 })
+play("stop", moments.slides[1] - 0.05, { gain: 0.34, speed: 0.8, length: 1.2, fade: [0, 0.8] })
 
 // The logo lands and the shelves fill.
 play("land", moments.lands, { gain: 0.95, room: 0.5 })
@@ -131,7 +133,7 @@ turn(sections.connect.from)
 for (const [i, time] of moments.stores.entries()) {
   play("tile", time, { gain: 0.62, pan: (i - 1) * 0.4, room: 0.2, speed: 1 - i * 0.04 })
 }
-play("parcels", 18.5, { gain: 0.3, length: 2.6, fade: [0.2, 0.6] })
+play("parcels", 20.5, { gain: 0.3, length: 2.6, fade: [0.2, 0.6] })
 play("panel", moments.sales, { gain: 0.42, length: 0.9, fade: [0, 0.4] })
 for (let time = moments.sales + 0.5; time < sections.connect.to - 0.1; time += 0.32) {
   play("pop", time, { gain: 0.2, pan: 0.2, speed: vary(0.12) })
@@ -191,7 +193,7 @@ for (const [i, time] of moments.signs.entries()) {
 // The voyage, and each update.
 turn(sections.voyage.from, 0.26)
 play("sea", sections.voyage.from, { gain: 0.3, fade: [0.4, 0.8] })
-play("horn", 57.15, { gain: 0.34, pan: 0.4, room: 0.4, fade: [0.1, 0.8] })
+play("horn", 59.15, { gain: 0.34, pan: 0.4, room: 0.4, fade: [0.1, 0.8] })
 for (const [i, time] of moments.updates.entries()) {
   play("message", time, { gain: 0.42, pan: -0.4, room: 0.2, speed: 1 + i * 0.06 })
 }
@@ -219,7 +221,7 @@ turn(moments.alongside)
 // Back in stock, and the logo.
 play("land", sections.stocked.from, { gain: 0.8, speed: 0.9 })
 play("refill", sections.stocked.from + 0.05, { gain: 0.3, fade: [0.05, 0.5] })
-many(44, [sections.stocked.from, 87.4], (time) => play("clink", time, { gain: 0.18, pan: side(), speed: vary(0.22) }))
+many(44, [sections.stocked.from, 89.4], (time) => play("clink", time, { gain: 0.18, pan: side(), speed: vary(0.22) }))
 play("land", moments.landsAgain, { gain: 0.9, room: 0.5 })
 play("glow", moments.handled, { gain: 0.32, room: 0.4 })
 play("pop", moments.join, { gain: 0.4, room: 0.1 })

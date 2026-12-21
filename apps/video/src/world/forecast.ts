@@ -62,13 +62,13 @@ export const spots = {
 }
 
 export const forecastShot = camera([
-  { at: 22, eye: [-3.4, 2.8, 11.6], look: [-3.6, 2, 0], fov: 32, focus: 11.6, aperture: 0.02 },
-  { at: 23, eye: [-2.4, 3.1, 14.4], look: [-2.5, 2.3, 0], fov: 32, focus: 14.4, aperture: 0.02 },
-  { at: 24.2, eye: [-0.2, 3.3, 18.2], look: [-1.1, 2.5, 0], fov: 32, focus: 18.2, aperture: 0.02 },
-  { at: 27.6, eye: [-1.4, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
-  { at: 29.5, eye: [-0.1, 3.2, 17.8], look: [-1.1, 2.5, 0], fov: 32, focus: 17.8, aperture: 0.02 },
-  { at: 31.5, eye: [0.3, 3.3, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
-  { at: 34, eye: [-1.6, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 }
+  { at: 24, eye: [-3.4, 2.8, 11.6], look: [-3.6, 2, 0], fov: 32, focus: 11.6, aperture: 0.02 },
+  { at: 25, eye: [-2.4, 3.1, 14.4], look: [-2.5, 2.3, 0], fov: 32, focus: 14.4, aperture: 0.02 },
+  { at: 26.2, eye: [-0.2, 3.3, 18.2], look: [-1.1, 2.5, 0], fov: 32, focus: 18.2, aperture: 0.02 },
+  { at: 29.6, eye: [-1.4, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
+  { at: 31.5, eye: [-0.1, 3.2, 17.8], look: [-1.1, 2.5, 0], fov: 32, focus: 17.8, aperture: 0.02 },
+  { at: 33.5, eye: [0.3, 3.3, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
+  { at: 36, eye: [-1.6, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 }
 ])
 
 // A stretch of the graph's line, from one place to the next, drawn as far as it's got.
@@ -165,9 +165,9 @@ export const forecast = (made: Materials): Set3D => {
   group.add(parcel)
 
   const pose = (t: number) => {
-    const opened = easeOut(span(t, 21.95, 22.5))
+    const opened = easeOut(span(t, 23.95, 24.5))
     lines.forEach((line, i) => {
-      const x = easeOut(span(t, 21.95 + i * 0.07, 22.6 + i * 0.07))
+      const x = easeOut(span(t, 23.95 + i * 0.07, 24.6 + i * 0.07))
       line.scale.x = Math.max(1e-4, across * x)
       line.position.x = xOf(-1.5) + (across * x) / 2
     })
@@ -232,7 +232,7 @@ export const forecast = (made: Materials): Set3D => {
     pose,
     shot: forecastShot,
     light: (t) => {
-      const danger = ramp(t, 27.9, 28.6) * (1 - ramp(t, 32.2, 32.8))
+      const danger = ramp(t, 29.9, 30.6) * (1 - ramp(t, 34.2, 34.8))
       return {
         ...ink,
         // A plain ground, soon lost in the dark: a horizon or a mirrored graph would only be more to read.

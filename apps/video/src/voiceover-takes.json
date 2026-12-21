@@ -89,29 +89,34 @@
         }
       ]
     },
-    "supplier": {
+    "restock": {
       "start": 0,
-      "end": 1.76,
+      "end": 2.8,
       "words": [
         {
-          "text": "Your",
+          "text": "But",
           "start": 0,
           "end": 0.16
         },
         {
-          "text": "supplier",
-          "start": 0.213,
-          "end": 0.64
+          "text": "restocking",
+          "start": 0.24,
+          "end": 0.96
         },
         {
-          "text": "needs",
-          "start": 0.707,
-          "end": 1.04
+          "text": "takes",
+          "start": 1.027,
+          "end": 1.36
         },
         {
-          "text": "sixty.",
-          "start": 1.147,
-          "end": 1.76
+          "text": "sixty",
+          "start": 1.467,
+          "end": 2
+        },
+        {
+          "text": "days.",
+          "start": 2.096,
+          "end": 2.8
         }
       ]
     },

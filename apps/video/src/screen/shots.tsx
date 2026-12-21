@@ -26,11 +26,11 @@ const Strip = ({ name, part, scale, style }: { name: Piece; part: Part; scale: n
 // The packing list's cartons, each figure filled in as the supplier gets to it.
 const cartons = { header: 44, row: 66, scale: 2.08 }
 const figures = [
-  { x: 60, width: 74, at: 40.9 },
-  { x: 150, width: 72, at: 41.2 },
-  { x: 230, width: 242, at: 41.7 },
-  { x: 482, width: 110, at: 42.2 },
-  { x: 600, width: 170, at: 42.7 }
+  { x: 60, width: 74, at: 42.9 },
+  { x: 150, width: 72, at: 43.2 },
+  { x: 230, width: 242, at: 43.7 },
+  { x: 482, width: 110, at: 44.2 },
+  { x: 600, width: 170, at: 44.7 }
 ]
 export const Cartons = ({ t }: { t: number }) => (
   <div style={{ position: "relative" }}>

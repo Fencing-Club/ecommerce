@@ -99,7 +99,7 @@ parts live in `apps/copacker/src/components/marketing/`:
 ## Assets
 
 The film, at 1080p and 60 fps with its sound at -14 LUFS, is in the `copacker-media` R2 bucket, named for the first 8
-characters of its SHA-256 (`film-4777ed64.mp4`), and `film-dialog.tsx` plays it from `https://media.copacker.ai/`.
+characters of its SHA-256 (`film-90ab2d67.mp4`), and `film-dialog.tsx` plays it from `https://media.copacker.ai/`.
 `apps/copacker/public/marketing/` holds its poster and the social image, both from the film's end card. After rendering
 the film to `out/copacker.mp4` and its levelled mix to `out/mix.wav` (see [Video](../../video/docs/README.md#delivery)),
 export them again from `apps/video`:

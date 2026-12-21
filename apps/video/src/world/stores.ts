@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import { chance, easeIn, easeOut, hop, mixed, ramp, span, spring } from "../motion"
-import { moments } from "../timeline"
+import { moments, sections } from "../timeline"
 import { camera } from "./camera"
 import {
   at,
@@ -43,7 +43,10 @@ const flights = Array.from({ length: parcels }, (_, i) => {
   const row = Math.floor(i / across)
   const column = Math.floor(chance(i, 2) * across)
   const opened = moments.stores[from] ?? 0
-  const leaves = Math.max(opened + 0.35 + chance(i, 4) * 0.5, 17.3 + (i / parcels) * 3.5 + chance(i, 3) * 0.35)
+  const leaves = Math.max(
+    opened + 0.35 + chance(i, 4) * 0.5,
+    sections.connect.from + 1.3 + (i / parcels) * 3.5 + chance(i, 3) * 0.35
+  )
   return { from, row, column, leaves }
 })
 // Each parcel's place in its row, shuffled so a row fills out of order.
@@ -168,11 +171,11 @@ export const storefronts = (made: Materials): Set3D => {
     sent([boxes, tapes])
   }
   const shot = camera([
-    { at: 16, eye: [-3.4, 1.3, 2.6], look: [-2.6, 1.45, -3.4], fov: 32, focus: 6, aperture: 0.03 },
-    { at: 17.4, eye: [-1.2, 1.7, 4.6], look: [-0.7, 1.7, -3.4], fov: 32, focus: 8, aperture: 0.03 },
-    { at: 18.9, eye: [0.2, 3.7, 8.8], look: [0, 2, -0.9], fov: 34, focus: 10.5, aperture: 0.03 },
-    { at: 20, eye: [0.5, 2.7, 5.9], look: [0, 2.62, -3.6], fov: 34, focus: 9.5, aperture: 0.03 },
-    { at: 22, eye: [0.8, 2.8, 4.8], look: [0.1, 2.68, -3.6], fov: 34, focus: 8.4, aperture: 0.03 }
+    { at: 18, eye: [-3.4, 1.3, 2.6], look: [-2.6, 1.45, -3.4], fov: 32, focus: 6, aperture: 0.03 },
+    { at: 19.4, eye: [-1.2, 1.7, 4.6], look: [-0.7, 1.7, -3.4], fov: 32, focus: 8, aperture: 0.03 },
+    { at: 20.9, eye: [0.2, 3.7, 8.8], look: [0, 2, -0.9], fov: 34, focus: 10.5, aperture: 0.03 },
+    { at: 22, eye: [0.5, 2.7, 5.9], look: [0, 2.62, -3.6], fov: 34, focus: 9.5, aperture: 0.03 },
+    { at: 24, eye: [0.8, 2.8, 4.8], look: [0.1, 2.68, -3.6], fov: 34, focus: 8.4, aperture: 0.03 }
   ])
   return {
     group,
@@ -181,7 +184,7 @@ export const storefronts = (made: Materials): Set3D => {
     light: () => behind(sunrise, 0, 4, -30),
     reach: (t) => ({
       center: new THREE.Vector3(0, 0.5, -0.5),
-      radius: mixed(6, 7.5, ramp(t, 17, 19))
+      radius: mixed(6, 7.5, ramp(t, 19, 21))
     })
   }
 }

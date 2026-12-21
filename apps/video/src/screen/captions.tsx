@@ -6,7 +6,7 @@ import takes from "../voiceover-takes.json"
 
 // What the voice is saying, along the bottom, each word lit as it's spoken. Lines and sentences that a headline already
 // spells out go without.
-const spelled = new Set<Line>(["bestSeller", "sells", "gone", "supplier", "late", "told", "stocked", "end"])
+const spelled = new Set<Line>(["bestSeller", "sells", "gone", "restock", "late", "told", "stocked", "end"])
 const headlines = new Set(["Or ask your agent."])
 
 type Word = { text: string; start: number; end: number }

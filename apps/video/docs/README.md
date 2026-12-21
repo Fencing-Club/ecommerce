@@ -16,7 +16,7 @@ Remotion is free for individuals and companies of up to three employees. A large
 
 ## The film
 
-94 seconds, 16:9 at 60 fps, on a 120 BPM grid (a beat every half second, a bar every 2). It follows one product, a
+96 seconds, 16:9 at 60 fps, on a 120 BPM grid (a beat every half second, a bar every 2). It follows one product, a
 seller's best-seller, from selling out to never running out again. Every feature is something that happens to it, told
 to the seller in the second person, in 3D sets that show it on the app's own pages. Each chapter has its light: sea
 green for stock and shipments, deep blue for the numbers, orange for Copacker, and red when it runs out.
@@ -26,19 +26,19 @@ green for stock and shipments, deep blue for the numbers, orange for Copacker, a
 | 0:00–0:02 | Seller   | The best-seller                                                                              |
 | 0:02–0:05 | Listings | A day's sales, on the seller's own store and on Amazon                                       |
 | 0:05–0:07 | Selling  | All of its stock, selling down to nothing                                                    |
-| 0:07–0:12 | Sold out | "Your supplier needs 60 days. You needed to reorder six weeks ago."                          |
-| 0:12–0:16 | Reveal   | Copacker's logo lands and the shelves refill                                                 |
-| 0:16–0:22 | Connect  | Amazon, Shopify and eBay, and every order running in from them to the Sales page             |
-| 0:22–0:34 | Forecast | The day it runs out, the day to reorder, the Restock page's lost sales, and the order in time |
-| 0:34–0:40 | Reorder  | One click writes the purchase order, and one more sends it                                   |
-| 0:40–0:44 | Packing  | The supplier packs a case and fills in the packing list                                      |
-| 0:44–0:52 | Labels   | The labels coming off the supplier's page, then the whole order as a wall of cartons         |
-| 0:52–0:56 | Split    | FBA, AWD and GWD in China                                                                    |
-| 0:56–1:06 | Voyage   | The container at sea, with every update from the supplier, forwarder and warehouse           |
-| 1:06–1:12 | Profit   | Sales as stacks of coins, each cost taking its share, and what's kept                        |
-| 1:12–1:24 | Agents   | An agent asked to restock over MCP, then plan, order and ship, each back in its own set      |
-| 1:24–1:28 | Stocked  | The same shelves, selling and refilling                                                      |
-| 1:28–1:34 | End card | "Restocking, handled." and the call to action                                                |
+| 0:07–0:14 | Sold out | "But restocking takes 60 days", split into making and shipping, against 18 days of stock       |
+| 0:14–0:18 | Reveal   | Copacker's logo lands and the shelves refill                                                 |
+| 0:18–0:24 | Connect  | Amazon, Shopify and eBay, and every order running in from them to the Sales page             |
+| 0:24–0:36 | Forecast | The day it runs out, the day to reorder, the Restock page's lost sales, and the order in time |
+| 0:36–0:42 | Reorder  | One click writes the purchase order, and one more sends it                                   |
+| 0:42–0:46 | Packing  | The supplier packs a case and fills in the packing list                                      |
+| 0:46–0:54 | Labels   | The labels coming off the supplier's page, then the whole order as a wall of cartons         |
+| 0:54–0:58 | Split    | FBA, AWD and GWD in China                                                                    |
+| 0:58–1:08 | Voyage   | The container at sea, with every update from the supplier, forwarder and warehouse           |
+| 1:08–1:14 | Profit   | Sales as stacks of coins, each cost taking its share, and what's kept                        |
+| 1:14–1:26 | Agents   | An agent asked to restock over MCP, then plan, order and ship, each back in its own set      |
+| 1:26–1:30 | Stocked  | The same shelves, selling and refilling                                                      |
+| 1:30–1:36 | End card | "Restocking, handled." and the call to action                                                |
 
 `src/timeline.ts` holds the sections, the voiceover cues and every moment something happens; the sets, the words, the
 score and the sound effects all read their timing from it. `src/film.tsx` puts the picture, the words and the sound

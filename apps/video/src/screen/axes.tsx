@@ -25,7 +25,7 @@ export const Axes = ({ t }: { t: number }) => {
   }
   const top = place(axisTop)
   const [from, to] = rush.map(place)
-  const holidays = ramp(t, 28.2, 28.6)
+  const holidays = ramp(t, 30.2, 30.6)
   return (
     <>
       <div
@@ -36,7 +36,7 @@ export const Axes = ({ t }: { t: number }) => {
           translate: "-100% -50%",
           fontWeight: 600,
           color: "#ffffff",
-          opacity: easeOut(span(t, 22, 22.3))
+          opacity: easeOut(span(t, 24, 24.3))
         }}
       >
         Units in stock
@@ -51,7 +51,7 @@ export const Axes = ({ t }: { t: number }) => {
               left: x - 22,
               top: y,
               translate: "-100% -50%",
-              opacity: easeOut(span(t, 22 + i * 0.07, 22.3 + i * 0.07))
+              opacity: easeOut(span(t, 24 + i * 0.07, 24.3 + i * 0.07))
             }}
           >
             {count(units)}
@@ -68,7 +68,7 @@ export const Axes = ({ t }: { t: number }) => {
               left: x,
               top: y + 26,
               translate: "-50% 0",
-              opacity: easeOut(span(t, 22.15 + i * 0.07, 22.45 + i * 0.07))
+              opacity: easeOut(span(t, 24.15 + i * 0.07, 24.45 + i * 0.07))
             }}
           >
             {name}

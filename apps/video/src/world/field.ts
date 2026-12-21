@@ -64,15 +64,15 @@ const heroTurn = (t: number) => {
   if (t < 7) {
     return mixed(-2.4, 0, easeOut(span(t, 0, 2.6)))
   }
-  return t > 40 ? mixed(0.35, 0, ramp(t, 84, 88)) : 0
+  return t > 42 ? mixed(0.35, 0, ramp(t, 86, 90)) : 0
 }
 
 // How far the shadows reach, from the front bottle alone (0) to the whole field (1).
 const shadowsWide = (t: number) => {
-  if (t < 12) {
+  if (t < 14) {
     return t < sections.selling.from ? 0 : 1 - ramp(t, 6.2, 7)
   }
-  return t < 40 ? 1 - ramp(t, 15.5, 16) : 1 - ramp(t, 85, 86) * (1 - ramp(t, 88, 88.4))
+  return t < 42 ? 1 - ramp(t, 17.5, 18) : 1 - ramp(t, 87, 88) * (1 - ramp(t, 90, 90.4))
 }
 
 export const field = (made: Materials): Set3D => {
@@ -135,7 +135,7 @@ export const field = (made: Materials): Set3D => {
 
   const pose = (t: number) => {
     const opening = t < sections.reveal.from
-    const landing = t < 40 ? lands : landsAgain
+    const landing = t < 42 ? lands : landsAgain
     for (let i = 0; i < total; i++) {
       const { x, z } = places[i] ?? { x: 0, z: 0 }
       const lift = { y: 0, s: 1, sy: 1, ry: 0 }
@@ -145,7 +145,7 @@ export const field = (made: Materials): Set3D => {
         lift.s = 1 - easeIn(span(x, 0.35, 1))
         lift.sy = lift.s * (1 + 0.8 * x)
         lift.ry = easeIn(x) * 5
-      } else if (t < 40) {
+      } else if (t < 42) {
         // The shelf fills outward from the logo, each bottle dropping the last little way into place.
         const away = Math.hypot(x - tileAt.x, z - tileAt.z)
         const start = lands + 0.1 + away * 0.085 + chance(i, 3) * 0.12
@@ -181,7 +181,7 @@ export const field = (made: Materials): Set3D => {
     }
 
     const drop = span(t, landing - 0.34, landing)
-    logo.visible = drop > 0 && (t < 40 || t > 80)
+    logo.visible = drop > 0 && (t < 42 || t > 82)
     const since = t - landing
     const squash = since > 0 ? 0.07 * Math.exp(-since * 9) * Math.cos(since * 30) : 0
     logo.position.set(tileAt.x, (1 - easeIn(drop)) * 9, tileAt.z)
@@ -192,8 +192,8 @@ export const field = (made: Materials): Set3D => {
     ring.visible = wave > 0 && wave < 1
     ring.scale.setScalar(0.8 + easeOut(wave) * 9)
     ring.material.opacity = 0.7 * (1 - wave) ** 2
-    gone.material.opacity = t > 6.9 && t < 12 ? ramp(t, 7.05, 7.35) * (0.55 + 0.3 * Math.sin(t * 6)) : 0
-    empty.visible = t > 6 && t < 12
+    gone.material.opacity = t > 6.9 && t < 14 ? ramp(t, 7.05, 7.35) * (0.55 + 0.3 * Math.sin(t * 6)) : 0
+    empty.visible = t > 6 && t < 14
     empty.material.opacity = 0.34 * ramp(t, 6.3, 7.2)
     name.visible = t > moments.lights
   }
@@ -204,41 +204,41 @@ export const field = (made: Materials): Set3D => {
     { at: 5, eye: [0.5, 2.6, 7.4], look: [0, 1.4, -3.4], fov: 34, focus: 7.6, aperture: 0.03 },
     { at: 6, eye: [0.3, 2.2, 6.2], look: [0, 1.15, -3], fov: 34, focus: 6.4, aperture: 0.03 },
     { at: 7, eye: [0, 1.5, 4.3], look: [0, 0.85, 0], fov: 32, focus: 4.2, aperture: 0.03 },
-    { at: 12, eye: [0, 1.35, 3.8], look: [0, 0.85, 0], fov: 32, focus: 3.8, aperture: 0.02 }
+    { at: 14, eye: [0, 1.35, 3.8], look: [0, 0.85, 0], fov: 32, focus: 3.8, aperture: 0.02 }
   ])
   const refill = camera([
-    { at: 12, eye: [0, 1.1, 7.2], look: [0, 1.5, 1.1], fov: 34, focus: 6, aperture: 0.03 },
-    { at: 13.4, eye: [0, 2, 8.3], look: [0, 1.62, 1.1], fov: 34, focus: 7.2, aperture: 0.03 },
-    { at: 15.4, eye: [0, 2.25, 7.9], look: [0, 1.62, 1.1], fov: 34, focus: 6.8, aperture: 0.03 },
-    { at: 16, eye: [0, 0.95, 2.3], look: [0, 0.87, 1.1], fov: 30, focus: 1, aperture: 0.01 }
+    { at: 14, eye: [0, 1.1, 7.2], look: [0, 1.5, 1.1], fov: 34, focus: 6, aperture: 0.03 },
+    { at: 15.4, eye: [0, 2, 8.3], look: [0, 1.62, 1.1], fov: 34, focus: 7.2, aperture: 0.03 },
+    { at: 17.4, eye: [0, 2.25, 7.9], look: [0, 1.62, 1.1], fov: 34, focus: 6.8, aperture: 0.03 },
+    { at: 18, eye: [0, 0.95, 2.3], look: [0, 0.87, 1.1], fov: 30, focus: 1, aperture: 0.01 }
   ])
   const close = camera([
-    { at: 84, eye: [0.9, 2.6, 7.4], look: [0, 1.4, -3], fov: 34, focus: 7.4, aperture: 0.03 },
-    { at: 86, eye: [0.5, 1.75, 4.9], look: [0, 1.05, -0.6], fov: 32, focus: 4.9, aperture: 0.03 },
-    { at: 88, eye: [0.25, 1.5, 4.2], look: [0, 1, -0.4], fov: 32, focus: 4.2, aperture: 0.03 },
-    { at: 89.4, eye: [0, 2, 9], look: [0, 1, 1.1], fov: 34, focus: 7.8, aperture: 0.035 },
-    { at: 94, eye: [0, 2.15, 8.4], look: [0, 1.02, 1.1], fov: 34, focus: 7.3, aperture: 0.035 }
+    { at: 86, eye: [0.9, 2.6, 7.4], look: [0, 1.4, -3], fov: 34, focus: 7.4, aperture: 0.03 },
+    { at: 88, eye: [0.5, 1.75, 4.9], look: [0, 1.05, -0.6], fov: 32, focus: 4.9, aperture: 0.03 },
+    { at: 90, eye: [0.25, 1.5, 4.2], look: [0, 1, -0.4], fov: 32, focus: 4.2, aperture: 0.03 },
+    { at: 91.4, eye: [0, 2, 9], look: [0, 1, 1.1], fov: 34, focus: 7.8, aperture: 0.035 },
+    { at: 96, eye: [0, 2.15, 8.4], look: [0, 1.02, 1.1], fov: 34, focus: 7.3, aperture: 0.035 }
   ])
   return {
     group,
     pose,
     shot: (t) => {
-      if (t < 12) {
+      if (t < 14) {
         return shaken(open(t), t - moments.lastSold, 0.03)
       }
-      return t < 40 ? shaken(refill(t), t - lands, 0.16) : shaken(close(t), t - landsAgain, 0.07)
+      return t < 42 ? shaken(refill(t), t - lands, 0.16) : shaken(close(t), t - landsAgain, 0.07)
     },
     light: (t) => {
       if (t < sections.soldOut.from) {
         return t < moments.lights ? behind(night, 0.9, 1.1, -14) : blend(tide, alarm, ramp(t, 6.1, 7.1))
       }
-      if (t < 12) {
-        return { ...alarm, exposure: mixed(1, 0.42, ramp(t, 10.8, 11.8)) }
+      if (t < 14) {
+        return { ...alarm, exposure: mixed(1, 0.42, ramp(t, 12.8, 13.8)) }
       }
-      if (t < 40) {
+      if (t < 42) {
         return {
-          ...blend(night, behind(sunrise, 0, 3.4, -30), clamp(ramp(t, 11.98, 12.35))),
-          exposure: 1 + 0.5 * Math.exp(-(t - 12) * 7)
+          ...blend(night, behind(sunrise, 0, 3.4, -30), clamp(ramp(t, 13.98, 14.35))),
+          exposure: 1 + 0.5 * Math.exp(-(t - 14) * 7)
         }
       }
       return { ...behind(sunrise, 0, 3.4, -30), haze: [10, 34] }

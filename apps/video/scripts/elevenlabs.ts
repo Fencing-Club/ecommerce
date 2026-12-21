@@ -1,5 +1,5 @@
-// The ad's voice, from ElevenLabs. `voices` lists the voices the key can use; `audition <voice id>...` reads the whole
-// voiceover in each voice into out/auditions/, for choosing one; `record <voice id>` records the ad's takes, line by
+// The film's voice, from ElevenLabs. `voices` lists the voices the key can use; `audition <voice id>...` reads the whole
+// voiceover in each voice into out/auditions/, for choosing one; `record <voice id>` records the film's takes, line by
 // line (or only the lines named), recording again any take that skips a word; `check` transcribes the takes and lists
 // any words they skipped. The key comes from ELEVENLABS_API_KEY in .env.
 import { mkdir, readFile, writeFile } from "node:fs/promises"
@@ -184,7 +184,7 @@ const speak = async (voiceId: string, id: string, line: { caption: string; spoke
 
 // Records voiceover lines in one voice into public/voiceover/, with each take's word timings in
 // src/voiceover-takes.json: every line, or only the ones named, keeping the takes of the rest. Afterwards,
-// `pnpm --filter video audio` rebuilds the voiceover track the ad plays.
+// `pnpm --filter video audio` rebuilds the voiceover track the film plays.
 const record = async (voiceId: string, only: readonly string[]) => {
   const unknown = only.filter((id) => !Object.hasOwn(voiceover, id))
   if (unknown.length > 0) {

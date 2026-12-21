@@ -1,10 +1,12 @@
 // The film's demo business, the same brand, partners and products as the landing page's pictures of the app. Every
 // number agrees with every other, and with the pages scripts/screens.ts photographs. The best-seller sells 61 a day and
-// the supplier takes 60 days, so with 1,140 left it sells out in 18, six weeks before an order placed that day could
-// arrive. Six weeks earlier there were 3,702, enough for the 60 days with a day's sales to spare: that's the day to
-// order.
+// more takes 60 days, 25 for the supplier to make and 35 for the forwarder to ship, so with 1,140 left it sells out in
+// 18, six weeks before an order placed that day could arrive. Six weeks earlier there were 3,702, enough for the 60 days
+// with a day's sales to spare: that's the day to order.
 export const bestSeller = { name: "Steel Bottle 32 oz", sku: "SM-3201", perDay: 61, inStock: 1140, daysLeft: 18 }
-export const leadTime = 60
+export const makes = 25
+export const ships = 35
+export const leadTime = makes + ships
 // What the six weeks without it would lose, as the app's Restock page works it out.
 const price = 30
 export const lostSales = (leadTime - bestSeller.daysLeft) * bestSeller.perDay * price

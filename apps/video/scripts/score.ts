@@ -17,9 +17,9 @@ const first = 0.02
 // bar and the groove carries on through it.
 const cuts = [
   { at: 0, from: 0, to: moments.lastSold },
-  { at: 11, from: 15, to: 48 },
-  { at: 48, from: 48, to: 80 },
-  { at: 80, from: 84, to: sections.stocked.from },
+  { at: 13, from: 15, to: 50 },
+  { at: 50, from: 48, to: 82 },
+  { at: 82, from: 84, to: sections.stocked.from },
   { at: sections.stocked.from, from: 16, to: moments.landsAgain },
   { at: moments.landsAgain, from: 88, to: seconds }
 ]
@@ -44,14 +44,14 @@ for (const { at, from, to } of cuts) {
 const levels = [
   { at: 0, db: 8 },
   { at: 6.5, db: 11 },
-  { at: 11, db: 1 },
-  { at: 11.95, db: 5 },
-  { at: 12, db: 1 },
+  { at: 13, db: 1 },
+  { at: 13.95, db: 5 },
+  { at: 14, db: 1 },
   { at: sections.connect.from, db: -0.5 },
   { at: moments.arrives, db: 0.5 },
   { at: sections.agents.from - 0.05, db: 0 },
   { at: sections.agents.from + 0.05, db: 3 },
-  { at: 83.95, db: 5 },
+  { at: 85.95, db: 5 },
   { at: sections.stocked.from, db: 1.5 },
   { at: seconds, db: 1.5 }
 ]
@@ -75,7 +75,7 @@ for (let i = 0; i < song.left.length; i++) {
 
 // The last hit rings on to the end.
 const last = stereo(seconds)
-for (let i = Math.round(91.9 * rate); i < song.left.length; i++) {
+for (let i = Math.round(moments.join * rate); i < song.left.length; i++) {
   last.left[i] = song.left[i] ?? 0
   last.right[i] = song.right[i] ?? 0
 }
