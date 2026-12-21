@@ -3,7 +3,7 @@ import { useMounted } from "@mantine/hooks"
 import { useTranslations } from "use-intl"
 import { DialogContent } from "@/components/overlay-content"
 
-// The ad, played in a dialog, which ./film loads once the page is idle. The film is served from the copacker-media R2
+// The film, played in a dialog, which ./film loads once the page is idle. It's served from the copacker-media R2
 // bucket, loads only once it's opened, and has its captions burned in. Closing it puts focus back on the button that
 // opened it (`returnTo`).
 export function FilmDialog({
@@ -31,7 +31,7 @@ export function FilmDialog({
         <video
           aria-label={t("title")}
           className="aspect-video w-full bg-black"
-          src="https://media.copacker.ai/film-924d480a.mp4"
+          src="https://media.copacker.ai/film-4777ed64.mp4"
           poster="/marketing/film.jpg"
           controls
           autoPlay

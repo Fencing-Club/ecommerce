@@ -3,7 +3,7 @@ export const paper = "light bg-(--paper) text-foreground [color-scheme:light]"
 export const stage = "dark bg-(--ink) text-foreground [color-scheme:dark]"
 // Secondary text. The theme's muted gray is set for white, and on the warmer paper it falls short of AA contrast.
 export const quiet = "text-foreground/60"
-// Copacker's orange, lit from above, as the ad's end card has it.
+// Copacker's orange, lit from above, as the film's end card has it.
 // The gradient only fills the words' box, so in Urdu the box reaches past the line to take in Nastaliq's tall letters.
 export const lit =
   "bg-[linear-gradient(180deg,#ffb27a_0%,#ff7a2e_45%,#f54a00_100%)] bg-clip-text text-transparent urdu:-my-[0.9em] urdu:py-[0.9em]"

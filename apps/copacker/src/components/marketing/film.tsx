@@ -9,7 +9,7 @@ import { whenPageIdle } from "./use-page-idle"
 // that comes sooner, so the first view doesn't download it.
 const FilmDialog = lazy(() => import("./film-dialog").then(({ FilmDialog: dialog }) => ({ default: dialog })))
 
-// The button that plays the ad, in a dialog (./film-dialog). The button is drawn for a dark stage; `className` restyles it
+// The button that plays the film, in a dialog (./film-dialog). The button is drawn for a dark stage; `className` restyles it
 // for another.
 export function Film({ className }: { className?: string }) {
   const t = useTranslations("marketing.film")
@@ -36,7 +36,7 @@ export function Film({ className }: { className?: string }) {
       >
         <Play className="fill-current" />
         {t("watch")}
-        <span className="tabular-nums opacity-60">1:45</span>
+        <span className="tabular-nums opacity-60">1:34</span>
       </Button>
       {wanted && (
         <Suspense>
