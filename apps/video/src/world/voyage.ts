@@ -6,10 +6,12 @@ import { camera } from "./camera"
 import type { Light } from "./cinema"
 import { type Materials, mesh, paint, printed } from "./kit"
 import { sunrise } from "./light"
+import { port, portShot } from "./port"
 import type { Set3D } from "./set"
 import { freighter } from "./ship"
 
-// The order at sea: a loaded ship at the end of the day, with the forwarder's orange container on the near side.
+// The order at the port, then at sea: a loaded ship at the end of the day, with the order's orange container on the near
+// side.
 
 const speed = 4.2
 const from = sections.voyage.from
@@ -169,8 +171,10 @@ export const voyage = (made: Materials): Set3D => {
   spray.position.y = 0.03
   group.add(spray)
 
-  const ship = freighter(made)
+  const { ship, our } = freighter(made)
   group.add(ship)
+  const quay = port(made)
+  group.add(quay.group)
 
   // Gulls keeping up with it.
   const wing = (side: number) => {
@@ -208,12 +212,21 @@ export const voyage = (made: Materials): Set3D => {
     { at: from + 7.4, eye: [36, 13, 33], look: [-8.4, 3.2, 7], fov: 33, focus: 50, aperture: 0.05 },
     { at: sections.voyage.to, eye: [39, 17, 30], look: [-8.6, 2.4, 7], fov: 33, focus: 52, aperture: 0.05 }
   ])
-  const sailed = (t: number) => (t - from) * speed
+  const sailed = (t: number) => Math.max(0, t - from) * speed
 
   const pose = (t: number) => {
     const x = sailed(t)
-    ship.position.set(x, Math.sin(t * 1.1) * 0.07, 0)
-    ship.rotation.set(Math.sin(t * 0.8) * 0.012, 0, Math.sin(t * 0.95 + 1) * 0.006)
+    const docked = t < from
+    quay.group.visible = docked
+    our.visible = !docked
+    spray.visible = !docked
+    if (docked) {
+      quay.pose(t)
+    }
+    // It rolls once it's out at sea.
+    const rolls = ramp(t, from, from + 2)
+    ship.position.set(x, Math.sin(t * 1.1) * 0.07 * rolls, 0)
+    ship.rotation.set(Math.sin(t * 0.8) * 0.012 * rolls, 0, Math.sin(t * 0.95 + 1) * 0.006 * rolls)
     above.position.x = water.position.x = spray.position.x = x
     if (water.material.uniforms.time) {
       water.material.uniforms.time.value = t * 0.55
@@ -239,12 +252,18 @@ export const voyage = (made: Materials): Set3D => {
     group,
     pose,
     shot: (t) => {
+      if (t < from) {
+        return portShot(t)
+      }
       const shot = move(t)
       shot.eye.x += sailed(t)
       shot.target.x += sailed(t)
       return shot
     },
     light: () => dusk,
-    reach: (t) => ({ center: new THREE.Vector3(sailed(t) + 1, 3, 0), radius: 21 })
+    reach: (t) =>
+      t < from
+        ? { center: new THREE.Vector3(portShot(t).target.x, 2.6, 5), radius: 7 }
+        : { center: new THREE.Vector3(sailed(t) + 1, 3, 0), radius: 21 }
   }
 }

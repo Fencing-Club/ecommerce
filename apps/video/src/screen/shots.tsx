@@ -72,7 +72,7 @@ export const Updates = ({ t, at, scale }: { t: number; at: readonly number[]; sc
 )
 
 // The month's gross profit, a cost at a time.
-const profit = { top: 76, row: 37, scale: 1.56 }
+const profit = { top: 76, row: 37, scale: 2.42 }
 export const GrossProfit = ({ t, at }: { t: number; at: readonly number[] }) => {
   const { height } = places.profit.size
   return (

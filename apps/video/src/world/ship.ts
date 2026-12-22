@@ -5,7 +5,7 @@ import { at, crowd, type Materials, mesh, paint, posed, printed, sent, sheet, sl
 // The forwarder's ship, loaded, with the order's orange container on the near side. It faces +x, with its waterline at
 // y = 0.
 
-const box = { long: 2.42, tall: 1.02, wide: 0.98 }
+export const box = { long: 2.42, tall: 1.02, wide: 0.98 }
 const deck = 1.95
 const lanes = 5
 const columns = 9
@@ -13,6 +13,43 @@ const columnAt = (column: number) => -9.4 + column * 2.55
 const laneAt = (lane: number) => (lane - (lanes - 1) / 2) * 1.04
 const high = [4, 5, 5, 4, 5, 4, 4, 3, 2]
 const ours = { column: 5, tier: 2, lane: lanes - 1 }
+// Where the order's container sits.
+export const berth = [columnAt(ours.column), deck + ours.tier * (box.tall + 0.02), laneAt(ours.lane)] as const
+
+// What the rest of them are painted.
+export const tones = [
+  "#e6dccb",
+  "#3f6b7a",
+  "#a14f30",
+  "#d8cdbb",
+  "#56636f",
+  "#c9975d",
+  "#8fa7b0",
+  "#efe8dc",
+  "#7a5540",
+  "#35596a"
+]
+
+// The containers' ribbed steel, in any color.
+export const ribbed = () => {
+  const ribs = printed(1024, 256, (context) => {
+    context.fillStyle = "#808080"
+    context.fillRect(0, 0, 1024, 256)
+    for (let x = 24; x < 1000; x += 36) {
+      const slope = context.createLinearGradient(x, 0, x + 36, 0)
+      slope.addColorStop(0, "#808080")
+      slope.addColorStop(0.18, "#ffffff")
+      slope.addColorStop(0.5, "#ffffff")
+      slope.addColorStop(0.68, "#808080")
+      slope.addColorStop(1, "#808080")
+      context.fillStyle = slope
+      context.fillRect(x, 16, 36, 224)
+    }
+  }).texture
+  ribs.colorSpace = THREE.NoColorSpace
+  return (color: THREE.ColorRepresentation) =>
+    paint(color, { roughness: 0.55, bumpMap: ribs, bumpScale: 5, envMapIntensity: 0.35 })
+}
 
 export const freighter = (made: Materials) => {
   const ship = new THREE.Group()
@@ -92,37 +129,8 @@ export const freighter = (made: Materials) => {
   ship.add(at(mesh(slab(1.3, 4.6, 1.7, 0.25), made.orange), -15.3, 1.6, 0))
   ship.add(at(mesh(slab(1.34, 0.6, 1.74, 0.25), made.ink), -15.3, 5.7, 0))
 
-  // The containers: ribbed steel, with doors at the ends.
-  const ribs = printed(1024, 256, (context) => {
-    context.fillStyle = "#808080"
-    context.fillRect(0, 0, 1024, 256)
-    for (let x = 24; x < 1000; x += 36) {
-      const slope = context.createLinearGradient(x, 0, x + 36, 0)
-      slope.addColorStop(0, "#808080")
-      slope.addColorStop(0.18, "#ffffff")
-      slope.addColorStop(0.5, "#ffffff")
-      slope.addColorStop(0.68, "#808080")
-      slope.addColorStop(1, "#808080")
-      context.fillStyle = slope
-      context.fillRect(x, 16, 36, 224)
-    }
-  }).texture
-  ribs.colorSpace = THREE.NoColorSpace
-  const steelBox = (color: THREE.ColorRepresentation) =>
-    paint(color, { roughness: 0.55, bumpMap: ribs, bumpScale: 5, envMapIntensity: 0.35 })
+  const steelBox = ribbed()
   const shape = new THREE.BoxGeometry(box.long, box.tall, box.wide).translate(0, box.tall / 2, 0)
-  const tones = [
-    "#e6dccb",
-    "#3f6b7a",
-    "#a14f30",
-    "#d8cdbb",
-    "#56636f",
-    "#c9975d",
-    "#8fa7b0",
-    "#efe8dc",
-    "#7a5540",
-    "#35596a"
-  ]
   const spots = Array.from({ length: columns }, (_, column) =>
     Array.from({ length: lanes }, (_unused, lane) =>
       Array.from(
@@ -155,6 +163,6 @@ export const freighter = (made: Materials) => {
   our.add(
     at(sheet(number.texture, 0.2 * number.ratio, 0.2, { roughness: 0.5 }), 0, box.tall * 0.24, box.wide / 2 + 0.012)
   )
-  ship.add(at(our, columnAt(ours.column), deck + ours.tier * (box.tall + 0.02), laneAt(ours.lane)))
-  return ship
+  ship.add(at(our, ...berth))
+  return { ship, our }
 }

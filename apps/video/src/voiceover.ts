@@ -49,8 +49,10 @@ export const voiceover = {
     spoken: "They fill in the packing list as they pack your order, so you don’t have to chase them for it."
   },
   amazon: {
-    caption: "If your stock is going to Amazon, Copacker creates the shipment and makes every label.",
-    spoken: "If your stock is going to Amazon, Copacker creates the shipment and makes every label."
+    caption:
+      "If your stock is going to Amazon, Copacker checks that every carton meets Amazon’s requirements for FBA or AWD, then creates the shipment and makes every label.",
+    spoken:
+      "If your stock is going to Amazon, Copacker checks that every carton meets Amazon’s requirements for FBA or AWD, then creates the shipment and makes every label."
   },
   split: {
     caption:

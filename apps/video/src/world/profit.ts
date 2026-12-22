@@ -3,12 +3,14 @@ import { month } from "../data"
 import { chance, easeIn, easeOut, hop, mixed, ramp, span, spring } from "../motion"
 import { moments, sections } from "../timeline"
 import { camera } from "./camera"
+import type { Light } from "./cinema"
 import { crowd, ground, hidden, type Materials, paint, posed, printed, sent, setAll } from "./kit"
 import { ink } from "./light"
+import { bottle } from "./product"
 import type { Set3D } from "./set"
 import { hall, warehouse } from "./warehouse"
 
-// A month's sales as stacks of coins, a thousand dollars each. Every cost takes its share away, and what's left closes
+// The Amazon warehouse the bottles sell from, and a month's sales as stacks of coins, a thousand dollars each. Every cost takes its share away, and what's left closes
 // ranks: the profit.
 
 const perStack = 12
@@ -31,13 +33,34 @@ const staying = owners.filter((owner) => owner < 0).length
 const columns = Math.ceil(stacks / deep)
 const block = { wide: Math.ceil(staying / 6), deep: 6 }
 
+const bright: Light = {
+  ...ink,
+  backdrop: new THREE.Color("#3d5a78"),
+  above: new THREE.Color("#101d2c"),
+  halo: new THREE.Color("#8fb6da"),
+  floor: new THREE.Color("#2c4460"),
+  sun: new THREE.Color("#fff0dc"),
+  sunPower: 2.8,
+  sky: new THREE.Color("#b9d2e6"),
+  skyPower: 0.8,
+  reflections: 0.95,
+  haze: [18, 58],
+  vignette: 0.3,
+  bloom: 0.36
+}
+const stand = new THREE.Vector3(0.4, 0, 2.7)
+
 export const profit = (made: Materials): Set3D => {
   const group = new THREE.Group()
   group.add(ground(made))
   const room = warehouse(made, {
     runs: hall(-15, 17, 2, 11),
     lamps: { y: 10.8, rows: [-6, -13, -20], wide: 46 },
-    robots: [{ z: -9, from: -26, to: 26, speed: 4.6, count: 5 }],
+    robots: [
+      { z: -5.4, from: -30, to: 30, speed: 5.2, count: 6 },
+      { z: -9, from: -30, to: 30, speed: -4.4, count: 6 }
+    ],
+    belts: [{ z: -12.4, from: -30, to: 30, speed: 3.4, tall: 2.6 }],
     dust: { count: 120, wide: 20, tall: 7, near: 6, far: -9, color: "#ffd490" }
   })
   group.add(room.group)
@@ -75,6 +98,11 @@ export const profit = (made: Materials): Set3D => {
   const pouring = crowd(coin, gold, rain)
   pouring.castShadow = false
   group.add(coins, marks, pouring)
+  // One of the bottles they came from, in front of them.
+  const hero = bottle(made)
+  hero.position.copy(stand)
+  hero.rotation.y = -0.1
+  group.add(hero)
 
   const pose = (t: number) => {
     room.pose(t)
@@ -85,7 +113,7 @@ export const profit = (made: Materials): Set3D => {
       const owner = owners[i] ?? -1
       let x = (column - (columns - 1) / 2) * gap
       let z = (row - (deep - 1) / 2) * gap
-      const arrive = sections.profit.from - 0.34 + (column / columns) * 0.42 + chance(i) * 0.05
+      const arrive = sections.profit.from + 0.18 + (Math.abs(column - columns / 2) / columns) * 0.7 + chance(i) * 0.05
       let squeeze = 1
       let lift = 0
       if (owner < 0) {
@@ -149,18 +177,35 @@ export const profit = (made: Materials): Set3D => {
     }
     sent([coins, marks, pouring])
   }
+  // Out from the bottle that's just been bought, to a month of them.
+  const { from, to } = sections.profit
   const shot = camera([
-    { at: sections.profit.from, eye: [2.6, 2.8, 9.2], look: [-0.6, 0.6, 0], fov: 32, focus: 8.4, aperture: 0.05 },
-    { at: sections.profit.from + 1, eye: [-2.6, 7.4, 18.4], look: [-4.7, 1.9, 0], fov: 34, focus: 18, aperture: 0.05 },
-    { at: closing - 0.4, eye: [-3.4, 6.6, 17.2], look: [-4.8, 1.9, 0], fov: 34, focus: 16.8, aperture: 0.05 },
-    { at: closing + 0.3, eye: [-1.4, 4.2, 13.2], look: [-2.75, 1.55, 0], fov: 32, focus: 11.6, aperture: 0.06 },
-    { at: sections.profit.to, eye: [-1, 4, 12.6], look: [-2.6, 1.5, 0], fov: 32, focus: 10.8, aperture: 0.06 }
+    {
+      at: from,
+      eye: [stand.x, 1.02, stand.z + 2.5],
+      look: [stand.x, 0.62, stand.z],
+      fov: 32,
+      focus: 2.5,
+      aperture: 0.04
+    },
+    {
+      at: from + 0.24,
+      eye: [stand.x, 1.04, stand.z + 2.7],
+      look: [stand.x, 0.64, stand.z],
+      fov: 32,
+      focus: 2.7,
+      aperture: 0.04
+    },
+    { at: from + 1, eye: [-6.4, 5.2, 17.2], look: [-3.9, 2.3, 0], fov: 34, focus: 16.4, aperture: 0.05 },
+    { at: closing - 0.4, eye: [-5.6, 4.9, 16.2], look: [-3.9, 2.25, 0], fov: 34, focus: 15.4, aperture: 0.05 },
+    { at: closing + 0.3, eye: [-3.4, 3.4, 11.4], look: [-2.45, 1.75, 0], fov: 34, focus: 10.8, aperture: 0.05 },
+    { at: to, eye: [-3, 3.2, 10.8], look: [-2.35, 1.7, 0], fov: 34, focus: 10.2, aperture: 0.05 }
   ])
   return {
     group,
     pose,
     shot,
-    light: () => ({ ...ink, haze: [18, 54] }),
+    light: () => bright,
     reach: (t) => ({
       center: new THREE.Vector3(0, 0.6, 0),
       radius: mixed(11, 5, spring(t, closing, 1, 9))

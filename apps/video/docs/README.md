@@ -18,37 +18,41 @@ Remotion is free for individuals and companies of up to three employees. A large
 
 Under two minutes, 16:9 at 60 fps, on a 120 BPM grid (a beat every half second, a bar every 2). It follows one product, a
 seller's best-seller, from selling out to never running out again. Every feature is something that happens to it, told
-to the seller in the second person, in 3D sets that show it on the app's own pages. Each chapter has its light: sea
-green for stock and shipments, deep blue for the numbers, orange for Copacker, and red when it runs out.
+to the seller in the second person. The film goes where the bottle goes: the seller's desk, the factory, the port, the
+sea, a customer's doorstep and Amazon's warehouse. The app's pages face the camera and fill the picture with the part
+being talked about. Sections cut on something both share: the bottle, its carton or its container.
 
-| Section  | What it shows                                                                                        |
-| -------- | ---------------------------------------------------------------------------------------------------- |
-| Seller   | The best-seller                                                                                      |
-| Listings | A day's sales, on the seller's own store and on Amazon                                               |
-| Selling  | All of its stock, selling down to nothing                                                            |
-| Sold out | The days it takes to restock, a factory and a ship to scale with the days of stock left              |
-| Reveal   | Copacker's logo lands and the shelves refill                                                         |
-| Connect  | Amazon, Shopify and eBay, and every order running in from them to the Sales page                     |
-| Forecast | The day it runs out, the day to reorder, the Restock page's lost sales, and the order in time        |
-| Reorder  | One click writes the purchase order, and one more sends it                                           |
-| Packing  | The supplier packs a case and fills in the packing list                                              |
-| Labels   | The labels coming off the supplier's page, then the whole order as a wall of cartons                 |
-| Split    | FBA, AWD and GWD in China                                                                            |
-| Voyage   | The container at sea, with every update from the supplier, forwarder and warehouse                   |
-| Profit   | Sales as stacks of coins, each cost taking its share, and what's left                                |
-| Agents   | AI agents connected, then one asked to restock: it plans, sends and ships the order, each in its set |
-| Stocked  | The same shelves, selling and refilling                                                              |
-| End card | "Restocking, handled." and the call to action                                                        |
+| Section  | What it shows                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------- |
+| Seller   | The best-seller on the seller's desk                                                                    |
+| Listings | A day's sales on the desk's screen: the seller's own store and Amazon, side by side                     |
+| Selling  | All of its stock, selling down to nothing                                                               |
+| Sold out | The days it takes to restock, a factory and a ship to scale with the days of stock left                 |
+| Reveal   | Copacker's logo lands and the shelves refill                                                            |
+| Connect  | Amazon, Shopify and eBay connected at the desk, then every unit sold and every unit left                |
+| Forecast | The day it runs out, the day to reorder, the Restock page's lost sales, and the order in time           |
+| Reorder  | One click writes the purchase order, and one more sends it                                              |
+| Packing  | The factory packs a case and fills in the packing list                                                  |
+| Labels   | A carton refused for its weight, the next one meeting FBA's and AWD's requirements, and its labels      |
+| Split    | The port: a container each for FBA, AWD and GWD in China, and the first lifted aboard                   |
+| Voyage   | The container at sea, with every update from the supplier and forwarder                                 |
+| Doorstep | A customer's order arrives                                                                              |
+| Profit   | Amazon's warehouse: sales as stacks of coins, each cost taking its share, and what's left               |
+| Agents   | The desk at night: one agent is asked to restock, and plans, sends and ships the order, each in its set |
+| Stocked  | The same shelves, selling and refilling                                                                 |
+| End card | "Restocking, handled." and the call to action                                                           |
 
 `src/timeline.ts` holds the sections, the voiceover cues and every moment something happens; the sets, the words, the
 score and the sound effects all read their timing from it. `src/film.tsx` puts the picture, the words and the sound
 together.
 
-- `src/world/` is the 3D picture, in three.js. Each set (`field`, `listings`, `journey`, `stores`, `forecast`, `reorder`,
-  `case`, `voyage`, `profit`, `agents`) is a function of the film's time, so any frame renders on its own and the agents can
-  return to other sets. `kit.ts` has the materials and the things they share, `set.ts` the geometry helpers, `light.ts` each
-  set's light and `camera.ts` the camera's keyframed moves. `warehouse.ts` is the building most sets stand in, with its
-  racks, lamps, belts, robots and dust, and `ship.ts` the forwarder's ship, for the sets it sails through.
+- `src/world/` is the 3D picture, in three.js. Each set (`office`, `field`, `journey`, `forecast`, `factory`, `voyage`,
+  `doorstep`, `profit`) is a function of the film's time, so any frame renders on its own and the agents can return to
+  other sets. `office.ts` is the seller's desk (`desk.ts`) and the scenes that happen at it (`listings`, `stores`,
+  `reorder`, `agents`), each with its own things and its own page on the screen. `voyage.ts` is the port (`port.ts`) and
+  the sea, around one ship (`ship.ts`). `kit.ts` has the materials and the things the sets share, `cartons.ts` the
+  supplier's cartons, `light.ts` most sets' light and `camera.ts` the camera's keyframed moves. `warehouse.ts` builds the
+  racks, lamps, belts, robots and dust the warehouses and the factory stand in.
 - `cinema.ts` draws each frame as the average of many, moving the camera across its aperture, the light across its
   width and time across the shutter. That's what makes the depth of field, soft shadows and motion blur. The
   composition's `samples` prop is how many: 32 or more for a final render, and 6 to 12 for quick stills

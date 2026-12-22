@@ -7,7 +7,20 @@ import { at, type Materials, mesh, paint, printed } from "./kit"
 // The app's own pages, and the store's, photographed by scripts/screens.ts, and the windows that show them in the
 // scenes. Everything drawn in a window is placed in the page's own pixels.
 
-const names = ["shop", "listing", "sales", "restock", "draft", "sent", "packet"] as const
+const names = [
+  "shop",
+  "listing",
+  "stores",
+  "connected",
+  "sales",
+  "stock",
+  "restock",
+  "draft",
+  "sent",
+  "refused",
+  "passed",
+  "packet"
+] as const
 type Name = (typeof names)[number]
 
 const pictures = new Map<Name, HTMLImageElement>()
@@ -67,7 +80,8 @@ export const window3D = (
   made: Materials,
   size: { width: number; height: number },
   wide: number,
-  draw: (page: Page, t: number) => void
+  draw: (page: Page, t: number) => void,
+  rim: THREE.Material = made.white
 ) => {
   const each = wide / size.width
   const tall = size.height * each
@@ -83,7 +97,7 @@ export const window3D = (
     curveSegments: 10
   })
   body.translate(0, 0, -thick * 1.3)
-  group.add(mesh(body, made.white))
+  group.add(mesh(body, rim))
   const paper = (t: number) => (page: Page) => {
     page.save()
     page.scale(sharp, sharp)

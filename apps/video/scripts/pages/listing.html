@@ -7,10 +7,10 @@
     margin: 0;
   }
   body {
-    width: 1120px;
-    height: 700px;
+    width: 760px;
+    height: 640px;
     font:
-      14px/1.45 Arial,
+      18px/1.35 Arial,
       Helvetica,
       sans-serif;
     color: #0f1111;
@@ -18,32 +18,32 @@
     overflow: hidden;
   }
   .bar {
-    height: 44px;
+    height: 48px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     padding: 0 18px;
     background: #ece7e0;
   }
   .bar i {
-    width: 12px;
-    height: 12px;
+    width: 14px;
+    height: 14px;
     border-radius: 9px;
     background: #cfc7bc;
   }
   .bar b {
     margin: 0 auto;
-    width: 420px;
-    height: 28px;
-    border-radius: 9px;
+    width: 380px;
+    height: 32px;
+    border-radius: 10px;
     background: #fff;
     text-align: center;
-    font: 500 13px/28px Arial;
+    font: 500 17px/32px Arial;
     color: #5d554d;
-    translate: -26px;
+    translate: -30px;
   }
   header {
-    height: 62px;
+    height: 72px;
     display: flex;
     align-items: center;
     gap: 22px;
@@ -53,133 +53,84 @@
   }
   .logo {
     position: relative;
-    font: 700 26px Arial;
+    font: 700 32px Arial;
     letter-spacing: -0.04em;
-    padding-bottom: 5px;
+    padding-bottom: 6px;
   }
   .logo svg {
     position: absolute;
-    left: 4px;
-    bottom: -4px;
+    left: 5px;
+    bottom: -5px;
+    width: 76px;
+    height: 16px;
   }
   .search {
     flex: 1;
     display: flex;
-    height: 40px;
-    border-radius: 7px;
+    height: 46px;
+    border-radius: 8px;
     overflow: hidden;
     background: #fff;
     color: #444;
-    font-size: 15px;
-    line-height: 40px;
-    padding-left: 14px;
+    font-size: 20px;
+    line-height: 46px;
+    padding-left: 16px;
   }
   .search em {
     margin-left: auto;
-    width: 48px;
+    width: 54px;
     background: #febd69;
     display: grid;
     place-items: center;
   }
-  .cart {
-    font-weight: 700;
-  }
   main {
     display: grid;
-    grid-template-columns: 432px 1fr 244px;
-    gap: 26px;
-    padding: 26px 28px;
+    grid-template-columns: 346px 1fr;
+    height: 520px;
   }
   .photo {
-    width: 432px;
+    width: 346px;
     height: 520px;
     object-fit: cover;
-    border-radius: 6px;
+  }
+  .buy {
+    padding: 24px 30px 0 32px;
   }
   h1 {
-    font: 400 25px/1.3 Arial;
-  }
-  .by {
-    margin-top: 5px;
-    color: #007185;
+    font: 400 28px/1.22 Arial;
   }
   .stars {
     display: flex;
     align-items: center;
-    gap: 7px;
-    margin-top: 7px;
+    gap: 9px;
+    margin-top: 10px;
     color: #007185;
   }
-  .bought {
-    margin-top: 5px;
-    font-weight: 700;
-  }
-  hr {
-    border: 0;
-    border-top: 1px solid #e3e6e6;
-    margin: 14px 0;
-  }
   .price {
-    font-size: 31px;
+    margin-top: 20px;
+    font-size: 54px;
     line-height: 1;
   }
   .price sup {
-    font-size: 15px;
-    vertical-align: 11px;
-  }
-  ul {
-    margin-top: 14px;
-    padding-left: 19px;
-    display: grid;
-    gap: 7px;
-  }
-  .box {
-    border: 1px solid #d5d9d9;
-    border-radius: 9px;
-    padding: 18px;
-    height: 404px;
-  }
-  .box .price {
-    font-size: 26px;
-  }
-  .free {
-    margin-top: 10px;
+    font-size: 24px;
+    vertical-align: 21px;
   }
   .stock {
-    height: 46px;
-    margin: 12px 0 10px;
-  }
-  .qty {
-    height: 34px;
-    border-radius: 8px;
-    border: 1px solid #d5d9d9;
-    background: #f0f2f2;
-    padding: 0 12px;
-    line-height: 32px;
+    height: 72px;
+    margin-top: 18px;
   }
   .add,
   .now {
-    height: 38px;
+    height: 62px;
     border-radius: 99px;
-    margin-top: 11px;
+    margin-top: 12px;
     text-align: center;
-    line-height: 38px;
+    font-size: 25px;
+    line-height: 62px;
     background: #ffd814;
   }
   .now {
     background: #ffa41c;
-  }
-  .sold {
-    margin-top: 16px;
-    font-size: 12px;
-    display: grid;
-    grid-template-columns: 74px 1fr;
-    gap: 4px;
-    color: #565959;
-  }
-  .sold b {
-    font-weight: 400;
-    color: #0f1111;
   }
 </style>
 <div class="bar"><i></i><i></i><i></i><b>amazon.com</b></div>
@@ -212,40 +163,27 @@
         <path d="m16 16 5 5" /></svg
     ></em>
   </div>
-  <div class="cart">Cart</div>
 </header>
 <main>
-  <img class="photo" src="/film/bottle.png" />
-  <div>
-    <h1>Ridgeline Steel Bottle, 32 oz, Insulated Stainless Steel with Carry Loop</h1>
-    <div class="by">Visit the Ridgeline Goods Store</div>
+  <img class="photo" src="/film/bottle.png" data-mark="photo" />
+  <div class="buy">
+    <h1>Ridgeline Steel Bottle, 32 oz, Insulated Stainless Steel</h1>
     <div class="stars">
       <span style="color: #0f1111">4.8</span
-      ><svg width="96" height="18" viewBox="0 0 120 22" fill="#de7921">
-        <path id="s" d="m11 1 3 6.6 7.2.8-5.4 4.8 1.6 7.1L11 16.700l-6.400 3.600 1.600-7.100L.8 8.400 8 7.600z" />
+      ><svg width="112" height="21" viewBox="0 0 120 22" fill="#de7921">
+        <path
+          id="s"
+          d="m11 1 3 6.600 7.200.800-5.400 4.800 1.600 7.100L11 16.700l-6.400 3.600 1.600-7.100L.800 8.400 8 7.600z"
+        />
         <use href="#s" x="24" />
         <use href="#s" x="48" />
         <use href="#s" x="72" />
         <use href="#s" x="96" /></svg
       >2,184 ratings
     </div>
-    <div class="bought">1K+ bought in past month</div>
-    <hr />
     <div class="price"><sup>$</sup>30<sup>00</sup></div>
-    <ul>
-      <li>Keeps drinks cold for 24 hours and hot for 12</li>
-      <li>One-piece steel body with a leakproof cap</li>
-      <li>Fits most cup holders and backpack pockets</li>
-      <li>Dishwasher safe</li>
-    </ul>
-  </div>
-  <div class="box">
-    <div class="price"><sup>$</sup>30<sup>00</sup></div>
-    <div class="free">FREE delivery <b>Tomorrow</b></div>
     <div class="stock" data-mark="stock"></div>
-    <div class="qty">Quantity: 1</div>
     <div class="add" data-mark="button">Add to Cart</div>
     <div class="now">Buy Now</div>
-    <div class="sold"><span>Ships from</span><b>Amazon</b><span>Sold by</span><b>Ridgeline Goods</b></div>
   </div>
 </main>

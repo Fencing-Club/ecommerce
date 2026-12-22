@@ -58,7 +58,7 @@
         {
           "text": "sell",
           "start": 0.27,
-          "end": 0.49
+          "end": 0.43
         },
         {
           "text": "sixty-one",
@@ -181,7 +181,7 @@
         {
           "text": "takes",
           "start": 0.847,
-          "end": 1.227
+          "end": 1.067
         },
         {
           "text": "sixty",
@@ -230,8 +230,8 @@
         },
         {
           "text": "them,",
-          "start": 4.287,
-          "end": 4.447
+          "start": 4.307,
+          "end": 4.427
         },
         {
           "text": "and",
@@ -313,7 +313,7 @@
         },
         {
           "text": "in",
-          "start": 0.4,
+          "start": 0.38,
           "end": 0.48
         },
         {
@@ -344,7 +344,7 @@
         {
           "text": "six",
           "start": 2.36,
-          "end": 2.72
+          "end": 2.6
         },
         {
           "text": "weeks",
@@ -377,7 +377,7 @@
         {
           "text": "you",
           "start": 0.813,
-          "end": 0.993
+          "end": 1.013
         },
         {
           "text": "while",
@@ -403,7 +403,7 @@
     },
     "connect": {
       "from": 23.617,
-      "length": 6.283,
+      "length": 6.267,
       "start": 0.103,
       "end": 6.003,
       "words": [
@@ -424,7 +424,7 @@
         },
         {
           "text": "Shopify",
-          "start": 1.063,
+          "start": 1.043,
           "end": 1.563
         },
         {
@@ -510,110 +510,110 @@
       ]
     },
     "forecast": {
-      "from": 30.067,
-      "length": 5.067,
-      "start": 0.113,
-      "end": 4.833,
+      "from": 30.05,
+      "length": 5.083,
+      "start": 0.11,
+      "end": 4.85,
       "words": [
         {
           "text": "From",
-          "start": 0.113,
-          "end": 0.233
+          "start": 0.11,
+          "end": 0.25
         },
         {
           "text": "your",
-          "start": 0.273,
-          "end": 0.353
+          "start": 0.29,
+          "end": 0.37
         },
         {
           "text": "sales,",
-          "start": 0.413,
-          "end": 0.773
+          "start": 0.43,
+          "end": 0.79
         },
         {
           "text": "it",
-          "start": 1.093,
-          "end": 1.173
+          "start": 1.11,
+          "end": 1.19
         },
         {
           "text": "works",
-          "start": 1.233,
-          "end": 1.433
+          "start": 1.25,
+          "end": 1.47
         },
         {
           "text": "out",
-          "start": 1.513,
-          "end": 1.713
+          "start": 1.53,
+          "end": 1.73
         },
         {
           "text": "when",
-          "start": 1.773,
-          "end": 1.893
+          "start": 1.79,
+          "end": 1.91
         },
         {
           "text": "you’ll",
-          "start": 1.933,
-          "end": 2.052
+          "start": 1.95,
+          "end": 2.069
         },
         {
           "text": "run",
-          "start": 2.092,
-          "end": 2.213
+          "start": 2.109,
+          "end": 2.23
         },
         {
           "text": "out,",
-          "start": 2.293,
-          "end": 2.412
+          "start": 2.31,
+          "end": 2.429
         },
         {
           "text": "when",
-          "start": 2.773,
-          "end": 2.893
+          "start": 2.79,
+          "end": 2.91
         },
         {
           "text": "you",
-          "start": 2.913,
-          "end": 2.973
+          "start": 2.93,
+          "end": 2.99
         },
         {
           "text": "need",
-          "start": 3.013,
-          "end": 3.133
+          "start": 3.03,
+          "end": 3.15
         },
         {
           "text": "to",
-          "start": 3.173,
-          "end": 3.233
+          "start": 3.19,
+          "end": 3.25
         },
         {
           "text": "reorder,",
-          "start": 3.293,
-          "end": 3.653
+          "start": 3.31,
+          "end": 3.67
         },
         {
           "text": "and",
-          "start": 3.933,
-          "end": 4.033
+          "start": 3.95,
+          "end": 4.05
         },
         {
           "text": "how",
-          "start": 4.093,
-          "end": 4.233
+          "start": 4.11,
+          "end": 4.25
         },
         {
           "text": "many",
-          "start": 4.273,
-          "end": 4.453
+          "start": 4.29,
+          "end": 4.47
         },
         {
           "text": "to",
-          "start": 4.493,
-          "end": 4.573
+          "start": 4.51,
+          "end": 4.59
         },
         {
           "text": "buy.",
-          "start": 4.613,
-          "end": 4.833
+          "start": 4.63,
+          "end": 4.85
         }
       ]
     },
@@ -809,7 +809,7 @@
         {
           "text": "in",
           "start": 3.74,
-          "end": 3.86
+          "end": 3.88
         },
         {
           "text": "one",
@@ -825,7 +825,7 @@
     },
     "packing": {
       "from": 45.867,
-      "length": 4.067,
+      "length": 4.083,
       "start": 0.113,
       "end": 3.793,
       "words": [
@@ -841,7 +841,7 @@
         },
         {
           "text": "in",
-          "start": 0.473,
+          "start": 0.453,
           "end": 0.513
         },
         {
@@ -932,90 +932,150 @@
       ]
     },
     "amazon": {
-      "from": 50.117,
-      "length": 4.383,
-      "start": 0.103,
-      "end": 4.123,
+      "from": 50.133,
+      "length": 9.383,
+      "start": 0.107,
+      "end": 9.047,
       "words": [
         {
           "text": "If",
-          "start": 0.103,
-          "end": 0.163
+          "start": 0.107,
+          "end": 0.187
         },
         {
           "text": "your",
-          "start": 0.183,
-          "end": 0.263
+          "start": 0.207,
+          "end": 0.307
         },
         {
           "text": "stock",
-          "start": 0.323,
-          "end": 0.543
+          "start": 0.387,
+          "end": 0.607
         },
         {
           "text": "is",
-          "start": 0.583,
-          "end": 0.643
+          "start": 0.647,
+          "end": 0.727
         },
         {
           "text": "going",
-          "start": 0.683,
-          "end": 0.863
+          "start": 0.767,
+          "end": 0.927
         },
         {
           "text": "to",
-          "start": 0.903,
-          "end": 0.963
+          "start": 0.967,
+          "end": 1.027
         },
         {
           "text": "Amazon,",
-          "start": 1.043,
-          "end": 1.443
+          "start": 1.107,
+          "end": 1.487
         },
         {
           "text": "Copacker",
-          "start": 1.823,
-          "end": 2.263
+          "start": 1.767,
+          "end": 2.207
         },
         {
-          "text": "creates",
-          "start": 2.323,
-          "end": 2.603
+          "text": "checks",
+          "start": 2.267,
+          "end": 2.507
         },
         {
-          "text": "the",
-          "start": 2.643,
-          "end": 2.703
-        },
-        {
-          "text": "shipment",
-          "start": 2.743,
-          "end": 3.143
-        },
-        {
-          "text": "and",
-          "start": 3.183,
-          "end": 3.263
-        },
-        {
-          "text": "makes",
-          "start": 3.303,
-          "end": 3.523
+          "text": "that",
+          "start": 2.547,
+          "end": 2.687
         },
         {
           "text": "every",
-          "start": 3.623,
-          "end": 3.803
+          "start": 2.767,
+          "end": 2.987
+        },
+        {
+          "text": "carton",
+          "start": 3.047,
+          "end": 3.407
+        },
+        {
+          "text": "meets",
+          "start": 3.467,
+          "end": 3.667
+        },
+        {
+          "text": "Amazon’s",
+          "start": 3.747,
+          "end": 4.147
+        },
+        {
+          "text": "requirements",
+          "start": 4.187,
+          "end": 4.807
+        },
+        {
+          "text": "for",
+          "start": 4.847,
+          "end": 4.967
+        },
+        {
+          "text": "FBA",
+          "start": 5.107,
+          "end": 5.587
+        },
+        {
+          "text": "or",
+          "start": 5.647,
+          "end": 5.727
+        },
+        {
+          "text": "AWD,",
+          "start": 5.807,
+          "end": 6.387
+        },
+        {
+          "text": "then",
+          "start": 6.787,
+          "end": 6.947
+        },
+        {
+          "text": "creates",
+          "start": 7.027,
+          "end": 7.327
+        },
+        {
+          "text": "the",
+          "start": 7.387,
+          "end": 7.447
+        },
+        {
+          "text": "shipment",
+          "start": 7.487,
+          "end": 7.987
+        },
+        {
+          "text": "and",
+          "start": 8.027,
+          "end": 8.127
+        },
+        {
+          "text": "makes",
+          "start": 8.167,
+          "end": 8.407
+        },
+        {
+          "text": "every",
+          "start": 8.507,
+          "end": 8.707
         },
         {
           "text": "label.",
-          "start": 3.863,
-          "end": 4.123
+          "start": 8.747,
+          "end": 9.047
         }
       ]
     },
     "split": {
-      "from": 54.65,
+      "from": 59.75,
       "length": 5.967,
       "start": 0.11,
       "end": 5.67,
@@ -1028,12 +1088,12 @@
         {
           "text": "can",
           "start": 0.19,
-          "end": 0.31
+          "end": 0.33
         },
         {
           "text": "send",
           "start": 0.39,
-          "end": 0.59
+          "end": 0.61
         },
         {
           "text": "some",
@@ -1042,18 +1102,18 @@
         },
         {
           "text": "to",
-          "start": 0.99,
+          "start": 1.01,
           "end": 1.07
         },
         {
           "text": "FBA",
-          "start": 1.17,
+          "start": 1.19,
           "end": 1.63
         },
         {
           "text": "to",
-          "start": 1.67,
-          "end": 1.75
+          "start": 1.69,
+          "end": 1.77
         },
         {
           "text": "sell",
@@ -1068,7 +1128,7 @@
         {
           "text": "away,",
           "start": 2.21,
-          "end": 2.47
+          "end": 2.49
         },
         {
           "text": "and",
@@ -1077,7 +1137,7 @@
         },
         {
           "text": "keep",
-          "start": 2.93,
+          "start": 2.95,
           "end": 3.09
         },
         {
@@ -1112,8 +1172,8 @@
         },
         {
           "text": "until",
-          "start": 4.95,
-          "end": 5.21
+          "start": 4.97,
+          "end": 5.209
         },
         {
           "text": "you",
@@ -1123,20 +1183,20 @@
         {
           "text": "need",
           "start": 5.37,
-          "end": 5.49
+          "end": 5.489
         },
         {
           "text": "it.",
-          "start": 5.53,
+          "start": 5.55,
           "end": 5.67
         }
       ]
     },
     "voyage": {
-      "from": 60.8,
+      "from": 65.9,
       "length": 8.667,
       "start": 0.1,
-      "end": 8.38,
+      "end": 8.4,
       "words": [
         {
           "text": "While",
@@ -1161,7 +1221,7 @@
         {
           "text": "at",
           "start": 0.74,
-          "end": 0.84
+          "end": 0.86
         },
         {
           "text": "sea,",
@@ -1170,7 +1230,7 @@
         },
         {
           "text": "you,",
-          "start": 1.64,
+          "start": 1.66,
           "end": 1.8
         },
         {
@@ -1185,13 +1245,13 @@
         },
         {
           "text": "and",
-          "start": 2.86,
-          "end": 3.02
+          "start": 2.88,
+          "end": 3.04
         },
         {
           "text": "your",
           "start": 3.06,
-          "end": 3.14
+          "end": 3.16
         },
         {
           "text": "freight",
@@ -1200,17 +1260,17 @@
         },
         {
           "text": "forwarder",
-          "start": 3.439,
+          "start": 3.44,
           "end": 4.04
         },
         {
           "text": "all",
-          "start": 4.14,
-          "end": 4.28
+          "start": 4.16,
+          "end": 4.3
         },
         {
           "text": "see",
-          "start": 4.34,
+          "start": 4.36,
           "end": 4.46
         },
         {
@@ -1220,7 +1280,7 @@
         },
         {
           "text": "same",
-          "start": 4.719,
+          "start": 4.72,
           "end": 4.98
         },
         {
@@ -1230,8 +1290,8 @@
         },
         {
           "text": "so",
-          "start": 5.82,
-          "end": 5.96
+          "start": 5.84,
+          "end": 5.98
         },
         {
           "text": "nobody",
@@ -1240,7 +1300,7 @@
         },
         {
           "text": "has",
-          "start": 6.42,
+          "start": 6.44,
           "end": 6.58
         },
         {
@@ -1250,7 +1310,7 @@
         },
         {
           "text": "email",
-          "start": 6.78,
+          "start": 6.8,
           "end": 7.02
         },
         {
@@ -1261,7 +1321,7 @@
         {
           "text": "asking",
           "start": 7.58,
-          "end": 7.88
+          "end": 7.9
         },
         {
           "text": "where",
@@ -1276,12 +1336,12 @@
         {
           "text": "is.",
           "start": 8.22,
-          "end": 8.38
+          "end": 8.4
         }
       ]
     },
     "profit": {
-      "from": 69.633,
+      "from": 74.733,
       "length": 5.983,
       "start": 0.107,
       "end": 5.747,
@@ -1294,7 +1354,7 @@
         {
           "text": "when",
           "start": 0.227,
-          "end": 0.327
+          "end": 0.347
         },
         {
           "text": "those",
@@ -1303,13 +1363,13 @@
         },
         {
           "text": "bottles",
-          "start": 0.567,
+          "start": 0.587,
           "end": 0.867
         },
         {
           "text": "sell,",
           "start": 0.947,
-          "end": 1.207
+          "end": 1.227
         },
         {
           "text": "you",
@@ -1324,11 +1384,11 @@
         {
           "text": "what",
           "start": 1.987,
-          "end": 2.087
+          "end": 2.107
         },
         {
           "text": "you",
-          "start": 2.127,
+          "start": 2.147,
           "end": 2.207
         },
         {
@@ -1363,7 +1423,7 @@
         },
         {
           "text": "ads",
-          "start": 4.767,
+          "start": 4.787,
           "end": 5.147
         },
         {
@@ -1379,7 +1439,7 @@
       ]
     },
     "agents": {
-      "from": 75.75,
+      "from": 80.85,
       "length": 4.517,
       "start": 0.11,
       "end": 4.25,
@@ -1391,23 +1451,23 @@
         },
         {
           "text": "can",
-          "start": 0.19,
+          "start": 0.21,
           "end": 0.33
         },
         {
           "text": "also",
-          "start": 0.41,
+          "start": 0.43,
           "end": 0.71
         },
         {
           "text": "leave",
-          "start": 0.75,
+          "start": 0.77,
           "end": 0.97
         },
         {
           "text": "all",
           "start": 1.07,
-          "end": 1.19
+          "end": 1.21
         },
         {
           "text": "of",
@@ -1416,12 +1476,12 @@
         },
         {
           "text": "this",
-          "start": 1.37,
-          "end": 1.61
+          "start": 1.39,
+          "end": 1.63
         },
         {
           "text": "to",
-          "start": 1.67,
+          "start": 1.69,
           "end": 1.75
         },
         {
@@ -1432,7 +1492,7 @@
         {
           "text": "AI",
           "start": 1.97,
-          "end": 2.19
+          "end": 2.21
         },
         {
           "text": "agent,",
@@ -1441,18 +1501,18 @@
         },
         {
           "text": "like",
-          "start": 2.73,
+          "start": 2.75,
           "end": 2.89
         },
         {
           "text": "Claude",
-          "start": 2.95,
+          "start": 2.97,
           "end": 3.33
         },
         {
           "text": "or",
           "start": 3.39,
-          "end": 3.47
+          "end": 3.49
         },
         {
           "text": "ChatGPT.",
@@ -1462,8 +1522,8 @@
       ]
     },
     "asked": {
-      "from": 80.417,
-      "length": 6.4,
+      "from": 85.517,
+      "length": 6.417,
       "start": 0.103,
       "end": 6.143,
       "words": [
@@ -1484,13 +1544,13 @@
         },
         {
           "text": "reorder",
-          "start": 0.543,
-          "end": 0.903
+          "start": 0.563,
+          "end": 0.923
         },
         {
           "text": "anything",
-          "start": 0.983,
-          "end": 1.323
+          "start": 1.003,
+          "end": 1.343
         },
         {
           "text": "that’s",
@@ -1505,7 +1565,7 @@
         {
           "text": "to",
           "start": 1.803,
-          "end": 1.883
+          "end": 1.903
         },
         {
           "text": "run",
@@ -1514,17 +1574,17 @@
         },
         {
           "text": "out,",
-          "start": 2.143,
+          "start": 2.163,
           "end": 2.303
         },
         {
           "text": "and",
-          "start": 2.563,
+          "start": 2.583,
           "end": 2.643
         },
         {
           "text": "it",
-          "start": 2.663,
+          "start": 2.683,
           "end": 2.763
         },
         {
@@ -1540,7 +1600,7 @@
         {
           "text": "order,",
           "start": 3.323,
-          "end": 3.543
+          "end": 3.563
         },
         {
           "text": "sends",
@@ -1559,12 +1619,12 @@
         },
         {
           "text": "your",
-          "start": 4.283,
+          "start": 4.303,
           "end": 4.383
         },
         {
           "text": "supplier",
-          "start": 4.423,
+          "start": 4.443,
           "end": 5.083
         },
         {
@@ -1580,95 +1640,95 @@
         {
           "text": "up",
           "start": 5.583,
-          "end": 5.643
+          "end": 5.663
         },
         {
           "text": "the",
           "start": 5.683,
-          "end": 5.743
+          "end": 5.763
         },
         {
           "text": "shipment.",
-          "start": 5.783,
+          "start": 5.803,
           "end": 6.143
         }
       ]
     },
     "stocked": {
-      "from": 86.967,
-      "length": 3.933,
-      "start": 0.113,
-      "end": 3.693,
+      "from": 92.1,
+      "length": 3.9,
+      "start": 0.1,
+      "end": 3.66,
       "words": [
         {
           "text": "So",
-          "start": 0.113,
-          "end": 0.213
+          "start": 0.1,
+          "end": 0.18
         },
         {
           "text": "your",
-          "start": 0.253,
-          "end": 0.353
+          "start": 0.22,
+          "end": 0.32
         },
         {
           "text": "best-seller",
-          "start": 0.413,
-          "end": 1.073
+          "start": 0.38,
+          "end": 1.06
         },
         {
           "text": "stays",
-          "start": 1.173,
-          "end": 1.373
+          "start": 1.14,
+          "end": 1.36
         },
         {
           "text": "in",
-          "start": 1.413,
-          "end": 1.513
+          "start": 1.38,
+          "end": 1.48
         },
         {
           "text": "stock,",
-          "start": 1.573,
-          "end": 1.853
+          "start": 1.56,
+          "end": 1.82
         },
         {
           "text": "without",
-          "start": 2.153,
-          "end": 2.473
+          "start": 2.14,
+          "end": 2.44
         },
         {
           "text": "you",
-          "start": 2.553,
-          "end": 2.793
+          "start": 2.52,
+          "end": 2.76
         },
         {
           "text": "keeping",
-          "start": 2.853,
-          "end": 3.093
+          "start": 2.82,
+          "end": 3.06
         },
         {
           "text": "track",
-          "start": 3.153,
-          "end": 3.333
+          "start": 3.12,
+          "end": 3.32
         },
         {
           "text": "of",
-          "start": 3.373,
-          "end": 3.413
+          "start": 3.34,
+          "end": 3.4
         },
         {
           "text": "it",
-          "start": 3.453,
-          "end": 3.513
+          "start": 3.42,
+          "end": 3.48
         },
         {
           "text": "all.",
-          "start": 3.573,
-          "end": 3.693
+          "start": 3.54,
+          "end": 3.66
         }
       ]
     },
     "end": {
-      "from": 91.033,
+      "from": 96.133,
       "length": 3.85,
       "start": 0.107,
       "end": 3.507,
@@ -1680,8 +1740,8 @@
         },
         {
           "text": "Copacker.",
-          "start": 0.387,
-          "end": 0.867
+          "start": 0.407,
+          "end": 0.887
         },
         {
           "text": "Join",
@@ -1695,13 +1755,13 @@
         },
         {
           "text": "waitlist",
-          "start": 1.627,
+          "start": 1.647,
           "end": 2.107
         },
         {
           "text": "at",
           "start": 2.167,
-          "end": 2.267
+          "end": 2.287
         },
         {
           "text": "copacker.ai.",

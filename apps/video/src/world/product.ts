@@ -24,7 +24,7 @@ export const bottle = (made: Materials) => {
   return hero
 }
 
-const mug = (made: Materials) => {
+export const mug = (made: Materials) => {
   const group = new THREE.Group()
   const side = [
     new THREE.Vector2(0, 0),

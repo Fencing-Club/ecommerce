@@ -193,7 +193,7 @@ export const field = (made: Materials): Set3D => {
     sent(crowds)
     // In the dark opening only the one bottle shows.
     for (const each of crowds) {
-      each.visible = t > moments.lights
+      each.visible = t > sections.selling.from
     }
 
     const drop = span(t, landing - 0.34, landing)
@@ -208,7 +208,7 @@ export const field = (made: Materials): Set3D => {
     ring.visible = wave > 0 && wave < 1
     ring.scale.setScalar(0.8 + easeOut(wave) * 9)
     ring.material.opacity = 0.7 * (1 - wave) ** 2
-    name.visible = t > moments.lights
+    name.visible = t > sections.selling.from
   }
 
   const open = camera([
@@ -252,7 +252,9 @@ export const field = (made: Materials): Set3D => {
     },
     light: (t) => {
       if (t < soldOut.from) {
-        return t < moments.lights ? behind(night, 0.9, 1.1, -14) : blend(tide, alarm, ramp(t, lastSold - 1, lastSold))
+        return t < sections.selling.from
+          ? behind(night, 0.9, 1.1, -14)
+          : blend(tide, alarm, ramp(t, lastSold - 1, lastSold))
       }
       if (!back(t)) {
         return {

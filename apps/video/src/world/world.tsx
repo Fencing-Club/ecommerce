@@ -2,19 +2,17 @@ import { useLayoutEffect, useRef, useState } from "react"
 import { continueRender, delayRender, getRemotionEnvironment } from "remotion"
 import { fontsReady } from "../theme"
 import { fps, scene, type Section } from "../timeline"
-import { agents } from "./agents"
-import { cases } from "./case"
 import { Cinema } from "./cinema"
+import { doorstep } from "./doorstep"
+import { factory } from "./factory"
 import { field } from "./field"
 import { forecast } from "./forecast"
 import { journey } from "./journey"
 import { materials } from "./kit"
-import { listings } from "./listings"
+import { office } from "./office"
 import { profit } from "./profit"
-import { reorder } from "./reorder"
 import { screensReady } from "./screens"
 import type { Set3D } from "./set"
-import { storefronts } from "./stores"
 import { voyage } from "./voyage"
 
 export const picture = { width: 1920, height: 1080 }
@@ -23,22 +21,25 @@ const build = (canvas: HTMLCanvasElement) => {
   const made = materials()
   const cinema = new Cinema(canvas, picture.width, picture.height, made.floor)
   const shelf = field(made)
-  const packed = cases(made)
+  const desk = office(made)
+  const works = factory(made)
+  const sea = voyage(made)
   const sets = {
-    seller: shelf,
-    listings: listings(made),
+    seller: desk,
+    listings: desk,
     selling: shelf,
     soldOut: journey(made),
     reveal: shelf,
-    connect: storefronts(made),
+    connect: desk,
     forecast: forecast(made),
-    reorder: reorder(made),
-    packing: packed,
-    labels: packed,
-    split: packed,
-    voyage: voyage(made),
+    reorder: desk,
+    packing: works,
+    labels: works,
+    split: sea,
+    voyage: sea,
+    doorstep: doorstep(made),
     profit: profit(made),
-    agents: agents(made),
+    agents: desk,
     stocked: shelf,
     end: shelf
   } satisfies Record<Section, Set3D>

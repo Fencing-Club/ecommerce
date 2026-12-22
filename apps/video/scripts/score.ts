@@ -19,13 +19,13 @@ const cuts = [
   { at: 0, from: 0, to: moments.lastSold },
   { at: moments.lastSold, from: 77, to: 15 },
   { at: 15, from: 77, to: 21 },
-  { at: 21, from: 15, to: 58 },
-  { at: 58, from: 48, to: sections.agents.from },
-  { at: sections.agents.from, from: 72.5, to: 88 },
-  { at: 88, from: 84, to: sections.stocked.from },
+  { at: 21, from: 15, to: sections.split.from },
+  { at: sections.split.from, from: 48, to: sections.agents.from },
+  { at: sections.agents.from, from: 72.5, to: 94 },
+  { at: 94, from: 84, to: sections.stocked.from },
   { at: sections.stocked.from, from: 16, to: moments.landsAgain },
-  { at: moments.landsAgain, from: 88, to: 99 },
-  { at: 99, from: 90, to: seconds }
+  { at: moments.landsAgain, from: 88, to: 105 },
+  { at: 105, from: 90, to: seconds }
 ]
 // How long one part takes to give way to the next, just before the beat.
 const seam = 0.018

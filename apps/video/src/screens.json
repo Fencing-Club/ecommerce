@@ -1,38 +1,50 @@
 {
   "listing": {
     "size": {
-      "width": 1120,
-      "height": 700
+      "width": 760,
+      "height": 640
+    },
+    "photo": {
+      "x": 0,
+      "y": 120,
+      "width": 346,
+      "height": 520
     },
     "stock": {
-      "x": 867,
-      "y": 221.3,
-      "width": 206,
-      "height": 46
+      "x": 378,
+      "y": 338.6,
+      "width": 352,
+      "height": 72
     },
     "button": {
-      "x": 867,
-      "y": 322.3,
-      "width": 206,
-      "height": 38
+      "x": 378,
+      "y": 422.6,
+      "width": 352,
+      "height": 62
     }
   },
   "shop": {
     "size": {
-      "width": 1120,
-      "height": 700
+      "width": 760,
+      "height": 640
+    },
+    "photo": {
+      "x": 0,
+      "y": 120,
+      "width": 346,
+      "height": 520
     },
     "stock": {
-      "x": 640,
-      "y": 432.3,
-      "width": 432,
-      "height": 26
+      "x": 382,
+      "y": 407,
+      "width": 344,
+      "height": 44
     },
     "button": {
-      "x": 640,
-      "y": 472.3,
-      "width": 432,
-      "height": 58
+      "x": 382,
+      "y": 467,
+      "width": 344,
+      "height": 84
     }
   },
   "sales": {
@@ -123,6 +135,78 @@
     "size": {
       "width": 468,
       "height": 321
+    }
+  },
+  "passed": {
+    "size": {
+      "width": 828,
+      "height": 114
+    }
+  },
+  "refused": {
+    "size": {
+      "width": 828,
+      "height": 323
+    }
+  },
+  "stock": {
+    "size": {
+      "width": 1120,
+      "height": 700
+    },
+    "units": {
+      "x": 662.2,
+      "y": 306.5,
+      "width": 36.4,
+      "height": 18
+    }
+  },
+  "connected": {
+    "size": {
+      "width": 1000,
+      "height": 640
+    },
+    "amazon": {
+      "x": 508,
+      "y": 48,
+      "width": 476,
+      "height": 245.5
+    },
+    "shopify": {
+      "x": 16,
+      "y": 48,
+      "width": 476,
+      "height": 245.5
+    },
+    "ebay": {
+      "x": 16,
+      "y": 309.5,
+      "width": 476,
+      "height": 223.5
+    }
+  },
+  "stores": {
+    "size": {
+      "width": 1000,
+      "height": 640
+    },
+    "amazon": {
+      "x": 508,
+      "y": 48,
+      "width": 476,
+      "height": 194
+    },
+    "shopify": {
+      "x": 16,
+      "y": 48,
+      "width": 476,
+      "height": 194
+    },
+    "ebay": {
+      "x": 16,
+      "y": 258,
+      "width": 476,
+      "height": 194
     }
   }
 }

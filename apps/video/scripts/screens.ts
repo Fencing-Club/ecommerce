@@ -26,6 +26,8 @@ const names: readonly [string, string][] = [
   ["Northwind Textiles", "Shenzhen Metalworks"],
   ["Bayline Freight", "Pacific Link"],
   ["Lotus invoice 118", "Invoice 118"],
+  ["harbor-goods", "ridgeline-goods"],
+  ["harbor_goods", "ridgeline_goods"],
   ["Canvas tote bag", "Steel Bottle 32 oz"],
   ["Linen apron", "Trail Mug 12 oz"],
   ["Waffle bath towel", "Steel Bottle 32 oz"],
@@ -49,6 +51,12 @@ restockLines.splice(0, restockLines.length,
     purchaseUnits: 660, caseCount: 55, unitCostMinor: 350, estimatedCostMinor: 231000, priceMinor: 2200 }),
   restockLine({ product: "Camp Kettle", sku: "SM-2210", status: "stocked" }),
   restockLine({ product: "Enamel Bowl", sku: "SM-1108", status: "stocked" }))
+listedProducts.splice(0, listedProducts.length,
+  { ...product(501, "Steel Bottle 32 oz", [variant(1001, { sku: "SM-3201", available: 3702, onHand: 3702, supplierSku: "SZ-3201", fnsku: "X003K7Q2XD", barcode: uploadedBarcode })], productDefaults({ supplierId: lotus.id, caseQuantity: 24 })), imageUrl: "/film/bottle.png" },
+  { ...product(502, "Trail Mug 12 oz", [variant(1002, { sku: "SM-1204", available: 1331, onHand: 1331, supplierSku: "SZ-1204", fnsku: "X003K7Q2XF", barcode: uploadedBarcode })], productDefaults({ supplierId: lotus.id, caseQuantity: 12 })), imageUrl: "/film/mug.png" })
+withoutSupplier.length = 0
+const listed = productsPage
+productsPage = (overrides) => ({ ...listed(overrides), totalVariants: 2, missingBarcodes: 0, missingCountries: 0 })
 const at = (minutes) => new Date(Date.now() - minutes * 60000).toISOString()
 const sale = (number, source, channel, minutes, item, quantity, status) => {
   const minor = quantity * (item === mug ? 2200 : 3000)
@@ -120,6 +128,14 @@ towelPacking = () => ({
   ],
   changes: []
 })
+fbaBagOrder.reference = "PO-1042"
+fbaBagOrder.items.splice(1)
+Object.assign(fbaBagOrder.items[0], { name: "Steel Bottle 32 oz", variant: "", buyerSku: "SM-3201", supplierSku: "SZ-3201", pieces: 2520, unitPrice: 450 })
+const cartonsOf = (count, size, weight, pieces) => ({
+  cartonId: "A1", cartonIds: Array.from({ length: count }, (_, i) => "A" + (i + 1)), count,
+  length: size[0], width: size[1], height: size[2], weight, items: [{ itemId: fbaBagOrder.items[0].id, pieces }]
+})
+errorCartons = () => [cartonsOf(42, [56, 47, 56], 28.4, 60), cartonsOf(105, [56, 38, 28], 11.6, 24), cartonsOf(105, [56, 38, 28], 11.6, 24)]
 `,
   "stories/fixtures/shipping-documents.ts": `
 const factory = { name: "Shenzhen Metalworks", address: ["88 Baoan Road", "Shenzhen, Guangdong 518000, China"] }
@@ -150,6 +166,11 @@ const changed: Record<string, readonly [RegExp, string][]> = {
       `sources: [syncState("amazon", { recent: { orders: 3420, units: 3691 } }), syncState("shopify", { recent: { orders: 1480, units: 1632 } }), syncState("ebay", { recent: { orders: 640, units: 671 } })]`
     ]
   ],
+  "components/integrations.stories.tsx": [
+    [/args: \{\s*shopify,\s*amazon\s*\}/, "args: { shopify, amazon, ebay }"],
+    [/await expect\(canvas\.getAllByText\("Connected"\)\)\.toHaveLength\(2\)/, "return"]
+  ],
+  "components/carton-table.stories.tsx": [[/teaTowel\] = towelOrder\.items/, "teaTowel = sage] = towelOrder.items"]],
   "app/(portal)/orders/[id]/page.stories.tsx": [
     [/piecesPerSet: index === 0 \? 2 : item\.piecesPerSet/, "piecesPerSet: 1"],
     [/state: "missing"/, 'state: "uploaded", name: "mug.pdf"'],
@@ -197,8 +218,10 @@ const screens: Screen[] = []
 const add = (screen: Screen) => screens.push(screen)
 
 const mark = (name: string) => (page: Page) => page.locator(`[data-mark=${name}]`)
-add({ name: "shop", page: "shop.html", marks: { stock: mark("stock"), button: mark("button") } })
-add({ name: "listing", page: "listing.html", marks: { stock: mark("stock"), button: mark("button") } })
+const beside = { width: 760, height: 640 }
+const sold = { photo: mark("photo"), stock: mark("stock"), button: mark("button") }
+add({ name: "shop", page: "shop.html", size: beside, marks: sold })
+add({ name: "listing", page: "listing.html", size: beside, marks: sold })
 add({
   name: "sales",
   story: "pages-sales--default",
@@ -207,6 +230,30 @@ add({
   on: "2026-09-25T10:30:00-07:00",
   marks: { first: (page) => page.getByText("113-8841207-5520341"), second: (page) => page.getByText("#4821") }
 })
+add({
+  name: "stock",
+  story: "pages-products-list--buyer",
+  on: "2026-09-25T10:30:00-07:00",
+  marks: { units: (page) => page.getByText("3,702").first() }
+})
+// The seller's stores, before they're connected and after.
+for (const [name, story] of [
+  ["stores", "nothing-connected"],
+  ["connected", "connected"]
+] as const) {
+  add({
+    name,
+    story: `components-integrations-integrations--${story}`,
+    on: "2026-09-25T10:30:00-07:00",
+    size: { width: 1000, height: 640 },
+    marks: Object.fromEntries(
+      ["Amazon", "Shopify", "eBay"].map((store) => [
+        store.toLowerCase(),
+        (page: Page) => page.getByRole("article", { name: store, exact: true })
+      ])
+    )
+  })
+}
 const hero = { width: 1000, height: 640 }
 add({
   name: "restock",
@@ -261,6 +308,26 @@ add({
     }
     return { ...box, y: box.y + heading, height: box.height - heading }
   }
+})
+// The packing check, on cartons packed too heavy and on the same bottles packed right.
+const table = async (page: Page) => {
+  const box = await page.locator("#storybook-root > *").first().boundingBox()
+  if (!box) {
+    throw new Error("The cartons aren't on the page")
+  }
+  return box
+}
+add({
+  name: "refused",
+  story: "components-shipments-carton-table--fba-limits",
+  size: { width: 860, height: 700 },
+  clip: table
+})
+add({
+  name: "passed",
+  story: "components-shipments-carton-table--fba-mixed-skus",
+  size: { width: 860, height: 700 },
+  clip: table
 })
 add({
   name: "packet",
@@ -341,6 +408,7 @@ const work = async () => {
     })
     const page = await context.newPage()
     page.setDefaultTimeout(8000)
+    page.on("pageerror", (error) => process.stderr.write(`${name}: ${error.message}\n`))
     if (on) {
       await page.clock.setFixedTime(new Date(on))
     }
@@ -349,7 +417,7 @@ const work = async () => {
     } else {
       await page.goto(`${origin}/iframe.html?id=${story}&viewMode=story`)
       await page.waitForFunction(
-        () => (document.querySelector("#storybook-root")?.textContent?.length ?? 0) > 200,
+        () => (document.querySelector("#storybook-root")?.textContent?.length ?? 0) > 90,
         undefined,
         { timeout: 25_000 }
       )

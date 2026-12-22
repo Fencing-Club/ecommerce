@@ -24,7 +24,7 @@ const meta = preview.meta({
 export const Default = meta.story({
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: /Watch the video/ })
-    await expect(button).toHaveTextContent("1:36")
+    await expect(button).toHaveTextContent("1:48")
     await expect(button).toHaveAttribute("aria-expanded", "false")
     await expect(button).toHaveAttribute("aria-haspopup", "dialog")
 

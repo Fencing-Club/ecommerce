@@ -8,131 +8,98 @@
     margin: 0;
   }
   body {
-    width: 1120px;
-    height: 700px;
-    font: 500 15px/1.5 Geist;
+    width: 760px;
+    height: 640px;
+    font: 500 20px/1.4 Geist;
     color: #1f1b18;
     background: #fff;
     overflow: hidden;
   }
   .bar {
-    height: 44px;
+    height: 48px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     padding: 0 18px;
     background: #ece7e0;
   }
   .bar i {
-    width: 12px;
-    height: 12px;
+    width: 14px;
+    height: 14px;
     border-radius: 9px;
     background: #cfc7bc;
   }
   .bar b {
     margin: 0 auto;
-    width: 420px;
-    height: 28px;
-    border-radius: 9px;
+    width: 380px;
+    height: 32px;
+    border-radius: 10px;
     background: #fff;
     text-align: center;
-    font: 500 13px/28px Geist;
+    font: 500 17px/32px Geist;
     color: #5d554d;
-    translate: -26px;
+    translate: -30px;
   }
   header {
-    height: 68px;
+    height: 72px;
     display: flex;
     align-items: center;
-    padding: 0 48px;
+    justify-content: space-between;
+    padding: 0 34px;
     border-bottom: 1px solid #eee7de;
   }
   .logo {
-    font: 700 21px Geist;
+    font: 700 25px Geist;
     letter-spacing: 0.06em;
     display: flex;
     align-items: center;
-    gap: 10px;
-  }
-  nav {
-    display: flex;
-    gap: 34px;
-    margin: 0 auto;
+    gap: 12px;
   }
   main {
     display: grid;
-    grid-template-columns: 588px 1fr;
-    height: 588px;
+    grid-template-columns: 346px 1fr;
+    height: 520px;
   }
   .photo {
-    width: 588px;
-    height: 588px;
+    width: 346px;
+    height: 520px;
     object-fit: cover;
   }
   .buy {
-    padding: 46px 48px 0 52px;
-  }
-  .crumb {
-    font-size: 14px;
-    color: #8b8177;
+    padding: 44px 34px 0 36px;
   }
   h1 {
-    margin-top: 10px;
-    font: 600 45px/1.05 Geist;
+    font: 600 58px/1 Geist;
     letter-spacing: -0.045em;
   }
   .price {
-    margin-top: 14px;
-    font: 600 27px Geist;
+    margin-top: 22px;
+    font: 600 44px Geist;
     letter-spacing: -0.03em;
   }
-  .text {
-    margin-top: 14px;
-    color: #6f675f;
-    font-size: 15.5px;
-  }
-  .sizes {
-    display: flex;
-    gap: 10px;
-    margin-top: 22px;
-  }
-  .sizes span {
-    padding: 9px 18px;
-    border-radius: 11px;
-    box-shadow: inset 0 0 0 1.5px #ddd4c9;
-    font-weight: 600;
-  }
-  .sizes .on {
-    box-shadow: inset 0 0 0 2px #1f1b18;
-  }
   .stock {
-    height: 26px;
-    margin-top: 24px;
+    height: 44px;
+    margin-top: 48px;
   }
   button {
     display: block;
     width: 100%;
-    height: 58px;
-    margin-top: 14px;
+    height: 84px;
+    margin-top: 16px;
     border: 0;
-    border-radius: 15px;
+    border-radius: 20px;
     background: #f04e06;
     color: #fff;
-    font: 600 18px Geist;
-    letter-spacing: -0.01em;
-  }
-  .ship {
-    margin-top: 18px;
-    font-size: 14px;
-    color: #6f675f;
+    font: 600 30px Geist;
+    letter-spacing: -0.02em;
   }
 </style>
 <div class="bar"><i></i><i></i><i></i><b>Ridgeline Goods</b></div>
 <header>
   <div class="logo">
     <svg
-      width="30"
-      height="20"
+      width="36"
+      height="24"
       viewBox="0 0 30 20"
       fill="none"
       stroke="currentColor"
@@ -143,19 +110,14 @@
     </svg>
     RIDGELINE
   </div>
-  <nav><span>Bottles</span><span>Mugs</span><span>Camp</span><span>Our story</span></nav>
   <span>Cart</span>
 </header>
 <main>
-  <img class="photo" src="/film/bottle.png" />
+  <img class="photo" src="/film/bottle.png" data-mark="photo" />
   <div class="buy">
-    <div class="crumb">Bottles</div>
     <h1>Steel Bottle 32 oz</h1>
     <div class="price">$30.00</div>
-    <div class="text">Stays cold for 24 hours, survives every drop, and clips to any pack.</div>
-    <div class="sizes"><span>21 oz</span><span class="on">32 oz</span><span>40 oz</span></div>
     <div class="stock" data-mark="stock"></div>
     <button data-mark="button">Add to cart</button>
-    <div class="ship">Free shipping, and free returns for 60 days</div>
   </div>
 </main>

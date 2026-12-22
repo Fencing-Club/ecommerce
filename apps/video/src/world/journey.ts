@@ -212,7 +212,7 @@ export const journey = (made: Materials): Set3D => {
     at(waves, sea / 2, block - 0.03, back),
     at(face("Forwarder ships it", ships, "#ffffff"), 0.42, 0.06, front + 0.004)
   )
-  const ship = freighter(made)
+  const { ship } = freighter(made)
   ship.scale.setScalar(0.33)
   forwarder.add(ship)
 

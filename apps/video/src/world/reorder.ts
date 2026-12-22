@@ -4,18 +4,19 @@ import { clamp, easeIn, easeOut, hop, mixed, ramp, span, spring } from "../motio
 import places from "../screens.json"
 import { moments, sections } from "../timeline"
 import { camera, shaken } from "./camera"
-import { at, ground, lit, type Materials, mesh, paint, printed, sheet, slab } from "./kit"
-import { vivid, warning } from "./light"
-import { flash, show, window3D } from "./screens"
-import type { Set3D } from "./set"
-import { hall, warehouse } from "./warehouse"
+import { facing, golden, morning, onScreen, page, screenAt } from "./desk"
+import { at, lit, type Materials, mesh, paint, printed, sheet, slab } from "./kit"
+import { warning } from "./light"
+import type { Scene } from "./office"
+import { flash, type Page, show, window3D } from "./screens"
 
-// Copacker itself. First its Restock page, warning what running out will cost. Then Reorder is pressed: the page turns
-// into the purchase order, which is sent, and goes off to the supplier on paper.
+// Copacker itself, filling the picture. First its Restock page, warning what running out will cost. Then Reorder is
+// pressed: the page turns into the purchase order, which is sent, and leaves for the factory on paper.
 
 const { warned, press, lines, sent: sends, paper, leaves } = moments
 const { from: opens, to: ends } = sections.reorder
-const wide = 6.4
+// These pages are a little smaller than the screen.
+const fits = page.width / places.restock.size.width
 
 const paperSize = { w: 1500, h: 1500 }
 // The purchase order as it prints.
@@ -81,7 +82,7 @@ const pointer = () => {
       bevelThickness: 0.05,
       bevelSegments: 4
     })
-    geometry.scale(0.2, 0.2, 0.2)
+    geometry.scale(0.062, 0.062, 0.062)
     return geometry
   }
   const group = new THREE.Group()
@@ -97,185 +98,143 @@ const parts = [
   { x: 272, y: 500, width: 700, height: 140 }
 ]
 const status = { x: 372, y: 146, width: 130, height: 30 }
+const callout = { x: 296, y: 388, width: 400, height: 47 }
+const { reorder: button, lost } = places.restock
+const { submit } = places.draft
 
 // How far the warning has come off its page.
-const lifted = (t: number) => (t < warned[1] ? easeOut(span(t, warned[0] + 0.3, warned[0] + 0.85)) : 0)
+const lifted = (t: number) => (t < warned[1] ? easeOut(span(t, warned[0] + 0.25, warned[0] + 0.8)) : 0)
 
-export const reorder = (made: Materials): Set3D => {
-  const group = new THREE.Group()
-  group.add(ground(made))
-  const room = warehouse(made, {
-    runs: hall(-13, 12, 3),
-    lamps: { y: 10.6, rows: [-5, -12, -19], wide: 34 },
-    belts: [{ z: -6, from: -16, to: 16, speed: 3.6 }],
-    robots: [{ z: -3.4, from: -14, to: 14, speed: -4, count: 3 }],
-    dust: { count: 100, wide: 12, tall: 6, near: 6, far: -8 }
-  })
-  group.add(room.group)
-  const { reorder: button, lost } = places.restock
-  const { submit } = places.draft
-  const callout = { x: 296, y: 388, width: 648, height: 47 }
-  const screen = window3D(made, places.restock.size, wide, (page, t) => {
-    const turned = t < press ? 0 : easeOut(span(t, press + 0.08, press + 0.32))
-    show(page, "restock")
-    // The page goes dark behind the warning.
-    const { width: across, height: down } = places.restock.size
-    flash(page, { x: 0, y: 0, width: across, height: down }, "#2a0703", 0.8 * lifted(t))
-    flash(page, button, "#000000", 0.16 * ramp(t, press - 0.06, press) * (1 - turned))
-    if (turned <= 0) {
-      return
-    }
+const draw = (screen: Page, t: number) => {
+  screen.save()
+  screen.scale(fits, fits)
+  const turned = t < press ? 0 : easeOut(span(t, press + 0.08, press + 0.32))
+  show(screen, "restock")
+  // The page goes dark behind the warning.
+  flash(screen, { x: 0, y: 0, ...places.restock.size }, "#2a0703", 0.72 * lifted(t), 0)
+  flash(screen, button, "#000000", 0.16 * ramp(t, press - 0.06, press) * (1 - turned))
+  if (turned > 0) {
     const { width, height } = places.draft.size
-    page.save()
-    page.globalAlpha = turned
-    page.translate(0, (1 - turned) * 26)
-    show(page, "draft")
-    page.fillStyle = "#ffffff"
+    screen.save()
+    screen.globalAlpha = turned
+    screen.translate(0, (1 - turned) * 26)
+    show(screen, "draft")
+    screen.fillStyle = "#ffffff"
     for (const [i, part] of parts.entries()) {
       const x = easeOut(span(t, lines[i] ?? 0, (lines[i] ?? 0) + 0.32))
       if (x < 1) {
-        page.globalAlpha = turned
-        page.fillRect(part.x - 4, part.y - 4, part.width + 8, Math.min(part.height + 8, height - part.y + 4))
-        page.globalAlpha = x
-        page.save()
-        page.beginPath()
-        page.rect(0, 0, width, height)
-        page.clip()
-        show(page, "draft", part, (1 - x) * 18)
-        page.restore()
+        screen.globalAlpha = turned
+        screen.fillRect(part.x - 4, part.y - 4, part.width + 8, Math.min(part.height + 8, height - part.y + 4))
+        screen.globalAlpha = x
+        screen.save()
+        screen.beginPath()
+        screen.rect(0, 0, width, height)
+        screen.clip()
+        show(screen, "draft", part, (1 - x) * 18)
+        screen.restore()
       }
     }
-    page.restore()
+    screen.restore()
     const went = span(t, sends, sends + 0.22)
-    flash(page, submit, "#000000", 0.2 * ramp(t, sends - 0.06, sends) * (1 - went))
+    flash(screen, submit, "#000000", 0.2 * ramp(t, sends - 0.06, sends) * (1 - went))
     if (went > 0) {
-      page.save()
-      page.globalAlpha = went
-      page.fillStyle = "#ffffff"
-      page.fillRect(status.x, status.y, status.width, status.height)
-      page.fillRect(submit.x - 6, submit.y - 4, submit.width + 12, submit.height + 8)
-      show(page, "sent", status)
-      page.restore()
+      screen.save()
+      screen.globalAlpha = went
+      screen.fillStyle = "#ffffff"
+      screen.fillRect(status.x, status.y, status.width, status.height)
+      screen.fillRect(submit.x - 6, submit.y - 4, submit.width + 12, submit.height + 8)
+      show(screen, "sent", status)
+      screen.restore()
+      // Sent: its status is lit for a moment.
+      flash(screen, { ...status, x: status.x + 4, width: 62 }, "#22c55e", 0.4 * Math.exp(-(t - sends - 0.1) * 4), 15)
     }
+  }
+  screen.restore()
+}
+
+// A point of one of these pages, as the screen counts it.
+const on = (x: number, y: number) => [x * fits, y * fits] as const
+
+export const reorder = (made: Materials): Scene => {
+  const group = new THREE.Group()
+  const each = onScreen(1, 0).x - onScreen(0, 0).x
+  const line = window3D(made, callout, callout.width * fits * each, (strip, t) => {
+    strip.translate(-callout.x, -callout.y)
+    show(strip, "restock", callout)
+    flash(strip, callout, "#dc2626", 0.14 + 0.05 * Math.sin(t * 9))
   })
-  group.add(screen.group)
-  const each = wide / places.restock.size.width
-  const line = window3D(made, callout, callout.width * each, (page, t) => {
-    page.translate(-callout.x, -callout.y)
-    show(page, "restock", callout)
-    flash(page, callout, "#dc2626", 0.14 + 0.05 * Math.sin(t * 9))
-  })
-  const lineAt = screen.spot(callout.x + callout.width / 2, callout.y + callout.height / 2)
-  screen.group.add(line.group)
+  const lineAt = onScreen(...on(callout.x + callout.width / 2, callout.y + callout.height / 2), 0.012)
+  // Out to the middle of the picture.
+  const lineTo = onScreen(...on(lost.x + 285, lost.y - 25), 0.5)
   const cursor = pointer()
-  screen.group.add(cursor)
+  group.add(line.group, cursor)
 
   const front = printed(paperSize.w, paperSize.h, purchaseOrder)
-  const across = 2.5
+  const across = 1.05
   const paperSheet = new THREE.Group()
   paperSheet.add(
-    at(mesh(slab(across, across, 0.014, 0.006, 1), made.white), 0, -across / 2, 0),
-    at(sheet(front.texture, across - 0.02, across - 0.02, { roughness: 0.75, ...lit(front.texture, 0.4) }), 0, 0, 0.01)
+    at(mesh(slab(across, across, 0.008, 0.003, 1), made.white), 0, -across / 2, 0),
+    at(
+      sheet(front.texture, across - 0.01, across - 0.01, { roughness: 0.75, ...lit(front.texture, 0.35) }),
+      0,
+      0,
+      0.006
+    )
   )
   group.add(paperSheet)
 
-  const over = screen.spot(button.x + button.width * 0.6, button.y + button.height * 0.6, 0.12)
-  const send = screen.spot(submit.x + submit.width * 0.6, submit.y + submit.height * 0.62, 0.12)
-  const away = screen.spot(1120, 900, 0.6)
-  const middle = new THREE.Vector3(0, 2.3, 0)
+  const over = onScreen(...on(button.x + button.width * 0.6, button.y + button.height * 0.6), 0.03)
+  const send = onScreen(...on(submit.x + submit.width * 0.6, submit.y + submit.height * 0.62), 0.03)
+  const away = onScreen(1250, 900, 0.2)
 
-  const pose = (t: number) => {
-    room.pose(t)
-    screen.group.position.copy(middle)
-    screen.group.rotation.set(0, t < opens ? -0.12 : mixed(-0.24, -0.08, ramp(t, press + 0.2, press + 1)), 0)
-    screen.group.updateMatrixWorld()
-    screen.update(t)
-    const off = lifted(t)
-    line.group.visible = off > 0
-    if (off > 0) {
-      line.update(t)
-      line.group.position.set(lineAt.x, lineAt.y + off * 0.05, lineAt.z + 0.03 + off * 0.42)
-      line.group.rotation.set(-0.05 * off, 0.1 * off, 0)
-    }
-    // In to Reorder, over to Submit, then out of the way.
-    const near = ramp(t, opens, press - 0.06)
-    const across = ramp(t, sends - 0.9, sends - 0.1)
-    const out = ramp(t, sends + 0.25, sends + 0.9)
-    cursor.visible = t > opens - 0.1 && t < sends + 0.9
-    cursor.position.copy(away).lerp(over, near).lerp(send, across).lerp(away, out)
-    const click = hop(span(t, press - 0.1, press + 0.14)) + hop(span(t, sends - 0.1, sends + 0.14))
-    cursor.position.z += 0.1 + hop(across) * 0.3 - click * 0.12
-
-    // Its paper copy lifts off the page, and off to the supplier.
-    const lift = spring(t, paper, 0.75, 7)
-    const go = easeIn(span(t, leaves, leaves + 0.8))
-    paperSheet.visible = lift > 0
-    paperSheet.position.set(
-      mixed(0.4, 2.35, lift) + go * 7,
-      mixed(2.2, 2.15, lift) + go * 3.6,
-      mixed(0.15, 2.1, lift) - go * 4
-    )
-    paperSheet.rotation.set(-0.05 - go * 0.5, mixed(-0.24, -0.34, lift) - go * 1.1, mixed(0, -0.07, lift) - go * 0.5)
-    paperSheet.scale.setScalar(mixed(0.4, 1, clamp(lift, 0, 1.1)))
-  }
-
-  // Close on the warning, then on the button, and back to take in the page beside the headline.
-  const { x, y } = screen.spot(lost.x + 165, lost.y - 26).add(middle)
-  const point = screen.spot(button.x - 150, button.y - 60).add(middle)
-  const title = screen.spot(650, 205).add(middle)
-  const shot = camera([
-    { at: warned[0], eye: [x + 0.7, y - 0.3, 4.6], look: [x + 0.25, y, 0], fov: 34, focus: 4.6, aperture: 0.03 },
-    {
-      at: warned[1],
-      eye: [x + 0.25, y - 0.12, 3.1],
-      look: [x + 0.05, y - 0.05, 0],
-      fov: 34,
-      focus: 3.1,
-      aperture: 0.03,
-      hold: true
-    },
-    {
-      at: opens,
-      eye: [point.x + 0.2, point.y + 0.1, 3.9],
-      look: [point.x, point.y - 0.15, 0],
-      fov: 32,
-      focus: 3.7,
-      aperture: 0.04
-    },
-    {
-      at: press + 0.1,
-      eye: [point.x + 0.1, point.y + 0.05, 3.1],
-      look: [point.x + 0.1, point.y - 0.2, 0],
-      fov: 32,
-      focus: 2.9,
-      aperture: 0.04
-    },
-    { at: press + 0.65, eye: [-0.9, 2.9, 8.7], look: [0, 3.04, 0], fov: 32, focus: 8.7, aperture: 0.04 },
-    { at: sends - 0.95, eye: [-0.6, 2.92, 8.5], look: [0, 3.05, 0], fov: 32, focus: 8.5, aperture: 0.04 },
-    {
-      at: sends - 0.05,
-      eye: [title.x + 0.2, title.y - 0.1, 4.7],
-      look: [title.x, title.y, 0],
-      fov: 32,
-      focus: 4.7,
-      aperture: 0.04
-    },
-    {
-      at: paper + 0.05,
-      eye: [title.x + 0.3, title.y - 0.1, 4.5],
-      look: [title.x, title.y, 0],
-      fov: 32,
-      focus: 4.5,
-      aperture: 0.04
-    },
-    { at: leaves, eye: [0.5, 2.7, 9.3], look: [0.12, 2.9, 0], fov: 32, focus: 8.6, aperture: 0.04 },
-    { at: ends, eye: [0.9, 2.8, 9.2], look: [0.3, 2.95, 0], fov: 32, focus: 8.6, aperture: 0.04 }
-  ])
   return {
     group,
-    pose,
-    shot: (t) => shaken(shot(t), t - press, 0.02, 0.3),
-    light: (t) => (t < opens ? warning : vivid),
-    reach: () => ({ center: new THREE.Vector3(0.2, 1.8, 0), radius: 5.4 })
+    draw,
+    pose: (t) => {
+      const off = lifted(t)
+      line.group.visible = off > 0
+      if (off > 0) {
+        line.update(t)
+        line.group.position.lerpVectors(lineAt, lineTo, off)
+      }
+      // In to Reorder, over to Submit, then out of the way.
+      const near = ramp(t, opens + 0.1, press - 0.06)
+      const over_ = ramp(t, sends - 0.9, sends - 0.1)
+      const out = ramp(t, sends + 0.25, sends + 0.9)
+      cursor.visible = t > opens - 0.1 && t < sends + 0.9
+      cursor.position.copy(away).lerp(over, near).lerp(send, over_).lerp(away, out)
+      const click = hop(span(t, press - 0.1, press + 0.14)) + hop(span(t, sends - 0.1, sends + 0.14))
+      cursor.position.z += 0.03 + hop(over_) * 0.08 - click * 0.035
+
+      // Its paper copy lifts off the screen, and off to the factory.
+      const lift = spring(t, paper, 0.75, 7)
+      const go = easeIn(span(t, leaves, leaves + 0.65))
+      paperSheet.visible = lift > 0
+      paperSheet.position.set(
+        mixed(screenAt.x, 0.2, lift) - go * 3.4,
+        mixed(screenAt.y, 1.32, lift) + go * 1.1,
+        mixed(screenAt.z, 0.55, lift) + go * 1.4
+      )
+      paperSheet.rotation.set(-0.05 - go * 0.5, mixed(0, -0.16, lift) + go * 1.1, mixed(0, 0.05, lift) + go * 0.5)
+      paperSheet.scale.setScalar(mixed(0.5, 1, clamp(lift, 0, 1.1)))
+    },
+    shot: (t) => shaken(shot(t), t - press, 0.006, 0.3),
+    light: (t) => (t < opens ? { ...morning, ...warningRoom } : golden)
   }
 }
+const warningRoom = { sun: warning.rim, sunPower: 1.4, sky: warning.halo, skyPower: 0.7 }
+
+// Close on the warning. Then on the button, up to the order as it's written, across to send it, and back into the room.
+const shot = camera([
+  { at: warned[0], ...facing(...on(lost.x + 285, lost.y - 60), 900) },
+  { at: warned[1], ...facing(...on(lost.x + 285, lost.y - 20), 770), hold: true },
+  { at: opens, ...facing(...on(612, 470), 900) },
+  { at: press - 0.1, ...facing(...on(650, 500), 780) },
+  { at: press + 0.12, ...facing(...on(650, 500), 770) },
+  { at: press + 0.6, ...facing(...on(622, 325), 880) },
+  { at: sends - 1.05, ...facing(...on(622, 330), 850) },
+  { at: sends - 0.1, ...facing(...on(612, 262), 800) },
+  { at: paper + 0.02, ...facing(...on(612, 260), 812) },
+  { at: leaves, eye: [0.35, 1.6, 3.4], look: [0.05, 1.42, -0.6], fov: 34, focus: 2.9, aperture: 0.012 },
+  { at: ends, eye: [0.5, 1.64, 3.55], look: [0, 1.42, -0.6], fov: 34, focus: 3.2, aperture: 0.012 }
+])

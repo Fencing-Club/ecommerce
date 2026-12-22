@@ -1,13 +1,12 @@
 import { AbsoluteFill } from "remotion"
 import { bestSeller, count, leadTime, lostSales, money, month, networks, order } from "../data"
-import { easeIn, easeOut, easeOutHard, mixed, ramp, span } from "../motion"
+import { easeOut, easeOutHard, mixed, ramp, span } from "../motion"
 import { brand, font } from "../theme"
 import { cues, moments, scene, sections } from "../timeline"
-import { blockTop, caseShot } from "../world/case"
 import { stockAt } from "../world/field"
 import { forecastShot, spots, tip } from "../world/forecast"
 import { journeyShot, orderAt, todayAt } from "../world/journey"
-import { soldAt } from "../world/listings"
+import { containerTop, portShot } from "../world/port"
 import { Axes } from "./axes"
 import { Captions } from "./captions"
 import { Card, Figure, quiet, Steps } from "./cards"
@@ -21,12 +20,12 @@ import { beside, centered, Headline } from "./type"
 const cream = "#fff6ec"
 
 // The set's own color, faded in from the top, so a headline reads over bottles in flight.
-const Scrim = ({ color, shown }: { color: string; shown: number }) => (
+const Scrim = ({ color, shown, tall = 430 }: { color: string; shown: number; tall?: number }) => (
   <div
     style={{
       position: "absolute",
       inset: "0 0 auto",
-      height: 430,
+      height: tall,
       opacity: shown,
       background: `linear-gradient(${color} 42%, transparent)`
     }}
@@ -40,6 +39,14 @@ const Opening = ({ t }: { t: number }) => {
   return (
     <>
       <Scrim color="#1c0503" shown={dark * 0.9} />
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          opacity: ramp(t, 0.2, 0.9) * (1 - ramp(t, sections.seller.to - 0.4, sections.seller.to)),
+          background: "linear-gradient(90deg, rgb(6 32 34 / 0.86) 12%, transparent 58%)"
+        }}
+      />
       <Headline
         t={t}
         from={cues.bestSeller + 0.3}
@@ -49,24 +56,6 @@ const Opening = ({ t }: { t: number }) => {
         color={cream}
         style={{ left: 110, top: 340 }}
       />
-      <Headline
-        t={t}
-        from={cues.sells + 0.2}
-        to={sections.listings.to}
-        lines={[`You sell ${bestSeller.perDay} a day.`]}
-        size={138}
-        color={cream}
-        align="center"
-        style={centered}
-      />
-      <Card
-        t={t}
-        from={sections.listings.from + 0.15}
-        to={sections.listings.to}
-        style={{ left: 770, bottom: 160, width: 380, textAlign: "center" }}
-      >
-        <Figure value={String(soldAt(t))} label="sold today" size={120} />
-      </Card>
       <Headline
         t={t}
         from={selling.from + 0.1}
@@ -260,25 +249,50 @@ const Packing = ({ t }: { t: number }) => (
   </>
 )
 
+// What the check found, over the app's own words for it.
 const Labels = ({ t }: { t: number }) => (
-  <Headline
-    t={t}
-    from={sections.labels.from + 0.3}
-    to={moments.wall - 0.05}
-    lines={["Every label, made for you."]}
-    size={124}
-    color={cream}
-    align="center"
-    style={centered}
-  />
+  <>
+    <Scrim
+      color="rgb(12 30 42 / 0.86)"
+      tall={250}
+      shown={
+        ramp(t, moments.refused - 0.4, moments.refused) *
+        (1 - ramp(t, moments.passes[1] + 0.3, moments.passes[1] + 0.6))
+      }
+    />
+    <Headline
+      t={t}
+      from={moments.refused}
+      to={moments.swept[0] + 0.3}
+      lines={["Too heavy for FBA."]}
+      size={112}
+      color="#ffb3a1"
+      align="center"
+      style={centered}
+    />
+    <Headline
+      t={t}
+      from={moments.passes[0] - 0.05}
+      to={moments.passes[1] + 0.5}
+      lines={["Ready for Amazon."]}
+      size={112}
+      color={cream}
+      align="center"
+      style={centered}
+    />
+  </>
 )
+
+// The sky over the ship, deepened behind its words.
+const evening = "rgb(112 44 20 / 0.72)"
 
 const Split = ({ t }: { t: number }) => (
   <>
+    <Scrim color={evening} shown={1 - ramp(t, moments.lifts - 0.1, moments.lifts + 0.3)} />
     <Headline
       t={t}
       from={moments.parts - 0.2}
-      to={sections.split.to - 0.4}
+      to={moments.lifts + 0.1}
       lines={["Stock where you need it."]}
       size={124}
       color={cream}
@@ -290,9 +304,9 @@ const Split = ({ t }: { t: number }) => (
         key={network.name}
         t={t}
         from={moments.signs[i] ?? 0}
-        to={sections.split.to - 0.45}
-        shot={caseShot(t)}
-        point={blockTop(i, t)}
+        to={moments.lifts + 0.1}
+        shot={portShot(t)}
+        point={containerTop(i)}
         stem={46}
       >
         <div style={{ fontSize: 48 }}>{network.name}</div>
@@ -302,84 +316,84 @@ const Split = ({ t }: { t: number }) => (
   </>
 )
 
-// The sky over the ship, deepened behind its words.
-const evening = "rgb(112 44 20 / 0.72)"
-
 const Voyage = ({ t }: { t: number }) => (
   <>
-    <Scrim color={evening} shown={ramp(t, moments.updates[0] - 1.1, moments.updates[0] - 0.5)} />
+    <Scrim
+      color={evening}
+      shown={
+        ramp(t, moments.updates[0] - 2.2, moments.updates[0] - 1.7) *
+        (1 - ramp(t, sections.voyage.to - 0.5, sections.voyage.to))
+      }
+    />
     <Headline
       t={t}
-      from={moments.updates[0] - 0.8}
+      from={moments.updates[0] - 1.9}
       to={sections.voyage.to - 0.15}
-      lines={["Everyone sees", "the same updates."]}
+      lines={["Everyone sees the same updates."]}
       size={104}
       color={cream}
-      style={{ left: 110, top: 84 }}
+      style={{ left: 110, top: 64 }}
     />
     <Card
       t={t}
       from={moments.updates[0] - 0.05}
       to={sections.voyage.to - 0.15}
-      style={{ left: 110, top: 336, padding: "8px 10px", overflow: "hidden" }}
+      style={{ left: 110, top: 200, padding: "8px 10px", overflow: "hidden" }}
     >
-      <Updates t={t} at={moments.updates} scale={1.55} />
+      <Updates t={t} at={moments.updates} scale={1.92} />
     </Card>
   </>
 )
 
 const Profit = ({ t }: { t: number }) => {
-  const kept = t >= moments.kept - 0.15
   const swap = moments.kept - 0.2
+  const kept = t >= swap
   const { from: opens, to: ends } = sections.profit
   const spent = (month.sales - month.profit) * easeOut(span(t, swap, moments.kept + 0.25))
+  const right = { left: 1276, top: 96 }
   return (
     <>
-      <Headline
-        t={t}
-        from={opens + 0.7}
-        to={swap}
-        lines={["What you sold."]}
-        size={112}
-        color={cream}
-        style={{ left: 110, top: 70 }}
-      />
-      <Headline
-        t={t}
-        from={swap}
-        to={ends - 0.15}
-        lines={["What you made."]}
-        size={112}
-        color={cream}
-        style={{ left: 110, top: 70 }}
-      />
       <div
         style={{
           position: "absolute",
-          left: 104,
-          top: 188,
+          inset: 0,
+          opacity: ramp(t, opens + 0.3, opens + 0.7) * (1 - ramp(t, ends - 0.4, ends - 0.1)),
+          background: "linear-gradient(200deg, rgb(12 24 38 / 0.9) 22%, transparent 46%)"
+        }}
+      />
+      <Headline t={t} from={opens + 0.35} to={swap} lines={["You sold"]} size={96} color={cream} style={right} />
+      <Headline t={t} from={swap} to={ends - 0.15} lines={["You made"]} size={96} color={cream} style={right} />
+      <div
+        style={{
+          position: "absolute",
+          left: 1270,
+          top: 200,
           fontFamily: font.sans,
           fontWeight: 600,
-          fontSize: 172,
+          fontSize: 134,
           lineHeight: 1,
           letterSpacing: "-0.055em",
           fontVariantNumeric: "tabular-nums",
           color: kept ? "#ffb04a" : cream,
-          opacity: span(t, opens + 0.75, opens + 1) * (1 - span(t, ends - 0.4, ends - 0.15)),
+          opacity: span(t, opens + 0.4, opens + 0.65) * (1 - span(t, ends - 0.4, ends - 0.15)),
           transformOrigin: "0 50%",
           scale: String(1 + 0.06 * Math.exp(-Math.max(0, t - swap) * 7) * (kept ? 1 : 0))
         }}
       >
-        {money(month.sales * easeOut(span(t, opens + 0.7, opens + 1.1)) - spent)}
+        {money(month.sales * easeOut(span(t, opens + 0.35, opens + 0.9)) - spent)}
       </div>
-      <Card t={t} from={opens + 0.55} to={ends - 0.15} style={{ left: 110, top: 400, padding: 0, overflow: "hidden" }}>
-        <GrossProfit t={t} at={[opens + 0.75, ...moments.costs, moments.kept - 0.15]} />
+      <Card
+        t={t}
+        from={opens + 0.35}
+        to={ends - 0.15}
+        style={{ left: 96, top: 84, padding: 0, overflow: "hidden", borderRadius: 30 }}
+      >
+        <GrossProfit t={t} at={[opens + 0.55, ...moments.costs, moments.kept - 0.15]} />
       </Card>
     </>
   )
 }
 
-const prompt = "Reorder anything that’s about to run out, and send it to Amazon."
 // What the agent does, each over the place it does it.
 const jobs = [
   { from: moments.plan, to: moments.order, done: moments.works[0], text: `Created ${order.number}` },
@@ -388,74 +402,20 @@ const jobs = [
 ]
 
 const Agents = ({ t }: { t: number }) => {
-  const [from, to] = moments.asked
-  const typed = prompt.slice(0, Math.round(prompt.length * span(t, from, to)))
-  const opens = from - 0.45
-  const shown = easeOutHard(span(t, opens, opens + 0.7))
-  const sent = easeIn(span(t, moments.plan - 0.3, moments.plan))
   const job = jobs.find((each) => t >= each.from && t < each.to)
   return (
     <>
-      {t < opens && <Scrim color="rgb(18 14 12 / 0.88)" shown={1 - ramp(t, opens - 0.3, opens)} />}
+      <Scrim color="rgb(7 14 20 / 0.86)" shown={1 - ramp(t, moments.asked[0] - 0.8, moments.asked[0] - 0.5)} />
       <Headline
         t={t}
         from={cues.agents + 0.1}
-        to={moments.linked + 0.55}
+        to={moments.asked[0] - 0.6}
         lines={["Or leave it to your agent."]}
         size={132}
         color={cream}
         align="center"
         style={centered}
       />
-      <Headline
-        t={t}
-        from={moments.linked + 0.65}
-        to={opens}
-        lines={["Works with the agents you use."]}
-        size={112}
-        color={cream}
-        align="center"
-        style={centered}
-      />
-      {t >= opens && t < moments.plan && (
-        <>
-          <AbsoluteFill style={{ backdropFilter: `blur(${13 * ramp(t, opens, opens + 0.4)}px)` }} />
-          <div
-            style={{
-              position: "absolute",
-              left: 260,
-              right: 260,
-              top: 370,
-              padding: "46px 56px",
-              minHeight: 220,
-              borderRadius: 48,
-              background: "rgb(48 41 36 / 0.86)",
-              boxShadow: "inset 0 0 0 2px rgb(255 255 255 / 0.12), 0 40px 120px rgb(0 0 0 / 0.5)",
-              fontFamily: font.sans,
-              fontSize: 58,
-              fontWeight: 500,
-              lineHeight: 1.22,
-              letterSpacing: "-0.03em",
-              color: cream,
-              opacity: Math.min(1, shown * 1.6) * (1 - sent),
-              transform: `translateY(${mixed(60, 0, shown) - sent * 130}px) scale(${1 - sent * 0.3})`
-            }}
-          >
-            {typed}
-            <span
-              style={{
-                display: "inline-block",
-                width: 5,
-                height: 58,
-                marginLeft: 6,
-                verticalAlign: "-10px",
-                background: brand.orange,
-                opacity: t < to || t % 0.8 < 0.4 ? 1 : 0
-              }}
-            />
-          </div>
-        </>
-      )}
       {job && (
         <div style={{ position: "absolute", left: 0, right: 0, top: 64, display: "grid", placeItems: "center" }}>
           <Card
@@ -559,7 +519,6 @@ export const Overlay = ({ t }: { t: number }) => {
       {section === "reveal" && (
         <Scrim color={dusky} shown={1 - ramp(t, sections.reveal.to - 0.7, sections.reveal.to - 0.3)} />
       )}
-      {section === "connect" && <Scrim color={dusky} shown={1 - ramp(t, moments.sales - 0.25, moments.sales + 0.1)} />}
       {section === "reveal" && (
         <Headline
           t={t}
@@ -572,31 +531,10 @@ export const Overlay = ({ t }: { t: number }) => {
           style={centered}
         />
       )}
-      {section === "connect" && (
-        <Headline
-          t={t}
-          from={sections.connect.from + 0.1}
-          to={moments.sales + 0.1}
-          lines={["Every sale, from every store."]}
-          size={124}
-          color={cream}
-          align="center"
-          style={centered}
-        />
-      )}
       {t >= sections.forecast.from && t < sections.forecast.to && <Forecast t={t} />}
       {t >= sections.reorder.from && t < sections.reorder.to && (
         <>
-          <Headline
-            t={t}
-            from={moments.press + 0.7}
-            to={moments.sent - 0.65}
-            lines={["Your order, written for you."]}
-            size={124}
-            color={cream}
-            align="center"
-            style={centered}
-          />
+          <Scrim color="rgb(8 36 38 / 0.8)" shown={ramp(t, moments.paper, moments.paper + 0.3)} />
           <Headline
             t={t}
             from={moments.paper + 0.15}
