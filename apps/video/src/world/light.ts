@@ -52,18 +52,6 @@ export const sunrise: Light = {
   bloom: 0.3
 }
 
-// Copacker's own orange, floor to ceiling.
-export const vivid: Light = {
-  ...sunrise,
-  backdrop: color("#f4560e"),
-  above: color("#b92f00"),
-  halo: color("#ffb070"),
-  haloPower: 0.7,
-  haloSize: 0.6,
-  floor: color("#e64a08"),
-  gloss: 0.4
-}
-
 // After dark: charcoal, for things that glow.
 export const ink: Light = {
   ...tide,
@@ -143,13 +131,6 @@ export const warning: Light = {
   rim: color("#ff8a5c"),
   vignette: 0.26
 }
-
-// The same light with the glow behind somewhere else.
-export const behind = (light: Light, x: number, y: number, z: number, size = light.haloSize): Light => ({
-  ...light,
-  haloAt: new THREE.Vector3(x, y, z),
-  haloSize: size
-})
 
 // Between two lights.
 export const blend = (a: Light, b: Light, x: number): Light => {

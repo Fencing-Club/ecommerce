@@ -210,7 +210,6 @@ const parcel = (made: Materials, w: number, h: number, d: number) => {
   return group
 }
 
-export type Desk = ReturnType<typeof desk>
 // `draw` paints the screen, in its own pixels.
 export const desk = (made: Materials, draw: (page: Page, t: number) => void) => {
   const group = new THREE.Group()

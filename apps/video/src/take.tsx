@@ -8,8 +8,8 @@ import { screensReady } from "./world/screens"
 import { build } from "./world/world"
 
 // Hands the film's 3D picture over to Blender, a frame at a time: every shape, print and material once, then where each
-// thing is in each frame. scripts/shoot.ts listens at `to`, and scripts/shoot.py builds the same picture and shoots it.
-// With `products`, it's the products' photographs instead, each frame one of them.
+// thing is in each frame. scripts/shoot.ts listens at `to`, and scripts/blender/shoot.py builds the same picture and
+// shoots it. With `products`, it's the products' photographs instead, each frame one of them.
 export type TakeProps = { to: string; frames: number[]; products?: boolean }
 
 const hex = (color: THREE.Color) => [color.r, color.g, color.b]

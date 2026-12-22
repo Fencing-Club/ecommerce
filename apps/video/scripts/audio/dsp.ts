@@ -25,16 +25,21 @@ export const seeded = (seed: number) => {
   }
 }
 
-// Reads recordings, in one go. Remotion's own ffmpeg decodes them.
-export const read = async (paths: string[]): Promise<Stereo[]> => {
+// Part of a recording, in seconds.
+export type Excerpt = { path: string; from: number; length: number }
+
+// Reads recordings, or parts of them, in one go. Remotion's own ffmpeg decodes them.
+export const read = async (recordings: (string | Excerpt)[]): Promise<Stereo[]> => {
   const folder = await mkdtemp(join(tmpdir(), "copacker-audio-"))
   try {
     const cli = join(dirname(createRequire(import.meta.url).resolve("@remotion/cli/package.json")), "remotion-cli.js")
-    const outputs = paths.map((_, i) => join(folder, `${i}.wav`))
+    const outputs = recordings.map((_, i) => join(folder, `${i}.wav`))
     await promisify(execFile)(process.execPath, [
       cli,
       "ffmpeg",
-      ...paths.flatMap((path) => ["-i", path]),
+      ...recordings.flatMap((each) =>
+        typeof each === "string" ? ["-i", each] : ["-ss", String(each.from), "-t", String(each.length), "-i", each.path]
+      ),
       ...outputs.flatMap((output, i) => [
         "-map",
         `${i}:a`,

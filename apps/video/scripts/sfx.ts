@@ -1,8 +1,9 @@
-// The film's sound effects, recorded by scripts/effects.ts and placed here on the moments in src/timeline.ts, so
-// everything that lands, sells, prints or splashes is heard doing it. Written to public/audio/sfx.wav.
+// The film's sound effects, from scripts/library.ts and scripts/effects.ts, placed here on the moments in
+// src/timeline.ts, so everything that lands, sells or prints is heard doing it. Written to public/audio/sfx.wav.
 import { moments, sections, seconds } from "../src/timeline.ts"
 import { master, mix, place, rate, read, reverb, seeded, stereo, writeWav } from "./audio/dsp.ts"
 import { type Effect, effects } from "./effects.ts"
+import { type Cut, library } from "./library.ts"
 
 const random = seeded(4471)
 
@@ -33,15 +34,12 @@ const prepared = (left: Float32Array, right: Float32Array): Sound => {
     peak: (at + block / 2) / rate
   }
 }
-const names = Object.keys(effects).filter((name): name is Effect => name in effects)
-const recordings = await read(names.map((name) => `public/sfx/${name}.mp3`))
+const sources = [...Object.keys(effects).map((name) => [name, `public/sfx/${name}.mp3`] as const), ...library]
+const recordings = await read(sources.map(([, source]) => source))
 const sounds = new Map(
-  recordings.map(({ left, right }, i) => {
-    const name = names[i]
-    if (!name) {
-      throw new Error("There are more recordings than effects")
-    }
-    return [name, prepared(left, right)]
+  sources.flatMap(([name], i) => {
+    const recording = recordings[i]
+    return recording ? [[name, prepared(recording.left, recording.right)] as const] : []
   })
 )
 
@@ -62,7 +60,7 @@ type How = {
   length?: number
   fade?: readonly [number, number]
 }
-const play = (name: Effect, time: number, { gain, pan = 0, room = 0, speed = 1, peaks, length, fade }: How) => {
+const play = (name: Effect | Cut, time: number, { gain, pan = 0, room = 0, speed = 1, peaks, length, fade }: How) => {
   const sound = sounds.get(name)
   if (!sound) {
     throw new Error(`There is no recording of ${name}`)
@@ -96,7 +94,7 @@ const many = (count: number, [from, to]: readonly [number, number], hit: (time: 
 const turn = (at: number, gain = 0.34) => play("sweep", at, { gain, peaks: true, speed: vary(0.08) })
 
 // The sound of a place, under everything in it.
-const around = (name: Effect, from: number, to: number, gain: number) => {
+const around = (name: Cut, from: number, to: number, gain: number) => {
   for (let at = from; at < to - 0.5; at += 7) {
     play(name, at, {
       gain,
@@ -107,7 +105,7 @@ const around = (name: Effect, from: number, to: number, gain: number) => {
 }
 
 // The lights find the best-seller. It sells on both sites, and then sells out, faster and faster, until the last goes.
-play("lamp", 0.04, { gain: 0.42, room: 0.5 })
+play("lamp", 0.04, { gain: 0.7, room: 0.5 })
 turn(sections.listings.from, 0.45)
 play("panel", sections.listings.from, { gain: 0.3, length: 0.7, fade: [0, 0.3] })
 many(12, moments.day, (time, x) => play("sale", time, { gain: 0.24 + 0.08 * x, pan: side(), speed: vary(0.03) }))
@@ -119,7 +117,7 @@ play("stop", moments.lastSold, { gain: 0.95, room: 0.4 })
 play("blocks", moments.lasts[0], { gain: 0.2, length: 0.8, fade: [0.05, 0.3] })
 turn(moments.made[0] - 0.05, 0.3)
 play("stack", moments.made[0] + 0.12, { gain: 0.5, room: 0.3, speed: 0.72 })
-play("factory", moments.made[0], { gain: 0.22, length: 2.6, fade: [0.3, 0.8] })
+play("factory", moments.made[0], { gain: 0.2, length: 2.6, fade: [0.3, 0.8] })
 turn(moments.shipped[0] - 0.05, 0.3)
 play("stack", moments.shipped[0] + 0.12, { gain: 0.5, pan: 0.3, room: 0.3, speed: 0.66 })
 play("sea", moments.shipped[0], { gain: 0.26, length: 3.4, fade: [0.4, 0.9] })
@@ -145,7 +143,7 @@ turn(sections.connect.from)
 for (const [i, time] of moments.stores.entries()) {
   play("tile", time, { gain: 0.62, pan: (i - 1) * 0.4, room: 0.2, speed: 1 - i * 0.04 })
 }
-play("parcels", moments.stores[2] + 0.2, { gain: 0.24, length: 1.8, fade: [0.2, 0.6] })
+play("parcels", moments.stores[2] + 0.2, { gain: 0.18, length: 1.8, fade: [0.2, 0.6] })
 play("panel", moments.sales, { gain: 0.42, length: 0.9, fade: [0, 0.4] })
 for (let time = moments.sales + 0.5; time < sections.connect.to - 0.1; time += 0.32) {
   play("pop", time, { gain: 0.17, pan: 0.2, speed: vary(0.12) })
@@ -162,7 +160,7 @@ play("cut", moments.warned[0], { gain: 0.42, peaks: true })
 play("warning", moments.warned[0] + 0.1, { gain: 0.45, room: 0.2 })
 turn(moments.warned[1])
 play("arc", moments.flight[0], { gain: 0.38, pan: -0.2 })
-play("stack", moments.arrives, { gain: 0.62, pan: 0.3, room: 0.2 })
+play("parcel", moments.arrives, { gain: 0.55, pan: 0.3, room: 0.2, peaks: true })
 play("glow", moments.holidays, { gain: 0.26, pan: 0.2, room: 0.4 })
 
 // Everything due is lit, one click writes the order, and one more sends it.
@@ -170,13 +168,13 @@ turn(sections.reorder.from, 0.26)
 for (let i = 0; i < 6; i++) {
   play("pop", sections.reorder.from + 0.15 + i * 0.11, { gain: 0.18, speed: 0.9 + i * 0.05 })
 }
-play("click", moments.press, { gain: 0.55, peaks: true })
+play("click", moments.press, { gain: 0.4, peaks: true })
 play("printing", moments.lines[0] - 0.05, { gain: 0.42, length: 1.15, fade: [0.02, 0.1] })
 play("check", moments.totaled, { gain: 0.26, room: 0.2, speed: 0.9 })
-play("click", moments.sent, { gain: 0.55, peaks: true })
+play("click", moments.sent, { gain: 0.4, peaks: true })
 play("check", moments.sent + 0.2, { gain: 0.36, room: 0.3 })
-play("paper", moments.paper, { gain: 0.4, pan: 0.3 })
-play("flying", moments.leaves + 0.25, { gain: 0.5, pan: 0.5, peaks: true })
+play("paper", moments.paper, { gain: 0.55, pan: 0.3 })
+play("flying", moments.leaves + 0.25, { gain: 0.75, pan: 0.5, peaks: true })
 
 // The order becomes shipments, and each network's rules are ticked off.
 turn(sections.shipment.from, 0.26)
@@ -193,17 +191,17 @@ for (const [i, time] of moments.gates.entries()) {
   play("stack", time, { gain: 0.4, pan: (i - 1) * 0.5, speed: 0.85, room: 0.3 })
 }
 play("warning", moments.mixed, { gain: 0.3, room: 0.2, length: 0.9, fade: [0, 0.4] })
-play("apart", moments.sorted[0], { gain: 0.36, room: 0.2 })
+play("apart", moments.sorted[0], { gain: 0.55, room: 0.2 })
 play("check", moments.sorted[1], { gain: 0.32, room: 0.3 })
 play("warning", moments.oversize, { gain: 0.3, room: 0.2, length: 0.9, fade: [0, 0.4] })
-play("truck", moments.moved[0] - 0.1, { gain: 0.34, pan: -0.2, length: 1.8, fade: [0.1, 0.6] })
+play("truck", moments.moved[1], { gain: 0.34, pan: -0.2, peaks: true, fade: [0.3, 0.3] })
 for (const [i, time] of moments.limits.entries()) {
   play("tile", time, { gain: 0.44, room: 0.3, speed: 0.92 + i * 0.08 })
 }
 
 // The factory: the case is filled, the packing list written up, two flaps and a strip of tape.
 turn(sections.packing.from)
-around("factory", sections.packing.from, sections.packing.to, 0.24)
+around("factory", sections.packing.from, sections.packing.to, 0.2)
 many(8, moments.bottles, (time) => play("placed", time + 0.1, { gain: 0.2, pan: side(0.4), speed: vary(0.12) }))
 for (const [i, time] of moments.listed.entries()) {
   play("pop", time, { gain: 0.2, pan: -0.4, speed: 0.95 + i * 0.04 })
@@ -217,22 +215,22 @@ for (const [i, time] of moments.passes.entries()) {
   play("check", time, { gain: 0.42, pan: (i - 0.5) * 0.6, room: 0.3, speed: 1 + i * 0.12 })
 }
 play("warning", moments.refused, { gain: 0.45, room: 0.2 })
-play("apart", moments.swept[0], { gain: 0.5, room: 0.2 })
+play("apart", moments.swept[0], { gain: 0.75, room: 0.2 })
 for (const [i, time] of moments.labels.entries()) {
   play("slap", time, { gain: 0.7, pan: i ? 0.4 : 0.1, room: 0.25, speed: i ? 0.8 : 1, peaks: true })
 }
 
 // The port: the cartons part, slide into their containers, and the first is lifted aboard.
 turn(sections.split.from, 0.3)
-around("port", sections.split.from, sections.split.to + 0.5, 0.3)
-play("apart", moments.parts, { gain: 0.34 })
+around("port", sections.split.from, sections.split.to + 0.5, 0.13)
+play("apart", moments.parts, { gain: 0.5 })
 for (const [i, time] of moments.signs.entries()) {
   play("pop", time + 0.05, { gain: 0.42, pan: (i - 1) * 0.5, room: 0.1 })
 }
 for (const [i, time] of moments.loads.entries()) {
-  play("apart", time - 0.2, { gain: 0.26, pan: (i - 1) * 0.5, speed: 0.9, length: 0.8, fade: [0.02, 0.3] })
+  play("apart", time - 0.2, { gain: 0.4, pan: (i - 1) * 0.5, speed: 0.9, length: 0.8, fade: [0.02, 0.3] })
 }
-play("crane", moments.lifts - 0.1, { gain: 0.36, pan: -0.3, length: 1.6, fade: [0, 0.6] })
+play("crane", moments.lifts - 0.1, { gain: 0.5, pan: -0.3, length: 1.6, fade: [0, 0.6] })
 play("land", sections.voyage.from, { gain: 0.5, speed: 0.85, room: 0.4, length: 1.6, fade: [0, 0.9] })
 
 // The voyage, and each update.
@@ -244,7 +242,7 @@ for (const [i, time] of moments.updates.entries()) {
 
 // A parcel on a doorstep, opened.
 turn(sections.doorstep.from, 0.3)
-play("stack", moments.delivered, { gain: 0.6, room: 0.2, speed: 0.7 })
+play("parcel", moments.delivered, { gain: 0.6, room: 0.2, speed: 0.85, peaks: true })
 play("flaps", moments.opened - 0.05, { gain: 0.5, speed: 1.15 })
 play("glow", moments.opened + 0.1, { gain: 0.28, room: 0.3 })
 
@@ -264,11 +262,11 @@ for (const [i, time] of moments.named.entries()) {
 }
 play("power", moments.named[1] + 0.35, { gain: 0.34, room: 0.3, peaks: true })
 play("typing", moments.asked[0], {
-  gain: 0.42,
+  gain: 0.48,
   length: moments.asked[1] - moments.asked[0] - 0.2,
   fade: [0.02, 0.1]
 })
-play("click", moments.asked[1], { gain: 0.5, peaks: true })
+play("click", moments.asked[1], { gain: 0.36, peaks: true })
 play("panel", moments.plan - 0.2, { gain: 0.36, length: 0.8, fade: [0, 0.4] })
 for (let i = 0; i < 6; i++) {
   play("pop", moments.plan + 0.02 + i * 0.1, { gain: 0.2, pan: ((i % 3) - 1) * 0.3, speed: 0.95 + i * 0.04 })

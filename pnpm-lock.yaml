@@ -621,9 +621,6 @@ importers:
       '@remotion/google-fonts':
         specifier: 4.0.539
         version: 4.0.539(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      lucide-react:
-        specifier: 1.61.0
-        version: 1.61.0(@types/react@19.3.0)(react@19.2.7)
       react:
         specifier: 19.2.7
         version: 19.2.7

@@ -7,8 +7,12 @@ frame by frame to stills and MP4. It's excluded from the Docker and Railway buil
   voiceover, each line on its cue, into one track there (Git ignores them). Run it before rendering, and again after
   changing the timeline or recording the voice.
 - `pnpm --filter video dev` opens Remotion Studio at http://localhost:3100.
-- `pnpm --filter video exec remotion render Copacker out/copacker.mp4` renders the film. Renders land in
-  `apps/video/out/`, which Git ignores.
+- `node scripts/shoot.ts`, from `apps/video`, shoots the film's 3D picture in [Blender](https://www.blender.org) into
+  `public/footage.mp4`, which Git ignores. It needs Blender 5.2 and an NVIDIA card. As it stands it's a smaller cut for
+  review, at half the frames; `--every=1 --scale=100` shoots the one to publish, which takes hours. `--keep` picks up where
+  it was stopped, `--from` and `--to` reshoot one stretch, and the top of the script says what else it takes.
+- `pnpm --filter video exec remotion render Copacker out/copacker.mp4 --props='{"samples":1,"footage":"footage.mp4"}'` puts
+  the words and the sound over the footage. Renders land in `apps/video/out/`, which Git ignores.
 - `pnpm --filter video subtitles` writes the film's SRT subtitles to `out/copacker.srt`.
 
 Remotion is free for individuals and companies of up to three employees. A larger company needs a
@@ -47,23 +51,24 @@ through. Two rules hold throughout: nothing is shown before the voice names it, 
 score and the sound effects all read their timing from it. `src/film.tsx` puts the picture, the words and the sound
 together.
 
-- `src/world/` is the 3D picture, in three.js. Each set (`office`, `field`, `journey`, `forecast`, `factory`, `voyage`,
-  `doorstep`, `profit`) is a function of the film's time, so any frame renders on its own and the agents can return to
-  other sets. `office.ts` is the seller's desk (`desk.ts`) and the scenes that happen at it (`listings`, `stores`,
-  `reorder`, `agents`), each with its own things and its own page on the screen. `voyage.ts` is the port (`port.ts`) and
-  the sea, around one ship (`ship.ts`). `kit.ts` has the materials and the things the sets share, `cartons.ts` the
-  supplier's cartons, `light.ts` most sets' light and `camera.ts` the camera's keyframed moves. `warehouse.ts` builds the
-  racks, lamps, belts, robots and dust the warehouses and the factory stand in.
-- `cinema.ts` draws each frame as the average of many, moving the camera across its aperture, the light across its
-  width and time across the shutter. That's what makes the depth of field, soft shadows and motion blur. The
-  composition's `samples` prop is how many: 32 or more for a final render, and 6 to 12 for quick stills
+- `src/world/` is the 3D picture, in three.js. Each set is a function of the film's time, so any frame renders on its
+  own: `office` (the desk, and the scenes at it: `listings`, `stores`, `reorder`, `agents`), `field`, `journey`,
+  `shelves`, `forecast`, `docks`, `factory`, `voyage` (the port and the sea, around one ship), `doorstep` and `profit`.
+  `goods.ts` has everything the seller sells, `kit.ts` the materials and the things the sets share, `cartons.ts` the
+  supplier's cartons, `warehouse.ts` what the warehouses and the factory stand in, and `camera.ts` the camera's
+  keyframed moves.
+- Blender shoots the picture. The `Take` still (`src/take.tsx`) hands over every shape, print, place, light and camera
+  move, and `scripts/blender/shoot.py` stands the same thing up there. `scripts/blender/finishes.py` says what each
+  material is made of, by its name in `kit.ts`, so give a new material a name it knows.
+- Without footage, the film draws a draft of the picture itself (`cinema.ts`), which is what Studio shows. Work on a
+  scene's layout and timing there, but judge its look from Blender's frames: their light and materials are different.
+  The composition's `samples` prop is how many draws the draft averages, 6 to 12 for a quick still
   (`remotion still Copacker --props='{"samples":8}'`).
 - The app's pages are real: `scripts/screens.ts` photographs them from Copacker's Storybook with the film's numbers in
-  place of the stories', along with a mock store page and Amazon listing (`scripts/pages/`), into `public/screens/`,
-  and notes where each button is in `src/screens.json`. `src/world/screens.ts` stands a page in a set as a window, and
-  `src/screen/shots.tsx` lays pieces of one over the picture. Photograph them again when those pages change, with
-  Storybook running: `node scripts/screens.ts http://127.0.0.1:<port> [name…]`. The bottle and mug on them are the
-  film's own, rendered by the `Bottle` and `Mug` stills.
+  place of the stories', along with mock pages for a store, an Amazon listing and an AI agent (`scripts/pages/`), into
+  `public/screens/`, and notes where each button is in `src/screens.json`. `src/world/screens.ts` stands a page in a
+  set as a window, and `src/screen/shots.tsx` lays pieces of one over the picture. Photograph them again when those
+  pages change, with Storybook running: `node scripts/screens.ts http://127.0.0.1:<port> [name…]`.
 - `src/screen/` is everything written over the picture. Headlines are large enough to read in a small player, `pin.tsx`
   holds a label to a place in the 3D world, `axes.tsx` writes the forecast graph's axes, and `captions.tsx` lights each
   word as it's spoken, except on the end card, which already spells its line out.
@@ -71,8 +76,7 @@ together.
   app. Its numbers all agree with each other, so change them together.
 - No JSX may run while a module loads (in a top-level constant, say): with TypeScript 7 the bundler compiles JSX to
   `React.createElement`, and React is only global once the composition renders. Keep JSX inside components.
-- Rendering draws on the graphics card through ANGLE (`remotion.config.ts`), and a final render takes about half an
-  hour. Render pieces with `--frames=<from>-<to> --muted` to redo one section on its own.
+- Remotion draws on the graphics card through ANGLE (`remotion.config.ts`).
 
 ## Voice and music
 
@@ -92,10 +96,14 @@ together.
   falls behind, it jumps a clip that starts late forward to catch up, cutting off its first words; a track that's
   already playing doesn't get cut. Judge the final sound from a render all the same.
 - The score is one take from ElevenLabs Music (`scripts/compose.ts`), kept as `public/music/score.mp3` and cut to the
-  story by `scripts/score.ts`: it falls to its quiet bass when the last bottle sells, drops with the logo, thins out under the lost sales
-  and drops again when the stock is back. Both run at 120 BPM, so every cut falls on a bar.
-- The sound effects are recordings from ElevenLabs too (`scripts/effects.ts`), kept in `public/sfx/`, and
-  `scripts/sfx.ts` places them on the timeline's moments.
+  story by `scripts/score.ts`: it falls to its quiet bass when the last bottle sells, drops with the logo, thins out under the agents and
+  drops again when everything is back in stock. Both run at 120 BPM, so every cut falls on a bar.
+- The sound effects come from two places. Real places, machines, cardboard and paper are cut from a licensed sound
+  library by `scripts/library.ts`, which says which recording and which seconds. The license covers the finished film but
+  not handing out the recordings, so they never go in this repository. Set `SOUND_LIBRARY` to the library's folder to build
+  the effects. The designed ones, such as hits and chimes, are recorded with ElevenLabs by `scripts/effects.ts` and kept in
+  `public/sfx/`. `scripts/sfx.ts` places both on the timeline's moments. They stay soft and sit under the voice: the sound of each
+  place, and one for each thing that lands. The bottles make none.
 - Check that the ElevenLabs plan licenses what it made before the film is released. A free plan licenses nothing for
   commercial use, and music has terms of its own, by plan and company size.
 - The `Sound` composition is the finished mix without the picture, for checking levels in seconds:

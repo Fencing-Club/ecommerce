@@ -251,6 +251,8 @@ const Forecast = ({ t }: { t: number }) => {
 const Rules = ({ t }: { t: number }) => (
   <>
     <Scrim shown={0.85 * ramp(t, cues.rules - 0.2, cues.rules + 0.2)} tall={360} />
+    {/* The signs over the doors drift up behind the words as the camera pulls back, so they're dimmed first. */}
+    <Scrim shown={ramp(t, moments.oversize - 1.4, moments.oversize - 0.9)} tall={560} />
     <Headline
       t={t}
       from={cues.rules}
@@ -320,11 +322,13 @@ const Rules = ({ t }: { t: number }) => (
 // The packing list filled in as the case is packed, then the second check, on what's in it.
 const Packing = ({ t }: { t: number }) => {
   const checked = moments.tape[1] + 0.12
+  const list = moments.listed[0] - 0.3
   return (
     <>
+      <Scrim shown={ramp(t, list, list + 0.3) * (1 - ramp(t, checked - 0.3, checked))} tall={330} />
       <Card
         t={t}
-        from={moments.listed[0] - 0.55}
+        from={list}
         to={checked}
         style={{ left: 90, top: 190, padding: 0, overflow: "hidden", borderRadius: 26 }}
       >
