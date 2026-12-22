@@ -224,7 +224,7 @@ const Rules = ({ t }: { t: number }) => {
           from={from}
           to={to}
           lines={[text]}
-          size={120}
+          size={106}
           color={cream}
           align="center"
           style={centered}

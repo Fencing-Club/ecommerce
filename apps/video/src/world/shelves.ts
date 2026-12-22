@@ -489,7 +489,7 @@ export const shelves = (made: Materials): Set3D => {
   ])
   // Along the full shelves, then back to take them all in.
   const close = camera([
-    { at: stocked.from, eye: [-9.6, 3.4, -12.6], look: [-13.2, 3.7, -18], fov: 34, focus: 6.4, aperture: 0.05 },
+    { at: stocked.from, eye: [-5.6, 3.8, -13.4], look: [-7.2, 4.1, -21], fov: 34, focus: 7.7, aperture: 0.05 },
     { at: stocked.from + 2.7, eye: [-2.6, 4, -13.6], look: [-3.4, 4.3, -21.6], fov: 34, focus: 7.9, aperture: 0.05 },
     { at: stocked.from + 6, eye: [1.6, 6.2, 2], look: [0, 6, -radius], fov: 34, focus: 23, aperture: 0.05 },
     { at: landsAgain, eye: [0.8, 6.4, 8], look: [0, 4.2, -radius], fov: 34, focus: 22, aperture: 0.05 },

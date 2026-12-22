@@ -455,26 +455,9 @@ export const factory = (made: Materials): Set3D => {
     board.scale.setScalar(last ? 1 + 0.05 * Math.exp(-since * 11) : 1)
   }
 
-  // Beside a bottle on the line, then up over the case as it fills.
-  const start = feed.x + leftAt(packing.from) * feed.apart
+  // Over the case as it fills.
   const pack = camera([
-    {
-      at: packing.from,
-      eye: [start + 0.35, feed.y + 0.82, feed.z + 2.5],
-      look: [start - 0.32, feed.y + 0.5, feed.z],
-      fov: 32,
-      focus: 2.5,
-      aperture: 0.035
-    },
-    {
-      at: packing.from + 0.4,
-      eye: [start + 0.7, feed.y + 1.15, feed.z + 2.9],
-      look: [start - 0.1, feed.y + 0.46, feed.z],
-      fov: 32,
-      focus: 2.9,
-      aperture: 0.035
-    },
-    { at: bottles[0] + 0.7, eye: [-0.2, 6.6, 4.7], look: [-1.15, 1.2, -0.1], fov: 34, focus: 5.6, aperture: 0.05 },
+    { at: packing.from, eye: [-0.2, 6.5, 4.9], look: [-1.2, 1.2, -0.1], fov: 34, focus: 5.6, aperture: 0.05 },
     { at: bottles[1], eye: [-0.3, 6.1, 5.8], look: [-2.15, 1.2, 0], fov: 34, focus: 5.9, aperture: 0.05 },
     { at: cuts, eye: [0.1, 4.6, 7.2], look: [-2.2, 1.25, 0], fov: 34, focus: 6.3, aperture: 0.05 }
   ])
