@@ -6,3 +6,6 @@ Config.setJpegQuality(95)
 Config.setOverwriteOutput(true)
 // Draws the 3D on the graphics card.
 Config.setChromiumOpenGlRenderer("angle")
+// The colors every browser and player expects of HD video.
+Config.setColorSpace("bt709")
+Config.setPixelFormat("yuv420p")
