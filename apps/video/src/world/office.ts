@@ -27,7 +27,7 @@ export const office = (made: Materials): Set3D => {
   const day = listings(made)
   const stores = storefronts(made)
   const order = reorder(made)
-  const night = agents(made)
+  const night = agents()
   const now = (t: number) => {
     if (t < sections.listings.to + 0.5) {
       return day
@@ -35,7 +35,7 @@ export const office = (made: Materials): Set3D => {
     if (t < moments.warned[0] - 0.5) {
       return stores
     }
-    return t < sections.reorder.to + 0.5 ? order : night
+    return t < sections.shipment.to + 0.5 ? order : night
   }
   const room = desk(made, (screen, t) => now(t).draw(screen, t))
   const scenes = [day, stores, order, night]

@@ -1,5 +1,4 @@
 import * as THREE from "three"
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { bestSeller, leadTime, makes, ships } from "../data"
 import { chance, easeBoth, easeIn, easeOut, mixed, ramp, span, spring } from "../motion"
 import { moments, sections } from "../timeline"
@@ -21,7 +20,9 @@ import {
   slab,
   words
 } from "./kit"
-import { alarm } from "./light"
+import { ink } from "./light"
+import { foliage } from "./plants"
+import { lorry, plant } from "./props"
 import type { Set3D } from "./set"
 import { freighter } from "./ship"
 import { warehouse } from "./warehouse"
@@ -63,28 +64,27 @@ export const journeyShot = camera([
   { at: ends, eye: [-4.4, 6.3, 32.8], look: [-4.7, 6.25, back], fov: 32, focus: 29.4, aperture: 0.06 }
 ])
 
-const red: Light = {
-  ...alarm,
-  backdrop: new THREE.Color("#a3200b"),
-  above: new THREE.Color("#3a0703"),
-  halo: new THREE.Color("#ff6a36"),
-  haloPower: 0.4,
-  haloAt: new THREE.Vector3(6, 5, -40),
-  haloSize: 0.62,
-  floor: new THREE.Color("#7d1a0b"),
-  gloss: 0.4,
-  rim: new THREE.Color("#ff9a6a"),
-  rimPower: 2,
-  sun: new THREE.Color("#fff0e0"),
-  sunPower: 2.5,
+// The empty warehouse with most of its lights off, so what's in it stands out.
+const emptied: Light = {
+  ...ink,
+  backdrop: new THREE.Color("#262a2d"),
+  above: new THREE.Color("#0b0d0e"),
+  halo: new THREE.Color("#b06a48"),
+  haloPower: 0.16,
+  haloAt: new THREE.Vector3(6, 2, -40),
+  haloSize: 0.4,
+  floor: new THREE.Color("#54575a"),
+  gloss: 0.9,
+  rim: new THREE.Color("#ffb488"),
+  rimPower: 1.6,
+  sun: new THREE.Color("#fff3e6"),
+  sunPower: 2.6,
   sunFrom: new THREE.Vector3(-0.6, 1, 0.9),
-  sunSize: 0.07,
-  sky: new THREE.Color("#ffd2bf"),
-  skyPower: 0.75,
-  reflections: 0.7,
+  sunSize: 0.09,
+  sky: new THREE.Color("#d3dade"),
+  skyPower: 0.45,
   haze: [14, 62],
-  vignette: 0.42,
-  bloom: 0.4
+  vignette: 0.42
 }
 
 // A name and how many days it takes, printed on the front of its block.
@@ -95,7 +95,7 @@ const face = (name: string, days: number, color: string, scale = 1) => {
   const [one, two] = [0.78 * scale, 1.22 * scale]
   const plain = { roughness: 0.7, envMapIntensity: 0.1 }
   group.add(
-    at(sheet(small.texture, one * small.ratio, one, plain), (one * small.ratio) / 2, 1.38, 0),
+    at(sheet(small.texture, one * small.ratio, one, plain), (one * small.ratio) / 2, 1.38, 0.008),
     at(sheet(large.texture, two * large.ratio, two, plain), (two * large.ratio) / 2, 0.56, 0)
   )
   return group
@@ -112,11 +112,7 @@ export const journey = (made: Materials): Set3D => {
   })
   group.add(room.group)
 
-  const dark = paint("#2a1512", { roughness: 0.6 })
-  const wall = paint("#f4e6d8", { roughness: 0.75 })
-  const roof = paint("#4d5d66", { roughness: 0.5, envMapIntensity: 0.5 })
-  const window = new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffc46b").multiplyScalar(1.9) })
-
+  const dark = paint("#1d1a19", { roughness: 0.6 })
   // The shelf: today's stock, a row of bottles for each day it lasts.
   const shelf = new THREE.Group()
   const long = bestSeller.daysLeft * day
@@ -129,7 +125,13 @@ export const journey = (made: Materials): Set3D => {
   group.add(at(shelf, 0, shelfAt, front - 0.95))
   const shapes = bottleShapes(40)
   shapes.body.rotateY(Math.PI)
-  const steel = paint("#dedbd6", { roughness: 0.26, metalness: 1, envMapIntensity: 1, map: engraving() })
+  const steel = paint("#dedbd6", {
+    name: "brushed",
+    roughness: 0.26,
+    metalness: 1,
+    envMapIntensity: 1,
+    map: engraving()
+  })
   const rows = 3
   const stock = [
     crowd(shapes.body, steel, bestSeller.daysLeft * rows),
@@ -150,51 +152,37 @@ export const journey = (made: Materials): Set3D => {
     at(mesh(slab(land, block, deep, 0.16), made.white), land / 2, 0, back),
     at(face("Supplier makes it", makes, "#1f1b18"), 0.42, 0.12, front + 0.004)
   )
-  // A hall with a saw-tooth roof, lit from inside, and two chimneys at work.
-  const works = at(new THREE.Group(), 0.7, block, back - 0.35)
-  const teeth = 4
-  const each = 1.45
-  const outline = new THREE.Shape()
-  outline.moveTo(0, 0)
-  outline.lineTo(0, 1.75)
-  for (let i = 0; i < teeth; i++) {
-    outline.lineTo(i * each, 2.5)
-    outline.lineTo((i + 1) * each, 1.75)
-  }
-  outline.lineTo(teeth * each, 0)
-  outline.closePath()
-  const hall = new THREE.ExtrudeGeometry(outline, { depth: 2.4, bevelEnabled: false }).translate(0, 0, -1.2)
-  works.add(mesh(hall, wall))
-  for (let i = 0; i < teeth; i++) {
-    const slope = mesh(slab(Math.hypot(each, 0.75) + 0.06, 0.07, 2.5, 0.02, 1), roof)
-    slope.rotation.z = -Math.atan2(0.75, each)
-    works.add(at(slope, (i + 0.5) * each, 2.11, 0))
-    for (const [across, up] of [
-      [0.26, 0.95],
-      [0.72, 0.95],
-      [1.18, 0.95]
-    ] as const) {
-      works.add(at(new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.5), window), i * each + across, up, 1.204))
-    }
-  }
-  works.add(at(mesh(slab(teeth * each + 0.02, 0.16, 2.44, 0.02, 1), made.orange), (teeth * each) / 2, 0.36, 0))
-  const chimneys = [
-    [6.5, 2.9],
-    [7.3, 2.4]
-  ] as const
-  for (const [x, tall] of chimneys) {
-    works.add(
-      at(mesh(new THREE.CylinderGeometry(0.2, 0.28, tall, 28).translate(0, tall / 2, 0), wall), x, 0, -0.5),
-      at(mesh(new THREE.CylinderGeometry(0.225, 0.235, 0.34, 28), made.orange), x, tall - 0.42, -0.5)
+  const { group: works, chimneys } = plant(made)
+  supplier.add(at(works, 0.55, block, back - 0.55))
+  // Its yard: trees along the front, lamps, and a truck waiting for the next load.
+  const bark = paint("#6b4a33", { name: "timber", roughness: 0.9 })
+  const green = paint("#3d6f3f", { name: "leaf", roughness: 0.55, side: THREE.DoubleSide })
+  const crown = foliage({ radius: 0.3, tall: 0.42, leaves: 420, size: 0.13, seed: 5 })
+  for (const [x, s] of [
+    [0.5, 1],
+    [1.5, 0.86],
+    [2.55, 1.08],
+    [3.6, 0.92],
+    [4.65, 1.02]
+  ] as const) {
+    const tree = new THREE.Group()
+    tree.add(
+      at(mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.5, 14).translate(0, 0.25, 0), bark), 0, 0, 0),
+      at(mesh(crown, green), 0, 0.72, 0)
     )
+    tree.scale.setScalar(s)
+    tree.rotation.y = x * 5
+    supplier.add(at(tree, x, block, back + 1.75))
   }
-  supplier.add(works)
+  const truck = lorry(made, "#e34603", "#efe8dc")
+  truck.scale.setScalar(0.62)
+  supplier.add(at(truck, 8.3, block, back + 0.35))
   const puffs = 22
-  const smoke = crowd(new THREE.IcosahedronGeometry(0.3, 3), paint("#fff0e4", { roughness: 1 }), puffs)
+  const smoke = crowd(new THREE.IcosahedronGeometry(0.3, 3), paint("#fff0e4", { name: "smoke", roughness: 1 }), puffs)
   smoke.receiveShadow = false
   supplier.add(smoke)
   // What it makes comes out along a belt to the quay.
-  const [beltFrom, beltTo] = [6.2, land - 0.1]
+  const [beltFrom, beltTo] = [6.35, land - 0.1]
   const belt = beltTo - beltFrom
   supplier.add(at(mesh(slab(belt, 0.34, 0.72, 0.05, 2), dark), (beltFrom + beltTo) / 2, block, back + 1.25))
   const boxes = 9
@@ -203,7 +191,7 @@ export const journey = (made: Materials): Set3D => {
   supplier.add(run)
 
   // The ship on its stretch of sea.
-  const water = paint("#1a6f7c", { roughness: 0.14, envMapIntensity: 0.9 })
+  const water = paint("#1a6f7c", { name: "water", roughness: 0.14, envMapIntensity: 0.9 })
   const surface = new THREE.PlaneGeometry(sea - 0.16, deep - 0.16, 110, 34).rotateX(-Math.PI / 2)
   const waves = mesh(surface, water)
   waves.castShadow = false
@@ -228,8 +216,8 @@ export const journey = (made: Materials): Set3D => {
   // A post for each day that's named.
   const post = () => {
     const pole = new THREE.Mesh(
-      mergeGeometries([new THREE.BoxGeometry(0.07, shelfAt + 1.9, 0.07).translate(0, (shelfAt + 1.9) / 2, 0)]),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffffff").multiplyScalar(1.5) })
+      new THREE.BoxGeometry(0.045, shelfAt + 1.9, 0.045).translate(0, (shelfAt + 1.9) / 2, 0),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffb04a").multiplyScalar(2) })
     )
     group.add(pole)
     return pole
@@ -260,9 +248,9 @@ export const journey = (made: Materials): Set3D => {
       smoke.setMatrixAt(
         i,
         posed({
-          x: 0.7 + chimney + life * 1.7 + Math.sin(i * 3 + t * 2) * 0.09,
+          x: 0.55 + chimney + life * 1.7 + Math.sin(i * 3 + t * 2) * 0.09,
           y: block + tall + easeOut(life) * 1.7,
-          z: back - 0.85 + Math.cos(i * 5) * 0.12,
+          z: back - 1.05 + Math.cos(i * 5) * 0.1,
           s: mixed(0.35, 1.5, life) * (1 - easeIn(span(life, 0.62, 1)))
         })
       )
@@ -308,7 +296,7 @@ export const journey = (made: Materials): Set3D => {
     pose,
     shot: (t) => shaken(journeyShot(t), t - slides[1] + 0.06, 0.09, 0.4),
     light: (t) => ({
-      ...red,
+      ...emptied,
       haze: [mixed(14, 27, ramp(t, whole - 1, whole)), mixed(50, 74, ramp(t, whole - 1, whole))],
       exposure: mixed(0.35, 1, ramp(t, opens, opens + 0.5)) * mixed(1, 0.3, ramp(t, ends - 0.6, ends - 0.02))
     }),

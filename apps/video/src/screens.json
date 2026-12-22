@@ -50,7 +50,7 @@
   "sales": {
     "size": {
       "width": 1120,
-      "height": 960
+      "height": 1240
     },
     "first": {
       "x": 288,
@@ -68,17 +68,23 @@
   "restock": {
     "size": {
       "width": 1000,
-      "height": 640
+      "height": 1240
+    },
+    "maker": {
+      "x": 320,
+      "y": 536,
+      "width": 148.5,
+      "height": 20
     },
     "lost": {
       "x": 339,
-      "y": 401,
+      "y": 377,
       "width": 588,
       "height": 20
     },
     "reorder": {
       "x": 869.9,
-      "y": 571,
+      "y": 547,
       "width": 74.1,
       "height": 32
     }
@@ -86,43 +92,49 @@
   "draft": {
     "size": {
       "width": 1000,
-      "height": 640
+      "height": 820
     },
     "submit": {
       "x": 781.6,
       "y": 143.5,
       "width": 142.4,
       "height": 36
+    },
+    "first": {
+      "x": 284,
+      "y": 400.3,
+      "width": 160,
+      "height": 16
+    },
+    "second": {
+      "x": 284,
+      "y": 460.5,
+      "width": 160,
+      "height": 16
     }
   },
   "sent": {
     "size": {
       "width": 1000,
-      "height": 640
-    }
-  },
-  "packet": {
-    "size": {
-      "width": 640,
-      "height": 760
+      "height": 1400
     },
-    "cartons": {
-      "x": 16,
-      "y": 153.5,
-      "width": 131.4,
-      "height": 36
+    "fba": {
+      "x": 308,
+      "y": 283.5,
+      "width": 93.4,
+      "height": 20
     },
-    "carriers": {
-      "x": 155.4,
-      "y": 153.5,
-      "width": 131.7,
-      "height": 36
+    "awd": {
+      "x": 308,
+      "y": 757.5,
+      "width": 120.2,
+      "height": 20
     }
   },
   "cartons": {
     "size": {
       "width": 816,
-      "height": 175.6875
+      "height": 459.65625
     }
   },
   "timeline": {
@@ -137,26 +149,20 @@
       "height": 321
     }
   },
-  "passed": {
-    "size": {
-      "width": 828,
-      "height": 114
-    }
-  },
-  "refused": {
-    "size": {
-      "width": 828,
-      "height": 323
-    }
-  },
   "stock": {
     "size": {
       "width": 1120,
       "height": 700
     },
     "units": {
-      "x": 662.2,
+      "x": 671.9,
       "y": 306.5,
+      "width": 36.4,
+      "height": 18
+    },
+    "next": {
+      "x": 671.9,
+      "y": 367.5,
       "width": 36.4,
       "height": 18
     }
@@ -207,6 +213,120 @@
       "y": 258,
       "width": 476,
       "height": 194
+    }
+  },
+  "fba": {
+    "size": {
+      "width": 400,
+      "height": 413
+    }
+  },
+  "awd": {
+    "size": {
+      "width": 400,
+      "height": 381
+    }
+  },
+  "asking": {
+    "size": {
+      "width": 1120,
+      "height": 700
+    },
+    "composer": {
+      "x": 110,
+      "y": 275.4,
+      "width": 900,
+      "height": 196
+    },
+    "send": {
+      "x": 927,
+      "y": 392.4,
+      "width": 52,
+      "height": 52
+    }
+  },
+  "answered": {
+    "size": {
+      "width": 1120,
+      "height": 700
+    },
+    "said": {
+      "x": 462.2,
+      "y": 30,
+      "width": 547.8,
+      "height": 72.4
+    },
+    "reply": {
+      "x": 110,
+      "y": 122.4,
+      "width": 900,
+      "height": 36.4
+    },
+    "order": {
+      "x": 110,
+      "y": 176.9,
+      "width": 900,
+      "height": 293
+    },
+    "sent": {
+      "x": 269.3,
+      "y": 197.9,
+      "width": 338.8,
+      "height": 45
+    },
+    "total": {
+      "x": 876.8,
+      "y": 202.4,
+      "width": 108.3,
+      "height": 36
+    },
+    "item0": {
+      "x": 135,
+      "y": 260.9,
+      "width": 271.3,
+      "height": 86
+    },
+    "item1": {
+      "x": 424.3,
+      "y": 260.9,
+      "width": 271.3,
+      "height": 86
+    },
+    "item2": {
+      "x": 713.7,
+      "y": 260.9,
+      "width": 271.3,
+      "height": 86
+    },
+    "item3": {
+      "x": 135,
+      "y": 360.9,
+      "width": 271.3,
+      "height": 86
+    },
+    "item4": {
+      "x": 424.3,
+      "y": 360.9,
+      "width": 271.3,
+      "height": 86
+    },
+    "item5": {
+      "x": 713.7,
+      "y": 360.9,
+      "width": 271.3,
+      "height": 86
+    },
+    "fba": {
+      "x": 110,
+      "y": 483.9,
+      "width": 443,
+      "height": 94.5
+    },
+    "awd": {
+      "x": 567,
+      "y": 483.9,
+      "width": 443,
+      "height": 94.5
     }
   }
 }

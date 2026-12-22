@@ -1,6 +1,5 @@
 import * as THREE from "three"
-import { chance, easeBoth, easeIn, easeOut, hop, mixed, ramp, span, spring } from "../motion"
-import places from "../screens.json"
+import { chance, easeBoth, easeIn, easeOut, hop, mixed, ramp, span } from "../motion"
 import { moments, sections } from "../timeline"
 import { camera, shaken } from "./camera"
 import { closedCartons, labelAt, openCarton, strip, thick } from "./cartons"
@@ -25,23 +24,22 @@ import {
   unitLabel
 } from "./kit"
 import { tide } from "./light"
-import { flash, show, window3D } from "./screens"
 import type { Set3D } from "./set"
 import { warehouse } from "./warehouse"
 
-// The supplier's factory. Bottles come off the line and into a case, which is closed, taped and sent down the belt. At
-// the gate Copacker checks every carton against Amazon's requirements: one packed too heavy is refused and pushed off,
-// and the next goes through. Then its labels are made, and land on it.
+// The supplier's factory. Bottles come off the line and into a case, which is closed and taped. Then Copacker
+// double-checks what was packed as it goes through the gate: two cartons pass, the next is too heavy and is pushed off
+// the belt, and the labels land on the one after it.
 
-const { bottles, closes, tape, measured, refused, swept, passes, packet, picked, labels } = moments
-const { packing, labels: checking } = sections
+const { bottles, closes, tape, refused, swept, passes, labels } = moments
+const { packing } = sections
 
 // The belt's top, and how wide it is.
 const top = 1.1
 const wide = 2.7
-// Where along it the gate and the labels are.
+// Where along it the gate is, and how far apart the cartons on it are.
 const gate = 13
-const station = 23
+const apart = 4.4
 
 // The bottles in the case, back row first, and when each lands.
 const perCase = 24
@@ -59,21 +57,20 @@ const leftAt = (t: number) => {
   return since < 0 ? since / 4 : since
 }
 
-// How far along the belt the packed carton is, and the one ahead of it.
-const along = (t: number) =>
-  mixed(0, 9.1, ramp(t, tape[1] + 0.05, 55.1)) +
-  (gate - 9.1) * ramp(t, swept[0] + 0.25, passes[0] - 0.05) +
-  (station - gate) * ramp(t, passes[1] + 0.3, packet + 0.05) +
-  22 * easeIn(span(t, checking.to - 0.62, checking.to + 0.1))
-const ahead = (t: number) => mixed(4.4, gate, ramp(t, tape[1] - 0.1, 54.95))
-// More of them, each a little behind the last.
-const followers = 5
-
-// The page as it's shown: only its columns and what's wrong with the carton.
-const crop = { x: 52, width: 727 }
-const refusal = { width: crop.width, height: 160 }
-const passing = { width: crop.width, height: places.passed.size.height }
-const packetPart = { width: 452, height: 206 }
+// The cartons that go through the gate, in order: two that pass, the one that doesn't, the one that's labeled, and more
+// behind. The film leaves the first case as its tape goes on, and picks them up on their way to the gate.
+const heavyAt = 2
+const labeled = 3
+const line = 8
+const cuts = tape[1] + 0.12
+// Which carton is at the gate: each stops under it for as long as it's looked at.
+const turnOf = (t: number) =>
+  mixed(-0.62, 0, ramp(t, cuts, passes[0] - 0.12)) +
+  ramp(t, passes[0] + 0.1, passes[1] - 0.06) +
+  ramp(t, passes[1] + 0.08, refused - 0.04) +
+  ramp(t, swept[1] - 0.12, labels[0] - 0.08) +
+  1.5 * easeIn(span(t, packing.to - 0.7, packing.to + 0.15))
+const along = (t: number) => (t < cuts ? 0 : gate + turnOf(t) * apart)
 
 const works: Light = {
   ...tide,
@@ -92,39 +89,50 @@ const works: Light = {
   vignette: 0.24
 }
 
-// A sign that's dark until a carton passes, then green with a check.
-const sign = (name: string) => {
-  const face = (on: boolean) =>
-    printed(1200, 480, (context) => {
-      context.fillStyle = on ? "#16a34a" : "#24323a"
-      context.fillRect(0, 0, 1200, 480)
-      context.fillStyle = context.strokeStyle = on ? "#ffffff" : "#6f838d"
-      context.font = "700 290px Geist"
-      context.letterSpacing = "-8px"
-      context.textBaseline = "middle"
-      const text = context.measureText(name).width
-      const start = (1200 - text - (on ? 270 : 0)) / 2
-      context.fillText(name, start, 254)
-      if (on) {
-        context.lineWidth = 46
-        context.lineCap = context.lineJoin = "round"
-        context.beginPath()
-        context.moveTo(start + text + 76, 244)
-        context.lineTo(start + text + 142, 312)
-        context.lineTo(start + text + 262, 168)
-        context.stroke()
+// What was packed in a carton, as the gate reads it.
+type Packed = { size: string; weight: string; units: string }
+const right: Packed = { size: "56 × 38 × 28 cm", weight: "11.6 kg", units: "24" }
+const wrong: Packed = { size: "56 × 47 × 56 cm", weight: "28.4 kg", units: "60" }
+const screen = { w: 7.4, h: 1.86 }
+
+// The gate's screen: a carton's size, weight and units, each with a check, or what's wrong in red.
+const reading = ({ size, weight, units }: Packed, verdict: "passes" | "refused" | "waits") =>
+  printed(2220, 558, (page) => {
+    page.fillStyle = "#0c1316"
+    page.fillRect(0, 0, 2220, 558)
+    const columns = [
+      { name: "Size", value: size, x: 70 },
+      { name: "Weight", value: weight, x: 1090 },
+      { name: "Units", value: units, x: 1730 }
+    ]
+    for (const { name, value, x } of columns) {
+      const bad = verdict === "refused" && name === "Weight"
+      const good = verdict === "passes" || (verdict === "refused" && !bad)
+      if (bad) {
+        page.fillStyle = "#c81e0a"
+        page.fillRect(x - 60, 0, 640, 558)
       }
-    }).texture
-  const panel = (texture: THREE.Texture, power: number) => {
-    const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.4, 0.96),
-      paint("#0a0a0a", { map: texture, emissive: "#ffffff", emissiveMap: texture, emissiveIntensity: power })
-    )
-    plate.position.z = 0.09
-    return plate
-  }
-  return { off: panel(face(false), 0.55), on: panel(face(true), 1.25) }
-}
+      page.fillStyle = bad ? "#ffd9d2" : "#93a7b0"
+      page.font = "500 104px Geist"
+      page.fillText(bad ? "Too heavy" : name, x, 172)
+      page.fillStyle = verdict === "waits" ? "#5d6e76" : "#ffffff"
+      page.font = "700 132px Geist"
+      page.letterSpacing = "-5px"
+      page.fillText(verdict === "waits" ? "" : value, x, 400)
+      page.letterSpacing = "0px"
+      if (good) {
+        page.strokeStyle = "#37d67a"
+        page.lineWidth = 24
+        page.lineCap = page.lineJoin = "round"
+        page.beginPath()
+        const from = x + page.measureText(name).width * (104 / 132) + 60
+        page.moveTo(from, 138)
+        page.lineTo(from + 32, 170)
+        page.lineTo(from + 92, 100)
+        page.stroke()
+      }
+    }
+  }).texture
 
 // An arm on the lines behind, picking and placing. `pose` turns its joints.
 const arm = (made: Materials, seed: number) => {
@@ -168,12 +176,11 @@ export const factory = (made: Materials): Set3D => {
     belts: [
       { z: -6.2, from: -30, to: 50, speed: 2.8, tall: 1.2 },
       { z: -11.4, from: -30, to: 50, speed: -3.6, tall: 1.2 }
-    ],
-    dust: { count: 90, wide: 50, tall: 6, near: 5, far: -7 }
+    ]
   })
   group.add(room.group)
   const daylight = new THREE.MeshBasicMaterial({ color: new THREE.Color("#e2f2f7").multiplyScalar(1.15), fog: false })
-  const frames = paint("#2c4654", { roughness: 0.8, envMapIntensity: 0.2 })
+  const frames = paint("#2c4654", { name: "painted", roughness: 0.8, envMapIntensity: 0.2 })
   group.add(at(mesh(new THREE.PlaneGeometry(140, 26), frames), 10, 8, -21))
   const panes = crowd(new THREE.PlaneGeometry(1.7, 1.7), daylight, 14 * 12)
   panes.castShadow = panes.receiveShadow = false
@@ -243,7 +250,13 @@ export const factory = (made: Materials): Set3D => {
   group.add(open.group)
   const shapes = bottleShapes(64)
   shapes.body.rotateY(Math.PI)
-  const steel = paint("#dedbd6", { roughness: 0.26, metalness: 1, envMapIntensity: 1, map: engraving() })
+  const steel = paint("#dedbd6", {
+    name: "brushed",
+    roughness: 0.26,
+    metalness: 1,
+    envMapIntensity: 1,
+    map: engraving()
+  })
   const sticker = new THREE.CylinderGeometry(bottleRadius + 0.002, bottleRadius + 0.002, 0.17, 20, 1, true, 2.42, 1.44)
   sticker.translate(0, 0.2, 0)
   // The case's, and more behind them on the line.
@@ -251,11 +264,11 @@ export const factory = (made: Materials): Set3D => {
     crowd(shapes.body, steel, perCase + 12),
     crowd(shapes.cap, made.orange, perCase + 12),
     crowd(shapes.loop, made.orange, perCase + 12),
-    crowd(sticker, paint("#ffffff", { map: unitLabel(), roughness: 0.5 }), perCase + 12)
+    crowd(sticker, paint("#ffffff", { name: "print", map: unitLabel(), roughness: 0.5 }), perCase + 12)
   ]
   group.add(...units)
 
-  const cartons = closedCartons(made, 1 + followers)
+  const cartons = closedCartons(made, line)
   const roll = mesh(strip(), made.tape)
   group.add(...cartons.all, roll)
 
@@ -270,27 +283,30 @@ export const factory = (made: Materials): Set3D => {
   const pusher = new THREE.Group()
   pusher.add(
     mesh(slab(1.7, 0.7, 0.12, 0.04, 2), made.steel),
-    at(mesh(new THREE.CylinderGeometry(0.1, 0.1, 3, 20).rotateX(1.5708), made.steel), 0, 0.35, 1.5)
+    at(mesh(new THREE.CylinderGeometry(0.1, 0.1, 3, 20).rotateX(1.5708), made.steel), 0, 0.35, -1.5)
   )
   group.add(pusher)
 
-  // The gate: a frame over the belt, two signs, and the light that runs over each carton.
+  // The gate: a frame over the belt with its screen, and the light that runs over each carton.
   const frame = new THREE.Group()
   for (const side of [-1, 1]) {
-    frame.add(at(mesh(slab(0.3, 5.2, 0.3, 0.05, 2), made.ink), side * 3.1, 0, -1.8))
-  }
-  frame.add(at(mesh(slab(6.5, 0.34, 0.5, 0.06, 2), made.orange), 0, 5.1, -1.7))
-  const signs = ["FBA", "AWD"].map((name, i) => {
-    const { off, on } = sign(name)
-    const plate = new THREE.Group()
-    plate.add(at(mesh(slab(2.52, 1.08, 0.16, 0.07, 4), made.ink), 0, -0.54, 0), off, on)
-    plate.position.set((i - 0.5) * 2.86, 4.28, 0.1)
-    frame.add(plate)
-    for (const x of [-0.9, 0.9]) {
-      frame.add(at(mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.6, 12), made.ink), plate.position.x + x, 5.05, 0.05))
+    frame.add(at(mesh(slab(0.34, 6.2, 0.4, 0.06, 2), made.ink), side * 3.3, 0, -1.9))
+    frame.add(at(mesh(slab(0.6, 0.12, 0.7, 0.03, 2), made.ink), side * 3.3, 0, -1.9))
+    for (const y of [1.6, 3.2]) {
+      frame.add(at(mesh(slab(0.12, 0.5, 0.3, 0.03, 2), made.steel), side * 3.1, y, -1.72))
     }
-    return { plate, off, on }
+  }
+  const board = at(new THREE.Group(), 0, 4.95, -1.45)
+  board.add(at(mesh(slab(screen.w + 0.22, screen.h + 0.22, 0.24, 0.1, 5), made.ink), 0, -screen.h / 2 - 0.11, 0))
+  const readings = [reading(right, "waits"), reading(right, "passes"), reading(wrong, "refused")].map((map) => {
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(screen.w, screen.h),
+      new THREE.MeshBasicMaterial({ map, color: new THREE.Color("#ffffff").multiplyScalar(1.5) })
+    )
+    board.add(at(face, 0, 0, 0.126))
+    return face
   })
+  frame.add(board)
   group.add(at(frame, gate, 0, 0))
   const beam = new THREE.Mesh(
     new THREE.PlaneGeometry(wide + 0.5, 2.3).rotateY(Math.PI / 2),
@@ -312,44 +328,20 @@ export const factory = (made: Materials): Set3D => {
   lamp.position.set(gate, 0.9, 3.9)
   group.add(beam, edge, lamp)
 
-  // What Copacker says about each.
-  const table = (name: "refused" | "passed", size: { width: number; height: number }, color: string, since: number) =>
-    window3D(made, size, 6.7, (page, t) => {
-      page.translate(-crop.x, 0)
-      show(page, name)
-      const lit = 0.16 * Math.exp(-Math.max(0, t - since) * 5)
-      flash(page, { x: 0, y: 0, width: 828, height: size.height }, color, lit, 0)
-    })
-  const no = table("refused", refusal, "#dc2626", refused)
-  const yes = table("passed", passing, "#16a34a", passes[0])
-  const tall = (size: { width: number; height: number }) => (6.7 * size.height) / size.width
-  group.add(no.group, yes.group)
-
-  // The packet, whose labels come off their buttons.
-  const kinds = [places.packet.cartons, places.packet.carriers]
-  const page = window3D(made, packetPart, 4.7, (sheet, t) => {
-    show(sheet, "packet")
-    kinds.forEach((kind, i) => {
-      const since = t - (picked[i] ?? 0)
-      flash(sheet, kind, "#f04e06", since > 0 ? 0.12 + 0.3 * Math.exp(-since * 5) : 0)
-    })
-  })
-  group.add(page.group)
-  const off = kinds.map((kind) => page.spot(kind.x + kind.width / 2, kind.y + kind.height / 2, 0.05))
   const leaves = new THREE.Vector3()
 
   const pose = (t: number) => {
     room.pose(t)
     arms.forEach((each) => each.pose(t))
     const here = along(t)
-    // The ones behind catch up on the way.
-    const behind = 9 * (1 - ramp(t, tape[1] + 0.1, 55.1))
+    const moving = t < cuts ? 0 : here
     for (let i = 0; i < 74; i++) {
-      seams.setMatrixAt(i, posed({ x: middle - long / 2 + ((i + here) % 74), y: top - 0.004, z: 0 }))
+      seams.setMatrixAt(i, posed({ x: middle - long / 2 + ((i + moving) % 74), y: top - 0.004, z: 0 }))
     }
     sent([seams])
 
     const closed = t >= closes[1]
+    const checking = t >= cuts
     open.group.visible = !closed
     open.pose(t)
     const gone = leftAt(t)
@@ -360,7 +352,7 @@ export const factory = (made: Materials): Set3D => {
         setAll(
           units,
           i,
-          waits > 0 && t < closes[1] + 1.2 ? posed({ x: feed.x - waits * feed.apart, y: feed.y, z: feed.z }) : hidden
+          waits > 0 && !checking ? posed({ x: feed.x - waits * feed.apart, y: feed.y, z: feed.z }) : hidden
         )
         continue
       }
@@ -392,47 +384,38 @@ export const factory = (made: Materials): Set3D => {
 
     // The heavy one, off the belt and away once it's refused.
     const push = ramp(t, swept[0], swept[1])
-    heavy.visible = t > closes[1]
-    heavy.position.set(ahead(t), top - easeIn(span(push, 0.45, 1)) * 2.4, -push * 5.6)
-    heavy.rotation.x = -easeIn(span(push, 0.4, 1)) * 0.8
+    heavy.visible = checking
+    heavy.position.set(here - heavyAt * apart, top - easeIn(span(push, 0.42, 1)) * 3.6, push * 4.2)
+    heavy.rotation.x = easeIn(span(push, 0.38, 1)) * 0.9
     const out = ramp(t, swept[0] - 0.12, swept[0]) * (1 - ramp(t, swept[1], swept[1] + 0.3))
     pusher.visible = out > 0
-    pusher.position.set(gate, top + 0.3, mixed(3.4, 1.2, out) - push * 2.3)
+    pusher.position.set(gate, top + 0.3, mixed(-3.6, -1.25, out) + push * 2.3)
 
-    const page3D = ramp(t, packet - 0.15, packet + 0.35)
-    const shut = easeIn(span(t, checking.to - 0.7, checking.to - 0.2))
-    page.group.visible = page3D > 0 && shut < 1
-    page.group.position.set(station, mixed(6.4, 3.62, page3D) + shut * 4, 0.35)
-    page.group.rotation.x = (1 - page3D) * -0.7
-    if (page.group.visible) {
-      page.group.updateMatrixWorld()
-      page.update(t)
-    }
-
-    for (let i = 0; i <= followers; i++) {
-      const first = i === 0
-      const x = here - i * 3.1 - (first ? 0 : 0.3 + behind)
-      const shown = !first || closed
-      const bounce = first && t > labels[1] ? Math.exp(-(t - labels[1]) * 15) * Math.cos((t - labels[1]) * 38) : 0
+    for (let i = 0; i < line; i++) {
+      // Before the film cuts to the gate there's only the first case, where it was packed.
+      const shown = checking ? i !== heavyAt : i === 0 && closed
+      const x = checking ? here - i * apart : 0
+      const mine = i === labeled
+      const bounce = mine && t > labels[1] ? Math.exp(-(t - labels[1]) * 15) * Math.cos((t - labels[1]) * 38) : 0
       const place = { x, y: top, z: 0, s: 1, sy: 1 - 0.03 * bounce }
       const pose = shown ? posed(place).clone() : hidden
       setAll([cartons.boxes, cartons.prints], i, pose)
-      setAll([cartons.tapes], i, first && t < tape[1] ? hidden : pose)
-      // Each of the first carton's labels comes off its button on the page, and down to its place.
+      setAll([cartons.tapes], i, t < tape[1] ? hidden : pose)
+      // The labels come in from in front of the carton, and land on their words.
       const flown = (n: 0 | 1) => {
-        const x = first ? easeBoth(span(t, (picked[n] ?? 0) + 0.12, labels[n])) : 0
+        const x = mine ? easeBoth(span(t, labels[n] - 0.42, labels[n])) : 0
         if (x <= 0) {
           return hidden
         }
-        leaves.copy(off[n] ?? leaves).applyMatrix4(page.group.matrixWorld)
         const [px, py] = labelAt[n]
-        const s = mixed(0.45, 1, easeOut(x))
+        const s = mixed(1.5, 1, easeOut(x))
         // A label turns about the carton's foot, so its own place is taken off where it starts.
+        leaves.set(place.x + (n ? 2.4 : -2.4), place.y + 1.9, 3.4)
         return posed({
           x: mixed(leaves.x - px * s, place.x, x),
           y: mixed(leaves.y - py * s, place.y, x),
-          z: mixed(leaves.z - carton.d / 2, place.z, x) + hop(x) * 1.3,
-          rz: hop(x) * (n ? -0.2 : 0.16),
+          z: mixed(leaves.z - carton.d / 2, place.z, x),
+          rz: (1 - x) * (n ? -0.4 : 0.35),
           s
         }).clone()
       }
@@ -443,47 +426,38 @@ export const factory = (made: Materials): Set3D => {
     }
     sent(cartons.all)
 
-    // The gate's light runs over each carton, and says how it went.
-    const over = t < swept[1] ? span(t, measured[0], measured[1]) : span(t, passes[0] - 0.42, passes[0])
-    const bad = t >= refused && t < swept[1]
-    const good = t >= passes[0]
+    // The gate's light runs over each carton as it stops, and the screen says how it went.
+    const checks = [
+      { at: passes[0], good: true, tall: carton.h },
+      { at: passes[1], good: true, tall: carton.h },
+      { at: refused, good: false, tall: big.h },
+      { at: labels[0] - 0.02, good: true, tall: carton.h }
+    ]
+    const next = checks.find((each) => t < each.at)
+    const last = checks.findLast((each) => t >= each.at)
+    const over = next && checking ? span(t, next.at - 0.24, next.at) : 0
     const running = over > 0 && over < 1
     beam.visible = edge.visible = running
-    const from = t < swept[1] ? gate : here
-    beam.position.set(from + mixed(-1.4, 1.4, over), top + 1.15, 0)
-    edge.position.set(beam.position.x, top + (t < swept[1] ? big.h : carton.h) + 0.03, 0)
+    beam.position.set(gate + mixed(-1.4, 1.4, over), top + 1.15, 0)
+    edge.position.set(beam.position.x, top + (next?.tall ?? 0) + 0.03, 0)
     edge.material.color.set("#9fe8ff").multiplyScalar(4)
     beam.material.color.set("#4fc4ea")
-    lamp.color.set(good ? "#3dff8a" : "#ff2c14")
-    lamp.intensity = bad ? 60 * (0.65 + 0.35 * Math.cos((t - refused) * 14)) : 0
-    if (good) {
-      lamp.intensity = 16 * Math.exp(-(t - passes[0]) * 2.2)
+    const since = last ? t - last.at : 0
+    lamp.color.set(last?.good ? "#3dff8a" : "#ff2c14")
+    lamp.intensity = last?.good ? 2.2 * Math.exp(-since * 3) : 0
+    if (last && !last.good) {
+      lamp.intensity = 5 * (0.65 + 0.35 * Math.cos(since * 14)) * (1 - ramp(t, swept[1] - 0.1, swept[1] + 0.1))
     }
-    signs.forEach(({ plate, off: dark, on }, i) => {
-      const lit = t >= (passes[i] ?? 0)
-      dark.visible = !lit
-      on.visible = lit
-      plate.scale.setScalar(1 + 0.12 * Math.exp(-Math.max(0, t - (passes[i] ?? 0)) * 9) * (lit ? 1 : 0))
+    const verdict = last?.good ? 1 : 2
+    readings.forEach((face, i) => {
+      face.visible = i === (last ? verdict : 0)
     })
-    const told = spring(t, refused - 0.05, 0.75, 15) * (1 - ramp(t, swept[0] + 0.05, swept[0] + 0.35))
-    no.group.visible = told > 0.01
-    no.group.position.set(gate, top + big.h + 0.24 + tall(refusal) / 2, 1.5)
-    no.group.scale.setScalar(Math.max(1e-3, told))
-    const cleared = spring(t, passes[0] - 0.08, 0.75, 15) * (1 - ramp(t, passes[1] + 0.42, passes[1] + 0.7))
-    yes.group.visible = cleared > 0.01
-    yes.group.position.set(gate, top + carton.h + 0.24 + tall(passing) / 2, 1.05)
-    yes.group.scale.setScalar(Math.max(1e-3, cleared))
-    if (no.group.visible) {
-      no.update(t)
-    }
-    if (yes.group.visible) {
-      yes.update(t)
-    }
+    board.scale.setScalar(last ? 1 + 0.05 * Math.exp(-since * 11) : 1)
   }
 
-  // Beside a bottle on the line, up over the case as it fills, along the belt with it to the gate, then to its labels.
+  // Beside a bottle on the line, then up over the case as it fills.
   const start = feed.x + leftAt(packing.from) * feed.apart
-  const shot = camera([
+  const pack = camera([
     {
       at: packing.from,
       eye: [start + 0.35, feed.y + 0.82, feed.z + 2.5],
@@ -501,27 +475,19 @@ export const factory = (made: Materials): Set3D => {
       aperture: 0.035
     },
     { at: bottles[0] + 0.7, eye: [-0.2, 6.6, 4.7], look: [-1.15, 1.2, -0.1], fov: 34, focus: 5.6, aperture: 0.05 },
-    { at: bottles[1], eye: [0.6, 6.1, 5.5], look: [-1.25, 1.2, 0], fov: 34, focus: 5.9, aperture: 0.05 },
-    { at: tape[1], eye: [1, 4.5, 7], look: [-1.3, 1.25, 0], fov: 34, focus: 6.3, aperture: 0.05 },
-    { at: 55.1, eye: [11.6, 4.2, 11], look: [11.9, 3.05, 0], fov: 32, focus: 10.6, aperture: 0.05 },
-    { at: refused - 0.1, eye: [12.7, 3.8, 9.6], look: [12.8, 3.1, 0], fov: 32, focus: 8.8, aperture: 0.04 },
-    { at: refused + 0.35, eye: [gate, 3.6, 9.2], look: [gate, 3.5, 0], fov: 32, focus: 7.4, aperture: 0.02 },
-    { at: swept[0], eye: [gate, 3.6, 9], look: [gate, 3.5, 0], fov: 32, focus: 7.2, aperture: 0.02 },
-    { at: passes[0] - 0.1, eye: [gate, 3.7, 9.9], look: [gate, 3.4, 0], fov: 32, focus: 8.4, aperture: 0.02 },
-    { at: passes[1] + 0.35, eye: [gate, 3.7, 9.7], look: [gate, 3.4, 0], fov: 32, focus: 8.1, aperture: 0.02 },
-    { at: packet + 0.25, eye: [station, 3.5, 7.9], look: [station, 3.02, 0], fov: 32, focus: 7.1, aperture: 0.02 },
-    { at: picked[1], eye: [station, 3.4, 7.6], look: [station, 3, 0], fov: 32, focus: 6.7, aperture: 0.02 },
-    { at: labels[1], eye: [station + 0.3, 2.6, 5.2], look: [station, 2, 0], fov: 32, focus: 4.5, aperture: 0.03 },
-    {
-      at: checking.to - 0.55,
-      eye: [station + 0.35, 2.55, 5.1],
-      look: [station + 0.02, 1.95, 0],
-      fov: 32,
-      focus: 4.4,
-      aperture: 0.03
-    },
-    { at: checking.to, eye: [station + 4, 2.7, 6.4], look: [station + 5.5, 2, 0], fov: 32, focus: 6, aperture: 0.03 }
+    { at: bottles[1], eye: [-0.3, 6.1, 5.8], look: [-2.15, 1.2, 0], fov: 34, focus: 5.9, aperture: 0.05 },
+    { at: cuts, eye: [0.1, 4.6, 7.2], look: [-2.2, 1.25, 0], fov: 34, focus: 6.3, aperture: 0.05 }
   ])
+  // At the gate, then in close as the labels land.
+  const watch = camera([
+    { at: cuts, eye: [gate - 2.2, 3.4, 10.6], look: [gate - 0.5, 3.3, 0], fov: 34, focus: 10, aperture: 0.03 },
+    { at: passes[1], eye: [gate - 0.8, 3.5, 10], look: [gate - 0.1, 3.35, 0], fov: 34, focus: 9.4, aperture: 0.02 },
+    { at: swept[1] - 0.15, eye: [gate + 0.3, 3.5, 9.4], look: [gate, 3.3, 0], fov: 34, focus: 8.8, aperture: 0.02 },
+    { at: labels[0], eye: [gate + 0.35, 2.7, 6], look: [gate, 2.15, 0], fov: 34, focus: 5.3, aperture: 0.03 },
+    { at: packing.to - 0.6, eye: [gate + 0.45, 2.5, 5.2], look: [gate, 1.95, 0], fov: 34, focus: 4.5, aperture: 0.03 },
+    { at: packing.to, eye: [gate + 3.4, 2.7, 6.4], look: [gate + 4.6, 2, 0], fov: 34, focus: 6, aperture: 0.03 }
+  ])
+  const shot = (t: number) => (t < cuts ? pack(t) : watch(t))
   return {
     group,
     pose,
@@ -529,8 +495,8 @@ export const factory = (made: Materials): Set3D => {
       shaken(shaken(shaken(shot(t), t - refused, 0.03, 0.3), t - labels[0], 0.02, 0.25), t - labels[1], 0.025, 0.25),
     light: () => works,
     reach: (t) => ({
-      center: new THREE.Vector3(t < tape[1] ? 0 : shot(t).target.x, 1.6, -0.5),
-      radius: mixed(3.6, 6.5, ramp(t, tape[1], tape[1] + 0.8))
+      center: new THREE.Vector3(t < cuts ? 0 : gate, 1.6, -0.5),
+      radius: t < cuts ? 3.6 : 6.5
     })
   }
 }

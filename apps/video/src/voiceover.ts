@@ -1,4 +1,4 @@
-// The film's voiceover, line by line, in order, told to a seller about their own best-seller. `caption` is burned in on
+// The film's voiceover, line by line, in order, told to a seller about their own products. `caption` is burned in on
 // screen; `spoken` is what ElevenLabs reads, with the numbers spelled out. Both have the same number of words, so
 // captions can follow the read word by word.
 export const voiceover = {
@@ -21,9 +21,15 @@ export const voiceover = {
     caption: "To stay in stock, you needed to reorder six weeks ago.",
     spoken: "To stay in stock, you needed to reorder six weeks ago."
   },
+  hundreds: {
+    caption:
+      "And that’s just one product. If you sell hundreds, each one runs out on its own date, and takes its own time to restock.",
+    spoken:
+      "And that’s just one product. If you sell hundreds, each one runs out on its own date, and takes its own time to restock."
+  },
   told: {
-    caption: "Copacker tells you while there’s still time.",
-    spoken: "Copacker tells you while there’s still time."
+    caption: "Copacker keeps track of all of them, and tells you what to reorder while there’s still time.",
+    spoken: "Copacker keeps track of all of them, and tells you what to reorder while there’s still time."
   },
   connect: {
     caption:
@@ -32,8 +38,8 @@ export const voiceover = {
       "Connect your Amazon, Shopify and eBay stores, and it tracks every unit you sell and every unit you have left."
   },
   forecast: {
-    caption: "From your sales, it works out when you’ll run out, when you need to reorder, and how many to buy.",
-    spoken: "From your sales, it works out when you’ll run out, when you need to reorder, and how many to buy."
+    caption: "For every product, it works out when you’ll run out, when you need to reorder, and how many to buy.",
+    spoken: "For every product, it works out when you’ll run out, when you need to reorder, and how many to buy."
   },
   lost: {
     caption:
@@ -41,18 +47,28 @@ export const voiceover = {
     spoken: "It also shows what you’d lose in sales by ordering late, so you don’t sell out right before the holidays."
   },
   order: {
-    caption: "When it’s time, Copacker writes the purchase order, and you send it to your supplier in one click.",
-    spoken: "When it’s time, Copacker writes the purchase order, and you send it to your supplier in one click."
-  },
-  packing: {
-    caption: "They fill in the packing list as they pack your order, so you don’t have to chase them for it.",
-    spoken: "They fill in the packing list as they pack your order, so you don’t have to chase them for it."
+    caption:
+      "When it’s time, Copacker puts everything you need from a supplier on one purchase order, and you send it in one click.",
+    spoken:
+      "When it’s time, Copacker puts everything you need from a supplier on one purchase order, and you send it in one click."
   },
   amazon: {
     caption:
-      "If your stock is going to Amazon, Copacker checks that every carton meets Amazon’s requirements for FBA or AWD, then creates the shipment and makes every label.",
+      "If it’s going to Amazon, Copacker sets up the shipment, and checks that your products can be packed the way FBA, AWD and GWD require.",
     spoken:
-      "If your stock is going to Amazon, Copacker checks that every carton meets Amazon’s requirements for FBA or AWD, then creates the shipment and makes every label."
+      "If it’s going to Amazon, Copacker sets up the shipment, and checks that your products can be packed the way FBA, AWD and GWD require."
+  },
+  rules: {
+    caption:
+      "AWD won’t take two SKUs in one carton, GWD won’t take oversize items yet, and all three limit a carton’s size, its weight and how many units it holds.",
+    spoken:
+      "AWD won’t take two SKUs in one carton, GWD won’t take oversize items yet, and all three limit a carton’s size, its weight and how many units it holds."
+  },
+  packing: {
+    caption:
+      "Then, as your supplier packs, they fill in the packing list, and Copacker double-checks every carton before making the labels.",
+    spoken:
+      "Then, as your supplier packs, they fill in the packing list, and Copacker double-checks every carton before making the labels."
   },
   split: {
     caption:
@@ -66,8 +82,8 @@ export const voiceover = {
       "While your order is at sea, you, your supplier and your freight forwarder all see the same updates, so nobody has to email around asking where it is."
   },
   profit: {
-    caption: "And when those bottles sell, you see what you made after product costs, Amazon fees, ads and freight.",
-    spoken: "And when those bottles sell, you see what you made after product costs, Amazon fees, ads and freight."
+    caption: "And when it all sells, you see what you made after product costs, Amazon fees, ads and freight.",
+    spoken: "And when it all sells, you see what you made after product costs, Amazon fees, ads and freight."
   },
   agents: {
     caption: "You can also leave all of this to an AI agent, like Claude or ChatGPT.",
@@ -75,13 +91,13 @@ export const voiceover = {
   },
   asked: {
     caption:
-      "Ask it to reorder anything that’s about to run out, and it plans the order, sends it to your supplier and sets up the shipment.",
+      "Ask it to reorder anything that’s about to run out, and it plans the orders, sends them to your suppliers and sets up the shipments.",
     spoken:
-      "Ask it to reorder anything that’s about to run out, and it plans the order, sends it to your supplier and sets up the shipment."
+      "Ask it to reorder anything that’s about to run out, and it plans the orders, sends them to your suppliers and sets up the shipments."
   },
   stocked: {
-    caption: "So your best-seller stays in stock, without you keeping track of it all.",
-    spoken: "So your best-seller stays in stock, without you keeping track of it all."
+    caption: "So everything you sell stays in stock, and the more products you have, the more work Copacker saves you.",
+    spoken: "So everything you sell stays in stock, and the more products you have, the more work Copacker saves you."
   },
   end: {
     caption: "That’s Copacker. Join the waitlist at copacker.ai.",

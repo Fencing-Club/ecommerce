@@ -17,9 +17,10 @@ const names = [
   "restock",
   "draft",
   "sent",
-  "refused",
-  "passed",
-  "packet"
+  "fba",
+  "awd",
+  "asking",
+  "answered"
 ] as const
 type Name = (typeof names)[number]
 
@@ -112,6 +113,7 @@ export const window3D = (
   const glass = new THREE.Mesh(
     new THREE.PlaneGeometry(wide, tall),
     paint("#0a0a0a", {
+      name: "screen",
       emissive: "#ffffff",
       emissiveMap: print.texture,
       emissiveIntensity: 1.08,

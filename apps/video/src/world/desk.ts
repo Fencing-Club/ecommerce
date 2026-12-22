@@ -60,9 +60,9 @@ export const morning: Light = {
 // The same room late in the day, with the sun low and warm.
 export const golden: Light = {
   ...morning,
-  sun: new THREE.Color("#ffb35c"),
-  sunPower: 4.8,
-  sky: new THREE.Color("#ffdcc0"),
+  sun: new THREE.Color("#ffd3a0"),
+  sunPower: 4.2,
+  sky: new THREE.Color("#fff0e2"),
   skyPower: 1,
   rim: new THREE.Color("#ffc890"),
   rimPower: 1.6
@@ -189,7 +189,7 @@ const plant = (made: Materials, leaves: number, tall: number) => {
     }
     leaf.computeVertexNormals()
   }
-  const green = paint("#3c7a4d", { roughness: 0.5, side: THREE.DoubleSide, envMapIntensity: 0.5 })
+  const green = paint("#3c7a4d", { name: "leaf", roughness: 0.5, side: THREE.DoubleSide, envMapIntensity: 0.5 })
   for (let i = 0; i < leaves; i++) {
     const blade = mesh(leaf, green)
     blade.scale.setScalar(tall * mixed(0.65, 1.1, chance(i, 81)))
@@ -216,6 +216,7 @@ export const desk = (made: Materials, draw: (page: Page, t: number) => void) => 
   const group = new THREE.Group()
   const wood = grain()
   const oak = paint("#ffffff", {
+    name: "oak",
     map: wood,
     roughness: 0.42,
     envMapIntensity: 0.5,
@@ -223,7 +224,7 @@ export const desk = (made: Materials, draw: (page: Page, t: number) => void) => 
     clearcoatRoughness: 0.35
   })
   group.add(at(mesh(slab(8.6, 0.16, 3.7, 0.03, 3), oak), 0, -0.16, -0.2))
-  const painted = paint("#2f6b69", { roughness: 0.92, envMapIntensity: 0.1 })
+  const painted = paint("#2f6b69", { name: "plaster", roughness: 0.92, envMapIntensity: 0.1 })
   group.add(at(mesh(new THREE.PlaneGeometry(22, 14), painted), 0, 1, -2.15))
 
   // The window, with whatever's outside.
@@ -328,7 +329,7 @@ export const desk = (made: Materials, draw: (page: Page, t: number) => void) => 
       [new THREE.Vector2(0.06, 0.24), new THREE.Vector2(0.11, 0.22), new THREE.Vector2(0.27, -0.06)],
       40
     ),
-    paint("#e34603", { roughness: 0.4, side: THREE.DoubleSide, envMapIntensity: 0.4 })
+    paint("#e34603", { name: "orange", roughness: 0.4, side: THREE.DoubleSide, envMapIntensity: 0.4 })
   )
   shade.position.copy(head)
   shade.rotation.set(0.35, 0, -0.3)

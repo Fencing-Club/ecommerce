@@ -1,11 +1,11 @@
 import * as THREE from "three"
 import { chance } from "../motion"
-import { at, crowd, type Materials, mesh, paint, posed, printed, sent, sheet, slab, words } from "./kit"
+import { at, crowd, type Materials, mesh, paint, posed, sent, sheet, slab, words } from "./kit"
+import { box, containerShape, steelBox } from "./props"
 
 // The forwarder's ship, loaded, with the order's orange container on the near side. It faces +x, with its waterline at
 // y = 0.
 
-export const box = { long: 2.42, tall: 1.02, wide: 0.98 }
 const deck = 1.95
 const lanes = 5
 const columns = 9
@@ -29,27 +29,6 @@ export const tones = [
   "#7a5540",
   "#35596a"
 ]
-
-// The containers' ribbed steel, in any color.
-export const ribbed = () => {
-  const ribs = printed(1024, 256, (context) => {
-    context.fillStyle = "#808080"
-    context.fillRect(0, 0, 1024, 256)
-    for (let x = 24; x < 1000; x += 36) {
-      const slope = context.createLinearGradient(x, 0, x + 36, 0)
-      slope.addColorStop(0, "#808080")
-      slope.addColorStop(0.18, "#ffffff")
-      slope.addColorStop(0.5, "#ffffff")
-      slope.addColorStop(0.68, "#808080")
-      slope.addColorStop(1, "#808080")
-      context.fillStyle = slope
-      context.fillRect(x, 16, 36, 224)
-    }
-  }).texture
-  ribs.colorSpace = THREE.NoColorSpace
-  return (color: THREE.ColorRepresentation) =>
-    paint(color, { roughness: 0.55, bumpMap: ribs, bumpScale: 5, envMapIntensity: 0.35 })
-}
 
 export const freighter = (made: Materials) => {
   const ship = new THREE.Group()
@@ -76,11 +55,11 @@ export const freighter = (made: Materials) => {
       bevelSegments: 3,
       curveSegments: 32
     }).rotateX(-Math.PI / 2)
-  const dark = paint("#22303a", { roughness: 0.42, envMapIntensity: 0.55 })
-  const white = paint("#f6f1e8", { roughness: 0.5 })
-  const planks = paint("#5a4a3f", { roughness: 0.9 })
+  const dark = paint("#22303a", { name: "hull", roughness: 0.42, envMapIntensity: 0.55 })
+  const white = paint("#f6f1e8", { name: "painted", roughness: 0.5 })
+  const planks = paint("#5a4a3f", { name: "wood", roughness: 0.9 })
   ship.add(at(mesh(hull(0.995, 3.1, 0.06), dark), 0, -1.6, 0))
-  ship.add(at(mesh(hull(1.006, 0.5, 0), paint("#a8391a", { roughness: 0.6 })), 0, -0.35, 0))
+  ship.add(at(mesh(hull(1.006, 0.5, 0), paint("#a8391a", { name: "hull", roughness: 0.6 })), 0, -0.35, 0))
   ship.add(at(mesh(hull(1.008, 0.1, 0), white), 0, 1.12, 0))
   ship.add(at(mesh(hull(0.97, 0.05, 0), planks), 0, 1.56, 0))
   // The raised bow.
@@ -129,8 +108,7 @@ export const freighter = (made: Materials) => {
   ship.add(at(mesh(slab(1.3, 4.6, 1.7, 0.25), made.orange), -15.3, 1.6, 0))
   ship.add(at(mesh(slab(1.34, 0.6, 1.74, 0.25), made.ink), -15.3, 5.7, 0))
 
-  const steelBox = ribbed()
-  const shape = new THREE.BoxGeometry(box.long, box.tall, box.wide).translate(0, box.tall / 2, 0)
+  const shape = containerShape()
   const spots = Array.from({ length: columns }, (_, column) =>
     Array.from({ length: lanes }, (_unused, lane) =>
       Array.from(

@@ -33,7 +33,7 @@ const arriving = stacks(after, restockedOn)
 const wall = -0.36
 const front = 0.36
 const { from: opens, to: ends } = sections.forecast
-const snows = moments.days[1]
+const snows = moments.holidays
 
 // Where the graph's own words go: each amount up its side, and each date along the bottom.
 export const amounts = [0, 1000, 2000, 3000].map((units) => ({
@@ -110,7 +110,7 @@ export const forecast = (made: Materials): Set3D => {
     full: (t) =>
       Math.max(t < moments.runsOut ? tip(t).units / season.start : 0, ramp(t, moments.arrives, moments.arrives + 0.9))
   })
-  // Snow, as the days reach the holidays.
+  // Snow, when the voice gets to the holidays.
   const snow = warehouse(made, {
     runs: [],
     dust: { count: 420, wide: 24, tall: 9, near: 7, far: -8, color: "#ffffff", size: 0.03, falls: 1 }
@@ -120,7 +120,7 @@ export const forecast = (made: Materials): Set3D => {
   // All of it is the same stock, so all of it looks the same, before the order and after.
   const kraft = new THREE.Color("#ecc593")
   const cartons = (stack: typeof selling, seed: number) => {
-    const all = crowd(shape, paint("#ffffff", { roughness: 0.85 }), stack.length)
+    const all = crowd(shape, paint("#ffffff", { name: "card", roughness: 0.85 }), stack.length)
     stack.forEach(({ level }, i) => {
       all.setColorAt(i, kraft.clone().offsetHSL(0, 0, (chance(i, seed) - 0.5) * 0.05 + (level % 2 ? 0.012 : 0)))
     })
@@ -263,13 +263,13 @@ export const forecast = (made: Materials): Set3D => {
         ...ink,
         // A plain ground, soon lost in the dark: a horizon or a mirrored graph would only be more to read.
         haze: [16, 40],
-        floor: new THREE.Color("#0b2a3d"),
-        gloss: 0,
+        floor: new THREE.Color("#2d3236"),
+        gloss: 0.5,
         reflections: 0.3,
-        rim: new THREE.Color("#bfe0f5"),
+        rim: new THREE.Color("#ffd9b0"),
         rimPower: 1.2,
         sunPower: 2.7,
-        backdrop: ink.backdrop.clone().lerp(new THREE.Color("#4a140c"), danger * 0.55),
+        backdrop: ink.backdrop.clone().lerp(new THREE.Color("#4a140c"), danger * 0.3),
         vignette: mixed(0.16, 0.26, danger)
       }
     },

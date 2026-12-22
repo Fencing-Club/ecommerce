@@ -87,5 +87,3 @@ export const Headline = ({
 }
 // A headline across the top of the picture.
 export const centered: CSSProperties = { left: 0, right: 0, top: 84 }
-// A headline down the left side.
-export const beside: CSSProperties = { left: 110, top: 150 }

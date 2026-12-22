@@ -1,7 +1,7 @@
 // The film's score: one recorded take (scripts/compose.ts) cut to the story. It drops to the take's own quiet bass
-// when the last bottle sells, and comes back in full as the logo lands. The take's thin stretch falls under the lost
-// sales, its return on the order, and its quiet build under the agent. The drop comes round again with the stock. Written to
-// public/audio/score.wav.
+// when the last bottle sells, builds as the film pulls back to everything else, and comes in full as the logo lands. The
+// take's thin stretch falls under the lost sales, and its return on the order being written. It's quiet again for the
+// agent, building to the stocked shelves. Written to public/audio/score.wav.
 import { ramp } from "../src/motion.ts"
 import { moments, sections, seconds } from "../src/timeline.ts"
 import { filter, master, mix, rate, read, reverb, stereo, writeWav } from "./audio/dsp.ts"
@@ -17,15 +17,15 @@ const first = 0.02
 // bar and the groove carries on through it.
 const cuts = [
   { at: 0, from: 0, to: moments.lastSold },
-  { at: moments.lastSold, from: 77, to: 15 },
-  { at: 15, from: 77, to: 21 },
-  { at: 21, from: 15, to: sections.split.from },
-  { at: sections.split.from, from: 48, to: sections.agents.from },
-  { at: sections.agents.from, from: 72.5, to: 94 },
-  { at: 94, from: 84, to: sections.stocked.from },
+  { at: moments.lastSold, from: 72, to: sections.hundreds.from },
+  { at: sections.hundreds.from, from: 80, to: moments.lands },
+  { at: moments.lands, from: 16, to: 80.5 },
+  { at: 80.5, from: 48, to: 100.5 },
+  { at: 100.5, from: 72.5, to: 108 },
+  { at: 108, from: 84, to: sections.stocked.from },
   { at: sections.stocked.from, from: 16, to: moments.landsAgain },
-  { at: moments.landsAgain, from: 88, to: 105 },
-  { at: 105, from: 90, to: seconds }
+  { at: moments.landsAgain, from: 88, to: 120.5 },
+  { at: 120.5, from: 89, to: seconds }
 ]
 // How long one part takes to give way to the next, just before the beat.
 const seam = 0.018
@@ -50,14 +50,13 @@ const levels = [
   { at: moments.lastSold - 0.5, db: 13 },
   { at: moments.lastSold - 0.02, db: 13 },
   { at: moments.lastSold, db: 2 },
-  { at: moments.lands - 1.02, db: 2 },
-  { at: moments.lands - 1, db: 1 },
+  { at: sections.hundreds.from, db: 2.5 },
   { at: moments.lands - 0.05, db: 5 },
   { at: moments.lands, db: 1 },
   { at: sections.connect.from, db: -0.5 },
   { at: moments.arrives, db: 0.5 },
-  { at: sections.agents.from - 0.05, db: 0 },
-  { at: sections.agents.from + 0.05, db: 3 },
+  { at: 100.45, db: 0 },
+  { at: 100.55, db: 3 },
   { at: sections.stocked.from - 0.05, db: 5 },
   { at: sections.stocked.from, db: 1.5 },
   { at: seconds, db: 1.5 }

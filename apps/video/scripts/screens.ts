@@ -4,8 +4,8 @@
 //   node scripts/screens.ts http://localhost:<port> [name…]
 //
 // Each picture goes to public/screens, and where its parts are goes to src/screens.json. The stories tell their own
-// tale, so their fixtures are rewritten on the way to the browser to tell the film's: its brand, its two products, and
-// its numbers, which the pages then add up themselves.
+// tale, so their fixtures are rewritten on the way to the browser to tell the film's: its brand, its products, and its
+// numbers, which the pages then add up themselves.
 import { readFile, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { chromium, type Locator, type Page } from "playwright"
@@ -39,41 +39,66 @@ const added: Record<string, string> = {
   "stories/fixtures/catalog.ts": `
 lotus.leadTimeDays = 60
 northwind.name = "Yiwu Camp Supply"
-const bottle = { product: "Steel Bottle 32 oz", imageUrl: "/film/bottle.png", sku: "SM-3201" }
-const mug = { product: "Trail Mug 12 oz", imageUrl: "/film/mug.png", sku: "SM-1204" }
-restockLines.splice(0, restockLines.length,
-  restockLine({ ...bottle, status: "stockout", sold: 3660, leadTimeDays: 60, available: 1140, daysRemaining: 18,
-    need: 2520, caseQuantity: 24, casePack: { name: "Standard case", units: 24, lengthCm: 56, widthCm: 38, heightCm: 28, weightKg: 11.6 },
-    purchaseUnits: 2520, caseCount: 105, unitCostMinor: 450, estimatedCostMinor: 1134000, priceMinor: 3000,
-    lostDays: 42, lostUnits: 2562, lostSalesMinor: 7686000 }),
-  restockLine({ ...mug, status: "reorder", sold: 660, leadTimeDays: 60, available: 671, daysRemaining: 61,
-    need: 660, targetStock: 660, targetWhere: "Amazon", caseQuantity: 12, casePack: { name: "Standard case", units: 12, lengthCm: 42, widthCm: 32, heightCm: 24, weightKg: 4.8 },
-    purchaseUnits: 660, caseCount: 55, unitCostMinor: 350, estimatedCostMinor: 231000, priceMinor: 2200 }),
-  restockLine({ product: "Camp Kettle", sku: "SM-2210", status: "stocked" }),
-  restockLine({ product: "Enamel Bowl", sku: "SM-1108", status: "stocked" }))
-listedProducts.splice(0, listedProducts.length,
-  { ...product(501, "Steel Bottle 32 oz", [variant(1001, { sku: "SM-3201", available: 3702, onHand: 3702, supplierSku: "SZ-3201", fnsku: "X003K7Q2XD", barcode: uploadedBarcode })], productDefaults({ supplierId: lotus.id, caseQuantity: 24 })), imageUrl: "/film/bottle.png" },
-  { ...product(502, "Trail Mug 12 oz", [variant(1002, { sku: "SM-1204", available: 1331, onHand: 1331, supplierSku: "SZ-1204", fnsku: "X003K7Q2XF", barcode: uploadedBarcode })], productDefaults({ supplierId: lotus.id, caseQuantity: 12 })), imageUrl: "/film/mug.png" })
+northwind.leadTimeDays = 50
+// name, SKU, picture, supplier, sold a day, price, cost, units to a carton and its size and weight, then what's in stock
+// on the day to order and on the day it's nearly gone.
+const range = [
+  ["Steel Bottle 32 oz", "SM-3201", "bottle", lotus, 61, 3000, 450, 24, [56, 38, 28, 11.6], 3702, 1140, 2520],
+  ["Trail Mug 12 oz", "SM-1204", "mug", lotus, 11, 2200, 350, 12, [42, 32, 24, 4.8], 1331, 671, 660],
+  ["Steel Tumbler 20 oz", "SM-2004", "tumbler", lotus, 12, 2400, 380, 24, [58, 40, 26, 9.4], 1464, 744, 720],
+  ["Camp Kettle", "SM-2210", "kettle", lotus, 6, 4200, 720, 12, [60, 42, 34, 10.9], 738, 378, 360],
+  ["Food Jar 16 oz", "SM-1603", "jar", lotus, 10, 2600, 410, 24, [48, 36, 26, 10.2], 1220, 620, 600],
+  ["Cook Pot 2 qt", "SM-2302", "pot", lotus, 6, 3800, 640, 12, [58, 44, 32, 10.6], 732, 372, 360],
+  ["Camp Lantern", "SM-4102", "lantern", northwind, 8, 3400, 560, 12, [46, 34, 30, 7.2], 1576, 1240, null],
+  ["Enamel Bowl Set", "SM-1108", "bowls", northwind, 5, 2800, 470, 12, [44, 30, 26, 8.1], 1120, 910, null],
+  ["Camp Cooler 45 qt", "SM-7045", "cooler", northwind, 2, 14900, 3900, 1, [72, 42, 44, 8.6], 344, 260, null],
+  ["Dry Bag 20 L", "SM-5020", "drybag", northwind, 9, 2400, 310, 40, [50, 40, 30, 9.8], 1683, 1305, null],
+  ["Wool Blanket", "SM-6101", "blanket", northwind, 4, 6400, 1450, 10, [60, 45, 40, 12.4], 636, 468, null],
+  ["Trail Flask 24 oz", "SM-2401", "flask", northwind, 7, 2800, 420, 24, [54, 36, 27, 10.4], 1449, 1155, null],
+  ["Coffee Press", "SM-3310", "press", northwind, 5, 3600, 620, 12, [48, 36, 28, 8.8], 1010, 800, null],
+  ["Camp Stove", "SM-8101", "stove", northwind, 3, 5200, 1180, 12, [46, 40, 26, 9.6], 594, 468, null]
+].map(([product, sku, picture, supplier, perDay, priceMinor, unitCostMinor, each, [lengthCm, widthCm, heightCm, weightKg], stocked, left, need]) =>
+  ({ product, sku, imageUrl: "/film/" + picture + ".jpg", supplier, perDay, priceMinor, unitCostMinor, each, casePack: { name: "Standard case", units: each, lengthCm, widthCm, heightCm, weightKg }, stocked, left, need }))
+const reported = restockReport
+restockReport = (overrides) => ({ ...reported(overrides), needsSupplier: 0 })
+restockLines.splice(0, restockLines.length, ...range.map((item, i) => {
+  const { product, sku, imageUrl, supplier, casePack, need, unitCostMinor, priceMinor } = item
+  return restockLine({ product, sku, imageUrl, supplier, casePack, unitCostMinor, priceMinor, leadTimeDays: supplier.leadTimeDays, caseQuantity: item.each,
+    sold: item.perDay * 60, available: item.left, daysRemaining: Math.floor(item.left / item.perDay),
+    ...(need ? { status: i ? "reorder" : "stockout", need, purchaseUnits: need, caseCount: need / item.each, estimatedCostMinor: need * unitCostMinor } : { status: "stocked" }),
+    ...(i ? {} : { daysRemaining: 18, lostDays: 42, lostUnits: 2562, lostSalesMinor: 7686000 }) })
+}))
+listedProducts.splice(0, listedProducts.length, ...range.map((item, i) => ({
+  ...product(501 + i, item.product, [variant(1001 + i, { sku: item.sku, available: item.stocked, onHand: item.stocked, supplierSku: "SZ-" + item.sku.slice(3), fnsku: "X003K7Q2X" + "DFGHJKLMNPQRST"[i], barcode: uploadedBarcode })],
+    productDefaults({ supplierId: item.supplier.id, caseQuantity: item.each })),
+  imageUrl: item.imageUrl
+})))
 withoutSupplier.length = 0
 const listed = productsPage
-productsPage = (overrides) => ({ ...listed(overrides), totalVariants: 2, missingBarcodes: 0, missingCountries: 0 })
+productsPage = (overrides) => ({ ...listed(overrides), totalVariants: 312, missingBarcodes: 0, missingCountries: 0 })
 const at = (minutes) => new Date(Date.now() - minutes * 60000).toISOString()
-const sale = (number, source, channel, minutes, item, quantity, status) => {
-  const minor = quantity * (item === mug ? 2200 : 3000)
+const sale = (number, source, channel, minutes, n, quantity, status) => {
+  const item = range[n]
+  const minor = quantity * item.priceMinor
   return salesOrder(number, { source, channel, orderedAt: at(minutes), units: quantity, status,
     items: [{ sku: item.sku, name: item.product, quantity }],
     sales: { minor, currency: "USD" }, fees: { minor: Math.round(minor * (source === "amazon" ? 0.15 : source === "ebay" ? 0.13 : 0.029)), currency: "USD" } })
 }
 salesOrders.splice(0, salesOrders.length,
-  sale("113-8841207-5520341", "amazon", "Amazon.com", 2, bottle, 1, "Pending"),
-  sale("#4821", "shopify", "Online Store", 6, bottle, 2, "Unfulfilled"),
-  sale("21-12874-60915", "ebay", "eBay", 11, bottle, 1, "Unfulfilled"),
-  sale("113-2904418-7716265", "amazon", "Amazon.com", 14, bottle, 1, "Shipped"),
-  sale("113-6650932-1183478", "amazon", "Amazon.com", 23, mug, 2, "Shipped"),
-  sale("#4820", "shopify", "Online Store", 31, bottle, 1, "Fulfilled"),
-  sale("113-7719054-8842610", "amazon", "Amazon.com", 38, bottle, 3, "Shipped"),
-  sale("21-12873-88204", "ebay", "eBay", 52, mug, 1, "Fulfilled"),
-  sale("113-3358817-0097152", "amazon", "Amazon.com", 57, bottle, 1, "Shipped"))
+  sale("113-8841207-5520341", "amazon", "Amazon.com", 2, 0, 1, "Pending"),
+  sale("#4821", "shopify", "Online Store", 6, 3, 1, "Unfulfilled"),
+  sale("21-12874-60915", "ebay", "eBay", 9, 11, 1, "Unfulfilled"),
+  sale("113-2904418-7716265", "amazon", "Amazon.com", 11, 8, 1, "Shipped"),
+  sale("113-6650932-1183478", "amazon", "Amazon.com", 14, 1, 2, "Shipped"),
+  sale("#4820", "shopify", "Online Store", 19, 10, 1, "Fulfilled"),
+  sale("113-7719054-8842610", "amazon", "Amazon.com", 23, 0, 3, "Shipped"),
+  sale("21-12873-88204", "ebay", "eBay", 28, 6, 1, "Fulfilled"),
+  sale("113-3358817-0097152", "amazon", "Amazon.com", 31, 4, 2, "Shipped"),
+  sale("#4819", "shopify", "Online Store", 36, 5, 1, "Fulfilled"),
+  sale("113-5520933-4471820", "amazon", "Amazon.com", 40, 9, 1, "Shipped"),
+  sale("113-1093381-2265701", "amazon", "Amazon.com", 47, 2, 2, "Shipped"),
+  sale("21-12872-10336", "ebay", "eBay", 52, 12, 1, "Fulfilled"),
+  sale("113-9907715-3320948", "amazon", "Amazon.com", 57, 13, 1, "Shipped"))
 `,
   "stories/fixtures/overview.ts": `
 const grown = (days, scale) => days.forEach((day, i) => {
@@ -97,12 +122,16 @@ Object.assign(buyerOverview.restock, { lostValue: usd(0), expectedLost: usd(0), 
 buyerOverview.attention = []
 `,
   "stories/fixtures/purchase-orders.ts": `
-order.items.push({ ...order.items[1], id: order.items[1].id.replace(/.$/, "f") })
-const film = [["Steel Bottle 32 oz", "SM-3201", 480, 450, "fba"], ["Trail Mug 12 oz", "SM-1204", 300, 350, "fba"], ["Steel Bottle 32 oz", "SM-3201", 2040, 450, "awd_us"], ["Trail Mug 12 oz", "SM-1204", 360, 350, "awd_us"]]
-order.items.forEach((item, i) => {
-  const [name, sku, pieces, unitPrice, receiver] = film[i]
-  Object.assign(item, { name, variant: "", buyerSku: sku, supplierSku: "SZ-" + sku.slice(3), pieces, unitPrice, receiver, suffocationWarning: false })
-})
+const film = [
+  ["Steel Bottle 32 oz", "SM-3201", "bottle", 450, 480, 2040], ["Trail Mug 12 oz", "SM-1204", "mug", 350, 240, 420],
+  ["Steel Tumbler 20 oz", "SM-2004", "tumbler", 380, 240, 480], ["Camp Kettle", "SM-2210", "kettle", 720, 120, 240],
+  ["Food Jar 16 oz", "SM-1603", "jar", 410, 120, 480], ["Cook Pot 2 qt", "SM-2302", "pot", 640, 120, 240]
+]
+const [, plain] = order.items
+order.items.splice(0, order.items.length, ...["fba", "awd_us"].flatMap((receiver, half) => film.map(([name, sku, picture, unitPrice, ...pieces], i) => ({
+  ...plain, id: plain.id.replace(/..$/, String(half * 6 + i + 10)), name, variant: "", imageUrl: "/film/" + picture + ".jpg", buyerSku: sku, supplierSku: "SZ-" + sku.slice(3),
+  pieces: pieces[half], unitPrice, receiver, piecesPerSet: 1, suffocationWarning: false
+}))))
 delete order.deliveryId
 order.paymentTerms = "30% deposit, 70% before shipping"
 const event = (days, rest) => ({ ...history[1], id: "9f0a1b2c-3d4e-4f5a-8b6c-0000000001" + String(Math.round(days)).padStart(2, "0"), createdAt: new Date(Date.now() - days * 86400000), ...rest })
@@ -110,22 +139,26 @@ const said = (days, author, authorOrg, message) => event(days, { kind: "comment"
 history.splice(0, history.length,
   said(0.1, "Dana Ortiz", "Pacific Link", "Cleared customs in Long Beach. Out for delivery to Amazon tomorrow."),
   said(27, "Dana Ortiz", "Pacific Link", "Bill of lading added. The container sails tonight."),
-  said(34, "Mei Chen", "Shenzhen Metalworks", "All 160 cartons are packed and labeled. Ready for pickup."),
+  said(34, "Mei Chen", "Shenzhen Metalworks", "All 275 cartons are packed and labeled. Ready for pickup."),
   event(59.2, { messageKey: "submittedToSupplier" }))
 revisions[0].createdAt = new Date(Date.now() - 59.22 * 86400000)
 `,
   "stories/fixtures/packing.ts": `
 towelOrder.reference = "PO-1042"
-towelOrder.items.splice(2)
-Object.assign(towelOrder.items[0], { name: "Steel Bottle 32 oz", variant: "", supplierSku: "SZ-3201", pieces: 2520, unitPrice: 450 })
-Object.assign(towelOrder.items[1], { name: "Trail Mug 12 oz", variant: "", supplierSku: "SZ-1204", pieces: 660, unitPrice: 350 })
+const film = [
+  ["Steel Bottle 32 oz", "3201", 2520, 450, 24, [56, 38, 28], 11.6], ["Trail Mug 12 oz", "1204", 660, 350, 12, [42, 32, 24], 4.8],
+  ["Steel Tumbler 20 oz", "2004", 720, 380, 24, [58, 40, 26], 9.4], ["Camp Kettle", "2210", 360, 720, 12, [60, 42, 34], 10.9],
+  ["Food Jar 16 oz", "1603", 600, 410, 24, [48, 36, 26], 10.2], ["Cook Pot 2 qt", "2302", 360, 640, 12, [58, 44, 32], 10.6]
+]
+const [plain] = towelOrder.items
+towelOrder.items.splice(0, towelOrder.items.length, ...film.map(([name, sku, pieces, unitPrice], i) => ({
+  ...plain, id: plain.id.replace(/..$/, String(i + 10)), name, variant: "", buyerSku: "SM-" + sku, supplierSku: "SZ-" + sku, pieces, unitPrice
+})))
 towelPacking = () => ({
   readyDate: "2026-10-20",
   origin: northwindFactory,
-  cartons: [
-    ...cartonRange("A", 105, [56, 38, 28], towelOrder.items[0].id, 24).map(weighing(11.6)),
-    ...cartonRange("B", 55, [42, 32, 24], towelOrder.items[1].id, 12).map(weighing(4.8))
-  ],
+  cartons: film.flatMap(([, , pieces, , each, size, weight], i) =>
+    cartonRange("ABCDEF"[i], pieces / each, size, towelOrder.items[i].id, each).map(weighing(weight))),
   changes: []
 })
 fbaBagOrder.reference = "PO-1042"
@@ -172,11 +205,20 @@ const changed: Record<string, readonly [RegExp, string][]> = {
   ],
   "components/carton-table.stories.tsx": [[/teaTowel\] = towelOrder\.items/, "teaTowel = sage] = towelOrder.items"]],
   "app/(portal)/orders/[id]/page.stories.tsx": [
-    [/piecesPerSet: index === 0 \? 2 : item\.piecesPerSet/, "piecesPerSet: 1"],
+    [/items: \[\s*tote,\s*apron,\s*\{\s*\.\.\.basket,\s*supplierSku: ""\s*\}\s*\]/, "items: orderData.items"],
     [/state: "missing"/, 'state: "uploaded", name: "mug.pdf"'],
-    [/supplierSku: ""\s*\}/, 'supplierSku: "SZ-3201" }, orderData.items[3]'],
+    [
+      /workflow: \{\s*items: remainingAll,/,
+      "workflow: { items: remainingAll.map((row, i) => ({ ...row, remainingPieces: row.remainingPieces + (remainingAll[i + 6]?.remainingPieces ?? 0) })),"
+    ],
+    // The same order going to the seller’s own warehouse, for before Amazon comes into it.
+    [
+      /order: orderRecord\(\{ status: "draft" \}\)/,
+      `order: orderRecord({ status: "draft", data: { ...orderData, deliveryId, items: orderData.items.slice(0, 6).map((item, i) => ({ ...item, receiver: "warehouse", pieces: item.pieces + orderData.items[i + 6].pieces })) } })`
+    ],
+    [/piecesPerSet: index === 0 \? 2 : item\.piecesPerSet/, "piecesPerSet: 1"],
     [/receiver: index === 0 \? "awd_us" : "fba"/, "receiver: item.receiver"],
-    [/remainingPieces: 160/, "remainingPieces: 0"]
+    [/remainingPieces: 160/, "remainingPieces: row.remainingPieces"]
   ]
 }
 
@@ -222,11 +264,23 @@ const beside = { width: 760, height: 640 }
 const sold = { photo: mark("photo"), stock: mark("stock"), button: mark("button") }
 add({ name: "shop", page: "shop.html", size: beside, marks: sold })
 add({ name: "listing", page: "listing.html", size: beside, marks: sold })
+// A seller's own agent with Copacker connected: ready to be asked, and once it's done the work.
+add({ name: "asking", page: "agent.html", size: view, marks: { composer: mark("composer"), send: mark("send") } })
+add({
+  name: "answered",
+  page: "agent.html#answered",
+  size: view,
+  marks: Object.fromEntries(
+    ["said", "reply", "order", "sent", "total", ...Array.from({ length: 6 }, (_, i) => `item${i}`), "fba", "awd"].map(
+      (name) => [name, mark(name)]
+    )
+  )
+})
 add({
   name: "sales",
   story: "pages-sales--default",
   // Tall enough for every order, which the film runs through one window.
-  size: { width: 1120, height: 960 },
+  size: { width: 1120, height: 1240 },
   on: "2026-09-25T10:30:00-07:00",
   marks: { first: (page) => page.getByText("113-8841207-5520341"), second: (page) => page.getByText("#4821") }
 })
@@ -234,7 +288,7 @@ add({
   name: "stock",
   story: "pages-products-list--buyer",
   on: "2026-09-25T10:30:00-07:00",
-  marks: { units: (page) => page.getByText("3,702").first() }
+  marks: { units: (page) => page.getByText("3,702").first(), next: (page) => page.getByText("1,331").first() }
 })
 // The seller's stores, before they're connected and after.
 for (const [name, story] of [
@@ -254,30 +308,63 @@ for (const [name, story] of [
     )
   })
 }
-const hero = { width: 1000, height: 640 }
 add({
   name: "restock",
   story: "pages-restock--default",
   on: "2026-11-06T09:00:00-08:00",
-  size: hero,
+  // Tall enough for everything the supplier makes, which the film scrolls down to.
+  size: { width: 1000, height: 1240 },
+  ready: (page) => page.getByRole("button", { name: "Shenzhen Metalworks" }).first().click(),
   marks: {
+    maker: (page) => page.getByText("Shenzhen Metalworks").first(),
     lost: (page) => page.getByText("in lost sales before reorders arrive"),
     reorder: (page) => page.getByRole("button", { name: "Reorder" })
   }
 })
 add({
   name: "draft",
-  story: "pages-purchase-orders-detail--amazon-shipment-groups",
+  story: "pages-purchase-orders-detail--draft",
   on: "2026-09-25T10:32:00-07:00",
-  size: hero,
-  marks: { submit: (page) => page.getByRole("button", { name: "Submit to supplier" }) }
+  size: { width: 1000, height: 820 },
+  marks: {
+    submit: (page) => page.getByRole("button", { name: "Submit to supplier" }),
+    first: (page) => page.getByText("SM-3201"),
+    second: (page) => page.getByText("SM-1204")
+  }
 })
 add({
   name: "sent",
   story: "pages-purchase-orders-detail--sent",
   on: "2026-09-25T10:33:00-07:00",
-  size: hero
+  size: { width: 1000, height: 1400 },
+  marks: {
+    fba: (page) => page.getByText("FBA shipment", { exact: true }),
+    awd: (page) => page.getByText("AWD US shipment", { exact: true })
+  }
 })
+// What each of Amazon's networks asks of a carton, in the app's own words.
+for (const [name, story] of [
+  ["fba", "through-agl"],
+  ["awd", "read-only"]
+] as const) {
+  add({
+    name,
+    story: `components-shipments-route-editor--${story}`,
+    ready: (page) =>
+      page
+        .getByRole("button", { name: /^About Amazon (FBA|AWD)/ })
+        .first()
+        .click(),
+    size: { width: 760, height: 900 },
+    clip: async (page) => {
+      const box = await page.locator("[data-slot=popover-content]").boundingBox()
+      if (!box) {
+        throw new Error("The requirements aren't open")
+      }
+      return box
+    }
+  })
+}
 // From the top of one thing to the bottom of another, with a little room round them.
 const between =
   (first: (page: Page) => Locator, last: (page: Page) => Locator, room = 12) =>
@@ -298,45 +385,16 @@ add({
   name: "cartons",
   story: "pages-shipments-detail--ready-to-finish-packing",
   on: "2026-10-20T10:00:00-07:00",
-  size: { width: 1120, height: 1500 },
+  size: { width: 1120, height: 1900 },
   clip: async (page) => {
     // The grid, below the section's own heading.
     const box = await page.getByRole("region", { name: "Cartons" }).boundingBox()
     const heading = 52
-    if (!box) {
+    const last = await page.getByText("F1–F30").boundingBox()
+    if (!box || !last) {
       throw new Error("The cartons aren't on the page")
     }
-    return { ...box, y: box.y + heading, height: box.height - heading }
-  }
-})
-// The packing check, on cartons packed too heavy and on the same bottles packed right.
-const table = async (page: Page) => {
-  const box = await page.locator("#storybook-root > *").first().boundingBox()
-  if (!box) {
-    throw new Error("The cartons aren't on the page")
-  }
-  return box
-}
-add({
-  name: "refused",
-  story: "components-shipments-carton-table--fba-limits",
-  size: { width: 860, height: 700 },
-  clip: table
-})
-add({
-  name: "passed",
-  story: "components-shipments-carton-table--fba-mixed-skus",
-  size: { width: 860, height: 700 },
-  clip: table
-})
-add({
-  name: "packet",
-  story: "pages-shipments-supplier-packet--packet-order",
-  on: "2026-10-21T10:00:00-07:00",
-  size: { width: 640, height: 760 },
-  marks: {
-    cartons: (page) => page.getByRole("button", { name: "Carton labels" }),
-    carriers: (page) => page.getByRole("button", { name: "Carrier labels" })
+    return { ...box, y: box.y + heading, height: last.y + 58 - box.y - heading }
   }
 })
 const said = (words: string) => (page: Page) =>
@@ -346,7 +404,7 @@ add({
   story: "pages-purchase-orders-detail--sent",
   on: "2026-11-23T15:00:00-08:00",
   size: { width: 560, height: 2600 },
-  clip: between(said("Cleared customs"), said("All 160 cartons"))
+  clip: between(said("Cleared customs"), said("All 275 cartons"))
 })
 add({
   name: "profit",
@@ -369,7 +427,8 @@ const server = createServer((request, response) => {
     if (url.startsWith("/film/")) {
       const file = url.slice(6)
       const html = file.endsWith(".html")
-      response.writeHead(200, { "content-type": html ? "text/html" : "image/png" })
+      const type = html ? "text/html" : { png: "image/png", jpg: "image/jpeg" }[file.split(".").at(-1) ?? "png"]
+      response.writeHead(200, { "content-type": type })
       response.end(await readFile(html ? `scripts/pages/${file}` : `public/screens/${file}`))
       return
     }
@@ -409,6 +468,9 @@ const work = async () => {
     const page = await context.newPage()
     page.setDefaultTimeout(8000)
     page.on("pageerror", (error) => process.stderr.write(`${name}: ${error.message}\n`))
+    page.on("console", (message) =>
+      message.type() === "error" ? process.stderr.write(`${name}: ${message.text().slice(0, 400)}\n`) : undefined
+    )
     if (on) {
       await page.clock.setFixedTime(new Date(on))
     }

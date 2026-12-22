@@ -73,6 +73,7 @@ const sky = () => {
     })
   )
   dome.renderOrder = -1
+  dome.material.name = "sky"
   return dome
 }
 
@@ -163,12 +164,14 @@ export const voyage = (made: Materials): Set3D => {
     fog: true
   })
   water.rotation.x = -Math.PI / 2
+  water.material.name = "sea"
   if (water.material.uniforms.size) {
     water.material.uniforms.size.value = 8
   }
   group.add(water)
   const spray = foam()
   spray.position.y = 0.03
+  spray.material.name = "foam"
   group.add(spray)
 
   const { ship, our } = freighter(made)

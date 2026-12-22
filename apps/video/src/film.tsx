@@ -1,4 +1,4 @@
-import { AbsoluteFill, Html5Audio, Sequence, staticFile, useCurrentFrame } from "remotion"
+import { AbsoluteFill, Html5Audio, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion"
 import { ramp } from "./motion"
 import { Overlay } from "./screen/overlay"
 import { cues, fps } from "./timeline"
@@ -6,7 +6,9 @@ import { isLine, voiceover } from "./voiceover"
 import takes from "./voiceover-takes.json"
 import { World } from "./world/world"
 
-export type FilmProps = { samples: number }
+// The film plays `footage`, the picture Blender shot, from public/. Without any it draws a draft of the picture itself,
+// each frame the average of `samples`.
+export type FilmProps = { samples: number; footage?: string }
 
 const lines = Object.keys(voiceover).filter(isLine)
 
@@ -51,12 +53,15 @@ export const Sound = () => (
   </>
 )
 
+// The words alone, with nothing behind them, to check them over a frame of the picture.
+export const Words = () => <Overlay t={useCurrentFrame() / fps} />
+
 // The film: the 3D picture, the words and cards over it, and the sound.
-export const Film = ({ samples }: FilmProps) => {
+export const Film = ({ samples, footage }: FilmProps) => {
   const t = useCurrentFrame() / fps
   return (
     <AbsoluteFill>
-      <World t={t} samples={samples} />
+      {footage ? <OffthreadVideo src={staticFile(footage)} muted /> : <World t={t} samples={samples} />}
       <Overlay t={t} />
       <Sound />
     </AbsoluteFill>

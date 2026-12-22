@@ -2,6 +2,7 @@ import type { CSSProperties } from "react"
 import { Img, staticFile } from "remotion"
 import { easeOut, easeOutHard, span } from "../motion"
 import places from "../screens.json"
+import { brand } from "../theme"
 
 // Pieces cut out of the app's real pages (scripts/screens.ts), large enough to read in a small player.
 
@@ -23,32 +24,32 @@ const Strip = ({ name, part, scale, style }: { name: Piece; part: Part; scale: n
   )
 }
 
-// The packing list's cartons, each figure filled in as the supplier gets to it.
-const cartons = { header: 44, row: 66, scale: 2.08 }
-const figures = [
-  { x: 60, width: 74 },
-  { x: 150, width: 72 },
-  { x: 230, width: 242 },
-  { x: 482, width: 110 },
-  { x: 600, width: 170 }
-]
+// The packing list's cartons, a product at a time, as the supplier packs them.
+const cartons = { header: 39.7, row: 67.5, scale: 1.5 }
 export const Cartons = ({ t, at }: { t: number; at: readonly number[] }) => (
-  <div style={{ position: "relative" }}>
-    <Strip name="cartons" part={{ y: 0, height: cartons.header + cartons.row }} scale={cartons.scale} />
-    {figures.map(({ x, width }, i) => (
-      <div
-        key={x}
-        style={{
-          position: "absolute",
-          left: x * cartons.scale,
-          top: (cartons.header + 4) * cartons.scale,
-          width: width * cartons.scale,
-          height: (cartons.row - 8) * cartons.scale,
-          background: "#ffffff",
-          opacity: 1 - easeOut(span(t, at[i] ?? 0, (at[i] ?? 0) + 0.25))
-        }}
-      />
-    ))}
+  <div>
+    <Strip name="cartons" part={{ y: 0, height: cartons.header }} scale={cartons.scale} />
+    {at.map((from, i) => {
+      const x = easeOut(span(t, from, from + 0.28))
+      return (
+        <div key={from} style={{ position: "relative" }}>
+          <Strip
+            name="cartons"
+            part={{ y: cartons.header + i * cartons.row, height: cartons.row }}
+            scale={cartons.scale}
+            style={{ opacity: x, translate: `0 ${(1 - x) * 24}px` }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: brand.orange,
+              opacity: t > from ? 0.14 * Math.exp(-(t - from) * 3.5) : 0
+            }}
+          />
+        </div>
+      )
+    })}
   </div>
 )
 

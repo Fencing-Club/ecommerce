@@ -28,16 +28,20 @@ export const order = {
   number: "PO-1042",
   lines: [
     { name: "Steel Bottle 32 oz", sku: "SM-3201", units: 2520, cost: 4.5 },
-    { name: "Trail Mug 12 oz", sku: "SM-1204", units: 660, cost: 3.5 }
+    { name: "Trail Mug 12 oz", sku: "SM-1204", units: 660, cost: 3.5 },
+    { name: "Steel Tumbler 20 oz", sku: "SM-2004", units: 720, cost: 3.8 },
+    { name: "Camp Kettle", sku: "SM-2210", units: 360, cost: 7.2 },
+    { name: "Food Jar 16 oz", sku: "SM-1603", units: 600, cost: 4.1 },
+    { name: "Cook Pot 2 qt", sku: "SM-2302", units: 360, cost: 6.4 }
   ]
 } as const
 export const orderTotal = order.lines.reduce((sum, line) => sum + line.units * line.cost, 0)
 
-// How the order's 160 cartons split between Amazon's networks.
+// How the order's cartons split between Amazon's networks.
 export const networks = [
-  { name: "FBA", detail: "Ready to sell", units: 780, cartons: 45 },
-  { name: "AWD", detail: "Refills FBA", units: 960, cartons: 40 },
-  { name: "GWD in China", detail: "Stored near the factory", units: 1440, cartons: 75 }
+  { name: "FBA", detail: "Ready to sell", units: 1320, cartons: 75 },
+  { name: "AWD", detail: "Bulk storage, US", units: 1500, cartons: 80 },
+  { name: "GWD", detail: "Bulk storage, China", units: 2400, cartons: 120 }
 ] as const
 
 // A month's sales, and what they cost.

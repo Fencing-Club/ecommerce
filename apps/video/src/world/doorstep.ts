@@ -3,8 +3,9 @@ import { chance, easeIn, easeOut, mixed, ramp, span, spring } from "../motion"
 import { moments, sections } from "../timeline"
 import { camera, shaken } from "./camera"
 import type { Light } from "./cinema"
-import { at, crowd, type Materials, mesh, paint, posed, printed, slab } from "./kit"
+import { at, crowd, joined, type Materials, mesh, paint, posed, printed, setAll, slab } from "./kit"
 import { sunrise } from "./light"
+import { flower, foliage } from "./plants"
 import { bottle } from "./product"
 import type { Set3D } from "./set"
 
@@ -56,20 +57,26 @@ const doormat = () =>
 export const doorstep = (made: Materials): Set3D => {
   const group = new THREE.Group()
   // The boards of the porch, and of the wall.
-  const boards = crowd(slab(9, 0.1, 0.42, 0.012, 1), paint("#b9a48d", { roughness: 0.75 }), 22)
+  const boards = crowd(slab(9, 0.1, 0.42, 0.012, 1), paint("#b9a48d", { name: "timber", roughness: 0.75 }), 22)
   for (let i = 0; i < 22; i++) {
     boards.setMatrixAt(i, posed({ x: 0, y: -0.1, z: -1.4 + i * 0.44 }))
   }
-  const siding = crowd(slab(9, 0.36, 0.08, 0.02, 1), paint("#f1e7d8", { roughness: 0.8 }), 18)
+  const siding = crowd(slab(9, 0.36, 0.08, 0.02, 1), paint("#f1e7d8", { name: "timber", roughness: 0.8 }), 18)
   for (let i = 0; i < 18; i++) {
     siding.setMatrixAt(i, posed({ x: 0, y: i * 0.35, z: -1.5, rx: 0.06 }))
   }
   group.add(boards, siding)
 
   // The door, its frame, handle and number.
-  const teal = paint("#1f6f70", { roughness: 0.4, clearcoat: 0.4, clearcoatRoughness: 0.3, envMapIntensity: 0.5 })
-  const deep = paint("#195e60", { roughness: 0.45, envMapIntensity: 0.4 })
-  const brass = paint("#e2b260", { roughness: 0.25, metalness: 1 })
+  const teal = paint("#1f6f70", {
+    name: "painted",
+    roughness: 0.4,
+    clearcoat: 0.4,
+    clearcoatRoughness: 0.3,
+    envMapIntensity: 0.5
+  })
+  const deep = paint("#195e60", { name: "painted", roughness: 0.45, envMapIntensity: 0.4 })
+  const brass = paint("#e2b260", { name: "gold", roughness: 0.25, metalness: 1 })
   group.add(
     at(mesh(slab(2.7, 5.4, 0.12, 0.02, 2), made.white), 0, 0, -1.46),
     at(mesh(slab(2.24, 5.1, 0.12, 0.02, 2), teal), 0, 0.06, -1.4)
@@ -89,7 +96,7 @@ export const doorstep = (made: Materials): Set3D => {
     at(mesh(slab(0.12, 0.5, 0.05, 0.03, 3), brass), 0.98, 1.9, -1.33),
     at(mesh(new THREE.SphereGeometry(0.095, 32, 20), brass), 0.98, 2.12, -1.24)
   )
-  const mat = mesh(slab(2.2, 0.035, 1.2, 0.015, 2), paint("#5c3d1e", { roughness: 1 }))
+  const mat = mesh(slab(2.2, 0.035, 1.2, 0.015, 2), paint("#5c3d1e", { name: "mat", roughness: 1 }))
   const top = mesh(
     new THREE.PlaneGeometry(2.14, 1.14).rotateX(-Math.PI / 2),
     paint("#ffffff", { map: doormat(), roughness: 1, envMapIntensity: 0.05 })
@@ -97,8 +104,10 @@ export const doorstep = (made: Materials): Set3D => {
   group.add(at(mat, 0, 0, -0.42), at(top, 0, 0.037, -0.42))
 
   // A pot of flowers each side.
-  const green = paint("#4a8a4e", { roughness: 0.6, envMapIntensity: 0.4 })
-  const petals = paint("#ff7a3c", { roughness: 0.55, envMapIntensity: 0.3 })
+  const green = paint("#3f7a43", { name: "leaf", roughness: 0.5, side: THREE.DoubleSide })
+  const petal = paint("#ffffff", { name: "petal", roughness: 0.55, side: THREE.DoubleSide })
+  const heart = paint("#d99a24", { name: "cloth", roughness: 0.8 })
+  const earth = paint("#3a2a1e", { name: "mat", roughness: 1 })
   for (const side of [-1, 1]) {
     const pot = new THREE.Group()
     pot.add(
@@ -114,24 +123,35 @@ export const doorstep = (made: Materials): Set3D => {
           ],
           48
         ),
-        paint("#c76a3c", { roughness: 0.7 })
+        paint("#c76a3c", { name: "plaster", roughness: 0.7 })
       )
     )
-    const leaves = crowd(new THREE.SphereGeometry(0.13, 10, 8).scale(1, 0.62, 0.8), green, 70)
-    const flowers = crowd(new THREE.SphereGeometry(0.062, 12, 8), petals, 26)
-    const spread = (i: number, salt: number, r: number) => {
-      const turn = chance(i, salt) * 6.283
-      const rise = chance(i, salt + 1)
-      const out = Math.sqrt(1 - (rise * 0.86) ** 2) * r
-      return { x: Math.cos(turn) * out, y: 0.74 + rise * r * 1.15, z: Math.sin(turn) * out, ry: turn, rz: rise }
+    // Earth, a shrub made of leaves, and the flowers on it.
+    pot.add(at(mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.02, 40), earth), 0, 0.64, 0))
+    const shrub = [0, 1, 2].map((i) => {
+      const seed = 11 + side * 5 + i
+      const ball = foliage({ radius: 0.36, tall: 0.34, leaves: 420, size: 0.17, seed })
+      return ball.translate((chance(i, seed) - 0.5) * 0.34, 0.94 + chance(i, seed + 1) * 0.16, (i - 1) * 0.13)
+    })
+    pot.add(mesh(joined(shrub), green))
+    const count = 34
+    const { petals, middle } = flower(0.12)
+    const flowers = [crowd(petals, petal, count), crowd(middle, heart, count)]
+    const out = new THREE.Vector3()
+    for (let i = 0; i < count; i++) {
+      const turn = i * 2.399963
+      const rise = mixed(0.05, 0.98, chance(i, 21 + side))
+      const flat = Math.sqrt(1 - rise * rise)
+      out.set(Math.cos(turn) * flat, rise, Math.sin(turn) * flat)
+      const pose = new THREE.Matrix4().compose(
+        new THREE.Vector3(out.x * 0.58, 0.98 + out.y * 0.42, out.z * 0.56),
+        new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), out),
+        new THREE.Vector3().setScalar(mixed(0.75, 1.2, chance(i, 25)))
+      )
+      setAll(flowers, i, pose)
+      flowers[0]?.setColorAt(i, new THREE.Color(["#ff6b3d", "#ffd0b0", "#f7f1e6", "#ff9a4d"][i % 4]))
     }
-    for (let i = 0; i < 70; i++) {
-      leaves.setMatrixAt(i, posed({ ...spread(i, 11 + side, 0.46), s: mixed(0.7, 1.3, chance(i, 15)) }))
-    }
-    for (let i = 0; i < 26; i++) {
-      flowers.setMatrixAt(i, posed({ ...spread(i, 21 + side, 0.55), s: mixed(0.8, 1.3, chance(i, 25)) }))
-    }
-    pot.add(leaves, flowers)
+    pot.add(...flowers)
     group.add(at(pot, side * 1.85, 0, -0.95))
   }
 

@@ -28,7 +28,7 @@ const flights = Array.from({ length: parcels }, (_, i) => {
 })
 
 // The page's orders: where the first is, how tall each is and how many there are. New ones keep pushing in on top.
-const rows = { x: 272, y: 409, width: 816, tall: 55, count: 9 }
+const rows = { x: 272, y: 409, width: 816, tall: 55, count: 14 }
 const ordersAt = (t: number) => {
   const x = Math.max(0, t - moments.sales - 0.2) / 0.3
   return Math.floor(x) + easeOut(span(x % 1, 0, 0.7))
@@ -53,32 +53,39 @@ const orders = (sheet: Page, t: number) => {
   sheet.restore()
 }
 
-// The units left, going down as they sell.
-const { units } = places.stock
+// The units left of every product, each going down as it sells: how many there are, and how long between its sales.
+const { units, next } = places.stock
 const onHand = units.x + 107
+const products = [
+  { units: 3702, every: 0.2 },
+  { units: 1331, every: 0.55 },
+  { units: 1464, every: 0.5 },
+  { units: 738, every: 0.8 },
+  { units: 1220, every: 0.6 },
+  { units: 732, every: 0.85 },
+  { units: 1576, every: 0.7 }
+]
 const left = (sheet: Page, t: number) => {
   show(sheet, "stock")
-  const sold = Math.floor(Math.max(0, t - moments.stock - 0.35) / 0.24)
-  const since = (t - moments.stock - 0.35) % 0.24
-  if (sold <= 0) {
-    return
-  }
   sheet.font = "400 14px Geist"
   sheet.textAlign = "right"
   sheet.textBaseline = "alphabetic"
-  for (const x of [units.x, onHand]) {
-    sheet.fillStyle = "#ffffff"
-    sheet.fillRect(x - 6, units.y - 4, units.width + 10, units.height + 8)
-    flash(
-      sheet,
-      { x: x - 9, y: units.y - 5, width: units.width + 18, height: 28 },
-      "#f04e06",
-      0.2 * (1 - since / 0.24),
-      7
-    )
-    sheet.fillStyle = "#0a0a0a"
-    sheet.fillText((3702 - sold).toLocaleString("en-US"), x + units.width, units.y + 14)
-  }
+  products.forEach((product, i) => {
+    const time = t - moments.stock - 0.3 - chance(i, 91) * 0.3
+    const sold = Math.floor(Math.max(0, time) / product.every)
+    if (sold <= 0) {
+      return
+    }
+    const y = units.y + i * (next.y - units.y)
+    const lit = Math.max(0, 1 - (time % product.every) / 0.24)
+    for (const x of [units.x, onHand]) {
+      sheet.fillStyle = "#ffffff"
+      sheet.fillRect(x - 6, y - 4, units.width + 10, units.height + 8)
+      flash(sheet, { x: x - 9, y: y - 5, width: units.width + 18, height: 28 }, "#f04e06", 0.2 * lit, 7)
+      sheet.fillStyle = "#0a0a0a"
+      sheet.fillText((product.units - sold).toLocaleString("en-US"), x + units.width, y + 14)
+    }
+  })
   sheet.textAlign = "left"
 }
 
@@ -163,8 +170,8 @@ export const storefronts = (made: Materials): Scene => {
     },
     { at: moments.sales + 0.35, ...facing(684, 418, 930) },
     { at: moments.stock - 0.1, ...facing(684, 412, 880) },
-    { at: moments.stock + 0.4, ...facing(580, 318, 620) },
-    { at: sections.connect.to, ...facing(584, 318, 590) }
+    { at: moments.stock + 0.4, ...facing(640, 440, 830) },
+    { at: sections.connect.to, ...facing(640, 446, 790) }
   ])
   return {
     group,

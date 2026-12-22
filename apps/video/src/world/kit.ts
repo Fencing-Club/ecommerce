@@ -1,5 +1,7 @@
 import * as THREE from "three"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
+import { networks } from "../data"
 
 // The props every scene is built from: materials, printed textures, the bottle, the carton and the logo's tile. One
 // unit is one bottle's height.
@@ -57,7 +59,7 @@ const fibre = (() => {
   }
 })()
 
-export const materials = () => ({
+const stock = () => ({
   floor: paint("#f5efe6", { roughness: 0.96, envMapIntensity: 0 }),
   card: paint("#c39c72", { roughness: 0.9, bumpMap: fibre(), bumpScale: 0.35 }),
   cardDark: paint("#a4804f", { roughness: 0.9 }),
@@ -73,7 +75,15 @@ export const materials = () => ({
   glass: paint("#2b3036", { roughness: 0.12, envMapIntensity: 1 }),
   wood: paint("#b98b5c", { roughness: 0.9 })
 })
-export type Materials = ReturnType<typeof materials>
+export type Materials = ReturnType<typeof stock>
+// Each is known by its name, which says what it's made of.
+export const materials = () => {
+  const made = stock()
+  for (const [name, material] of Object.entries(made)) {
+    material.name = name
+  }
+  return made
+}
 
 export const mesh = (geometry: THREE.BufferGeometry, material: THREE.Material | THREE.Material[]) => {
   const made = new THREE.Mesh(geometry, material)
@@ -81,6 +91,9 @@ export const mesh = (geometry: THREE.BufferGeometry, material: THREE.Material | 
   made.receiveShadow = true
   return made
 }
+// Several shapes made into one.
+export const joined = (shapes: THREE.BufferGeometry[]) =>
+  mergeGeometries(shapes.map((shape) => (shape.index ? shape.toNonIndexed() : shape)))
 // A rounded block standing on the ground.
 export const slab = (w: number, h: number, d: number, radius = 0.04, segments = 4) => {
   const geometry = new RoundedBoxGeometry(
@@ -295,7 +308,7 @@ export const shippingLabel = () =>
     context.fillText("PLL 2408 1174 03", 160, 972)
     context.fillRect(28, 1016, 744, 8)
     context.font = "700 74px Geist"
-    context.fillText("1 / 45", 68, 1116)
+    context.fillText(`1 / ${networks[0].cartons}`, 68, 1116)
     context.font = "600 46px Geist"
     context.fillText("11.6 kg", 566, 1110)
   }).texture

@@ -1,6 +1,7 @@
 import * as THREE from "three"
 import { chance, clamp, easeOut, mixed } from "../motion"
-import { at, crowd, hidden, type Materials, mesh, paint, posed, sent, setAll, slab } from "./kit"
+import { at, crowd, hidden, joined, type Materials, mesh, paint, posed, sent, setAll, slab } from "./kit"
+import { pallet, palletShape, ribs } from "./props"
 
 // The warehouse the film happens in, standing behind each set: racks of cartons, lamps overhead, belts and robots at
 // work, and dust in the light. It's built at the sets' own scale, a bottle to a unit, and the haze takes it back as far
@@ -79,15 +80,67 @@ export const warehouse = (made: Materials, { runs, lamps, belts = [], robots = [
       }
     }
   })
-  const steel = paint("#35505e", { roughness: 0.5, envMapIntensity: 0.4 })
+  const steel = paint("#35505e", { name: "rack", roughness: 0.5, envMapIntensity: 0.4 })
   const post = still(crowd(slab(0.2, tallest * bay.tall + 0.6, 0.2, 0.02, 1), steel, posts.length))
-  const beam = still(crowd(slab(bay.wide, 0.2, 0.12, 0.02, 1), made.orange, beams.length))
-  const goods = still(crowd(slab(1.5, 1.62, 1.5, 0.03, 1), paint("#ffffff", { roughness: 0.9 }), slots.length))
+  const beam = still(
+    crowd(slab(bay.wide, 0.2, 0.12, 0.02, 1), paint("#cf4f0c", { name: "painted", roughness: 0.5 }), beams.length)
+  )
+  // What's on them: pallets, each with one of three stacks of cartons, taped and labeled.
+  const kraft = ["#cda074", "#c39466", "#d8b088", "#b98a5e", "#e6d9c6"]
+  const kinds = [
+    [2, 2, 2],
+    [3, 2, 2],
+    [2, 3, 2]
+  ] as const
+  const stacked = kinds.map(([wide, high, deep], kind) => {
+    const mine = slots.flatMap((_, i) => (Math.floor(chance(i, 37) * kinds.length) === kind ? [i] : []))
+    const size = { w: 1.5 / wide, h: 1.42 / high, d: 1.5 / deep }
+    const spots = Array.from({ length: wide * high * deep }, (_, i) => {
+      const shift = (salt: number) => (chance(i + kind * 40, salt) - 0.5) * 0.035
+      return new THREE.Vector3(
+        ((i % wide) - (wide - 1) / 2) * size.w + shift(71),
+        0.18 + Math.floor(i / (wide * deep)) * size.h,
+        ((Math.floor(i / wide) % deep) - (deep - 1) / 2) * size.d + shift(72)
+      )
+    })
+    const each = (make: () => THREE.BufferGeometry) =>
+      joined(spots.map((spot) => make().translate(spot.x, spot.y, spot.z)))
+    const boxes = each(() => slab(size.w - 0.02, size.h - 0.012, size.d - 0.02, 0.016, 1))
+    const tapes = each(() => slab(size.w - 0.016, size.h - 0.006, 0.12, 0.016, 1))
+    const labels = each(() => new THREE.PlaneGeometry(0.24, 0.17).translate(size.w * 0.16, size.h * 0.56, size.d / 2))
+    const count = Math.max(1, mine.length)
+    const card = still(crowd(boxes, paint("#ffffff", { name: "card", roughness: 0.9 }), count))
+    mine.forEach((slot, i) => card.setColorAt(i, new THREE.Color(kraft[Math.floor(chance(slot, 36) * kraft.length)])))
+    const crowds = [card, still(crowd(tapes, made.tape, count)), still(crowd(labels, made.white, count))]
+    group.add(...crowds)
+    return { mine, crowds }
+  })
+  const pallets = still(
+    crowd(
+      palletShape().scale(1.56 / pallet.w, 0.16 / pallet.h, 1.56 / pallet.d),
+      paint("#b98b5c", { name: "timber", roughness: 0.9 }),
+      Math.max(1, slots.length)
+    )
+  )
   posts.forEach((pose, i) => post.setMatrixAt(i, pose))
   beams.forEach((pose, i) => beam.setMatrixAt(i, pose))
-  const kraft = ["#cda074", "#c39466", "#d8b088", "#b98a5e", "#e6d9c6"]
-  slots.forEach((_, i) => goods.setColorAt(i, new THREE.Color(kraft[Math.floor(chance(i, 36) * kraft.length)])))
-  group.add(post, beam, goods)
+  group.add(post, beam, pallets)
+
+  // The hall's own back wall, clad in ribbed steel, with a column every other bay.
+  const last = Math.min(...runs.filter(({ aisle }) => !aisle).map(({ z }) => z))
+  if (Number.isFinite(last)) {
+    const high = Math.max(20, tallest * bay.tall + 6)
+    const cladding = paint("#8c8a85", { name: "painted", roughness: 0.6 })
+    const columns = still(
+      crowd(slab(0.5, high, 0.5, 0.03, 1), paint("#57595a", { name: "painted", roughness: 0.6 }), 13)
+    )
+    for (let i = 0; i < 13; i++) {
+      columns.setMatrixAt(i, posed({ x: (i - 6) * bay.wide * 2, y: 0, z: last - 2.6 }))
+    }
+    const wall = at(mesh(ribs(136, high, 0.5, 0.09), cladding), 0, 0, last - 3)
+    wall.castShadow = false
+    group.add(wall, columns)
+  }
 
   if (lamps) {
     const { y, rows, wide, power = 2.6 } = lamps
@@ -168,11 +221,16 @@ export const warehouse = (made: Materials, { runs, lamps, belts = [], robots = [
     const share = full ? full(t) : 1
     if (share !== filled) {
       filled = share
-      slots.forEach(({ pose: here, turn }, i) => {
+      const poses = slots.map(({ pose: here, turn }) => {
         const x = clamp((share * 1.12 - turn) / 0.12)
-        goods.setMatrixAt(i, x <= 0 ? hidden : posed({ ...here, s: easeOut(x), sy: here.sy * easeOut(x) }))
+        return x <= 0 ? hidden : posed({ ...here, s: easeOut(x), sy: here.sy * easeOut(x) }).clone()
       })
-      sent([goods])
+      poses.forEach((pose, i) => pallets.setMatrixAt(i, pose))
+      for (const { mine, crowds } of stacked) {
+        mine.forEach((slot, i) => setAll(crowds, i, poses[slot] ?? hidden))
+        sent(crowds)
+      }
+      sent([pallets])
     }
     for (const { crowds, count, z, from, speed, tall, reach, spacing, n } of lines) {
       for (let i = 0; i < count; i++) {

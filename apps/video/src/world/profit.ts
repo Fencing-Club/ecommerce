@@ -10,8 +10,8 @@ import { bottle } from "./product"
 import type { Set3D } from "./set"
 import { hall, warehouse } from "./warehouse"
 
-// The Amazon warehouse the bottles sell from, and a month's sales as stacks of coins, a thousand dollars each. Every cost takes its share away, and what's left closes
-// ranks: the profit.
+// The Amazon warehouse the products sell from, and a month's sales as stacks of coins, a thousand dollars each. Every
+// cost takes its share away, and what's left closes ranks: the profit.
 
 const perStack = 12
 const thickness = 0.074
@@ -35,16 +35,18 @@ const block = { wide: Math.ceil(staying / 6), deep: 6 }
 
 const bright: Light = {
   ...ink,
-  backdrop: new THREE.Color("#3d5a78"),
-  above: new THREE.Color("#101d2c"),
-  halo: new THREE.Color("#8fb6da"),
-  floor: new THREE.Color("#2c4460"),
+  backdrop: new THREE.Color("#46423d"),
+  above: new THREE.Color("#171513"),
+  halo: new THREE.Color("#d8b98a"),
+  haloPower: 0.3,
+  floor: new THREE.Color("#5a5550"),
+  gloss: 0.85,
   sun: new THREE.Color("#fff0dc"),
   sunPower: 2.8,
-  sky: new THREE.Color("#b9d2e6"),
-  skyPower: 0.8,
+  sky: new THREE.Color("#f1e6d6"),
+  skyPower: 0.6,
   reflections: 0.95,
-  haze: [18, 58],
+  haze: [24, 90],
   vignette: 0.3,
   bloom: 0.36
 }
@@ -60,8 +62,7 @@ export const profit = (made: Materials): Set3D => {
       { z: -5.4, from: -30, to: 30, speed: 5.2, count: 6 },
       { z: -9, from: -30, to: 30, speed: -4.4, count: 6 }
     ],
-    belts: [{ z: -12.4, from: -30, to: 30, speed: 3.4, tall: 2.6 }],
-    dust: { count: 120, wide: 20, tall: 7, near: 6, far: -9, color: "#ffd490" }
+    belts: [{ z: -12.4, from: -30, to: 30, speed: 3.4, tall: 2.6 }]
   })
   group.add(room.group)
   const edge = 0.012
@@ -78,7 +79,7 @@ export const profit = (made: Materials): Set3D => {
     ],
     36
   )
-  const gold = paint("#f0b04a", { roughness: 0.28, metalness: 1, envMapIntensity: 1.05 })
+  const gold = paint("#f0b04a", { name: "gold", roughness: 0.28, metalness: 1, envMapIntensity: 1.05 })
   const coins = crowd(coin, gold, stacks * perStack)
   const mark = printed(256, 256, (context) => {
     context.fillStyle = "#8a5410"

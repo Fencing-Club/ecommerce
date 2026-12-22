@@ -115,7 +115,13 @@ export const listings = (made: Materials): Scene => {
 
   const shapes = bottleShapes(48)
   shapes.body.rotateY(Math.PI)
-  const steel = paint("#dedbd6", { roughness: 0.26, metalness: 1, envMapIntensity: 1, map: engraving() })
+  const steel = paint("#dedbd6", {
+    name: "brushed",
+    roughness: 0.26,
+    metalness: 1,
+    envMapIntensity: 1,
+    map: engraving()
+  })
   const units = [
     crowd(shapes.body, steel, sales.length),
     crowd(shapes.cap, made.orange, sales.length),

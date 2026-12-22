@@ -1,16 +1,19 @@
 import * as THREE from "three"
-import type { Light, Shot } from "./cinema"
-import { at, bottleShapes, engraving, ground, type Materials, mesh, paint } from "./kit"
-import { sunrise } from "./light"
+import type { Light } from "./cinema"
+import { type Color, type KindName, kinds, single } from "./goods"
+import { at, bottleShapes, engraving, type Materials, materials, mesh, paint } from "./kit"
+import { tide } from "./light"
 import type { Set3D } from "./set"
 
-// The two products on their own, photographed for the store's page, its Amazon listing and the app's thumbnails.
+// The products on their own: the two the film holds up close, and a studio that photographs every one of them for the
+// store's page, its Amazon listing and the app.
 
 // The steel bottle as the camera sees it close up, facing the front.
 export const bottle = (made: Materials) => {
   const hero = new THREE.Group()
   const shapes = bottleShapes(128)
   const steel = paint("#dedbd6", {
+    name: "brushed",
     roughness: 0.26,
     metalness: 1,
     envMapIntensity: 1,
@@ -34,7 +37,10 @@ export const mug = (made: Materials) => {
     new THREE.Vector2(0.214, 0.42)
   ]
   group.add(
-    mesh(new THREE.LatheGeometry(side, 128), paint("#dedbd6", { roughness: 0.26, metalness: 1, envMapIntensity: 1 }))
+    mesh(
+      new THREE.LatheGeometry(side, 128),
+      paint("#dedbd6", { name: "brushed", roughness: 0.26, metalness: 1, envMapIntensity: 1 })
+    )
   )
   group.add(at(mesh(new THREE.CylinderGeometry(0.222, 0.218, 0.06, 128), made.orange), 0, 0.445, 0))
   const handle = mesh(new THREE.TorusGeometry(0.115, 0.022, 20, 64, Math.PI * 1.1), made.orange)
@@ -43,44 +49,90 @@ export const mug = (made: Materials) => {
   return group
 }
 
-const studio: Light = {
-  ...sunrise,
-  backdrop: new THREE.Color("#f3efe9"),
-  above: new THREE.Color("#e2dad0"),
-  haloPower: 0.12,
-  floor: new THREE.Color("#f3eee7"),
-  gloss: 0.16,
+// A sweep of white paper under a big soft lamp.
+const lit: Light = {
+  ...tide,
+  backdrop: new THREE.Color("#f4f2ef"),
+  above: new THREE.Color("#f4f2ef"),
+  haloPower: 0,
+  floor: new THREE.Color("#f4f2ef"),
+  gloss: 0,
+  sun: new THREE.Color("#fffaf2"),
   sunFrom: new THREE.Vector3(-0.7, 1.2, 0.9),
-  sunPower: 2.1,
-  skyPower: 1.5,
-  rimPower: 0.8,
+  sunPower: 1.5,
+  sunSize: 0.2,
+  sky: new THREE.Color("#ffffff"),
+  skyPower: 0.8,
+  rimPower: 0.5,
+  haze: [3.5, 7],
+  exposure: 1,
   vignette: 0,
-  bloom: 0.08
+  bloom: 0
 }
 
-export const products = ["bottle", "mug"] as const
-export type Product = (typeof products)[number]
+// Every product with a picture in the app, by the picture's name.
+export const portraits = [
+  ["bottle", "steelBottle"],
+  ["mug", "mug", "sage"],
+  ["tumbler", "tumbler", "teal"],
+  ["kettle", "kettle", "rust"],
+  ["jar", "jar", "navy"],
+  ["pot", "pot"],
+  ["lantern", "lantern"],
+  ["bowls", "bowls", "white"],
+  ["cooler", "cooler", "sage"],
+  ["drybag", "dryBag", "mustard"],
+  ["blanket", "blankets", "rust"],
+  ["flask", "flask", "sky"],
+  ["press", "canister", "sand"],
+  ["stove", "stove"],
+  ["headlamp", "headlamp"],
+  ["firstaid", "firstAid"]
+] as const satisfies readonly (readonly [string, KindName, Color?])[]
 
-export const product = (made: Materials, what: Product): Set3D => {
+// Each of them in turn, filling a square in the middle of the picture. The time says which.
+export const studio = (): Set3D => {
+  const made = materials()
+  const all = kinds(made)
   const group = new THREE.Group()
-  group.add(ground(made))
-  const subject = what === "bottle" ? bottle(made) : mug(made)
-  subject.rotation.y = what === "bottle" ? -0.12 : -0.35
-  group.add(subject)
-  const middle = what === "bottle" ? 0.5 : 0.24
-  const away = what === "bottle" ? 2.5 : 1.45
-  const shot: Shot = {
-    eye: new THREE.Vector3(0, middle + away * 0.14, away),
-    target: new THREE.Vector3(what === "bottle" ? 0 : 0.04, middle, 0),
-    fov: 28,
-    focus: away,
-    aperture: 0.004
+  const paper = mesh(
+    new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2),
+    paint("#e9e6e1", { name: "paper", roughness: 1 })
+  )
+  group.add(paper)
+  const subjects = portraits.map(([, kind, dye]) => {
+    const subject = single(all[kind], dye)
+    subject.rotation.y = -0.32
+    group.add(subject)
+    const box = new THREE.Box3().setFromObject(subject)
+    return { subject, middle: box.getCenter(new THREE.Vector3()), size: box.getSize(new THREE.Vector3()) }
+  })
+  const seen = (n: number) => {
+    const found = subjects[Math.round(n)]
+    if (!found) {
+      throw new Error(`There's no product ${n}`)
+    }
+    return found
   }
   return {
     group,
-    pose: () => undefined,
-    shot: () => shot,
-    light: () => studio,
+    pose: (n) => {
+      for (const each of subjects) {
+        each.subject.visible = each === seen(n)
+      }
+    },
+    shot: (n) => {
+      const { middle, size } = seen(n)
+      const away = Math.max(size.x * 0.95, size.y) * 2.5 + size.z / 2
+      return {
+        eye: new THREE.Vector3(middle.x, middle.y + away * 0.2, middle.z + away),
+        target: middle.clone(),
+        fov: 28,
+        focus: away,
+        aperture: 0.002
+      }
+    },
+    light: () => lit,
     reach: () => ({ center: new THREE.Vector3(0, 0.4, 0), radius: 1.2 })
   }
 }

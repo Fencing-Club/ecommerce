@@ -24,11 +24,12 @@ export const Axes = ({ t }: { t: number }) => {
     letterSpacing: "-0.02em",
     fontVariantNumeric: "tabular-nums",
     whiteSpace: "nowrap",
-    color: "#e4f0fa"
+    color: "#f3ece4",
+    textShadow: "0 2px 14px rgb(0 0 0 / 0.75)"
   }
   const top = place(axisTop)
   const [from, to] = rush.map(place)
-  const holidays = ramp(t, moments.lost[0] + 0.2, moments.lost[0] + 0.6)
+  const holidays = ramp(t, moments.holidays, moments.holidays + 0.4)
   return (
     <>
       <div

@@ -1,0 +1,265 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Your agent</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap");
+  * {
+    box-sizing: border-box;
+    margin: 0;
+  }
+  body {
+    width: 1120px;
+    height: 700px;
+    font: 500 24px/1.35 Geist;
+    letter-spacing: -0.02em;
+    color: #1f1b18;
+    background: #f8f4ee;
+    overflow: hidden;
+  }
+  .column {
+    width: 900px;
+    margin: 0 auto;
+  }
+  .ask {
+    padding-top: 176px;
+    text-align: center;
+  }
+  .ask h1 {
+    font: 600 54px/1.1 Geist;
+    letter-spacing: -0.045em;
+  }
+  .composer {
+    margin-top: 40px;
+    height: 196px;
+    padding: 26px 30px;
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    border-radius: 30px;
+    background: #ffffff;
+    border: 1.5px solid #e4dacd;
+    box-shadow: 0 24px 60px rgb(90 60 30 / 0.1);
+  }
+  .tool {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 18px 8px 8px;
+    border-radius: 99px;
+    background: #f3ece2;
+    font-size: 21px;
+  }
+  .app {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: #c93c00;
+  }
+  .app svg {
+    width: 22px;
+    height: 22px;
+  }
+  .send {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border-radius: 99px;
+    background: #1f1b18;
+  }
+  .send svg {
+    width: 26px;
+    height: 26px;
+  }
+  svg {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  #answered {
+    padding-top: 30px;
+  }
+  .said {
+    width: fit-content;
+    margin-left: auto;
+    padding: 17px 28px 19px;
+    border-radius: 28px;
+    background: #eadfd0;
+    font-size: 27px;
+  }
+  .reply {
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 27px;
+  }
+  .card {
+    border-radius: 26px;
+    background: #ffffff;
+    border: 1.5px solid #e4dacd;
+  }
+  .order {
+    margin-top: 18px;
+    padding: 20px 24px 22px;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font: 600 30px/1.2 Geist;
+    letter-spacing: -0.035em;
+  }
+  .head small,
+  .item small,
+  .ship small {
+    font: 500 20px/1.3 Geist;
+    letter-spacing: -0.015em;
+    color: #6b6b6b;
+  }
+  .head b {
+    margin-left: auto;
+    font: inherit;
+  }
+  .items {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px 18px;
+  }
+  .item {
+    height: 86px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font: 600 24px/1.25 Geist;
+    letter-spacing: -0.03em;
+  }
+  .item img {
+    width: 86px;
+    height: 86px;
+    border-radius: 16px;
+  }
+  .item small {
+    display: block;
+  }
+  .state {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 18px 8px 8px;
+    border-radius: 99px;
+    background: #dcf7e5;
+    color: #14532d;
+    font: 600 21px/1.3 Geist;
+  }
+  .tick {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 99px;
+    background: #16a34a;
+  }
+  .tick svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 3.2;
+  }
+  .ships {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .ship {
+    padding: 16px 24px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font: 600 26px/1.25 Geist;
+    letter-spacing: -0.03em;
+  }
+  .ship small {
+    display: block;
+  }
+  [hidden] {
+    display: none;
+  }
+</style>
+<template id="app">
+  <span class="app"
+    ><svg viewBox="0 0 24 24">
+      <path
+        d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"
+      />
+      <path d="m3.3 7 8.7 5 8.7-5" />
+      <path d="M12 22V12" /></svg
+  ></span>
+</template>
+<template id="tick">
+  <span class="tick"
+    ><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg
+  ></span>
+</template>
+<section class="column ask" id="asking">
+  <h1>What can I do for you?</h1>
+  <div class="composer" data-mark="composer">
+    <span class="tool"><i data-use="app"></i>Copacker connected</span>
+    <span class="send" data-mark="send"
+      ><svg viewBox="0 0 24 24" style="stroke: #ffffff"><path d="M12 19V5m-7 7 7-7 7 7" /></svg
+    ></span>
+  </div>
+</section>
+<section class="column" id="answered" hidden>
+  <p class="said" data-mark="said">Reorder anything that’s about to run out.</p>
+  <p class="reply" data-mark="reply">
+    <i data-use="app"></i>These six products run out first, so I’ve planned an order.
+  </p>
+  <article class="card order" data-mark="order">
+    <div class="head">
+      <span>PO-1042</span>
+      <span class="state" data-mark="sent"><i data-use="tick"></i>Sent to Shenzhen Metalworks</span>
+      <b data-mark="total">$23,742</b>
+    </div>
+    <div class="items"></div>
+  </article>
+  <div class="ships">
+    <article class="card ship" data-mark="fba">
+      <span>FBA shipment<small>1,320 units</small></span>
+      <span class="state"><i data-use="tick"></i>Set up</span>
+    </article>
+    <article class="card ship" data-mark="awd">
+      <span>AWD US shipment<small>3,900 units</small></span>
+      <span class="state"><i data-use="tick"></i>Set up</span>
+    </article>
+  </div>
+</section>
+<script>
+  const items = [
+    ["bottle", "Steel Bottle", "2,520"],
+    ["mug", "Trail Mug", "660"],
+    ["tumbler", "Steel Tumbler", "720"],
+    ["kettle", "Camp Kettle", "360"],
+    ["jar", "Food Jar", "600"],
+    ["pot", "Cook Pot", "360"]
+  ]
+  document.querySelector(".items").innerHTML = items
+    .map(
+      ([picture, name, units], i) =>
+        `<div class="item" data-mark="item${i}"><img src="/film/${picture}.jpg" alt="" /><span>${name}<small>${units} units</small></span></div>`
+    )
+    .join("")
+  for (const spot of document.querySelectorAll("[data-use]")) {
+    spot.replaceWith(document.getElementById(spot.dataset.use).content.cloneNode(true))
+  }
+  if (location.hash === "#answered") {
+    document.getElementById("asking").hidden = true
+    document.getElementById("answered").hidden = false
+  }
+</script>

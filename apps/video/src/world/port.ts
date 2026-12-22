@@ -20,9 +20,10 @@ import {
   slab,
   words
 } from "./kit"
-import { berth, box, ribbed, tones } from "./ship"
+import { box, containerShape, doorShape, openShape, steelBox } from "./props"
+import { berth, tones } from "./ship"
 
-// The quay beside the ship, at the ship's own scale. The order's 160 cartons part into the three warehouses they're
+// The quay beside the ship, at the ship's own scale. The order's cartons part into the three warehouses they're
 // going to, and slide into a container each. Then the first is lifted aboard, to its place on the ship.
 
 const { parts, loads, lifts } = moments
@@ -42,8 +43,8 @@ const middle = berth[0]
 
 // Every carton: which warehouse it's bound for and its place in that block, and in the wall they all start in.
 const tall = 5
-const across = [3, 4, 3]
-const deep = [3, 2, 5]
+const across = [3, 4, 4]
+const deep = [5, 4, 6]
 const cartons = networks.flatMap((_, block) => {
   const columns = across[block] ?? 1
   return Array.from({ length: columns * (deep[block] ?? 1) * tall }, (_unused, i) => ({
@@ -53,7 +54,7 @@ const cartons = networks.flatMap((_, block) => {
     layer: Math.floor(i / (columns * tall))
   }))
 })
-const start = [middle - 3.5 * w, middle, middle + 3.5 * w] as const
+const start = [middle - 4 * w, middle - 0.5 * w, middle + 3.5 * w] as const
 const front = doors + 1.35
 
 // The top of a warehouse's container, for its sign.
@@ -97,19 +98,24 @@ export const port = (made: Materials) => {
   concrete.repeat.set(24, 7)
   const deck = mesh(
     new THREE.PlaneGeometry(72, 21).rotateX(-1.5708),
-    paint("#ffffff", { map: concrete, roughness: 0.85 })
+    paint("#ffffff", { name: "concrete", map: concrete, roughness: 0.85 })
   )
   group.add(at(deck, middle, quay, 3.7 + 10.5))
   group.add(
-    at(mesh(new THREE.BoxGeometry(72, 3, 0.4), paint("#4c4038", { roughness: 0.9 })), middle, quay - 1.52, 3.75)
+    at(
+      mesh(new THREE.BoxGeometry(72, 3, 0.4), paint("#4c4038", { name: "concrete", roughness: 0.9 })),
+      middle,
+      quay - 1.52,
+      3.75
+    )
   )
-  const yellow = paint("#f2b33a", { roughness: 0.7 })
+  const yellow = paint("#f2b33a", { name: "painted", roughness: 0.7 })
   for (const z of [4.35, 11.2]) {
     group.add(at(mesh(new THREE.BoxGeometry(72, 0.006, 0.07), yellow), middle, quay + 0.002, z))
   }
 
   // Two cranes astride the quay.
-  const steel = paint("#2f5468", { roughness: 0.5, envMapIntensity: 0.4 })
+  const steel = paint("#2f5468", { name: "painted", roughness: 0.5, envMapIntensity: 0.4 })
   for (const x of [middle - 6.4, middle + 7.4]) {
     const crane = new THREE.Group()
     for (const side of [-1.1, 1.1]) {
@@ -126,8 +132,7 @@ export const port = (made: Materials) => {
   }
 
   // More containers, waiting along the quay.
-  const paintwork = ribbed()
-  const shape = new THREE.BoxGeometry(box.long, box.tall, box.wide).translate(0, box.tall / 2, 0)
+  const shape = containerShape()
   const waiting = Array.from({ length: 2 }, (_, side) =>
     Array.from({ length: 5 }, (_unused, column) =>
       Array.from({ length: 2 }, (_other, row) =>
@@ -139,7 +144,7 @@ export const port = (made: Materials) => {
       )
     )
   ).flat(3)
-  const yard = crowd(shape, paintwork("#ffffff"), waiting.length)
+  const yard = crowd(shape, steelBox("#ffffff"), waiting.length)
   waiting.forEach((spot, i) => {
     yard.setMatrixAt(i, posed(spot))
     yard.setColorAt(i, new THREE.Color(tones[Math.floor(chance(i, 9) * tones.length)]))
@@ -147,25 +152,28 @@ export const port = (made: Materials) => {
   group.add(yard)
 
   // The three containers, doors open to the front.
-  const orange = paintwork("#f04e06")
-  const inside = paint("#c98a5a", { roughness: 0.8, envMapIntensity: 0.2 })
-  const planks = paint("#9a6b43", { roughness: 0.85 })
-  const bar = paint("#ffd9c2", { roughness: 0.5 })
+  const orange = steelBox("#e34603")
+  const planks = paint("#9a6b43", { name: "wood", roughness: 0.85 })
+  const lining = paint("#8f8a80", { name: "painted", roughness: 0.7 })
+  const shell = openShape()
+  const door = doorShape()
   const name = words("RIDGELINE", { color: "#ffffff", weight: 700, spacing: 0.02 })
   const number = words("PO-1042", { color: "#ffffff", weight: 600, spacing: 0.02 })
   const containers = networks.map((_, i) => {
     const each = new THREE.Group()
-    const wall = 0.03
+    const steel = mesh(shell, orange)
+    // Its open end faces the front.
+    steel.rotation.y = -Math.PI / 2
+    const inside = [-1, 1].map((side) => {
+      const wall = mesh(new THREE.PlaneGeometry(box.long - 0.1, box.tall - 0.1), lining)
+      wall.rotation.y = (-side * Math.PI) / 2
+      return at(wall, side * (box.wide / 2 - 0.034), box.tall / 2, 0)
+    })
     each.add(
-      at(mesh(new THREE.BoxGeometry(box.wide, floor, box.long), planks), 0, floor / 2, 0),
-      at(mesh(new THREE.BoxGeometry(box.wide, wall, box.long), orange), 0, box.tall - wall / 2, 0),
-      at(mesh(new THREE.BoxGeometry(box.wide, box.tall, wall), inside), 0, box.tall / 2, -box.long / 2 + wall / 2)
+      steel,
+      ...inside,
+      at(mesh(new THREE.BoxGeometry(box.wide - 0.06, 0.02, box.long - 0.06), planks), 0, floor - 0.01, 0)
     )
-    for (const side of [-1, 1]) {
-      const long = mesh(new THREE.BoxGeometry(box.long, box.tall, wall), orange)
-      long.rotation.y = Math.PI / 2
-      each.add(at(long, side * (box.wide / 2 - wall / 2), box.tall / 2, 0))
-    }
     // What's painted down the side that faces the front once it's turned.
     const sign = at(sheet(name.texture, 0.42 * name.ratio, 0.42, { roughness: 0.5 }), 0, box.tall * 0.56, 0)
     const under = at(sheet(number.texture, 0.2 * number.ratio, 0.2, { roughness: 0.5 }), 0, box.tall * 0.24, 0)
@@ -174,21 +182,16 @@ export const port = (made: Materials) => {
     print.rotation.y = Math.PI / 2
     each.add(at(print, box.wide / 2 + 0.012, 0, 0))
     const leaves = [-1, 1].map((side) => {
-      const hinge = at(new THREE.Group(), side * (box.wide / 2), 0, box.long / 2)
+      const hinge = at(new THREE.Group(), side * (box.wide / 2 - 0.004), 0, box.long / 2 - 0.028)
       const leaf = new THREE.Group()
-      leaf.add(
-        at(mesh(new THREE.BoxGeometry(box.wide / 2, box.tall, wall), orange), (-side * box.wide) / 4, box.tall / 2, 0)
-      )
-      for (const x of [0.14, 0.34]) {
-        leaf.add(
-          at(mesh(new THREE.CylinderGeometry(0.012, 0.012, box.tall * 0.94, 10), bar), -side * x, box.tall / 2, 0.03)
-        )
-      }
+      const panel = mesh(door, orange)
+      panel.scale.x = -side
+      leaf.add(panel)
       hinge.add(leaf)
       each.add(hinge)
       return { leaf, side }
     })
-    const glow = new THREE.PointLight("#ffdcb4", 1.3, 2.4, 1.5)
+    const glow = new THREE.PointLight("#ffe9cf", 0.16, 2.4, 1.5)
     glow.position.set(0, box.tall * 0.86, box.long / 2 - 0.35)
     each.add(glow)
     group.add(each)

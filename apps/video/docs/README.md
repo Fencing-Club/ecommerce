@@ -16,31 +16,32 @@ Remotion is free for individuals and companies of up to three employees. A large
 
 ## The film
 
-Under two minutes, 16:9 at 60 fps, on a 120 BPM grid (a beat every half second, a bar every 2). It follows one product, a
-seller's best-seller, from selling out to never running out again. Every feature is something that happens to it, told
-to the seller in the second person. The film goes where the bottle goes: the seller's desk, the factory, the port, the
-sea, a customer's doorstep and Amazon's warehouse. The app's pages face the camera and fill the picture with the part
-being talked about. Sections cut on something both share: the bottle, its carton or its container.
+About two minutes, 16:9 at 60 fps, on a 120 BPM grid (a beat every half second, a bar every 2). It's told to the seller in
+the second person. It opens on their best-seller running out, then pulls back to everything else they sell, since
+Copacker helps most with hundreds of products. From there one supplier's order, of several products, goes all the way
+through. Two rules hold throughout: nothing is shown before the voice names it, and every number and page agrees.
 
-| Section  | What it shows                                                                                           |
-| -------- | ------------------------------------------------------------------------------------------------------- |
-| Seller   | The best-seller on the seller's desk                                                                    |
-| Listings | A day's sales on the desk's screen: the seller's own store and Amazon, side by side                     |
-| Selling  | All of its stock, selling down to nothing                                                               |
-| Sold out | The days it takes to restock, a factory and a ship to scale with the days of stock left                 |
-| Reveal   | Copacker's logo lands and the shelves refill                                                            |
-| Connect  | Amazon, Shopify and eBay connected at the desk, then every unit sold and every unit left                |
-| Forecast | The day it runs out, the day to reorder, the Restock page's lost sales, and the order in time           |
-| Reorder  | One click writes the purchase order, and one more sends it                                              |
-| Packing  | The factory packs a case and fills in the packing list                                                  |
-| Labels   | A carton refused for its weight, the next one meeting FBA's and AWD's requirements, and its labels      |
-| Split    | The port: a container each for FBA, AWD and GWD in China, and the first lifted aboard                   |
-| Voyage   | The container at sea, with every update from the supplier and forwarder                                 |
-| Doorstep | A customer's order arrives                                                                              |
-| Profit   | Amazon's warehouse: sales as stacks of coins, each cost taking its share, and what's left               |
-| Agents   | The desk at night: one agent is asked to restock, and plans, sends and ships the order, each in its set |
-| Stocked  | The same shelves, selling and refilling                                                                 |
-| End card | "Restocking, handled." and the call to action                                                           |
+| Section  | What it shows                                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------------------ |
+| Seller   | The best-seller on the seller's desk                                                                         |
+| Listings | A day's sales on the desk's screen: the seller's own store and Amazon, side by side                          |
+| Selling  | All of its stock, selling down to nothing                                                                    |
+| Sold out | The days it takes to restock, a factory and a ship to scale with the days of stock left                      |
+| Hundreds | A wall of everything the seller sells, each product running out on its own date                              |
+| Reveal   | Copacker's logo lands, the shelves fill, and what's due to be reordered lights up                            |
+| Connect  | Amazon, Shopify and eBay connected at the desk, then every unit sold and every unit left                     |
+| Forecast | The day a product runs out, the day to reorder, how many, the sales lost by ordering late, and the holidays  |
+| Reorder  | One click writes a purchase order for everything due from a supplier, and one more sends it                  |
+| Shipment | The first check: the order becomes a shipment for each Amazon network, checked against what each one accepts |
+| Rules    | Amazon's dock doors: AWD's one SKU per carton, GWD's no oversize items, and the limits all three set         |
+| Packing  | The second check: the supplier fills in the packing list, and a carton packed too heavy is refused           |
+| Split    | The port: a container each for FBA, AWD and GWD, and the first lifted aboard                                 |
+| Voyage   | The container at sea, with every update from the supplier and forwarder                                      |
+| Doorstep | A customer's order arrives                                                                                   |
+| Profit   | Amazon's warehouse: sales as stacks of coins, each cost taking its share, and what's left                    |
+| Agents   | The desk at night: an agent is asked to restock, and plans, sends and ships the order                        |
+| Stocked  | The wall of shelves again, all of it in stock                                                                |
+| End card | "Restocking, handled." and the call to action                                                                |
 
 `src/timeline.ts` holds the sections, the voiceover cues and every moment something happens; the sets, the words, the
 score and the sound effects all read their timing from it. `src/film.tsx` puts the picture, the words and the sound

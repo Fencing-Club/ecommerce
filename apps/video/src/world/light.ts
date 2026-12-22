@@ -7,16 +7,16 @@ const color = (value: string) => new THREE.Color(value)
 // The film's chapters, each in its own light: the best-seller at night, the stores by the sea, the alarm when it sells
 // out, and Copacker coming up like the sun.
 
-// Deep sea green, which makes steel, card and orange stand out.
+// A big, bright warehouse: cool gray, with warm sun across it, which steel, card and orange stand out in.
 export const tide: Light = {
-  backdrop: color("#3f8f92"),
-  above: color("#0d3b45"),
-  halo: color("#a9e4d4"),
-  haloPower: 0.55,
+  backdrop: color("#8b9aa0"),
+  above: color("#3b474d"),
+  halo: color("#f3ead9"),
+  haloPower: 0.35,
   haloAt: new THREE.Vector3(0, 2, -30),
   haloSize: 0.5,
-  floor: color("#2f7479"),
-  gloss: 0.42,
+  floor: color("#747b7d"),
+  gloss: 0.6,
   rim: color("#ffe2c4"),
   rimPower: 1.6,
   rimFrom: new THREE.Vector3(0.9, 0.8, -1),
@@ -24,10 +24,10 @@ export const tide: Light = {
   sunPower: 2.7,
   sunFrom: new THREE.Vector3(-0.75, 1.15, 0.62),
   sunSize: 0.075,
-  sky: color("#cfeceb"),
-  skyPower: 1.05,
+  sky: color("#e6edee"),
+  skyPower: 0.8,
   reflections: 1,
-  haze: [14, 50],
+  haze: [22, 90],
   exposure: 1.04,
   vignette: 0.32,
   bloom: 0.24
@@ -64,21 +64,21 @@ export const vivid: Light = {
   gloss: 0.4
 }
 
-// After dark: ink blue, for things that glow.
+// After dark: charcoal, for things that glow.
 export const ink: Light = {
   ...tide,
-  backdrop: color("#17242f"),
-  above: color("#070b10"),
-  halo: color("#35617a"),
-  haloPower: 0.7,
-  haloSize: 0.7,
-  floor: color("#131d26"),
+  backdrop: color("#1d2327"),
+  above: color("#0a0d0f"),
+  halo: color("#7a6a58"),
+  haloPower: 0.35,
+  haloSize: 0.45,
+  floor: color("#2c3135"),
   gloss: 0.6,
   rim: color("#ffb27a"),
   rimPower: 2.4,
   sun: color("#ffe6cd"),
   sunPower: 1.9,
-  sky: color("#8fb0c4"),
+  sky: color("#b9c4ca"),
   skyPower: 0.5,
   reflections: 0.8,
   vignette: 0.42,
@@ -110,16 +110,16 @@ export const night: Light = {
   bloom: 0.5
 }
 
-// The same room gone wrong: red, and falling away into black.
+// The warehouse gone wrong: the lamps down, and a red glow at the back of it.
 export const alarm: Light = {
   ...night,
-  backdrop: color("#3a0a05"),
-  above: color("#0a0201"),
-  halo: color("#ff3a1c"),
+  backdrop: color("#241816"),
+  above: color("#0b0808"),
+  halo: color("#e0341a"),
   haloPower: 0.5,
   haloSize: 0.7,
-  floor: color("#3a0f0a"),
-  gloss: 0.75,
+  floor: color("#4b403c"),
+  gloss: 0.8,
   rim: color("#ff4a30"),
   rimPower: 2,
   sun: color("#ff4a30"),
