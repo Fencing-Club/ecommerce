@@ -61,6 +61,10 @@ export const Figure = ({
     >
       {value}
     </div>
-    <div style={{ marginTop: 10, fontSize: 30, color: quiet }}>{label}</div>
+    <div
+      style={{ marginTop: 14, fontSize: 56, fontWeight: 500, lineHeight: 1.1, letterSpacing: "-0.02em", color: quiet }}
+    >
+      {label}
+    </div>
   </div>
 )

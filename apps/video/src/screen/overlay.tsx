@@ -75,8 +75,8 @@ const Opening = ({ t }: { t: number }) => {
         align="center"
         style={centered}
       />
-      <Card t={t} from={selling.from + 0.1} to={selling.to} style={{ left: 110, bottom: 110, width: 470 }}>
-        <Figure value={count(left)} label="in stock" size={140} color={left < 260 ? brand.danger : brand.ink} />
+      <Card t={t} from={selling.from + 0.1} to={selling.to} style={{ left: 110, bottom: 110, width: 540 }}>
+        <Figure value={count(left)} label="bottles in stock" size={140} color={left < 260 ? brand.danger : brand.ink} />
       </Card>
     </>
   )
@@ -84,12 +84,11 @@ const Opening = ({ t }: { t: number }) => {
 
 const SoldOut = ({ t }: { t: number }) => (
   <>
-    <Scrim shown={ramp(t, said("restock", 0.16) - 0.3, said("restock", 0.16))} tall={380} />
+    <Scrim shown={ramp(t, moments.made[0] + 0.1, moments.made[0] + 0.4)} tall={380} />
     <Headline
       t={t}
-      from={said("restock", 0.16)}
+      from={moments.made[0] + 0.4}
       to={moments.whole - 0.3}
-      at={[0.16, 0.46, 0.86, 1.34, 1.68].map((word) => said("restock", word))}
       lines={[`Getting more takes ${leadTime} days.`]}
       size={132}
       color="#fff3ee"
