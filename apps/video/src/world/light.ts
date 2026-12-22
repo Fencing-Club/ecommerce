@@ -120,18 +120,6 @@ export const alarm: Light = {
   vignette: 0.75
 }
 
-// The app after dark, with something wrong.
-export const warning: Light = {
-  ...ink,
-  backdrop: color("#5a160c"),
-  above: color("#1a0503"),
-  halo: color("#d8401f"),
-  haloPower: 0.6,
-  floor: color("#3d0f08"),
-  rim: color("#ff8a5c"),
-  vignette: 0.26
-}
-
 // Between two lights.
 export const blend = (a: Light, b: Light, x: number): Light => {
   if (x <= 0) {

@@ -20,10 +20,15 @@ Remotion is free for individuals and companies of up to three employees. A large
 
 ## The film
 
-About two minutes, 16:9 at 60 fps, on a 120 BPM grid (a beat every half second, a bar every 2). It's told to the seller in
+Just under three minutes, 16:9 at 60 fps, on a 120 BPM grid (a beat every half second, a bar every 2). It's told to the seller in
 the second person. It opens on their best-seller running out, then pulls back to everything else they sell, since
 Copacker helps most with hundreds of products. From there one supplier's order, of several products, goes all the way
-through. Two rules hold throughout: nothing is shown before the voice names it, and every number and page agrees.
+through. A few rules hold throughout:
+
+- Nothing is shown before the voice names it, and every number and page agrees.
+- A scene stays until its line has been said and there's been a moment to take it in. No line runs over a cut.
+- There's one thing to read at a time, and it stays up long enough to read twice. The film doesn't burn in
+  captions, since they'd compete with it; `pnpm --filter video subtitles` writes them for a player to switch on.
 
 | Section  | What it shows                                                                                                |
 | -------- | ------------------------------------------------------------------------------------------------------------ |
@@ -32,12 +37,12 @@ through. Two rules hold throughout: nothing is shown before the voice names it, 
 | Selling  | All of its stock, selling down to nothing                                                                    |
 | Sold out | The days it takes to restock, a factory and a ship to scale with the days of stock left                      |
 | Hundreds | A wall of everything the seller sells, each product running out on its own date                              |
-| Reveal   | Copacker's logo lands, the shelves fill, and what's due to be reordered lights up                            |
-| Connect  | Amazon, Shopify and eBay connected at the desk, then every unit sold and every unit left                     |
+| Reveal   | A carton with Copacker's logo lands, the shelves fill, and what's due to be reordered lights up                            |
+| Connect  | Amazon, Shopify and eBay connected at the desk, then the units left going down                             |
 | Forecast | The day a product runs out, the day to reorder, how many, the sales lost by ordering late, and the holidays  |
 | Reorder  | One click writes a purchase order for everything due from a supplier, and one more sends it                  |
-| Shipment | The first check: the order becomes a shipment for each Amazon network, checked against what each one accepts |
-| Rules    | Amazon's dock doors: AWD's one SKU per carton, GWD's no oversize items, and the limits all three set         |
+| Shipment | The order becomes a shipment for each Amazon network                                                         |
+| Rules    | The first check, at Amazon's dock doors: AWD's one SKU per carton, GWD's no oversize items, and the limits all three set         |
 | Packing  | The second check: the supplier fills in the packing list, and a carton packed too heavy is refused           |
 | Split    | The port: a container each for FBA, AWD and GWD, and the first lifted aboard                                 |
 | Voyage   | The container at sea, with every update from the supplier and forwarder                                      |
@@ -45,7 +50,7 @@ through. Two rules hold throughout: nothing is shown before the voice names it, 
 | Profit   | Amazon's warehouse: sales as stacks of coins, each cost taking its share, and what's left                    |
 | Agents   | The desk at night: an agent is asked to restock, and plans, sends and ships the order                        |
 | Stocked  | The wall of shelves again, all of it in stock                                                                |
-| End card | "Restocking, handled." and the call to action                                                                |
+| End card | The logo's carton, "Restocking, handled." and the call to action                                                                |
 
 `src/timeline.ts` holds the sections, the voiceover cues and every moment something happens; the sets, the words, the
 score and the sound effects all read their timing from it. `src/film.tsx` puts the picture, the words and the sound
@@ -70,8 +75,10 @@ together.
   set as a window, and `src/screen/shots.tsx` lays pieces of one over the picture. Photograph them again when those
   pages change, with Storybook running: `node scripts/screens.ts http://127.0.0.1:<port> [name…]`.
 - `src/screen/` is everything written over the picture. Headlines are large enough to read in a small player, `pin.tsx`
-  holds a label to a place in the 3D world, `axes.tsx` writes the forecast graph's axes, and `captions.tsx` lights each
-  word as it's spoken, except on the end card, which already spells its line out.
+  holds a label to a place in the 3D world, `axes.tsx` writes the forecast graph's axes, and `type.tsx` sets the headlines.
+- `src/logo.ts` holds Copacker's logo: the name packed into a square, printed on the carton that lands in the reveal and
+  on the end card, and the C alone for small marks. The app still shows an icon in its place, so `scripts/screens.ts`
+  puts the C there as it photographs a page.
 - `src/data.ts` holds the demo business, the same brand, partners and products as the landing page's pictures of the
   app. Its numbers all agree with each other, so change them together.
 - No JSX may run while a module loads (in a top-level constant, say): with TypeScript 7 the bundler compiles JSX to
@@ -81,13 +88,16 @@ together.
 ## Voice and music
 
 - The voiceover is Mark (`1SM7GgM6IMuvQlz2BwM3`), from ElevenLabs' voice library, on Eleven v3. `src/voiceover.ts` holds each line's
-  caption and the spelling the voice reads ("Co-packer", "sixty days"), with the same number of words so captions can
-  follow the voice word by word.
+  caption and the spelling the voice reads ("Co-packer", "sixty days"), with the same number of words so subtitles can
+  follow the voice.
 - It's one read of the whole script, so the voice carries from line to line; lines recorded on their own each start
   over, and sound odd together. `pnpm --filter video record <voice id> [seed]` records it into `public/voiceover.mp3`,
   and where each line and word falls into `src/voiceover-takes.json`; `voices` and `audition <voice id>...` list and
   compare voices. They read `ELEVENLABS_API_KEY` from `apps/video/.env`. A new read has its own pace, so move the
   timeline's cues and moments onto its words.
+- Left alone, Eleven v3 reads too fast for a film that shows what it's saying, and its speed setting hardly changes that.
+  Asking for a slow read, with each line set apart, does. The pace still differs from seed to seed, so record a few and
+  keep a calm one.
 - The script talks to a seller in whole sentences: each one says what happens, why it matters or what to do next, so it
   makes sense without the picture.
 - Eleven v3 now and then drops a word. `record` checks the read with ElevenLabs' speech to text and does it again if a
@@ -96,7 +106,7 @@ together.
   falls behind, it jumps a clip that starts late forward to catch up, cutting off its first words; a track that's
   already playing doesn't get cut. Judge the final sound from a render all the same.
 - The score is one take from ElevenLabs Music (`scripts/compose.ts`), kept as `public/music/score.mp3` and cut to the
-  story by `scripts/score.ts`: it falls to its quiet bass when the last bottle sells, drops with the logo, thins out under the agents and
+  story by `scripts/score.ts`: it falls to its quiet bass when the last bottle sells, drops with the logo, goes quiet for the agents and
   drops again when everything is back in stock. Both run at 120 BPM, so every cut falls on a bar.
 - The sound effects come from two places. Real places, machines, cardboard and paper are cut from a licensed sound
   library by `scripts/library.ts`, which says which recording and which seconds. The license covers the finished film but

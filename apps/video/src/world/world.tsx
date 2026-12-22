@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react"
 import { continueRender, delayRender, getRemotionEnvironment } from "remotion"
 import { fontsReady } from "../theme"
-import { fps, scene, type Section } from "../timeline"
+import { fps, type Section, sectionAt } from "../timeline"
 import { Cinema } from "./cinema"
 import { docks } from "./docks"
 import { doorstep } from "./doorstep"
@@ -76,14 +76,13 @@ export const World = ({ t, samples }: { t: number; samples: number }) => {
     }
     world.current ??= staged(canvas.current)
     const { cinema, sets } = world.current
-    const { section, at } = scene(t)
-    const set = sets[section]
+    const set = sets[sectionAt(t)]
     for (const other of Object.values(sets)) {
       other.group.visible = other === set
     }
     const moments = samples >= 24 ? 8 : 1
     cinema.shoot(
-      at,
+      t,
       (moment) => {
         set.pose(moment)
         return { shot: set.shot(moment), light: set.light(moment), reach: set.reach(moment) }

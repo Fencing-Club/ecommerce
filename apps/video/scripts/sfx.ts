@@ -120,17 +120,16 @@ play("stack", moments.made[0] + 0.12, { gain: 0.5, room: 0.3, speed: 0.72 })
 play("factory", moments.made[0], { gain: 0.2, length: 2.6, fade: [0.3, 0.8] })
 turn(moments.shipped[0] - 0.05, 0.3)
 play("stack", moments.shipped[0] + 0.12, { gain: 0.5, pan: 0.3, room: 0.3, speed: 0.66 })
-play("sea", moments.shipped[0], { gain: 0.26, length: 3.4, fade: [0.4, 0.9] })
+play("sea", moments.shipped[0], { gain: 0.26, length: moments.whole - moments.shipped[0] + 0.3, fade: [0.4, 0.9] })
 play("horn", moments.shipped[0] + 0.35, { gain: 0.18, pan: 0.3, room: 0.4, length: 1.6, fade: [0.05, 0.7] })
 play("surge", moments.slides[1], { gain: 0.28, speed: 1.4, peaks: true, fade: [0.3, 0.05] })
 play("stop", moments.slides[1], { gain: 0.6, speed: 0.8, length: 1.4, fade: [0, 0.8] })
 
-// Back from the one bottle to every shelf, going dark one after another, each with its own wait. Then the logo lands and
-// they fill, and what's due lights up.
+// Back from the one bottle to every shelf, going dark one after another. Then the logo lands and they fill, and what's
+// due lights up.
 around("warehouse", sections.hundreds.from, moments.lands, 0.16)
 play("sweep", moments.wide[0] + 0.5, { gain: 0.3, speed: 0.5, peaks: true, room: 0.3 })
-many(22, moments.runOut, (time) => play("pop", time, { gain: 0.15, pan: side(), speed: 0.62 * vary(0.12) }))
-play("tally", moments.waits, { gain: 0.16, length: 1.2, fade: [0.1, 0.5] })
+many(16, moments.runOut, (time) => play("pop", time, { gain: 0.15, pan: side(), speed: 0.62 * vary(0.12) }))
 play("land", moments.lands, { gain: 0.95, room: 0.5 })
 play("bloom", moments.lands + 0.05, { gain: 0.4, fade: [0.05, 0.6] })
 many(16, [moments.lands + 0.3, moments.lands + 1.9], (time, x) =>
@@ -138,14 +137,14 @@ many(16, [moments.lands + 0.3, moments.lands + 1.9], (time, x) =>
 )
 play("check", moments.due, { gain: 0.32, room: 0.3 })
 
-// The stores, their orders running in, and each new one on the page.
+// The stores, their orders running in, and the units left going down.
 turn(sections.connect.from)
 for (const [i, time] of moments.stores.entries()) {
   play("tile", time, { gain: 0.62, pan: (i - 1) * 0.4, room: 0.2, speed: 1 - i * 0.04 })
 }
 play("parcels", moments.stores[2] + 0.2, { gain: 0.18, length: 1.8, fade: [0.2, 0.6] })
-play("panel", moments.sales, { gain: 0.42, length: 0.9, fade: [0, 0.4] })
-for (let time = moments.sales + 0.5; time < sections.connect.to - 0.1; time += 0.32) {
+play("panel", moments.stock, { gain: 0.42, length: 0.9, fade: [0, 0.4] })
+for (let time = moments.stock + 0.6; time < sections.connect.to - 0.1; time += 0.5) {
   play("pop", time, { gain: 0.17, pan: 0.2, speed: vary(0.12) })
 }
 
@@ -156,9 +155,7 @@ play("stack", moments.runsOut + 0.05, { gain: 0.4, pan: 0.2, speed: 0.8, room: 0
 play("pop", moments.orderBy + 0.1, { gain: 0.42, pan: -0.4 })
 play("check", moments.howMany, { gain: 0.36, pan: -0.4, room: 0.3 })
 play("tally", moments.lost[0], { gain: 0.32, length: moments.lost[1] - moments.lost[0], fade: [0.1, 0.05] })
-play("cut", moments.warned[0], { gain: 0.42, peaks: true })
-play("warning", moments.warned[0] + 0.1, { gain: 0.45, room: 0.2 })
-turn(moments.warned[1])
+play("warning", moments.lost[1], { gain: 0.3, room: 0.2 })
 play("arc", moments.flight[0], { gain: 0.38, pan: -0.2 })
 play("parcel", moments.arrives, { gain: 0.55, pan: 0.3, room: 0.2, peaks: true })
 play("glow", moments.holidays, { gain: 0.26, pan: 0.2, room: 0.4 })
@@ -166,7 +163,7 @@ play("glow", moments.holidays, { gain: 0.26, pan: 0.2, room: 0.4 })
 // Everything due is lit, one click writes the order, and one more sends it.
 turn(sections.reorder.from, 0.26)
 for (let i = 0; i < 6; i++) {
-  play("pop", sections.reorder.from + 0.15 + i * 0.11, { gain: 0.18, speed: 0.9 + i * 0.05 })
+  play("pop", moments.needed + i * 0.13, { gain: 0.18, speed: 0.9 + i * 0.05 })
 }
 play("click", moments.press, { gain: 0.4, peaks: true })
 play("printing", moments.lines[0] - 0.05, { gain: 0.42, length: 1.15, fade: [0.02, 0.1] })
@@ -176,13 +173,9 @@ play("check", moments.sent + 0.2, { gain: 0.36, room: 0.3 })
 play("paper", moments.paper, { gain: 0.55, pan: 0.3 })
 play("flying", moments.leaves + 0.25, { gain: 0.75, pan: 0.5, peaks: true })
 
-// The order becomes shipments, and each network's rules are ticked off.
+// The order becomes a shipment for each network.
 turn(sections.shipment.from, 0.26)
 play("panel", moments.planned, { gain: 0.42, length: 0.9, fade: [0, 0.4] })
-play("sweep", moments.checks + 0.1, { gain: 0.3, speed: 0.8, peaks: true })
-for (let i = 0; i < 6; i++) {
-  play("pop", moments.checks + 0.44 + i * 0.13, { gain: 0.2, pan: -0.2, speed: 1 + i * 0.05 })
-}
 
 // Amazon's three warehouses: the mixed carton sorted, the oversize one moved, and the three limits.
 turn(sections.rules.from)
@@ -234,7 +227,7 @@ play("crane", moments.lifts - 0.1, { gain: 0.5, pan: -0.3, length: 1.6, fade: [0
 play("land", sections.voyage.from, { gain: 0.5, speed: 0.85, room: 0.4, length: 1.6, fade: [0, 0.9] })
 
 // The voyage, and each update.
-play("sea", sections.voyage.from - 0.3, { gain: 0.32, fade: [0.5, 0.8], length: 8.3 })
+around("sea", sections.voyage.from - 0.3, sections.voyage.to, 0.32)
 play("horn", sections.voyage.from + 0.6, { gain: 0.26, pan: 0.4, room: 0.4, length: 2.4, fade: [0.1, 1] })
 for (const [i, time] of moments.updates.entries()) {
   play("message", time, { gain: 0.42, pan: -0.4, room: 0.2, speed: 1 + i * 0.06 })

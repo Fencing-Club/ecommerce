@@ -2,2142 +2,2149 @@
   "voiceId": "1SM7GgM6IMuvQlz2BwM3",
   "lines": {
     "bestSeller": {
-      "from": 0.05,
-      "length": 2.117,
-      "start": 0.07,
-      "end": 1.85,
+      "from": 0.083,
+      "length": 2.55,
+      "start": 0.097,
+      "end": 2.277,
       "words": [
         {
           "text": "Say",
-          "start": 0.07,
-          "end": 0.21
+          "start": 0.097,
+          "end": 0.257
         },
         {
           "text": "this",
-          "start": 0.27,
-          "end": 0.39
+          "start": 0.297,
+          "end": 0.457
         },
         {
           "text": "water",
-          "start": 0.43,
-          "end": 0.59
+          "start": 0.517,
+          "end": 0.717
         },
         {
           "text": "bottle",
-          "start": 0.65,
-          "end": 0.87
+          "start": 0.797,
+          "end": 1.117
         },
         {
           "text": "is",
-          "start": 0.95,
-          "end": 1.03
+          "start": 1.177,
+          "end": 1.277
         },
         {
           "text": "your",
-          "start": 1.07,
-          "end": 1.17
+          "start": 1.297,
+          "end": 1.417
         },
         {
           "text": "best-seller.",
-          "start": 1.25,
-          "end": 1.85
+          "start": 1.497,
+          "end": 2.277
         }
       ]
     },
     "sells": {
-      "from": 2.317,
-      "length": 6.15,
-      "start": 0.103,
-      "end": 5.802,
+      "from": 2.8,
+      "length": 3.6,
+      "start": 0.1,
+      "end": 3.32,
       "words": [
         {
           "text": "You",
-          "start": 0.103,
-          "end": 0.163
-        },
-        {
-          "text": "sell",
-          "start": 0.203,
-          "end": 0.403
-        },
-        {
-          "text": "sixty-one",
-          "start": 0.463,
-          "end": 0.863
-        },
-        {
-          "text": "a",
-          "start": 0.903,
-          "end": 0.923
-        },
-        {
-          "text": "day",
-          "start": 0.983,
-          "end": 1.143
-        },
-        {
-          "text": "across",
-          "start": 1.203,
-          "end": 1.463
-        },
-        {
-          "text": "your",
-          "start": 1.503,
-          "end": 1.563
-        },
-        {
-          "text": "website",
-          "start": 1.603,
-          "end": 1.983
-        },
-        {
-          "text": "and",
-          "start": 2.063,
-          "end": 2.183
-        },
-        {
-          "text": "Amazon,",
-          "start": 2.263,
-          "end": 2.583
-        },
-        {
-          "text": "so",
-          "start": 2.963,
-          "end": 3.203
-        },
-        {
-          "text": "the",
-          "start": 3.243,
-          "end": 3.303
-        },
-        {
-          "text": "stock",
-          "start": 3.363,
-          "end": 3.563
-        },
-        {
-          "text": "you",
-          "start": 3.603,
-          "end": 3.643
-        },
-        {
-          "text": "have",
-          "start": 3.683,
-          "end": 3.803
-        },
-        {
-          "text": "left",
-          "start": 3.863,
-          "end": 4.103
-        },
-        {
-          "text": "will",
-          "start": 4.163,
-          "end": 4.263
-        },
-        {
-          "text": "be",
-          "start": 4.303,
-          "end": 4.383
-        },
-        {
-          "text": "gone",
-          "start": 4.423,
-          "end": 4.703
-        },
-        {
-          "text": "in",
-          "start": 4.763,
-          "end": 4.903
-        },
-        {
-          "text": "eighteen",
-          "start": 4.963,
-          "end": 5.383
-        },
-        {
-          "text": "days.",
-          "start": 5.483,
-          "end": 5.802
-        }
-      ]
-    },
-    "restock": {
-      "from": 9.017,
-      "length": 7.2,
-      "start": 0.103,
-      "end": 6.883,
-      "words": [
-        {
-          "text": "Getting",
-          "start": 0.103,
-          "end": 0.323
-        },
-        {
-          "text": "more",
-          "start": 0.383,
-          "end": 0.623
-        },
-        {
-          "text": "takes",
-          "start": 0.683,
-          "end": 0.903
-        },
-        {
-          "text": "sixty",
-          "start": 1.143,
-          "end": 1.443
-        },
-        {
-          "text": "days,",
-          "start": 1.523,
-          "end": 1.723
-        },
-        {
-          "text": "though:",
-          "start": 1.803,
-          "end": 1.963
-        },
-        {
-          "text": "twenty-five",
-          "start": 2.363,
-          "end": 2.823
-        },
-        {
-          "text": "for",
-          "start": 2.883,
-          "end": 2.943
-        },
-        {
-          "text": "your",
-          "start": 2.983,
-          "end": 3.043
-        },
-        {
-          "text": "supplier",
-          "start": 3.103,
-          "end": 3.423
-        },
-        {
-          "text": "to",
-          "start": 3.463,
-          "end": 3.503
-        },
-        {
-          "text": "make",
-          "start": 3.563,
-          "end": 3.683
-        },
-        {
-          "text": "them,",
-          "start": 3.723,
-          "end": 3.843
-        },
-        {
-          "text": "and",
-          "start": 4.183,
-          "end": 4.243
-        },
-        {
-          "text": "another",
-          "start": 4.283,
-          "end": 4.543
-        },
-        {
-          "text": "thirty-five",
-          "start": 4.623,
-          "end": 5.143
-        },
-        {
-          "text": "for",
-          "start": 5.283,
-          "end": 5.363
-        },
-        {
-          "text": "your",
-          "start": 5.383,
-          "end": 5.483
-        },
-        {
-          "text": "freight",
-          "start": 5.523,
-          "end": 5.703
-        },
-        {
-          "text": "forwarder",
-          "start": 5.803,
-          "end": 6.163
-        },
-        {
-          "text": "to",
-          "start": 6.223,
-          "end": 6.283
-        },
-        {
-          "text": "ship",
-          "start": 6.323,
-          "end": 6.463
-        },
-        {
-          "text": "them",
-          "start": 6.483,
-          "end": 6.603
-        },
-        {
-          "text": "to",
-          "start": 6.663,
-          "end": 6.743
-        },
-        {
-          "text": "you.",
-          "start": 6.803,
-          "end": 6.883
-        }
-      ]
-    },
-    "late": {
-      "from": 16.433,
-      "length": 3.183,
-      "start": 0.107,
-      "end": 2.887,
-      "words": [
-        {
-          "text": "To",
-          "start": 0.107,
-          "end": 0.187
-        },
-        {
-          "text": "stay",
-          "start": 0.247,
-          "end": 0.367
-        },
-        {
-          "text": "in",
-          "start": 0.407,
-          "end": 0.487
-        },
-        {
-          "text": "stock,",
-          "start": 0.567,
-          "end": 0.807
-        },
-        {
-          "text": "you",
-          "start": 1.107,
-          "end": 1.187
-        },
-        {
-          "text": "needed",
-          "start": 1.227,
-          "end": 1.407
-        },
-        {
-          "text": "to",
-          "start": 1.467,
-          "end": 1.547
-        },
-        {
-          "text": "reorder",
-          "start": 1.587,
-          "end": 1.967
-        },
-        {
-          "text": "six",
-          "start": 2.187,
-          "end": 2.407
-        },
-        {
-          "text": "weeks",
-          "start": 2.467,
-          "end": 2.627
-        },
-        {
-          "text": "ago.",
-          "start": 2.687,
-          "end": 2.887
-        }
-      ]
-    },
-    "hundreds": {
-      "from": 19.783,
-      "length": 6.883,
-      "start": 0.117,
-      "end": 6.577,
-      "words": [
-        {
-          "text": "And",
-          "start": 0.117,
-          "end": 0.177
-        },
-        {
-          "text": "that’s",
-          "start": 0.217,
-          "end": 0.377
-        },
-        {
-          "text": "just",
-          "start": 0.437,
-          "end": 0.637
-        },
-        {
-          "text": "one",
-          "start": 0.757,
-          "end": 0.877
-        },
-        {
-          "text": "product.",
-          "start": 0.957,
-          "end": 1.337
-        },
-        {
-          "text": "If",
-          "start": 1.837,
-          "end": 1.897
-        },
-        {
-          "text": "you",
-          "start": 1.937,
-          "end": 1.997
-        },
-        {
-          "text": "sell",
-          "start": 2.057,
-          "end": 2.237
-        },
-        {
-          "text": "hundreds,",
-          "start": 2.317,
-          "end": 2.717
-        },
-        {
-          "text": "each",
-          "start": 3.097,
-          "end": 3.317
-        },
-        {
-          "text": "one",
-          "start": 3.397,
-          "end": 3.537
-        },
-        {
-          "text": "runs",
-          "start": 3.597,
-          "end": 3.797
-        },
-        {
-          "text": "out",
-          "start": 3.837,
-          "end": 3.977
-        },
-        {
-          "text": "on",
-          "start": 4.017,
-          "end": 4.077
-        },
-        {
-          "text": "its",
-          "start": 4.117,
-          "end": 4.257
-        },
-        {
-          "text": "own",
-          "start": 4.337,
-          "end": 4.517
-        },
-        {
-          "text": "date,",
-          "start": 4.557,
-          "end": 4.777
-        },
-        {
-          "text": "and",
-          "start": 5.037,
-          "end": 5.097
-        },
-        {
-          "text": "takes",
-          "start": 5.157,
-          "end": 5.297
-        },
-        {
-          "text": "its",
-          "start": 5.337,
-          "end": 5.477
-        },
-        {
-          "text": "own",
-          "start": 5.557,
-          "end": 5.697
-        },
-        {
-          "text": "time",
-          "start": 5.757,
-          "end": 5.977
-        },
-        {
-          "text": "to",
-          "start": 6.037,
-          "end": 6.097
-        },
-        {
-          "text": "restock.",
-          "start": 6.137,
-          "end": 6.577
-        }
-      ]
-    },
-    "told": {
-      "from": 26.85,
-      "length": 4.233,
-      "start": 0.11,
-      "end": 3.97,
-      "words": [
-        {
-          "text": "Copacker",
-          "start": 0.11,
-          "end": 0.53
-        },
-        {
-          "text": "keeps",
-          "start": 0.59,
-          "end": 0.77
-        },
-        {
-          "text": "track",
-          "start": 0.81,
-          "end": 1.01
-        },
-        {
-          "text": "of",
-          "start": 1.05,
-          "end": 1.17
-        },
-        {
-          "text": "all",
-          "start": 1.25,
-          "end": 1.35
-        },
-        {
-          "text": "of",
-          "start": 1.41,
-          "end": 1.47
-        },
-        {
-          "text": "them,",
-          "start": 1.51,
-          "end": 1.65
-        },
-        {
-          "text": "and",
-          "start": 1.95,
-          "end": 2.03
-        },
-        {
-          "text": "tells",
-          "start": 2.09,
-          "end": 2.29
-        },
-        {
-          "text": "you",
-          "start": 2.33,
-          "end": 2.39
-        },
-        {
-          "text": "what",
-          "start": 2.43,
-          "end": 2.51
-        },
-        {
-          "text": "to",
-          "start": 2.57,
-          "end": 2.63
-        },
-        {
-          "text": "reorder",
-          "start": 2.67,
-          "end": 3.11
-        },
-        {
-          "text": "while",
-          "start": 3.17,
-          "end": 3.29
-        },
-        {
-          "text": "there’s",
-          "start": 3.31,
-          "end": 3.45
-        },
-        {
-          "text": "still",
-          "start": 3.49,
-          "end": 3.65
-        },
-        {
-          "text": "time.",
-          "start": 3.71,
-          "end": 3.97
-        }
-      ]
-    },
-    "connect": {
-      "from": 31.233,
-      "length": 5.917,
-      "start": 0.107,
-      "end": 5.647,
-      "words": [
-        {
-          "text": "Connect",
-          "start": 0.107,
-          "end": 0.347
-        },
-        {
-          "text": "your",
-          "start": 0.387,
-          "end": 0.467
-        },
-        {
-          "text": "Amazon,",
-          "start": 0.547,
-          "end": 0.926
-        },
-        {
-          "text": "Shopify",
-          "start": 1.007,
-          "end": 1.507
-        },
-        {
-          "text": "and",
-          "start": 1.567,
-          "end": 1.687
-        },
-        {
-          "text": "eBay",
-          "start": 1.747,
-          "end": 1.987
-        },
-        {
-          "text": "stores,",
-          "start": 2.047,
-          "end": 2.347
-        },
-        {
-          "text": "and",
-          "start": 2.587,
-          "end": 2.647
-        },
-        {
-          "text": "it",
-          "start": 2.687,
-          "end": 2.747
-        },
-        {
-          "text": "tracks",
-          "start": 2.787,
-          "end": 3.107
-        },
-        {
-          "text": "every",
-          "start": 3.207,
-          "end": 3.427
-        },
-        {
-          "text": "unit",
-          "start": 3.507,
-          "end": 3.687
-        },
-        {
-          "text": "you",
-          "start": 3.727,
-          "end": 3.827
-        },
-        {
-          "text": "sell",
-          "start": 3.907,
-          "end": 4.307
-        },
-        {
-          "text": "and",
-          "start": 4.347,
-          "end": 4.467
-        },
-        {
-          "text": "every",
-          "start": 4.547,
-          "end": 4.747
-        },
-        {
-          "text": "unit",
-          "start": 4.847,
-          "end": 5.027
-        },
-        {
-          "text": "you",
-          "start": 5.087,
-          "end": 5.147
-        },
-        {
-          "text": "have",
-          "start": 5.207,
-          "end": 5.327
-        },
-        {
-          "text": "left.",
-          "start": 5.387,
-          "end": 5.647
-        }
-      ]
-    },
-    "forecast": {
-      "from": 37.317,
-      "length": 4.9,
-      "start": 0.103,
-      "end": 4.663,
-      "words": [
-        {
-          "text": "For",
-          "start": 0.103,
-          "end": 0.183
-        },
-        {
-          "text": "every",
-          "start": 0.243,
-          "end": 0.403
-        },
-        {
-          "text": "product,",
-          "start": 0.443,
-          "end": 0.743
-        },
-        {
-          "text": "it",
-          "start": 1.043,
-          "end": 1.103
-        },
-        {
-          "text": "works",
-          "start": 1.163,
-          "end": 1.383
-        },
-        {
-          "text": "out",
-          "start": 1.443,
-          "end": 1.583
-        },
-        {
-          "text": "when",
-          "start": 1.663,
-          "end": 1.783
-        },
-        {
-          "text": "you’ll",
-          "start": 1.803,
-          "end": 1.923
-        },
-        {
-          "text": "run",
-          "start": 1.963,
-          "end": 2.083
-        },
-        {
-          "text": "out,",
-          "start": 2.163,
-          "end": 2.283
-        },
-        {
-          "text": "when",
-          "start": 2.703,
-          "end": 2.803
-        },
-        {
-          "text": "you",
-          "start": 2.843,
-          "end": 2.883
-        },
-        {
-          "text": "need",
-          "start": 2.923,
-          "end": 3.003
-        },
-        {
-          "text": "to",
-          "start": 3.063,
-          "end": 3.103
-        },
-        {
-          "text": "reorder,",
-          "start": 3.143,
-          "end": 3.523
-        },
-        {
-          "text": "and",
-          "start": 3.823,
-          "end": 3.903
-        },
-        {
-          "text": "how",
-          "start": 3.963,
-          "end": 4.083
-        },
-        {
-          "text": "many",
-          "start": 4.123,
-          "end": 4.283
-        },
-        {
-          "text": "to",
-          "start": 4.323,
-          "end": 4.403
-        },
-        {
-          "text": "buy.",
-          "start": 4.443,
-          "end": 4.663
-        }
-      ]
-    },
-    "lost": {
-      "from": 42.35,
-      "length": 5.383,
-      "start": 0.11,
-      "end": 5.03,
-      "words": [
-        {
-          "text": "It",
-          "start": 0.11,
-          "end": 0.17
-        },
-        {
-          "text": "also",
-          "start": 0.23,
-          "end": 0.43
-        },
-        {
-          "text": "shows",
-          "start": 0.51,
-          "end": 0.81
-        },
-        {
-          "text": "what",
-          "start": 0.87,
-          "end": 1.01
-        },
-        {
-          "text": "you’d",
-          "start": 1.05,
-          "end": 1.17
-        },
-        {
-          "text": "lose",
-          "start": 1.23,
-          "end": 1.39
-        },
-        {
-          "text": "in",
-          "start": 1.43,
-          "end": 1.55
-        },
-        {
-          "text": "sales",
-          "start": 1.63,
-          "end": 1.93
-        },
-        {
-          "text": "by",
-          "start": 1.97,
-          "end": 2.11
-        },
-        {
-          "text": "ordering",
-          "start": 2.17,
-          "end": 2.45
-        },
-        {
-          "text": "late,",
-          "start": 2.49,
-          "end": 2.71
-        },
-        {
-          "text": "so",
-          "start": 3.05,
-          "end": 3.13
-        },
-        {
-          "text": "you",
-          "start": 3.17,
-          "end": 3.25
-        },
-        {
-          "text": "don’t",
-          "start": 3.29,
-          "end": 3.47
-        },
-        {
-          "text": "sell",
-          "start": 3.53,
-          "end": 3.69
-        },
-        {
-          "text": "out",
-          "start": 3.75,
-          "end": 3.91
-        },
-        {
-          "text": "right",
-          "start": 4.05,
-          "end": 4.17
-        },
-        {
-          "text": "before",
-          "start": 4.21,
-          "end": 4.45
-        },
-        {
-          "text": "the",
-          "start": 4.49,
-          "end": 4.53
-        },
-        {
-          "text": "holidays.",
-          "start": 4.57,
-          "end": 5.03
-        }
-      ]
-    },
-    "order": {
-      "from": 48.05,
-      "length": 5.917,
-      "start": 0.11,
-      "end": 5.67,
-      "words": [
-        {
-          "text": "When",
-          "start": 0.11,
-          "end": 0.19
-        },
-        {
-          "text": "it’s",
-          "start": 0.23,
-          "end": 0.35
-        },
-        {
-          "text": "time,",
-          "start": 0.41,
-          "end": 0.65
-        },
-        {
-          "text": "Copacker",
-          "start": 0.95,
-          "end": 1.39
-        },
-        {
-          "text": "puts",
-          "start": 1.45,
-          "end": 1.65
-        },
-        {
-          "text": "everything",
-          "start": 1.73,
-          "end": 2.05
-        },
-        {
-          "text": "you",
-          "start": 2.09,
-          "end": 2.17
-        },
-        {
-          "text": "need",
-          "start": 2.21,
-          "end": 2.39
-        },
-        {
-          "text": "from",
-          "start": 2.43,
-          "end": 2.53
-        },
-        {
-          "text": "a",
-          "start": 2.57,
-          "end": 2.61
-        },
-        {
-          "text": "supplier",
-          "start": 2.65,
-          "end": 3.15
-        },
-        {
-          "text": "on",
-          "start": 3.23,
-          "end": 3.37
-        },
-        {
-          "text": "one",
-          "start": 3.47,
-          "end": 3.63
-        },
-        {
-          "text": "purchase",
-          "start": 3.67,
-          "end": 3.95
-        },
-        {
-          "text": "order,",
-          "start": 4.01,
-          "end": 4.19
-        },
-        {
-          "text": "and",
-          "start": 4.43,
-          "end": 4.51
-        },
-        {
-          "text": "you",
-          "start": 4.55,
-          "end": 4.61
-        },
-        {
-          "text": "send",
-          "start": 4.67,
-          "end": 4.83
-        },
-        {
-          "text": "it",
-          "start": 4.85,
-          "end": 4.97
-        },
-        {
-          "text": "in",
-          "start": 5.03,
-          "end": 5.15
-        },
-        {
-          "text": "one",
-          "start": 5.23,
-          "end": 5.37
-        },
-        {
-          "text": "click.",
-          "start": 5.43,
-          "end": 5.67
-        }
-      ]
-    },
-    "amazon": {
-      "from": 54.117,
-      "length": 7.567,
-      "start": 0.103,
-      "end": 7.283,
-      "words": [
-        {
-          "text": "If",
-          "start": 0.103,
-          "end": 0.143
-        },
-        {
-          "text": "it’s",
-          "start": 0.183,
-          "end": 0.283
-        },
-        {
-          "text": "going",
-          "start": 0.303,
-          "end": 0.463
-        },
-        {
-          "text": "to",
-          "start": 0.483,
-          "end": 0.543
-        },
-        {
-          "text": "Amazon,",
-          "start": 0.623,
-          "end": 0.963
-        },
-        {
-          "text": "Copacker",
-          "start": 1.283,
-          "end": 1.703
-        },
-        {
-          "text": "sets",
-          "start": 1.763,
-          "end": 1.903
-        },
-        {
-          "text": "up",
-          "start": 1.963,
-          "end": 2.023
-        },
-        {
-          "text": "the",
-          "start": 2.063,
-          "end": 2.123
-        },
-        {
-          "text": "shipment,",
-          "start": 2.163,
-          "end": 2.463
-        },
-        {
-          "text": "and",
-          "start": 2.623,
-          "end": 2.723
-        },
-        {
-          "text": "checks",
-          "start": 2.763,
-          "end": 2.963
-        },
-        {
-          "text": "that",
-          "start": 3.003,
-          "end": 3.083
-        },
-        {
-          "text": "your",
-          "start": 3.103,
-          "end": 3.183
-        },
-        {
-          "text": "products",
-          "start": 3.223,
-          "end": 3.523
-        },
-        {
-          "text": "can",
-          "start": 3.563,
-          "end": 3.643
-        },
-        {
-          "text": "be",
-          "start": 3.683,
-          "end": 3.763
-        },
-        {
-          "text": "packed",
-          "start": 3.843,
-          "end": 4.143
-        },
-        {
-          "text": "the",
-          "start": 4.183,
-          "end": 4.243
-        },
-        {
-          "text": "way",
-          "start": 4.303,
-          "end": 4.443
-        },
-        {
-          "text": "FBA,",
-          "start": 4.583,
-          "end": 4.943
-        },
-        {
-          "text": "AWD",
-          "start": 5.183,
-          "end": 5.863
-        },
-        {
-          "text": "and",
-          "start": 5.923,
-          "end": 6.043
-        },
-        {
-          "text": "GWD",
-          "start": 6.123,
-          "end": 6.803
-        },
-        {
-          "text": "require.",
-          "start": 6.843,
-          "end": 7.283
-        }
-      ]
-    },
-    "rules": {
-      "from": 61.85,
-      "length": 9.733,
-      "start": 0.11,
-      "end": 9.43,
-      "words": [
-        {
-          "text": "AWD",
-          "start": 0.11,
-          "end": 0.71
-        },
-        {
-          "text": "won’t",
-          "start": 0.77,
-          "end": 0.95
-        },
-        {
-          "text": "take",
-          "start": 1.01,
-          "end": 1.19
-        },
-        {
-          "text": "two",
-          "start": 1.25,
-          "end": 1.43
-        },
-        {
-          "text": "SKUs",
-          "start": 1.47,
-          "end": 1.81
-        },
-        {
-          "text": "in",
-          "start": 1.85,
-          "end": 1.95
-        },
-        {
-          "text": "one",
-          "start": 2.01,
-          "end": 2.15
-        },
-        {
-          "text": "carton,",
-          "start": 2.21,
-          "end": 2.49
-        },
-        {
-          "text": "GWD",
-          "start": 3.01,
-          "end": 3.609
-        },
-        {
-          "text": "won’t",
-          "start": 3.69,
-          "end": 3.85
-        },
-        {
-          "text": "take",
-          "start": 3.91,
-          "end": 4.07
-        },
-        {
-          "text": "oversize",
-          "start": 4.15,
-          "end": 4.55
-        },
-        {
-          "text": "items",
-          "start": 4.63,
-          "end": 4.87
-        },
-        {
-          "text": "yet,",
-          "start": 4.93,
-          "end": 5.07
-        },
-        {
-          "text": "and",
-          "start": 5.41,
-          "end": 5.55
-        },
-        {
-          "text": "all",
-          "start": 5.65,
-          "end": 5.81
-        },
-        {
-          "text": "three",
-          "start": 5.87,
-          "end": 6.13
-        },
-        {
-          "text": "limit",
-          "start": 6.21,
-          "end": 6.41
-        },
-        {
-          "text": "a",
-          "start": 6.45,
-          "end": 6.49
-        },
-        {
-          "text": "carton’s",
-          "start": 6.55,
-          "end": 6.83
-        },
-        {
-          "text": "size,",
-          "start": 6.91,
-          "end": 7.23
-        },
-        {
-          "text": "its",
-          "start": 7.43,
-          "end": 7.57
-        },
-        {
-          "text": "weight",
-          "start": 7.63,
-          "end": 7.97
-        },
-        {
-          "text": "and",
-          "start": 8.03,
-          "end": 8.13
-        },
-        {
-          "text": "how",
-          "start": 8.21,
-          "end": 8.35
-        },
-        {
-          "text": "many",
-          "start": 8.39,
-          "end": 8.55
-        },
-        {
-          "text": "units",
-          "start": 8.63,
-          "end": 8.87
-        },
-        {
-          "text": "it",
-          "start": 8.93,
-          "end": 9.01
-        },
-        {
-          "text": "holds.",
-          "start": 9.07,
-          "end": 9.43
-        }
-      ]
-    },
-    "packing": {
-      "from": 71.8,
-      "length": 6.433,
-      "start": 0.1,
-      "end": 6.16,
-      "words": [
-        {
-          "text": "Then,",
-          "start": 0.1,
-          "end": 0.3
-        },
-        {
-          "text": "as",
-          "start": 0.5,
-          "end": 0.58
-        },
-        {
-          "text": "your",
-          "start": 0.62,
-          "end": 0.7
-        },
-        {
-          "text": "supplier",
-          "start": 0.74,
-          "end": 1.1
-        },
-        {
-          "text": "packs,",
-          "start": 1.16,
-          "end": 1.46
-        },
-        {
-          "text": "they",
-          "start": 1.76,
-          "end": 1.88
-        },
-        {
-          "text": "fill",
-          "start": 1.96,
-          "end": 2.08
-        },
-        {
-          "text": "in",
-          "start": 2.12,
-          "end": 2.18
-        },
-        {
-          "text": "the",
-          "start": 2.22,
-          "end": 2.28
-        },
-        {
-          "text": "packing",
-          "start": 2.34,
-          "end": 2.62
-        },
-        {
-          "text": "list,",
-          "start": 2.68,
-          "end": 2.9
-        },
-        {
-          "text": "and",
-          "start": 3.12,
-          "end": 3.2
-        },
-        {
-          "text": "Copacker",
-          "start": 3.28,
-          "end": 3.74
-        },
-        {
-          "text": "double-checks",
-          "start": 3.8,
-          "end": 4.38
-        },
-        {
-          "text": "every",
-          "start": 4.46,
-          "end": 4.68
-        },
-        {
-          "text": "carton",
-          "start": 4.74,
-          "end": 5.06
-        },
-        {
-          "text": "before",
-          "start": 5.12,
-          "end": 5.38
-        },
-        {
-          "text": "making",
-          "start": 5.44,
-          "end": 5.68
-        },
-        {
-          "text": "the",
-          "start": 5.7,
-          "end": 5.76
-        },
-        {
-          "text": "labels.",
-          "start": 5.8,
-          "end": 6.16
-        }
-      ]
-    },
-    "split": {
-      "from": 78.417,
-      "length": 5.25,
-      "start": 0.103,
-      "end": 4.943,
-      "words": [
-        {
-          "text": "You",
-          "start": 0.103,
-          "end": 0.163
-        },
-        {
-          "text": "can",
-          "start": 0.183,
-          "end": 0.303
-        },
-        {
-          "text": "send",
-          "start": 0.363,
-          "end": 0.543
-        },
-        {
-          "text": "some",
-          "start": 0.603,
-          "end": 0.763
-        },
-        {
-          "text": "to",
-          "start": 0.803,
-          "end": 0.863
-        },
-        {
-          "text": "FBA",
-          "start": 0.983,
-          "end": 1.283
-        },
-        {
-          "text": "to",
-          "start": 1.323,
-          "end": 1.423
-        },
-        {
-          "text": "sell",
-          "start": 1.483,
-          "end": 1.643
-        },
-        {
-          "text": "right",
-          "start": 1.703,
-          "end": 1.823
-        },
-        {
-          "text": "away,",
-          "start": 1.883,
-          "end": 2.123
-        },
-        {
-          "text": "and",
-          "start": 2.423,
-          "end": 2.503
-        },
-        {
-          "text": "keep",
-          "start": 2.563,
-          "end": 2.723
-        },
-        {
-          "text": "the",
-          "start": 2.743,
-          "end": 2.823
-        },
-        {
-          "text": "rest",
-          "start": 2.863,
-          "end": 3.063
-        },
-        {
-          "text": "in",
-          "start": 3.103,
-          "end": 3.163
-        },
-        {
-          "text": "Amazon’s",
-          "start": 3.243,
-          "end": 3.623
-        },
-        {
-          "text": "bulk",
-          "start": 3.663,
-          "end": 3.843
-        },
-        {
-          "text": "storage",
-          "start": 3.903,
-          "end": 4.263
-        },
-        {
-          "text": "until",
-          "start": 4.323,
-          "end": 4.543
-        },
-        {
-          "text": "you",
-          "start": 4.583,
-          "end": 4.663
-        },
-        {
-          "text": "need",
-          "start": 4.683,
-          "end": 4.803
-        },
-        {
-          "text": "it.",
-          "start": 4.843,
-          "end": 4.943
-        }
-      ]
-    },
-    "voyage": {
-      "from": 83.867,
-      "length": 7.967,
-      "start": 0.113,
-      "end": 7.693,
-      "words": [
-        {
-          "text": "While",
-          "start": 0.113,
-          "end": 0.233
-        },
-        {
-          "text": "your",
-          "start": 0.273,
-          "end": 0.373
-        },
-        {
-          "text": "order",
-          "start": 0.413,
-          "end": 0.593
-        },
-        {
-          "text": "is",
-          "start": 0.633,
-          "end": 0.713
-        },
-        {
-          "text": "at",
-          "start": 0.753,
-          "end": 0.873
-        },
-        {
-          "text": "sea,",
-          "start": 0.953,
-          "end": 1.133
-        },
-        {
-          "text": "you,",
-          "start": 1.593,
-          "end": 1.753
-        },
-        {
-          "text": "your",
-          "start": 1.953,
-          "end": 2.053
-        },
-        {
-          "text": "supplier",
-          "start": 2.093,
-          "end": 2.633
-        },
-        {
-          "text": "and",
-          "start": 2.733,
-          "end": 2.873
-        },
-        {
-          "text": "your",
-          "start": 2.913,
-          "end": 3.033
-        },
-        {
-          "text": "freight",
-          "start": 3.073,
-          "end": 3.253
-        },
-        {
-          "text": "forwarder",
-          "start": 3.313,
-          "end": 3.713
-        },
-        {
-          "text": "all",
-          "start": 3.813,
-          "end": 3.953
-        },
-        {
-          "text": "see",
-          "start": 4.033,
-          "end": 4.153
-        },
-        {
-          "text": "the",
-          "start": 4.193,
-          "end": 4.273
-        },
-        {
-          "text": "same",
-          "start": 4.333,
-          "end": 4.513
-        },
-        {
-          "text": "updates,",
-          "start": 4.593,
-          "end": 4.933
-        },
-        {
-          "text": "so",
-          "start": 5.313,
-          "end": 5.433
-        },
-        {
-          "text": "nobody",
-          "start": 5.533,
-          "end": 5.813
-        },
-        {
-          "text": "has",
-          "start": 5.873,
-          "end": 5.993
-        },
-        {
-          "text": "to",
-          "start": 6.033,
-          "end": 6.113
-        },
-        {
-          "text": "email",
-          "start": 6.193,
-          "end": 6.393
-        },
-        {
-          "text": "around",
-          "start": 6.453,
-          "end": 6.833
-        },
-        {
-          "text": "asking",
-          "start": 6.933,
-          "end": 7.193
-        },
-        {
-          "text": "where",
-          "start": 7.213,
-          "end": 7.333
-        },
-        {
-          "text": "it",
-          "start": 7.353,
-          "end": 7.413
-        },
-        {
-          "text": "is.",
-          "start": 7.493,
-          "end": 7.693
-        }
-      ]
-    },
-    "profit": {
-      "from": 92,
-      "length": 5.367,
-      "start": 0.1,
-      "end": 5.1,
-      "words": [
-        {
-          "text": "And",
           "start": 0.1,
           "end": 0.18
         },
         {
-          "text": "when",
-          "start": 0.22,
-          "end": 0.3
+          "text": "sell",
+          "start": 0.24,
+          "end": 0.44
         },
         {
-          "text": "it",
-          "start": 0.34,
-          "end": 0.42
+          "text": "sixty-one",
+          "start": 0.52,
+          "end": 1.06
         },
         {
-          "text": "all",
-          "start": 0.46,
-          "end": 0.58
+          "text": "a",
+          "start": 1.14,
+          "end": 1.18
         },
         {
-          "text": "sells,",
-          "start": 0.64,
-          "end": 0.94
+          "text": "day",
+          "start": 1.259,
+          "end": 1.5
         },
         {
-          "text": "you",
-          "start": 1.26,
-          "end": 1.34
-        },
-        {
-          "text": "see",
-          "start": 1.42,
-          "end": 1.54
-        },
-        {
-          "text": "what",
+          "text": "across",
           "start": 1.56,
-          "end": 1.66
-        },
-        {
-          "text": "you",
-          "start": 1.7,
-          "end": 1.78
-        },
-        {
-          "text": "made",
-          "start": 1.82,
-          "end": 2.06
-        },
-        {
-          "text": "after",
-          "start": 2.16,
-          "end": 2.34
-        },
-        {
-          "text": "product",
-          "start": 2.42,
-          "end": 2.68
-        },
-        {
-          "text": "costs,",
-          "start": 2.74,
-          "end": 3.1
-        },
-        {
-          "text": "Amazon",
-          "start": 3.32,
-          "end": 3.64
-        },
-        {
-          "text": "fees,",
-          "start": 3.72,
-          "end": 3.98
-        },
-        {
-          "text": "ads",
-          "start": 4.28,
-          "end": 4.62
-        },
-        {
-          "text": "and",
-          "start": 4.66,
-          "end": 4.78
-        },
-        {
-          "text": "freight.",
-          "start": 4.86,
-          "end": 5.1
-        }
-      ]
-    },
-    "agents": {
-      "from": 97.533,
-      "length": 4.133,
-      "start": 0.107,
-      "end": 3.847,
-      "words": [
-        {
-          "text": "You",
-          "start": 0.107,
-          "end": 0.147
-        },
-        {
-          "text": "can",
-          "start": 0.187,
-          "end": 0.267
-        },
-        {
-          "text": "also",
-          "start": 0.327,
-          "end": 0.527
-        },
-        {
-          "text": "leave",
-          "start": 0.567,
-          "end": 0.787
-        },
-        {
-          "text": "all",
-          "start": 0.867,
-          "end": 0.947
-        },
-        {
-          "text": "of",
-          "start": 1.007,
-          "end": 1.067
-        },
-        {
-          "text": "this",
-          "start": 1.127,
-          "end": 1.287
-        },
-        {
-          "text": "to",
-          "start": 1.347,
-          "end": 1.407
-        },
-        {
-          "text": "an",
-          "start": 1.447,
-          "end": 1.547
-        },
-        {
-          "text": "AI",
-          "start": 1.607,
-          "end": 1.867
-        },
-        {
-          "text": "agent,",
-          "start": 1.947,
-          "end": 2.207
-        },
-        {
-          "text": "like",
-          "start": 2.387,
-          "end": 2.507
-        },
-        {
-          "text": "Claude",
-          "start": 2.587,
-          "end": 2.927
-        },
-        {
-          "text": "or",
-          "start": 2.967,
-          "end": 3.067
-        },
-        {
-          "text": "ChatGPT.",
-          "start": 3.127,
-          "end": 3.847
-        }
-      ]
-    },
-    "asked": {
-      "from": 101.85,
-      "length": 6.433,
-      "start": 0.11,
-      "end": 6.15,
-      "words": [
-        {
-          "text": "Ask",
-          "start": 0.11,
-          "end": 0.27
-        },
-        {
-          "text": "it",
-          "start": 0.31,
-          "end": 0.37
-        },
-        {
-          "text": "to",
-          "start": 0.41,
-          "end": 0.47
-        },
-        {
-          "text": "reorder",
-          "start": 0.51,
-          "end": 0.87
-        },
-        {
-          "text": "anything",
-          "start": 0.93,
-          "end": 1.27
-        },
-        {
-          "text": "that’s",
-          "start": 1.31,
-          "end": 1.43
-        },
-        {
-          "text": "about",
-          "start": 1.49,
-          "end": 1.65
-        },
-        {
-          "text": "to",
-          "start": 1.69,
-          "end": 1.77
-        },
-        {
-          "text": "run",
-          "start": 1.81,
-          "end": 1.93
-        },
-        {
-          "text": "out,",
-          "start": 2.01,
-          "end": 2.15
-        },
-        {
-          "text": "and",
-          "start": 2.43,
-          "end": 2.49
-        },
-        {
-          "text": "it",
-          "start": 2.53,
-          "end": 2.59
-        },
-        {
-          "text": "plans",
-          "start": 2.65,
-          "end": 2.91
-        },
-        {
-          "text": "the",
-          "start": 2.95,
-          "end": 3.03
-        },
-        {
-          "text": "orders,",
-          "start": 3.09,
-          "end": 3.41
-        },
-        {
-          "text": "sends",
-          "start": 3.73,
-          "end": 3.93
-        },
-        {
-          "text": "them",
-          "start": 3.97,
-          "end": 4.07
-        },
-        {
-          "text": "to",
-          "start": 4.13,
-          "end": 4.17
+          "end": 1.84
         },
         {
           "text": "your",
-          "start": 4.21,
-          "end": 4.29
+          "start": 1.88,
+          "end": 1.96
         },
         {
-          "text": "suppliers",
-          "start": 4.33,
-          "end": 4.83
+          "text": "website",
+          "start": 2,
+          "end": 2.48
         },
         {
           "text": "and",
-          "start": 5.11,
-          "end": 5.23
+          "start": 2.6,
+          "end": 2.78
         },
         {
-          "text": "sets",
-          "start": 5.29,
-          "end": 5.47
-        },
-        {
-          "text": "up",
-          "start": 5.53,
-          "end": 5.61
-        },
-        {
-          "text": "the",
-          "start": 5.65,
-          "end": 5.71
-        },
-        {
-          "text": "shipments.",
-          "start": 5.75,
-          "end": 6.15
+          "text": "Amazon.",
+          "start": 2.88,
+          "end": 3.32
         }
       ]
     },
-    "stocked": {
-      "from": 108.467,
-      "length": 5.633,
+    "gone": {
+      "from": 6.567,
+      "length": 4.083,
       "start": 0.113,
-      "end": 5.353,
+      "end": 3.773,
       "words": [
         {
-          "text": "So",
+          "text": "At",
           "start": 0.113,
           "end": 0.213
         },
         {
-          "text": "everything",
-          "start": 0.273,
-          "end": 0.613
+          "text": "that",
+          "start": 0.293,
+          "end": 0.453
+        },
+        {
+          "text": "rate,",
+          "start": 0.513,
+          "end": 0.693
+        },
+        {
+          "text": "the",
+          "start": 0.993,
+          "end": 1.073
+        },
+        {
+          "text": "stock",
+          "start": 1.133,
+          "end": 1.353
         },
         {
           "text": "you",
-          "start": 0.633,
-          "end": 0.733
+          "start": 1.393,
+          "end": 1.472
         },
         {
-          "text": "sell",
-          "start": 0.793,
-          "end": 1.113
+          "text": "have",
+          "start": 1.513,
+          "end": 1.673
         },
         {
-          "text": "stays",
-          "start": 1.213,
-          "end": 1.413
+          "text": "left",
+          "start": 1.733,
+          "end": 2.113
+        },
+        {
+          "text": "will",
+          "start": 2.173,
+          "end": 2.253
+        },
+        {
+          "text": "be",
+          "start": 2.293,
+          "end": 2.393
+        },
+        {
+          "text": "gone",
+          "start": 2.453,
+          "end": 2.813
         },
         {
           "text": "in",
-          "start": 1.453,
-          "end": 1.553
-        },
-        {
-          "text": "stock,",
-          "start": 1.613,
-          "end": 1.893
-        },
-        {
-          "text": "and",
-          "start": 2.233,
-          "end": 2.313
-        },
-        {
-          "text": "the",
-          "start": 2.333,
-          "end": 2.413
-        },
-        {
-          "text": "more",
-          "start": 2.453,
-          "end": 2.633
-        },
-        {
-          "text": "products",
-          "start": 2.673,
+          "start": 2.873,
           "end": 2.993
         },
         {
-          "text": "you",
-          "start": 3.033,
-          "end": 3.113
+          "text": "eighteen",
+          "start": 3.053,
+          "end": 3.373
         },
         {
-          "text": "have,",
-          "start": 3.153,
-          "end": 3.413
+          "text": "days.",
+          "start": 3.453,
+          "end": 3.773
+        }
+      ]
+    },
+    "restock": {
+      "from": 10.85,
+      "length": 7.433,
+      "start": 0.11,
+      "end": 7.13,
+      "words": [
+        {
+          "text": "But",
+          "start": 0.11,
+          "end": 0.21
         },
         {
-          "text": "the",
-          "start": 3.713,
-          "end": 3.793
+          "text": "getting",
+          "start": 0.27,
+          "end": 0.49
         },
         {
           "text": "more",
-          "start": 3.853,
-          "end": 4.073
+          "start": 0.57,
+          "end": 0.89
         },
         {
-          "text": "work",
-          "start": 4.153,
-          "end": 4.413
+          "text": "takes",
+          "start": 0.97,
+          "end": 1.37
+        },
+        {
+          "text": "sixty",
+          "start": 1.45,
+          "end": 1.71
+        },
+        {
+          "text": "days:",
+          "start": 1.79,
+          "end": 2.09
+        },
+        {
+          "text": "twenty-five",
+          "start": 2.61,
+          "end": 3.11
+        },
+        {
+          "text": "for",
+          "start": 3.15,
+          "end": 3.23
+        },
+        {
+          "text": "your",
+          "start": 3.27,
+          "end": 3.35
+        },
+        {
+          "text": "supplier",
+          "start": 3.41,
+          "end": 3.81
+        },
+        {
+          "text": "to",
+          "start": 3.87,
+          "end": 3.93
+        },
+        {
+          "text": "make",
+          "start": 3.97,
+          "end": 4.11
+        },
+        {
+          "text": "them,",
+          "start": 4.17,
+          "end": 4.35
+        },
+        {
+          "text": "and",
+          "start": 4.63,
+          "end": 4.75
+        },
+        {
+          "text": "thirty-five",
+          "start": 4.79,
+          "end": 5.43
+        },
+        {
+          "text": "for",
+          "start": 5.49,
+          "end": 5.59
+        },
+        {
+          "text": "your",
+          "start": 5.63,
+          "end": 5.73
+        },
+        {
+          "text": "freight",
+          "start": 5.79,
+          "end": 6.01
+        },
+        {
+          "text": "forwarder",
+          "start": 6.09,
+          "end": 6.53
+        },
+        {
+          "text": "to",
+          "start": 6.59,
+          "end": 6.67
+        },
+        {
+          "text": "ship",
+          "start": 6.73,
+          "end": 6.89
+        },
+        {
+          "text": "them.",
+          "start": 6.95,
+          "end": 7.13
+        }
+      ]
+    },
+    "late": {
+      "from": 18.467,
+      "length": 3.917,
+      "start": 0.113,
+      "end": 3.573,
+      "words": [
+        {
+          "text": "To",
+          "start": 0.113,
+          "end": 0.193
+        },
+        {
+          "text": "stay",
+          "start": 0.253,
+          "end": 0.473
+        },
+        {
+          "text": "in",
+          "start": 0.533,
+          "end": 0.653
+        },
+        {
+          "text": "stock,",
+          "start": 0.733,
+          "end": 1.053
+        },
+        {
+          "text": "you",
+          "start": 1.473,
+          "end": 1.573
+        },
+        {
+          "text": "needed",
+          "start": 1.613,
+          "end": 1.853
+        },
+        {
+          "text": "to",
+          "start": 1.913,
+          "end": 2.013
+        },
+        {
+          "text": "reorder",
+          "start": 2.053,
+          "end": 2.593
+        },
+        {
+          "text": "six",
+          "start": 2.693,
+          "end": 2.913
+        },
+        {
+          "text": "weeks",
+          "start": 3.073,
+          "end": 3.273
+        },
+        {
+          "text": "ago.",
+          "start": 3.333,
+          "end": 3.573
+        }
+      ]
+    },
+    "hundreds": {
+      "from": 22.617,
+      "length": 6.05,
+      "start": 0.103,
+      "end": 5.703,
+      "words": [
+        {
+          "text": "And",
+          "start": 0.103,
+          "end": 0.223
+        },
+        {
+          "text": "that’s",
+          "start": 0.283,
+          "end": 0.543
+        },
+        {
+          "text": "just",
+          "start": 0.603,
+          "end": 0.883
+        },
+        {
+          "text": "one",
+          "start": 1.043,
+          "end": 1.363
+        },
+        {
+          "text": "product.",
+          "start": 1.423,
+          "end": 1.883
+        },
+        {
+          "text": "If",
+          "start": 2.543,
+          "end": 2.603
+        },
+        {
+          "text": "you",
+          "start": 2.643,
+          "end": 2.723
+        },
+        {
+          "text": "sell",
+          "start": 2.783,
+          "end": 2.983
+        },
+        {
+          "text": "hundreds,",
+          "start": 3.083,
+          "end": 3.483
+        },
+        {
+          "text": "each",
+          "start": 3.843,
+          "end": 4.043
+        },
+        {
+          "text": "one",
+          "start": 4.163,
+          "end": 4.323
+        },
+        {
+          "text": "runs",
+          "start": 4.403,
+          "end": 4.603
+        },
+        {
+          "text": "out",
+          "start": 4.683,
+          "end": 4.823
+        },
+        {
+          "text": "on",
+          "start": 4.883,
+          "end": 4.943
+        },
+        {
+          "text": "its",
+          "start": 4.983,
+          "end": 5.123
+        },
+        {
+          "text": "own",
+          "start": 5.223,
+          "end": 5.403
+        },
+        {
+          "text": "date.",
+          "start": 5.463,
+          "end": 5.703
+        }
+      ]
+    },
+    "told": {
+      "from": 28.9,
+      "length": 4.667,
+      "start": 0.1,
+      "end": 4.4,
+      "words": [
+        {
+          "text": "Copacker",
+          "start": 0.1,
+          "end": 0.62
+        },
+        {
+          "text": "keeps",
+          "start": 0.7,
+          "end": 0.9
+        },
+        {
+          "text": "track",
+          "start": 0.96,
+          "end": 1.16
+        },
+        {
+          "text": "of",
+          "start": 1.2,
+          "end": 1.32
+        },
+        {
+          "text": "all",
+          "start": 1.4,
+          "end": 1.5
+        },
+        {
+          "text": "of",
+          "start": 1.56,
+          "end": 1.62
+        },
+        {
+          "text": "them,",
+          "start": 1.66,
+          "end": 1.84
+        },
+        {
+          "text": "and",
+          "start": 2.14,
+          "end": 2.22
+        },
+        {
+          "text": "tells",
+          "start": 2.28,
+          "end": 2.46
+        },
+        {
+          "text": "you",
+          "start": 2.5,
+          "end": 2.6
+        },
+        {
+          "text": "what",
+          "start": 2.66,
+          "end": 2.82
+        },
+        {
+          "text": "to",
+          "start": 2.88,
+          "end": 2.94
+        },
+        {
+          "text": "reorder",
+          "start": 3,
+          "end": 3.52
+        },
+        {
+          "text": "while",
+          "start": 3.56,
+          "end": 3.68
+        },
+        {
+          "text": "there’s",
+          "start": 3.719,
+          "end": 3.859
+        },
+        {
+          "text": "still",
+          "start": 3.9,
+          "end": 4.08
+        },
+        {
+          "text": "time.",
+          "start": 4.14,
+          "end": 4.4
+        }
+      ]
+    },
+    "connect": {
+      "from": 33.717,
+      "length": 5.833,
+      "start": 0.103,
+      "end": 5.523,
+      "words": [
+        {
+          "text": "Connect",
+          "start": 0.103,
+          "end": 0.363
+        },
+        {
+          "text": "your",
+          "start": 0.403,
+          "end": 0.503
+        },
+        {
+          "text": "Amazon,",
+          "start": 0.583,
+          "end": 1.003
+        },
+        {
+          "text": "Shopify",
+          "start": 1.163,
+          "end": 1.723
+        },
+        {
+          "text": "and",
+          "start": 1.783,
+          "end": 1.943
+        },
+        {
+          "text": "eBay",
+          "start": 2.023,
+          "end": 2.283
+        },
+        {
+          "text": "stores,",
+          "start": 2.343,
+          "end": 2.663
+        },
+        {
+          "text": "and",
+          "start": 2.963,
+          "end": 3.103
+        },
+        {
+          "text": "it",
+          "start": 3.183,
+          "end": 3.263
+        },
+        {
+          "text": "tracks",
+          "start": 3.343,
+          "end": 3.703
+        },
+        {
+          "text": "what",
+          "start": 3.763,
+          "end": 3.903
+        },
+        {
+          "text": "you",
+          "start": 3.943,
+          "end": 4.043
+        },
+        {
+          "text": "sell",
+          "start": 4.103,
+          "end": 4.463
+        },
+        {
+          "text": "and",
+          "start": 4.503,
+          "end": 4.643
+        },
+        {
+          "text": "what",
+          "start": 4.723,
+          "end": 4.843
+        },
+        {
+          "text": "you",
+          "start": 4.883,
+          "end": 4.963
+        },
+        {
+          "text": "have",
+          "start": 5.003,
+          "end": 5.183
+        },
+        {
+          "text": "left.",
+          "start": 5.243,
+          "end": 5.523
+        }
+      ]
+    },
+    "forecast": {
+      "from": 39.75,
+      "length": 5.467,
+      "start": 0.11,
+      "end": 5.17,
+      "words": [
+        {
+          "text": "For",
+          "start": 0.11,
+          "end": 0.29
+        },
+        {
+          "text": "every",
+          "start": 0.39,
+          "end": 0.67
+        },
+        {
+          "text": "product,",
+          "start": 0.73,
+          "end": 1.09
+        },
+        {
+          "text": "it",
+          "start": 1.35,
+          "end": 1.43
+        },
+        {
+          "text": "works",
+          "start": 1.49,
+          "end": 1.71
+        },
+        {
+          "text": "out",
+          "start": 1.79,
+          "end": 1.91
+        },
+        {
+          "text": "when",
+          "start": 2.05,
+          "end": 2.19
+        },
+        {
+          "text": "you’ll",
+          "start": 2.21,
+          "end": 2.33
+        },
+        {
+          "text": "run",
+          "start": 2.37,
+          "end": 2.51
+        },
+        {
+          "text": "out,",
+          "start": 2.59,
+          "end": 2.75
+        },
+        {
+          "text": "when",
+          "start": 3.13,
+          "end": 3.27
+        },
+        {
+          "text": "to",
+          "start": 3.33,
+          "end": 3.41
+        },
+        {
+          "text": "reorder,",
+          "start": 3.45,
+          "end": 3.85
+        },
+        {
+          "text": "and",
+          "start": 4.13,
+          "end": 4.23
+        },
+        {
+          "text": "how",
+          "start": 4.31,
+          "end": 4.45
+        },
+        {
+          "text": "many",
+          "start": 4.51,
+          "end": 4.73
+        },
+        {
+          "text": "to",
+          "start": 4.79,
+          "end": 4.87
+        },
+        {
+          "text": "buy.",
+          "start": 4.91,
+          "end": 5.17
+        }
+      ]
+    },
+    "lost": {
+      "from": 45.4,
+      "length": 3.4,
+      "start": 0.1,
+      "end": 3.16,
+      "words": [
+        {
+          "text": "It",
+          "start": 0.1,
+          "end": 0.2
+        },
+        {
+          "text": "also",
+          "start": 0.3,
+          "end": 0.56
+        },
+        {
+          "text": "shows",
+          "start": 0.6,
+          "end": 0.96
+        },
+        {
+          "text": "what",
+          "start": 1.02,
+          "end": 1.18
+        },
+        {
+          "text": "you’d",
+          "start": 1.22,
+          "end": 1.36
+        },
+        {
+          "text": "lose",
+          "start": 1.42,
+          "end": 1.64
+        },
+        {
+          "text": "in",
+          "start": 1.72,
+          "end": 1.84
+        },
+        {
+          "text": "sales",
+          "start": 1.92,
+          "end": 2.34
+        },
+        {
+          "text": "by",
+          "start": 2.38,
+          "end": 2.5
+        },
+        {
+          "text": "ordering",
+          "start": 2.58,
+          "end": 2.9
+        },
+        {
+          "text": "late,",
+          "start": 2.94,
+          "end": 3.16
+        }
+      ]
+    },
+    "holidays": {
+      "from": 48.933,
+      "length": 2.783,
+      "start": 0.107,
+      "end": 2.467,
+      "words": [
+        {
+          "text": "so",
+          "start": 0.107,
+          "end": 0.247
+        },
+        {
+          "text": "you",
+          "start": 0.347,
+          "end": 0.447
+        },
+        {
+          "text": "don’t",
+          "start": 0.507,
+          "end": 0.707
+        },
+        {
+          "text": "sell",
+          "start": 0.767,
+          "end": 0.927
+        },
+        {
+          "text": "out",
+          "start": 1.027,
+          "end": 1.327
+        },
+        {
+          "text": "right",
+          "start": 1.407,
+          "end": 1.567
+        },
+        {
+          "text": "before",
+          "start": 1.607,
+          "end": 1.867
+        },
+        {
+          "text": "the",
+          "start": 1.907,
+          "end": 1.967
+        },
+        {
+          "text": "holidays.",
+          "start": 2.007,
+          "end": 2.467
+        }
+      ]
+    },
+    "order": {
+      "from": 51.933,
+      "length": 7.2,
+      "start": 0.107,
+      "end": 6.887,
+      "words": [
+        {
+          "text": "When",
+          "start": 0.107,
+          "end": 0.227
+        },
+        {
+          "text": "it’s",
+          "start": 0.267,
+          "end": 0.407
+        },
+        {
+          "text": "time,",
+          "start": 0.467,
+          "end": 0.747
         },
         {
           "text": "Copacker",
-          "start": 4.473,
+          "start": 1.047,
+          "end": 1.507
+        },
+        {
+          "text": "puts",
+          "start": 1.567,
+          "end": 1.807
+        },
+        {
+          "text": "everything",
+          "start": 1.907,
+          "end": 2.347
+        },
+        {
+          "text": "you",
+          "start": 2.407,
+          "end": 2.507
+        },
+        {
+          "text": "need",
+          "start": 2.567,
+          "end": 2.787
+        },
+        {
+          "text": "from",
+          "start": 2.847,
+          "end": 2.947
+        },
+        {
+          "text": "a",
+          "start": 2.987,
+          "end": 3.027
+        },
+        {
+          "text": "supplier",
+          "start": 3.067,
+          "end": 3.647
+        },
+        {
+          "text": "on",
+          "start": 3.727,
+          "end": 3.927
+        },
+        {
+          "text": "one",
+          "start": 4.067,
+          "end": 4.227
+        },
+        {
+          "text": "purchase",
+          "start": 4.287,
+          "end": 4.587
+        },
+        {
+          "text": "order,",
+          "start": 4.647,
+          "end": 4.867
+        },
+        {
+          "text": "and",
+          "start": 5.287,
+          "end": 5.407
+        },
+        {
+          "text": "you",
+          "start": 5.467,
+          "end": 5.567
+        },
+        {
+          "text": "send",
+          "start": 5.627,
+          "end": 5.807
+        },
+        {
+          "text": "it",
+          "start": 5.847,
+          "end": 6.087
+        },
+        {
+          "text": "in",
+          "start": 6.147,
+          "end": 6.287
+        },
+        {
+          "text": "one",
+          "start": 6.407,
+          "end": 6.547
+        },
+        {
+          "text": "click.",
+          "start": 6.607,
+          "end": 6.887
+        }
+      ]
+    },
+    "amazon": {
+      "from": 59.35,
+      "length": 3.133,
+      "start": 0.11,
+      "end": 2.83,
+      "words": [
+        {
+          "text": "If",
+          "start": 0.11,
+          "end": 0.17
+        },
+        {
+          "text": "it’s",
+          "start": 0.21,
+          "end": 0.33
+        },
+        {
+          "text": "going",
+          "start": 0.37,
+          "end": 0.53
+        },
+        {
+          "text": "to",
+          "start": 0.57,
+          "end": 0.65
+        },
+        {
+          "text": "Amazon,",
+          "start": 0.73,
+          "end": 1.15
+        },
+        {
+          "text": "Copacker",
+          "start": 1.47,
+          "end": 1.95
+        },
+        {
+          "text": "sets",
+          "start": 2.01,
+          "end": 2.19
+        },
+        {
+          "text": "up",
+          "start": 2.25,
+          "end": 2.33
+        },
+        {
+          "text": "the",
+          "start": 2.37,
+          "end": 2.45
+        },
+        {
+          "text": "shipment.",
+          "start": 2.47,
+          "end": 2.83
+        }
+      ]
+    },
+    "checks": {
+      "from": 62.667,
+      "length": 5.967,
+      "start": 0.113,
+      "end": 5.653,
+      "words": [
+        {
+          "text": "Then",
+          "start": 0.113,
+          "end": 0.413
+        },
+        {
+          "text": "it",
+          "start": 0.493,
+          "end": 0.573
+        },
+        {
+          "text": "checks",
+          "start": 0.633,
+          "end": 0.813
+        },
+        {
+          "text": "that",
+          "start": 0.853,
+          "end": 0.953
+        },
+        {
+          "text": "your",
+          "start": 0.973,
+          "end": 1.073
+        },
+        {
+          "text": "products",
+          "start": 1.113,
+          "end": 1.493
+        },
+        {
+          "text": "can",
+          "start": 1.553,
+          "end": 1.652
+        },
+        {
+          "text": "be",
+          "start": 1.673,
+          "end": 1.773
+        },
+        {
+          "text": "packed",
+          "start": 1.833,
+          "end": 2.133
+        },
+        {
+          "text": "the",
+          "start": 2.173,
+          "end": 2.253
+        },
+        {
+          "text": "way",
+          "start": 2.292,
+          "end": 2.453
+        },
+        {
+          "text": "FBA,",
+          "start": 2.613,
+          "end": 3.013
+        },
+        {
+          "text": "AWD",
+          "start": 3.333,
+          "end": 4.073
+        },
+        {
+          "text": "and",
+          "start": 4.153,
+          "end": 4.273
+        },
+        {
+          "text": "GWD",
+          "start": 4.353,
+          "end": 5.153
+        },
+        {
+          "text": "require.",
+          "start": 5.213,
+          "end": 5.653
+        }
+      ]
+    },
+    "awd": {
+      "from": 68.833,
+      "length": 3.283,
+      "start": 0.107,
+      "end": 2.987,
+      "words": [
+        {
+          "text": "AWD",
+          "start": 0.107,
+          "end": 0.927
+        },
+        {
+          "text": "won’t",
+          "start": 1.007,
+          "end": 1.187
+        },
+        {
+          "text": "take",
+          "start": 1.247,
+          "end": 1.467
+        },
+        {
+          "text": "two",
+          "start": 1.547,
+          "end": 1.727
+        },
+        {
+          "text": "SKUs",
+          "start": 1.787,
+          "end": 2.167
+        },
+        {
+          "text": "in",
+          "start": 2.227,
+          "end": 2.347
+        },
+        {
+          "text": "one",
+          "start": 2.447,
+          "end": 2.567
+        },
+        {
+          "text": "carton.",
+          "start": 2.627,
+          "end": 2.987
+        }
+      ]
+    },
+    "gwd": {
+      "from": 72.3,
+      "length": 2.883,
+      "start": 0.1,
+      "end": 2.64,
+      "words": [
+        {
+          "text": "GWD",
+          "start": 0.1,
+          "end": 1.02
+        },
+        {
+          "text": "won’t",
+          "start": 1.08,
+          "end": 1.26
+        },
+        {
+          "text": "take",
+          "start": 1.3,
+          "end": 1.52
+        },
+        {
+          "text": "oversize",
+          "start": 1.62,
+          "end": 2.06
+        },
+        {
+          "text": "items",
+          "start": 2.16,
+          "end": 2.4
+        },
+        {
+          "text": "yet.",
+          "start": 2.46,
+          "end": 2.64
+        }
+      ]
+    },
+    "limits": {
+      "from": 75.333,
+      "length": 4.4,
+      "start": 0.107,
+      "end": 4.047,
+      "words": [
+        {
+          "text": "And",
+          "start": 0.107,
+          "end": 0.287
+        },
+        {
+          "text": "all",
+          "start": 0.407,
+          "end": 0.567
+        },
+        {
+          "text": "three",
+          "start": 0.627,
+          "end": 1.047
+        },
+        {
+          "text": "limit",
+          "start": 1.127,
+          "end": 1.327
+        },
+        {
+          "text": "a",
+          "start": 1.387,
+          "end": 1.447
+        },
+        {
+          "text": "carton’s",
+          "start": 1.507,
+          "end": 1.967
+        },
+        {
+          "text": "size,",
+          "start": 2.047,
+          "end": 2.367
+        },
+        {
+          "text": "weight",
+          "start": 2.667,
+          "end": 3.067
+        },
+        {
+          "text": "and",
+          "start": 3.127,
+          "end": 3.247
+        },
+        {
+          "text": "number",
+          "start": 3.307,
+          "end": 3.527
+        },
+        {
+          "text": "of",
+          "start": 3.587,
+          "end": 3.667
+        },
+        {
+          "text": "units.",
+          "start": 3.747,
+          "end": 4.047
+        }
+      ]
+    },
+    "packing": {
+      "from": 80.05,
+      "length": 2.983,
+      "start": 0.11,
+      "end": 2.69,
+      "words": [
+        {
+          "text": "As",
+          "start": 0.11,
+          "end": 0.21
+        },
+        {
+          "text": "your",
+          "start": 0.23,
+          "end": 0.31
+        },
+        {
+          "text": "supplier",
+          "start": 0.37,
+          "end": 0.73
+        },
+        {
+          "text": "packs,",
+          "start": 0.79,
+          "end": 1.09
+        },
+        {
+          "text": "they",
+          "start": 1.35,
+          "end": 1.51
+        },
+        {
+          "text": "fill",
+          "start": 1.57,
+          "end": 1.73
+        },
+        {
+          "text": "in",
+          "start": 1.81,
+          "end": 1.91
+        },
+        {
+          "text": "the",
+          "start": 1.95,
+          "end": 2.01
+        },
+        {
+          "text": "packing",
+          "start": 2.07,
+          "end": 2.37
+        },
+        {
+          "text": "list.",
+          "start": 2.43,
+          "end": 2.69
+        }
+      ]
+    },
+    "checked": {
+      "from": 83.217,
+      "length": 2.767,
+      "start": 0.103,
+      "end": 2.463,
+      "words": [
+        {
+          "text": "Then",
+          "start": 0.103,
+          "end": 0.283
+        },
+        {
+          "text": "Copacker",
+          "start": 0.363,
+          "end": 1.003
+        },
+        {
+          "text": "double-checks",
+          "start": 1.043,
+          "end": 1.723
+        },
+        {
+          "text": "every",
+          "start": 1.823,
+          "end": 2.083
+        },
+        {
+          "text": "carton.",
+          "start": 2.143,
+          "end": 2.463
+        }
+      ]
+    },
+    "labels": {
+      "from": 86.2,
+      "length": 2.15,
+      "start": 0.1,
+      "end": 1.84,
+      "words": [
+        {
+          "text": "Once",
+          "start": 0.1,
+          "end": 0.24
+        },
+        {
+          "text": "they",
+          "start": 0.28,
+          "end": 0.4
+        },
+        {
+          "text": "pass,",
+          "start": 0.46,
+          "end": 0.78
+        },
+        {
+          "text": "it",
+          "start": 1,
+          "end": 1.08
+        },
+        {
+          "text": "makes",
+          "start": 1.14,
+          "end": 1.34
+        },
+        {
+          "text": "the",
+          "start": 1.38,
+          "end": 1.44
+        },
+        {
+          "text": "labels.",
+          "start": 1.48,
+          "end": 1.84
+        }
+      ]
+    },
+    "split": {
+      "from": 88.55,
+      "length": 6.133,
+      "start": 0.11,
+      "end": 5.83,
+      "words": [
+        {
+          "text": "You",
+          "start": 0.11,
+          "end": 0.17
+        },
+        {
+          "text": "can",
+          "start": 0.19,
+          "end": 0.33
+        },
+        {
+          "text": "send",
+          "start": 0.41,
+          "end": 0.61
+        },
+        {
+          "text": "some",
+          "start": 0.67,
+          "end": 0.85
+        },
+        {
+          "text": "to",
+          "start": 0.91,
+          "end": 0.97
+        },
+        {
+          "text": "FBA",
+          "start": 1.11,
+          "end": 1.57
+        },
+        {
+          "text": "to",
+          "start": 1.63,
+          "end": 1.71
+        },
+        {
+          "text": "sell",
+          "start": 1.77,
+          "end": 1.97
+        },
+        {
+          "text": "right",
+          "start": 2.03,
+          "end": 2.19
+        },
+        {
+          "text": "away,",
+          "start": 2.25,
+          "end": 2.51
+        },
+        {
+          "text": "and",
+          "start": 2.87,
+          "end": 2.95
+        },
+        {
+          "text": "keep",
+          "start": 3.01,
+          "end": 3.17
+        },
+        {
+          "text": "the",
+          "start": 3.21,
+          "end": 3.29
+        },
+        {
+          "text": "rest",
+          "start": 3.35,
+          "end": 3.65
+        },
+        {
+          "text": "in",
+          "start": 3.71,
+          "end": 3.79
+        },
+        {
+          "text": "Amazon’s",
+          "start": 3.87,
+          "end": 4.31
+        },
+        {
+          "text": "bulk",
+          "start": 4.35,
+          "end": 4.55
+        },
+        {
+          "text": "storage",
+          "start": 4.63,
+          "end": 5.07
+        },
+        {
+          "text": "until",
+          "start": 5.15,
+          "end": 5.39
+        },
+        {
+          "text": "you",
+          "start": 5.43,
+          "end": 5.51
+        },
+        {
+          "text": "need",
+          "start": 5.55,
+          "end": 5.65
+        },
+        {
+          "text": "it.",
+          "start": 5.71,
+          "end": 5.83
+        }
+      ]
+    },
+    "voyage": {
+      "from": 94.867,
+      "length": 9.617,
+      "start": 0.113,
+      "end": 9.273,
+      "words": [
+        {
+          "text": "While",
+          "start": 0.113,
+          "end": 0.253
+        },
+        {
+          "text": "your",
+          "start": 0.293,
+          "end": 0.413
+        },
+        {
+          "text": "order",
+          "start": 0.473,
+          "end": 0.713
+        },
+        {
+          "text": "is",
+          "start": 0.773,
+          "end": 0.873
+        },
+        {
+          "text": "at",
+          "start": 0.953,
+          "end": 1.093
+        },
+        {
+          "text": "sea,",
+          "start": 1.193,
+          "end": 1.393
+        },
+        {
+          "text": "you,",
+          "start": 1.933,
+          "end": 2.113
+        },
+        {
+          "text": "your",
+          "start": 2.373,
+          "end": 2.473
+        },
+        {
+          "text": "supplier",
+          "start": 2.513,
+          "end": 3.133
+        },
+        {
+          "text": "and",
+          "start": 3.233,
+          "end": 3.393
+        },
+        {
+          "text": "your",
+          "start": 3.433,
+          "end": 3.533
+        },
+        {
+          "text": "freight",
+          "start": 3.593,
+          "end": 3.813
+        },
+        {
+          "text": "forwarder",
+          "start": 3.893,
+          "end": 4.573
+        },
+        {
+          "text": "all",
+          "start": 4.693,
           "end": 4.873
         },
         {
+          "text": "see",
+          "start": 4.953,
+          "end": 5.093
+        },
+        {
+          "text": "the",
+          "start": 5.153,
+          "end": 5.253
+        },
+        {
+          "text": "same",
+          "start": 5.353,
+          "end": 5.633
+        },
+        {
+          "text": "updates,",
+          "start": 5.713,
+          "end": 6.093
+        },
+        {
+          "text": "so",
+          "start": 6.493,
+          "end": 6.633
+        },
+        {
+          "text": "nobody",
+          "start": 6.733,
+          "end": 7.073
+        },
+        {
+          "text": "has",
+          "start": 7.133,
+          "end": 7.293
+        },
+        {
+          "text": "to",
+          "start": 7.333,
+          "end": 7.413
+        },
+        {
+          "text": "email",
+          "start": 7.493,
+          "end": 7.733
+        },
+        {
+          "text": "around",
+          "start": 7.813,
+          "end": 8.333
+        },
+        {
+          "text": "asking",
+          "start": 8.433,
+          "end": 8.753
+        },
+        {
+          "text": "where",
+          "start": 8.793,
+          "end": 8.913
+        },
+        {
+          "text": "it",
+          "start": 8.953,
+          "end": 9.013
+        },
+        {
+          "text": "is.",
+          "start": 9.093,
+          "end": 9.273
+        }
+      ]
+    },
+    "sold": {
+      "from": 104.717,
+      "length": 1.35,
+      "start": 0.103,
+      "end": 1.123,
+      "words": [
+        {
+          "text": "And",
+          "start": 0.103,
+          "end": 0.203
+        },
+        {
+          "text": "when",
+          "start": 0.243,
+          "end": 0.343
+        },
+        {
+          "text": "it",
+          "start": 0.383,
+          "end": 0.483
+        },
+        {
+          "text": "all",
+          "start": 0.583,
+          "end": 0.743
+        },
+        {
+          "text": "sells,",
+          "start": 0.823,
+          "end": 1.123
+        }
+      ]
+    },
+    "profit": {
+      "from": 106.167,
+      "length": 5.067,
+      "start": 0.113,
+      "end": 4.753,
+      "words": [
+        {
+          "text": "you",
+          "start": 0.113,
+          "end": 0.233
+        },
+        {
+          "text": "see",
+          "start": 0.313,
+          "end": 0.513
+        },
+        {
+          "text": "what",
+          "start": 0.593,
+          "end": 0.733
+        },
+        {
+          "text": "you",
+          "start": 0.773,
+          "end": 0.853
+        },
+        {
+          "text": "made",
+          "start": 0.913,
+          "end": 1.273
+        },
+        {
+          "text": "after",
+          "start": 1.373,
+          "end": 1.593
+        },
+        {
+          "text": "product",
+          "start": 1.633,
+          "end": 1.873
+        },
+        {
+          "text": "costs,",
+          "start": 1.933,
+          "end": 2.273
+        },
+        {
+          "text": "Amazon",
+          "start": 2.613,
+          "end": 2.973
+        },
+        {
+          "text": "fees,",
+          "start": 3.053,
+          "end": 3.313
+        },
+        {
+          "text": "ads",
+          "start": 3.693,
+          "end": 4.153
+        },
+        {
+          "text": "and",
+          "start": 4.253,
+          "end": 4.393
+        },
+        {
+          "text": "freight.",
+          "start": 4.473,
+          "end": 4.753
+        }
+      ]
+    },
+    "agents": {
+      "from": 111.45,
+      "length": 4.817,
+      "start": 0.11,
+      "end": 4.55,
+      "words": [
+        {
+          "text": "You",
+          "start": 0.11,
+          "end": 0.17
+        },
+        {
+          "text": "can",
+          "start": 0.19,
+          "end": 0.33
+        },
+        {
+          "text": "also",
+          "start": 0.43,
+          "end": 0.67
+        },
+        {
+          "text": "leave",
+          "start": 0.73,
+          "end": 0.99
+        },
+        {
+          "text": "all",
+          "start": 1.09,
+          "end": 1.19
+        },
+        {
+          "text": "of",
+          "start": 1.23,
+          "end": 1.31
+        },
+        {
+          "text": "this",
+          "start": 1.35,
+          "end": 1.55
+        },
+        {
+          "text": "to",
+          "start": 1.61,
+          "end": 1.69
+        },
+        {
+          "text": "an",
+          "start": 1.73,
+          "end": 1.85
+        },
+        {
+          "text": "AI",
+          "start": 1.95,
+          "end": 2.25
+        },
+        {
+          "text": "agent,",
+          "start": 2.33,
+          "end": 2.63
+        },
+        {
+          "text": "like",
+          "start": 2.85,
+          "end": 3.01
+        },
+        {
+          "text": "Claude",
+          "start": 3.07,
+          "end": 3.49
+        },
+        {
+          "text": "or",
+          "start": 3.55,
+          "end": 3.67
+        },
+        {
+          "text": "ChatGPT.",
+          "start": 3.75,
+          "end": 4.55
+        }
+      ]
+    },
+    "asked": {
+      "from": 116.433,
+      "length": 2.833,
+      "start": 0.107,
+      "end": 2.567,
+      "words": [
+        {
+          "text": "Ask",
+          "start": 0.107,
+          "end": 0.267
+        },
+        {
+          "text": "it",
+          "start": 0.307,
+          "end": 0.387
+        },
+        {
+          "text": "to",
+          "start": 0.427,
+          "end": 0.547
+        },
+        {
+          "text": "reorder",
+          "start": 0.587,
+          "end": 1.047
+        },
+        {
+          "text": "anything",
+          "start": 1.127,
+          "end": 1.547
+        },
+        {
+          "text": "that’s",
+          "start": 1.587,
+          "end": 1.727
+        },
+        {
+          "text": "about",
+          "start": 1.767,
+          "end": 2.027
+        },
+        {
+          "text": "to",
+          "start": 2.067,
+          "end": 2.147
+        },
+        {
+          "text": "run",
+          "start": 2.207,
+          "end": 2.347
+        },
+        {
+          "text": "out.",
+          "start": 2.407,
+          "end": 2.567
+        }
+      ]
+    },
+    "does": {
+      "from": 119.417,
+      "length": 4.25,
+      "start": 0.103,
+      "end": 3.923,
+      "words": [
+        {
+          "text": "It",
+          "start": 0.103,
+          "end": 0.203
+        },
+        {
+          "text": "plans",
+          "start": 0.263,
+          "end": 0.583
+        },
+        {
+          "text": "the",
+          "start": 0.623,
+          "end": 0.723
+        },
+        {
+          "text": "orders,",
+          "start": 0.783,
+          "end": 1.103
+        },
+        {
+          "text": "sends",
+          "start": 1.423,
+          "end": 1.643
+        },
+        {
+          "text": "them",
+          "start": 1.663,
+          "end": 1.803
+        },
+        {
+          "text": "to",
+          "start": 1.863,
+          "end": 1.903
+        },
+        {
+          "text": "your",
+          "start": 1.943,
+          "end": 2.023
+        },
+        {
+          "text": "suppliers,",
+          "start": 2.063,
+          "end": 2.583
+        },
+        {
+          "text": "and",
+          "start": 2.803,
+          "end": 2.923
+        },
+        {
+          "text": "sets",
+          "start": 2.983,
+          "end": 3.183
+        },
+        {
+          "text": "up",
+          "start": 3.263,
+          "end": 3.363
+        },
+        {
+          "text": "the",
+          "start": 3.403,
+          "end": 3.483
+        },
+        {
+          "text": "shipments.",
+          "start": 3.503,
+          "end": 3.923
+        }
+      ]
+    },
+    "stocked": {
+      "from": 123.9,
+      "length": 6.517,
+      "start": 0.1,
+      "end": 6.2,
+      "words": [
+        {
+          "text": "So",
+          "start": 0.1,
+          "end": 0.26
+        },
+        {
+          "text": "everything",
+          "start": 0.36,
+          "end": 0.84
+        },
+        {
+          "text": "you",
+          "start": 0.92,
+          "end": 1.04
+        },
+        {
+          "text": "sell",
+          "start": 1.12,
+          "end": 1.44
+        },
+        {
+          "text": "stays",
+          "start": 1.52,
+          "end": 1.84
+        },
+        {
+          "text": "in",
+          "start": 1.92,
+          "end": 2.04
+        },
+        {
+          "text": "stock,",
+          "start": 2.12,
+          "end": 2.44
+        },
+        {
+          "text": "and",
+          "start": 2.86,
+          "end": 2.94
+        },
+        {
+          "text": "the",
+          "start": 2.98,
+          "end": 3.08
+        },
+        {
+          "text": "more",
+          "start": 3.14,
+          "end": 3.32
+        },
+        {
+          "text": "products",
+          "start": 3.38,
+          "end": 3.7
+        },
+        {
+          "text": "you",
+          "start": 3.74,
+          "end": 3.82
+        },
+        {
+          "text": "have,",
+          "start": 3.88,
+          "end": 4.16
+        },
+        {
+          "text": "the",
+          "start": 4.42,
+          "end": 4.5
+        },
+        {
+          "text": "more",
+          "start": 4.579,
+          "end": 4.799
+        },
+        {
+          "text": "work",
+          "start": 4.859,
+          "end": 5.2
+        },
+        {
+          "text": "Copacker",
+          "start": 5.28,
+          "end": 5.72
+        },
+        {
           "text": "saves",
-          "start": 4.973,
-          "end": 5.213
+          "start": 5.799,
+          "end": 6.019
         },
         {
           "text": "you.",
-          "start": 5.253,
-          "end": 5.353
+          "start": 6.079,
+          "end": 6.2
         }
       ]
     },
     "end": {
-      "from": 114.267,
-      "length": 3.783,
-      "start": 0.113,
-      "end": 3.433,
+      "from": 130.633,
+      "length": 3.917,
+      "start": 0.107,
+      "end": 3.567,
       "words": [
         {
           "text": "That’s",
-          "start": 0.113,
-          "end": 0.313
+          "start": 0.107,
+          "end": 0.367
         },
         {
           "text": "Copacker.",
-          "start": 0.353,
-          "end": 0.813
+          "start": 0.447,
+          "end": 0.947
         },
         {
           "text": "Join",
-          "start": 1.333,
-          "end": 1.493
+          "start": 1.447,
+          "end": 1.607
         },
         {
           "text": "the",
-          "start": 1.533,
-          "end": 1.593
+          "start": 1.647,
+          "end": 1.707
         },
         {
           "text": "waitlist",
-          "start": 1.613,
-          "end": 2.033
+          "start": 1.727,
+          "end": 2.167
         },
         {
           "text": "at",
-          "start": 2.073,
-          "end": 2.173
+          "start": 2.207,
+          "end": 2.327
         },
         {
           "text": "copacker.ai.",
-          "start": 2.233,
-          "end": 3.433
+          "start": 2.407,
+          "end": 3.567
         }
       ]
     }

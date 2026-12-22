@@ -72,8 +72,7 @@ export const forecastShot = camera([
   { at: moments.orderBy + 0.1, eye: [-5.4, 3.7, 13.8], look: [-2.5, 2.45, 0], fov: 32, focus: 14, aperture: 0.03 },
   { at: moments.lost[0] - 1, eye: [-4.4, 3.5, 14], look: [-2.4, 2.45, 0], fov: 32, focus: 14.1, aperture: 0.03 },
   { at: moments.lost[0] - 0.1, eye: [-1.4, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
-  { at: moments.warned[0], eye: [-0.1, 3.2, 17.8], look: [-1.1, 2.5, 0], fov: 32, focus: 17.8, aperture: 0.02 },
-  { at: moments.warned[1], eye: [0.3, 3.3, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
+  { at: moments.arrives, eye: [-1, 3.2, 17.8], look: [-1.1, 2.5, 0], fov: 32, focus: 17.8, aperture: 0.02 },
   { at: ends, eye: [-1.6, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 }
 ])
 

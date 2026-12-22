@@ -9,6 +9,7 @@
 import { readFile, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { chromium, type Locator, type Page } from "playwright"
+import { glyph } from "../src/logo.ts"
 
 const storybook = process.argv[2]
 const wanted = process.argv.slice(3)
@@ -277,14 +278,6 @@ add({
   )
 })
 add({
-  name: "sales",
-  story: "pages-sales--default",
-  // Tall enough for every order, which the film runs through one window.
-  size: { width: 1120, height: 1240 },
-  on: "2026-09-25T10:30:00-07:00",
-  marks: { first: (page) => page.getByText("113-8841207-5520341"), second: (page) => page.getByText("#4821") }
-})
-add({
   name: "stock",
   story: "pages-products-list--buyer",
   on: "2026-09-25T10:30:00-07:00",
@@ -342,29 +335,6 @@ add({
     awd: (page) => page.getByText("AWD US shipment", { exact: true })
   }
 })
-// What each of Amazon's networks asks of a carton, in the app's own words.
-for (const [name, story] of [
-  ["fba", "through-agl"],
-  ["awd", "read-only"]
-] as const) {
-  add({
-    name,
-    story: `components-shipments-route-editor--${story}`,
-    ready: (page) =>
-      page
-        .getByRole("button", { name: /^About Amazon (FBA|AWD)/ })
-        .first()
-        .click(),
-    size: { width: 760, height: 900 },
-    clip: async (page) => {
-      const box = await page.locator("[data-slot=popover-content]").boundingBox()
-      if (!box) {
-        throw new Error("The requirements aren't open")
-      }
-      return box
-    }
-  })
-}
 // From the top of one thing to the bottom of another, with a little room round them.
 const between =
   (first: (page: Page) => Locator, last: (page: Page) => Locator, room = 12) =>
@@ -486,6 +456,20 @@ const work = async () => {
       await page.waitForTimeout(3500)
     }
     await ready?.(page)
+    // Copacker's logo, in place of the icon that stands in for it in the app.
+    const marked = await page.evaluate(({ path, size }) => {
+      const marks = [...document.querySelectorAll("svg.lucide-box, .app")].flatMap((found) => {
+        const tile = found.classList.contains("app") ? found : found.parentElement
+        return tile && getComputedStyle(tile).backgroundColor !== "rgba(0, 0, 0, 0)" ? [tile] : []
+      })
+      for (const tile of marks) {
+        tile.innerHTML = `<svg viewBox="0 0 ${size} ${size}" style="width:58%;height:58%"><path fill="#fff" stroke="none" fill-rule="evenodd" d="${path}"/></svg>`
+      }
+      return marks.length
+    }, glyph)
+    if (!marked && size === view) {
+      process.stderr.write(`${name} doesn't show the logo\n`)
+    }
     // No cursor, focus ring or scrollbar in the picture.
     await page.addStyleTag({
       content: "*{caret-color:transparent!important;scrollbar-width:none!important}*::-webkit-scrollbar{display:none}"

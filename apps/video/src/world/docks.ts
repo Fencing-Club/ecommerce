@@ -29,7 +29,7 @@ import type { Set3D } from "./set"
 // cartons as they'd be packed, drawn as glass because they're still a plan. Two SKUs in one carton are parted for AWD,
 // something oversize is turned away from GWD and goes to FBA, and every carton's size, weight and units are measured.
 
-const { gates, mixed: mixes, sorted, oversize, moved, limits } = moments
+const { gates, drops, mixed: mixes, sorted, brought, oversize, moved, limits } = moments
 const { from: opens, to: ends } = sections.rules
 
 const apart = 6.5
@@ -144,10 +144,10 @@ export const packed = [
 export const docksShot = camera([
   { at: opens, eye: [-3.2, 3.6, 13], look: [-1.8, 4, wall], fov: 34, focus: 17, aperture: 0.03 },
   { at: gates[2] + 0.4, eye: [0.6, 3.9, 16.4], look: [0.2, 4.2, wall], fov: 34, focus: 19, aperture: 0.03 },
-  { at: 63.5, eye: [0.6, 3.4, 13], look: [0.1, 3.5, wall], fov: 34, focus: 14, aperture: 0.03 },
+  { at: drops - 0.1, eye: [0.6, 3.4, 13], look: [0.1, 3.5, wall], fov: 34, focus: 14, aperture: 0.03 },
   { at: mixes - 0.7, eye: [0.7, 2.2, 7.2], look: [0, 1.85, pad.z], fov: 34, focus: 7.4, aperture: 0.03 },
   { at: sorted[1] + 0.05, eye: [0.2, 2.2, 7.6], look: [0, 1.85, pad.z], fov: 34, focus: 7.8, aperture: 0.03 },
-  { at: 67.5, eye: [gwd - 0.8, 2.6, 8.4], look: [gwd - 0.1, 2.5, pad.z], fov: 34, focus: 8.8, aperture: 0.03 },
+  { at: brought + 0.8, eye: [gwd - 0.8, 2.6, 8.4], look: [gwd - 0.1, 2.5, pad.z], fov: 34, focus: 8.8, aperture: 0.03 },
   { at: moved[0] + 0.02, eye: [gwd - 0.4, 2.7, 8.6], look: [gwd, 2.6, pad.z], fov: 34, focus: 9, aperture: 0.03 },
   { at: moved[1] + 0.5, eye: [-0.6, 3.9, 16.2], look: [0, 3.5, wall], fov: 34, focus: 17, aperture: 0.02 },
   { at: limits[0] - 0.5, eye: [-0.4, 6, 15], look: [0, 2.2, pad.z], fov: 36, focus: 16, aperture: 0.02 },
@@ -397,8 +397,7 @@ export const docks = (made: Materials): Set3D => {
     })
 
     // AWD's carton comes down to its pad, is turned away, and parts into two.
-    const lands = 63.55
-    const come = easeOut(span(t, lands, lands + 0.55))
+    const come = easeOut(span(t, drops, drops + 0.55))
     const sort = easeBoth(span(t, sorted[0], sorted[1]))
     const bad = t >= mixes && t < sorted[0] + 0.12
     const [first, second] = awdPlans
@@ -447,7 +446,7 @@ export const docks = (made: Materials): Set3D => {
     }
 
     // The oversize one comes to GWD, is turned away, and goes over to FBA.
-    const arrives = easeOut(span(t, 66.75, 67.3))
+    const arrives = easeOut(span(t, brought, brought + 0.55))
     const over = easeBoth(span(t, moved[0], moved[1]))
     const red = t >= oversize && t < moved[0] + 0.25
     const jolt = red ? Math.sin((t - oversize) * 46) * 0.08 * Math.exp(-(t - oversize) * 5) : 0

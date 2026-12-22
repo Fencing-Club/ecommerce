@@ -24,27 +24,31 @@ const listVoices = async () => {
 
 // The script as it's read: a paragraph for each part of the story, so the voice runs on within one and breathes between.
 const paragraphs: readonly (readonly Line[])[] = [
-  ["bestSeller", "sells"],
+  ["bestSeller", "sells", "gone"],
   ["restock", "late"],
   ["hundreds"],
   ["told", "connect"],
-  ["forecast", "lost"],
+  ["forecast", "lost", "holidays"],
   ["order"],
-  ["amazon", "rules"],
-  ["packing", "split"],
+  ["amazon", "checks", "awd", "gwd", "limits"],
+  ["packing", "checked", "labels", "split"],
   ["voyage"],
-  ["profit"],
-  ["agents", "asked"],
+  ["sold", "profit"],
+  ["agents", "asked", "does"],
   ["stocked", "end"]
 ]
 const script = paragraphs.map((ids) => ids.map((id) => voiceover[id].spoken).join(" ")).join("\n\n")
+// Eleven v3 takes direction in brackets, which it doesn't read out, and rests between lines set apart. Without either it
+// reads too fast for a film that shows what it's saying. The pace still changes from seed to seed, so record a few and
+// keep one of about 3.3 words a second.
+const directed = paragraphs.map((ids) => `[slowly] ${ids.map((id) => voiceover[id].spoken).join("\n\n")}`).join("\n\n")
 
 const audition = async (voiceIds: readonly string[]) => {
   await mkdir("out/auditions", { recursive: true })
   for (const voiceId of voiceIds) {
     const voice = Voice.parse(await (await request(`/v1/voices/${voiceId}`)).json())
     const audio = await request(`/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
-      text: script,
+      text: directed,
       model_id: "eleven_v3"
     })
     const file = `out/auditions/${voice.name.split(" ")[0].toLowerCase()}.mp3`
@@ -135,10 +139,10 @@ const check = async () => {
 const record = async (voiceId: string, seed: number) => {
   for (let attempt = 0; attempt < 4; attempt++) {
     const response = await request(`/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
-      text: script,
+      text: directed,
       model_id: "eleven_v3",
       seed: seed + attempt,
-      voice_settings: { stability: 0.5 }
+      voice_settings: { stability: 0.5, speed: 0.7 }
     })
     const audio = Buffer.from(await response.arrayBuffer())
     const { skipped } = await compare(audio)

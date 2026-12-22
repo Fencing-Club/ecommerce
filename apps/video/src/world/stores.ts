@@ -1,15 +1,29 @@
 import * as THREE from "three"
+import { splashed } from "../logo"
 import { chance, clamp, easeIn, easeOut, hop, mixed, ramp, span } from "../motion"
 import places from "../screens.json"
 import { moments, sections } from "../timeline"
 import { camera } from "./camera"
 import { facing, golden, onScreen, page } from "./desk"
-import { crowd, hidden, type Materials, paint, posed, sent, setAll, slab, type Store, storeFace, tile } from "./kit"
+import {
+  crowd,
+  drawLogo,
+  hidden,
+  type Materials,
+  paint,
+  posed,
+  sent,
+  setAll,
+  slab,
+  type Store,
+  storeFace,
+  tile
+} from "./kit"
 import type { Scene } from "./office"
 import { flash, type Page, show } from "./screens"
 
 // The seller connects their three stores: each lands on the desk as it's named, and its orders run into the screen. Then
-// the screen fills the picture with every unit sold, and every unit left.
+// the screen fills the picture with every unit left, going down as they sell.
 
 const stores: { store: Store; x: number; tape: string; share: number }[] = [
   { store: "amazon", x: -0.98, tape: "#ff9900", share: 0.62 },
@@ -24,46 +38,20 @@ const flights = Array.from({ length: parcels }, (_, i) => {
   const pick = chance(i, 1)
   const from = stores.findIndex(({ share }) => pick < share)
   const opened = moments.stores[from] ?? 0
-  return { from, leaves: opened + 0.2 + chance(i, 3) * (moments.sales - 0.72 - opened) }
+  return { from, leaves: opened + 0.2 + chance(i, 3) * (moments.stock - 0.72 - opened) }
 })
-
-// The page's orders: where the first is, how tall each is and how many there are. New ones keep pushing in on top.
-const rows = { x: 272, y: 409, width: 816, tall: 55, count: 14 }
-const ordersAt = (t: number) => {
-  const x = Math.max(0, t - moments.sales - 0.2) / 0.3
-  return Math.floor(x) + easeOut(span(x % 1, 0, 0.7))
-}
-const orders = (sheet: Page, t: number) => {
-  show(sheet, "sales")
-  sheet.save()
-  sheet.beginPath()
-  sheet.rect(rows.x, rows.y, rows.width, page.height - rows.y)
-  sheet.clip()
-  const came = ordersAt(t)
-  for (let slot = -1; slot < 6; slot++) {
-    const number = slot - Math.floor(came)
-    const row = ((number % rows.count) + rows.count) % rows.count
-    const y = slot + (came % 1)
-    const part = { x: rows.x, y: rows.y + row * rows.tall, width: rows.width, height: rows.tall }
-    show(sheet, "sales", part, (y - row) * rows.tall)
-    // A new order is lit for a moment.
-    const fresh = 1 - span(y, 0, 1.6)
-    flash(sheet, { ...part, y: rows.y + y * rows.tall }, "#f04e06", 0.16 * fresh * span(came, 0, 1), 0)
-  }
-  sheet.restore()
-}
 
 // The units left of every product, each going down as it sells: how many there are, and how long between its sales.
 const { units, next } = places.stock
 const onHand = units.x + 107
 const products = [
-  { units: 3702, every: 0.2 },
-  { units: 1331, every: 0.55 },
-  { units: 1464, every: 0.5 },
-  { units: 738, every: 0.8 },
-  { units: 1220, every: 0.6 },
-  { units: 732, every: 0.85 },
-  { units: 1576, every: 0.7 }
+  { units: 3702, every: 0.5 },
+  { units: 1331, every: 1.3 },
+  { units: 1464, every: 1.2 },
+  { units: 738, every: 1.9 },
+  { units: 1220, every: 1.5 },
+  { units: 732, every: 2 },
+  { units: 1576, every: 1.7 }
 ]
 const left = (sheet: Page, t: number) => {
   show(sheet, "stock")
@@ -89,24 +77,16 @@ const left = (sheet: Page, t: number) => {
   sheet.textAlign = "left"
 }
 
-const icon = [
-  "M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z",
-  "m3.3 7 8.7 5 8.7-5",
-  "M12 22V12"
-]
-export const splash = (sheet: Page, large: number, shown = 1, down = 0) => {
+// The front of the logo's carton, filling the screen: the film goes in to the carton, and comes out of the screen.
+const kraft = "#da9f64"
+const closest = 600
+const splash = (sheet: Page, shown: number) => {
+  const size = splashed * closest * (9 / 16)
   sheet.save()
   sheet.globalAlpha = shown
-  sheet.fillStyle = "#f04e06"
+  sheet.fillStyle = kraft
   sheet.fillRect(0, 0, page.width, page.height)
-  sheet.translate(page.width / 2 - large / 2, page.height / 2 - large / 2 + down)
-  sheet.scale(large / 24, large / 24)
-  sheet.strokeStyle = "#ffffff"
-  sheet.lineWidth = 2
-  sheet.lineCap = sheet.lineJoin = "round"
-  for (const path of icon) {
-    sheet.stroke(new Path2D(path))
-  }
+  drawLogo(sheet, (page.width - size) / 2, (page.height - size) / 2, size)
   sheet.restore()
 }
 
@@ -149,8 +129,8 @@ export const storefronts = (made: Materials): Scene => {
   flights.forEach(({ from }, i) => tapes.setColorAt(i, new THREE.Color(stores[from]?.tape)))
   group.add(boxes, tapes)
   const shot = camera([
-    // Out of the logo, which has just landed.
-    { at: sections.connect.from, ...facing(560, 350, 600) },
+    // Out of the logo's carton, which the film has just gone in to.
+    { at: sections.connect.from, ...facing(560, 350, closest) },
     { at: sections.connect.from + 0.2, ...facing(560, 350, 680) },
     {
       at: moments.stores[0] + 0.05,
@@ -168,23 +148,19 @@ export const storefronts = (made: Materials): Scene => {
       focus: 3.7,
       aperture: 0.014
     },
-    { at: moments.sales + 0.35, ...facing(684, 418, 930) },
-    { at: moments.stock - 0.1, ...facing(684, 412, 880) },
-    { at: moments.stock + 0.4, ...facing(640, 440, 830) },
-    { at: sections.connect.to, ...facing(640, 446, 790) }
+    { at: moments.stock + 0.35, ...facing(664, 416, 900) },
+    { at: sections.connect.to, ...facing(660, 424, 868) }
   ])
   return {
     group,
     draw: (sheet, t) => {
-      if (t < moments.sales - 0.1) {
-        connecting(sheet, t)
-        const x = ramp(t, sections.connect.from + 0.1, sections.connect.from + 0.6)
-        splash(sheet, mixed(705, 260, x), 1 - span(t, sections.connect.from + 0.42, sections.connect.from + 0.66))
-        return
-      }
       const turned = ramp(t, moments.stock - 0.12, moments.stock + 0.22)
       if (turned < 1) {
-        orders(sheet, t)
+        connecting(sheet, t)
+        const shown = 1 - span(t, sections.connect.from + 0.5, sections.connect.from + 0.7)
+        if (shown > 0) {
+          splash(sheet, shown)
+        }
       }
       if (turned > 0) {
         sheet.save()
@@ -205,7 +181,7 @@ export const storefronts = (made: Materials): Scene => {
           (sum, { from, leaves }) => (from === i && t > leaves && t < leaves + 0.14 ? sum + 0.01 : sum),
           0
         )
-        face.visible = drop > 0 && t < moments.sales + 0.6
+        face.visible = drop > 0 && t < moments.stock + 0.6
         face.position.set(stores[i]?.x ?? 0, (1 - easeIn(drop)) * 2.4, standing)
         face.scale.set(1 + squash * 0.7 + kick, 1 - squash + kick, 1)
         face.rotation.y = (1 - easeOut(span(t, opens - 0.24, opens + 0.4))) * (i - 1 || 0.4) * -0.6 - (i - 1) * 0.12

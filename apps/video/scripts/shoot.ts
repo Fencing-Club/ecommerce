@@ -17,7 +17,7 @@ import { pipeline } from "node:stream/promises"
 import { setTimeout } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
-import { fps, scene, seconds } from "../src/timeline.ts"
+import { fps, seconds, sectionAt } from "../src/timeline.ts"
 
 const { values } = parseArgs({
   options: {
@@ -114,7 +114,7 @@ const split = (frames: number[]) => {
   const scenes: number[][] = []
   let last = ""
   for (const frame of frames) {
-    const { section } = scene(frame / fps)
+    const section = sectionAt(frame / fps)
     if (section !== last) {
       scenes.push([])
       last = section

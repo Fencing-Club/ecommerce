@@ -4,17 +4,16 @@ import { clamp, easeIn, easeOut, hop, mixed, ramp, span, spring } from "../motio
 import places from "../screens.json"
 import { moments, sections } from "../timeline"
 import { camera, shaken } from "./camera"
-import { facing, golden, morning, onScreen, page, screenAt } from "./desk"
+import { facing, golden, onScreen, page, screenAt } from "./desk"
 import { at, lit, type Materials, mesh, paint, printed, sheet, slab } from "./kit"
-import { warning } from "./light"
 import type { Scene } from "./office"
-import { flash, type Page, show, window3D } from "./screens"
+import { flash, type Page, show } from "./screens"
 
-// Copacker itself, filling the picture. First its Restock page, warning what running out will cost. Then everything one
-// supplier makes is reordered at once: the page turns into the purchase order, which is sent, and leaves for the factory
-// on paper. Bound for Amazon, the order becomes a shipment for each network, checked against what each one takes.
+// Copacker's Restock page, filling the picture. Everything one supplier makes is reordered at once: the page turns into
+// the purchase order, which is sent, and leaves for the factory on paper. Bound for Amazon, the order becomes a shipment
+// for each network.
 
-const { warned, press, lines, sent: sends, paper, leaves } = moments
+const { needed, press, lines, sent: sends, paper, leaves, planned } = moments
 const { from: opens, to: ends } = sections.reorder
 // These pages are a little smaller than the screen.
 const fits = page.width / places.restock.size.width
@@ -108,7 +107,7 @@ const scrolled = (screen: Page, name: "restock" | "draft" | "sent", down: number
   show(screen, name, { x: 0, y: height - 130, width: chrome.x - 1, height: 130 }, tall - height)
 }
 
-const { reorder: button, lost, maker } = places.restock
+const { reorder: button, maker } = places.restock
 const { submit, first, second } = places.draft
 const { awd } = places.sent
 
@@ -129,23 +128,16 @@ const total = { x: 700, y: 284, width: 236, height: 28 }
 const totaled = moments.totaled
 const tableAt = (t: number) => 118 * (ramp(t, lines[0] + 0.5, lines[1]) - ramp(t, sends - 1.1, sends - 0.5))
 const status = { x: 372, y: 146, width: 130, height: 30 }
-const callout = { x: lost.x - 43, y: lost.y - 13, width: 400, height: 47 }
 
-// How far the warning has come off its page.
-const lifted = (t: number) => (t < warned[1] ? easeOut(span(t, warned[0] + 0.25, warned[0] + 0.8)) : 0)
-
-// The Restock page: the warning at its top, then everything one supplier makes that's due.
+// The Restock page: everything one supplier makes that's due.
 const restock = (screen: Page, t: number, turned: number) => {
-  scrolled(screen, "restock", t < opens - 0.5 ? 0 : listed)
-  flash(screen, { x: 0, y: 0, ...places.restock.size }, "#1d0502", 0.86 * lifted(t), 0)
-  if (t > opens - 0.5) {
-    for (let i = 0; i < due.count; i++) {
-      const since = t - opens - 0.15 - i * 0.11
-      const row = { x: due.x, y: due.y + i * due.tall, width: due.width, height: due.tall }
-      flash(screen, row, "#f04e06", since > 0 ? 0.13 * Math.exp(-since * 2.6) : 0, 0)
-    }
-    flash(screen, pressed, "#000000", 0.16 * ramp(t, press - 0.06, press) * (1 - turned))
+  scrolled(screen, "restock", listed)
+  for (let i = 0; i < due.count; i++) {
+    const since = t - needed - i * 0.13
+    const row = { x: due.x, y: due.y + i * due.tall, width: due.width, height: due.tall }
+    flash(screen, row, "#f04e06", since > 0 ? 0.13 * Math.exp(-since * 2.2) : 0, 0)
   }
+  flash(screen, pressed, "#000000", 0.16 * ramp(t, press - 0.06, press) * (1 - turned))
 }
 
 // The order, writing itself a line at a time, then adding itself up.
@@ -185,9 +177,8 @@ const written = (screen: Page, t: number) => {
 // The shipment: the order's now bound for Amazon, so its one table parts into a shipment for each network.
 const place = { x: 480, y: 209, width: 210, height: 30 }
 const { from: ships } = sections.shipment
-const { planned, checks } = moments
 const shipments = (screen: Page, t: number) => {
-  const down = (awd.y - 330) * ramp(t, planned + 0.35, planned + 1)
+  const down = (awd.y - 330) * ramp(t, planned + 0.9, planned + 1.8)
   const parted = easeOut(span(t, planned, planned + 0.4))
   if (parted < 1) {
     show(screen, "draft")
@@ -212,8 +203,6 @@ const shipments = (screen: Page, t: number) => {
     scrolled(screen, "sent", down)
     screen.restore()
   }
-  // The page dims behind its rules.
-  flash(screen, { x: 0, y: 0, width: 1000, height: tall }, "#17110d", 0.55 * ramp(t, checks - 0.05, checks + 0.4), 0)
 }
 
 const draw = (screen: Page, t: number) => {
@@ -256,53 +245,8 @@ const on = (x: number, y: number) => [x * fits, y * fits] as const
 
 export const reorder = (made: Materials): Scene => {
   const group = new THREE.Group()
-  const each = onScreen(1, 0).x - onScreen(0, 0).x
-  // What each network asks of a carton, off the page and checked a rule at a time.
-  const asks = (["fba", "awd"] as const).map((name, n) => {
-    const rules = { fba: [170, 218, 246, 294, 342], awd: [170, 198, 226, 254, 282, 310] }[name]
-    const { size } = places[name]
-    const card = window3D(made, size, 1.22, (sheet, t) => {
-      sheet.fillStyle = "#ffffff"
-      sheet.fillRect(0, 0, size.width, size.height)
-      show(sheet, name)
-      rules.forEach((y, i) => {
-        const x = spring(t, checks + 0.42 + n * 0.12 + i * 0.13, 0.5, 18)
-        if (x <= 0) {
-          return
-        }
-        sheet.fillStyle = "#ffffff"
-        sheet.fillRect(12, y - 11, 22, 22)
-        sheet.save()
-        sheet.translate(24, y)
-        sheet.scale(x, x)
-        sheet.fillStyle = "#16a34a"
-        sheet.beginPath()
-        sheet.arc(0, 0, 9.5, 0, 7)
-        sheet.fill()
-        sheet.strokeStyle = "#ffffff"
-        sheet.lineWidth = 2.2
-        sheet.lineCap = sheet.lineJoin = "round"
-        sheet.beginPath()
-        sheet.moveTo(-4, 0.4)
-        sheet.lineTo(-1.2, 3.2)
-        sheet.lineTo(4.2, -3)
-        sheet.stroke()
-        sheet.restore()
-      })
-    })
-    group.add(card.group)
-    return { ...card, from: onScreen(560, 380, 0.01), to: new THREE.Vector3(n ? 0.6 : -0.6, 1.3, -0.12), n }
-  })
-  const warns = window3D(made, callout, callout.width * fits * each, (strip, t) => {
-    strip.translate(-callout.x, -callout.y)
-    show(strip, "restock", callout)
-    flash(strip, callout, "#dc2626", 0.14 + 0.05 * Math.sin(t * 9))
-  })
-  const lineAt = onScreen(...on(callout.x + callout.width / 2, callout.y + callout.height / 2), 0.012)
-  // Out to the middle of the picture.
-  const lineTo = onScreen(...on(lost.x + 285, lost.y - 25), 0.5)
   const cursor = pointer()
-  group.add(warns.group, cursor)
+  group.add(cursor)
 
   const front = printed(paperSize.w, paperSize.h, purchaseOrder)
   const across = 1.05
@@ -326,12 +270,6 @@ export const reorder = (made: Materials): Scene => {
     group,
     draw,
     pose: (t) => {
-      const off = lifted(t)
-      warns.group.visible = off > 0
-      if (off > 0) {
-        warns.update(t)
-        warns.group.position.lerpVectors(lineAt, lineTo, off)
-      }
       // In to Reorder, over to Submit, then out of the way.
       const near = ramp(t, opens + 0.1, press - 0.06)
       const over_ = ramp(t, sends - 0.9, sends - 0.1)
@@ -340,17 +278,6 @@ export const reorder = (made: Materials): Scene => {
       cursor.position.copy(away).lerp(over, near).lerp(send, over_).lerp(away, out)
       const click = hop(span(t, press - 0.1, press + 0.14)) + hop(span(t, sends - 0.1, sends + 0.14))
       cursor.position.z += 0.03 + hop(over_) * 0.08 - click * 0.035
-
-      for (const card of asks) {
-        const x = spring(t, checks - 0.05 + card.n * 0.12, 0.85, 7.5)
-        card.group.visible = x > 0 && t > ships
-        if (card.group.visible) {
-          card.update(t)
-          card.group.position.lerpVectors(card.from, card.to, x)
-          card.group.rotation.set(0, (card.n ? -0.2 : 0.2) * x, 0)
-          card.group.scale.setScalar(mixed(0.45, 0.86, clamp(x, 0, 1.1)))
-        }
-      }
 
       // Its paper copy lifts off the screen, and off to the factory.
       const lift = spring(t, paper, 0.75, 7)
@@ -365,19 +292,16 @@ export const reorder = (made: Materials): Scene => {
       paperSheet.scale.setScalar(mixed(0.5, 1, clamp(lift, 0, 1.1)))
     },
     shot: (t) => shaken(shot(t), t - press, 0.006, 0.3),
-    light: (t) => (t < opens ? { ...morning, ...warningRoom } : golden)
+    light: () => golden
   }
 }
-const warningRoom = { sun: warning.rim, sunPower: 1.4, sky: warning.halo, skyPower: 0.7 }
 
-// Close on the warning. Then on everything that's due and its button, up to the order as it's written, across to send it,
-// and back into the room. Last, on the order as it becomes shipments, and back as their rules come off the page.
+// On everything that's due and its button, up to the order as it's written, across to send it, and back into the room.
+// Last, on the order as it becomes shipments.
 const shot = camera([
-  { at: warned[0], ...facing(...on(lost.x + 285, lost.y - 60), 900) },
-  { at: warned[1], ...facing(...on(lost.x + 285, lost.y - 20), 770), hold: true },
-  { at: opens, ...facing(...on(610, 345), 960) },
-  { at: press - 0.1, ...facing(...on(650, 320), 830) },
-  { at: press + 0.12, ...facing(...on(650, 320), 820) },
+  { at: opens, ...facing(...on(610, 330), 960) },
+  { at: press - 0.1, ...facing(...on(650, 300), 840) },
+  { at: press + 0.12, ...facing(...on(650, 300), 830) },
   { at: press + 0.42, ...facing(...on(622, 340), 880) },
   { at: sends - 1.05, ...facing(...on(622, 345), 860) },
   { at: sends - 0.1, ...facing(...on(612, 280), 800) },
@@ -386,7 +310,5 @@ const shot = camera([
   { at: ends, eye: [0.5, 1.64, 3.55], look: [0, 1.42, -0.6], fov: 34, focus: 3.2, aperture: 0.012, hold: true },
   { at: ships + 0.001, ...facing(...on(612, 290), 860) },
   { at: planned, ...facing(...on(616, 310), 820) },
-  { at: checks - 0.4, ...facing(...on(616, 325), 850) },
-  { at: checks + 0.35, eye: [0, 1.46, 2.7], look: [0, 1.38, -0.6], fov: 34, focus: 2.82, aperture: 0.006 },
-  { at: sections.shipment.to, eye: [0, 1.46, 2.6], look: [0, 1.38, -0.6], fov: 34, focus: 2.67, aperture: 0.006 }
+  { at: sections.shipment.to, ...facing(...on(616, 325), 850) }
 ])

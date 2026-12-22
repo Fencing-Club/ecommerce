@@ -47,24 +47,6 @@
       "height": 84
     }
   },
-  "sales": {
-    "size": {
-      "width": 1120,
-      "height": 1240
-    },
-    "first": {
-      "x": 288,
-      "y": 417.5,
-      "width": 162.4,
-      "height": 20
-    },
-    "second": {
-      "x": 288,
-      "y": 472.5,
-      "width": 55.1,
-      "height": 20
-    }
-  },
   "restock": {
     "size": {
       "width": 1000,
@@ -213,18 +195,6 @@
       "y": 258,
       "width": 476,
       "height": 194
-    }
-  },
-  "fba": {
-    "size": {
-      "width": 400,
-      "height": 413
-    }
-  },
-  "awd": {
-    "size": {
-      "width": 400,
-      "height": 381
     }
   },
   "asking": {

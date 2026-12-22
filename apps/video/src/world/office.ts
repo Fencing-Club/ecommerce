@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import { moments, sections } from "../timeline"
+import { sections } from "../timeline"
 import { agents } from "./agents"
 import type { Light, Shot } from "./cinema"
 import { bottleAt, desk } from "./desk"
@@ -32,7 +32,7 @@ export const office = (made: Materials): Set3D => {
     if (t < sections.listings.to + 0.5) {
       return day
     }
-    if (t < moments.warned[0] - 0.5) {
+    if (t < sections.connect.to + 0.5) {
       return stores
     }
     return t < sections.shipment.to + 0.5 ? order : night

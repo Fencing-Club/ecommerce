@@ -12,13 +12,10 @@ const names = [
   "listing",
   "stores",
   "connected",
-  "sales",
   "stock",
   "restock",
   "draft",
   "sent",
-  "fba",
-  "awd",
   "asking",
   "answered"
 ] as const

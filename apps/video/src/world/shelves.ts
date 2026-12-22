@@ -1,20 +1,21 @@
 import * as THREE from "three"
 import { count } from "../data"
+import { splashed } from "../logo"
 import { chance, clamp, easeIn, easeOut, hop, mixed, ramp, span, spring } from "../motion"
 import { moments, sections } from "../timeline"
 import { camera, shaken } from "./camera"
 import type { Light } from "./cinema"
 import { type Color, colors, type Kind, type KindName, kinds } from "./goods"
-import { crowd, ground, hidden, logoFace, type Materials, paint, posed, printed, sent, setAll, slab, tile } from "./kit"
+import { crowd, ground, hidden, logoCarton, type Materials, paint, posed, printed, sent, setAll, slab } from "./kit"
 import { blend, sunrise, tide } from "./light"
 import type { Set3D } from "./set"
 
 // Everything the seller sells, on one curved wall of shelves: hundreds of products, each with a tag counting its own
 // stock down. The film pulls back to it from the best-seller, which has just sold out, and shelf after shelf follows on
-// its own date. Then the logo lands, the shelves fill, and what's due to be reordered lights up. It ends the film too,
+// its own date. Then the logo's carton lands, the shelves fill, and what's due to be reordered lights up. It ends the film too,
 // with every shelf kept full.
 
-const { wide, runOut, waits, lands, due, landsAgain, handled } = moments
+const { wide, runOut, lands, due, landsAgain, handled } = moments
 const { hundreds, reveal, stocked, end } = sections
 
 // The wall: how far it curves from its middle, and its columns and rows.
@@ -40,7 +41,6 @@ type Slot = {
   // When it runs out, or never, and how many days it has.
   out: number
   days: number
-  waits: number
   units: number
   due: boolean
 }
@@ -96,7 +96,6 @@ const stockAll = (all: Record<KindName, Kind>): Slot[] =>
       ours,
       out,
       days: 4 + Math.floor(chance(id, 6) ** 1.6 * 160),
-      waits: 20 + Math.floor(chance(id, 7) * 56),
       units: 40 + Math.floor(chance(id, 8) ** 2 * 2900),
       due: ours || (chance(id, 9) < 0.075 && Math.abs(angle) < 0.62)
     }
@@ -146,7 +145,7 @@ const saying = (slot: Slot, t: number): Said => {
   // Each change runs out along the wall from the middle.
   const after = (from: number, speed = 0.028) => t >= from + slot.away * speed
   if (t >= stocked.from - 1) {
-    const since = Math.floor((t - stocked.from + 2) * (0.6 + chance(slot.id, 11) * 2.6))
+    const since = Math.floor((t - stocked.from + 2) * (0.15 + chance(slot.id, 11) * 0.6))
     const sold = (since * 3) % Math.max(24, slot.units * 0.3)
     return { small: "In stock", large: count(slot.units + 160 - sold), look: "calm" }
   }
@@ -156,16 +155,13 @@ const saying = (slot: Slot, t: number): Said => {
       : { small: "Reorder by", large: dated(slot.due ? 0 : slot.days + 9), look: "calm" }
   }
   const out = t >= slot.out
-  if (after(waits)) {
-    return { small: "Time to restock", large: `${slot.ours ? 60 : slot.waits} days`, look: out ? "out" : "plain" }
-  }
   if (out) {
     return { small: "0 left", large: "Sold out", look: "out" }
   }
   if (after(runOut[0])) {
     return { small: "Runs out", large: dated(slot.days), look: "plain" }
   }
-  const sold = Math.floor(Math.max(0, t - hundreds.from + 1) * (2 + chance(slot.id, 12) * 9))
+  const sold = Math.floor(Math.max(0, t - hundreds.from + 1) * (0.4 + chance(slot.id, 12) * 1.8))
   return { small: "In stock", large: count(Math.max(12, slot.units - sold)), look: "plain" }
 }
 
@@ -173,7 +169,8 @@ const saying = (slot: Slot, t: number): Said => {
 const goes = (slot: Slot, i: number, of: number) => slot.out - (of - 1 - i) * 0.09 - 0.2
 const returns = (slot: Slot, i: number) => lands + 0.12 + slot.away * 0.055 + i * 0.03
 
-const logo = { size: 4.6, z: -13 }
+// The logo's carton, and where it lands.
+const logo = { w: 5.6, h: 4.3, d: 4.2, print: 3.5, z: -14.2 }
 
 const dim: Light = {
   ...tide,
@@ -342,7 +339,7 @@ export const shelves = (made: Materials): Set3D => {
     return { kind, mine, crowds, each }
   })
 
-  const badge = tile(logo.size, 0.9, made.orange, logoFace(), 0.62, 0.5)
+  const badge = logoCarton(made, logo)
   group.add(badge)
 
   // Lamps over the floor in front, hung on the wall's own curve.
@@ -373,7 +370,7 @@ export const shelves = (made: Materials): Set3D => {
           let up = 0
           if (last) {
             // They sell all the time, and there's always more. Each is gone only for a moment.
-            const cycle = 3.5 + chance(slot.id * 9 + k, 31) * 16
+            const cycle = 7 + chance(slot.id * 9 + k, 31) * 24
             const since = (t + chance(slot.id * 9 + k, 32) * cycle) % cycle
             const sold = z > -0.1 && t < landsAgain ? since : 9
             up = easeIn(span(sold, 0, 0.36)) * 0.5 * (sold < 0.36 ? 1 : 0)
@@ -447,12 +444,16 @@ export const shelves = (made: Materials): Set3D => {
     const squash = since > 0 ? 0.06 * Math.exp(-since * 9) * Math.cos(since * 30) : 0
     badge.position.set(0, (1 - easeIn(drop)) * 17, logo.z)
     badge.scale.set(1 + squash * 0.7, 1 - squash, 1 + squash * 0.7)
-    badge.rotation.set(0, (1 - drop) * -0.7, (1 - drop) * 0.22)
+    // Its side shows as it stands, until the film goes in to its front.
+    const faces = last ? 0 : ramp(t, reveal.to - 1.5, reveal.to - 0.3)
+    badge.rotation.set(0, 0.3 * (1 - faces) + (1 - drop) * 0.7, (1 - drop) * 0.2)
   }
 
   const ourY = foot + home.row * tall
-  const middle = logo.size / 2
-  const front = logo.z + 0.45
+  const middle = logo.h * 0.485 - 0.03
+  const front = logo.z + logo.d / 2
+  // How close it ends to the carton, with the logo as tall as it is on the screen in the next scene.
+  const closest = logo.print / splashed / (2 * Math.tan((15 * Math.PI) / 180))
   // Out from the empty shelf to all of them.
   const out = camera([
     {
@@ -476,24 +477,24 @@ export const shelves = (made: Materials): Set3D => {
     { at: hundreds.to - 0.2, eye: [1, 6.8, 7.4], look: [0, 5.2, -radius], fov: 34, focus: 29, aperture: 0.05 },
     { at: lands, eye: [0.6, 6.4, 8], look: [0, 3.9, -radius], fov: 34, focus: 24, aperture: 0.05 },
     { at: due, eye: [0, 5.6, 6], look: [0, 3.5, -radius], fov: 34, focus: 22, aperture: 0.05 },
-    { at: reveal.to - 0.72, eye: [0, 4.6, 3.4], look: [0, 2.9, logo.z], fov: 34, focus: 15, aperture: 0.05 },
+    { at: reveal.to - 1.1, eye: [0, 4.6, 4], look: [0, 2.9, logo.z], fov: 34, focus: 16, aperture: 0.05 },
     {
       at: reveal.to,
-      eye: [0, middle + 0.04, front + logo.size * 0.551],
+      eye: [0, middle, front + closest],
       look: [0, middle, front],
       fov: 30,
-      focus: logo.size * 0.55,
+      focus: closest,
       aperture: 0.004
     }
   ])
   // Along the full shelves, then back to take them all in.
   const close = camera([
     { at: stocked.from, eye: [-9.6, 3.4, -12.6], look: [-13.2, 3.7, -18], fov: 34, focus: 6.4, aperture: 0.05 },
-    { at: stocked.from + 1.7, eye: [-2.6, 4, -13.6], look: [-3.4, 4.3, -21.6], fov: 34, focus: 7.9, aperture: 0.05 },
-    { at: stocked.from + 4.2, eye: [1.6, 6.2, 2], look: [0, 6, -radius], fov: 34, focus: 23, aperture: 0.05 },
+    { at: stocked.from + 2.7, eye: [-2.6, 4, -13.6], look: [-3.4, 4.3, -21.6], fov: 34, focus: 7.9, aperture: 0.05 },
+    { at: stocked.from + 6, eye: [1.6, 6.2, 2], look: [0, 6, -radius], fov: 34, focus: 23, aperture: 0.05 },
     { at: landsAgain, eye: [0.8, 6.4, 8], look: [0, 4.2, -radius], fov: 34, focus: 22, aperture: 0.05 },
-    { at: landsAgain + 1.4, eye: [-0.8, 5.4, 9.4], look: [0, 4.6, logo.z], fov: 34, focus: 22.4, aperture: 0.4 },
-    { at: end.to, eye: [1, 5.6, 11.4], look: [0, 4.8, logo.z], fov: 34, focus: 24.4, aperture: 0.5 }
+    { at: landsAgain + 1.4, eye: [-0.8, 5.4, 9.4], look: [0, 3.5, logo.z], fov: 34, focus: 22.4, aperture: 0.4 },
+    { at: end.to, eye: [0.5, 4.7, 6], look: [0, 2.95, logo.z], fov: 34, focus: 18.4, aperture: 0.5 }
   ])
   return {
     group,

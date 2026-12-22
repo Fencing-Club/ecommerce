@@ -266,7 +266,7 @@ export const journey = (made: Materials): Set3D => {
     sent([smoke, run])
 
     // It crosses while the voice counts the days, and it's in by the end.
-    const crossed = ramp(t, shipped[0] - 0.2, shipped[1] + 1.2)
+    const crossed = ramp(t, shipped[0] - 0.2, whole - 0.3)
     ship.position.set(mixed(5.7, sea - 6.1, crossed), block + 0.02 + Math.sin(t * 2.2) * 0.03, back - 0.1)
     ship.rotation.set(Math.sin(t * 1.7) * 0.018, 0, Math.sin(t * 2.1 + 1) * 0.01)
     const { position } = surface.attributes

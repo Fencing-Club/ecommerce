@@ -25,7 +25,7 @@ const Strip = ({ name, part, scale, style }: { name: Piece; part: Part; scale: n
 }
 
 // The packing list's cartons, a product at a time, as the supplier packs them.
-const cartons = { header: 39.7, row: 67.5, scale: 1.5 }
+const cartons = { header: 39.7, row: 67.5, scale: 2.12 }
 export const Cartons = ({ t, at }: { t: number; at: readonly number[] }) => (
   <div>
     <Strip name="cartons" part={{ y: 0, height: cartons.header }} scale={cartons.scale} />
@@ -55,7 +55,6 @@ export const Cartons = ({ t, at }: { t: number; at: readonly number[] }) => (
 
 // The order's timeline, the newest update pushing in on top.
 const updates: Part[] = [
-  { y: 0, height: 108 },
   { y: 108, height: 132 },
   { y: 240, height: 132 }
 ]
@@ -87,9 +86,9 @@ export const GrossProfit = ({ t, at }: { t: number; at: readonly number[] }) => 
           <Strip
             key={from}
             name="profit"
-            part={{ y, height: last ? height - y : profit.row }}
+            part={{ y, height: (last ? height - y : profit.row) * x }}
             scale={profit.scale}
-            style={{ opacity: x, translate: `${(1 - x) * 50}px 0` }}
+            style={{ opacity: x }}
           />
         )
       })}

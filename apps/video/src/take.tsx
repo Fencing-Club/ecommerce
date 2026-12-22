@@ -2,7 +2,7 @@ import { useLayoutEffect, useState } from "react"
 import { continueRender, delayRender } from "remotion"
 import * as THREE from "three"
 import { fontsReady } from "./theme"
-import { fps, scene } from "./timeline"
+import { fps, sectionAt } from "./timeline"
 import { studio } from "./world/product"
 import { screensReady } from "./world/screens"
 import { build } from "./world/world"
@@ -99,7 +99,8 @@ const handOver = async ({ to, frames, products }: TakeProps) => {
   }
 
   for (const frame of frames) {
-    const { section, at } = photos ? ({ section: "photo", at: frame } as const) : scene(frame / fps)
+    const at = photos ? frame : frame / fps
+    const section = photos ? "photo" : sectionAt(at)
     const set = section === "photo" ? photos : sets?.[section]
     if (!set) {
       throw new Error("There's nothing to hand over")

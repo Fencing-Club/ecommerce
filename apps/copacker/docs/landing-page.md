@@ -106,8 +106,8 @@ export them again from `apps/video`:
 
 ```sh
 pnpm exec remotion ffmpeg -y -i out/copacker.mp4 -i out/mix.wav -map 0:v -map 1:a -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart out/film.mp4
-pnpm exec remotion ffmpeg -y -ss 91.8 -i out/copacker.mp4 -frames:v 1 -vf scale=1280:-2 -q:v 3 ../copacker/public/marketing/film.jpg
-pnpm exec remotion ffmpeg -y -ss 91.8 -i out/copacker.mp4 -frames:v 1 -vf crop=1920:1008:0:36,scale=1200:630 -q:v 3 ../copacker/public/marketing/og.jpg
+pnpm exec remotion ffmpeg -y -ss 167 -i out/copacker.mp4 -frames:v 1 -vf scale=1280:-2 -q:v 3 ../copacker/public/marketing/film.jpg
+pnpm exec remotion ffmpeg -y -ss 167 -i out/copacker.mp4 -frames:v 1 -vf crop=1920:1008:0:36,scale=1200:630 -q:v 3 ../copacker/public/marketing/og.jpg
 ```
 
 If the film's length changes, change the one on the button in `film.tsx` too.
