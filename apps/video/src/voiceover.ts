@@ -52,7 +52,7 @@ export const voiceover = {
   },
   split: {
     caption: "Some to FBA, some to AWD, the rest near the factory.",
-    spoken: "Some to F.B.A., some to A.W.D., the rest near the factory."
+    spoken: "Some to FBA, some to AWD, the rest near the factory."
   },
   voyage: {
     caption: "Then it ships, and your supplier, forwarder and warehouse all work from the same order.",
@@ -69,8 +69,7 @@ export const voiceover = {
   agents: {
     caption:
       "Or ask your agent. Connect Claude, ChatGPT or any other over MCP, and it can plan, order and ship for you.",
-    spoken:
-      "Or ask your agent. Connect Claude, ChatGPT or any other over M.C.P., and it can plan, order and ship for you."
+    spoken: "Or ask your agent. Connect Claude, ChatGPT or any other over MCP, and it can plan, order and ship for you."
   },
   stocked: {
     caption: "61 a day, and still in stock.",

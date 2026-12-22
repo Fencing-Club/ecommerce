@@ -41,7 +41,7 @@ const pieces = Object.entries(takes.lines).flatMap(([id, take]) => {
     text: row.map(({ text }) => text).join(" "),
     row,
     from: (row[0]?.start ?? 0) - 0.12,
-    to: rows[i + 1]?.[0] ? (rows[i + 1]?.[0]?.start ?? 0) - 0.12 : (row.at(-1)?.end ?? 0) + 0.45
+    to: rows[i + 1]?.[0] ? (rows[i + 1]?.[0]?.start ?? 0) - 0.12 : (row.at(-1)?.end ?? 0) + 0.25
   }))
 })
 

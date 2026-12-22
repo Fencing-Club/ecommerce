@@ -1,6 +1,6 @@
-// The film's score: one recorded take (scripts/compose.ts) cut to the story. It stops dead when the last bottle sells,
-// and comes back on the drop as the logo lands. The take's own thin stretch falls under the lost sales, its return on
-// the order, and its quiet build under the agent. The drop comes round again with the stock. Written to
+// The film's score: one recorded take (scripts/compose.ts) cut to the story. It drops to the take's own quiet bass
+// when the last bottle sells, and comes back in full as the logo lands. The take's thin stretch falls under the lost
+// sales, its return on the order, and its quiet build under the agent. The drop comes round again with the stock. Written to
 // public/audio/score.wav.
 import { ramp } from "../src/motion.ts"
 import { moments, sections, seconds } from "../src/timeline.ts"
@@ -17,6 +17,7 @@ const first = 0.02
 // bar and the groove carries on through it.
 const cuts = [
   { at: 0, from: 0, to: moments.lastSold },
+  { at: moments.lastSold, from: 77, to: 13 },
   { at: 13, from: 15, to: 50 },
   { at: 50, from: 48, to: 82 },
   { at: 82, from: 84, to: sections.stocked.from },
@@ -42,8 +43,11 @@ for (const { at, from, to } of cuts) {
 
 // The level, in decibels, section by section: the take plays its opening and its quiet build too softly for a film.
 const levels = [
-  { at: 0, db: 8 },
-  { at: 6.5, db: 11 },
+  { at: 0, db: 12 },
+  { at: 6.5, db: 13 },
+  { at: 6.98, db: 13 },
+  { at: 7, db: 2 },
+  { at: 12.98, db: 2 },
   { at: 13, db: 1 },
   { at: 13.95, db: 5 },
   { at: 14, db: 1 },

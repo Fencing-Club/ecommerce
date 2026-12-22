@@ -115,11 +115,22 @@ many(
   1.7
 )
 play("stop", moments.lastSold, { gain: 0.95, room: 0.4 })
-play("empty", moments.lastSold + 0.3, { gain: 0.16, length: 6.4, fade: [1, 0.5] })
-play("clink", moments.lastSold + 0.55, { gain: 0.2, room: 1.4, speed: 0.8 })
-play("stack", moments.made[0], { gain: 0.3, room: 0.3, speed: 0.8 })
-play("stack", moments.shipped[0], { gain: 0.3, pan: 0.3, room: 0.3, speed: 0.72 })
-play("stop", moments.slides[1] - 0.05, { gain: 0.34, speed: 0.8, length: 1.2, fade: [0, 0.8] })
+// The days left line up on the shelf, down to the factory and along to the ship, and both slide back to when it was due.
+many(18, moments.lasts, (time) => play("clink", time, { gain: 0.2, pan: side(0.4), speed: vary(0.12) }))
+turn(moments.made[0] - 0.05, 0.3)
+play("stack", moments.made[0] + 0.12, { gain: 0.5, room: 0.3, speed: 0.72 })
+play("parcels", moments.made[0] + 0.2, { gain: 0.16, length: 1.4, fade: [0.3, 0.5] })
+turn(moments.shipped[0] - 0.05, 0.3)
+play("stack", moments.shipped[0] + 0.12, { gain: 0.5, pan: 0.3, room: 0.3, speed: 0.66 })
+play("sea", moments.shipped[0], { gain: 0.26, length: 2.6, fade: [0.4, 0.9] })
+play("horn", moments.shipped[0] + 0.35, { gain: 0.2, pan: 0.3, room: 0.4, length: 1.6, fade: [0.05, 0.7] })
+play("rush", moments.slides[0] - 0.1, {
+  gain: 0.24,
+  speed: 0.9,
+  length: moments.slides[1] - moments.slides[0] + 0.1,
+  fade: [0.2, 0.05]
+})
+play("stop", moments.slides[1], { gain: 0.6, speed: 0.8, length: 1.4, fade: [0, 0.8] })
 
 // The logo lands and the shelves fill.
 play("land", moments.lands, { gain: 0.95, room: 0.5 })
@@ -200,7 +211,7 @@ for (const [i, time] of moments.updates.entries()) {
 
 // Sales come down as coins, and each cost takes its share of them away.
 turn(sections.profit.from, 0.26)
-play("poured", sections.profit.from + 0.1, { gain: 0.6, fade: [0.02, 0.3] })
+play("poured", sections.profit.from - 0.15, { gain: 0.6, fade: [0.02, 0.3] })
 for (const time of moments.costs) {
   play("swept", time, { gain: 0.6, pan: 0.4, speed: vary(0.1) })
 }
@@ -224,6 +235,11 @@ play("refill", sections.stocked.from + 0.05, { gain: 0.3, fade: [0.05, 0.5] })
 many(44, [sections.stocked.from, 89.4], (time) => play("clink", time, { gain: 0.18, pan: side(), speed: vary(0.22) }))
 play("land", moments.landsAgain, { gain: 0.9, room: 0.5 })
 play("glow", moments.handled, { gain: 0.32, room: 0.4 })
+for (const time of [moments.landsAgain, moments.handled]) {
+  many(26, [time + 0.35, time + 1.2], (when, x) =>
+    play("clink", when, { gain: 0.2 * (1 - x * 0.6), pan: side(), speed: vary(0.22) })
+  )
+}
 play("pop", moments.join, { gain: 0.4, room: 0.1 })
 
 mix(out, reverb(sends, 0.8, 0.4), 0.8)

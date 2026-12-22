@@ -6,6 +6,7 @@ import { camera } from "./camera"
 import { crowd, ground, hidden, type Materials, paint, posed, printed, sent, setAll } from "./kit"
 import { ink } from "./light"
 import type { Set3D } from "./set"
+import { hall, warehouse } from "./warehouse"
 
 // A month's sales as stacks of coins, a thousand dollars each. Every cost takes its share away, and what's left closes
 // ranks: the profit.
@@ -17,6 +18,8 @@ const gap = 0.485
 const deep = 8
 const stacks = Math.round(month.sales / 1000)
 const { costs, kept: closing } = moments
+// The coins that keep falling behind the stacks until the costs are taken.
+const rain = 220
 
 // Which cost takes each stack, from the right, or none for the ones that stay.
 const owners = (() => {
@@ -31,6 +34,13 @@ const block = { wide: Math.ceil(staying / 6), deep: 6 }
 export const profit = (made: Materials): Set3D => {
   const group = new THREE.Group()
   group.add(ground(made))
+  const room = warehouse(made, {
+    runs: hall(-15, 17, 2, 11),
+    lamps: { y: 10.8, rows: [-6, -13, -20], wide: 46 },
+    robots: [{ z: -9, from: -26, to: 26, speed: 4.6, count: 5 }],
+    dust: { count: 120, wide: 20, tall: 7, near: 6, far: -9, color: "#ffd490" }
+  })
+  group.add(room.group)
   const edge = 0.012
   const coin = new THREE.LatheGeometry(
     [
@@ -62,9 +72,12 @@ export const profit = (made: Materials): Set3D => {
     stacks
   )
   marks.castShadow = false
-  group.add(coins, marks)
+  const pouring = crowd(coin, gold, rain)
+  pouring.castShadow = false
+  group.add(coins, marks, pouring)
 
   const pose = (t: number) => {
+    room.pose(t)
     let stayed = 0
     for (let i = 0; i < stacks; i++) {
       const column = Math.floor(i / deep)
@@ -72,7 +85,7 @@ export const profit = (made: Materials): Set3D => {
       const owner = owners[i] ?? -1
       let x = (column - (columns - 1) / 2) * gap
       let z = (row - (deep - 1) / 2) * gap
-      const arrive = sections.profit.from + (column / columns) * 0.42 + chance(i) * 0.05
+      const arrive = sections.profit.from - 0.34 + (column / columns) * 0.42 + chance(i) * 0.05
       let squeeze = 1
       let lift = 0
       if (owner < 0) {
@@ -116,13 +129,31 @@ export const profit = (made: Materials): Set3D => {
         }
       }
     }
-    sent([coins, marks])
+    const stops = ramp(t, (costs[0] ?? 0) - 0.3, (costs[0] ?? 0) + 0.3)
+    for (let i = 0; i < rain; i++) {
+      const drop = (t * mixed(0.5, 0.8, chance(i, 81)) + chance(i, 82)) % 1
+      const spin = t * mixed(3, 9, chance(i, 83)) + i
+      pouring.setMatrixAt(
+        i,
+        chance(i, 84) < stops
+          ? hidden
+          : posed({
+              x: (chance(i, 85) - 0.5) * 26,
+              y: (1 - drop) * 11 - 0.3,
+              z: mixed(-3.2, -9, chance(i, 86)),
+              rx: spin,
+              rz: spin * 0.6,
+              s: 1.25
+            })
+      )
+    }
+    sent([coins, marks, pouring])
   }
   const shot = camera([
     { at: 68, eye: [2.6, 2.8, 9.2], look: [-0.6, 0.6, 0], fov: 32, focus: 8.4, aperture: 0.05 },
     { at: 69, eye: [-2.6, 7.4, 18.4], look: [-4.7, 1.9, 0], fov: 34, focus: 18, aperture: 0.05 },
-    { at: 71.6, eye: [-3.4, 6.6, 17.2], look: [-4.8, 1.9, 0], fov: 34, focus: 16.8, aperture: 0.05 },
-    { at: 72.3, eye: [-1.4, 4.2, 13.2], look: [-2.75, 1.55, 0], fov: 32, focus: 11.6, aperture: 0.06 },
+    { at: 71.25, eye: [-3.4, 6.6, 17.2], look: [-4.8, 1.9, 0], fov: 34, focus: 16.8, aperture: 0.05 },
+    { at: 71.95, eye: [-1.4, 4.2, 13.2], look: [-2.75, 1.55, 0], fov: 32, focus: 11.6, aperture: 0.06 },
     { at: 74, eye: [-1, 4, 12.6], look: [-2.6, 1.5, 0], fov: 32, focus: 10.8, aperture: 0.06 }
   ])
   return {

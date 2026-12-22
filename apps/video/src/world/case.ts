@@ -30,6 +30,7 @@ import {
 import { tide } from "./light"
 import { flash, show, window3D } from "./screens"
 import type { Set3D } from "./set"
+import { hall, warehouse } from "./warehouse"
 
 // One case, packed, closed, taped and labeled, then all 160 of the order's cartons, which part into the three warehouses
 // they're going to.
@@ -106,7 +107,10 @@ export const caseShot = camera([
   { at: 43.9, eye: [0.6, 5, 5.1], look: [-1.25, 0.1, 0.3], fov: 34, focus: 5.9, aperture: 0.05 },
   { at: 45.3, eye: [1, 3.3, 6.5], look: [-1.45, 0.15, 0.2], fov: 32, focus: 6.3, aperture: 0.05 },
   { at: 47, eye: [0.2, 1.75, 6.9], look: [-1.3, 1.02, 0], fov: 30, focus: 6.3, aperture: 0.04 },
-  { at: 50.4, eye: [0, 1.6, 6.5], look: [-1.4, 0.98, 0], fov: 30, focus: 5.9, aperture: 0.04 },
+  // In on the page as its labels are picked, and back out with them.
+  { at: 48.3, eye: [-2.1, 1.5, 4.7], look: [-2.55, 1.24, 0.2], fov: 30, focus: 4.4, aperture: 0.04 },
+  { at: 49.1, eye: [-2, 1.5, 4.5], look: [-2.5, 1.22, 0.2], fov: 30, focus: 4.2, aperture: 0.04 },
+  { at: 50.2, eye: [0, 1.6, 6.5], look: [-1.4, 0.98, 0], fov: 30, focus: 5.9, aperture: 0.04 },
   { at: 51.4, eye: [0, 1.4, 5.7], look: [-1.3, 0.84, 0], fov: 30, focus: 4.9, aperture: 0.05, hold: true },
   { at: 51.95, eye: [0, 1.4, 5.65], look: [-1.29, 0.84, 0], fov: 30, focus: 4.9, aperture: 0.05, hold: true },
   { at: 53.6, eye: [middle - 1.5, 6.6, 29], look: [middle, 4.3, 0], fov: 34, focus: 29, aperture: 0.04 },
@@ -117,6 +121,28 @@ export const caseShot = camera([
 export const cases = (made: Materials): Set3D => {
   const group = new THREE.Group()
   group.add(ground(made))
+  // The supplier's floor, with more cartons on their way, then the whole hall behind the wall of them.
+  const floor = warehouse(made, {
+    runs: hall(-13, 13, 3),
+    lamps: { y: 10.6, rows: [-5, -12, -19], wide: 34 },
+    belts: [
+      { z: -3.6, from: -15, to: 15, speed: 2.8 },
+      { z: -6.6, from: -15, to: 15, speed: -3.6 }
+    ],
+    dust: { count: 100, wide: 12, tall: 6, near: 5, far: -7 }
+  })
+  const yard = warehouse(made, {
+    runs: [
+      { x: middle, z: -17, bays: 15, levels: 8 },
+      { x: middle, z: -28, bays: 19, levels: 9 }
+    ],
+    lamps: { y: 19.4, rows: [-6, -15, -24], wide: 84 },
+    robots: [
+      { z: 5.6, from: middle - 30, to: middle + 30, speed: 7, count: 5 },
+      { z: -9, from: middle - 34, to: middle + 34, speed: -6, count: 6 }
+    ]
+  })
+  group.add(floor.group, yard.group)
 
   // The open case.
   const open = new THREE.Group()
@@ -217,6 +243,10 @@ export const cases = (made: Materials): Set3D => {
   const leaves = new THREE.Vector3()
 
   const pose = (t: number) => {
+    const back = t >= 52.2
+    floor.group.visible = !back
+    yard.group.visible = back
+    ;(back ? yard : floor).pose(t)
     const closed = t >= closes[1]
     open.visible = !closed
     flaps.forEach(({ leaf, from, lift }) => {

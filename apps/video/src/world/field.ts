@@ -23,6 +23,7 @@ import {
 } from "./kit"
 import { alarm, behind, blend, night, sunrise, tide } from "./light"
 import type { Set3D } from "./set"
+import { hall, warehouse } from "./warehouse"
 
 // The best-seller and all its stock, standing on the floor: 1,140 bottles with one out in front. They sell until none
 // are left, the logo lands and the shelf fills again from where it hit. The film comes back here at the end, with the
@@ -58,6 +59,10 @@ export const stockAt = (t: number) => Math.max(0, total - total * span(t, sellFr
 
 const { lands, landsAgain } = moments
 const tileAt = { x: 0, z: 1.15 }
+const cheers = [
+  [landsAgain, 0.5],
+  [moments.handled, 0.75]
+] as const
 
 // The front bottle turns to face the camera as each of its scenes opens.
 const heroTurn = (t: number) => {
@@ -78,6 +83,21 @@ const shadowsWide = (t: number) => {
 export const field = (made: Materials): Set3D => {
   const group = new THREE.Group()
   group.add(ground(made))
+  // The racks behind sell out with the shelf, and fill with it.
+  const room = warehouse(made, {
+    runs: hall(-19, 13.5, 2),
+    lamps: { y: 10.6, rows: [-4, -11, -18, -25], wide: 34 },
+    belts: [{ z: -15.6, from: -20, to: 20, speed: 3.6, tall: 2.5 }],
+    robots: [{ z: -17.2, from: -20, to: 20, speed: -3.4, count: 4 }],
+    dust: { count: 150, wide: 16, tall: 6, near: 5, far: -12 },
+    full: (t) => {
+      if (t < sections.reveal.from) {
+        return stockAt(t) / total
+      }
+      return t < 42 ? ramp(t, lands + 0.1, lands + 1.7) : 1
+    }
+  })
+  group.add(room.group)
 
   const engraved = engraving()
   const steel = paint("#dedbd6", {
@@ -104,23 +124,6 @@ export const field = (made: Materials): Set3D => {
   ]
   group.add(...crowds)
 
-  // The mark the last bottle leaves on the floor.
-  const gone = new THREE.Mesh(
-    new THREE.RingGeometry(0.185, 0.2, 64).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: "#ff5a40", transparent: true, opacity: 0, depthWrite: false })
-  )
-  group.add(at(gone, 0, 0.004, 0))
-
-  // Where each of the others stood, once it's sold.
-  const empty = new THREE.InstancedMesh(
-    new THREE.RingGeometry(0.15, 0.164, 40).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: "#ff5a40", transparent: true, opacity: 0, depthWrite: false }),
-    total
-  )
-  empty.frustumCulled = false
-  places.forEach(({ x, z }, i) => empty.setMatrixAt(i, i ? posed({ x, y: 0.004, z }) : hidden))
-  group.add(empty)
-
   const logo = tile(1.7, 0.42, made.orange, logoFace(), 0.62, 0.3)
   group.add(logo)
   // Air pushed out along the floor where the logo lands.
@@ -134,6 +137,7 @@ export const field = (made: Materials): Set3D => {
   group.add(at(name, 0, 0.002, 0.34))
 
   const pose = (t: number) => {
+    room.pose(t)
     const opening = t < sections.reveal.from
     const landing = t < 42 ? lands : landsAgain
     for (let i = 0; i < total; i++) {
@@ -166,6 +170,13 @@ export const field = (made: Materials): Set3D => {
           lift.s = lift.sy = spring((x - 1) * 0.42, 0, 0.5, 17)
         }
       }
+      // The shelf jumps in a ring around the logo as it lands, and again on the last word.
+      for (const [when, high] of cheers) {
+        const start = when + Math.hypot(x - tileAt.x, z - tileAt.z) * 0.07
+        const jump = span(t, start, start + 0.46)
+        lift.y += hop(jump) * high
+        lift.ry += easeOut(jump) * Math.PI * 2 * (jump < 1 ? 1 : 0)
+      }
       if (i === 0) {
         hero.visible = lift.s > 0.001
         hero.position.set(x, lift.y, z)
@@ -192,9 +203,6 @@ export const field = (made: Materials): Set3D => {
     ring.visible = wave > 0 && wave < 1
     ring.scale.setScalar(0.8 + easeOut(wave) * 9)
     ring.material.opacity = 0.7 * (1 - wave) ** 2
-    gone.material.opacity = t > 6.9 && t < 14 ? ramp(t, 7.05, 7.35) * (0.55 + 0.3 * Math.sin(t * 6)) : 0
-    empty.visible = t > 6 && t < 14
-    empty.material.opacity = 0.34 * ramp(t, 6.3, 7.2)
     name.visible = t > moments.lights
   }
 
@@ -203,8 +211,7 @@ export const field = (made: Materials): Set3D => {
     { at: 2.5, eye: [0.25, 0.62, 2.05], look: [-0.42, 0.55, 0], fov: 32, focus: 2.05, aperture: 0.02, hold: true },
     { at: 5, eye: [0.5, 2.6, 7.4], look: [0, 1.4, -3.4], fov: 34, focus: 7.6, aperture: 0.03 },
     { at: 6, eye: [0.3, 2.2, 6.2], look: [0, 1.15, -3], fov: 34, focus: 6.4, aperture: 0.03 },
-    { at: 7, eye: [0, 1.5, 4.3], look: [0, 0.85, 0], fov: 32, focus: 4.2, aperture: 0.03 },
-    { at: 14, eye: [0, 1.35, 3.8], look: [0, 0.85, 0], fov: 32, focus: 3.8, aperture: 0.02 }
+    { at: 7, eye: [0, 1.5, 4.3], look: [0, 0.85, 0], fov: 32, focus: 4.2, aperture: 0.03 }
   ])
   const refill = camera([
     { at: 14, eye: [0, 1.1, 7.2], look: [0, 1.5, 1.1], fov: 34, focus: 6, aperture: 0.03 },
@@ -216,15 +223,17 @@ export const field = (made: Materials): Set3D => {
     { at: 86, eye: [0.9, 2.6, 7.4], look: [0, 1.4, -3], fov: 34, focus: 7.4, aperture: 0.03 },
     { at: 88, eye: [0.5, 1.75, 4.9], look: [0, 1.05, -0.6], fov: 32, focus: 4.9, aperture: 0.03 },
     { at: 90, eye: [0.25, 1.5, 4.2], look: [0, 1, -0.4], fov: 32, focus: 4.2, aperture: 0.03 },
-    { at: 91.4, eye: [0, 2, 9], look: [0, 1, 1.1], fov: 34, focus: 7.8, aperture: 0.035 },
-    { at: 96, eye: [0, 2.15, 8.4], look: [0, 1.02, 1.1], fov: 34, focus: 7.3, aperture: 0.035 }
+    { at: 91.2, eye: [-1.7, 1.7, 8.6], look: [0, 1.05, 1.1], fov: 34, focus: 7.6, aperture: 0.035 },
+    // Up and around, to take in the whole building at work.
+    { at: 93.6, eye: [0.5, 2.7, 10.1], look: [0, 1.2, 0.6], fov: 34, focus: 9, aperture: 0.035 },
+    { at: 96, eye: [1.5, 3.2, 10.7], look: [0, 1.25, 0.4], fov: 34, focus: 9.6, aperture: 0.035 }
   ])
   return {
     group,
     pose,
     shot: (t) => {
       if (t < 14) {
-        return shaken(open(t), t - moments.lastSold, 0.03)
+        return open(t)
       }
       return t < 42 ? shaken(refill(t), t - lands, 0.16) : shaken(close(t), t - landsAgain, 0.07)
     },
@@ -232,16 +241,13 @@ export const field = (made: Materials): Set3D => {
       if (t < sections.soldOut.from) {
         return t < moments.lights ? behind(night, 0.9, 1.1, -14) : blend(tide, alarm, ramp(t, 6.1, 7.1))
       }
-      if (t < 14) {
-        return { ...alarm, exposure: mixed(1, 0.42, ramp(t, 12.8, 13.8)) }
-      }
       if (t < 42) {
         return {
           ...blend(night, behind(sunrise, 0, 3.4, -30), clamp(ramp(t, 13.98, 14.35))),
           exposure: 1 + 0.5 * Math.exp(-(t - 14) * 7)
         }
       }
-      return { ...behind(sunrise, 0, 3.4, -30), haze: [10, 34] }
+      return { ...behind(sunrise, 0, 3.4, -30), haze: [14, 58] }
     },
     reach: (t) => {
       const wide = shadowsWide(t)

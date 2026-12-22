@@ -22,16 +22,23 @@ const musicVolume = (t: number) => {
   return 0.54 - 0.37 * under
 }
 
-// The voiceover alone, each take on its cue. `pnpm --filter video audio` renders it into one track,
-// public/audio/voiceover.wav, for the film to play. A take started partway through playback gets skipped ahead whenever
+// The voiceover alone, each line of the read on its cue. `pnpm --filter video audio` renders it into one track,
+// public/audio/voiceover.wav, for the film to play. A line started partway through playback gets skipped ahead whenever
 // the preview falls behind, cutting off its first words; one track playing from the start never does.
 export const Voiceover = () => (
   <AbsoluteFill>
-    {lines.map((id) => (
-      <Sequence key={id} from={Math.round(cues[id] * fps)} layout="none">
-        <Html5Audio src={staticFile(`voiceover/${id}.mp3`)} />
-      </Sequence>
-    ))}
+    {lines.map((id) => {
+      const { from, length } = takes.lines[id]
+      return (
+        <Sequence key={id} from={Math.round(cues[id] * fps)} durationInFrames={Math.round(length * fps)} layout="none">
+          <Html5Audio
+            src={staticFile("voiceover.mp3")}
+            trimBefore={Math.round(from * fps)}
+            trimAfter={Math.round((from + length) * fps)}
+          />
+        </Sequence>
+      )
+    })}
   </AbsoluteFill>
 )
 

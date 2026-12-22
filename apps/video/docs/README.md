@@ -4,8 +4,8 @@
 frame by frame to stills and MP4. It's excluded from the Docker and Railway builds.
 
 - `pnpm --filter video audio` cuts the score and places the sound effects into `public/audio/`, and renders the
-  voiceover takes, each on its cue, into one track there (Git ignores them). Run it before rendering, and again after
-  changing the timeline or recording takes.
+  voiceover, each line on its cue, into one track there (Git ignores them). Run it before rendering, and again after
+  changing the timeline or recording the voice.
 - `pnpm --filter video dev` opens Remotion Studio at http://localhost:3100.
 - `pnpm --filter video exec remotion render Copacker out/copacker.mp4` renders the film. Renders land in
   `apps/video/out/`, which Git ignores.
@@ -26,7 +26,7 @@ green for stock and shipments, deep blue for the numbers, orange for Copacker, a
 | 0:00–0:02 | Seller   | The best-seller                                                                              |
 | 0:02–0:05 | Listings | A day's sales, on the seller's own store and on Amazon                                       |
 | 0:05–0:07 | Selling  | All of its stock, selling down to nothing                                                    |
-| 0:07–0:14 | Sold out | "But restocking takes 60 days", split into making and shipping, against 18 days of stock       |
+| 0:07–0:14 | Sold out | The 60 days it takes to restock, a factory and a ship to scale with 18 days of stock          |
 | 0:14–0:18 | Reveal   | Copacker's logo lands and the shelves refill                                                 |
 | 0:18–0:24 | Connect  | Amazon, Shopify and eBay, and every order running in from them to the Sales page             |
 | 0:24–0:36 | Forecast | The day it runs out, the day to reorder, the Restock page's lost sales, and the order in time |
@@ -44,10 +44,11 @@ green for stock and shipments, deep blue for the numbers, orange for Copacker, a
 score and the sound effects all read their timing from it. `src/film.tsx` puts the picture, the words and the sound
 together.
 
-- `src/world/` is the 3D picture, in three.js. Each set (`field`, `listings`, `stores`, `forecast`, `reorder`, `case`,
-  `voyage`, `profit`, `agents`) is a function of the film's time, so any frame renders on its own and the agents can
+- `src/world/` is the 3D picture, in three.js. Each set (`field`, `listings`, `journey`, `stores`, `forecast`, `reorder`,
+  `case`, `voyage`, `profit`, `agents`) is a function of the film's time, so any frame renders on its own and the agents can
   return to other sets. `kit.ts` has the materials and the things they share, `set.ts` the geometry helpers, `light.ts` each
-  set's light and `camera.ts` the camera's keyframed moves.
+  set's light and `camera.ts` the camera's keyframed moves. `warehouse.ts` is the building most sets stand in, with its
+  racks, lamps, belts, robots and dust, and `ship.ts` the forwarder's ship, for the sets it sails through.
 - `cinema.ts` draws each frame as the average of many, moving the camera across its aperture, the light across its
   width and time across the shutter. That's what makes the depth of field, soft shadows and motion blur. The
   composition's `samples` prop is how many: 32 or more for a final render, and 6 to 12 for quick stills
@@ -70,19 +71,21 @@ together.
 
 ## Voice and music
 
-- The voiceover is ElevenLabs' Roger (`CwhRBWXzGAHq8TQ4Fs17`) on Eleven v3. `src/voiceover.ts` holds each line's
-  caption and the spelling the voice reads ("Co-packer", "F.B.A."), with the same number of words so captions can
-  follow the take word by word.
-- `pnpm --filter video record <voice id>` records every line into `public/voiceover/` and its word timings into
-  `src/voiceover-takes.json`; `voices` and `audition <voice id>...` list and compare voices. They read
-  `ELEVENLABS_API_KEY` from `apps/video/.env`.
-- Eleven v3 now and then drops a word. `record` reads each take back with ElevenLabs' speech to text and records it
-  again if a word is missing, and `pnpm --filter video check:takes` does the same check on the takes as they are.
+- The voiceover is ElevenLabs' Brian (`nPczCjzI2devNBz1zQrb`) on Eleven v3. `src/voiceover.ts` holds each line's
+  caption and the spelling the voice reads ("Co-packer", "sixty days"), with the same number of words so captions can
+  follow the voice word by word.
+- It's one read of the whole script, so the voice carries from line to line; lines recorded on their own each start
+  over, and sound odd together. `pnpm --filter video record <voice id> [seed]` records it into `public/voiceover.mp3`,
+  and where each line and word falls into `src/voiceover-takes.json`; `voices` and `audition <voice id>...` list and
+  compare voices. They read `ELEVENLABS_API_KEY` from `apps/video/.env`. A new read has its own pace, so move the
+  timeline's cues and moments onto its words.
+- Eleven v3 now and then drops a word. `record` checks the read with ElevenLabs' speech to text and does it again if a
+  word is missing, and `pnpm --filter video check:takes` does the same check on the read as it is.
 - The film plays the voiceover as one continuous track, like the score, not a clip per line. When the Studio preview
   falls behind, it jumps a clip that starts late forward to catch up, cutting off its first words; a track that's
   already playing doesn't get cut. Judge the final sound from a render all the same.
 - The score is one take from ElevenLabs Music (`scripts/compose.ts`), kept as `public/music/score.mp3` and cut to the
-  story by `scripts/score.ts`: it stops when the last bottle sells, drops with the logo, thins out under the lost sales
+  story by `scripts/score.ts`: it falls to its quiet bass when the last bottle sells, drops with the logo, thins out under the lost sales
   and drops again when the stock is back. Both run at 120 BPM, so every cut falls on a bar.
 - The sound effects are recordings from ElevenLabs too (`scripts/effects.ts`), kept in `public/sfx/`, and
   `scripts/sfx.ts` places them on the timeline's moments.

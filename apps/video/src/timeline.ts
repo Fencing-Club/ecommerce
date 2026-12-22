@@ -45,7 +45,7 @@ export const cues = {
   voyage: 58.35,
   updates: 64.9,
   profit: 68.4,
-  agents: 74.3,
+  agents: 74.7,
   stocked: 86.5,
   end: 90.55
 } as const satisfies Record<Line, number>
@@ -59,22 +59,22 @@ export const moments = {
   lastSold: 7,
   // How long the stock lasts, how long more takes to make and to ship, and that wait sliding back to when it had to
   // start.
-  lasts: [7.8, 8.4],
-  made: [8.35, 9.1],
-  shipped: [9.2, 10],
-  slides: [11.8, 12.4],
+  lasts: [7.05, 7.55],
+  made: [7.75, 8.3],
+  shipped: [9, 9.6],
+  slides: [12, 12.75],
   // The logo lands, and the shelves fill from where it hits.
   lands: 14,
   // The three stores open, each as it's named, then their orders run in.
-  stores: [18.7, 19.6, 20.55],
+  stores: [18.85, 19.7, 20.8],
   // Copacker's Sales page comes up behind them, with every order on it.
-  sales: 21,
+  sales: 21.4,
   // The forecast: stock runs down over the days to the day it runs out, the day to order, how many, the sales a
   // stockout would lose, then the order flying to its arrival and filling the season.
   days: [24.1, 25.8],
   runsOut: 25.75,
-  orderBy: 26.85,
-  howMany: 28.5,
+  orderBy: 26.6,
+  howMany: 28.35,
   lost: [30, 31.4],
   // The film cuts to the Restock page's own warning, and back.
   warned: [31.5, 33.5],
@@ -83,8 +83,8 @@ export const moments = {
   // Reorder is pressed and the order writes itself. Then it's sent, and goes off to the supplier.
   press: 36.75,
   lines: [36.98, 37.2, 37.5],
-  sent: 39.5,
-  paper: 40,
+  sent: 39.3,
+  paper: 39.85,
   leaves: 41.15,
   // The case fills, closes and is taped.
   bottles: [42.2, 44],
@@ -92,8 +92,8 @@ export const moments = {
   tape: [45, 45.4],
   // The labels are ready, each kind is picked, then two land on the carton, on the words "every" and "label".
   packet: 47,
-  picked: [49.4, 49.9],
-  labels: [50.85, 51.4],
+  picked: [49.2, 49.6],
+  labels: [50.5, 51],
   wall: 52,
   // The order parts into its three warehouses, each signed as it's named.
   parts: 53.7,
@@ -101,21 +101,21 @@ export const moments = {
   // What everyone sees of the shipment as it sails.
   updates: [61.6, 63, 64.5],
   // What each cost takes out of sales, and what's left.
-  costs: [69.1, 69.8, 70.5, 71.2],
-  kept: 72,
+  costs: [69, 69.6, 70.2, 70.8],
+  kept: 71.65,
   // The agent: asked, connected, doing the job, then planning, ordering and shipping as the voice says so.
-  asked: [74.7, 76.5],
+  asked: [74.8, 76.6],
   linked: 77,
-  works: [79.9, 80.4, 80.9, 81.4],
-  plan: 82.15,
-  order: 82.95,
-  ship: 83.65,
+  works: [79.55, 80, 80.45, 80.9],
+  plan: 81.55,
+  order: 82.4,
+  ship: 83.1,
   alongside: 85.2,
   // The end: the logo lands again, and the tagline arrives word by word.
   landsAgain: 90,
-  restocking: 92.05,
-  handled: 93.05,
-  join: 93.9
+  restocking: 91.85,
+  handled: 92.85,
+  join: 93.6
 } as const
 
 export const sectionAt = (t: number): Section => {

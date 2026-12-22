@@ -8,6 +8,7 @@ import { at, ground, lit, type Materials, mesh, paint, printed, sheet, slab } fr
 import { vivid, warning } from "./light"
 import { flash, show, window3D } from "./screens"
 import type { Set3D } from "./set"
+import { hall, warehouse } from "./warehouse"
 
 // Copacker itself. First its Restock page, warning what running out will cost. Then Reorder is pressed: the page turns
 // into the purchase order, which is sent, and goes off to the supplier on paper.
@@ -102,6 +103,14 @@ const lifted = (t: number) => (t < warned[1] ? easeOut(span(t, warned[0] + 0.3, 
 export const reorder = (made: Materials): Set3D => {
   const group = new THREE.Group()
   group.add(ground(made))
+  const room = warehouse(made, {
+    runs: hall(-13, 12, 3),
+    lamps: { y: 10.6, rows: [-5, -12, -19], wide: 34 },
+    belts: [{ z: -6, from: -16, to: 16, speed: 3.6 }],
+    robots: [{ z: -3.4, from: -14, to: 14, speed: -4, count: 3 }],
+    dust: { count: 100, wide: 12, tall: 6, near: 6, far: -8 }
+  })
+  group.add(room.group)
   const { reorder: button, lost } = places.restock
   const { submit } = places.draft
   const callout = { x: 296, y: 388, width: 648, height: 47 }
@@ -175,6 +184,7 @@ export const reorder = (made: Materials): Set3D => {
   const middle = new THREE.Vector3(0, 2.3, 0)
 
   const pose = (t: number) => {
+    room.pose(t)
     screen.group.position.copy(middle)
     screen.group.rotation.set(0, t < 35 ? -0.12 : mixed(-0.24, -0.08, ramp(t, press + 0.2, press + 1)), 0)
     screen.group.updateMatrixWorld()

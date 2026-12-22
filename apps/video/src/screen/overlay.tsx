@@ -6,6 +6,7 @@ import { cues, moments, scene, sections } from "../timeline"
 import { blockTop, caseShot } from "../world/case"
 import { stockAt } from "../world/field"
 import { forecastShot, spots, tip } from "../world/forecast"
+import { journeyShot, orderAt, todayAt } from "../world/journey"
 import { soldAt } from "../world/listings"
 import { Axes } from "./axes"
 import { Captions } from "./captions"
@@ -13,7 +14,6 @@ import { Card, Figure, quiet, Steps } from "./cards"
 import { Pin } from "./pin"
 import { Cartons, GrossProfit, Updates } from "./shots"
 import { beside, centered, Headline, Rise } from "./type"
-import { Wait } from "./wait"
 
 // Everything written over the 3D picture, section by section.
 
@@ -96,19 +96,24 @@ const SoldOut = ({ t }: { t: number }) => (
       size={132}
       color="#fff3ee"
       align="center"
-      style={{ left: 0, right: 0, top: 170 }}
+      style={centered}
     />
     <Headline
       t={t}
       from={cues.late}
       to={14}
-      lines={["You needed to reorder", "six weeks ago."]}
-      size={132}
+      lines={["You needed to reorder six weeks ago."]}
+      size={106}
       color="#fff3ee"
       align="center"
-      style={{ left: 0, right: 0, top: 96 }}
+      style={centered}
     />
-    <Wait t={t} />
+    <Pin t={t} from={moments.lasts[0]} to={13.9} shot={journeyShot(t)} point={todayAt} stem={40}>
+      Today
+    </Pin>
+    <Pin t={t} from={moments.slides[1]} to={13.9} shot={journeyShot(t)} point={orderAt(t)} stem={40} lean={14}>
+      6 weeks ago
+    </Pin>
   </>
 )
 
@@ -133,7 +138,7 @@ const Forecast = ({ t }: { t: number }) => {
       <Pin t={t} from={moments.runsOut} to={29.55} shot={shot} point={spots.soldOut} stem={130} tone="danger">
         Runs out Nov 24
       </Pin>
-      <Pin t={t} from={moments.orderBy} to={29.55} shot={shot} point={spots.today} stem={80} lean={14} tone="orange">
+      <Pin t={t} from={moments.orderBy} to={29.55} shot={shot} point={spots.today} stem={50} lean={14} tone="orange">
         Reorder by Sep 25
         {t >= moments.howMany && (
           <div
@@ -273,15 +278,19 @@ const Split = ({ t }: { t: number }) => (
   </>
 )
 
+// The sky over the ship, deepened behind its words.
+const evening = "rgb(112 44 20 / 0.72)"
+
 const Voyage = ({ t }: { t: number }) => (
   <>
+    <Scrim color={evening} shown={ramp(t, 60.4, 61)} />
     <Headline
       t={t}
       from={60.7}
       to={67.85}
       lines={["Everyone on", "the same order."]}
       size={104}
-      color="#2b160c"
+      color={cream}
       style={{ left: 110, top: 84 }}
     />
     <Card
@@ -359,7 +368,7 @@ const Agents = ({ t }: { t: number }) => {
     <>
       {t < moments.linked && (
         <AbsoluteFill
-          style={{ backdropFilter: `blur(${28 * (1 - ramp(t, moments.linked - 0.45, moments.linked))}px)` }}
+          style={{ backdropFilter: `blur(${13 * (1 - ramp(t, moments.linked - 0.45, moments.linked))}px)` }}
         />
       )}
       <Headline
@@ -408,16 +417,18 @@ const Agents = ({ t }: { t: number }) => {
           />
         </div>
       )}
+      {t >= 77.4 && t < 79.35 && <Scrim color="rgb(18 14 12 / 0.88)" shown={ramp(t, 77.4, 77.8)} />}
       <Headline
         t={t}
         from={77.5}
-        to={79.75}
+        to={79.35}
         lines={["Works with the agents you use."]}
         size={104}
         color={cream}
         align="center"
         style={{ left: 0, right: 0, top: 120 }}
       />
+      {cut?.word === "Ship." && <Scrim color={evening} shown={1} />}
       {cut && (
         <div
           style={{
@@ -431,7 +442,7 @@ const Agents = ({ t }: { t: number }) => {
             fontSize: 176,
             lineHeight: 1,
             letterSpacing: "-0.06em",
-            color: cut.word === "Ship." ? "#2b160c" : cream
+            color: cream
           }}
         >
           <Rise t={t} at={cut.from - 0.12}>
@@ -439,7 +450,7 @@ const Agents = ({ t }: { t: number }) => {
           </Rise>
         </div>
       )}
-      <Card t={t} from={79.7} to={moments.plan} style={{ right: 110, top: 270, width: 800 }}>
+      <Card t={t} from={79.3} to={moments.plan} style={{ right: 110, top: 270, width: 800 }}>
         <Steps
           t={t}
           gap={30}
@@ -455,17 +466,21 @@ const Agents = ({ t }: { t: number }) => {
   )
 }
 
+// The orange sets, deepened behind their headline.
+const dusky = "rgb(150 46 6 / 0.82)"
+
 const Ending = ({ t }: { t: number }) => {
   const join = easeOutHard(span(t, moments.join, moments.join + 0.7))
   return (
     <>
+      <Scrim color={dusky} shown={1} />
       <Headline
         t={t}
         from={cues.stocked}
         to={89.9}
         lines={[`${bestSeller.perDay} a day. Still in stock.`]}
         size={128}
-        color={brand.ink}
+        color={cream}
         align="center"
         style={centered}
       />
@@ -476,7 +491,7 @@ const Ending = ({ t }: { t: number }) => {
         at={[moments.restocking, moments.handled]}
         lines={["Restocking, handled."]}
         size={150}
-        color={brand.ink}
+        color={cream}
         align="center"
         style={{ left: 0, right: 0, top: 96 }}
       />
@@ -532,6 +547,8 @@ export const Overlay = ({ t }: { t: number }) => {
       {section === "forecast" && <Axes t={at} />}
       {t < sections.soldOut.from && <Opening t={t} />}
       {section === "soldOut" && <SoldOut t={t} />}
+      {section === "reveal" && <Scrim color={dusky} shown={1 - ramp(t, 17.3, 17.7)} />}
+      {section === "connect" && <Scrim color={dusky} shown={1 - ramp(t, moments.sales - 0.25, moments.sales + 0.1)} />}
       {section === "reveal" && (
         <Headline
           t={t}
@@ -539,7 +556,7 @@ export const Overlay = ({ t }: { t: number }) => {
           to={17.7}
           lines={["Copacker would have told you."]}
           size={124}
-          color={brand.ink}
+          color={cream}
           align="center"
           style={centered}
         />
@@ -551,7 +568,7 @@ export const Overlay = ({ t }: { t: number }) => {
           to={moments.sales + 0.1}
           lines={["Every sale, from every store."]}
           size={124}
-          color={brand.ink}
+          color={cream}
           align="center"
           style={centered}
         />

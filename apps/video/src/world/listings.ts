@@ -8,6 +8,7 @@ import { bottleShapes, crowd, engraving, ground, hidden, type Materials, paint, 
 import { behind, tide } from "./light"
 import { flash, type Page, show, window3D } from "./screens"
 import type { Set3D } from "./set"
+import { hall, warehouse } from "./warehouse"
 
 // A day's sales, where they happen: the bottle on the seller's own store and on Amazon. Every sale jumps out of its
 // page, and the stock on both goes down by one.
@@ -27,6 +28,13 @@ const flying = 0.95
 export const listings = (made: Materials): Set3D => {
   const group = new THREE.Group()
   group.add(ground(made))
+  const room = warehouse(made, {
+    runs: hall(-13, 12, 3),
+    lamps: { y: 10.6, rows: [-5, -12, -19], wide: 34 },
+    belts: [{ z: -6.4, from: -16, to: 16, speed: 3.2 }],
+    dust: { count: 90, wide: 12, tall: 5, near: 4, far: -7 }
+  })
+  group.add(room.group)
 
   // How lit a page's button is from its last sale.
   const pressed = (t: number, amazon: boolean) =>
@@ -68,6 +76,7 @@ export const listings = (made: Materials): Set3D => {
   const start = new THREE.Vector3()
 
   const pose = (t: number) => {
+    room.pose(t)
     const opens = [spring(t, sections.listings.from - 0.3, 0.8, 11), spring(t, sections.listings.from - 0.18, 0.8, 11)]
     ;[store, amazon].forEach(({ group: each }, i) => {
       const side = i ? 1 : -1

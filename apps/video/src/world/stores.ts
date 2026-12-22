@@ -20,6 +20,7 @@ import {
 import { behind, sunrise } from "./light"
 import { flash, show, window3D } from "./screens"
 import type { Set3D } from "./set"
+import { hall, warehouse } from "./warehouse"
 
 // The seller's three stores, and every order from each landing in its place in one tidy count, on the floor and on
 // Copacker's Sales page.
@@ -82,6 +83,16 @@ const ordersAt = (t: number) => {
 export const storefronts = (made: Materials): Set3D => {
   const group = new THREE.Group()
   group.add(ground(made))
+  const room = warehouse(made, {
+    runs: hall(-15, 13, 3),
+    lamps: { y: 10.6, rows: [-6, -13, -20], wide: 34 },
+    belts: [
+      { z: -7, from: -18, to: 18, speed: 4.2 },
+      { z: -10, from: -18, to: 18, speed: -3.4, tall: 2.4 }
+    ],
+    dust: { count: 110, wide: 14, tall: 6, near: 5, far: -8 }
+  })
+  group.add(room.group)
   const tiles = stores.map(({ store, x }) => {
     const face = tile(2, 0.4, made.white, storeFace(store), store === "ebay" ? 0.8 : 0.66)
     group.add(at(face, x, 0, -3.4))
@@ -117,6 +128,7 @@ export const storefronts = (made: Materials): Set3D => {
   group.add(sales.group)
 
   const pose = (t: number) => {
+    room.pose(t)
     tiles.forEach((face, i) => {
       const opens = moments.stores[i] ?? 0
       const drop = span(t, opens - 0.24, opens)

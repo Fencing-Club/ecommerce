@@ -1,11 +1,14 @@
 import * as THREE from "three"
 import { clamp, easeIn, easeOut, mixed, ramp, span, spring } from "../motion"
+import places from "../screens.json"
 import { moments, sections } from "../timeline"
 import { camera } from "./camera"
 import type { Light } from "./cinema"
 import { at, ground, type Materials, mesh, paint, sheet, slab, tile, logoFace, words } from "./kit"
 import { blend, night, sunrise } from "./light"
+import { show, window3D } from "./screens"
 import type { Set3D } from "./set"
+import { hall, warehouse } from "./warehouse"
 
 // Copacker in the middle of a dark floor with the agents around it, joined by lines that light up as they talk.
 
@@ -19,6 +22,12 @@ const clients = [
   { name: "Codex", x: 2.35, z: -3 }
 ]
 const { linked, plan, order, ship, alongside } = moments
+const pagesAt = [
+  { name: "sales", x: -9.6, y: 2.1, z: -4.4, turn: 0.5, wide: 4 },
+  { name: "restock", x: -5.2, y: 1.9, z: -6.6, turn: 0.26, wide: 4 },
+  { name: "draft", x: 5.2, y: 1.9, z: -6.6, turn: -0.26, wide: 4 },
+  { name: "sent", x: 9.6, y: 2.1, z: -4.4, turn: -0.5, wide: 4 }
+] as const
 
 const lamp: Light = {
   ...night,
@@ -30,7 +39,7 @@ const lamp: Light = {
   sky: new THREE.Color("#8a7468"),
   skyPower: 0.24,
   reflections: 0.4,
-  haze: [9, 26],
+  haze: [10, 36],
   vignette: 0.42,
   bloom: 0.55
 }
@@ -38,6 +47,24 @@ const lamp: Light = {
 export const agents = (made: Materials): Set3D => {
   const group = new THREE.Group()
   group.add(ground(made))
+  const room = warehouse(made, {
+    runs: hall(-15, 14, 3, 11),
+    lamps: { y: 10.8, rows: [-5, -12, -19], wide: 40, power: 3 },
+    robots: [
+      { z: -7.4, from: -20, to: 20, speed: 4.4, count: 5 },
+      { z: -10.4, from: -22, to: 22, speed: -3.6, count: 4 }
+    ],
+    dust: { count: 170, wide: 15, tall: 6, near: 7, far: -8, color: "#ff9a52" }
+  })
+  group.add(room.group)
+  // The app's pages the agents work in, hung in the air behind them.
+  const pages = pagesAt.map(({ name, x, y, z, turn, wide }) => {
+    const page = window3D(made, places[name].size, wide, (sheet) => show(sheet, name))
+    page.group.position.set(x, y, z)
+    page.group.rotation.y = turn
+    group.add(page.group)
+    return page
+  })
   const logo = tile(1.9, 0.46, made.orange, logoFace(), 0.62, 1.1)
   group.add(at(logo, 0, 0, 0.6))
   const slate = paint("#2b2521", { roughness: 0.45, envMapIntensity: 0.5 })
@@ -98,6 +125,16 @@ export const agents = (made: Materials): Set3D => {
   group.add(at(halo, 0, 0.012, 0.6))
 
   const pose = (t: number) => {
+    room.pose(t)
+    pages.forEach(({ group: page, update }, i) => {
+      const up = spring(t, linked + 0.7 + i * 0.14, 0.75, 8)
+      page.visible = up > 0
+      if (page.visible) {
+        update(t)
+        page.position.y = (pagesAt[i]?.y ?? 0) + Math.sin(t * 1.1 + i * 1.7) * 0.09 - (1 - up) * 1.6
+        page.scale.setScalar(Math.max(1e-4, up))
+      }
+    })
     const settle = spring(t, sections.agents.from, 0.7, 9)
     logo.position.y = 0
     logo.rotation.y = mixed(-0.5, 0, settle)

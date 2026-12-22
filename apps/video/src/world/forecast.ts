@@ -6,6 +6,7 @@ import { camera } from "./camera"
 import { at, crowd, ground, hidden, type Materials, mesh, paint, posed, sent, setAll, slab } from "./kit"
 import { ink } from "./light"
 import type { Set3D } from "./set"
+import { warehouse } from "./warehouse"
 
 // The forecast: one graph of the units in stock, built out of the stock itself, a stack of cartons for each day from
 // the day to order. Its line runs down to nothing just as the holidays start and on along the bottom, out of stock,
@@ -31,6 +32,7 @@ const arriving = stacks(after, restockedOn)
 // The wall behind the stacks that carries the grid, and the front of them that carries the line.
 const wall = -0.36
 const front = 0.36
+const snows = moments.days[1]
 
 // Where the graph's own words go: each amount up its side, and each date along the bottom.
 export const amounts = [0, 1000, 2000, 3000].map((units) => ({
@@ -64,8 +66,11 @@ export const spots = {
 export const forecastShot = camera([
   { at: 24, eye: [-3.4, 2.8, 11.6], look: [-3.6, 2, 0], fov: 32, focus: 11.6, aperture: 0.02 },
   { at: 25, eye: [-2.4, 3.1, 14.4], look: [-2.5, 2.3, 0], fov: 32, focus: 14.4, aperture: 0.02 },
-  { at: 26.2, eye: [-0.2, 3.3, 18.2], look: [-1.1, 2.5, 0], fov: 32, focus: 18.2, aperture: 0.02 },
-  { at: 29.6, eye: [-1.4, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
+  // Down to the day it runs out, back up to the day to order, and out to all of it.
+  { at: 25.95, eye: [2.9, 1.9, 11.6], look: [0, 1.7, 0], fov: 32, focus: 12, aperture: 0.03 },
+  { at: 26.75, eye: [-6.4, 3.7, 13], look: [-3, 2.35, 0], fov: 32, focus: 13.6, aperture: 0.03 },
+  { at: 28.7, eye: [-5.2, 3.5, 13.2], look: [-2.9, 2.35, 0], fov: 32, focus: 13.6, aperture: 0.03 },
+  { at: 29.7, eye: [-1.4, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
   { at: 31.5, eye: [-0.1, 3.2, 17.8], look: [-1.1, 2.5, 0], fov: 32, focus: 17.8, aperture: 0.02 },
   { at: 33.5, eye: [0.3, 3.3, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
   { at: 36, eye: [-1.6, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 }
@@ -97,6 +102,19 @@ const drawn = (points: THREE.Vector3[], color: string) => {
 export const forecast = (made: Materials): Set3D => {
   const group = new THREE.Group()
   group.add(ground(made))
+  // The racks behind empty as the units run out, and fill when the order lands.
+  const room = warehouse(made, {
+    runs: [{ x: 0, z: -11, bays: 9, levels: 6 }],
+    lamps: { y: 12.4, rows: [-6, -14], wide: 46, power: 2 },
+    full: (t) =>
+      Math.max(t < moments.runsOut ? tip(t).units / season.start : 0, ramp(t, moments.arrives, moments.arrives + 0.9))
+  })
+  // Snow, as the days reach the holidays.
+  const snow = warehouse(made, {
+    runs: [],
+    dust: { count: 420, wide: 24, tall: 9, near: 7, far: -8, color: "#ffffff", size: 0.03, falls: 1 }
+  })
+  group.add(room.group, snow.group)
   const shape = slab(wide * 0.86, boxTall * 0.95, 0.62, 0.012, 1)
   // All of it is the same stock, so all of it looks the same, before the order and after.
   const kraft = new THREE.Color("#ecc593")
@@ -165,6 +183,11 @@ export const forecast = (made: Materials): Set3D => {
   group.add(parcel)
 
   const pose = (t: number) => {
+    room.pose(t)
+    snow.group.visible = t >= snows
+    if (snow.group.visible) {
+      snow.pose(t)
+    }
     const opened = easeOut(span(t, 23.95, 24.5))
     lines.forEach((line, i) => {
       const x = easeOut(span(t, 23.95 + i * 0.07, 24.6 + i * 0.07))
@@ -236,7 +259,7 @@ export const forecast = (made: Materials): Set3D => {
       return {
         ...ink,
         // A plain ground, soon lost in the dark: a horizon or a mirrored graph would only be more to read.
-        haze: [15, 24],
+        haze: [16, 40],
         floor: new THREE.Color("#0b2a3d"),
         gloss: 0,
         reflections: 0.3,

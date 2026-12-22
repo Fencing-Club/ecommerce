@@ -7,6 +7,7 @@ import { cases } from "./case"
 import { Cinema } from "./cinema"
 import { field } from "./field"
 import { forecast } from "./forecast"
+import { journey } from "./journey"
 import { materials } from "./kit"
 import { listings } from "./listings"
 import { profit } from "./profit"
@@ -27,7 +28,7 @@ const build = (canvas: HTMLCanvasElement) => {
     seller: shelf,
     listings: listings(made),
     selling: shelf,
-    soldOut: shelf,
+    soldOut: journey(made),
     reveal: shelf,
     connect: storefronts(made),
     forecast: forecast(made),

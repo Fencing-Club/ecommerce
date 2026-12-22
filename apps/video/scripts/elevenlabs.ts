@@ -1,12 +1,11 @@
 // The film's voice, from ElevenLabs. `voices` lists the voices the key can use; `audition <voice id>...` reads the whole
-// voiceover in each voice into out/auditions/, for choosing one; `record <voice id>` records the film's takes, line by
-// line (or only the lines named), recording again any take that skips a word; `check` transcribes the takes and lists
-// any words they skipped. The key comes from ELEVENLABS_API_KEY in .env.
+// voiceover in each voice into out/auditions/, for choosing one; `record <voice id> [seed]` records the film's, and
+// `check` transcribes it and lists any words it skipped. The key comes from ELEVENLABS_API_KEY in .env.
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { z } from "zod"
-import { voiceover } from "../src/voiceover.ts"
+import { type Line, voiceover } from "../src/voiceover.ts"
 import { request } from "./audio/request.ts"
-import { readTakes } from "./takes.ts"
+import { Alignment, cut, type Takes } from "./takes.ts"
 
 const Voice = z.object({
   voice_id: z.string(),
@@ -23,10 +22,23 @@ const listVoices = async () => {
   }
 }
 
+// The script as it's read: a paragraph for each part of the story, so the voice runs on within one and breathes between.
+const paragraphs: readonly (readonly Line[])[] = [
+  ["bestSeller", "sells", "gone"],
+  ["restock", "late"],
+  ["told", "connect"],
+  ["forecast"],
+  ["lost"],
+  ["order", "packing"],
+  ["amazon", "split"],
+  ["voyage", "updates"],
+  ["profit"],
+  ["agents"],
+  ["stocked", "end"]
+]
+const script = paragraphs.map((ids) => ids.map((id) => voiceover[id].spoken).join(" ")).join("\n\n")
+
 const audition = async (voiceIds: readonly string[]) => {
-  const script = Object.values(voiceover)
-    .map((line) => line.spoken)
-    .join("\n\n")
   await mkdir("out/auditions", { recursive: true })
   for (const voiceId of voiceIds) {
     const voice = Voice.parse(await (await request(`/v1/voices/${voiceId}`)).json())
@@ -38,45 +50,6 @@ const audition = async (voiceIds: readonly string[]) => {
     await writeFile(file, Buffer.from(await audio.arrayBuffer()))
     process.stdout.write(`${file}\n`)
   }
-}
-
-const Take = z.object({
-  audio_base64: z.string(),
-  alignment: z.object({
-    characters: z.array(z.string()),
-    character_start_times_seconds: z.array(z.number()),
-    character_end_times_seconds: z.array(z.number())
-  })
-})
-
-type Word = { text: string; start: number; end: number }
-
-const seconds = (value: number) => Math.round(value * 1000) / 1000
-
-// Groups a take's character timings into words, for placing the line on its beat and timing its caption.
-const wordsOf = ({
-  characters,
-  character_start_times_seconds,
-  character_end_times_seconds
-}: z.infer<typeof Take>["alignment"]) => {
-  const words: Word[] = []
-  let word: Word | undefined
-  characters.forEach((character, i) => {
-    if (/\s/.test(character)) {
-      word = undefined
-    } else if (word) {
-      word.text += character
-      word.end = seconds(character_end_times_seconds[i])
-    } else {
-      word = {
-        text: character,
-        start: seconds(character_start_times_seconds[i]),
-        end: seconds(character_end_times_seconds[i])
-      }
-      words.push(word)
-    }
-  })
-  return words
 }
 
 // What a take actually says, from ElevenLabs' speech to text.
@@ -129,91 +102,54 @@ const unheard = (said: string, heard: string) => {
   })
 }
 
-// How a take reads back against its caption: the words it skipped, and any it added.
-const compare = (caption: string, transcript: string) => ({
-  skipped: unheard(caption, transcript),
-  added: unheard(transcript, caption)
-})
+const read = "public/voiceover.mp3"
+const captions = Object.values(voiceover)
+  .map(({ caption }) => caption)
+  .join(" ")
 
-const describe = (id: string, transcript: string, { skipped, added }: ReturnType<typeof compare>) =>
-  skipped.length === 0 && added.length === 0
-    ? `${id}: ok\n`
-    : `${id}: skipped [${skipped.join(" ")}] added [${added.join(" ")}]\n  heard: ${transcript}\n`
-
-// Transcribes the takes, every line or only the ones named, and reports the words each one skipped or added.
-const check = async (only: readonly string[]) => {
-  for (const [id, line] of Object.entries(voiceover)) {
-    if (only.length > 0 && !only.includes(id)) {
-      continue
-    }
-    const transcript = await transcribe(await readFile(`public/voiceover/${id}.mp3`))
-    process.stdout.write(describe(id, transcript, compare(line.caption, transcript)))
-  }
+// Transcribes a read and lists the words it skipped, and any it added.
+const compare = async (audio: Buffer) => {
+  const transcript = await transcribe(audio)
+  return { skipped: unheard(captions, transcript), added: unheard(transcript, captions) }
 }
 
-// Reads one line, checking the take against its caption: Eleven v3 now and then drops a word, so a take that skips any
-// is recorded again, up to four times, keeping the one that skipped the fewest.
-const speak = async (voiceId: string, id: string, line: { caption: string; spoken: string }) => {
-  let best: { take: z.infer<typeof Take>; skipped: string[] } | undefined
-  for (let attempt = 1; attempt <= 4; attempt++) {
-    const take = Take.parse(
-      await (
-        await request(`/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
-          text: line.spoken,
-          model_id: "eleven_v3"
-        })
-      ).json()
-    )
-    const { skipped } = compare(line.caption, await transcribe(Buffer.from(take.audio_base64, "base64")))
-    if (!best || skipped.length < best.skipped.length) {
-      best = { take, skipped }
-    }
+// Where each word of the script is heard in a read. The timings that come with a read count the pause before a line as
+// part of its first word, which would bring every line in late.
+const align = async (audio: Buffer) => {
+  const form = new FormData()
+  form.append("text", script)
+  form.append("file", new Blob([new Uint8Array(audio)], { type: "audio/mpeg" }), "read.mp3")
+  return Alignment.parse(await (await request("/v1/forced-alignment", form)).json())
+}
+
+const check = async () => {
+  const { skipped, added } = await compare(await readFile(read))
+  process.stdout.write(`skipped [${skipped.join(" ")}] added [${added.join(" ")}]\n`)
+}
+
+// Records the whole script in one read, so the voice carries from line to line, into public/voiceover.mp3, and where
+// each line falls in it into src/voiceover-takes.json. Eleven v3 now and then drops a word, so a read that skips any is
+// done again. The same voice and seed give much the same read. Afterwards, `pnpm --filter video audio` rebuilds the
+// voiceover track the film plays.
+const record = async (voiceId: string, seed: number) => {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const response = await request(`/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
+      text: script,
+      model_id: "eleven_v3",
+      seed: seed + attempt,
+      voice_settings: { stability: 0.5 }
+    })
+    const audio = Buffer.from(await response.arrayBuffer())
+    const { skipped } = await compare(audio)
     if (skipped.length === 0) {
-      break
+      const takes: Takes = { voiceId, lines: cut(await align(audio), voiceover) }
+      await writeFile(read, audio)
+      await writeFile("src/voiceover-takes.json", `${JSON.stringify(takes, null, 2)}\n`)
+      return
     }
-    process.stdout.write(`${id}: take ${attempt} skipped [${skipped.join(" ")}]\n`)
+    process.stdout.write(`Seed ${seed + attempt} skipped [${skipped.join(" ")}]\n`)
   }
-  if (!best) {
-    throw new Error(`No take of ${id}`)
-  }
-  if (best.skipped.length > 0) {
-    process.stdout.write(`${id}: every take skipped a word; kept the one missing [${best.skipped.join(" ")}]\n`)
-  }
-  return best.take
-}
-
-// Records voiceover lines in one voice into public/voiceover/, with each take's word timings in
-// src/voiceover-takes.json: every line, or only the ones named, keeping the takes of the rest. Afterwards,
-// `pnpm --filter video audio` rebuilds the voiceover track the film plays.
-const record = async (voiceId: string, only: readonly string[]) => {
-  const unknown = only.filter((id) => !Object.hasOwn(voiceover, id))
-  if (unknown.length > 0) {
-    throw new Error(`No voiceover line called ${unknown.join(", ")}`)
-  }
-  const kept = only.length > 0 ? await readTakes() : null
-  if (kept && kept.voiceId !== voiceId) {
-    throw new Error(`The other takes are in voice ${kept.voiceId}; record every line to change voices`)
-  }
-  await mkdir("public/voiceover", { recursive: true })
-  const lines: Record<string, { start: number; end: number; words: Word[] }> = { ...kept?.lines }
-  for (const [id, line] of Object.entries(voiceover)) {
-    if (only.length > 0 && !only.includes(id)) {
-      continue
-    }
-    const take = await speak(voiceId, id, line)
-    await writeFile(`public/voiceover/${id}.mp3`, Buffer.from(take.audio_base64, "base64"))
-    const words = wordsOf(take.alignment)
-    const timing = { start: words[0].start, end: words[words.length - 1].end, words }
-    lines[id] = timing
-    process.stdout.write(`${id}: ${timing.start}s to ${timing.end}s\n`)
-  }
-  // In the voiceover's order, dropping takes of lines that no longer exist.
-  const inOrder = Object.fromEntries(
-    Object.keys(voiceover)
-      .filter((id) => Object.hasOwn(lines, id))
-      .map((id) => [id, lines[id]])
-  )
-  await writeFile("src/voiceover-takes.json", `${JSON.stringify({ voiceId, lines: inOrder }, null, 2)}\n`)
+  throw new Error("Every read skipped a word")
 }
 
 const [command, ...args] = process.argv.slice(2)
@@ -221,12 +157,10 @@ if (command === "voices") {
   await listVoices()
 } else if (command === "audition" && args.length > 0) {
   await audition(args)
-} else if (command === "record" && args.length > 0) {
-  await record(args[0], args.slice(1))
+} else if (command === "record" && args[0]) {
+  await record(args[0], Number(args[1] ?? 1))
 } else if (command === "check") {
-  await check(args)
+  await check()
 } else {
-  throw new Error(
-    "Usage: elevenlabs.ts voices | audition <voice id>... | record <voice id> [line...] | check [line...]"
-  )
+  throw new Error("Usage: elevenlabs.ts voices | audition <voice id>... | record <voice id> [seed] | check")
 }
