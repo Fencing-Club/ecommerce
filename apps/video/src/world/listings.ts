@@ -172,7 +172,7 @@ export const listings = (made: Materials): Scene => {
         aperture: 0.024
       },
       { at: sections.listings.from + 0.55, ...facing(560, 352, 1190) },
-      { at: to, ...facing(560, 352, 1120) },
+      { at: sections.listings.to - 0.6, ...facing(560, 352, 1120), hold: true },
       { at: sections.listings.to, ...facing(x, y, (pictured.tall * scale) / 0.742 / (9 / 16)) }
     ]),
     light: () => morning,

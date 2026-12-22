@@ -68,9 +68,9 @@ export const forecastShot = camera([
   { at: opens, eye: [-3.4, 2.8, 11.6], look: [-3.6, 2, 0], fov: 32, focus: 11.6, aperture: 0.02 },
   { at: opens + 1.1, eye: [-2.4, 3.1, 14.4], look: [-2.5, 2.3, 0], fov: 32, focus: 14.4, aperture: 0.02 },
   // Down to the day it runs out, back up to the day to order, and out to all of it.
-  { at: moments.runsOut + 0.2, eye: [0.6, 1.9, 14.2], look: [-1.75, 2.2, 0], fov: 32, focus: 14.3, aperture: 0.03 },
-  { at: moments.orderBy + 0.1, eye: [-5.4, 3.7, 13.8], look: [-2.5, 2.45, 0], fov: 32, focus: 14, aperture: 0.03 },
-  { at: moments.lost[0] - 1, eye: [-4.4, 3.5, 14], look: [-2.4, 2.45, 0], fov: 32, focus: 14.1, aperture: 0.03 },
+  { at: moments.runsOut + 0.2, eye: [-1.3, 2.9, 15.2], look: [-1.9, 2.4, 0], fov: 32, focus: 15.2, aperture: 0.03 },
+  { at: moments.howMany, eye: [-2.6, 3.3, 14.8], look: [-2.1, 2.45, 0], fov: 32, focus: 14.9, aperture: 0.03 },
+  { at: moments.lost[0] - 1, eye: [-3, 3.4, 14.6], look: [-2.15, 2.45, 0], fov: 32, focus: 14.7, aperture: 0.03 },
   { at: moments.lost[0] - 0.1, eye: [-1.4, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
   { at: moments.arrives, eye: [-1, 3.2, 17.8], look: [-1.1, 2.5, 0], fov: 32, focus: 17.8, aperture: 0.02 },
   { at: ends, eye: [-1.6, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 }
