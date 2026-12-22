@@ -14,6 +14,7 @@ import { access, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promise
 import { createServer } from "node:http"
 import { dirname, join } from "node:path"
 import { pipeline } from "node:stream/promises"
+import { setTimeout } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
 import { fps, scene, seconds } from "../src/timeline.ts"
@@ -90,7 +91,8 @@ const unshot = async (frames: number[]) => {
   return frames.filter((_, i) => !shot[i])
 }
 
-// The graphics driver can still give up now and then, so a stretch that stops is taken up again where it got to.
+// The graphics driver can still give up now and then, and the fonts come over the network, so a stretch that stops is
+// taken up again a minute later where it got to.
 const finish = async (to: string, frames: number[], tries = 5) => {
   try {
     await shoot(to, frames)
@@ -101,6 +103,7 @@ const finish = async (to: string, frames: number[], tries = 5) => {
     const left = await unshot(frames)
     process.stdout.write(`${(frames[0] ?? 0) / fps}s: stopped with ${left.length} frames left, trying again\n`)
     if (left.length > 0) {
+      await setTimeout(60_000)
       await finish(to, left, tries - 1)
     }
   }
