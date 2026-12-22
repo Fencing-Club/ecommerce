@@ -109,7 +109,7 @@ many(18, moments.day, (time) => play("pop", time, { gain: 0.16, pan: side(), spe
 turn(sections.selling.from, 0.45)
 play("rush", moments.selling[0] + 0.2, { gain: 0.34, speed: 0.78, fade: [0.7, 0.05] })
 many(
-  54,
+  70,
   moments.selling,
   (time, x) => play("clink", time, { gain: 0.1 + 0.16 * x, pan: side(), speed: vary(0.2) }),
   1.7
@@ -122,7 +122,7 @@ play("stack", moments.made[0] + 0.12, { gain: 0.5, room: 0.3, speed: 0.72 })
 play("parcels", moments.made[0] + 0.2, { gain: 0.16, length: 1.4, fade: [0.3, 0.5] })
 turn(moments.shipped[0] - 0.05, 0.3)
 play("stack", moments.shipped[0] + 0.12, { gain: 0.5, pan: 0.3, room: 0.3, speed: 0.66 })
-play("sea", moments.shipped[0], { gain: 0.26, length: 2.6, fade: [0.4, 0.9] })
+play("sea", moments.shipped[0], { gain: 0.26, length: 3.4, fade: [0.4, 0.9] })
 play("horn", moments.shipped[0] + 0.35, { gain: 0.2, pan: 0.3, room: 0.4, length: 1.6, fade: [0.05, 0.7] })
 play("rush", moments.slides[0] - 0.1, {
   gain: 0.24,
@@ -144,7 +144,7 @@ turn(sections.connect.from)
 for (const [i, time] of moments.stores.entries()) {
   play("tile", time, { gain: 0.62, pan: (i - 1) * 0.4, room: 0.2, speed: 1 - i * 0.04 })
 }
-play("parcels", 20.5, { gain: 0.3, length: 2.6, fade: [0.2, 0.6] })
+play("parcels", moments.stores[2] + 0.2, { gain: 0.3, length: 2.6, fade: [0.2, 0.6] })
 play("panel", moments.sales, { gain: 0.42, length: 0.9, fade: [0, 0.4] })
 for (let time = moments.sales + 0.5; time < sections.connect.to - 0.1; time += 0.32) {
   play("pop", time, { gain: 0.2, pan: 0.2, speed: vary(0.12) })
@@ -204,7 +204,7 @@ for (const [i, time] of moments.signs.entries()) {
 // The voyage, and each update.
 turn(sections.voyage.from, 0.26)
 play("sea", sections.voyage.from, { gain: 0.3, fade: [0.4, 0.8] })
-play("horn", 59.15, { gain: 0.34, pan: 0.4, room: 0.4, fade: [0.1, 0.8] })
+play("horn", sections.voyage.from + 1.15, { gain: 0.34, pan: 0.4, room: 0.4, fade: [0.1, 0.8] })
 for (const [i, time] of moments.updates.entries()) {
   play("message", time, { gain: 0.42, pan: -0.4, room: 0.2, speed: 1 + i * 0.06 })
 }
@@ -218,7 +218,7 @@ for (const time of moments.costs) {
 play("gathered", moments.kept - 0.1, { gain: 0.42, room: 0.3 })
 play("glow", moments.kept - 0.1, { gain: 0.36, room: 0.3 })
 
-// The agent: typed to, connected, at work, then through what it can do, each on its word.
+// The agents: connected, one typed to, and then what it does, each on its word.
 play("typing", moments.asked[0], { gain: 0.5, length: moments.asked[1] - moments.asked[0], fade: [0.02, 0.1] })
 play("power", moments.linked, { gain: 0.5, room: 0.3, peaks: true })
 for (const [i, time] of moments.works.entries()) {
@@ -232,7 +232,9 @@ turn(moments.alongside)
 // Back in stock, and the logo.
 play("land", sections.stocked.from, { gain: 0.8, speed: 0.9 })
 play("refill", sections.stocked.from + 0.05, { gain: 0.3, fade: [0.05, 0.5] })
-many(44, [sections.stocked.from, 89.4], (time) => play("clink", time, { gain: 0.18, pan: side(), speed: vary(0.22) }))
+many(44, [sections.stocked.from, sections.stocked.to - 0.6], (time) =>
+  play("clink", time, { gain: 0.18, pan: side(), speed: vary(0.22) })
+)
 play("land", moments.landsAgain, { gain: 0.9, room: 0.5 })
 play("glow", moments.handled, { gain: 0.32, room: 0.4 })
 for (const time of [moments.landsAgain, moments.handled]) {
@@ -241,6 +243,7 @@ for (const time of [moments.landsAgain, moments.handled]) {
   )
 }
 play("pop", moments.join, { gain: 0.4, room: 0.1 })
+play("pop", moments.address, { gain: 0.4, room: 0.1, speed: 1.12 })
 
 mix(out, reverb(sends, 0.8, 0.4), 0.8)
 master(out, 0.8)

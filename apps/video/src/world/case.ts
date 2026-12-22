@@ -3,7 +3,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { networks } from "../data"
 import { chance, easeBoth, easeIn, easeOut, hop, mixed, ramp, span } from "../motion"
 import places from "../screens.json"
-import { moments } from "../timeline"
+import { moments, sections } from "../timeline"
 import { camera, shaken } from "./camera"
 import {
   at,
@@ -36,6 +36,7 @@ import { hall, warehouse } from "./warehouse"
 // they're going to.
 
 const { bottles, closes, tape, packet, picked, labels, wall, parts } = moments
+const { packing, split } = sections
 const thick = 0.03
 // Where a carton's two labels go on its front.
 const labelAt = [
@@ -77,7 +78,8 @@ function rank({ x, row, layer }: { x: number; row: number; layer: number }) {
 
 // How far each warehouse's block has moved from the wall: apart, then away.
 const shift = (block: number, t: number) =>
-  (block - 1) * 2.1 * ramp(t, parts, parts + 0.7) + easeIn(span(t, 57.42 + (2 - block) * 0.09, 58.02)) * 46
+  (block - 1) * 2.1 * ramp(t, parts, parts + 0.7) +
+  easeIn(span(t, split.to - 0.58 + (2 - block) * 0.09, split.to + 0.02)) * 46
 const centers = [-wide, 2.5 * wide, 7 * wide]
 // The top of a warehouse's block, for its sign.
 export const blockTop = (block: number, t: number) =>
@@ -103,19 +105,19 @@ const frontPrint = () =>
 
 const middle = 3.5 * wide
 export const caseShot = camera([
-  { at: 42, eye: [-0.3, 5.6, 4.3], look: [-1.15, 0.1, 0.3], fov: 34, focus: 5.6, aperture: 0.05 },
-  { at: 43.9, eye: [0.6, 5, 5.1], look: [-1.25, 0.1, 0.3], fov: 34, focus: 5.9, aperture: 0.05 },
-  { at: 45.3, eye: [1, 3.3, 6.5], look: [-1.45, 0.15, 0.2], fov: 32, focus: 6.3, aperture: 0.05 },
-  { at: 47, eye: [0.2, 1.75, 6.9], look: [-1.3, 1.02, 0], fov: 30, focus: 6.3, aperture: 0.04 },
+  { at: packing.from, eye: [-0.3, 5.6, 4.3], look: [-1.15, 0.1, 0.3], fov: 34, focus: 5.6, aperture: 0.05 },
+  { at: bottles[1], eye: [0.6, 5, 5.1], look: [-1.25, 0.1, 0.3], fov: 34, focus: 5.9, aperture: 0.05 },
+  { at: tape[1], eye: [1, 3.3, 6.5], look: [-1.45, 0.15, 0.2], fov: 32, focus: 6.3, aperture: 0.05 },
+  { at: packet + 0.15, eye: [0.2, 1.75, 6.9], look: [-1.3, 1.02, 0], fov: 30, focus: 6.3, aperture: 0.04 },
   // In on the page as its labels are picked, and back out with them.
-  { at: 48.3, eye: [-2.1, 1.5, 4.7], look: [-2.55, 1.24, 0.2], fov: 30, focus: 4.4, aperture: 0.04 },
-  { at: 49.1, eye: [-2, 1.5, 4.5], look: [-2.5, 1.22, 0.2], fov: 30, focus: 4.2, aperture: 0.04 },
-  { at: 50.2, eye: [0, 1.6, 6.5], look: [-1.4, 0.98, 0], fov: 30, focus: 5.9, aperture: 0.04 },
-  { at: 51.4, eye: [0, 1.4, 5.7], look: [-1.3, 0.84, 0], fov: 30, focus: 4.9, aperture: 0.05, hold: true },
-  { at: 51.95, eye: [0, 1.4, 5.65], look: [-1.29, 0.84, 0], fov: 30, focus: 4.9, aperture: 0.05, hold: true },
-  { at: 53.6, eye: [middle - 1.5, 6.6, 29], look: [middle, 4.3, 0], fov: 34, focus: 29, aperture: 0.04 },
-  { at: 54.8, eye: [middle - 0.6, 7.6, 34], look: [middle, 4.9, 0], fov: 34, focus: 33.5, aperture: 0.04 },
-  { at: 58, eye: [middle + 0.6, 7.2, 32.8], look: [middle, 4.9, 0], fov: 34, focus: 32.4, aperture: 0.04 }
+  { at: picked[0] - 0.6, eye: [-2.1, 1.5, 4.7], look: [-2.55, 1.24, 0.2], fov: 30, focus: 4.4, aperture: 0.04 },
+  { at: picked[1], eye: [-2, 1.5, 4.5], look: [-2.5, 1.22, 0.2], fov: 30, focus: 4.2, aperture: 0.04 },
+  { at: labels[0] - 0.05, eye: [0, 1.6, 6.5], look: [-1.4, 0.98, 0], fov: 30, focus: 5.9, aperture: 0.04 },
+  { at: labels[1] + 0.1, eye: [0, 1.4, 5.7], look: [-1.3, 0.84, 0], fov: 30, focus: 4.9, aperture: 0.05, hold: true },
+  { at: wall - 0.05, eye: [0, 1.4, 5.65], look: [-1.29, 0.84, 0], fov: 30, focus: 4.9, aperture: 0.05, hold: true },
+  { at: parts - 0.1, eye: [middle - 1.5, 6.6, 29], look: [middle, 4.3, 0], fov: 34, focus: 29, aperture: 0.04 },
+  { at: parts + 1.1, eye: [middle - 0.6, 7.6, 34], look: [middle, 4.9, 0], fov: 34, focus: 33.5, aperture: 0.04 },
+  { at: split.to, eye: [middle + 0.6, 7.2, 32.8], look: [middle, 4.9, 0], fov: 34, focus: 32.4, aperture: 0.04 }
 ])
 
 export const cases = (made: Materials): Set3D => {
@@ -243,7 +245,7 @@ export const cases = (made: Materials): Set3D => {
   const leaves = new THREE.Vector3()
 
   const pose = (t: number) => {
-    const back = t >= 52.2
+    const back = t >= wall + 0.2
     floor.group.visible = !back
     yard.group.visible = back
     ;(back ? yard : floor).pose(t)
@@ -281,7 +283,7 @@ export const cases = (made: Materials): Set3D => {
     roll.position.x = (-(1 - strips) * w) / 2
 
     const open3D = ramp(t, packet - 0.1, packet + 0.6)
-    const shut = easeIn(span(t, 50.65, 51.2))
+    const shut = easeIn(span(t, labels[0] + 0.1, labels[1] + 0.1))
     labelsPage.group.visible = open3D > 0 && shut < 1
     labelsPage.group.position.set(mixed(-6, -2.8, open3D) - shut * 3.6, 0.98, 0.35)
     labelsPage.group.rotation.set(0, mixed(1.2, 0.2, open3D), 0)
@@ -356,10 +358,10 @@ export const cases = (made: Materials): Set3D => {
       ...tide,
       // The light comes round to the front, where the labels are.
       sunFrom: new THREE.Vector3(-0.62, 1.05, 0.95),
-      haze: [mixed(14, 40, ramp(t, 51.95, 53.1)), mixed(46, 110, ramp(t, 51.95, 53.1))]
+      haze: [mixed(14, 40, ramp(t, wall, wall + 1.1)), mixed(46, 110, ramp(t, wall, wall + 1.1))]
     }),
     reach: (t) => {
-      const far = ramp(t, 51.95, 52.7)
+      const far = ramp(t, wall, wall + 0.7)
       return { center: new THREE.Vector3(mixed(0, middle, far), mixed(0.6, 2.4, far), 0), radius: mixed(3, 18, far) }
     }
   }

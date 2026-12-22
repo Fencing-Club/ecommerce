@@ -16,29 +16,29 @@ Remotion is free for individuals and companies of up to three employees. A large
 
 ## The film
 
-96 seconds, 16:9 at 60 fps, on a 120 BPM grid (a beat every half second, a bar every 2). It follows one product, a
+Under two minutes, 16:9 at 60 fps, on a 120 BPM grid (a beat every half second, a bar every 2). It follows one product, a
 seller's best-seller, from selling out to never running out again. Every feature is something that happens to it, told
 to the seller in the second person, in 3D sets that show it on the app's own pages. Each chapter has its light: sea
 green for stock and shipments, deep blue for the numbers, orange for Copacker, and red when it runs out.
 
-| Time      | Section  | What it shows                                                                                |
-| --------- | -------- | -------------------------------------------------------------------------------------------- |
-| 0:00–0:02 | Seller   | The best-seller                                                                              |
-| 0:02–0:05 | Listings | A day's sales, on the seller's own store and on Amazon                                       |
-| 0:05–0:07 | Selling  | All of its stock, selling down to nothing                                                    |
-| 0:07–0:14 | Sold out | The 60 days it takes to restock, a factory and a ship to scale with 18 days of stock          |
-| 0:14–0:18 | Reveal   | Copacker's logo lands and the shelves refill                                                 |
-| 0:18–0:24 | Connect  | Amazon, Shopify and eBay, and every order running in from them to the Sales page             |
-| 0:24–0:36 | Forecast | The day it runs out, the day to reorder, the Restock page's lost sales, and the order in time |
-| 0:36–0:42 | Reorder  | One click writes the purchase order, and one more sends it                                   |
-| 0:42–0:46 | Packing  | The supplier packs a case and fills in the packing list                                      |
-| 0:46–0:54 | Labels   | The labels coming off the supplier's page, then the whole order as a wall of cartons         |
-| 0:54–0:58 | Split    | FBA, AWD and GWD in China                                                                    |
-| 0:58–1:08 | Voyage   | The container at sea, with every update from the supplier, forwarder and warehouse           |
-| 1:08–1:14 | Profit   | Sales as stacks of coins, each cost taking its share, and what's kept                        |
-| 1:14–1:26 | Agents   | An agent asked to restock over MCP, then plan, order and ship, each back in its own set      |
-| 1:26–1:30 | Stocked  | The same shelves, selling and refilling                                                      |
-| 1:30–1:36 | End card | "Restocking, handled." and the call to action                                                |
+| Section  | What it shows                                                                                        |
+| -------- | ---------------------------------------------------------------------------------------------------- |
+| Seller   | The best-seller                                                                                      |
+| Listings | A day's sales, on the seller's own store and on Amazon                                               |
+| Selling  | All of its stock, selling down to nothing                                                            |
+| Sold out | The days it takes to restock, a factory and a ship to scale with the days of stock left              |
+| Reveal   | Copacker's logo lands and the shelves refill                                                         |
+| Connect  | Amazon, Shopify and eBay, and every order running in from them to the Sales page                     |
+| Forecast | The day it runs out, the day to reorder, the Restock page's lost sales, and the order in time        |
+| Reorder  | One click writes the purchase order, and one more sends it                                           |
+| Packing  | The supplier packs a case and fills in the packing list                                              |
+| Labels   | The labels coming off the supplier's page, then the whole order as a wall of cartons                 |
+| Split    | FBA, AWD and GWD in China                                                                            |
+| Voyage   | The container at sea, with every update from the supplier, forwarder and warehouse                   |
+| Profit   | Sales as stacks of coins, each cost taking its share, and what's left                                |
+| Agents   | AI agents connected, then one asked to restock: it plans, sends and ships the order, each in its set |
+| Stocked  | The same shelves, selling and refilling                                                              |
+| End card | "Restocking, handled." and the call to action                                                        |
 
 `src/timeline.ts` holds the sections, the voiceover cues and every moment something happens; the sets, the words, the
 score and the sound effects all read their timing from it. `src/film.tsx` puts the picture, the words and the sound
@@ -61,7 +61,7 @@ together.
   film's own, rendered by the `Bottle` and `Mug` stills.
 - `src/screen/` is everything written over the picture. Headlines are large enough to read in a small player, `pin.tsx`
   holds a label to a place in the 3D world, `axes.tsx` writes the forecast graph's axes, and `captions.tsx` lights each
-  word as it's spoken, except where a headline already spells the line out.
+  word as it's spoken, except on the end card, which already spells its line out.
 - `src/data.ts` holds the demo business, the same brand, partners and products as the landing page's pictures of the
   app. Its numbers all agree with each other, so change them together.
 - No JSX may run while a module loads (in a top-level constant, say): with TypeScript 7 the bundler compiles JSX to
@@ -71,7 +71,7 @@ together.
 
 ## Voice and music
 
-- The voiceover is ElevenLabs' Brian (`nPczCjzI2devNBz1zQrb`) on Eleven v3. `src/voiceover.ts` holds each line's
+- The voiceover is Mark (`1SM7GgM6IMuvQlz2BwM3`), from ElevenLabs' voice library, on Eleven v3. `src/voiceover.ts` holds each line's
   caption and the spelling the voice reads ("Co-packer", "sixty days"), with the same number of words so captions can
   follow the voice word by word.
 - It's one read of the whole script, so the voice carries from line to line; lines recorded on their own each start
@@ -79,6 +79,8 @@ together.
   and where each line and word falls into `src/voiceover-takes.json`; `voices` and `audition <voice id>...` list and
   compare voices. They read `ELEVENLABS_API_KEY` from `apps/video/.env`. A new read has its own pace, so move the
   timeline's cues and moments onto its words.
+- The script talks to a seller in whole sentences: each one says what happens, why it matters or what to do next, so it
+  makes sense without the picture.
 - Eleven v3 now and then drops a word. `record` checks the read with ElevenLabs' speech to text and does it again if a
   word is missing, and `pnpm --filter video check:takes` does the same check on the read as it is.
 - The film plays the voiceover as one continuous track, like the score, not a clip per line. When the Studio preview

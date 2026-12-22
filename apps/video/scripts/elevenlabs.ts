@@ -24,16 +24,15 @@ const listVoices = async () => {
 
 // The script as it's read: a paragraph for each part of the story, so the voice runs on within one and breathes between.
 const paragraphs: readonly (readonly Line[])[] = [
-  ["bestSeller", "sells", "gone"],
+  ["bestSeller", "sells"],
   ["restock", "late"],
   ["told", "connect"],
-  ["forecast"],
-  ["lost"],
+  ["forecast", "lost"],
   ["order", "packing"],
   ["amazon", "split"],
-  ["voyage", "updates"],
+  ["voyage"],
   ["profit"],
-  ["agents"],
+  ["agents", "asked"],
   ["stocked", "end"]
 ]
 const script = paragraphs.map((ids) => ids.map((id) => voiceover[id].spoken).join(" ")).join("\n\n")

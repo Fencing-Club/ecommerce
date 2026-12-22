@@ -201,12 +201,12 @@ export const voyage = (made: Materials): Set3D => {
   })
 
   const move = camera([
-    { at: 58, eye: [2, 4.5, 8.6], look: [2.5, 4.35, 2], fov: 30, focus: 6.2, aperture: 0.06 },
-    { at: 59.6, eye: [4.2, 4.7, 9.6], look: [2.4, 4.3, 2], fov: 30, focus: 7.6, aperture: 0.06 },
-    { at: 61.4, eye: [23, 6.4, 31], look: [-6.4, 4.4, 6], fov: 33, focus: 38, aperture: 0.06 },
-    { at: 64, eye: [30, 8.4, 34], look: [-7.8, 4.4, 6.5], fov: 33, focus: 46, aperture: 0.05 },
-    { at: 66.4, eye: [36, 13, 33], look: [-8.4, 3.2, 7], fov: 33, focus: 50, aperture: 0.05 },
-    { at: 68, eye: [39, 17, 30], look: [-8.6, 2.4, 7], fov: 33, focus: 52, aperture: 0.05 }
+    { at: from, eye: [2, 4.5, 8.6], look: [2.5, 4.35, 2], fov: 30, focus: 6.2, aperture: 0.06 },
+    { at: from + 1.4, eye: [4.2, 4.7, 9.6], look: [2.4, 4.3, 2], fov: 30, focus: 7.6, aperture: 0.06 },
+    { at: from + 2.9, eye: [23, 6.4, 31], look: [-6.4, 4.4, 6], fov: 33, focus: 38, aperture: 0.06 },
+    { at: from + 5.2, eye: [30, 8.4, 34], look: [-7.8, 4.4, 6.5], fov: 33, focus: 46, aperture: 0.05 },
+    { at: from + 7.4, eye: [36, 13, 33], look: [-8.4, 3.2, 7], fov: 33, focus: 50, aperture: 0.05 },
+    { at: sections.voyage.to, eye: [39, 17, 30], look: [-8.6, 2.4, 7], fov: 33, focus: 52, aperture: 0.05 }
   ])
   const sailed = (t: number) => (t - from) * speed
 

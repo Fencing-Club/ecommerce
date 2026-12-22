@@ -77,18 +77,20 @@ export const Tick = ({ t, at, size = 46 }: { t: number; at: number; size?: numbe
 export const Steps = ({
   t,
   steps,
-  gap = 22
+  gap = 22,
+  size
 }: {
   t: number
   steps: readonly { at: number; text: ReactNode; detail?: ReactNode }[]
   gap?: number
+  size?: number
 }) => (
   <div style={{ display: "grid", gap }}>
     {steps.map(({ at, text, detail }, i) => {
       const done = easeOut(span(t, at, at + 0.3))
       return (
         <div key={i} style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <Tick t={t} at={at} />
+          <Tick t={t} at={at} size={size} />
           <div>
             <div
               style={{

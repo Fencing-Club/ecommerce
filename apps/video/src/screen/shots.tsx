@@ -26,16 +26,16 @@ const Strip = ({ name, part, scale, style }: { name: Piece; part: Part; scale: n
 // The packing list's cartons, each figure filled in as the supplier gets to it.
 const cartons = { header: 44, row: 66, scale: 2.08 }
 const figures = [
-  { x: 60, width: 74, at: 42.9 },
-  { x: 150, width: 72, at: 43.2 },
-  { x: 230, width: 242, at: 43.7 },
-  { x: 482, width: 110, at: 44.2 },
-  { x: 600, width: 170, at: 44.7 }
+  { x: 60, width: 74 },
+  { x: 150, width: 72 },
+  { x: 230, width: 242 },
+  { x: 482, width: 110 },
+  { x: 600, width: 170 }
 ]
-export const Cartons = ({ t }: { t: number }) => (
+export const Cartons = ({ t, at }: { t: number; at: readonly number[] }) => (
   <div style={{ position: "relative" }}>
     <Strip name="cartons" part={{ y: 0, height: cartons.header + cartons.row }} scale={cartons.scale} />
-    {figures.map(({ x, width, at }) => (
+    {figures.map(({ x, width }, i) => (
       <div
         key={x}
         style={{
@@ -45,7 +45,7 @@ export const Cartons = ({ t }: { t: number }) => (
           width: width * cartons.scale,
           height: (cartons.row - 8) * cartons.scale,
           background: "#ffffff",
-          opacity: 1 - easeOut(span(t, at, at + 0.25))
+          opacity: 1 - easeOut(span(t, at[i] ?? 0, (at[i] ?? 0) + 0.25))
         }}
       />
     ))}

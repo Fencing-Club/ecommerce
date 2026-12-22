@@ -150,11 +150,11 @@ export const profit = (made: Materials): Set3D => {
     sent([coins, marks, pouring])
   }
   const shot = camera([
-    { at: 68, eye: [2.6, 2.8, 9.2], look: [-0.6, 0.6, 0], fov: 32, focus: 8.4, aperture: 0.05 },
-    { at: 69, eye: [-2.6, 7.4, 18.4], look: [-4.7, 1.9, 0], fov: 34, focus: 18, aperture: 0.05 },
-    { at: 71.25, eye: [-3.4, 6.6, 17.2], look: [-4.8, 1.9, 0], fov: 34, focus: 16.8, aperture: 0.05 },
-    { at: 71.95, eye: [-1.4, 4.2, 13.2], look: [-2.75, 1.55, 0], fov: 32, focus: 11.6, aperture: 0.06 },
-    { at: 74, eye: [-1, 4, 12.6], look: [-2.6, 1.5, 0], fov: 32, focus: 10.8, aperture: 0.06 }
+    { at: sections.profit.from, eye: [2.6, 2.8, 9.2], look: [-0.6, 0.6, 0], fov: 32, focus: 8.4, aperture: 0.05 },
+    { at: sections.profit.from + 1, eye: [-2.6, 7.4, 18.4], look: [-4.7, 1.9, 0], fov: 34, focus: 18, aperture: 0.05 },
+    { at: closing - 0.4, eye: [-3.4, 6.6, 17.2], look: [-4.8, 1.9, 0], fov: 34, focus: 16.8, aperture: 0.05 },
+    { at: closing + 0.3, eye: [-1.4, 4.2, 13.2], look: [-2.75, 1.55, 0], fov: 32, focus: 11.6, aperture: 0.06 },
+    { at: sections.profit.to, eye: [-1, 4, 12.6], look: [-2.6, 1.5, 0], fov: 32, focus: 10.8, aperture: 0.06 }
   ])
   return {
     group,

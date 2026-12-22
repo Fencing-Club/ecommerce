@@ -31,7 +31,8 @@ import { warehouse } from "./warehouse"
 // the factory and the ship slide back until the ship is in when the shelf runs out, and where the factory starts is
 // the day to have ordered.
 
-const { lasts, made: making, shipped, slides } = moments
+const { lasts, made: making, shipped, whole, slides } = moments
+const { from: opens, to: ends } = sections.soldOut
 const late = leadTime - bestSeller.daysLeft
 const day = 0.42
 const deep = 4.6
@@ -49,15 +50,17 @@ export const todayAt = new THREE.Vector3(0, shelfAt + 1.9, front)
 export const orderAt = (t: number) => new THREE.Vector3(-slid(t) * day, shelfAt + 1.9, front)
 
 export const journeyShot = camera([
-  { at: 7, eye: [0.9, 9.1, 6.2], look: [3, 8.8, back], fov: 32, focus: 8.2, aperture: 0.07 },
-  { at: 7.5, eye: [3.6, 9, 9.6], look: [3.9, 8.9, back], fov: 32, focus: 10.8, aperture: 0.06 },
-  { at: 8.1, eye: [5, 4, 10.9], look: [5.3, 3.15, back], fov: 32, focus: 11.4, aperture: 0.06 },
-  { at: 8.9, eye: [5.6, 4, 11.1], look: [5.7, 3.15, back], fov: 32, focus: 11.6, aperture: 0.06 },
-  { at: 9.6, eye: [16.2, 4.3, 12.8], look: [17, 3, back], fov: 32, focus: 13.4, aperture: 0.06 },
-  { at: 10.7, eye: [12.4, 7.6, 31.5], look: [12.5, 6.9, back], fov: 32, focus: 32, aperture: 0.06 },
-  { at: 11.9, eye: [11.8, 7.4, 30.8], look: [12.2, 6.9, back], fov: 32, focus: 31.4, aperture: 0.06 },
-  { at: 12.85, eye: [-5.2, 7.2, 30.2], look: [-4.9, 6.9, back], fov: 32, focus: 30.8, aperture: 0.06 },
-  { at: 14, eye: [-4.4, 6.9, 28.8], look: [-4.7, 6.8, back], fov: 32, focus: 29.4, aperture: 0.06 }
+  { at: opens, eye: [0.9, 9.1, 6.2], look: [3, 8.8, back], fov: 32, focus: 8.2, aperture: 0.07 },
+  { at: lasts[1], eye: [3.6, 9, 9.6], look: [3.9, 8.9, back], fov: 32, focus: 10.8, aperture: 0.06 },
+  { at: making[0] - 0.45, eye: [4.3, 8.9, 10.3], look: [4, 8.6, back], fov: 32, focus: 11.4, aperture: 0.06 },
+  { at: making[1] - 0.1, eye: [5, 4, 13.8], look: [5.3, 2.9, back], fov: 32, focus: 14.2, aperture: 0.06 },
+  { at: shipped[0] - 0.2, eye: [5.8, 4, 13.6], look: [5.8, 2.9, back], fov: 32, focus: 14, aperture: 0.06 },
+  { at: shipped[1], eye: [16.4, 4.2, 14.4], look: [17.2, 2.9, back], fov: 32, focus: 14.8, aperture: 0.06 },
+  { at: whole - 1, eye: [17.8, 4.4, 14.8], look: [18.1, 2.9, back], fov: 32, focus: 15.2, aperture: 0.06 },
+  { at: whole + 0.1, eye: [12.4, 6.9, 35], look: [12.5, 6.3, back], fov: 32, focus: 32, aperture: 0.06 },
+  { at: slides[0] - 0.1, eye: [11.8, 6.7, 34.4], look: [12.2, 6.3, back], fov: 32, focus: 31.4, aperture: 0.06 },
+  { at: slides[1] + 0.1, eye: [-5.2, 6.5, 33.8], look: [-4.9, 6.3, back], fov: 32, focus: 30.8, aperture: 0.06 },
+  { at: ends, eye: [-4.4, 6.3, 32.8], look: [-4.7, 6.25, back], fov: 32, focus: 29.4, aperture: 0.06 }
 ])
 
 const red: Light = {
@@ -175,10 +178,11 @@ export const journey = (made: Materials): Set3D => {
     }
   }
   works.add(at(mesh(slab(teeth * each + 0.02, 0.16, 2.44, 0.02, 1), made.orange), (teeth * each) / 2, 0.36, 0))
-  for (const [x, tall] of [
-    [6.5, 3.5],
-    [7.3, 2.9]
-  ] as const) {
+  const chimneys = [
+    [6.5, 2.9],
+    [7.3, 2.4]
+  ] as const
+  for (const [x, tall] of chimneys) {
     works.add(
       at(mesh(new THREE.CylinderGeometry(0.2, 0.28, tall, 28).translate(0, tall / 2, 0), wall), x, 0, -0.5),
       at(mesh(new THREE.CylinderGeometry(0.225, 0.235, 0.34, 28), made.orange), x, tall - 0.42, -0.5)
@@ -251,13 +255,13 @@ export const journey = (made: Materials): Set3D => {
     supplier.scale.set(easeOut(span(t, making[0], making[0] + 0.5)) + 1e-4, built + 1e-4, 1)
     forwarder.scale.set(easeOut(span(t, shipped[0], shipped[0] + 0.5)) + 1e-4, sails + 1e-4, 1)
     for (let i = 0; i < puffs; i++) {
-      const chimney = i % 2
+      const [chimney, tall] = chimneys[i % 2 ? 1 : 0]
       const life = (t * 0.55 + i / puffs + chance(i, 71) * 0.03) % 1
       smoke.setMatrixAt(
         i,
         posed({
-          x: 0.7 + (chimney ? 7.3 : 6.5) + life * 1.7 + Math.sin(i * 3 + t * 2) * 0.09,
-          y: block + (chimney ? 2.9 : 3.5) + easeOut(life) * 1.7,
+          x: 0.7 + chimney + life * 1.7 + Math.sin(i * 3 + t * 2) * 0.09,
+          y: block + tall + easeOut(life) * 1.7,
           z: back - 0.85 + Math.cos(i * 5) * 0.12,
           s: mixed(0.35, 1.5, life) * (1 - easeIn(span(life, 0.62, 1)))
         })
@@ -305,13 +309,11 @@ export const journey = (made: Materials): Set3D => {
     shot: (t) => shaken(journeyShot(t), t - slides[1] + 0.06, 0.09, 0.4),
     light: (t) => ({
       ...red,
-      haze: [mixed(14, 27, ramp(t, 9.6, 10.6)), mixed(50, 74, ramp(t, 9.6, 10.6))],
-      exposure:
-        mixed(0.35, 1, ramp(t, sections.soldOut.from, sections.soldOut.from + 0.5)) *
-        mixed(1, 0.3, ramp(t, 13.4, 13.98))
+      haze: [mixed(14, 27, ramp(t, whole - 1, whole)), mixed(50, 74, ramp(t, whole - 1, whole))],
+      exposure: mixed(0.35, 1, ramp(t, opens, opens + 0.5)) * mixed(1, 0.3, ramp(t, ends - 0.6, ends - 0.02))
     }),
     reach: (t) => {
-      const wide = ramp(t, 9.6, 10.6)
+      const wide = ramp(t, whole - 1, whole)
       const x = journeyShot(t).target.x
       return { center: new THREE.Vector3(x, 3.4, back), radius: mixed(9, 16, wide) }
     }

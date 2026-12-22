@@ -17,12 +17,15 @@ const first = 0.02
 // bar and the groove carries on through it.
 const cuts = [
   { at: 0, from: 0, to: moments.lastSold },
-  { at: moments.lastSold, from: 77, to: 13 },
-  { at: 13, from: 15, to: 50 },
-  { at: 50, from: 48, to: 82 },
-  { at: 82, from: 84, to: sections.stocked.from },
+  { at: moments.lastSold, from: 77, to: 15 },
+  { at: 15, from: 77, to: 21 },
+  { at: 21, from: 15, to: 58 },
+  { at: 58, from: 48, to: sections.agents.from },
+  { at: sections.agents.from, from: 72.5, to: 88 },
+  { at: 88, from: 84, to: sections.stocked.from },
   { at: sections.stocked.from, from: 16, to: moments.landsAgain },
-  { at: moments.landsAgain, from: 88, to: seconds }
+  { at: moments.landsAgain, from: 88, to: 99 },
+  { at: 99, from: 90, to: seconds }
 ]
 // How long one part takes to give way to the next, just before the beat.
 const seam = 0.018
@@ -44,18 +47,18 @@ for (const { at, from, to } of cuts) {
 // The level, in decibels, section by section: the take plays its opening and its quiet build too softly for a film.
 const levels = [
   { at: 0, db: 12 },
-  { at: 6.5, db: 13 },
-  { at: 6.98, db: 13 },
-  { at: 7, db: 2 },
-  { at: 12.98, db: 2 },
-  { at: 13, db: 1 },
-  { at: 13.95, db: 5 },
-  { at: 14, db: 1 },
+  { at: moments.lastSold - 0.5, db: 13 },
+  { at: moments.lastSold - 0.02, db: 13 },
+  { at: moments.lastSold, db: 2 },
+  { at: moments.lands - 1.02, db: 2 },
+  { at: moments.lands - 1, db: 1 },
+  { at: moments.lands - 0.05, db: 5 },
+  { at: moments.lands, db: 1 },
   { at: sections.connect.from, db: -0.5 },
   { at: moments.arrives, db: 0.5 },
   { at: sections.agents.from - 0.05, db: 0 },
   { at: sections.agents.from + 0.05, db: 3 },
-  { at: 85.95, db: 5 },
+  { at: sections.stocked.from - 0.05, db: 5 },
   { at: sections.stocked.from, db: 1.5 },
   { at: seconds, db: 1.5 }
 ]

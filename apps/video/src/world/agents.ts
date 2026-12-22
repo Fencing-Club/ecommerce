@@ -21,7 +21,8 @@ const clients = [
   { name: "VS Code", x: -2.35, z: -3 },
   { name: "Codex", x: 2.35, z: -3 }
 ]
-const { linked, plan, order, ship, alongside } = moments
+const { linked, asked, plan, order, ship, alongside } = moments
+const { from: opens, to: ends } = sections.agents
 const pagesAt = [
   { name: "sales", x: -9.6, y: 2.1, z: -4.4, turn: 0.5, wide: 4 },
   { name: "restock", x: -5.2, y: 1.9, z: -6.6, turn: 0.26, wide: 4 },
@@ -135,7 +136,7 @@ export const agents = (made: Materials): Set3D => {
         page.scale.setScalar(Math.max(1e-4, up))
       }
     })
-    const settle = spring(t, sections.agents.from, 0.7, 9)
+    const settle = spring(t, opens, 0.7, 9)
     logo.position.y = 0
     logo.rotation.y = mixed(-0.5, 0, settle)
     const beat = [linked + 0.5, plan, order, ship, alongside].reduce(
@@ -144,7 +145,7 @@ export const agents = (made: Materials): Set3D => {
     )
     logo.scale.setScalar(1 + 0.035 * beat)
     plates.forEach((plate, i) => {
-      const start = i === 0 ? sections.agents.from : linked + 0.55 + i * 0.16
+      const start = i === 0 ? opens + 0.25 : linked + 0.55 + i * 0.16
       const up = spring(t, start, 0.6, 13)
       plate.scale.setScalar(Math.max(1e-4, up))
     })
@@ -167,20 +168,20 @@ export const agents = (made: Materials): Set3D => {
     halo.material.opacity = (1 - wave) ** 2
   }
   const shot = camera([
-    { at: 74, eye: [0.6, 2.2, 9.6], look: [0, 0.4, 0], fov: 32, focus: 3.4, aperture: 0.16 },
-    { at: 76.8, eye: [0.2, 2.1, 9], look: [0, 0.4, 0], fov: 32, focus: 3.2, aperture: 0.16 },
-    { at: 77.6, eye: [-0.6, 3.2, 10.6], look: [-0.2, 1.5, 0], fov: 32, focus: 10.2, aperture: 0.03 },
-    { at: 79.1, eye: [0.2, 3.9, 12.2], look: [0, 1.55, -0.3], fov: 32, focus: 11.8, aperture: 0.03 },
-    { at: 80, eye: [1.4, 3.6, 12.4], look: [3.7, 1.35, -0.3], fov: 32, focus: 11.9, aperture: 0.03 },
-    { at: 82.15, eye: [0.9, 3.4, 11.8], look: [3.6, 1.35, -0.3], fov: 32, focus: 11.4, aperture: 0.03 },
-    { at: 85.1, eye: [0.3, 2.4, 7.4], look: [0, 1, 0.6], fov: 32, focus: 6.4, aperture: 0.03 },
-    { at: 86, eye: [0, 1.4, 3.6], look: [0, 0.95, 0.6], fov: 32, focus: 2.8, aperture: 0.03 }
+    { at: opens, eye: [2.4, 1.8, 8], look: [-1.3, 1.4, 0.4], fov: 32, focus: 8, aperture: 0.04 },
+    { at: linked, eye: [-1.2, 2.2, 8.2], look: [-0.8, 1.5, 0.4], fov: 32, focus: 7.9, aperture: 0.04 },
+    // Up and back as the agents join, then down to the one that's asked.
+    { at: linked + 1.5, eye: [-0.3, 3.7, 11.8], look: [0, 1.55, -0.2], fov: 32, focus: 11.4, aperture: 0.03 },
+    { at: asked[0] - 0.4, eye: [0.4, 3.9, 12.2], look: [0, 1.55, -0.3], fov: 32, focus: 11.8, aperture: 0.03 },
+    { at: plan, eye: [0.2, 2.4, 9.4], look: [0, 0.6, 0], fov: 32, focus: 8.8, aperture: 0.06 },
+    { at: alongside, eye: [0.3, 2.4, 7.4], look: [0, 1, 0.6], fov: 32, focus: 6.4, aperture: 0.03 },
+    { at: ends, eye: [0, 1.4, 3.6], look: [0, 0.95, 0.6], fov: 32, focus: 2.8, aperture: 0.03 }
   ])
   return {
     group,
     pose,
     shot,
-    light: (t) => blend(lamp, { ...sunrise, haze: [9, 30] }, easeIn(span(t, 85.45, 86))),
+    light: (t) => blend(lamp, { ...sunrise, haze: [9, 30] }, easeIn(span(t, ends - 0.5, ends))),
     reach: () => ({ center: new THREE.Vector3(0, 0.6, -0.4), radius: 7 })
   }
 }

@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import { bestSeller, season } from "../data"
 import { chance, clamp, easeIn, easeOut, hop, mixed, ramp, span } from "../motion"
-import { moments } from "../timeline"
+import { moments, sections } from "../timeline"
 import { camera } from "./camera"
 import { at, crowd, ground, hidden, type Materials, mesh, paint, posed, sent, setAll, slab } from "./kit"
 import { ink } from "./light"
@@ -32,6 +32,7 @@ const arriving = stacks(after, restockedOn)
 // The wall behind the stacks that carries the grid, and the front of them that carries the line.
 const wall = -0.36
 const front = 0.36
+const { from: opens, to: ends } = sections.forecast
 const snows = moments.days[1]
 
 // Where the graph's own words go: each amount up its side, and each date along the bottom.
@@ -64,16 +65,16 @@ export const spots = {
 }
 
 export const forecastShot = camera([
-  { at: 24, eye: [-3.4, 2.8, 11.6], look: [-3.6, 2, 0], fov: 32, focus: 11.6, aperture: 0.02 },
-  { at: 25, eye: [-2.4, 3.1, 14.4], look: [-2.5, 2.3, 0], fov: 32, focus: 14.4, aperture: 0.02 },
+  { at: opens, eye: [-3.4, 2.8, 11.6], look: [-3.6, 2, 0], fov: 32, focus: 11.6, aperture: 0.02 },
+  { at: opens + 1.1, eye: [-2.4, 3.1, 14.4], look: [-2.5, 2.3, 0], fov: 32, focus: 14.4, aperture: 0.02 },
   // Down to the day it runs out, back up to the day to order, and out to all of it.
-  { at: 25.95, eye: [2.9, 1.9, 11.6], look: [0, 1.7, 0], fov: 32, focus: 12, aperture: 0.03 },
-  { at: 26.75, eye: [-6.4, 3.7, 13], look: [-3, 2.35, 0], fov: 32, focus: 13.6, aperture: 0.03 },
-  { at: 28.7, eye: [-5.2, 3.5, 13.2], look: [-2.9, 2.35, 0], fov: 32, focus: 13.6, aperture: 0.03 },
-  { at: 29.7, eye: [-1.4, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
-  { at: 31.5, eye: [-0.1, 3.2, 17.8], look: [-1.1, 2.5, 0], fov: 32, focus: 17.8, aperture: 0.02 },
-  { at: 33.5, eye: [0.3, 3.3, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
-  { at: 36, eye: [-1.6, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 }
+  { at: moments.runsOut + 0.2, eye: [0.6, 1.9, 14.2], look: [-1.75, 2.2, 0], fov: 32, focus: 14.3, aperture: 0.03 },
+  { at: moments.orderBy + 0.1, eye: [-5.4, 3.7, 13.8], look: [-2.5, 2.45, 0], fov: 32, focus: 14, aperture: 0.03 },
+  { at: moments.lost[0] - 1, eye: [-4.4, 3.5, 14], look: [-2.4, 2.45, 0], fov: 32, focus: 14.1, aperture: 0.03 },
+  { at: moments.lost[0] - 0.1, eye: [-1.4, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
+  { at: moments.warned[0], eye: [-0.1, 3.2, 17.8], look: [-1.1, 2.5, 0], fov: 32, focus: 17.8, aperture: 0.02 },
+  { at: moments.warned[1], eye: [0.3, 3.3, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 },
+  { at: ends, eye: [-1.6, 3.2, 17.9], look: [-1.1, 2.5, 0], fov: 32, focus: 17.9, aperture: 0.02 }
 ])
 
 // A stretch of the graph's line, from one place to the next, drawn as far as it's got.
@@ -188,9 +189,9 @@ export const forecast = (made: Materials): Set3D => {
     if (snow.group.visible) {
       snow.pose(t)
     }
-    const opened = easeOut(span(t, 23.95, 24.5))
+    const opened = easeOut(span(t, opens - 0.05, opens + 0.5))
     lines.forEach((line, i) => {
-      const x = easeOut(span(t, 23.95 + i * 0.07, 24.6 + i * 0.07))
+      const x = easeOut(span(t, opens - 0.05 + i * 0.07, opens + 0.6 + i * 0.07))
       line.scale.x = Math.max(1e-4, across * x)
       line.position.x = xOf(-1.5) + (across * x) / 2
     })
@@ -255,7 +256,9 @@ export const forecast = (made: Materials): Set3D => {
     pose,
     shot: forecastShot,
     light: (t) => {
-      const danger = ramp(t, 29.9, 30.6) * (1 - ramp(t, 34.2, 34.8))
+      const danger =
+        ramp(t, moments.lost[0] - 0.1, moments.lost[0] + 0.6) *
+        (1 - ramp(t, moments.arrives - 0.3, moments.arrives + 0.3))
       return {
         ...ink,
         // A plain ground, soon lost in the dark: a horizon or a mirrored graph would only be more to read.

@@ -2,7 +2,7 @@ import * as THREE from "three"
 import { cents, count, order, orderTotal, supplier } from "../data"
 import { clamp, easeIn, easeOut, hop, mixed, ramp, span, spring } from "../motion"
 import places from "../screens.json"
-import { moments } from "../timeline"
+import { moments, sections } from "../timeline"
 import { camera, shaken } from "./camera"
 import { at, ground, lit, type Materials, mesh, paint, printed, sheet, slab } from "./kit"
 import { vivid, warning } from "./light"
@@ -14,6 +14,7 @@ import { hall, warehouse } from "./warehouse"
 // into the purchase order, which is sent, and goes off to the supplier on paper.
 
 const { warned, press, lines, sent: sends, paper, leaves } = moments
+const { from: opens, to: ends } = sections.reorder
 const wide = 6.4
 
 const paperSize = { w: 1500, h: 1500 }
@@ -186,7 +187,7 @@ export const reorder = (made: Materials): Set3D => {
   const pose = (t: number) => {
     room.pose(t)
     screen.group.position.copy(middle)
-    screen.group.rotation.set(0, t < 35 ? -0.12 : mixed(-0.24, -0.08, ramp(t, press + 0.2, press + 1)), 0)
+    screen.group.rotation.set(0, t < opens ? -0.12 : mixed(-0.24, -0.08, ramp(t, press + 0.2, press + 1)), 0)
     screen.group.updateMatrixWorld()
     screen.update(t)
     const off = lifted(t)
@@ -197,10 +198,10 @@ export const reorder = (made: Materials): Set3D => {
       line.group.rotation.set(-0.05 * off, 0.1 * off, 0)
     }
     // In to Reorder, over to Submit, then out of the way.
-    const near = ramp(t, 36, press - 0.06)
-    const across = ramp(t, 38.4, sends - 0.1)
+    const near = ramp(t, opens, press - 0.06)
+    const across = ramp(t, sends - 0.9, sends - 0.1)
     const out = ramp(t, sends + 0.25, sends + 0.9)
-    cursor.visible = t > 35.9 && t < sends + 0.9
+    cursor.visible = t > opens - 0.1 && t < sends + 0.9
     cursor.position.copy(away).lerp(over, near).lerp(send, across).lerp(away, out)
     const click = hop(span(t, press - 0.1, press + 0.14)) + hop(span(t, sends - 0.1, sends + 0.14))
     cursor.position.z += 0.1 + hop(across) * 0.3 - click * 0.12
@@ -234,7 +235,7 @@ export const reorder = (made: Materials): Set3D => {
       hold: true
     },
     {
-      at: 36,
+      at: opens,
       eye: [point.x + 0.2, point.y + 0.1, 3.9],
       look: [point.x, point.y - 0.15, 0],
       fov: 32,
@@ -242,17 +243,17 @@ export const reorder = (made: Materials): Set3D => {
       aperture: 0.04
     },
     {
-      at: 36.86,
+      at: press + 0.1,
       eye: [point.x + 0.1, point.y + 0.05, 3.1],
       look: [point.x + 0.1, point.y - 0.2, 0],
       fov: 32,
       focus: 2.9,
       aperture: 0.04
     },
-    { at: 37.4, eye: [-0.9, 2.7, 9.9], look: [0, 2.86, 0], fov: 32, focus: 9.9, aperture: 0.04 },
-    { at: 38.45, eye: [-0.7, 2.72, 9.8], look: [0, 2.86, 0], fov: 32, focus: 9.8, aperture: 0.04 },
+    { at: press + 0.65, eye: [-0.9, 2.9, 8.7], look: [0, 3.04, 0], fov: 32, focus: 8.7, aperture: 0.04 },
+    { at: sends - 0.95, eye: [-0.6, 2.92, 8.5], look: [0, 3.05, 0], fov: 32, focus: 8.5, aperture: 0.04 },
     {
-      at: 39.3,
+      at: sends - 0.05,
       eye: [title.x + 0.2, title.y - 0.1, 4.7],
       look: [title.x, title.y, 0],
       fov: 32,
@@ -260,21 +261,21 @@ export const reorder = (made: Materials): Set3D => {
       aperture: 0.04
     },
     {
-      at: 39.9,
+      at: paper + 0.05,
       eye: [title.x + 0.3, title.y - 0.1, 4.5],
       look: [title.x, title.y, 0],
       fov: 32,
       focus: 4.5,
       aperture: 0.04
     },
-    { at: 40.75, eye: [0.5, 2.7, 9.3], look: [0.12, 2.9, 0], fov: 32, focus: 8.6, aperture: 0.04 },
-    { at: 42, eye: [0.9, 2.8, 9.2], look: [0.3, 2.95, 0], fov: 32, focus: 8.6, aperture: 0.04 }
+    { at: leaves, eye: [0.5, 2.7, 9.3], look: [0.12, 2.9, 0], fov: 32, focus: 8.6, aperture: 0.04 },
+    { at: ends, eye: [0.9, 2.8, 9.2], look: [0.3, 2.95, 0], fov: 32, focus: 8.6, aperture: 0.04 }
   ])
   return {
     group,
     pose,
     shot: (t) => shaken(shot(t), t - press, 0.02, 0.3),
-    light: (t) => (t < 35 ? warning : vivid),
+    light: (t) => (t < opens ? warning : vivid),
     reach: () => ({ center: new THREE.Vector3(0.2, 1.8, 0), radius: 5.4 })
   }
 }

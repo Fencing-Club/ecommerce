@@ -57,7 +57,11 @@ const sells = (() => {
 // How many are left at a moment of the opening.
 export const stockAt = (t: number) => Math.max(0, total - total * span(t, sellFrom, sellTo) ** rush)
 
-const { lands, landsAgain } = moments
+const { lands, landsAgain, lastSold } = moments
+const { seller, selling, soldOut, reveal, stocked, end } = sections
+// The film comes here three times: to sell out, for the logo, and to end.
+const emptied = (t: number) => t < reveal.from
+const back = (t: number) => t >= stocked.from
 const tileAt = { x: 0, z: 1.15 }
 const cheers = [
   [landsAgain, 0.5],
@@ -66,18 +70,20 @@ const cheers = [
 
 // The front bottle turns to face the camera as each of its scenes opens.
 const heroTurn = (t: number) => {
-  if (t < 7) {
+  if (emptied(t)) {
     return mixed(-2.4, 0, easeOut(span(t, 0, 2.6)))
   }
-  return t > 42 ? mixed(0.35, 0, ramp(t, 86, 90)) : 0
+  return back(t) ? mixed(0.35, 0, ramp(t, stocked.from, stocked.to)) : 0
 }
 
 // How far the shadows reach, from the front bottle alone (0) to the whole field (1).
 const shadowsWide = (t: number) => {
-  if (t < 14) {
-    return t < sections.selling.from ? 0 : 1 - ramp(t, 6.2, 7)
+  if (emptied(t)) {
+    return t < selling.from ? 0 : 1 - ramp(t, lastSold - 0.8, lastSold)
   }
-  return t < 42 ? 1 - ramp(t, 17.5, 18) : 1 - ramp(t, 87, 88) * (1 - ramp(t, 90, 90.4))
+  return back(t)
+    ? 1 - ramp(t, stocked.from + 1, stocked.from + 2) * (1 - ramp(t, landsAgain, landsAgain + 0.4))
+    : 1 - ramp(t, reveal.to - 0.5, reveal.to)
 }
 
 export const field = (made: Materials): Set3D => {
@@ -91,10 +97,10 @@ export const field = (made: Materials): Set3D => {
     robots: [{ z: -17.2, from: -20, to: 20, speed: -3.4, count: 4 }],
     dust: { count: 150, wide: 16, tall: 6, near: 5, far: -12 },
     full: (t) => {
-      if (t < sections.reveal.from) {
+      if (emptied(t)) {
         return stockAt(t) / total
       }
-      return t < 42 ? ramp(t, lands + 0.1, lands + 1.7) : 1
+      return back(t) ? 1 : ramp(t, lands + 0.1, lands + 1.7)
     }
   })
   group.add(room.group)
@@ -138,18 +144,17 @@ export const field = (made: Materials): Set3D => {
 
   const pose = (t: number) => {
     room.pose(t)
-    const opening = t < sections.reveal.from
-    const landing = t < 42 ? lands : landsAgain
+    const landing = back(t) ? landsAgain : lands
     for (let i = 0; i < total; i++) {
       const { x, z } = places[i] ?? { x: 0, z: 0 }
       const lift = { y: 0, s: 1, sy: 1, ry: 0 }
-      if (opening) {
+      if (emptied(t)) {
         const x = span(t, sells[i] ?? 0, (sells[i] ?? 0) + 0.42)
         lift.y = easeIn(x) * 2.4 + hop(span(x, 0, 0.35)) * 0.08
         lift.s = 1 - easeIn(span(x, 0.35, 1))
         lift.sy = lift.s * (1 + 0.8 * x)
         lift.ry = easeIn(x) * 5
-      } else if (t < 42) {
+      } else if (!back(t)) {
         // The shelf fills outward from the logo, each bottle dropping the last little way into place.
         const away = Math.hypot(x - tileAt.x, z - tileAt.z)
         const start = lands + 0.1 + away * 0.085 + chance(i, 3) * 0.12
@@ -192,7 +197,7 @@ export const field = (made: Materials): Set3D => {
     }
 
     const drop = span(t, landing - 0.34, landing)
-    logo.visible = drop > 0 && (t < 42 || t > 82)
+    logo.visible = drop > 0
     const since = t - landing
     const squash = since > 0 ? 0.07 * Math.exp(-since * 9) * Math.cos(since * 30) : 0
     logo.position.set(tileAt.x, (1 - easeIn(drop)) * 9, tileAt.z)
@@ -207,44 +212,52 @@ export const field = (made: Materials): Set3D => {
   }
 
   const open = camera([
-    { at: 0, eye: [0.62, 0.5, 1.72], look: [-0.38, 0.58, 0], fov: 32, focus: 1.8, aperture: 0.02 },
-    { at: 2.5, eye: [0.25, 0.62, 2.05], look: [-0.42, 0.55, 0], fov: 32, focus: 2.05, aperture: 0.02, hold: true },
-    { at: 5, eye: [0.5, 2.6, 7.4], look: [0, 1.4, -3.4], fov: 34, focus: 7.6, aperture: 0.03 },
-    { at: 6, eye: [0.3, 2.2, 6.2], look: [0, 1.15, -3], fov: 34, focus: 6.4, aperture: 0.03 },
-    { at: 7, eye: [0, 1.5, 4.3], look: [0, 0.85, 0], fov: 32, focus: 4.2, aperture: 0.03 }
+    { at: seller.from, eye: [0.62, 0.5, 1.72], look: [-0.38, 0.58, 0], fov: 32, focus: 1.8, aperture: 0.02 },
+    {
+      at: seller.to,
+      eye: [0.25, 0.62, 2.05],
+      look: [-0.42, 0.55, 0],
+      fov: 32,
+      focus: 2.05,
+      aperture: 0.02,
+      hold: true
+    },
+    { at: selling.from, eye: [0.5, 2.6, 7.4], look: [0, 1.4, -3.4], fov: 34, focus: 7.6, aperture: 0.03 },
+    { at: selling.from + 1.5, eye: [0.3, 2.2, 6.2], look: [0, 1.15, -3], fov: 34, focus: 6.4, aperture: 0.03 },
+    { at: selling.to, eye: [0, 1.5, 4.3], look: [0, 0.85, 0], fov: 32, focus: 4.2, aperture: 0.03 }
   ])
   const refill = camera([
-    { at: 14, eye: [0, 1.1, 7.2], look: [0, 1.5, 1.1], fov: 34, focus: 6, aperture: 0.03 },
-    { at: 15.4, eye: [0, 2, 8.3], look: [0, 1.62, 1.1], fov: 34, focus: 7.2, aperture: 0.03 },
-    { at: 17.4, eye: [0, 2.25, 7.9], look: [0, 1.62, 1.1], fov: 34, focus: 6.8, aperture: 0.03 },
-    { at: 18, eye: [0, 0.95, 2.3], look: [0, 0.87, 1.1], fov: 30, focus: 1, aperture: 0.01 }
+    { at: lands, eye: [0, 1.1, 7.2], look: [0, 1.5, 1.1], fov: 34, focus: 6, aperture: 0.03 },
+    { at: lands + 1.2, eye: [0, 2, 8.3], look: [0, 1.62, 1.1], fov: 34, focus: 7.2, aperture: 0.03 },
+    { at: reveal.to - 0.65, eye: [0, 2.25, 7.9], look: [0, 1.62, 1.1], fov: 34, focus: 6.8, aperture: 0.03 },
+    { at: reveal.to, eye: [0, 0.95, 2.3], look: [0, 0.87, 1.1], fov: 30, focus: 1, aperture: 0.01 }
   ])
   const close = camera([
-    { at: 86, eye: [0.9, 2.6, 7.4], look: [0, 1.4, -3], fov: 34, focus: 7.4, aperture: 0.03 },
-    { at: 88, eye: [0.5, 1.75, 4.9], look: [0, 1.05, -0.6], fov: 32, focus: 4.9, aperture: 0.03 },
-    { at: 90, eye: [0.25, 1.5, 4.2], look: [0, 1, -0.4], fov: 32, focus: 4.2, aperture: 0.03 },
-    { at: 91.2, eye: [-1.7, 1.7, 8.6], look: [0, 1.05, 1.1], fov: 34, focus: 7.6, aperture: 0.035 },
+    { at: stocked.from, eye: [0.9, 2.6, 7.4], look: [0, 1.4, -3], fov: 34, focus: 7.4, aperture: 0.03 },
+    { at: stocked.from + 2, eye: [0.5, 1.75, 4.9], look: [0, 1.05, -0.6], fov: 32, focus: 4.9, aperture: 0.03 },
+    { at: stocked.to, eye: [0.25, 1.5, 4.2], look: [0, 1, -0.4], fov: 32, focus: 4.2, aperture: 0.03 },
+    { at: landsAgain + 1.2, eye: [-1.7, 1.7, 8.6], look: [0, 1.05, 1.1], fov: 34, focus: 7.6, aperture: 0.035 },
     // Up and around, to take in the whole building at work.
-    { at: 93.6, eye: [0.5, 2.7, 10.1], look: [0, 1.2, 0.6], fov: 34, focus: 9, aperture: 0.035 },
-    { at: 96, eye: [1.5, 3.2, 10.7], look: [0, 1.25, 0.4], fov: 34, focus: 9.6, aperture: 0.035 }
+    { at: landsAgain + 3.4, eye: [0.5, 2.7, 10.1], look: [0, 1.2, 0.6], fov: 34, focus: 9, aperture: 0.035 },
+    { at: end.to, eye: [1.5, 3.2, 10.7], look: [0, 1.25, 0.4], fov: 34, focus: 9.6, aperture: 0.035 }
   ])
   return {
     group,
     pose,
     shot: (t) => {
-      if (t < 14) {
+      if (emptied(t)) {
         return open(t)
       }
-      return t < 42 ? shaken(refill(t), t - lands, 0.16) : shaken(close(t), t - landsAgain, 0.07)
+      return back(t) ? shaken(close(t), t - landsAgain, 0.07) : shaken(refill(t), t - lands, 0.16)
     },
     light: (t) => {
-      if (t < sections.soldOut.from) {
-        return t < moments.lights ? behind(night, 0.9, 1.1, -14) : blend(tide, alarm, ramp(t, 6.1, 7.1))
+      if (t < soldOut.from) {
+        return t < moments.lights ? behind(night, 0.9, 1.1, -14) : blend(tide, alarm, ramp(t, lastSold - 1, lastSold))
       }
-      if (t < 42) {
+      if (!back(t)) {
         return {
-          ...blend(night, behind(sunrise, 0, 3.4, -30), clamp(ramp(t, 13.98, 14.35))),
-          exposure: 1 + 0.5 * Math.exp(-(t - 14) * 7)
+          ...blend(night, behind(sunrise, 0, 3.4, -30), clamp(ramp(t, lands - 0.02, lands + 0.35))),
+          exposure: 1 + 0.5 * Math.exp(-(t - lands) * 7)
         }
       }
       return { ...behind(sunrise, 0, 3.4, -30), haze: [14, 58] }

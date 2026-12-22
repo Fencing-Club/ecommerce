@@ -7,17 +7,7 @@ import { font } from "../theme"
 export type Timed = { t: number; from: number; to: number }
 
 const leaving = 0.28
-export const Rise = ({
-  t,
-  at,
-  children,
-  style
-}: {
-  t: number
-  at: number
-  children: ReactNode
-  style?: CSSProperties
-}) => {
+const Rise = ({ t, at, children, style }: { t: number; at: number; children: ReactNode; style?: CSSProperties }) => {
   const x = easeOutHard(span(t, at, at + 0.75))
   return (
     <span

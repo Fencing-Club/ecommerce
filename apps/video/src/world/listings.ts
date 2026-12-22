@@ -118,12 +118,12 @@ export const listings = (made: Materials): Set3D => {
     group,
     pose,
     shot: camera([
-      { at: 2.5, eye: [0, 1.55, 6.9], look: [0, 1.78, 0], fov: 34, focus: 7.1, aperture: 0.03 },
-      { at: 5, eye: [0, 1.7, 7.7], look: [0, 1.8, 0], fov: 34, focus: 7.9, aperture: 0.03 }
+      { at: sections.listings.from, eye: [0, 1.55, 6.9], look: [0, 1.78, 0], fov: 34, focus: 7.1, aperture: 0.03 },
+      { at: sections.listings.to, eye: [0, 1.7, 7.7], look: [0, 1.8, 0], fov: 34, focus: 7.9, aperture: 0.03 }
     ]),
     light: (t) => ({
       ...behind(tide, 0, 2.6, -30, 0.7),
-      exposure: 1.04 + 0.55 * (1 - ramp(t, 2.5, 2.8))
+      exposure: 1.04 + 0.55 * (1 - ramp(t, sections.listings.from, sections.listings.from + 0.3))
     }),
     reach: () => ({ center: new THREE.Vector3(0, 1.4, 0.4), radius: 5.4 })
   }

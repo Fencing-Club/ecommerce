@@ -3,9 +3,12 @@ import type * as THREE from "three"
 import { count } from "../data"
 import { easeOut, ramp, span } from "../motion"
 import { brand, font } from "../theme"
+import { moments, sections } from "../timeline"
 import { locate } from "../world/cinema"
 import { amounts, axisTop, dates, forecastShot, rush } from "../world/forecast"
 import { picture } from "../world/world"
+
+const { from: opens } = sections.forecast
 
 // The forecast graph's own words, held to its grid as the camera moves: what it counts, how many up its side, the dates
 // along the bottom, and the holidays once they matter. `t` is the moment the graph is at.
@@ -25,7 +28,7 @@ export const Axes = ({ t }: { t: number }) => {
   }
   const top = place(axisTop)
   const [from, to] = rush.map(place)
-  const holidays = ramp(t, 30.2, 30.6)
+  const holidays = ramp(t, moments.lost[0] + 0.2, moments.lost[0] + 0.6)
   return (
     <>
       <div
@@ -36,7 +39,7 @@ export const Axes = ({ t }: { t: number }) => {
           translate: "-100% -50%",
           fontWeight: 600,
           color: "#ffffff",
-          opacity: easeOut(span(t, 24, 24.3))
+          opacity: easeOut(span(t, opens, opens + 0.3))
         }}
       >
         Units in stock
@@ -51,7 +54,7 @@ export const Axes = ({ t }: { t: number }) => {
               left: x - 22,
               top: y,
               translate: "-100% -50%",
-              opacity: easeOut(span(t, 24 + i * 0.07, 24.3 + i * 0.07))
+              opacity: easeOut(span(t, opens + i * 0.07, opens + 0.3 + i * 0.07))
             }}
           >
             {count(units)}
@@ -68,7 +71,7 @@ export const Axes = ({ t }: { t: number }) => {
               left: x,
               top: y + 26,
               translate: "-50% 0",
-              opacity: easeOut(span(t, 24.15 + i * 0.07, 24.45 + i * 0.07))
+              opacity: easeOut(span(t, opens + 0.15 + i * 0.07, opens + 0.45 + i * 0.07))
             }}
           >
             {name}

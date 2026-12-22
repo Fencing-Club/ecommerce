@@ -4,15 +4,14 @@ import { cues } from "../timeline"
 import { isLine, type Line, voiceover } from "../voiceover"
 import takes from "../voiceover-takes.json"
 
-// What the voice is saying, along the bottom, each word lit as it's spoken. Lines and sentences that a headline already
-// spells out go without.
-const spelled = new Set<Line>(["bestSeller", "sells", "gone", "restock", "late", "told", "stocked", "end"])
-const headlines = new Set(["Or ask your agent."])
+// What the voice is saying, along the bottom, each word lit as it's spoken. The last line goes without: its words are
+// already there to read.
+const spelled = new Set<Line>(["end"])
 
 type Word = { text: string; start: number; end: number }
 
 // A line in pieces short enough for one row, cut after punctuation where it can be.
-const longest = 58
+const longest = 76
 const pieces = Object.entries(takes.lines).flatMap(([id, take]) => {
   if (!isLine(id) || spelled.has(id)) {
     return []
@@ -30,8 +29,8 @@ const pieces = Object.entries(takes.lines).flatMap(([id, take]) => {
     const rest = words.slice(i + 1).reduce((sum, { text }) => sum + text.length + 1, 0)
     if (
       rest > 0 &&
-      ((/[.?]$/.test(word.text) && length > 12) ||
-        (word.text.endsWith(",") && length > 24 && length + rest > longest) ||
+      ((/[.?:]$/.test(word.text) && length > 12) ||
+        (word.text.endsWith(",") && length > 24 && length + rest > longest && !words[i + 1]?.text.endsWith(":")) ||
         length > longest)
     ) {
       rows.push([])
@@ -46,7 +45,7 @@ const pieces = Object.entries(takes.lines).flatMap(([id, take]) => {
 })
 
 export const Captions = ({ t }: { t: number }) => {
-  const piece = pieces.find(({ text, from, to }) => t >= from && t < to && !headlines.has(text))
+  const piece = pieces.find(({ from, to }) => t >= from && t < to)
   if (!piece) {
     return null
   }
