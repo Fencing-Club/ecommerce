@@ -125,6 +125,21 @@ const draw = (screen: Page, t: number) => {
       if (x < 1) {
         screen.globalAlpha = turned
         screen.fillRect(part.x - 4, part.y - 4, part.width + 8, Math.min(part.height + 8, height - part.y + 4))
+        // Where it's about to be written.
+        screen.globalAlpha = turned * (1 - x)
+        screen.fillStyle = "#efefef"
+        for (let y = 14; y + 20 < part.height && i > 0; y += 46) {
+          for (const [from, wide] of [
+            [12, 170],
+            [330, 90],
+            [610, 74]
+          ] as const) {
+            screen.beginPath()
+            screen.roundRect(part.x + from, part.y + y, wide, 18, 6)
+            screen.fill()
+          }
+        }
+        screen.fillStyle = "#ffffff"
         screen.globalAlpha = x
         screen.save()
         screen.beginPath()
@@ -231,7 +246,7 @@ const shot = camera([
   { at: opens, ...facing(...on(612, 470), 900) },
   { at: press - 0.1, ...facing(...on(650, 500), 780) },
   { at: press + 0.12, ...facing(...on(650, 500), 770) },
-  { at: press + 0.6, ...facing(...on(622, 325), 880) },
+  { at: press + 0.42, ...facing(...on(622, 325), 880) },
   { at: sends - 1.05, ...facing(...on(622, 330), 850) },
   { at: sends - 0.1, ...facing(...on(612, 262), 800) },
   { at: paper + 0.02, ...facing(...on(612, 260), 812) },

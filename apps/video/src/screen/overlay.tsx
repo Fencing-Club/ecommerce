@@ -231,7 +231,7 @@ const Packing = ({ t }: { t: number }) => (
   <>
     <Headline
       t={t}
-      from={sections.packing.from + 0.25}
+      from={moments.bottles[0] + 0.25}
       to={sections.packing.to - 0.2}
       lines={["The packing list,", "filled in for you."]}
       size={104}
@@ -240,7 +240,7 @@ const Packing = ({ t }: { t: number }) => (
     />
     <Card
       t={t}
-      from={sections.packing.from + 0.45}
+      from={moments.bottles[0] + 0.3}
       to={sections.packing.to - 0.15}
       style={{ left: 111, top: 660, padding: 0, overflow: "hidden", borderRadius: 26 }}
     >

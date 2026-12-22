@@ -90,7 +90,7 @@ export const moments = {
   // The bottles come off the line and into the case, which closes and is taped, and its line of the packing list is
   // filled in.
   bottles: [49.6, 51.5],
-  listed: [50.1, 50.45, 50.9, 51.4, 51.9],
+  listed: [50.25, 50.55, 50.9, 51.4, 51.9],
   closes: [51.9, 52.5],
   tape: [52.65, 53.1],
   // The check: a carton packed too heavy is measured, refused and pushed off the line. The next meets Amazon's

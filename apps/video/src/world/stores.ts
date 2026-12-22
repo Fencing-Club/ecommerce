@@ -163,8 +163,8 @@ export const storefronts = (made: Materials): Scene => {
     },
     { at: moments.sales + 0.35, ...facing(684, 418, 930) },
     { at: moments.stock - 0.1, ...facing(684, 412, 880) },
-    { at: moments.stock + 0.4, ...facing(684, 366, 860) },
-    { at: sections.connect.to, ...facing(684, 366, 836) }
+    { at: moments.stock + 0.4, ...facing(580, 318, 620) },
+    { at: sections.connect.to, ...facing(584, 318, 590) }
   ])
   return {
     group,

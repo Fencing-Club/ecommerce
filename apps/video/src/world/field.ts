@@ -193,7 +193,7 @@ export const field = (made: Materials): Set3D => {
     sent(crowds)
     // In the dark opening only the one bottle shows.
     for (const each of crowds) {
-      each.visible = t > sections.selling.from
+      each.visible = t >= sections.selling.from
     }
 
     const drop = span(t, landing - 0.34, landing)
@@ -208,7 +208,7 @@ export const field = (made: Materials): Set3D => {
     ring.visible = wave > 0 && wave < 1
     ring.scale.setScalar(0.8 + easeOut(wave) * 9)
     ring.material.opacity = 0.7 * (1 - wave) ** 2
-    name.visible = t > sections.selling.from
+    name.visible = t >= sections.selling.from
   }
 
   const open = camera([
@@ -222,8 +222,9 @@ export const field = (made: Materials): Set3D => {
       aperture: 0.02,
       hold: true
     },
-    { at: selling.from, eye: [0.5, 2.6, 7.4], look: [0, 1.4, -3.4], fov: 34, focus: 7.6, aperture: 0.03 },
-    { at: selling.from + 1.5, eye: [0.3, 2.2, 6.2], look: [0, 1.15, -3], fov: 34, focus: 6.4, aperture: 0.03 },
+    // The bottle where its picture on the listing was, then all the rest of them.
+    { at: selling.from, eye: [0, 0.62, 2.7], look: [0, 0.56, 0], fov: 32, focus: 2.6, aperture: 0.02 },
+    { at: selling.from + 1.1, eye: [0.4, 2.4, 6.8], look: [0, 1.25, -3.2], fov: 34, focus: 7, aperture: 0.03 },
     { at: selling.to, eye: [0, 1.5, 4.3], look: [0, 0.85, 0], fov: 32, focus: 4.2, aperture: 0.03 }
   ])
   const refill = camera([

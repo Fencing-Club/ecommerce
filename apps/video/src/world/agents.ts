@@ -16,10 +16,9 @@ import { splash } from "./stores"
 const clients = [
   { name: "Claude", x: -0.86, z: 0.62, opens: 3.3 },
   { name: "ChatGPT", x: 0.22, z: 0.62, opens: 3.75 },
-  { name: "Cursor", x: -1.7, z: -0.02, opens: 4 },
-  { name: "Gemini", x: -0.72, z: -0.12, opens: 4.1 },
-  { name: "VS Code", x: 0.36, z: -0.12, opens: 4.2 },
-  { name: "Codex", x: 1.42, z: -0.12, opens: 4.3 }
+  { name: "Cursor", x: -1.22, z: -0.3, opens: 2.1 },
+  { name: "Gemini", x: -0.42, z: -0.12, opens: 2.25 },
+  { name: "VS Code", x: 0.42, z: -0.12, opens: 2.4 }
 ]
 const { linked, asked, plan, works, alongside } = moments
 const { from: opens, to: ends } = sections.agents

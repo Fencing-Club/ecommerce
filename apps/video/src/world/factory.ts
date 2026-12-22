@@ -468,11 +468,11 @@ export const factory = (made: Materials): Set3D => {
     const told = spring(t, refused - 0.05, 0.75, 15) * (1 - ramp(t, swept[0] + 0.05, swept[0] + 0.35))
     no.group.visible = told > 0.01
     no.group.position.set(gate, top + big.h + 0.24 + tall(refusal) / 2, 1.5)
-    no.group.scale.setScalar(Math.max(1e-3, mixed(0.8, 1, told)) * (told > 0.01 ? 1 : 0))
+    no.group.scale.setScalar(Math.max(1e-3, told))
     const cleared = spring(t, passes[0] - 0.08, 0.75, 15) * (1 - ramp(t, passes[1] + 0.42, passes[1] + 0.7))
     yes.group.visible = cleared > 0.01
     yes.group.position.set(gate, top + carton.h + 0.24 + tall(passing) / 2, 1.05)
-    yes.group.scale.setScalar(Math.max(1e-3, mixed(0.8, 1, cleared)))
+    yes.group.scale.setScalar(Math.max(1e-3, cleared))
     if (no.group.visible) {
       no.update(t)
     }
