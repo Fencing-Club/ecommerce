@@ -44,7 +44,7 @@ The buyer, supplier and forwarder portal in `apps/copacker`. The monorepo's shar
 - [CLI restock reports](cli-restock.md): shared planning, report evidence, permissions and current boundaries.
 - [CLI restock draft preparation](cli-restock-drafts.md): shared purchasing services and remaining plan persistence.
 - [Roles and page access](permissions.md)
-- [Landing page: the signed-out home page](landing-page.md)
+- [Landing pages: the sellers' and suppliers' pages, contact and the waitlist](landing-page.md)
 - [Run Copacker: setup, releases and infrastructure](operations.md)
 - [Neon database operations, transfer usage, PR previews and provisioning performance](neon.md)
 - [Background jobs: the job registry, Cloudflare wake signals, logs and provider calls](background-jobs.md)

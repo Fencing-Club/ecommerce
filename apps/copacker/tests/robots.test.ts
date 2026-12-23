@@ -26,7 +26,17 @@ describe("robots.txt", () => {
 
   it("keeps the marketing pages, sign-in, sign-up and the site's assets open", () => {
     const { closed } = rule()
-    const open = ["/", "/contact", "/privacy", "/terms", "/login", "/signup", "/marketing/og.jpg", "/assets/entry.js"]
+    const open = [
+      "/",
+      "/suppliers",
+      "/contact",
+      "/privacy",
+      "/terms",
+      "/login",
+      "/signup",
+      "/marketing/og.jpg",
+      "/assets/entry.js"
+    ]
     expect(open.filter(closed)).toEqual([])
   })
 

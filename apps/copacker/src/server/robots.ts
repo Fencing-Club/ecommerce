@@ -6,8 +6,8 @@ import { appUrl } from "@/server/security"
 // of signing in and getting started, whose links carry one-time tokens.
 const closed = [
   "/api/",
-  // The portal: the sidebar's pages, Settings, and the old addresses that open Partners.
-  ...[...areas, "settings", "suppliers", "forwarders"].map((page) => `/${page}`),
+  // The portal: the sidebar's pages, Settings, and an old address that opens Partners.
+  ...[...areas, "settings", "forwarders"].map((page) => `/${page}`),
   "/onboarding",
   "/workspaces",
   "/invite",

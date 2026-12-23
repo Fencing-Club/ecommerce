@@ -11,6 +11,7 @@ describe("sitemap.xml", () => {
     vi.stubEnv("APP_URL", "https://copacker.ai/")
     expect(sitemap().map((entry) => entry.url)).toEqual([
       "https://copacker.ai/",
+      "https://copacker.ai/suppliers",
       "https://copacker.ai/contact",
       "https://copacker.ai/privacy",
       "https://copacker.ai/terms"

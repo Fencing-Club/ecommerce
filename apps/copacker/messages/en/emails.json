@@ -118,6 +118,8 @@
     "step1": "When your spot opens, we’ll email you a link to set up your workspace.",
     "step2": "Connect Amazon, Shopify, and eBay. Copacker forecasts every product’s stock.",
     "step3": "Reorder in one click, and follow each purchase order to FBA, AWD, or your own warehouse.",
+    "supplierStep2": "Add your products and set prices for each buyer. They order from your catalog.",
+    "supplierStep3": "Print the Amazon labels for each order, and share its packing list with the freight forwarder.",
     "action": "See how it works",
     "note": "Questions before then? Reply to this email.",
     "reason": "You joined the Copacker waitlist as {email}.",

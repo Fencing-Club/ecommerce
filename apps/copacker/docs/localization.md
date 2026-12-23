@@ -104,5 +104,5 @@ every file.
 ## Self-hosted fonts
 
 `src/styles/document-fonts.ts` supplies the same self-hosted Geist/Geist Mono subsets, fallback metrics, language-specific
-faces and preload URLs to the Start document and compatibility fixture. All font files, including the marketing
-planner's Caveat, are checked in with their licenses. Builds do not request fonts from Google.
+faces and preload URLs to the Start document and compatibility fixture. All font files are checked in with their
+licenses. Builds do not request fonts from Google.

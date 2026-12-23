@@ -1,7 +1,7 @@
 import { arrayIncludes } from "ts-extras"
 
 // Pages the document's own head names: the marketing site's, the legal pages, and setup, which have no loader.
-export const documentHeadPages = ["/", "/contact", "/privacy", "/terms", "/setup"] as const
+export const documentHeadPages = ["/", "/suppliers", "/contact", "/privacy", "/terms", "/setup"] as const
 
 // Pages outside the portal, which load only the messages they use.
 const publicPages = [
