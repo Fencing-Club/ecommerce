@@ -33,6 +33,8 @@ export const Default = meta.story({
 export const Screens = meta.story({
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("tab", { name: "Shipment" }))
-    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Every carton with its size, weight and Amazon label.")
+    await expect(canvas.getByRole("tabpanel", { name: "Shipment" })).toHaveTextContent(
+      "Every carton with its size, weight and Amazon label."
+    )
   }
 })

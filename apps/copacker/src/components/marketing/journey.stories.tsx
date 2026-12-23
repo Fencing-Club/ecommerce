@@ -57,8 +57,10 @@ export const Default = meta.story({
   }
 })
 
-// Playing scrolls the page, until someone scrolls it themselves.
+// Playing scrolls the page, until someone scrolls it themselves. It does so over the pictures too, which spares the test
+// drawing the world all the way.
 export const Playing = meta.story({
+  beforeEach: withoutWebGL,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Play the journey" }))
     const from = scrollY
