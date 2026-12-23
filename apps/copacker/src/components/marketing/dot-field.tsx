@@ -4,8 +4,8 @@ import { whenPageIdle } from "./use-page-idle"
 import { releaseWhenGone } from "./webgl"
 
 // The hero's backdrop, drawn with WebGL: a grid of points, one for every unit on the shelf. It opens on the mess a
-// restock makes, the points scattered and drifting with a few red stockouts among them, then settles into order, as
-// the ad's drop does. Once settled, a slow band of light sweeps across it, and the points warm up around the pointer.
+// restock makes, the points scattered and drifting with a few red stockouts among them, then settles into order.
+// Once settled, a slow band of light sweeps across it, and the points warm up around the pointer.
 // `settled` starts it in order, for the page's close.
 
 const vertex = `

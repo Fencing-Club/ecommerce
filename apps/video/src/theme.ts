@@ -1,40 +1,17 @@
 import { loadFont as loadGeist } from "@remotion/google-fonts/Geist"
 import { loadFont as loadGeistMono } from "@remotion/google-fonts/GeistMono"
 
-// The stage the ad plays on: near-black, lit by Copacker's orange.
-export const stage = {
-  background: "#09090b",
-  text: "#fafafa",
-  muted: "rgba(250, 250, 250, 0.62)",
-  faint: "rgba(250, 250, 250, 0.1)",
-  line: "rgba(250, 250, 250, 0.08)",
-  glow: "rgba(245, 74, 0, 0.32)",
-  danger: "#ff5a4f"
+// The film's colors: the landing page's warm paper and ink, and Copacker's orange.
+export const brand = {
+  paper: "#f1e9dd",
+  ink: "#1f1b18",
+  orange: "#f04e06",
+  danger: "#e5311d",
+  success: "#15803d"
 }
-
-// Copacker's light theme (apps/copacker/src/styles/theme.css.ts), for the app itself. `surface` is the app's muted
-// fill, and `info` its chart-1 blue, which status badges use for work in progress.
-export const app = {
-  background: "oklch(1 0 0)",
-  foreground: "oklch(0.145 0 0)",
-  muted: "oklch(0.556 0 0)",
-  border: "oklch(0.922 0 0)",
-  ring: "oklch(0.145 0 0 / 0.1)",
-  surface: "oklch(0.97 0 0)",
-  sidebar: "oklch(0.985 0 0)",
-  primary: "oklch(0.646 0.222 41.116)",
-  primaryForeground: "oklch(0.98 0.016 73.684)",
-  secondaryForeground: "oklch(0.205 0 0)",
-  info: "#2a78d6",
-  success: "#006300",
-  warning: "#fab219",
-  danger: "oklch(0.577 0.245 27.325)"
-}
-
-// The accent for headline words: Copacker's orange, lit from above.
-export const accent = "linear-gradient(180deg, #ffb27a 0%, #ff7a2e 45%, #f54a00 100%)"
 
 const geist = loadGeist("normal", { weights: ["400", "500", "600", "700"], subsets: ["latin"] })
-const geistMono = loadGeistMono("normal", { weights: ["400", "500", "600"], subsets: ["latin"] })
+const geistMono = loadGeistMono("normal", { weights: ["500", "600"], subsets: ["latin"] })
 
 export const font = { sans: geist.fontFamily, mono: geistMono.fontFamily }
+export const fontsReady = () => Promise.all([geist.waitUntilDone(), geistMono.waitUntilDone()])

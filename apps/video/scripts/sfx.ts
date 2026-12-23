@@ -1,210 +1,284 @@
-// The ad's sound effects, synthesized and placed on the moments in src/timeline.ts: whooshes on every move, clicks and
-// ticks on the interface, pings for the email pile-up, slams for Amazon's rules, glitches for the errors. Written to
-// public/audio/sfx.wav.
-import { at, moments, type Section, seconds } from "../src/timeline.ts"
-import { filter, master, mix, noise, place, rate, reverb, seeded, stereo, writeWav } from "./audio/dsp.ts"
+// The film's sound effects, from scripts/library.ts and scripts/effects.ts, placed here on the moments in
+// src/timeline.ts, so everything that lands, sells or prints is heard doing it. Written to public/audio/sfx.wav.
+import { moments, sections, seconds } from "../src/timeline.ts"
+import { master, mix, place, rate, read, reverb, seeded, stereo, writeWav } from "./audio/dsp.ts"
+import { type Effect, effects } from "./effects.ts"
+import { type Cut, library } from "./library.ts"
 
 const random = seeded(4471)
 
-const sound = (length: number, sample: (t: number) => number) =>
-  Float32Array.from({ length: Math.round(length * rate) }, (_, i) => sample(i / rate))
-
-const tone = (frequency: number, decay: number) => (t: number) =>
-  Math.sin(2 * Math.PI * frequency * t) * Math.exp(-t / decay)
-
-// Air rushing past: noise through a bandpass that sweeps up (or down) as it swells and fades.
-const whoosh = (length: number, rising = true) => {
-  const band = filter("bandpass", 1.4)
-  return sound(length, (t) => {
-    const x = t / length
-    const sweep = rising ? x : 1 - x
-    return band(noise(random), 350 * 14 ** sweep) * Math.sin(Math.PI * x) ** 1.6 * 1.8
-  })
+// A recording as it's used: in mono, from where it's first heard, at an even loudness, and where it's loudest.
+type Sound = { samples: Float32Array; peak: number }
+const prepared = (left: Float32Array, right: Float32Array): Sound => {
+  const mono = left.map((x, i) => (x + (right[i] ?? 0)) / 2)
+  const highest = mono.reduce((most, x) => Math.max(most, Math.abs(x)), 0)
+  const onset = Math.max(0, mono.findIndex((x) => Math.abs(x) > highest * 0.1) - Math.round(0.004 * rate))
+  const samples = mono.slice(onset)
+  // Its loudest 50 milliseconds decide its level, as they do for the ear, unless it's so sharp that it would sting.
+  const block = Math.round(0.05 * rate)
+  let [loudest, at] = [0, 0]
+  for (let start = 0; start + block <= samples.length; start += Math.floor(block / 2)) {
+    let sum = 0
+    for (let i = start; i < start + block; i++) {
+      sum += (samples[i] ?? 0) ** 2
+    }
+    const heard = Math.sqrt(sum / block)
+    if (heard > loudest) {
+      ;[loudest, at] = [heard, start]
+    }
+  }
+  const level = Math.min(0.25 / loudest, 0.75 / highest)
+  const fade = Math.min(samples.length, Math.round(0.03 * rate))
+  return {
+    samples: samples.map((x, i) => x * level * Math.min(1, (samples.length - i) / fade)),
+    peak: (at + block / 2) / rate
+  }
 }
-const click = (() => {
-  const cut = filter("highpass")
-  return sound(0.05, (t) => cut(noise(random), 3000) * Math.exp(-t / 0.004) + tone(2200, 0.008)(t) * 0.5)
-})()
-const tick = sound(0.12, (t) => tone(1568, 0.035)(t) + tone(3136, 0.02)(t) * 0.35)
-const pop = (() => {
-  let phase = 0
-  return sound(0.16, (t) => {
-    phase += (380 + 500 * Math.min(t / 0.05, 1)) / rate
-    return Math.sin(2 * Math.PI * phase) * Math.exp(-t / 0.06)
+const sources = [...Object.keys(effects).map((name) => [name, `public/sfx/${name}.mp3`] as const), ...library]
+const recordings = await read(sources.map(([, source]) => source))
+const sounds = new Map(
+  sources.flatMap(([name], i) => {
+    const recording = recordings[i]
+    return recording ? [[name, prepared(recording.left, recording.right)] as const] : []
   })
-})()
-const chime = sound(0.7, (t) => tone(1318.5, 0.22)(t) + (t > 0.07 ? tone(1975.5, 0.26)(t - 0.07) : 0))
-const ping = sound(0.45, (t) => tone(1046.5, 0.1)(t) * 0.8 + (t > 0.06 ? tone(1568, 0.14)(t - 0.06) : 0))
-const thump = (() => {
-  let phase = 0
-  return sound(0.4, (t) => {
-    phase += (45 + 60 * Math.exp(-t / 0.03)) / rate
-    return Math.sin(2 * Math.PI * phase) * Math.exp(-t / 0.16) + (t < 0.003 ? noise(random) * 0.4 : 0)
-  })
-})()
-const slam = (() => {
-  const band = filter("bandpass", 0.9)
-  return sound(0.4, (t) => (thump[Math.round(t * rate)] ?? 0) + band(noise(random), 900) * Math.exp(-t / 0.05) * 1.4)
-})()
-const glitch = sound(0.16, (t) => {
-  const on = Math.floor(t * 90) % 3 !== 1
-  const square = Math.sin(2 * Math.PI * 180 * t) > 0 ? 0.5 : -0.5
-  return on ? (square + noise(random) * 0.3) * (1 - t / 0.16) : 0
-})
-const key = (() => {
-  const band = filter("bandpass", 1.5)
-  return sound(0.03, (t) => band(noise(random), 2600) * Math.exp(-t / 0.006) * 1.5)
-})()
-const shimmer = sound(1.4, (t) =>
-  [2093, 2637, 3136, 4186].reduce(
-    (sum, frequency, i) => sum + (t > i * 0.035 ? tone(frequency, 0.35)(t - i * 0.035) * 0.3 : 0),
-    0
-  )
 )
 
 const out = stereo(seconds)
 const sends = stereo(seconds)
-const play = (sample: Float32Array, time: number, gain: number, pan = 0, send = 0) => {
-  place(out, sample, time, gain, pan)
-  if (send > 0) {
-    place(sends, sample, time, send, pan)
+type How = {
+  // How loud, from silent to 1.
+  gain: number
+  // From left (-1) to right (1).
+  pan?: number
+  // How much of the room is heard.
+  room?: number
+  // Its speed, and with it its pitch.
+  speed?: number
+  // Its loudest point falls on the moment, instead of its start.
+  peaks?: boolean
+  // How many seconds of it play, and over how long it comes in and goes out.
+  length?: number
+  fade?: readonly [number, number]
+}
+const play = (name: Effect | Cut, time: number, { gain, pan = 0, room = 0, speed = 1, peaks, length, fade }: How) => {
+  const sound = sounds.get(name)
+  if (!sound) {
+    throw new Error(`There is no recording of ${name}`)
+  }
+  const { samples } = sound
+  const count = Math.min(Math.floor(samples.length / speed), length ? Math.round(length * rate) : Infinity)
+  const played = Float32Array.from({ length: count }, (_, i) => {
+    const x = i * speed
+    const a = samples[Math.floor(x)] ?? 0
+    const b = samples[Math.floor(x) + 1] ?? 0
+    const edge = fade ? Math.min(1, i / (fade[0] * rate || 1), (count - i) / (fade[1] * rate || 1)) : 1
+    return (a + (b - a) * (x % 1)) * edge
+  })
+  const at = peaks ? time - sound.peak / speed : time
+  place(out, played, at, gain, pan)
+  if (room > 0) {
+    place(sends, played, at, room * gain, pan)
   }
 }
-const pan = () => (random() - 0.5) * 1.2
+const side = (width = 0.65) => (random() * 2 - 1) * width
+// A little higher or lower each time, so nothing that repeats sounds copied.
+const vary = (by: number) => 1 + (random() * 2 - 1) * by
+// Something `count` times over between two moments.
+const many = (count: number, [from, to]: readonly [number, number], hit: (time: number, x: number) => void) => {
+  for (let i = 0; i < count; i++) {
+    const x = (i + random() * 0.6) / count
+    hit(from + (to - from) * x, x)
+  }
+}
+// One chapter gives way to the next.
+const turn = (at: number, gain = 0.34) => play("sweep", at, { gain, peaks: true, speed: vary(0.08) })
 
-// The hook: each line lands with a thump, the emails ping, the sheets swish, Amazon's rules slam and the errors
-// glitch. The freeze is left silent.
-const { hook, reveal, forecast, reorder, amazon, handoffs, agents, recap, outcome, end } = moments
-play(whoosh(1.2, false), at("hook", 0), 0.2)
-for (const time of hook.open) {
-  play(ping, at("hook", time), 0.2, pan(), 0.1)
-}
-for (const line of hook.lines.slice(1)) {
-  play(thump, at("hook", line), 0.5)
-}
-hook.emails.forEach((time, i) => play(ping, at("hook", time), 0.22 - i * 0.012, pan(), 0.1))
-for (const time of hook.sheets) {
-  play(whoosh(0.22), at("hook", time), 0.35, pan())
-}
-play(slam, at("hook", hook.stockout), 0.8, 0, 0.3)
-for (const time of hook.stamps) {
-  play(slam, at("hook", time), 0.55, pan(), 0.2)
-}
-for (const time of hook.errors) {
-  play(glitch, at("hook", time), 0.22, pan())
+// The sound of a place, under everything in it.
+const around = (name: Cut, from: number, to: number, gain: number) => {
+  for (let at = from; at < to - 0.5; at += 7) {
+    play(name, at, {
+      gain,
+      length: Math.min(8, to - at + 0.4),
+      fade: [at === from ? 0.4 : 1, at + 7.6 >= to ? 0.5 : 1]
+    })
+  }
 }
 
-// The reveal: the snap, the window sweeping together, the logo's sparkle, and ticks as the overview fills in.
-play(click, at("reveal", reveal.snap), 0.7)
-play(whoosh(0.5), at("reveal", reveal.assemble), 0.4)
-play(shimmer, at("reveal", reveal.logo), 0.3, 0, 0.3)
+// The lights find the best-seller. It sells on both sites, and then sells out, faster and faster, until the last goes.
+play("lamp", 0.04, { gain: 0.7, room: 0.5 })
+turn(sections.listings.from, 0.45)
+play("panel", sections.listings.from, { gain: 0.3, length: 0.7, fade: [0, 0.3] })
+many(12, moments.day, (time, x) => play("sale", time, { gain: 0.24 + 0.08 * x, pan: side(), speed: vary(0.03) }))
+many(18, moments.day, (time) => play("pop", time, { gain: 0.14, pan: side(), speed: vary(0.25) }))
+turn(sections.selling.from, 0.4)
+play("surge", moments.lastSold, { gain: 0.42, peaks: true, fade: [0.5, 0.05] })
+play("stop", moments.lastSold, { gain: 0.95, room: 0.4 })
+// The days left line up, down to the factory and along to the ship, and both slide back to when it was due.
+play("blocks", moments.lasts[0], { gain: 0.2, length: 0.8, fade: [0.05, 0.3] })
+turn(moments.made[0] - 0.05, 0.3)
+play("stack", moments.made[0] + 0.12, { gain: 0.5, room: 0.3, speed: 0.72 })
+play("factory", moments.made[0], { gain: 0.2, length: 2.6, fade: [0.3, 0.8] })
+turn(moments.shipped[0] - 0.05, 0.3)
+play("stack", moments.shipped[0] + 0.12, { gain: 0.5, pan: 0.3, room: 0.3, speed: 0.66 })
+play("sea", moments.shipped[0], { gain: 0.26, length: moments.whole - moments.shipped[0] + 0.3, fade: [0.4, 0.9] })
+play("horn", moments.shipped[0] + 0.35, { gain: 0.18, pan: 0.3, room: 0.4, length: 1.6, fade: [0.05, 0.7] })
+play("surge", moments.slides[1], { gain: 0.28, speed: 1.4, peaks: true, fade: [0.3, 0.05] })
+play("stop", moments.slides[1], { gain: 0.6, speed: 0.8, length: 1.4, fade: [0, 0.8] })
+
+// Back from the one bottle to every shelf, going dark one after another. Then the logo lands and they fill, and what's
+// due lights up.
+around("warehouse", sections.hundreds.from, moments.lands, 0.16)
+play("sweep", moments.wide[0] + 0.5, { gain: 0.3, speed: 0.5, peaks: true, room: 0.3 })
+many(16, moments.runOut, (time) => play("pop", time, { gain: 0.15, pan: side(), speed: 0.62 * vary(0.12) }))
+play("land", moments.lands, { gain: 0.95, room: 0.5 })
+play("bloom", moments.lands + 0.05, { gain: 0.4, fade: [0.05, 0.6] })
+many(16, [moments.lands + 0.3, moments.lands + 1.9], (time, x) =>
+  play("placed", time, { gain: 0.2 * (1 - x * 0.5), pan: side(), speed: vary(0.15) })
+)
+play("check", moments.due, { gain: 0.32, room: 0.3 })
+
+// The stores, their orders running in, and the units left going down.
+turn(sections.connect.from)
+for (const [i, time] of moments.stores.entries()) {
+  play("tile", time, { gain: 0.62, pan: (i - 1) * 0.4, room: 0.2, speed: 1 - i * 0.04 })
+}
+play("parcels", moments.stores[2] + 0.2, { gain: 0.18, length: 1.8, fade: [0.2, 0.6] })
+play("panel", moments.stock, { gain: 0.42, length: 0.9, fade: [0, 0.4] })
+for (let time = moments.stock + 0.6; time < sections.connect.to - 0.1; time += 0.5) {
+  play("pop", time, { gain: 0.17, pan: 0.2, speed: vary(0.12) })
+}
+
+// The forecast, the day to order, how many, and what missing it costs.
+turn(sections.forecast.from)
+play("blocks", moments.days[0], { gain: 0.5, speed: 0.72, fade: [0.05, 0.2] })
+play("stack", moments.runsOut + 0.05, { gain: 0.4, pan: 0.2, speed: 0.8, room: 0.2 })
+play("pop", moments.orderBy + 0.1, { gain: 0.42, pan: -0.4 })
+play("check", moments.howMany, { gain: 0.36, pan: -0.4, room: 0.3 })
+play("tally", moments.lost[0], { gain: 0.32, length: moments.lost[1] - moments.lost[0], fade: [0.1, 0.05] })
+play("warning", moments.lost[1], { gain: 0.3, room: 0.2 })
+play("arc", moments.flight[0], { gain: 0.38, pan: -0.2 })
+play("parcel", moments.arrives, { gain: 0.55, pan: 0.3, room: 0.2, peaks: true })
+play("glow", moments.holidays, { gain: 0.26, pan: 0.2, room: 0.4 })
+
+// Everything due is lit, one click writes the order, and one more sends it.
+turn(sections.reorder.from, 0.26)
 for (let i = 0; i < 6; i++) {
-  play(tick, at("reveal", reveal.tiles + i * 0.08), 0.14, pan())
+  play("pop", moments.needed + i * 0.13, { gain: 0.18, speed: 0.9 + i * 0.05 })
 }
-for (let i = 0; i < 4; i++) {
-  play(tick, at("reveal", reveal.rows + i * 0.12), 0.12, pan())
+play("click", moments.press, { gain: 0.4, peaks: true })
+play("printing", moments.lines[0] - 0.05, { gain: 0.42, length: 1.15, fade: [0.02, 0.1] })
+play("check", moments.totaled, { gain: 0.26, room: 0.2, speed: 0.9 })
+play("click", moments.sent, { gain: 0.4, peaks: true })
+play("check", moments.sent + 0.2, { gain: 0.36, room: 0.3 })
+play("paper", moments.paper, { gain: 0.55, pan: 0.3 })
+play("flying", moments.leaves + 0.25, { gain: 0.75, pan: 0.5, peaks: true })
+
+// The order becomes a shipment for each network.
+turn(sections.shipment.from, 0.26)
+play("panel", moments.planned, { gain: 0.42, length: 0.9, fade: [0, 0.4] })
+
+// Amazon's three warehouses: the mixed carton sorted, the oversize one moved, and the three limits.
+turn(sections.rules.from)
+around("warehouse", sections.rules.from, sections.rules.to, 0.2)
+for (const [i, time] of moments.gates.entries()) {
+  play("stack", time, { gain: 0.4, pan: (i - 1) * 0.5, speed: 0.85, room: 0.3 })
+}
+play("warning", moments.mixed, { gain: 0.3, room: 0.2, length: 0.9, fade: [0, 0.4] })
+play("apart", moments.sorted[0], { gain: 0.55, room: 0.2 })
+play("check", moments.sorted[1], { gain: 0.32, room: 0.3 })
+play("warning", moments.oversize, { gain: 0.3, room: 0.2, length: 0.9, fade: [0, 0.4] })
+play("truck", moments.moved[1], { gain: 0.34, pan: -0.2, peaks: true, fade: [0.3, 0.3] })
+for (const [i, time] of moments.limits.entries()) {
+  play("tile", time, { gain: 0.44, room: 0.3, speed: 0.92 + i * 0.08 })
 }
 
-// Every section opens on a whoosh as its headline arrives, with a swish as its window lands, and leaves on another.
-const sectionIn = (section: Section, window: number) => {
-  play(whoosh(0.6), at(section, 0), 0.35)
-  play(whoosh(0.3), at(section, window), 0.25, 0.3)
+// The factory: the case is filled, the packing list written up, two flaps and a strip of tape.
+turn(sections.packing.from)
+around("factory", sections.packing.from, sections.packing.to, 0.2)
+many(8, moments.bottles, (time) => play("placed", time + 0.1, { gain: 0.2, pan: side(0.4), speed: vary(0.12) }))
+for (const [i, time] of moments.listed.entries()) {
+  play("pop", time, { gain: 0.2, pan: -0.4, speed: 0.95 + i * 0.04 })
 }
-const sectionOut = (section: Section, time: number) => play(whoosh(0.45, false), at(section, time), 0.3, -0.3)
-const press = (section: Section, time: number, success: boolean) => {
-  play(click, at(section, time), 0.45)
-  if (success) {
-    play(chime, at(section, time + 0.25), 0.26, 0, 0.25)
-  }
+play("flaps", moments.closes[0] + 0.2, { gain: 0.5, pan: 0.2 })
+play("tape", moments.tape[0] - 0.05, { gain: 0.5, pan: 0.2 })
+
+// The gate: two cartons pass, the next is refused and pushed off, and the labels go on one that passed.
+play("sweep", moments.tape[1] + 0.12, { gain: 0.3, peaks: true })
+for (const [i, time] of moments.passes.entries()) {
+  play("check", time, { gain: 0.42, pan: (i - 0.5) * 0.6, room: 0.3, speed: 1 + i * 0.12 })
 }
-const ticks = (section: Section, times: readonly number[], gain = 0.16) => {
-  for (const time of times) {
-    play(tick, at(section, time), gain, pan())
-  }
+play("warning", moments.refused, { gain: 0.45, room: 0.2 })
+play("apart", moments.swept[0], { gain: 0.75, room: 0.2 })
+for (const [i, time] of moments.labels.entries()) {
+  play("slap", time, { gain: 0.7, pan: i ? 0.4 : 0.1, room: 0.25, speed: i ? 0.8 : 1, peaks: true })
 }
 
-sectionOut("reveal", reveal.out)
-
-sectionIn("forecast", forecast.window)
-press("forecast", forecast.connectShopify, true)
-press("forecast", forecast.connectAmazon, true)
-play(pop, at("forecast", forecast.synced), 0.3)
-play(whoosh(0.3), at("forecast", forecast.restock), 0.25)
-ticks("forecast", forecast.rows)
-play(whoosh(0.5), at("forecast", forecast.zoom), 0.3)
-ticks("forecast", forecast.maths)
-play(chime, at("forecast", forecast.answer), 0.3, 0, 0.3)
-play(whoosh(0.6), at("forecast", forecast.season - 0.3), 0.35)
-play(glitch, at("forecast", forecast.runsOut), 0.2)
-play(thump, at("forecast", forecast.lost), 0.35)
-play(pop, at("forecast", forecast.orderBy), 0.3, -0.3)
-play(chime, at("forecast", forecast.arrives), 0.28, 0.3, 0.3)
-sectionOut("forecast", forecast.out)
-
-sectionIn("reorder", reorder.window)
-press("reorder", reorder.reorder, false)
-play(whoosh(0.35), at("reorder", reorder.reorder + 0.3), 0.3)
-ticks("reorder", reorder.lines)
-press("reorder", reorder.submit, true)
-play(whoosh(0.5), at("reorder", reorder.supplier), 0.35, 0.4)
-ticks("reorder", reorder.cartons)
-press("reorder", reorder.packed, true)
-sectionOut("reorder", reorder.out)
-
-sectionIn("amazon", amazon.window)
-ticks("amazon", amazon.steps, 0.18)
-for (const time of amazon.labels) {
-  play(pop, at("amazon", time), 0.2, pan())
+// The port: the cartons part, slide into their containers, and the first is lifted aboard.
+turn(sections.split.from, 0.3)
+around("port", sections.split.from, sections.split.to + 0.5, 0.13)
+play("apart", moments.parts, { gain: 0.5 })
+for (const [i, time] of moments.signs.entries()) {
+  play("pop", time + 0.05, { gain: 0.42, pan: (i - 1) * 0.5, room: 0.1 })
 }
-play(whoosh(0.5), at("amazon", amazon.split), 0.35)
-play(pop, at("amazon", amazon.fba), 0.3, -0.5)
-play(pop, at("amazon", amazon.awd), 0.3, 0)
-play(whoosh(0.5, false), at("amazon", amazon.reflow), 0.16)
-play(pop, at("amazon", amazon.offshore), 0.34, 0.5)
-play(shimmer, at("amazon", amazon.offshore), 0.2, 0.5, 0.25)
-play(whoosh(0.4, false), at("amazon", amazon.fees), 0.25)
-sectionOut("amazon", amazon.out)
-
-sectionIn("handoffs", handoffs.windows[0])
-for (const time of handoffs.windows.slice(1)) {
-  play(whoosh(0.3), at("handoffs", time), 0.22, pan())
+for (const [i, time] of moments.loads.entries()) {
+  play("apart", time - 0.2, { gain: 0.4, pan: (i - 1) * 0.5, speed: 0.9, length: 0.8, fade: [0.02, 0.3] })
 }
-play(shimmer, at("handoffs", handoffs.links), 0.18, 0, 0.2)
-play(whoosh(0.5), at("handoffs", handoffs.supplier), 0.3)
-ticks("handoffs", handoffs.checklist, 0.18)
-press("handoffs", handoffs.download, false)
-play(pop, at("handoffs", handoffs.download + 0.2), 0.3)
-play(whoosh(0.5), at("handoffs", handoffs.forwarder), 0.3)
-play(whoosh(0.5), at("handoffs", handoffs.buyer), 0.3)
-press("handoffs", handoffs.shipped, true)
-ticks("handoffs", handoffs.documents, 0.14)
-sectionOut("handoffs", handoffs.out)
+play("crane", moments.lifts - 0.1, { gain: 0.5, pan: -0.3, length: 1.6, fade: [0, 0.6] })
+play("land", sections.voyage.from, { gain: 0.5, speed: 0.85, room: 0.4, length: 1.6, fade: [0, 0.9] })
 
-sectionIn("agents", agents.panels)
-for (let t = agents.typing[0]; t < agents.typing[1]; t += 0.05 + random() * 0.05) {
-  play(key, at("agents", t), 0.18 + random() * 0.08, pan())
+// The voyage, and each update.
+around("sea", sections.voyage.from - 0.3, sections.voyage.to, 0.32)
+play("horn", sections.voyage.from + 0.6, { gain: 0.26, pan: 0.4, room: 0.4, length: 2.4, fade: [0.1, 1] })
+for (const [i, time] of moments.updates.entries()) {
+  play("message", time, { gain: 0.42, pan: -0.4, room: 0.2, speed: 1 + i * 0.06 })
 }
-play(whoosh(0.3), at("agents", agents.send), 0.3)
-agents.steps.forEach((time, i) => play(i === agents.steps.length - 1 ? chime : tick, at("agents", time), 0.2, 0, 0.15))
-for (const time of agents.partners) {
-  play(ping, at("agents", time), 0.26, pan(), 0.15)
-}
-sectionOut("agents", agents.out)
 
-// The recap cuts hit on the beat, and the logo sparkles as the final chord lands.
-for (const time of recap.cuts) {
-  play(whoosh(0.25, false), at("recap", time) - 0.12, 0.3)
-  play(thump, at("recap", time), 0.4)
-}
-// The outcome's chart swings in and chimes as it comes up fully stocked.
-play(whoosh(0.6), at("outcome", outcome.chart), 0.3)
-play(chime, at("outcome", outcome.stocked), 0.3, 0, 0.3)
+// A parcel on a doorstep, opened.
+turn(sections.doorstep.from, 0.3)
+play("parcel", moments.delivered, { gain: 0.6, room: 0.2, speed: 0.85, peaks: true })
+play("flaps", moments.opened - 0.05, { gain: 0.5, speed: 1.15 })
+play("glow", moments.opened + 0.1, { gain: 0.28, room: 0.3 })
 
-// The logo lands, the line and the call to action arrive, and the final chord sparkles.
-play(shimmer, at("end", end.logo), 0.3, 0, 0.35)
-play(whoosh(0.4), at("end", end.tagline), 0.2)
-play(pop, at("end", end.cta), 0.3)
-play(shimmer, at("end", end.final), 0.25, 0, 0.35)
+// Sales come down as coins, and each cost takes its share of them away.
+turn(sections.profit.from, 0.26)
+play("poured", sections.profit.from + 0.1, { gain: 0.5, fade: [0.02, 0.3] })
+for (const time of moments.costs) {
+  play("swept", time, { gain: 0.44, pan: 0.4, speed: vary(0.1) })
+}
+play("gathered", moments.kept - 0.1, { gain: 0.36, room: 0.3 })
+play("glow", moments.kept - 0.1, { gain: 0.36, room: 0.3 })
+
+// The agents land on the desk and join the screen. One is asked, and what it does comes up on its word.
+turn(sections.agents.from, 0.3)
+for (const [i, time] of moments.named.entries()) {
+  play("tile", time, { gain: 0.56, pan: i - 0.5, room: 0.2, speed: 0.92 + i * 0.05 })
+}
+play("power", moments.named[1] + 0.35, { gain: 0.34, room: 0.3, peaks: true })
+play("typing", moments.asked[0], {
+  gain: 0.48,
+  length: moments.asked[1] - moments.asked[0] - 0.2,
+  fade: [0.02, 0.1]
+})
+play("click", moments.asked[1], { gain: 0.36, peaks: true })
+play("panel", moments.plan - 0.2, { gain: 0.36, length: 0.8, fade: [0, 0.4] })
+for (let i = 0; i < 6; i++) {
+  play("pop", moments.plan + 0.02 + i * 0.1, { gain: 0.2, pan: ((i % 3) - 1) * 0.3, speed: 0.95 + i * 0.04 })
+}
+for (const [i, time] of [moments.order, moments.ship, moments.ship + 0.22].entries()) {
+  play("check", time, { gain: 0.36, pan: (i - 1) * 0.3, room: 0.2, speed: 1 + i * 0.06 })
+}
+
+// Back to every shelf, kept full, and the logo.
+play("bloom", sections.stocked.from, { gain: 0.4, fade: [0.05, 0.6] })
+around("warehouse", sections.stocked.from, sections.stocked.to, 0.14)
+many(16, [sections.stocked.from + 0.2, sections.stocked.to - 0.6], (time) =>
+  play("placed", time, { gain: 0.15, pan: side(), speed: vary(0.15) })
+)
+play("land", moments.landsAgain, { gain: 0.9, room: 0.5 })
+play("bloom", moments.landsAgain + 0.05, { gain: 0.3, fade: [0.05, 0.6] })
+play("glow", moments.handled, { gain: 0.32, room: 0.4 })
+play("pop", moments.join, { gain: 0.4, room: 0.1 })
+play("pop", moments.address, { gain: 0.4, room: 0.1, speed: 1.12 })
 
 mix(out, reverb(sends, 0.8, 0.4), 0.8)
 master(out, 0.8)

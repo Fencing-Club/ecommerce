@@ -118,15 +118,16 @@ Their parts live in `src/components/marketing/`:
 
 ## Assets
 
-The film, the ad's web mix at 1080p and 30 fps, is in the `copacker-media` R2 bucket, named for the first 8 characters
-of its SHA-256 (`film-924d480a.mp4`), and `film-dialog.tsx` plays it from `https://media.copacker.ai/`.
-`apps/copacker/public/marketing/` holds its poster and the social image, both from the ad's end card. After re-rendering
-the ad (see [Video](../../video/docs/README.md)), export them again from `apps/video`:
+The film, at 1080p and 60 fps with its sound at -14 LUFS, is in the `copacker-media` R2 bucket, named for the first 8
+characters of its SHA-256 (`film-8d8a1b1d.mp4`), and `film-dialog.tsx` plays it from `https://media.copacker.ai/`.
+`apps/copacker/public/marketing/` holds its poster and the social image, both from the film's end card. After rendering
+the film to `out/copacker.mp4` and its levelled mix to `out/mix.wav` (see [Video](../../video/docs/README.md#delivery)),
+export them again from `apps/video`:
 
 ```sh
-pnpm exec remotion ffmpeg -y -i out/copacker-web.mp4 -r 30 -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart out/film.mp4
-pnpm exec remotion ffmpeg -y -ss 101.2 -i out/copacker-web.mp4 -frames:v 1 -vf scale=1280:-2 -q:v 3 ../copacker/public/marketing/film.jpg
-pnpm exec remotion ffmpeg -y -ss 101.2 -i out/copacker-web.mp4 -frames:v 1 -vf crop=1920:1008:0:36,scale=1200:630 -q:v 3 ../copacker/public/marketing/og.jpg
+pnpm exec remotion ffmpeg -y -i out/copacker.mp4 -i out/mix.wav -map 0:v -map 1:a -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart out/film.mp4
+pnpm exec remotion ffmpeg -y -ss 142 -i out/copacker.mp4 -frames:v 1 -vf scale=1280:-2 -q:v 3 ../copacker/public/marketing/film.jpg
+pnpm exec remotion ffmpeg -y -ss 142 -i out/copacker.mp4 -frames:v 1 -vf crop=1920:1008:0:36,scale=1200:630 -q:v 3 ../copacker/public/marketing/og.jpg
 ```
 
 Then upload the new cut under its own hash and point `film-dialog.tsx` at it. A new name means no cache holds an old
