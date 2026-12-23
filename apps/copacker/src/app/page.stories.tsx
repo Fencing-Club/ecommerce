@@ -40,7 +40,7 @@ const meta = preview.meta({
 export const SignedOut = meta.story({
   play: async ({ canvas }) => {
     const main = canvas.getByRole("main")
-    await expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent("Restocking, handled.")
+    await expect(within(main).getByRole("heading", { level: 1, name: "Restock FBA in fewer steps." })).toBeVisible()
     await expect(within(main).getByRole("heading", { level: 2, name: "Get early access." })).toBeInTheDocument()
   }
 })

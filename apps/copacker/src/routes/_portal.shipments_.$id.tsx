@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router"
 import Page from "@/app/(portal)/shipments/[id]/page"
 import { readShipment } from "@/shipment-page.functions"
-import { PortalPage, PortalRouteError, pageHead } from "./-page-route"
+import { pageHead } from "./-page-options"
+import { PortalPage, PortalRouteError } from "./-portal-page"
 
 export const Route = createFileRoute("/_portal/shipments_/$id")({
   loader: ({ params }) => readShipment({ data: { id: params.id } }),

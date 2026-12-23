@@ -82,10 +82,10 @@ export function Legal({
     timeZone: "UTC"
   })
   return (
-    <Site tone="light">
+    <Site>
       <main
         id="main-content"
-        className="mx-auto max-w-6xl px-6 pt-16 pb-28 sm:pt-24 sm:pb-36 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-20"
+        className="mx-auto max-w-6xl px-6 pt-32 pb-28 sm:pt-42 sm:pb-36 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-20"
       >
         <nav aria-label={t("contents")} className="sticky top-24 hidden self-start lg:block">
           <p className="mb-4 text-sm font-medium">{t("contents")}</p>

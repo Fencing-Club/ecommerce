@@ -157,6 +157,7 @@ describe("the maintenance flag", () => {
 describe("what maintenance closes", () => {
   it("keeps the marketing site, its forms and its files up", () => {
     const open = [
+      "/suppliers",
       "/privacy",
       "/terms",
       "/contact",

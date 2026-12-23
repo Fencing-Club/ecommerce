@@ -1,271 +1,268 @@
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@buildkitgg/shadcn"
-import { useFormatter, useTranslations } from "use-intl"
+import { Bot, CalendarClock, ChartColumn, ClipboardList, PackageSearch, RefreshCw, Route, Split } from "lucide-react"
+import { useTranslations } from "use-intl"
 import { cn } from "@/lib/utils"
 import { Agents } from "./agents"
-import { Connect } from "./connect"
-import { DotField } from "./dot-field"
+import { orderNumber, orderNumberInText, people, useDemo } from "./demo"
+import { Faq } from "./faq"
 import { Film } from "./film"
+import { Hero, HeroCard, HeroDate } from "./hero"
 import { Journey } from "./journey"
-import { RestockShot } from "./mockups"
-import { Planner } from "./planner"
-import { Scaled } from "./scaled"
-import { Signup } from "./signup"
-import { JoinWaitlist, Site } from "./site"
-import { lift, lit, quiet, rise, stage } from "./site-styles"
-import "./stylesheet"
-import { Tilt } from "./tilt"
+import { Arrow, Chip, ProductLine, Say, Ticks } from "./parts"
+import { usePrepFiles } from "./prep-files"
+import { Reporting } from "./profit"
+import { PurchaseOrders } from "./purchase-orders"
+import { RestockPlan } from "./restock-plan"
+import { Site } from "./site"
+import { WaitlistLink } from "./site-links"
+import { cta, ctaQuiet, half, halfPicture, halves } from "./site-styles"
+import { SplitShipments } from "./split-shipments"
+import { StockSync } from "./stock-sync"
+import { Stores } from "./store-marks"
+import { Tour } from "./tour"
+import { Waitlist } from "./waitlist"
 
-// The marketing page anyone signed out sees at /. It's set on warm paper, with dark stages set into it: the hero, where
-// the mess a restock makes settles into order, and the diagrams of the handoffs and agents. The product shots are the
-// app's own components with demo data (./mockups). Teams are let in a few at a time, so it asks only for a place on the waitlist.
+// The marketing page anyone signed out sees at /, for sellers: what Copacker does, then each job with the part of the
+// app that does it. Suppliers have their own (./suppliers).
 
-// A product shot: the app window in a thin glass bezel. The caption is for screen readers.
-function Shot({
-  width,
-  height,
-  caption,
-  className,
-  children
-}: {
-  width: number
-  height: number
-  caption: string
-  className?: string
-  children: React.ReactNode
-}) {
+// The order the page follows, ready for its supplier.
+function OrderCard() {
+  const t = useTranslations("marketing")
+  const { units, money } = useDemo()
+  const files = usePrepFiles()
   return (
-    <figure className={cn("relative", className)}>
-      <div className="rounded-[1.25rem] bg-white/[0.08] p-1.5 shadow-[0_0_0_1px_rgb(255_255_255/0.12),0_0_0_2px_rgb(0_0_0/0.04),0_50px_120px_-40px_rgb(40_20_5/0.55)]">
-        {/* A picture of the app: the caption describes it, so its controls stay out of reach of keyboards and screen
-            readers. */}
-        <div aria-hidden inert className="overflow-hidden rounded-[0.875rem]">
-          <Scaled width={width} height={height}>
-            {children}
-          </Scaled>
-        </div>
-      </div>
-      <figcaption className="sr-only">{caption}</figcaption>
-    </figure>
-  )
-}
-
-// The headline's two halves rise in one after the other, and the second is lit.
-const firstWords = (chunks: React.ReactNode) => (
-  <span className={cn("inline-block", lift)} style={{ animationDelay: "150ms" }}>
-    {chunks}
-  </span>
-)
-const secondWords = (chunks: React.ReactNode) => (
-  <span className={cn("inline-block", lift, lit)} style={{ animationDelay: "320ms" }}>
-    {chunks}
-  </span>
-)
-
-// The hero's stage ends partway down the product shot, which carries on over the paper below. The shot's overhang is a
-// share of its width, as margins and padding in percent are, so the space kept for it below matches at any size.
-function Hero() {
-  const t = useTranslations("marketing.hero")
-  const format = useFormatter()
-  const dollars = (value: number) =>
-    format.number(value, { style: "currency", currency: "USD", maximumFractionDigits: 0 })
-  return (
-    <section className="relative -mt-16">
-      <div
-        data-tone="dark"
-        className={cn(stage, "relative isolate flow-root rounded-b-[2rem] pt-16 sm:rounded-b-[3rem]")}
-      >
-        <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden rounded-b-[inherit]">
-          <DotField className="[mask-image:linear-gradient(to_bottom,black_30%,transparent_72%)]" />
-          <div className="absolute inset-x-0 bottom-0 h-3/4 bg-[radial-gradient(ellipse_50%_60%_at_50%_100%,rgb(255_122_46/0.32),rgb(255_122_46/0.08)_55%,transparent)]" />
-        </div>
-        <div className="relative mx-auto flex max-w-5xl flex-col items-center px-6 pt-28 text-center sm:pt-36">
-          {/* A soft, wide shade behind the words, so they read clearly over the points. */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -inset-x-56 -top-8 -bottom-40 -z-10 bg-[radial-gradient(closest-side,oklch(0.145_0_0/0.65),oklch(0.145_0_0/0.5)_35%,oklch(0.145_0_0/0.25)_65%,oklch(0.145_0_0/0.08)_85%,transparent)]"
-          />
-          <h1 className="text-[clamp(3.5rem,11vw,8rem)] leading-[0.92] font-semibold tracking-[-0.055em] urdu:pb-[0.25em] urdu:leading-[1.6] urdu:tracking-normal">
-            {t.rich("title", { first: firstWords, second: secondWords })}
-          </h1>
-          <p
-            className={cn("mt-8 max-w-2xl text-lg text-pretty text-white/65 sm:text-xl", lift)}
-            style={{ animationDelay: "520ms" }}
-          >
-            {t("text")}
-          </p>
-          <div
-            className={cn("mt-10 flex flex-wrap items-center justify-center gap-3", rise)}
-            style={{ animationDelay: "680ms" }}
-          >
-            <JoinWaitlist />
-            <Film />
-          </div>
-        </div>
-        <div className={cn("mx-auto max-w-6xl px-6 pt-20 sm:pt-24", rise)} style={{ animationDelay: "900ms" }}>
-          <div className="-mb-[27%]">
-            <Tilt>
-              <Shot
-                width={1280}
-                height={800}
-                caption={t("shotCaption", { cost: dollars(15_090), lost: dollars(18_340) })}
-              >
-                <RestockShot />
-              </Shot>
-            </Tilt>
-          </div>
-        </div>
-      </div>
-      <div aria-hidden className="mx-auto max-w-6xl px-6">
-        <div className="pt-[27%]" />
-      </div>
-    </section>
-  )
-}
-
-function Section({
-  id,
-  title,
-  text,
-  children
-}: {
-  id: string
-  title: string
-  text: string
-  children: React.ReactNode
-}) {
-  return (
-    <section id={id} aria-labelledby={`${id}-title`} className="mx-auto max-w-6xl scroll-mt-16 px-6 py-28 sm:py-36">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-end lg:gap-16">
-        <h2
-          id={`${id}-title`}
-          className="text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.04em] text-balance urdu:leading-[1.6] urdu:tracking-normal"
-        >
-          {title}
-        </h2>
-        <p className={cn("text-lg text-pretty", quiet)}>{text}</p>
-      </div>
-      <div className="mt-16 sm:mt-20">{children}</div>
-    </section>
-  )
-}
-
-// A dark stage set into the paper, lit warm from above over a faint grid.
-function Island({ className, children }: { className?: string; children: React.ReactNode }) {
-  return (
-    <div
-      data-tone="dark"
-      className={cn(stage, "relative isolate mx-2 overflow-hidden rounded-[2rem] sm:mx-3 sm:rounded-[3rem]", className)}
-    >
-      <div aria-hidden className="absolute inset-0 -z-10">
-        <div className="absolute -top-80 left-1/2 h-[64rem] w-[90rem] -translate-x-1/2 bg-[radial-gradient(closest-side,rgb(255_122_46/0.14),transparent)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(rgb(255_255_255/0.035)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.035)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_75%_55%_at_50%_35%,black,transparent)] bg-[size:4rem_4rem]" />
-      </div>
-      {children}
-    </div>
-  )
-}
-
-// The questions the FAQ answers, each a key under marketing.faq.questions with its question and answer.
-const questions = [
-  "cost",
-  "stores",
-  "warehouse",
-  "locations",
-  "tracking",
-  "forwarders",
-  "suppliers",
-  "awd",
-  "documents",
-  "mcp",
-  "cli"
-] as const
-
-function Faq() {
-  const t = useTranslations("marketing.faq")
-  return (
-    <section id="faq" aria-labelledby="faq-title" className="mx-auto max-w-6xl scroll-mt-16 px-6 py-28 sm:py-36">
-      <div className="grid gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-16">
-        <h2
-          id="faq-title"
-          className="text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.02] font-semibold tracking-[-0.04em] urdu:leading-[1.6] urdu:tracking-normal"
-        >
-          {t("title")}
-        </h2>
-        {/* All closed to start, so people open the ones they care about. Closed answers stay in the page, hidden
-            until found, so find in page and search engines still reach them. Each answer is a group, not a region,
-            so eleven of them don't each become a landmark for screen readers. */}
-        <Accordion multiple className="border-t border-foreground/10">
-          {questions.map((question) => (
-            <AccordionItem key={question} value={question} className="border-b border-foreground/10">
-              <AccordionTrigger className="gap-6 py-6 text-lg font-medium tracking-[-0.01em] transition-colors hover:text-foreground/70 hover:no-underline **:data-[slot=accordion-trigger-icon]:mt-1 **:data-[slot=accordion-trigger-icon]:size-5">
-                {t(`questions.${question}.question`)}
-              </AccordionTrigger>
-              <AccordionContent
-                hiddenUntilFound
-                // Base UI's panel is a div, and a labelled group is the role it needs, which no tag has.
-                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-                role="group"
-                className={cn("max-w-[60ch] pb-7 text-base text-pretty", quiet)}
-              >
-                {t(`questions.${question}.answer`)}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </div>
-    </section>
-  )
-}
-
-// The close: the waitlist on an orange stage, rather than the hero again. Every call to join links here.
-function Closing() {
-  return (
-    <section
-      id="waitlist"
-      data-tone="dark"
-      aria-labelledby="signup-title"
-      className="dark relative isolate mx-2 scroll-mt-20 overflow-hidden rounded-[2rem] bg-orange-700 py-24 text-white [color-scheme:dark] sm:mx-3 sm:rounded-[3rem] sm:py-32"
-    >
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_80%_at_0%_0%,var(--color-orange-600),transparent_70%),radial-gradient(ellipse_70%_60%_at_100%_100%,#7a1f00,transparent_70%),radial-gradient(ellipse_60%_60%_at_100%_0%,var(--color-orange-800),transparent_70%)]"
+    <HeroCard spot="order">
+      <p className="flex items-center justify-between gap-3">
+        <span className="text-[20px] font-medium tracking-[-0.03em]">{orderNumber}</span>
+        <Chip tone="good">{t("hero.labelsReady")}</Chip>
+      </p>
+      <p className="mt-0.5 mb-4 flex items-center gap-2 text-[15px] text-(--soft)">
+        {people.supplier}
+        <Arrow className="w-[17px]" />
+        Amazon FBA
+      </p>
+      <ProductLine
+        detail={t("demo.unitsAt", { units: units(1200), price: money(7.2, 2) })}
+        end={money(8640)}
+        className="-mx-1.5 rounded-xl bg-(--steel) p-3"
       />
-      <div className="mx-auto max-w-6xl px-6">
-        <Signup />
-      </div>
-    </section>
+      <Ticks
+        rows={[...files, { label: t("papers.commercialInvoice"), note: t("demo.attached") }]}
+        className="mt-4 max-[861px]:text-[15px]"
+        rowClassName="max-[861px]:gap-2"
+        // Each file ticks off as the card lands.
+        tickClassName="motion-safe:animate-in motion-safe:zoom-in-0 motion-safe:duration-500 motion-safe:ease-(--out) motion-safe:fill-mode-both motion-safe:[animation-delay:calc(0.55s+var(--row)*0.09s)]"
+        noteClassName="max-[861px]:text-[14px]"
+      />
+    </HeroCard>
+  )
+}
+
+function TripCard() {
+  const t = useTranslations("marketing.hero")
+  const { day } = useDemo()
+  const stops = [
+    { name: t("stops.ordered"), date: day(9, 2), done: true },
+    { name: t("stops.packed"), date: day(9, 6), done: true },
+    { name: t("stops.inTransit"), date: day(9, 9), done: true },
+    { name: t("stops.due"), date: day(10, 2), done: false }
+  ]
+  return (
+    <HeroCard spot="trip">
+      <p className="flex items-center justify-between gap-3 text-[15px]">
+        <span className="text-(--soft)">{t("route")}</span>
+        <Chip>{t("stops.inTransit")}</Chip>
+      </p>
+      <p className="mt-0.5 flex items-center gap-2 text-[21px] font-medium tracking-[-0.03em]">
+        Shenzhen
+        <Arrow className="w-5 text-(--soft)" />
+        Long Beach
+      </p>
+      <ol className="mt-3.5 grid grid-cols-4 gap-1 text-[13.5px] leading-[1.35] tracking-[-0.02em] max-[381px]:grid-cols-2 max-[381px]:gap-y-3">
+        {stops.map(({ name, date, done }, index) => (
+          <li key={name}>
+            <span aria-hidden className="mb-[9px] block h-1.5 overflow-hidden rounded-[3px] bg-(--mid)">
+              {done && (
+                <span
+                  style={{ animationDelay: `${1 + index * 0.25}s` }}
+                  className="block h-full origin-left rounded-[3px] bg-(--orange) motion-safe:animate-fill rtl:origin-right"
+                />
+              )}
+            </span>
+            <span className="block font-medium">{name}</span>
+            <span className="text-(--soft)">{date}</span>
+          </li>
+        ))}
+      </ol>
+    </HeroCard>
   )
 }
 
 export function Landing() {
   const t = useTranslations("marketing")
+  const { day, units } = useDemo()
+  const pickup = t("agents.pickup", { date: day(9, 7) })
   return (
-    <>
-      <Site>
-        <main id="main-content">
-          <Hero />
-          <Section id="forecast" title={t("forecast.title")} text={t("forecast.text")}>
-            <div className="relative isolate">
-              <div
-                aria-hidden
-                className="absolute -inset-x-24 -inset-y-20 -z-10 bg-[radial-gradient(closest-side,rgb(255_122_46/0.13),transparent)]"
-              />
-              <Planner />
+    <Site page="sellers">
+      <main id="main-content">
+        <Hero
+          turns={[t("hero.turns.restock"), t("hero.turns.sync"), t("hero.turns.plan"), t("hero.turns.ship")]}
+          end={t("hero.end")}
+          text={t("hero.text")}
+          alt={t("hero.picture", { buyer: people.seller })}
+          actions={
+            <>
+              <WaitlistLink from="sellers" className={cta}>
+                {t("site.joinWaitlist")}
+              </WaitlistLink>
+              <Film className={cn(cta, ctaQuiet)} />
+            </>
+          }
+        >
+          <HeroDate label={t("hero.reorderBy")} date={day(9, 2)} detail={units(1200)} />
+          <OrderCard />
+          <TripCard />
+        </Hero>
+        <Stores />
+        <Tour
+          title={t("tour.sellers.title")}
+          jobs={[
+            {
+              icon: ClipboardList,
+              name: t("topics.purchaseOrders"),
+              text: t("tour.sellers.purchaseOrders"),
+              section: "purchase-orders"
+            },
+            { icon: Route, name: t("topics.orderTracking"), text: t("tour.sellers.tracking"), section: "tracking" },
+            { icon: Split, name: t("topics.splitShipments"), text: t("tour.sellers.split"), section: "split" },
+            {
+              icon: RefreshCw,
+              name: t("topics.inventorySync"),
+              text: t("tour.sellers.inventory"),
+              section: "inventory"
+            },
+            {
+              icon: CalendarClock,
+              name: t("topics.restocking"),
+              text: t("tour.sellers.restocking"),
+              section: "restocking"
+            },
+            { icon: ChartColumn, name: t("topics.reporting"), text: t("tour.sellers.reporting"), section: "reporting" },
+            { icon: Bot, name: t("topics.mcp"), text: t("tour.sellers.mcp"), section: "mcp" },
+            {
+              icon: PackageSearch,
+              name: t("topics.packingChecks"),
+              text: t("tour.sellers.packingChecks"),
+              section: "packing-checks"
+            }
+          ]}
+          screens={(["po-seller", "restock", "overview"] as const).map((image) => ({
+            image,
+            name: t(`tour.screens.${image}.name`),
+            caption: t(`tour.screens.${image}.caption`),
+            alt: t(`tour.screens.${image}.alt`)
+          }))}
+        />
+        <PurchaseOrders />
+        <Journey audience="sellers" />
+        <SplitShipments />
+        <div className={halves}>
+          <section id="inventory" aria-labelledby="inventory-title" className={half}>
+            <Say
+              id="inventory"
+              topic={t("topics.inventorySync")}
+              title={t("stock.title")}
+              text={[t("stock.text"), t("stock.more")]}
+              size="half"
+              className="max-[861px]:px-1"
+            />
+            <div className={halfPicture}>
+              <StockSync />
             </div>
-          </Section>
-          <Journey />
-          <Island>
-            <Section id="agents" title={t("agents.title")} text={t("agents.text")}>
-              <Agents />
-              <div className="mt-20 sm:mt-24">
-                <Connect />
-              </div>
-            </Section>
-          </Island>
-          <Faq />
-          <Closing />
-        </main>
-      </Site>
-    </>
+          </section>
+          <section id="restocking" aria-labelledby="restocking-title" className={half}>
+            <Say
+              id="restocking"
+              topic={t("topics.restocking")}
+              title={t("plan.title")}
+              text={[t("plan.text"), t("plan.more")]}
+              size="half"
+              className="max-[861px]:px-1"
+            />
+            <div className={halfPicture}>
+              <RestockPlan />
+            </div>
+          </section>
+        </div>
+        <Reporting />
+        <Agents
+          title={t("agents.sellers.title")}
+          text={t("agents.sellers.text")}
+          talk={{
+            ask: t("agents.sellers.ask"),
+            steps: [
+              t("agents.sellers.steps.checked"),
+              t("agents.sellers.steps.drafted", { number: orderNumberInText, count: 1200 }),
+              t("agents.sellers.steps.planned")
+            ],
+            partners: [
+              {
+                role: t("agents.roles.supplier"),
+                name: people.supplier,
+                says: t("agents.sellers.supplier", { count: 75 })
+              },
+              {
+                role: t("agents.roles.forwarder"),
+                name: people.forwarder,
+                says: t("agents.forwarder", { date: day(9, 7, "long") })
+              }
+            ],
+            messages: [
+              { party: "yours", sends: true, text: t("agents.checkStock") },
+              { party: "yours", sends: false, text: units(1600), step: 0 },
+              {
+                party: "yours",
+                sends: true,
+                text: orderNumber,
+                step: 1,
+                status: { text: t("agents.status.draft"), settled: false }
+              },
+              {
+                party: "first",
+                sends: false,
+                text: orderNumber,
+                status: { text: t("agents.status.ordered"), settled: false }
+              },
+              {
+                party: "first",
+                sends: true,
+                text: t("papers.packingList"),
+                says: true,
+                status: { text: t("agents.status.packed"), settled: true }
+              },
+              { party: "yours", sends: false, text: t("demo.cartons", { count: 75 }), step: 2 },
+              { party: "second", sends: false, text: t("agents.shipment") },
+              { party: "second", sends: true, text: pickup, says: true, status: { text: pickup, settled: true } },
+              { party: "yours", sends: false, text: pickup }
+            ]
+          }}
+          cli={{
+            title: t("connect.sellers.title"),
+            text: t("connect.sellers.text"),
+            commands: ["copacker inventory list --json", "copacker report restock --json"]
+          }}
+        />
+        <Faq
+          page="sellers"
+          title={t("faq.sellers.title")}
+          questions={(
+            ["stores", "reorders", "supplierFiles", "accounts", "forwarders", "warehouse", "awd", "cost"] as const
+          ).map((key) => ({
+            question: t(`faq.sellers.questions.${key}.question`),
+            answer: t(`faq.sellers.questions.${key}.answer`)
+          }))}
+        />
+        <Waitlist suggested="seller" />
+      </main>
+    </Site>
   )
 }

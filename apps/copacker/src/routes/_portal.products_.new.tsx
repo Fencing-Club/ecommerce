@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router"
 import Page from "@/app/(portal)/products/new/page"
 import { readNewProduct } from "@/workspace.functions"
-import { PortalPage, PortalRouteError, pageHead } from "./-page-route"
+import { pageHead } from "./-page-options"
+import { PortalPage, PortalRouteError } from "./-portal-page"
 
 export const Route = createFileRoute("/_portal/products_/new")({
   loader: () => readNewProduct(),

@@ -5,6 +5,7 @@ import { expect, test } from "../fixtures"
 // everything, so this is a floor, not a pass.
 const pages = [
   { name: "landing", path: "/" },
+  { name: "suppliers", path: "/suppliers" },
   { name: "contact", path: "/contact" },
   { name: "privacy", path: "/privacy" },
   { name: "terms", path: "/terms" },

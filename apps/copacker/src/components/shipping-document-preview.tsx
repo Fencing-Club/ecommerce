@@ -29,7 +29,6 @@ import {
 import { ChevronDown, Download, ZoomIn, ZoomOut } from "lucide-react"
 import { useEffect, useId, useState } from "react"
 import { useLocale, useTranslations } from "use-intl"
-import { renderShippingDocument, ShippingPdf } from "@/documents/shipping-pdf"
 import { localeNames } from "@/i18n/locales"
 import { readPdfPages, type PagePreview } from "@/lib/pdf-preview"
 
@@ -45,12 +44,14 @@ type Props = {
   downloadPacket?: (settings: DocumentSettings) => Promise<void>
 }
 
+// The PDF writer and its fonts' code are large, so they load with the first preview, while it says it's preparing.
 async function renderShippingPdf(
   data: ShippingDocumentData,
   kind: DocumentKind,
   settings: DocumentSettings,
   shipments?: ShippingDocumentData[]
 ) {
+  const { renderShippingDocument, ShippingPdf } = await import("@/documents/shipping-pdf")
   return renderShippingDocument(<ShippingPdf data={data} kind={kind} settings={settings} shipments={shipments} />)
 }
 

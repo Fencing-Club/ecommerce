@@ -4,8 +4,7 @@ import { useTranslations } from "use-intl"
 import { DialogContent } from "@/components/overlay-content"
 
 // The film, played in a dialog, which ./film loads once the page is idle. It's served from the copacker-media R2
-// bucket, loads only once it's opened, and has its captions burned in. Closing it puts focus back on the button that
-// opened it (`returnTo`).
+// bucket and loads only once it's opened. Closing it puts focus back on the button that opened it (`returnTo`).
 export function FilmDialog({
   open,
   onOpenChange,
@@ -26,7 +25,7 @@ export function FilmDialog({
         className="dark gap-0 overflow-hidden rounded-2xl bg-black p-0 ring-white/15 sm:max-w-5xl"
       >
         <DialogTitle className="sr-only">{t("title")}</DialogTitle>
-        {/* The captions are part of the picture, so there's no separate track. */}
+        {/* The film shows its main points in words, but not every line it speaks, and it has no captions yet. */}
         {/* oxlint-disable-next-line jsx-a11y/media-has-caption */}
         <video
           aria-label={t("title")}

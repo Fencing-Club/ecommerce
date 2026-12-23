@@ -1,25 +1,58 @@
 {
   "metadata": {
-    "title": "Copacker: Restocking, handled",
-    "description": "Forecast your inventory, send purchase orders just in time so you don’t run out, and handle the handoffs to your forwarder, Amazon FBA and AWD, with every label and document made for you."
+    "title": "Copacker: Restock FBA in fewer steps",
+    "description": "Turn a purchase order into Amazon shipments. Copacker prepares the labels, syncs stock across your stores and shows you when to reorder."
   },
   "site": {
     "joinWaitlist": "Join the waitlist",
+    "sellers": "Sellers",
+    "suppliers": "Suppliers",
     "contact": "Contact",
+    "menu": "Menu",
+    "home": "Copacker home",
     "mainNav": "Main",
-    "sections": {
-      "forecast": "Forecast",
-      "handoffs": "Handoffs",
-      "agents": "Agents",
-      "faq": "FAQ"
-    },
     "footer": {
-      "product": "Product",
-      "company": "Company",
-      "tagline": "Forecasting, purchase orders and logistics, in one place.",
+      "label": "Footer",
       "privacy": "Privacy",
-      "terms": "Terms"
+      "terms": "Terms",
+      "packed": "{count, number} of {total, number} packed",
+      "packedIn": "Packed in {count, plural, one {# second} other {# seconds}}.",
+      "unpack": "Unpack"
     }
+  },
+  "topics": {
+    "purchaseOrders": "Purchase orders",
+    "orderTracking": "Order tracking",
+    "splitShipments": "Split shipments",
+    "inventorySync": "Inventory sync",
+    "restocking": "Restocking",
+    "reporting": "Reporting",
+    "mcp": "MCP & CLI",
+    "packingChecks": "Packing list checks",
+    "catalogs": "Catalogs",
+    "catalogPricing": "Catalog pricing",
+    "buyerOrders": "Buyer orders",
+    "amazonPaperwork": "Amazon paperwork",
+    "freightHandoffs": "Freight handoffs",
+    "inventory": "Inventory",
+    "orders": "Orders",
+    "amazonPrep": "Amazon prep",
+    "freight": "Freight"
+  },
+  "demo": {
+    "units": "{count, plural, one {# unit} other {# units}}",
+    "cartons": "{count, plural, one {# carton} other {# cartons}}",
+    "to": "to",
+    "variant": "Ember orange, 750 ml",
+    "unitsAt": "{units} at {price}",
+    "attached": "Attached",
+    "perPallet": "{count, number} per pallet",
+    "fromCarrier": "From carrier",
+    "fromAgl": "From AGL"
+  },
+  "motion": {
+    "play": "Play the animation",
+    "pause": "Pause the animation"
   },
   "film": {
     "watch": "Watch the video",
@@ -29,279 +62,615 @@
     "copy": "Copy",
     "copied": "Copied"
   },
-  "signup": {
-    "title": "Get early access.",
-    "text": "We’re letting teams in a few at a time. Leave your email and we’ll write when your spot opens.",
-    "done": "You’re on the waitlist.",
-    "email": "Email",
-    "placeholder": "you@company.com",
-    "subscribe": "Join",
-    "subscribing": "Joining",
-    "failed": "Couldn’t sign you up. Try again in a moment."
-  },
   "hero": {
-    "title": "<first>Restocking,</first> <second>handled.</second>",
-    "text": "Copacker forecasts your inventory, sends purchase orders just in time so you don’t run out, and handles the handoffs to your forwarder, Amazon FBA and AWD, with every label and document made for you.",
-    "shotCaption": "Copacker’s Restock page: two products from Shenzhen Metalworks to reorder, with order quantities, a {cost} estimated cost, and about {lost} in sales at risk before reorders arrive."
+    "play": "Play headline",
+    "pause": "Pause headline",
+    "turns": {
+      "restock": "Restock FBA",
+      "sync": "Sync inventory",
+      "plan": "Plan reorders",
+      "ship": "Manage shipments"
+    },
+    "end": "in fewer steps.",
+    "text": "Turn a purchase order into Amazon shipments. Copacker prepares the labels, syncs stock across your stores and shows you when to reorder.",
+    "picture": "Cartons with Amazon FBA labels, packed for {buyer}",
+    "labelsReady": "Labels ready",
+    "reorderBy": "Reorder by",
+    "route": "Shipment route",
+    "stops": {
+      "ordered": "Ordered",
+      "packed": "Packed",
+      "inTransit": "In transit",
+      "due": "Due at FBA"
+    }
   },
-  "forecast": {
-    "title": "Know when to reorder.",
-    "text": "Copacker forecasts every product from your Amazon, Shopify and eBay sales, and works back from your supplier’s lead time to the day you need to order."
+  "stores": {
+    "label": "Sell across Amazon, Shopify and eBay. Walmart is coming soon.",
+    "sellAcross": "Sell across",
+    "comingSoon": "Coming soon"
   },
-  "agents": {
-    "title": "Built for AI agents.",
-    "text": "Copacker’s MCP server works with any agent, so yours can plan, order and ship right alongside you. Your partners’ agents post their updates too."
-  },
-  "faq": {
-    "title": "Questions",
-    "questions": {
-      "cost": {
-        "question": "What does Copacker cost?",
-        "answer": "Nothing during early access. There are no paid plans, and joining the waitlist doesn’t ask for a card."
+  "tour": {
+    "label": "Screens in Copacker",
+    "sellers": {
+      "title": "What Copacker does for sellers",
+      "purchaseOrders": "Send your supplier an order, with the packing instructions and Amazon labels included.",
+      "tracking": "Follow each order from the factory to Amazon, with its documents attached.",
+      "split": "Send one order to Amazon and your own warehouse.",
+      "inventory": "Keep stock counts up to date on Amazon, Shopify and eBay.",
+      "restocking": "See what to reorder, how much and by when.",
+      "reporting": "Compare gross profit by channel after fees, freight and ads.",
+      "mcp": "Ask your agent to check stock and draft purchase orders.",
+      "packingChecks": "Catch wrong quantities and overweight cartons before you book freight."
+    },
+    "suppliers": {
+      "title": "What Copacker does for suppliers",
+      "catalogs": "Show buyers your products, stock and wholesale prices.",
+      "pricing": "Give a buyer a discount, or set a price for one product.",
+      "orders": "Confirm quantities, set a ready date and track each delivery.",
+      "amazon": "Print the packing list and the unit, carton and pallet labels.",
+      "freight": "Share the invoice, packing list and labels with your forwarder.",
+      "mcp": "Ask your agent to get an order ready for pickup."
+    },
+    "screens": {
+      "po-seller": {
+        "name": "Purchase order",
+        "caption": "Products, costs, shipments and documents, all on one order.",
+        "alt": "A purchase order in Copacker: 3,180 units from Shenzhen Metalworks to Amazon FBA, with its products, costs, shipments and documents"
       },
-      "stores": {
-        "question": "Which stores does it work with?",
-        "answer": "Amazon, Shopify and eBay. Copacker reads your sales and stock from each."
+      "restock": {
+        "name": "Restock",
+        "caption": "What’s running low, grouped by supplier. Reorder starts the purchase order.",
+        "alt": "The Restock page: products to reorder grouped by supplier, with stock left, available units, order quantity and cost"
       },
-      "warehouse": {
-        "question": "Can I ship to my own warehouse or a 3PL?",
-        "answer": "Yes. A purchase order can go to any of your delivery addresses instead of Amazon. Link an address to a Shopify location, and what you’ve ordered shows as on order there."
+      "overview": {
+        "name": "Overview",
+        "caption": "What needs your attention, with sales and profit for the last 30 days.",
+        "alt": "The Overview page: three items that need attention, then $184,920 in sales, 3,830 orders and $71,340 gross profit for the last 30 days"
       },
-      "locations": {
-        "question": "Does Restock plan for my other locations?",
-        "answer": "Yes. It plans for each of your Shopify locations as well as Amazon, and a reorder for a location goes straight to it."
+      "po-supplier": {
+        "name": "Order",
+        "caption": "The products to pack, with the shipment and documents on the same order.",
+        "alt": "An order in a supplier’s Copacker workspace, with the products to pack, the shipment and its documents"
       },
-      "tracking": {
-        "question": "How do I track shipments outside Amazon?",
-        "answer": "Your supplier marks the shipment shipped, your forwarder adds the carrier and tracking number, and you mark it received, all on the purchase order."
+      "catalog": {
+        "name": "Catalog",
+        "caption": "Choose who can order, then set their discount and price breaks.",
+        "alt": "A catalog’s settings: two customers, a 10% price decrease, and products with price breaks and minimums"
       },
-      "forwarders": {
-        "question": "Does it work with freight forwarders?",
-        "answer": "Yes. Your forwarder gets its own workspace, downloads the invoice and labels, and marks each shipment shipped with its carrier, tracking number and freight cost."
-      },
-      "suppliers": {
-        "question": "Do my suppliers need an account?",
-        "answer": "No. They can work in Copacker for free, or you can fill in their side of the order yourself."
-      },
-      "awd": {
-        "question": "Does it ship to AWD?",
-        "answer": "Yes. Copacker plans shipments to FBA and AWD, and to Amazon’s GWD warehouses in China."
-      },
-      "documents": {
-        "question": "Which documents and labels does it make?",
-        "answer": "Purchase orders, packing lists, and FNSKU, carton, shipping and warning labels, alongside the commercial invoice from your supplier."
-      },
-      "mcp": {
-        "question": "What’s MCP?",
-        "answer": "The Model Context Protocol, an open standard for connecting AI agents to apps. Copacker’s MCP server works with ChatGPT, Claude, Cursor, VS Code and any other MCP client."
-      },
-      "cli": {
-        "question": "Is there a CLI?",
-        "answer": "Yes. The copacker CLI reads and acts on the same data as the app, for your scripts and coding agents."
+      "packet": {
+        "name": "Shipment",
+        "caption": "Every carton with its size, weight and Amazon label.",
+        "alt": "Shipment 1, ready for pickup, with a supplier packet to download and a table of cartons with their size, weight and Amazon label"
       }
     }
   },
-  "agentsDiagram": {
-    "yours": "Your agent",
-    "prompt": "Reorder anything that runs out before it arrives, and send it to AWD.",
-    "partner": "{name}’s agent",
-    "caption": "Your agent restocking through Copacker’s MCP server, while your supplier’s and forwarder’s agents post their updates",
-    "packingList": "Packing list submitted for purchase order {number}",
-    "pickup": "Pickup booked for {date}",
+  "purchaseOrders": {
+    "title": "Less paperwork for Amazon.",
+    "text": "Copacker prepares detailed packing instructions and labels for each purchase order.",
+    "checksTitle": "Packing list checks",
+    "checksText": "As your supplier fills out the packing list, Copacker flags quantity errors and oversized or overweight cartons before you book freight.",
+    "packetTitle": "In the supplier packet",
+    "packetText": "Your supplier downloads one packet with every file the shipment needs.",
+    "when": {
+      "polybags": "Required by Amazon for polybags",
+      "palletized": "If palletized",
+      "required": "If required"
+    }
+  },
+  "packing": {
+    "caption": "Packing list for {number}",
+    "carton": "Carton",
+    "size": "Size (cm)",
+    "weight": "Weight",
+    "units": "Units",
+    "check": "Check",
+    "kilograms": "{value, number} kg",
+    "over": "Over {limit}",
+    "short": "{count, plural, one {# unit} other {# units}} short",
+    "ready": "Ready",
+    "toFix": "{count, plural, one {# carton} other {# cartons}} to fix",
+    "packed": "{packed} of {total} units packed"
+  },
+  "papers": {
+    "packingInstructions": "Packing instructions",
+    "packingList": "Packing list",
+    "cartonLabelReference": "Carton label reference",
+    "fnskuLabels": "FNSKU labels",
+    "suffocationLabels": "Suffocation warning labels",
+    "cartonLabels": "Carton labels",
+    "palletLabels": "Pallet labels",
+    "carrierLabels": "Carrier labels",
+    "commercialInvoice": "Commercial invoice",
+    "billOfLading": "Bill of lading",
+    "orderPickupForm": "Order pickup form"
+  },
+  "programs": {
+    "title": "Ship through the Amazon program that fits",
+    "FBA": "Amazon stores your stock, then picks, packs and ships each order to the shopper.",
+    "AWD": "Bulk storage in the US. Amazon sends stock from here to FBA as you sell.",
+    "AGL": "Amazon’s freight service. It picks up from your supplier, clears customs and delivers to Amazon.",
+    "GWD": "Bulk storage in China, near your supplier. Amazon ships stock from here to FBA when you need it.",
+    "learnMore": "Learn more about {code}"
+  },
+  "journey": {
+    "play": "Play the journey",
+    "pause": "Pause the journey",
+    "milestones": "Shipment milestones",
+    "tag": "{number}, {status}",
+    "purchaseOrder": "Purchase order",
+    "customsSign": "CUSTOMS",
     "steps": {
-      "checked": "Checked restock: {count, plural, one {# product runs out before it arrives} other {# products run out before they arrive}}",
-      "created": "Created purchase order {number} for {supplier}",
-      "sent": "Sent purchase order {number} to the supplier",
-      "planned": "Planned the Amazon AWD shipment"
+      "order": {
+        "name": "Order",
+        "status": "Ordered",
+        "tag": "Order sent"
+      },
+      "pack": {
+        "name": "Pack",
+        "status": "Packing",
+        "tag": "Packing"
+      },
+      "pickup": {
+        "name": "Pickup",
+        "status": "Picked up",
+        "tag": "Pickup"
+      },
+      "ship": {
+        "name": "Ship",
+        "status": "In transit",
+        "tag": "In transit"
+      },
+      "customs": {
+        "name": "Customs",
+        "status": "Cleared",
+        "tag": "Customs"
+      },
+      "delivery": {
+        "name": "Delivery",
+        "status": "Received",
+        "tag": "Received"
+      }
+    },
+    "rows": {
+      "buyer": "Buyer",
+      "product": "Product",
+      "port": "Port",
+      "warehouses": "Oakland and Austin",
+      "total": "Total across locations",
+      "deliveredTo": "Delivered to",
+      "cartons": "Cartons",
+      "units": "Units",
+      "received": "{count, number} of {total, number}"
+    },
+    "sellers": {
+      "title": "Follow your order all the way to FBA.",
+      "text": "Track your purchase order with your supplier from the day you place it through delivery. Each document stays with the order.",
+      "steps": {
+        "order": {
+          "title": "An order for 1,200 bottles.",
+          "text": "Send the quantities, destination and required delivery date to your supplier. Both teams can open the same purchase order."
+        },
+        "pack": {
+          "title": "Labels ready for FBA.",
+          "text": "Copacker prepares Amazon labels and the packing list for your supplier. You can check each file on the order."
+        },
+        "pickup": {
+          "title": "Your forwarder takes over.",
+          "text": "Your supplier confirms pickup. Bayline Freight can open the invoice and labels from the same order."
+        },
+        "ship": {
+          "title": "On its way.",
+          "text": "The commercial invoice, the bill of lading and the tracking all land on the same order."
+        },
+        "customs": {
+          "title": "The shipment clears customs.",
+          "text": "The forwarder has the invoice and bill of lading on the order. Your next stop is Amazon FBA."
+        },
+        "delivery": {
+          "title": "Your stock count goes up.",
+          "text": "Receiving adds 1,200 bottles at Amazon FBA. Your stores sync to the new count across all three locations."
+        }
+      }
+    },
+    "suppliers": {
+      "title": "Follow orders through delivery.",
+      "text": "See new orders as buyers place them. Confirm quantities, set a ready date and track each delivery with your customer.",
+      "more": "Your buyer can find the invoice, packing list and tracking updates on the purchase order.",
+      "steps": {
+        "order": {
+          "title": "A buyer places an order.",
+          "text": "Harbor Goods orders directly from your catalog. Their 10% discount is already in the price."
+        },
+        "pack": {
+          "title": "The right label for each carton.",
+          "text": "Copacker generates packing lists and Amazon labels for your team. Print labels for units, cartons and pallets as needed."
+        },
+        "pickup": {
+          "title": "Ready for your forwarder.",
+          "text": "Share the invoice and labels with Bayline Freight. Your buyer sees when the cartons leave your dock."
+        },
+        "ship": {
+          "title": "Your buyer can follow the shipment.",
+          "text": "The forwarder adds the carrier and tracking details. Your customer can check the latest update without asking you for a status report."
+        },
+        "customs": {
+          "title": "Customs documents in one place.",
+          "text": "You and your buyer can see the documents your forwarder uses to clear the shipment at Long Beach."
+        },
+        "delivery": {
+          "title": "Delivery confirmed.",
+          "text": "Your customer receives all 75 cartons at FBA. Each document stays with the completed order."
+        }
+      }
+    }
+  },
+  "split": {
+    "title": "Ship one purchase order to several warehouses.",
+    "text": "Send most of the order to Amazon’s bulk storage, some straight to fulfillment, and the rest to your own warehouse. Ship with Amazon or your own freight forwarder, and track every shipment in Copacker.",
+    "label": "How purchase order {number} splits into four shipments",
+    "order": "Purchase order",
+    "note": {
+      "packed": "cartons packed",
+      "left": "cartons left",
+      "shipped": "cartons shipped"
+    },
+    "carriers": {
+      "agl": {
+        "name": "Amazon’s freight service"
+      },
+      "forwarder": {
+        "name": "Your freight forwarder"
+      },
+      "supplier": {
+        "name": "Your supplier",
+        "detail": "Delivers within China"
+      }
+    },
+    "stops": {
+      "awd": {
+        "name": "Amazon storage in the US"
+      },
+      "fba": {
+        "name": "Amazon fulfillment"
+      },
+      "own": {
+        "name": "Your warehouse",
+        "detail": "For orders you ship yourself"
+      },
+      "gwd": {
+        "name": "Amazon storage in China"
+      }
+    },
+    "legs": {
+      "packed": "Packed",
+      "transit": "In transit",
+      "received": "Received"
+    }
+  },
+  "stock": {
+    "title": "Stock in sync at every location.",
+    "text": "Each sale reduces your available stock. When an order arrives, Copacker adds the new units to the location that received them.",
+    "more": "Track each SKU across warehouses and sync inventory back to Amazon, Shopify and eBay.",
+    "label": "Orders from Amazon, Shopify and eBay lower one stock count, and Copacker sends the new count to every store",
+    "landed": "{number} received at Amazon FBA",
+    "order": "{store} order",
+    "fewer": "−{count, plural, one {# unit} other {# units}}",
+    "added": "+{count, plural, one {# unit} other {# units}}",
+    "sold": "Sold {count, number}",
+    "available": "available",
+    "places": {
+      "fba": "Amazon FBA",
+      "oakland": "Oakland",
+      "austin": "Austin"
+    },
+    "latest": "Latest stock changes"
+  },
+  "plan": {
+    "title": "Know when to reorder.",
+    "text": "Your sales pace and supplier lead time determine how long you can wait before placing your next order.",
+    "more": "Copacker recommends a date and quantity for each product. Review the numbers and send a purchase order to your supplier.",
+    "available": "Available",
+    "dailySales": "Daily sales",
+    "leadTime": "Lead time",
+    "orderBy": "Order by",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "synced": "Stock synced",
+    "chart": "Stock falls by {pace} units a day, from {start} on {startDate} to {low} on {landDate}. The {count} units ordered on {orderDate} arrive that day and bring it back to {high}. Without them, stock runs out on {outDate}.",
+    "thousands": "{count, number}k",
+    "orderByDate": "Order by {date}",
+    "arriving": "+{count, plural, one {# unit} other {# units}}",
+    "leadTimeDays": "{count, number}-day lead time",
+    "runsOut": "Runs out {date} without the order",
+    "reading": "{date}: {units}",
+    "next": "Reorder {units} by {date}",
+    "arrives": "Arrives {date}, {count, plural, one {# day} other {# days}} before stock runs out.",
+    "create": "Create order"
+  },
+  "profit": {
+    "title": "See what you keep from each sale.",
+    "text": "Compare gross profit by channel after product costs, fees, freight and ads.",
+    "more": "See how returns, refunds and Amazon reimbursements affect your margin.",
+    "channel": "Channel",
+    "allChannels": "All channels",
+    "period": "Gross profit, last 30 days",
+    "margin": "{share} margin",
+    "sales": "Sales",
+    "grossProfit": "Gross profit",
+    "groups": {
+      "goods": "Cost of goods",
+      "fees": "Fees",
+      "advertising": "Advertising",
+      "shipping": "Shipping and freight",
+      "refunds": "Refunds and disputes",
+      "monthly": "Monthly costs"
+    },
+    "none": "No costs from {store}.",
+    "sources": "{count} costs from your stores, purchase orders and monthly bills.",
+    "costs": {
+      "unitCost": "Unit cost",
+      "freight": "Freight",
+      "customsDuties": "Customs duties",
+      "tariffs": "Tariffs",
+      "insurance": "Insurance",
+      "labeling": "Labeling",
+      "packing": "Packing",
+      "rushFees": "Rush fees",
+      "foreignTransactionFees": "Foreign transaction fees",
+      "surcharges": "Surcharges",
+      "supplierDiscounts": "Supplier discounts",
+      "referralFees": "Referral fees",
+      "fbaFees": "FBA fulfillment fees",
+      "storageFees": "Storage fees",
+      "adjustments": "Adjustments and reimbursements",
+      "amazonFulfillment": "Amazon fulfillment",
+      "paymentsFees": "Payments processing fees",
+      "planAndApps": "Plan and app charges",
+      "sellingFees": "Selling fees",
+      "storeSubscription": "Store subscription",
+      "listingFees": "Listing and upgrade fees",
+      "financeCharges": "Finance charges",
+      "amazonAds": "Amazon ads",
+      "payPerClick": "Pay-per-click ads",
+      "transport": "Transport to FBA and AWD",
+      "amazonFreight": "Amazon freight service",
+      "inboundPlacement": "Inbound placement fees",
+      "importTaxes": "Duties and import taxes",
+      "shippingLabels": "Shipping labels",
+      "carrierAdjustments": "Carrier adjustments",
+      "refunds": "Refunds",
+      "disputes": "Disputes",
+      "monthlyBills": "Software and other bills you add"
+    }
+  },
+  "agents": {
+    "label": "Your agent and your partners’ agents working on one purchase order through Copacker",
+    "yours": "Your agent",
+    "partner": "{role}’s agent",
+    "status": {
+      "new": "New",
+      "draft": "Draft",
+      "ordered": "Ordered",
+      "packed": "Packed"
+    },
+    "bottles": "{count, plural, one {# bottle} other {# bottles}}",
+    "pickup": "Pickup {date}",
+    "checkStock": "Check stock",
+    "shipment": "Shipment",
+    "forwarder": "Pickup confirmed for {date}.",
+    "roles": {
+      "supplier": "Supplier",
+      "forwarder": "Forwarder",
+      "buyer": "Buyer"
+    },
+    "sellers": {
+      "title": "Let your agent handle restocks.",
+      "text": "Ask your agent to check stock, draft a purchase order and plan an FBA shipment. Your supplier and forwarder can update the same order.",
+      "ask": "Reorder Ridge bottles for FBA before we run out. Show me the PO first.",
+      "supplier": "Packing list ready for {count, plural, one {# carton} other {# cartons}}.",
+      "steps": {
+        "checked": "Checked stock and lead time",
+        "drafted": "Drafted {number} for {count, plural, one {# bottle} other {# bottles}}",
+        "planned": "Planned the FBA shipment"
+      }
+    },
+    "suppliers": {
+      "title": "Put your agent on order duty.",
+      "text": "Ask your agent to get an order ready for pickup. Your buyer and forwarder can follow along as you confirm quantities and share documents.",
+      "ask": "Get {buyer}’ order ready for pickup and share the packing list.",
+      "buyer": "Approved {number} for {count, plural, one {# bottle} other {# bottles}}.",
+      "steps": {
+        "checked": "Checked available stock",
+        "matched": "Matched {units} to {cartons}",
+        "shared": "Shared the packing list for {number}"
+      }
     }
   },
   "connect": {
-    "title": "Works with any agent.",
-    "text": "Add Copacker’s MCP server to your agent, and it works with your restock, orders and shipments like you do.",
-    "yourAgent": "Your agent",
+    "title": "Connect your agent.",
+    "text": "Choose an MCP client to preview the setup. Connect once to work with orders, stock and shipments from your usual chat.",
+    "preview": "Preview",
     "anyClient": "Any MCP client",
-    "terminal": "Terminal",
-    "serverUrl": "Server URL",
-    "setups": {
-      "claude": "In Claude, open Customize, then Connectors. Add a custom connector with this URL, then connect.",
-      "chatgpt": "In ChatGPT on the web, turn on developer mode under Settings, Security and login, then add this URL in Plugins.",
-      "claudeCode": "Run this, then sign in with {command} in Claude Code.",
-      "codex": "Run this and sign in when Codex asks. The CLI, the IDE extension and the ChatGPT desktop app share it.",
-      "cursor": "Add Copacker to Cursor’s MCP file, then sign in from Customize.",
-      "vsCode": "Add Copacker to your workspace’s MCP file, then start it from the file and sign in.",
-      "gemini": "Run this, then sign in with {command}.",
-      "windsurf": "Windsurf is now Devin Desktop. Open its MCP config file from the MCPs menu and add Copacker.",
-      "zed": "Add Copacker to Zed’s settings, or add it as a remote server under Settings, AI, MCP Servers.",
-      "openCode": "Add Copacker to OpenCode’s config file. It signs in the first time it connects.",
-      "hermes": "Run this, and sign in when Hermes first connects.",
-      "openClaw": "Run these to add Copacker and sign in.",
-      "any": "Point any other client at this URL, or have it run the CLI’s server with {command}."
+    "copySetup": "Copy the setup",
+    "setupFor": "Setup for {client}",
+    "where": {
+      "claude": "Add a custom connector in Claude.",
+      "terminal": "Run in your terminal.",
+      "serverUrl": "Server URL"
     },
-    "session": "A terminal session with the copacker CLI",
-    "cli": {
-      "title": "The same data, in your terminal.",
-      "text": "The copacker CLI reaches the same endpoints as the app, so your scripts and coding agents can read and act on everything you can."
+    "cli": "Command line",
+    "shell": "Shell",
+    "copyCommands": "Copy the commands",
+    "sellers": {
+      "title": "Automate your restock report.",
+      "text": "Send stock counts and reorder dates to your own tools. Schedule a daily report, then use the same CLI to draft purchase orders."
+    },
+    "suppliers": {
+      "title": "Build a daily pickup list.",
+      "text": "Pull shipment updates into your dispatch tools. Use the CLI to check inventory and prepare a list of orders for pickup."
     }
   },
-  "planner": {
-    "days": "{count, plural, one {# day} other {# days}}",
-    "inDays": "{count, plural, one {In # day} other {In # days}}",
-    "inStock": "{count, number} in stock",
-    "soldADay": "Sales each day",
-    "captionLate": "Stock of the {product} over the next {horizon} days. Without a reorder it runs out in {out, plural, one {# day} other {# days}}. Ordered today, {units, number} units land after it runs out, losing about {lost} in sales.",
-    "captionInTime": "Stock of the {product} over the next {horizon} days. Without a reorder it runs out in {out, plural, one {# day} other {# days}}. Ordered in {orderBy, plural, one {# day} other {# days}}, {units, number} units land before it runs out.",
-    "unitsInStock": "Units in stock",
-    "holidayRush": "Holiday rush",
-    "rush": "Rush",
-    "runsOut": "Runs out",
-    "orderToday": "Order today",
-    "orderBy": "Order by",
-    "restock": "Restock",
-    "restockUnits": "+{count, plural, one {# unit} other {# units}}",
-    "leadTimeDays": "{count}-day lead time",
-    "today": "Today",
-    "withReorder": "With the reorder",
-    "withoutReorder": "Without a reorder",
-    "leadTime": "Lead time",
-    "landsLate": "It lands after it runs out",
-    "landsInTime": "Lands before it runs out",
-    "order": "Order",
-    "units": "{count, plural, one {# unit} other {# units}}",
-    "cartons": "{count, plural, one {# carton} other {# cartons}}",
-    "runsOutWithout": "Runs out without it",
-    "notThisSeason": "Not this season",
-    "todaysPace": "At today’s pace",
-    "lostSales": "Lost sales",
-    "none": "None",
-    "whileOut": "While it’s out of stock",
-    "inStockThroughout": "In stock the whole way"
-  },
-  "shot": {
-    "search": "Search",
-    "buyerWorkspace": "Buyer workspace",
-    "restock": "Restock",
-    "allSuppliers": "All suppliers",
-    "salesPeriod": "<muted>Sales period</muted> {count, plural, one {# <muted>day</muted>} other {# <muted>days</muted>}}",
-    "leadTime": "<muted>Lead time</muted> {count, plural, one {# <muted>day</muted>} other {# <muted>days</muted>}}",
-    "estimatedCost": "Estimated cost",
-    "lines": "Lines",
-    "units": "Units",
-    "cases": "Cases",
-    "volume": "Volume",
-    "weight": "Weight",
-    "lostSales": "About {amount} in lost sales before reorders arrive",
-    "products": "{count, plural, one {# product} other {# products}}",
-    "supplierSummary": "Lead time {days, plural, one {# day} other {# days}}, {lines, plural, one {# line} other {# lines}}, {units, plural, one {# unit} other {# units}}",
-    "reorder": "Reorder",
-    "days": "{count, plural, one {# day} other {# days}}",
-    "columns": {
-      "product": "Product",
-      "status": "Status",
-      "stockLeft": "Stock left",
-      "sold": "Sold",
-      "available": "Available",
-      "order": "Order",
-      "cost": "Cost"
-    }
-  },
-  "journey": {
-    "title": "One purchase order, from the factory to Amazon and your warehouse",
-    "steps": "Steps",
-    "purchaseOrder": "Purchase order {number}",
-    "documentCount": "{count, plural, one {# document} other {# documents}}",
-    "saved": "Saved to the purchase order: {name}",
-    "chapters": {
-      "order": {
-        "step": "Order",
-        "title": "Reorder in one click.",
-        "text": "Copacker writes the purchase order and sends it to your supplier."
-      },
-      "pack": {
-        "step": "Pack",
-        "title": "Labeled, and packed to fit.",
-        "text": "FNSKU and suffocation warning labels go on each unit, carton and shipping labels on each box, and every box is sized to fit."
-      },
-      "pickUp": {
-        "step": "Pick up",
-        "title": "Amazon and your forwarder pick up.",
-        "text": "Amazon takes the cartons bound for its warehouse in China, and your forwarder takes the rest."
-      },
-      "ship": {
-        "step": "Ship",
-        "title": "On its way.",
-        "text": "The commercial invoice, the bill of lading and the tracking all land on the same order."
-      },
-      "customs": {
-        "step": "Customs",
-        "title": "Through customs.",
-        "text": "Your forwarder clears it with the bill of lading and commercial invoice already on the order."
-      },
-      "deliver": {
-        "step": "Deliver",
-        "title": "Delivered to FBA, and to you.",
-        "text": "Your forwarder takes Amazon’s cartons to FBA, and a carrier brings the rest to your warehouse."
+  "faq": {
+    "ask": "Ask us a question",
+    "sellers": {
+      "title": "Seller questions",
+      "questions": {
+        "stores": {
+          "question": "Which stores can I connect?",
+          "answer": "Connect Amazon, Shopify and eBay to track sales and inventory across locations. Walmart Marketplace is coming soon."
+        },
+        "reorders": {
+          "question": "How does Copacker calculate reorders?",
+          "answer": "Copacker compares your available inventory and sales pace with supplier lead time to suggest a reorder date and quantity."
+        },
+        "supplierFiles": {
+          "question": "What does my supplier need for FBA?",
+          "answer": "Your supplier can use the packing list, the preparation checklist, and the product, warning, carton and pallet labels on the order."
+        },
+        "accounts": {
+          "question": "Do my suppliers need an account?",
+          "answer": "No. They can work in Copacker for free, or you can fill in their side of the order yourself."
+        },
+        "forwarders": {
+          "question": "Does it work with freight forwarders?",
+          "answer": "Yes. Your forwarder gets its own workspace, downloads the invoice and labels, and marks each shipment shipped with its carrier, tracking number and freight cost."
+        },
+        "warehouse": {
+          "question": "Can I ship to my own warehouse?",
+          "answer": "Yes. Choose a delivery address and link it to a Shopify location so inbound stock appears there."
+        },
+        "awd": {
+          "question": "Does it ship to AWD?",
+          "answer": "Yes. Copacker plans shipments to FBA and AWD, and to Amazon’s GWD warehouses in China."
+        },
+        "cost": {
+          "question": "What does early access cost?",
+          "answer": "Early access is free. You can join the waitlist without a credit card."
+        }
       }
     },
-    "documents": {
-      "purchaseOrder": "Purchase order",
-      "fnskuLabels": "FNSKU labels",
-      "suffocationWarningLabels": "Suffocation warning labels",
-      "packingList": "Packing list",
-      "cartonLabels": "Carton labels",
-      "shippingLabels": "Shipping labels",
-      "commercialInvoice": "Commercial invoice",
-      "billOfLading": "Bill of lading"
+    "suppliers": {
+      "title": "Supplier questions",
+      "questions": {
+        "orders": {
+          "question": "How do buyers place orders?",
+          "answer": "Buyers open your catalog, check their prices and available stock, then order through the portal. You both see the same purchase order."
+        },
+        "prices": {
+          "question": "Can I offer different prices to each buyer?",
+          "answer": "Yes. Choose the buyers for a catalog and set a discount, or adjust the price of a specific product."
+        },
+        "labels": {
+          "question": "Which Amazon labels can I print?",
+          "answer": "Get unit and carton labels, plus pallet labels for palletized FBA shipments. AWD pallet labels come from Seller Central."
+        },
+        "forwarders": {
+          "question": "What can my freight forwarder see?",
+          "answer": "Your forwarder can see the shipment files they need, including the invoice, packing list, carton labels and applicable shipping and pallet labels."
+        },
+        "cost": {
+          "question": "What does early access cost?",
+          "answer": "Early access is free. You can join the waitlist without a credit card."
+        }
+      }
+    }
+  },
+  "catalog": {
+    "title": "Take orders from your catalog.",
+    "text": "Build a catalog with product photos, stock levels and wholesale prices. Set discounts by buyer or offer price breaks for larger orders.",
+    "more": "Buyers see what’s available at their price and place orders directly through your portal.",
+    "wholesale": "Wholesale catalog",
+    "photo": "An ember orange {product}",
+    "priceFor": "Price for {buyer}",
+    "off": "{share} off",
+    "available": "{count, number} available",
+    "quantity": "Quantity",
+    "subtotal": "Subtotal",
+    "place": "Place order",
+    "discount": "{share} off the catalog",
+    "setPrice": "Set price for this product",
+    "catalogPrice": "Catalog price",
+    "otherBuyers": "Other buyers",
+    "catalogPriceIs": "Catalog price {price}",
+    "byBuyer": "Price by buyer",
+    "breaks": "Price breaks",
+    "pricing": {
+      "title": "Set prices for each buyer.",
+      "text": "Choose who can order from your catalog. Give those buyers a discount on the whole catalog or set a price for a specific product."
+    }
+  },
+  "suppliers": {
+    "metadata": {
+      "title": "Copacker for suppliers: Turn your catalog into orders",
+      "description": "Let buyers see their prices, check available stock and order directly from you. Get Amazon paperwork ready and share shipment updates through delivery."
     },
-    "pins": {
-      "unitLabels": "FNSKU and suffocation warning labels",
-      "rightSized": "Right-sized to {size}",
-      "boxLabels": "Carton and shipping labels"
+    "newOrder": "New order",
+    "buyerDiscount": "Buyer discount, {share}",
+    "orderTotal": "Order total",
+    "readyToPack": "Ready to pack",
+    "pickup": "Pickup",
+    "hero": {
+      "turn": "Turn your catalog",
+      "end": "into orders.",
+      "text": "Let buyers see their prices, check available stock and order directly from you. Get Amazon paperwork ready and share shipment updates through delivery.",
+      "picture": "Cartons with Amazon FBA labels, ready for pickup",
+      "explore": "Explore the catalog"
     },
-    "places": {
-      "gwdInChina": "Amazon GWD in China",
-      "customs": "Customs",
-      "yourWarehouse": "Your warehouse"
+    "amazon": {
+      "title": "The right label for each carton.",
+      "text": "Copacker prepares the packing list and Amazon labels. Print the labels you need for units, cartons and pallets."
     },
-    "cards": {
-      "withSupplier": "With supplier",
-      "supplier": "Supplier",
-      "units": "Units",
-      "total": "Total",
-      "submitted": "Submitted",
+    "freight": {
+      "title": "Give your forwarder a head start.",
+      "text": "Your forwarder can open the packing list, invoice and labels, then add tracking details to the order. Your buyer can follow the shipment too.",
+      "sharedWith": "Shared with {forwarder}",
+      "ready": "Ready for pickup",
       "cartons": "Cartons",
-      "cartonSize": "Carton size",
-      "weight": "Weight",
-      "shipments": "Shipments",
-      "gwdInChina": "Amazon GWD in China",
-      "unitCount": "{count, plural, one {# unit} other {# units}}",
-      "pickedUp": "Picked up by {forwarder}",
-      "onTheWater": "On the water",
-      "inTransit": "In transit",
-      "arrives": "Arrives",
-      "checkedInGwd": "Checked in at GWD",
-      "released": "Released",
-      "cleared": "Cleared",
-      "checkedIn": "Checked in at Amazon FBA",
-      "delivered": "Delivered to your warehouse"
+      "onPallets": "{cartons, number} on {pallets, plural, one {# pallet} other {# pallets}}",
+      "weight": "Weight and volume",
+      "weightIs": "{weight} kg, {volume} m³",
+      "carrier": "Carrier",
+      "tracking": "Tracking number",
+      "due": "Due at FBA"
+    }
+  },
+  "waitlist": {
+    "title": "Get early access.",
+    "text": "Early access is free. We’ll email you when a spot opens for your team.",
+    "role": "What do you do?",
+    "roles": {
+      "seller": "I sell",
+      "supplier": "I supply"
+    },
+    "email": "Email",
+    "placeholder": "you@company.com",
+    "enterEmail": "Enter a valid email address",
+    "failed": "Couldn’t sign you up. Try again in a moment.",
+    "join": "Join the waitlist",
+    "joining": "Joining",
+    "noCard": "No credit card needed.",
+    "joined": "You’re on the waitlist.",
+    "joinedText": "We’ll email {email} when a spot opens for your team.",
+    "carton": {
+      "title": "Early access",
+      "to": "For",
+      "seller": "Seller",
+      "supplier": "Supplier"
     }
   },
   "contact": {
     "metadata": {
       "title": "Contact Copacker",
-      "description": "Questions, a walkthrough for your team, or working together: send Copacker a note."
+      "description": "Ask about early access, request a walkthrough or get help with an order. We’ll reply by email."
     },
-    "title": "Talk to <lit>us.</lit>",
-    "text": "Questions about Copacker, a walkthrough for your team, or working together. Send a note and we’ll write back.",
-    "waysTitle": "Or see for yourself.",
-    "waitlistTitle": "Get early access",
-    "waitlistText": "We’re letting teams in a few at a time.",
-    "watchTitle": "Watch the video",
-    "watchText": "A restock from forecast to warehouse, in under two minutes.",
-    "faqTitle": "Read the FAQ",
-    "faqText": "Stores, shipping beyond Amazon, partners and agents.",
-    "questions": "Questions",
+    "title": "How can we help?",
+    "text": "Ask about early access, request a walkthrough or get help with an order. We’ll reply by email.",
+    "label": {
+      "to": "To",
+      "from": "From",
+      "about": "About"
+    },
     "form": {
-      "topic": "What’s it about?",
+      "topic": "What’s this about?",
       "topics": {
         "earlyAccess": "Early access",
         "walkthrough": "A walkthrough",
@@ -310,7 +679,7 @@
         "press": "Press",
         "other": "Something else"
       },
-      "name": "Name",
+      "name": "Your name",
       "email": "Email",
       "company": "Company",
       "message": "Message",
@@ -318,7 +687,7 @@
       "sending": "Sending",
       "failed": "Couldn’t send your message. Try again in a moment.",
       "sent": "Message sent.",
-      "writeBack": "We’ll write back to {email}.",
+      "writeBack": "We’ll reply to {email}.",
       "another": "Send another",
       "enterName": "Enter your name",
       "enterEmail": "Enter a valid email address",

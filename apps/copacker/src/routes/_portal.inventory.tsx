@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router"
 import Page from "@/app/(portal)/inventory/page"
 import { inventorySearch } from "@/lib/page-search"
 import { readInventory } from "@/workspace.functions"
-import { PortalPage, PortalRouteError, pageHead, reloadOnEnter } from "./-page-route"
+import { pageHead, reloadOnEnter } from "./-page-options"
+import { PortalPage, PortalRouteError } from "./-portal-page"
 
 // The tab the URL names opens first.
 export const Route = createFileRoute("/_portal/inventory")({

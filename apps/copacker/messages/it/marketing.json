@@ -1,25 +1,58 @@
 {
   "metadata": {
-    "title": "Copacker: riassortimenti sotto controllo",
-    "description": "Prevedi il tuo inventario, invia gli ordini di acquisto al momento giusto per non restare mai senza e gestisci i passaggi al tuo spedizioniere, ad Amazon FBA e AWD, con ogni etichetta e documento pronti per te."
+    "title": "Copacker: rifornisci FBA in meno passaggi",
+    "description": "Trasforma un ordine di acquisto in spedizioni Amazon. Copacker prepara le etichette, sincronizza lo stock tra i tuoi negozi e ti dice quando riordinare."
   },
   "site": {
     "joinWaitlist": "Entra in lista d’attesa",
+    "sellers": "Venditori",
+    "suppliers": "Fornitori",
     "contact": "Contatti",
+    "menu": "Menu",
+    "home": "Home di Copacker",
     "mainNav": "Principale",
-    "sections": {
-      "forecast": "Previsioni",
-      "handoffs": "Passaggi",
-      "agents": "Agenti",
-      "faq": "FAQ"
-    },
     "footer": {
-      "product": "Prodotto",
-      "company": "Azienda",
-      "tagline": "Previsioni, ordini di acquisto e logistica, in un unico posto.",
+      "label": "Piè di pagina",
       "privacy": "Privacy",
-      "terms": "Termini"
+      "terms": "Termini",
+      "packed": "{count, number} di {total, number} imballati",
+      "packedIn": "Imballato in {count, plural, one {# secondo} other {# secondi}}.",
+      "unpack": "Disimballa"
     }
+  },
+  "topics": {
+    "purchaseOrders": "Ordini di acquisto",
+    "orderTracking": "Tracking ordini",
+    "splitShipments": "Spedizioni divise",
+    "inventorySync": "Sync inventario",
+    "restocking": "Riassortimento",
+    "reporting": "Report",
+    "mcp": "MCP e CLI",
+    "packingChecks": "Controlli packing list",
+    "catalogs": "Cataloghi",
+    "catalogPricing": "Prezzi a catalogo",
+    "buyerOrders": "Ordini dei clienti",
+    "amazonPaperwork": "Documenti Amazon",
+    "freightHandoffs": "Spedizionieri",
+    "inventory": "Inventario",
+    "orders": "Ordini",
+    "amazonPrep": "Preparazione Amazon",
+    "freight": "Trasporto"
+  },
+  "demo": {
+    "units": "{count, plural, one {# unità} other {# unità}}",
+    "cartons": "{count, plural, one {# cartone} other {# cartoni}}",
+    "to": "a",
+    "variant": "Arancione brace, 750 ml",
+    "unitsAt": "{units} a {price}",
+    "attached": "Allegato",
+    "perPallet": "{count, number} per pallet",
+    "fromCarrier": "Dal corriere",
+    "fromAgl": "Da AGL"
+  },
+  "motion": {
+    "play": "Avvia l’animazione",
+    "pause": "Metti in pausa l’animazione"
   },
   "film": {
     "watch": "Guarda il video",
@@ -29,277 +62,613 @@
     "copy": "Copia",
     "copied": "Copiato"
   },
-  "signup": {
-    "title": "Ottieni l’accesso in anteprima.",
-    "text": "Apriamo l’accesso a pochi team alla volta. Lascia la tua email e ti scriveremo quando sarà il tuo turno.",
-    "done": "Sei in lista d’attesa.",
-    "email": "Email",
-    "placeholder": "tu@azienda.com",
-    "subscribe": "Iscriviti",
-    "subscribing": "Iscrizione",
-    "failed": "Iscrizione non riuscita. Riprova tra poco."
-  },
   "hero": {
-    "title": "<first>Riassortimenti,</first> <second>sotto controllo.</second>",
-    "text": "Copacker prevede il tuo inventario, invia gli ordini di acquisto al momento giusto per non restare mai senza e gestisce i passaggi al tuo spedizioniere, ad Amazon FBA e AWD, con ogni etichetta e documento pronti per te.",
-    "shotCaption": "La pagina Riassortimento di Copacker: due prodotti da riordinare da Shenzhen Metalworks, con le quantità da ordinare, un costo stimato di {cost} e circa {lost} di vendite a rischio prima che arrivino i riordini."
+    "play": "Avvia il titolo",
+    "pause": "Metti in pausa il titolo",
+    "turns": {
+      "restock": "Rifornisci FBA",
+      "sync": "Sincronizza lo stock",
+      "plan": "Pianifica i riordini",
+      "ship": "Gestisci spedizioni"
+    },
+    "end": "in meno passaggi.",
+    "text": "Trasforma un ordine di acquisto in spedizioni Amazon. Copacker prepara le etichette, sincronizza lo stock tra i tuoi negozi e ti dice quando riordinare.",
+    "picture": "Cartoni con etichette Amazon FBA, imballati per {buyer}",
+    "labelsReady": "Etichette pronte",
+    "reorderBy": "Riordina entro",
+    "route": "Percorso della spedizione",
+    "stops": {
+      "ordered": "Ordinato",
+      "packed": "Imballato",
+      "inTransit": "In transito",
+      "due": "Arrivo in FBA"
+    }
   },
-  "forecast": {
-    "title": "Sai sempre quando riordinare.",
-    "text": "Copacker prevede la domanda di ogni prodotto dalle vendite su Amazon, Shopify ed eBay e, partendo dal tempo di consegna del fornitore, calcola il giorno in cui devi ordinare."
+  "stores": {
+    "label": "Vendi su Amazon, Shopify ed eBay. Walmart è in arrivo.",
+    "sellAcross": "Vendi su",
+    "comingSoon": "In arrivo"
   },
-  "agents": {
-    "title": "Pensato per gli agenti AI.",
-    "text": "Il server MCP di Copacker funziona con qualsiasi agente, così il tuo può pianificare, ordinare e spedire insieme a te. Anche gli agenti dei tuoi partner pubblicano i loro aggiornamenti."
-  },
-  "faq": {
-    "title": "Domande",
-    "questions": {
-      "cost": {
-        "question": "Quanto costa Copacker?",
-        "answer": "Niente durante l’accesso in anteprima. Non ci sono piani a pagamento, e per entrare in lista d’attesa non serve una carta."
+  "tour": {
+    "label": "Schermate di Copacker",
+    "sellers": {
+      "title": "Cosa fa Copacker per chi vende",
+      "purchaseOrders": "Invia l’ordine al fornitore, con istruzioni di imballaggio ed etichette Amazon incluse.",
+      "tracking": "Segui ogni ordine dalla fabbrica ad Amazon, con i documenti allegati.",
+      "split": "Spedisci un unico ordine ad Amazon e al tuo magazzino.",
+      "inventory": "Tieni aggiornate le quantità in stock su Amazon, Shopify ed eBay.",
+      "restocking": "Scopri cosa riordinare, quanto ed entro quando.",
+      "reporting": "Confronta l’utile lordo per canale al netto di commissioni, trasporto e pubblicità.",
+      "mcp": "Chiedi al tuo agente di controllare lo stock e preparare bozze di ordini di acquisto.",
+      "packingChecks": "Trova quantità errate e cartoni troppo pesanti prima di prenotare il trasporto."
+    },
+    "suppliers": {
+      "title": "Cosa fa Copacker per i fornitori",
+      "catalogs": "Mostra agli acquirenti prodotti, disponibilità e prezzi all’ingrosso.",
+      "pricing": "Applica uno sconto a un acquirente o fissa il prezzo di un singolo prodotto.",
+      "orders": "Conferma le quantità, indica la data di disponibilità e segui ogni consegna.",
+      "amazon": "Stampa la packing list e le etichette per unità, cartoni e pallet.",
+      "freight": "Condividi fattura, packing list ed etichette con il tuo spedizioniere.",
+      "mcp": "Chiedi al tuo agente di preparare un ordine per il ritiro."
+    },
+    "screens": {
+      "po-seller": {
+        "name": "Ordine",
+        "caption": "Prodotti, costi, spedizioni e documenti, tutto in un solo ordine.",
+        "alt": "Un ordine di acquisto in Copacker: 3.180 unità da Shenzhen Metalworks ad Amazon FBA, con prodotti, costi, spedizioni e documenti"
       },
-      "stores": {
-        "question": "Con quali negozi funziona?",
-        "answer": "Amazon, Shopify ed eBay. Copacker legge vendite e giacenze da ciascuno."
+      "restock": {
+        "name": "Riassortimento",
+        "caption": "Cosa sta per finire, raggruppato per fornitore. Con Riordina parte l’ordine di acquisto.",
+        "alt": "La pagina Riassortimento: prodotti da riordinare raggruppati per fornitore, con scorte residue, unità disponibili, quantità da ordinare e costo"
       },
-      "warehouse": {
-        "question": "Posso spedire al mio magazzino o a un 3PL?",
-        "answer": "Sì. Un ordine di acquisto può andare a qualsiasi tuo indirizzo di consegna invece che ad Amazon. Collega un indirizzo a una sede Shopify e la merce ordinata risulta in arrivo lì."
+      "overview": {
+        "name": "Panoramica",
+        "caption": "Cosa richiede la tua attenzione, con vendite e utile degli ultimi 30 giorni.",
+        "alt": "La pagina Panoramica: tre voci che richiedono attenzione, poi $184,920 di vendite, 3.830 ordini e $71,340 di utile lordo negli ultimi 30 giorni"
       },
-      "locations": {
-        "question": "Riassortimento pianifica anche per le mie altre sedi?",
-        "answer": "Sì. Pianifica per ciascuna delle tue sedi Shopify oltre che per Amazon, e il riordino per una sede va direttamente lì."
+      "po-supplier": {
+        "name": "Ordine",
+        "caption": "I prodotti da imballare, con spedizione e documenti nello stesso ordine.",
+        "alt": "Un ordine nel workspace di un fornitore in Copacker, con i prodotti da imballare, la spedizione e i documenti"
       },
-      "tracking": {
-        "question": "Come traccio le spedizioni fuori da Amazon?",
-        "answer": "Il fornitore segna la spedizione come spedita, lo spedizioniere aggiunge corriere e numero di tracciamento e tu la segni come ricevuta, tutto sull’ordine di acquisto."
+      "catalog": {
+        "name": "Catalogo",
+        "caption": "Scegli chi può ordinare, poi imposta sconto e scaglioni di prezzo.",
+        "alt": "Le impostazioni di un catalogo: due clienti, una riduzione di prezzo del 10% e prodotti con scaglioni di prezzo e quantità minime"
       },
-      "forwarders": {
-        "question": "Funziona con gli spedizionieri?",
-        "answer": "Sì. Lo spedizioniere ha il suo workspace, scarica fattura ed etichette e segna ogni spedizione come spedita, con corriere, numero di tracciamento e costo del trasporto."
-      },
-      "suppliers": {
-        "question": "I miei fornitori devono creare un account?",
-        "answer": "No. Possono usare Copacker gratis, oppure puoi compilare tu la loro parte dell’ordine."
-      },
-      "awd": {
-        "question": "Spedisce ad AWD?",
-        "answer": "Sì. Copacker pianifica spedizioni verso FBA e AWD, oltre che verso i magazzini GWD di Amazon in Cina."
-      },
-      "documents": {
-        "question": "Quali documenti ed etichette genera?",
-        "answer": "Ordini di acquisto, packing list ed etichette FNSKU, per cartoni, di spedizione e di avvertenza, insieme alla fattura commerciale del fornitore."
-      },
-      "mcp": {
-        "question": "Cos’è MCP?",
-        "answer": "Il Model Context Protocol, uno standard aperto per collegare gli agenti AI alle app. Il server MCP di Copacker funziona con ChatGPT, Claude, Cursor, VS Code e qualsiasi altro client MCP."
-      },
-      "cli": {
-        "question": "C’è una CLI?",
-        "answer": "Sì. La CLI copacker legge e modifica gli stessi dati dell’app, per i tuoi script e i tuoi agenti di coding."
+      "packet": {
+        "name": "Spedizione",
+        "caption": "Ogni cartone con dimensioni, peso ed etichetta Amazon.",
+        "alt": "Spedizione 1, pronta per il ritiro, con un pacchetto fornitore da scaricare e una tabella dei cartoni con dimensioni, peso ed etichetta Amazon"
       }
     }
   },
-  "agentsDiagram": {
-    "yours": "Il tuo agente",
-    "prompt": "Riordina tutto ciò che si esaurisce prima dell’arrivo e mandalo ad AWD.",
-    "partner": "Agente di {name}",
-    "caption": "Il tuo agente gestisce il riassortimento tramite il server MCP di Copacker, mentre gli agenti del tuo fornitore e del tuo spedizioniere pubblicano i loro aggiornamenti",
-    "packingList": "Packing list inviata per l’ordine di acquisto {number}",
-    "pickup": "Ritiro prenotato per il {date}",
+  "purchaseOrders": {
+    "title": "Meno scartoffie per Amazon.",
+    "text": "Copacker prepara istruzioni di imballaggio dettagliate ed etichette per ogni ordine di acquisto.",
+    "checksTitle": "Controlli sulla packing list",
+    "checksText": "Mentre il fornitore compila la packing list, Copacker segnala errori di quantità e cartoni fuori misura o troppo pesanti prima che tu prenoti il trasporto.",
+    "packetTitle": "Nel pacchetto fornitore",
+    "packetText": "Il fornitore scarica un unico pacchetto con tutti i file necessari per la spedizione.",
+    "when": {
+      "polybags": "Obbligatorie per Amazon sui sacchetti di plastica",
+      "palletized": "Se su pallet",
+      "required": "Se richiesto"
+    }
+  },
+  "packing": {
+    "caption": "Packing list per {number}",
+    "carton": "Cartone",
+    "size": "Misure (cm)",
+    "weight": "Peso",
+    "units": "Unità",
+    "check": "Controllo",
+    "kilograms": "{value, number} kg",
+    "over": "Oltre {limit}",
+    "short": "{count, plural, one {# unità mancante} other {# unità mancanti}}",
+    "ready": "Pronto",
+    "toFix": "{count, plural, one {# cartone da correggere} other {# cartoni da correggere}}",
+    "packed": "{packed} unità imballate su {total}"
+  },
+  "papers": {
+    "packingInstructions": "Istruzioni di imballaggio",
+    "packingList": "Packing list",
+    "cartonLabelReference": "Riferimento etichette cartoni",
+    "fnskuLabels": "Etichette FNSKU",
+    "suffocationLabels": "Etichette di avvertenza soffocamento",
+    "cartonLabels": "Etichette cartoni",
+    "palletLabels": "Etichette pallet",
+    "carrierLabels": "Etichette del corriere",
+    "commercialInvoice": "Fattura commerciale",
+    "billOfLading": "Polizza di carico",
+    "orderPickupForm": "Modulo di ritiro ordine"
+  },
+  "programs": {
+    "title": "Spedisci con il programma Amazon più adatto",
+    "FBA": "Amazon conserva il tuo stock, poi preleva, imballa e spedisce ogni ordine al cliente.",
+    "AWD": "Stoccaggio all’ingrosso negli Stati Uniti. Da qui Amazon rifornisce FBA man mano che vendi.",
+    "AGL": "Il servizio di trasporto merci di Amazon. Ritira dal tuo fornitore, sdogana e consegna ad Amazon.",
+    "GWD": "Stoccaggio all’ingrosso in Cina, vicino al tuo fornitore. Amazon spedisce da qui lo stock a FBA quando ti serve.",
+    "learnMore": "Scopri di più su {code}"
+  },
+  "journey": {
+    "play": "Avvia il percorso",
+    "pause": "Metti in pausa il percorso",
+    "milestones": "Tappe della spedizione",
+    "tag": "{number}, {status}",
+    "purchaseOrder": "Ordine di acquisto",
+    "customsSign": "DOGANA",
     "steps": {
-      "checked": "Riassortimento controllato: {count, plural, one {# prodotto si esaurisce prima dell’arrivo} other {# prodotti si esauriscono prima dell’arrivo}}",
-      "created": "Creato l’ordine di acquisto {number} per {supplier}",
-      "sent": "Inviato l’ordine di acquisto {number} al fornitore",
-      "planned": "Pianificata la spedizione Amazon AWD"
+      "order": {
+        "name": "Ordine",
+        "status": "Ordinato",
+        "tag": "Ordine inviato"
+      },
+      "pack": {
+        "name": "Imballo",
+        "status": "In imballaggio",
+        "tag": "Imballaggio"
+      },
+      "pickup": {
+        "name": "Ritiro",
+        "status": "Ritirato",
+        "tag": "Ritiro"
+      },
+      "ship": {
+        "name": "Viaggio",
+        "status": "In transito",
+        "tag": "In transito"
+      },
+      "customs": {
+        "name": "Dogana",
+        "status": "Sdoganato",
+        "tag": "Dogana"
+      },
+      "delivery": {
+        "name": "Consegna",
+        "status": "Ricevuto",
+        "tag": "Ricevuto"
+      }
+    },
+    "rows": {
+      "buyer": "Acquirente",
+      "product": "Prodotto",
+      "port": "Porto",
+      "warehouses": "Oakland e Austin",
+      "total": "Totale tra le sedi",
+      "deliveredTo": "Consegnato a",
+      "cartons": "Cartoni",
+      "units": "Unità",
+      "received": "{count, number} di {total, number}"
+    },
+    "sellers": {
+      "title": "Segui il tuo ordine fino a FBA.",
+      "text": "Segui l’ordine di acquisto insieme al fornitore, da quando lo invii fino alla consegna. Ogni documento resta allegato all’ordine.",
+      "steps": {
+        "order": {
+          "title": "Un ordine da 1.200 bottiglie.",
+          "text": "Invia al fornitore quantità, destinazione e data di consegna richiesta. Entrambi i team aprono lo stesso ordine di acquisto."
+        },
+        "pack": {
+          "title": "Etichette pronte per FBA.",
+          "text": "Copacker prepara per il fornitore le etichette Amazon e la packing list. Puoi controllare ogni file nell’ordine."
+        },
+        "pickup": {
+          "title": "Tocca allo spedizioniere.",
+          "text": "Il fornitore conferma il ritiro. Bayline Freight apre fattura ed etichette dallo stesso ordine."
+        },
+        "ship": {
+          "title": "In viaggio.",
+          "text": "Fattura commerciale, polizza di carico e tracking finiscono tutti sullo stesso ordine."
+        },
+        "customs": {
+          "title": "La spedizione supera la dogana.",
+          "text": "Lo spedizioniere trova nell’ordine la fattura e la polizza di carico. Prossima tappa: Amazon FBA."
+        },
+        "delivery": {
+          "title": "Il tuo stock aumenta.",
+          "text": "Alla ricezione si aggiungono 1.200 bottiglie in Amazon FBA. I tuoi negozi si sincronizzano sul nuovo totale delle tre sedi."
+        }
+      }
+    },
+    "suppliers": {
+      "title": "Segui gli ordini fino alla consegna.",
+      "text": "Vedi i nuovi ordini appena gli acquirenti li inviano. Conferma le quantità, indica la data di disponibilità e segui ogni consegna insieme al cliente.",
+      "more": "Il tuo acquirente trova fattura, packing list e aggiornamenti di tracking nell’ordine di acquisto.",
+      "steps": {
+        "order": {
+          "title": "Un acquirente invia un ordine.",
+          "text": "Harbor Goods ordina direttamente dal tuo catalogo. Lo sconto del 10% è già compreso nel prezzo."
+        },
+        "pack": {
+          "title": "A ogni cartone la sua etichetta.",
+          "text": "Copacker genera packing list ed etichette Amazon per il tuo team. Stampa quelle per unità, cartoni e pallet quando ti servono."
+        },
+        "pickup": {
+          "title": "Pronto per lo spedizioniere.",
+          "text": "Condividi fattura ed etichette con Bayline Freight. Il tuo acquirente vede quando i cartoni lasciano la tua banchina."
+        },
+        "ship": {
+          "title": "Il cliente segue la spedizione.",
+          "text": "Lo spedizioniere aggiunge corriere e dati di tracking. Il cliente vede l’ultimo aggiornamento senza doverti chiedere a che punto è."
+        },
+        "customs": {
+          "title": "Documenti doganali in un unico posto.",
+          "text": "Tu e il tuo acquirente vedete i documenti che lo spedizioniere usa per sdoganare la merce a Long Beach."
+        },
+        "delivery": {
+          "title": "Consegna confermata.",
+          "text": "Il tuo cliente riceve tutti i 75 cartoni in FBA. Ogni documento resta nell’ordine completato."
+        }
+      }
+    }
+  },
+  "split": {
+    "title": "Un ordine di acquisto, più magazzini.",
+    "text": "Manda gran parte dell’ordine allo stoccaggio all’ingrosso di Amazon, una parte direttamente alla logistica e il resto al tuo magazzino. Spedisci con Amazon o con il tuo spedizioniere e segui ogni spedizione in Copacker.",
+    "label": "Come l’ordine di acquisto {number} si divide in quattro spedizioni",
+    "order": "Ordine di acquisto",
+    "note": {
+      "packed": "cartoni imballati",
+      "left": "cartoni rimasti",
+      "shipped": "cartoni spediti"
+    },
+    "carriers": {
+      "agl": {
+        "name": "Trasporto merci Amazon"
+      },
+      "forwarder": {
+        "name": "Il tuo spedizioniere"
+      },
+      "supplier": {
+        "name": "Il tuo fornitore",
+        "detail": "Consegna in Cina"
+      }
+    },
+    "stops": {
+      "awd": {
+        "name": "Deposito Amazon negli USA"
+      },
+      "fba": {
+        "name": "Logistica di Amazon"
+      },
+      "own": {
+        "name": "Il tuo magazzino",
+        "detail": "Per gli ordini che spedisci tu"
+      },
+      "gwd": {
+        "name": "Deposito Amazon in Cina"
+      }
+    },
+    "legs": {
+      "packed": "Imballato",
+      "transit": "In transito",
+      "received": "Ricevuto"
+    }
+  },
+  "stock": {
+    "title": "Stock allineato in ogni sede.",
+    "text": "Ogni vendita riduce lo stock disponibile. Quando arriva un ordine, Copacker aggiunge le nuove unità alla sede che le ha ricevute.",
+    "more": "Segui ogni SKU tra i magazzini e sincronizza l’inventario con Amazon, Shopify ed eBay.",
+    "label": "Gli ordini da Amazon, Shopify ed eBay scalano un unico stock, e Copacker invia la nuova quantità a tutti i negozi",
+    "landed": "{number} ricevute in Amazon FBA",
+    "order": "Ordine {store}",
+    "fewer": "−{count, plural, one {# unità} other {# unità}}",
+    "added": "+{count, plural, one {# unità} other {# unità}}",
+    "sold": "Venduti: {count, number}",
+    "available": "disponibili",
+    "places": {
+      "fba": "Amazon FBA",
+      "oakland": "Oakland",
+      "austin": "Austin"
+    },
+    "latest": "Ultime variazioni di stock"
+  },
+  "plan": {
+    "title": "Sai sempre quando riordinare.",
+    "text": "Il ritmo delle vendite e i tempi di consegna del fornitore dicono quanto puoi aspettare prima del prossimo ordine.",
+    "more": "Copacker consiglia una data e una quantità per ogni prodotto. Controlla i numeri e invia l’ordine di acquisto al fornitore.",
+    "available": "Disponibili",
+    "dailySales": "Vendite al giorno",
+    "leadTime": "Tempo di consegna",
+    "orderBy": "Ordina entro",
+    "days": "{count, plural, one {# giorno} other {# giorni}}",
+    "synced": "Stock sincronizzato",
+    "chart": "Lo stock cala di {pace} unità al giorno, da {start} il {startDate} a {low} il {landDate}. Le {count} unità ordinate il {orderDate} arrivano quel giorno e lo riportano a {high}. Senza, lo stock si esaurisce il {outDate}.",
+    "thousands": "{count, number}k",
+    "orderByDate": "Ordina entro il {date}",
+    "arriving": "+{count, plural, one {# unità} other {# unità}}",
+    "leadTimeDays": "Consegna in {count, number} giorni",
+    "runsOut": "Senza ordine, finisce il {date}",
+    "reading": "{date}: {units}",
+    "next": "Riordina {units} entro il {date}",
+    "arrives": "Arriva il {date}, {count, plural, one {# giorno} other {# giorni}} prima che finisca lo stock.",
+    "create": "Crea ordine"
+  },
+  "profit": {
+    "title": "Scopri quanto ti resta di ogni vendita.",
+    "text": "Confronta l’utile lordo per canale al netto di costo dei prodotti, commissioni, trasporto e pubblicità.",
+    "more": "Scopri come resi, rimborsi e indennizzi Amazon incidono sul tuo margine.",
+    "channel": "Canale",
+    "allChannels": "Tutti i canali",
+    "period": "Utile lordo, ultimi 30 giorni",
+    "margin": "{share} di margine",
+    "sales": "Vendite",
+    "grossProfit": "Utile lordo",
+    "groups": {
+      "goods": "Costo merce",
+      "fees": "Commissioni",
+      "advertising": "Pubblicità",
+      "shipping": "Spedizioni e trasporto",
+      "refunds": "Rimborsi e contestazioni",
+      "monthly": "Costi mensili"
+    },
+    "none": "Nessun costo da {store}.",
+    "sources": "{count} costi dai tuoi negozi, ordini di acquisto e fatture mensili.",
+    "costs": {
+      "unitCost": "Costo unitario",
+      "freight": "Trasporto",
+      "customsDuties": "Dazi doganali",
+      "tariffs": "Tariffe doganali",
+      "insurance": "Assicurazione",
+      "labeling": "Etichettatura",
+      "packing": "Imballaggio",
+      "rushFees": "Supplementi urgenza",
+      "foreignTransactionFees": "Commissioni su transazioni estere",
+      "surcharges": "Sovrapprezzi",
+      "supplierDiscounts": "Sconti fornitore",
+      "referralFees": "Commissioni per segnalazione",
+      "fbaFees": "Costi di gestione FBA",
+      "storageFees": "Costi di stoccaggio",
+      "adjustments": "Rettifiche e indennizzi",
+      "amazonFulfillment": "Logistica di Amazon",
+      "paymentsFees": "Commissioni di pagamento",
+      "planAndApps": "Costi di piano e app",
+      "sellingFees": "Commissioni di vendita",
+      "storeSubscription": "Abbonamento al negozio",
+      "listingFees": "Costi di inserzione e opzioni",
+      "financeCharges": "Oneri finanziari",
+      "amazonAds": "Pubblicità Amazon",
+      "payPerClick": "Annunci pay-per-click",
+      "transport": "Trasporto verso FBA e AWD",
+      "amazonFreight": "Trasporto merci Amazon",
+      "inboundPlacement": "Commissioni di posizionamento",
+      "importTaxes": "Dazi e imposte di importazione",
+      "shippingLabels": "Etichette di spedizione",
+      "carrierAdjustments": "Rettifiche del corriere",
+      "refunds": "Rimborsi",
+      "disputes": "Contestazioni",
+      "monthlyBills": "Software e altre spese che aggiungi"
+    }
+  },
+  "agents": {
+    "label": "Il tuo agente e quelli dei tuoi partner lavorano sullo stesso ordine di acquisto tramite Copacker",
+    "yours": "Il tuo agente",
+    "partner": "L’agente {role}",
+    "status": {
+      "new": "Nuovo",
+      "draft": "Bozza",
+      "ordered": "Ordinato",
+      "packed": "Imballato"
+    },
+    "bottles": "{count, plural, one {# bottiglia} other {# bottiglie}}",
+    "pickup": "Ritiro {date}",
+    "checkStock": "Controlla stock",
+    "shipment": "Spedizione",
+    "forwarder": "Ritiro confermato per il {date}.",
+    "roles": {
+      "supplier": "del fornitore",
+      "forwarder": "dello spedizioniere",
+      "buyer": "dell’acquirente"
+    },
+    "sellers": {
+      "title": "Affida i riassortimenti al tuo agente.",
+      "text": "Chiedi al tuo agente di controllare lo stock, preparare un ordine di acquisto e pianificare una spedizione FBA. Fornitore e spedizioniere possono aggiornare lo stesso ordine.",
+      "ask": "Riordina le bottiglie Ridge per FBA prima che finiscano. Prima mostrami l’ordine.",
+      "supplier": "Packing list pronta per {count, plural, one {# cartone} other {# cartoni}}.",
+      "steps": {
+        "checked": "Stock e tempi di consegna controllati",
+        "drafted": "Bozza {number} creata per {count, plural, one {# bottiglia} other {# bottiglie}}",
+        "planned": "Spedizione FBA pianificata"
+      }
+    },
+    "suppliers": {
+      "title": "Metti il tuo agente sugli ordini.",
+      "text": "Chiedi al tuo agente di preparare un ordine per il ritiro. Acquirente e spedizioniere seguono mentre confermi le quantità e condividi i documenti.",
+      "ask": "Prepara per il ritiro l’ordine di {buyer} e condividi la packing list.",
+      "buyer": "Ordine {number} approvato per {count, plural, one {# bottiglia} other {# bottiglie}}.",
+      "steps": {
+        "checked": "Stock disponibile controllato",
+        "matched": "{units} assegnate a {cartons}",
+        "shared": "Packing list di {number} condivisa"
+      }
     }
   },
   "connect": {
-    "title": "Funziona con qualsiasi agente.",
-    "text": "Aggiungi il server MCP di Copacker al tuo agente e lavorerà su riassortimenti, ordini e spedizioni proprio come te.",
-    "yourAgent": "Il tuo agente",
+    "title": "Collega il tuo agente.",
+    "text": "Scegli un client MCP per vedere l’anteprima della configurazione. Collegalo una volta e lavora su ordini, stock e spedizioni dalla chat che usi di solito.",
+    "preview": "Anteprima",
     "anyClient": "Qualsiasi client MCP",
-    "terminal": "Terminale",
-    "serverUrl": "URL del server",
-    "setups": {
-      "claude": "In Claude, apri Personalizza, poi Connettori. Aggiungi un connettore personalizzato con questo URL, poi connettiti.",
-      "chatgpt": "In ChatGPT sul web, attiva la modalità sviluppatore in Impostazioni, Sicurezza e accesso, poi aggiungi questo URL in Plugin.",
-      "claudeCode": "Esegui questo comando, poi accedi con {command} in Claude Code.",
-      "codex": "Esegui questo comando e accedi quando Codex te lo chiede. La CLI, l’estensione per l’IDE e l’app desktop di ChatGPT lo condividono.",
-      "cursor": "Aggiungi Copacker al file MCP di Cursor, poi accedi da Personalizza.",
-      "vsCode": "Aggiungi Copacker al file MCP del tuo workspace, poi avvialo dal file e accedi.",
-      "gemini": "Esegui questo comando, poi accedi con {command}.",
-      "windsurf": "Windsurf ora si chiama Devin Desktop. Apri il suo file di configurazione MCP dal menu MCPs e aggiungi Copacker.",
-      "zed": "Aggiungi Copacker alle impostazioni di Zed, oppure come server remoto in Settings, AI, MCP Servers.",
-      "openCode": "Aggiungi Copacker al file di configurazione di OpenCode. L’accesso avviene alla prima connessione.",
-      "hermes": "Esegui questo comando e accedi quando Hermes si connette la prima volta.",
-      "openClaw": "Esegui questi comandi per aggiungere Copacker e accedere.",
-      "any": "Punta qualsiasi altro client a questo URL, oppure fagli avviare il server della CLI con {command}."
+    "copySetup": "Copia la configurazione",
+    "setupFor": "Configurazione per {client}",
+    "where": {
+      "claude": "Aggiungi un connettore personalizzato in Claude.",
+      "terminal": "Esegui nel terminale.",
+      "serverUrl": "URL del server"
     },
-    "session": "Una sessione di terminale con la CLI copacker",
-    "cli": {
-      "title": "Gli stessi dati, nel tuo terminale.",
-      "text": "La CLI copacker usa gli stessi endpoint dell’app, così i tuoi script e agenti di coding possono leggere e fare tutto ciò che fai tu."
+    "cli": "Riga di comando",
+    "shell": "Shell",
+    "copyCommands": "Copia i comandi",
+    "sellers": {
+      "title": "Automatizza il report di riassortimento.",
+      "text": "Invia quantità in stock e date di riordino ai tuoi strumenti. Programma un report giornaliero, poi usa la stessa CLI per preparare bozze di ordini di acquisto."
+    },
+    "suppliers": {
+      "title": "Crea l’elenco dei ritiri del giorno.",
+      "text": "Porta gli aggiornamenti sulle spedizioni nei tuoi strumenti logistici. Usa la CLI per controllare l’inventario e preparare l’elenco degli ordini da ritirare."
     }
   },
-  "planner": {
-    "days": "{count, plural, one {# giorno} other {# giorni}}",
-    "inDays": "{count, plural, one {Tra # giorno} other {Tra # giorni}}",
-    "inStock": "{count, number} in giacenza",
-    "soldADay": "Vendite al giorno",
-    "captionLate": "Giacenza di {product} nei prossimi {horizon} giorni. Senza riordino si esaurisce tra {out, plural, one {# giorno} other {# giorni}}. Ordinando oggi, {units, number} unità arrivano dopo l’esaurimento, con circa {lost} di vendite perse.",
-    "captionInTime": "Giacenza di {product} nei prossimi {horizon} giorni. Senza riordino si esaurisce tra {out, plural, one {# giorno} other {# giorni}}. Ordinando tra {orderBy, plural, one {# giorno} other {# giorni}}, {units, number} unità arrivano prima dell’esaurimento.",
-    "unitsInStock": "Unità in giacenza",
-    "holidayRush": "Picco delle feste",
-    "rush": "Picco",
-    "runsOut": "Esaurimento",
-    "orderToday": "Ordina oggi",
-    "orderBy": "Ordina entro",
-    "restock": "Riassortimento",
-    "restockUnits": "+{count, plural, one {# unità} other {# unità}}",
-    "leadTimeDays": "Tempo di consegna di {count} giorni",
-    "today": "Oggi",
-    "withReorder": "Con il riordino",
-    "withoutReorder": "Senza riordino",
-    "leadTime": "Tempo di consegna",
-    "landsLate": "Arriva dopo l’esaurimento",
-    "landsInTime": "Arriva prima dell’esaurimento",
-    "order": "Ordine",
-    "units": "{count, plural, one {# unità} other {# unità}}",
-    "cartons": "{count, plural, one {# cartone} other {# cartoni}}",
-    "runsOutWithout": "Senza, si esaurisce",
-    "notThisSeason": "Non in questa stagione",
-    "todaysPace": "Al ritmo di oggi",
-    "lostSales": "Vendite perse",
-    "none": "Nessuna",
-    "whileOut": "Mentre è esaurito",
-    "inStockThroughout": "Sempre disponibile"
-  },
-  "shot": {
-    "search": "Cerca",
-    "buyerWorkspace": "Workspace acquirente",
-    "restock": "Riassortimento",
-    "allSuppliers": "Tutti i fornitori",
-    "salesPeriod": "<muted>Periodo di vendita</muted> {count, plural, one {# <muted>giorno</muted>} other {# <muted>giorni</muted>}}",
-    "leadTime": "<muted>Tempo di consegna</muted> {count, plural, one {# <muted>giorno</muted>} other {# <muted>giorni</muted>}}",
-    "estimatedCost": "Costo stimato",
-    "lines": "Righe",
-    "units": "Unità",
-    "cases": "Imballi",
-    "volume": "Volume",
-    "weight": "Peso",
-    "lostSales": "Circa {amount} di vendite perse prima che arrivino i riordini",
-    "products": "{count, plural, one {# prodotto} other {# prodotti}}",
-    "supplierSummary": "Tempo di consegna {days, plural, one {# giorno} other {# giorni}}, {lines, plural, one {# riga} other {# righe}}, {units, plural, one {# unità} other {# unità}}",
-    "reorder": "Riordina",
-    "days": "{count, plural, one {# giorno} other {# giorni}}",
-    "columns": {
-      "product": "Prodotto",
-      "status": "Stato",
-      "stockLeft": "Giacenza residua",
-      "sold": "Venduti",
-      "available": "Disponibili",
-      "order": "Ordine",
-      "cost": "Costo"
-    }
-  },
-  "journey": {
-    "title": "Un ordine di acquisto, dalla fabbrica ad Amazon e al tuo magazzino",
-    "steps": "Fasi",
-    "purchaseOrder": "Ordine di acquisto {number}",
-    "documentCount": "{count, plural, one {# documento} other {# documenti}}",
-    "saved": "Salvato nell’ordine di acquisto: {name}",
-    "chapters": {
-      "order": {
-        "step": "Ordine",
-        "title": "Riordina con un clic.",
-        "text": "Copacker scrive l’ordine di acquisto e lo invia al tuo fornitore."
-      },
-      "pack": {
-        "step": "Imballaggio",
-        "title": "Etichettato e imballato su misura.",
-        "text": "Etichette FNSKU e di avvertenza soffocamento su ogni unità, etichette per cartoni e di spedizione su ogni scatola, e ogni scatola della misura giusta."
-      },
-      "pickUp": {
-        "step": "Ritiro",
-        "title": "Amazon e il tuo spedizioniere ritirano.",
-        "text": "Amazon prende i cartoni destinati al suo magazzino in Cina, il tuo spedizioniere prende il resto."
-      },
-      "ship": {
-        "step": "Spedizione",
-        "title": "In viaggio.",
-        "text": "Fattura commerciale, polizza di carico e tracciamento finiscono tutti sullo stesso ordine."
-      },
-      "customs": {
-        "step": "Dogana",
-        "title": "Sdoganato.",
-        "text": "Il tuo spedizioniere la sdogana con la polizza di carico e la fattura commerciale già sull’ordine."
-      },
-      "deliver": {
-        "step": "Consegna",
-        "title": "Consegnato a FBA, e a te.",
-        "text": "Il tuo spedizioniere porta i cartoni di Amazon a FBA, e un corriere consegna il resto al tuo magazzino."
+  "faq": {
+    "ask": "Facci una domanda",
+    "sellers": {
+      "title": "Domande di chi vende",
+      "questions": {
+        "stores": {
+          "question": "Quali negozi posso collegare?",
+          "answer": "Collega Amazon, Shopify ed eBay per seguire vendite e inventario in tutte le sedi. Walmart Marketplace è in arrivo."
+        },
+        "reorders": {
+          "question": "Come calcola i riordini Copacker?",
+          "answer": "Copacker confronta l’inventario disponibile e il ritmo delle vendite con i tempi di consegna del fornitore per suggerire data e quantità del riordino."
+        },
+        "supplierFiles": {
+          "question": "Cosa serve al mio fornitore per FBA?",
+          "answer": "Il fornitore trova nell’ordine la packing list, la checklist di preparazione e le etichette per prodotti, avvertenze, cartoni e pallet."
+        },
+        "accounts": {
+          "question": "I miei fornitori devono creare un account?",
+          "answer": "No. Possono usare Copacker gratis, oppure puoi compilare tu la loro parte dell’ordine."
+        },
+        "forwarders": {
+          "question": "Funziona con gli spedizionieri?",
+          "answer": "Sì. Lo spedizioniere ha il suo workspace, scarica fattura ed etichette e segna ogni spedizione come spedita, con corriere, numero di tracking e costo del trasporto."
+        },
+        "warehouse": {
+          "question": "Posso spedire al mio magazzino?",
+          "answer": "Sì. Scegli un indirizzo di consegna e collegalo a una sede Shopify, così lo stock in arrivo compare lì."
+        },
+        "awd": {
+          "question": "Spedisce ad AWD?",
+          "answer": "Sì. Copacker pianifica spedizioni verso FBA e AWD, oltre che verso i magazzini GWD di Amazon in Cina."
+        },
+        "cost": {
+          "question": "Quanto costa l’accesso in anteprima?",
+          "answer": "L’accesso in anteprima è gratuito. Puoi entrare in lista d’attesa senza carta di credito."
+        }
       }
     },
-    "documents": {
-      "purchaseOrder": "Ordine di acquisto",
-      "fnskuLabels": "Etichette FNSKU",
-      "suffocationWarningLabels": "Etichette di avvertenza soffocamento",
-      "packingList": "Packing list",
-      "cartonLabels": "Etichette cartoni",
-      "shippingLabels": "Etichette di spedizione",
-      "commercialInvoice": "Fattura commerciale",
-      "billOfLading": "Polizza di carico"
+    "suppliers": {
+      "title": "Domande dei fornitori",
+      "questions": {
+        "orders": {
+          "question": "Come ordinano gli acquirenti?",
+          "answer": "Aprono il tuo catalogo, controllano i loro prezzi e la disponibilità, poi ordinano dal portale. Vedete entrambi lo stesso ordine di acquisto."
+        },
+        "prices": {
+          "question": "Posso fare prezzi diversi a ogni acquirente?",
+          "answer": "Sì. Scegli gli acquirenti di un catalogo e imposta uno sconto, oppure modifica il prezzo di un singolo prodotto."
+        },
+        "labels": {
+          "question": "Quali etichette Amazon posso stampare?",
+          "answer": "Etichette per unità e cartoni, più quelle per pallet per le spedizioni FBA su pallet. Le etichette pallet AWD si ottengono da Seller Central."
+        },
+        "forwarders": {
+          "question": "Cosa vede il mio spedizioniere?",
+          "answer": "I file di spedizione che gli servono, tra cui fattura, packing list, etichette dei cartoni e, se previste, etichette di spedizione e pallet."
+        },
+        "cost": {
+          "question": "Quanto costa l’accesso in anteprima?",
+          "answer": "L’accesso in anteprima è gratuito. Puoi entrare in lista d’attesa senza carta di credito."
+        }
+      }
+    }
+  },
+  "catalog": {
+    "title": "Ricevi ordini dal tuo catalogo.",
+    "text": "Crea un catalogo con foto dei prodotti, disponibilità e prezzi all’ingrosso. Imposta sconti per acquirente o scaglioni di prezzo per gli ordini più grandi.",
+    "more": "Gli acquirenti vedono cosa è disponibile al loro prezzo e ordinano direttamente dal tuo portale.",
+    "wholesale": "Catalogo all’ingrosso",
+    "photo": "{product} color arancione brace",
+    "priceFor": "Prezzo per {buyer}",
+    "off": "{share} di sconto",
+    "available": "{count, number} disponibili",
+    "quantity": "Quantità",
+    "subtotal": "Subtotale",
+    "place": "Invia ordine",
+    "discount": "{share} di sconto sul catalogo",
+    "setPrice": "Fissa il prezzo di questo prodotto",
+    "catalogPrice": "Prezzo di catalogo",
+    "otherBuyers": "Altri acquirenti",
+    "catalogPriceIs": "Prezzo di catalogo {price}",
+    "byBuyer": "Prezzo per acquirente",
+    "breaks": "Scaglioni di prezzo",
+    "pricing": {
+      "title": "Un prezzo per ogni acquirente.",
+      "text": "Scegli chi può ordinare dal tuo catalogo. Offri a questi acquirenti uno sconto su tutto il catalogo o fissa il prezzo di un singolo prodotto."
+    }
+  },
+  "suppliers": {
+    "metadata": {
+      "title": "Copacker per i fornitori: trasforma il catalogo in ordini",
+      "description": "Gli acquirenti vedono i loro prezzi, controllano la disponibilità e ordinano direttamente da te. Prepara i documenti Amazon e condividi gli aggiornamenti fino alla consegna."
     },
-    "pins": {
-      "unitLabels": "Etichette FNSKU e di avvertenza soffocamento",
-      "rightSized": "Su misura: {size}",
-      "boxLabels": "Etichette cartoni e di spedizione"
+    "newOrder": "Nuovo ordine",
+    "buyerDiscount": "Sconto acquirente, {share}",
+    "orderTotal": "Totale ordine",
+    "readyToPack": "Pronto da imballare",
+    "pickup": "Ritiro",
+    "hero": {
+      "turn": "Trasforma il catalogo",
+      "end": "in ordini.",
+      "text": "Gli acquirenti vedono i loro prezzi, controllano la disponibilità e ordinano direttamente da te. Prepara i documenti Amazon e condividi gli aggiornamenti fino alla consegna.",
+      "picture": "Cartoni con etichette Amazon FBA, pronti per il ritiro",
+      "explore": "Esplora il catalogo"
     },
-    "places": {
-      "gwdInChina": "Amazon GWD in Cina",
-      "customs": "Dogana",
-      "yourWarehouse": "Il tuo magazzino"
+    "amazon": {
+      "title": "A ogni cartone la sua etichetta.",
+      "text": "Copacker prepara la packing list e le etichette Amazon. Stampa quelle che ti servono per unità, cartoni e pallet."
     },
-    "cards": {
-      "withSupplier": "Presso il fornitore",
-      "supplier": "Fornitore",
-      "units": "Unità",
-      "total": "Totale",
-      "submitted": "Inviato",
+    "freight": {
+      "title": "Dai un vantaggio allo spedizioniere.",
+      "text": "Lo spedizioniere apre packing list, fattura ed etichette, poi aggiunge il tracking all’ordine. Anche il tuo acquirente può seguire la spedizione.",
+      "sharedWith": "Condiviso con {forwarder}",
+      "ready": "Pronto per il ritiro",
       "cartons": "Cartoni",
-      "cartonSize": "Dimensioni cartone",
-      "weight": "Peso",
-      "shipments": "Spedizioni",
-      "gwdInChina": "Amazon GWD in Cina",
-      "unitCount": "{count, plural, one {# unità} other {# unità}}",
-      "pickedUp": "Ritirato da {forwarder}",
-      "onTheWater": "In navigazione",
-      "inTransit": "In transito",
-      "arrives": "Arrivo",
-      "checkedInGwd": "Registrato presso GWD",
-      "released": "Svincolato",
-      "cleared": "Sdoganato",
-      "checkedIn": "Registrato presso Amazon FBA",
-      "delivered": "Consegnato al tuo magazzino"
+      "onPallets": "{cartons, number} su {pallets, plural, one {# pallet} other {# pallet}}",
+      "weight": "Peso e volume",
+      "weightIs": "{weight} kg, {volume} m³",
+      "carrier": "Corriere",
+      "tracking": "Numero di tracking",
+      "due": "Arrivo in FBA"
+    }
+  },
+  "waitlist": {
+    "title": "Ottieni l’accesso in anteprima.",
+    "text": "L’accesso in anteprima è gratuito. Ti scriveremo quando si libera un posto per il tuo team.",
+    "role": "Di cosa ti occupi?",
+    "roles": {
+      "seller": "Vendo",
+      "supplier": "Fornisco"
+    },
+    "email": "Email",
+    "placeholder": "tu@azienda.com",
+    "enterEmail": "Inserisci un indirizzo email valido",
+    "failed": "Iscrizione non riuscita. Riprova tra poco.",
+    "join": "Entra in lista d’attesa",
+    "joining": "Iscrizione",
+    "noCard": "Non serve la carta di credito.",
+    "joined": "Sei in lista d’attesa.",
+    "joinedText": "Scriveremo a {email} quando si libera un posto per il tuo team.",
+    "carton": {
+      "title": "Accesso in anteprima",
+      "to": "Per",
+      "seller": "Venditore",
+      "supplier": "Fornitore"
     }
   },
   "contact": {
     "metadata": {
       "title": "Contatta Copacker",
-      "description": "Domande, una demo per il tuo team o una collaborazione: scrivi a Copacker."
+      "description": "Chiedi dell’accesso in anteprima, richiedi una demo o fatti aiutare con un ordine. Ti risponderemo via email."
     },
-    "title": "Parla con <lit>noi.</lit>",
-    "text": "Domande su Copacker, una demo per il tuo team o una collaborazione. Mandaci un messaggio e ti risponderemo.",
-    "waysTitle": "Oppure scoprilo da solo.",
-    "waitlistTitle": "Accesso in anteprima",
-    "waitlistText": "Apriamo l’accesso a pochi team alla volta.",
-    "watchTitle": "Guarda il video",
-    "watchText": "Un riassortimento dalla previsione al magazzino, in meno di due minuti.",
-    "faqTitle": "Leggi le FAQ",
-    "faqText": "Negozi, spedizioni oltre Amazon, partner e agenti.",
-    "questions": "Domande",
+    "title": "Come possiamo aiutarti?",
+    "text": "Chiedi dell’accesso in anteprima, richiedi una demo o fatti aiutare con un ordine. Ti risponderemo via email.",
+    "label": {
+      "to": "A",
+      "from": "Da",
+      "about": "Oggetto"
+    },
     "form": {
       "topic": "Di cosa si tratta?",
       "topics": {
@@ -310,7 +679,7 @@
         "press": "Stampa",
         "other": "Altro"
       },
-      "name": "Nome",
+      "name": "Il tuo nome",
       "email": "Email",
       "company": "Azienda",
       "message": "Messaggio",
@@ -318,7 +687,7 @@
       "sending": "Invio in corso",
       "failed": "Impossibile inviare il messaggio. Riprova tra poco.",
       "sent": "Messaggio inviato.",
-      "writeBack": "Ti risponderemo a {email}.",
+      "writeBack": "Risponderemo a {email}.",
       "another": "Invia un altro",
       "enterName": "Inserisci il tuo nome",
       "enterEmail": "Inserisci un indirizzo email valido",

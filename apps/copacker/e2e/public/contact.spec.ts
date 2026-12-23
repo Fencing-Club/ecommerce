@@ -8,22 +8,19 @@ test.describe("contact page", () => {
 
   test("offers a topic for each kind of message", { tag: ["@smoke", "@mobile"] }, async ({ page }) => {
     await expect(page).toHaveTitle("Contact Copacker")
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Talk to us.")
-    const topics = page.getByRole("group", { name: "What’s it about?" })
-    const names = ["Early access", "A walkthrough", "Support", "Partnerships", "Press", "Something else"]
-    await expect(topics.getByRole("radio")).toHaveCount(names.length)
-    for (const name of names) {
-      await expect(topics.getByRole("radio", { name })).toBeAttached()
-    }
-    await expect(topics.getByRole("radio", { name: "Early access" })).toBeChecked()
-
-    await topics.getByText("Press").click()
-    await expect(topics.getByRole("radio", { name: "Press" })).toBeChecked()
-    await expect(topics.getByRole("radio", { name: "Early access" })).not.toBeChecked()
-
-    // Arrow keys move between the choices like any radio group.
-    await page.keyboard.press("ArrowDown")
-    await expect(topics.getByRole("radio", { name: "Something else" })).toBeChecked()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("How can we help?")
+    const topic = page.getByRole("combobox", { name: "What’s this about?" })
+    await expect(topic).toHaveValue("Early access")
+    await expect(topic.getByRole("option")).toHaveText([
+      "Early access",
+      "A walkthrough",
+      "Support",
+      "Partnerships",
+      "Press",
+      "Something else"
+    ])
+    await topic.selectOption("Press")
+    await expect(topic).toHaveValue("Press")
   })
 
   test("asks for a name, a valid email and a message", { tag: "@smoke" }, async ({ page }) => {
@@ -33,7 +30,7 @@ test.describe("contact page", () => {
         sent.push(request.url())
       }
     })
-    const name = page.getByRole("textbox", { name: "Name" })
+    const name = page.getByRole("textbox", { name: "Your name" })
     const email = page.getByRole("textbox", { name: "Email" })
     const company = page.getByRole("textbox", { name: "Company" })
     const message = page.getByRole("textbox", { name: "Message" })

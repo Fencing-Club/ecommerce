@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { z } from "zod"
+import * as z from "zod/mini"
 import { readCliConsent } from "@/cli.functions"
 import { CliConsent } from "@/components/auth/cli-consent"
-import { pageHead } from "./-page-route"
+import { pageHead } from "./-page-options"
 
 export const Route = createFileRoute("/_auth/cli/authorize")({
   validateSearch: z.object({

@@ -85,7 +85,7 @@ needs room past the line too.
   print, since documents stay in English.
 - Product names, store names, SKUs, addresses and other data people typed stay as they are.
 - Phone numbers read left to right in every language; in Urdu, +86 579 8555 1234 would otherwise read 1234 8555 579
-  86+. Show one with `PhoneLink` from `@/components/common`, or a `<span dir="ltr">` when it isn't a link.
+  86+. Show one with `PhoneLink` from `@/components/phone-link`, or a `<span dir="ltr">` when it isn't a link.
 - An address reads in its own direction: shown, it goes in `<bdi>`, as does a line that joins a contact's name and
   phone number, and a field for one takes `dir="auto"`. Otherwise a street such as 1000 Siji Road moves its number to
   the end in Urdu. `<bdi>` is inline, so the address keeps its line's alignment, and one typed in Urdu still reads
@@ -104,5 +104,5 @@ every file.
 ## Self-hosted fonts
 
 `src/styles/document-fonts.ts` supplies the same self-hosted Geist/Geist Mono subsets, fallback metrics, language-specific
-faces and preload URLs to the Start document and compatibility fixture. All font files, including the marketing
-planner's Caveat, are checked in with their licenses. Builds do not request fonts from Google.
+faces and preload URLs to the Start document and compatibility fixture. All font files are checked in with their
+licenses. Builds do not request fonts from Google.

@@ -1,16 +1,19 @@
 import { http, HttpResponse } from "msw/http"
 import { expect, screen, userEvent, waitFor } from "storybook/test"
 import preview from "#.storybook/preview"
+import { cn } from "@/lib/utils"
 import { pressEscapeIn } from "@/stories/fixtures/marketing"
 import { Film } from "./film"
+import { cta, ctaQuiet, frame } from "./site-styles"
 
-// The button as the hero draws it, on a dark stage.
+// The button as the hero draws it.
 const meta = preview.meta({
   title: "Components/Marketing/Film",
   component: Film,
+  args: { className: cn(cta, ctaQuiet) },
   decorators: [
     (Story) => (
-      <div className="dark w-fit rounded-2xl bg-[oklch(0.145_0_0)] p-8">
+      <div className={cn(frame, "w-fit p-8")}>
         <Story />
       </div>
     )
@@ -24,7 +27,6 @@ const meta = preview.meta({
 export const Default = meta.story({
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: /Watch the video/ })
-    await expect(button).toHaveTextContent("2:23")
     await expect(button).toHaveAttribute("aria-expanded", "false")
     await expect(button).toHaveAttribute("aria-haspopup", "dialog")
 
@@ -47,26 +49,5 @@ export const Default = meta.story({
     await waitFor(() => expect(again).toBeVisible())
     await pressEscapeIn(again)
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
-  }
-})
-
-// Restyled for the paper, as the contact page shows it.
-export const OnPaper = meta.story({
-  args: { className: "border-border bg-transparent text-foreground hover:bg-muted" },
-  decorators: [
-    (Story) => (
-      <div className="light w-fit rounded-2xl bg-background p-8">
-        <Story />
-      </div>
-    )
-  ],
-  play: async ({ canvas }) => {
-    const button = canvas.getByRole("button", { name: /Watch the video/ })
-    await expect(button).toHaveClass("text-foreground")
-    await expect(button).not.toHaveClass("text-white")
-    await userEvent.click(button)
-    // The dialog loads on first use, which Storybook compiles then: slow on a busy machine.
-    const dialog = await screen.findByRole("dialog", { name: "Copacker: Restocking, handled" }, { timeout: 15000 })
-    await waitFor(() => expect(dialog).toBeVisible())
   }
 })
