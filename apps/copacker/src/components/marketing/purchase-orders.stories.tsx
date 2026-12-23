@@ -21,12 +21,11 @@ const meta = preview.meta({
 export const Default = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region", { name: "Less paperwork for Amazon." })).toBeVisible()
-    // The packet says which files not every shipment needs. Amazon asks for one of the two warnings.
+    // The packet says which files not every shipment needs, and that Amazon asks for the warning.
     await expect(canvas.getByText("Packing instructions").closest("li")).toHaveTextContent(/^Packing instructions$/)
     await expect(canvas.getByText("Suffocation warning labels").closest("li")).toHaveTextContent(
       "Required by Amazon for polybags"
     )
-    await expect(canvas.getByText("Choking hazard labels").closest("li")).toHaveTextContent("For toys with small parts")
     // Every program is spelled out, with Amazon's own page about it.
     for (const [code, name] of [
       ["FBA", "Fulfillment by Amazon"],

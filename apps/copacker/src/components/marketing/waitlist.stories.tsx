@@ -3,12 +3,15 @@ import { delay } from "msw/utils/delay"
 import { expect, fn, userEvent, waitFor } from "storybook/test"
 import preview from "#.storybook/preview"
 import { cn } from "@/lib/utils"
+import { withoutWebGL } from "@/stories/fixtures/marketing"
 import { frame } from "./site-styles"
 import { Waitlist } from "./waitlist"
 
 // What the waitlist's endpoint received.
 const received = fn()
 
+// These are about the form, so a picture stands in for the pallet. ./waitlist-scene has its own stories. Drawn without a
+// graphics card, as on CI, it slows down every story tested beside it.
 const meta = preview.meta({
   title: "Components/Marketing/Waitlist",
   component: Waitlist,
@@ -29,6 +32,7 @@ const meta = preview.meta({
         return HttpResponse.json({ ok: true })
       })
     )
+    return withoutWebGL()
   }
 })
 

@@ -26,10 +26,11 @@ function field(root: HTMLElement) {
   return canvas
 }
 
-// The canvas is laid out to its box at the screen's density once WebGL starts, when the page is idle.
+// The canvas is laid out to its box at the screen's density once WebGL starts, when the page is idle. On a busy machine
+// without a graphics card, as on CI, that takes several seconds.
 async function drawn(canvas: HTMLCanvasElement) {
   const dpr = Math.min(devicePixelRatio || 1, 2)
-  await waitFor(() => expect(canvas.width).toBe(Math.round(canvas.clientWidth * dpr)), { timeout: 4000 })
+  await waitFor(() => expect(canvas.width).toBe(Math.round(canvas.clientWidth * dpr)), { timeout: 20_000 })
   await expect(canvas.height).toBe(Math.round(canvas.clientHeight * dpr))
 }
 

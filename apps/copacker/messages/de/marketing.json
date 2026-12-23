@@ -153,7 +153,6 @@
     "packetText": "Ihr Lieferant lädt ein Paket mit allen Dateien herunter, die die Sendung braucht.",
     "when": {
       "polybags": "Von Amazon für Polybeutel vorgeschrieben",
-      "smallParts": "Für Spielzeug mit Kleinteilen",
       "palletized": "Bei Palettenversand",
       "required": "Falls erforderlich"
     }
@@ -178,7 +177,6 @@
     "cartonLabelReference": "Kartonetikett-Übersicht",
     "fnskuLabels": "FNSKU-Etiketten",
     "suffocationLabels": "Erstickungs­warn­etiketten",
-    "chokingLabels": "Warnetiketten für Kleinteile",
     "cartonLabels": "Kartonetiketten",
     "palletLabels": "Palettenetiketten",
     "carrierLabels": "Versandetiketten",

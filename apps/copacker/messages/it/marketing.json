@@ -153,7 +153,6 @@
     "packetText": "Il fornitore scarica un unico pacchetto con tutti i file necessari per la spedizione.",
     "when": {
       "polybags": "Obbligatorie per Amazon sui sacchetti di plastica",
-      "smallParts": "Per giocattoli con parti piccole",
       "palletized": "Se su pallet",
       "required": "Se richiesto"
     }
@@ -178,7 +177,6 @@
     "cartonLabelReference": "Riferimento etichette cartoni",
     "fnskuLabels": "Etichette FNSKU",
     "suffocationLabels": "Etichette di avvertenza soffocamento",
-    "chokingLabels": "Etichette di pericolo di soffocamento",
     "cartonLabels": "Etichette cartoni",
     "palletLabels": "Etichette pallet",
     "carrierLabels": "Etichette del corriere",

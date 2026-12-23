@@ -153,7 +153,6 @@
     "packetText": "Tu proveedor descarga un solo paquete con todos los archivos que necesita el envío.",
     "when": {
       "polybags": "Amazon las exige en bolsas de plástico",
-      "smallParts": "Para juguetes con piezas pequeñas",
       "palletized": "Si va en tarimas",
       "required": "Si se requiere"
     }
@@ -178,7 +177,6 @@
     "cartonLabelReference": "Guía de etiquetas de caja",
     "fnskuLabels": "Etiquetas FNSKU",
     "suffocationLabels": "Etiquetas de advertencia de asfixia",
-    "chokingLabels": "Etiquetas de riesgo de atragantamiento",
     "cartonLabels": "Etiquetas de caja",
     "palletLabels": "Etiquetas de tarima",
     "carrierLabels": "Etiquetas del transportista",

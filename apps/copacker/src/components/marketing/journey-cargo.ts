@@ -18,32 +18,6 @@ function createLabels(font: string) {
       context.fillRect(0, 0, width, height)
       draw(context)
     })
-  const warning = (paper: string, rim: string, title: string[], lines: string[]) =>
-    drawn(576, 384, (context) => {
-      context.fillStyle = rim
-      context.fillRect(0, 0, 576, 384)
-      context.fillStyle = paper
-      context.fillRect(16, 16, 544, 352)
-      context.fillStyle = palette.ink
-      context.beginPath()
-      context.moveTo(108, 40)
-      context.lineTo(180, 166)
-      context.lineTo(36, 166)
-      context.closePath()
-      context.fill()
-      context.fillStyle = paper
-      context.fillRect(101, 80, 14, 46)
-      context.fillRect(101, 136, 14, 14)
-      context.fillStyle = palette.ink
-      context.font = `800 62px ${font}`
-      for (const [i, text] of title.entries()) {
-        context.fillText(text, 204, 94 + i * 64, 336)
-      }
-      context.font = `600 42px ${font}`
-      for (const [i, text] of lines.entries()) {
-        context.fillText(text, 38, 236 + i * 52, 500)
-      }
-    })
   return {
     fnsku: sheet(384, 296, (context) => {
       barcode(context, [30, 28, 324, 130])
@@ -52,18 +26,28 @@ function createLabels(font: string) {
       context.font = `500 34px ${font}`
       context.fillText("Ridge bottle, orange", 30, 262, 324)
     }),
-    suffocation: warning(
-      "#fcd34d",
-      "#fcd34d",
-      ["SUFFOCATION", "WARNING"],
-      ["Keep this plastic bag away", "from babies and children to", "avoid danger of suffocation."]
-    ),
-    choking: warning(
-      "#ffffff",
-      palette.ink,
-      ["CHOKING", "HAZARD"],
-      ["WARNING: Small parts.", "Not for children", "under 3 years."]
-    ),
+    suffocation: drawn(576, 384, (context) => {
+      context.fillStyle = "#fcd34d"
+      context.fillRect(0, 0, 576, 384)
+      context.fillStyle = palette.ink
+      context.beginPath()
+      context.moveTo(108, 40)
+      context.lineTo(180, 166)
+      context.lineTo(36, 166)
+      context.closePath()
+      context.fill()
+      context.fillStyle = "#fcd34d"
+      context.fillRect(101, 80, 14, 46)
+      context.fillRect(101, 136, 14, 14)
+      context.fillStyle = palette.ink
+      context.font = `800 62px ${font}`
+      context.fillText("SUFFOCATION", 204, 94, 336)
+      context.fillText("WARNING", 204, 158, 336)
+      context.font = `600 42px ${font}`
+      context.fillText("Keep this plastic bag away", 38, 236, 500)
+      context.fillText("from babies and children to", 38, 288, 500)
+      context.fillText("avoid danger of suffocation.", 38, 340, 500)
+    }),
     carton: sheet(256, 176, (context) => {
       barcode(context, [22, 22, 210, 84])
       context.fillRect(22, 124, 150, 12)
@@ -190,7 +174,7 @@ export function buildCargo(kit: Kit) {
   }
 
   // The six units the camera follows down the line: steel bottles with black caps, three by two, each with its FNSKU
-  // label and the two warnings beneath.
+  // label and the suffocation warning beneath.
   const units = Array.from({ length: 6 }, (_, i) => ({ dx: ((i % 3) - 1) * 0.25, dz: i < 3 ? -0.13 : 0.13 }))
   const profile: [number, number][] = [
     [0, 0],
@@ -221,9 +205,8 @@ export function buildCargo(kit: Kit) {
     true
   )
   const stickers = [
-    { map: labels.fnsku, height: 0.1, y: 0.325, after: -0.05 },
-    { map: labels.suffocation, height: 0.087, y: 0.222, after: 0.08 },
-    { map: labels.choking, height: 0.087, y: 0.126, after: 0.21 }
+    { map: labels.fnsku, height: 0.1, y: 0.285, after: -0.05 },
+    { map: labels.suffocation, height: 0.087, y: 0.18, after: 0.12 }
   ].map(({ map, height, y, after }) => ({
     mesh: instances(new THREE.PlaneGeometry(0.13, height), printed(map), units.length),
     y,
@@ -241,9 +224,8 @@ export function buildCargo(kit: Kit) {
     print: Span
     land: Span
   }[] = [
-    { map: labels.fnsku, w: 1.5, h: 1.156, column: -1, y: 0.325, print: [0.113, 0.122], land: [0.171, 0.181] },
-    { map: labels.suffocation, w: 1.74, h: 1.16, column: 0, y: 0.222, print: [0.119, 0.128], land: [0.173, 0.183] },
-    { map: labels.choking, w: 1.74, h: 1.16, column: 1, y: 0.126, print: [0.125, 0.134], land: [0.175, 0.185] },
+    { map: labels.fnsku, w: 1.5, h: 1.156, column: -0.5, y: 0.285, print: [0.113, 0.122], land: [0.171, 0.181] },
+    { map: labels.suffocation, w: 1.74, h: 1.16, column: 0.5, y: 0.18, print: [0.119, 0.128], land: [0.173, 0.183] },
     {
       map: labels.cartonLarge,
       w: 1.95,

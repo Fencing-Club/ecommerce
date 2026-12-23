@@ -153,7 +153,6 @@
     "packetText": "Your supplier downloads one packet with every file the shipment needs.",
     "when": {
       "polybags": "Required by Amazon for polybags",
-      "smallParts": "For toys with small parts",
       "palletized": "If palletized",
       "required": "If required"
     }
@@ -178,7 +177,6 @@
     "cartonLabelReference": "Carton label reference",
     "fnskuLabels": "FNSKU labels",
     "suffocationLabels": "Suffocation warning labels",
-    "chokingLabels": "Choking hazard labels",
     "cartonLabels": "Carton labels",
     "palletLabels": "Pallet labels",
     "carrierLabels": "Carrier labels",

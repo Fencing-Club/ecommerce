@@ -19,7 +19,6 @@ const meta = preview.meta({
 
 export const Default = meta.story({
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Choking hazard")).toBeVisible()
     await expect(canvas.getByText("Suffocation warning")).toBeVisible()
     await expect(canvas.getByText("X0045TQ7LP")).toBeVisible()
     await expect(canvas.getByText(/Carton 1 of 75/)).toBeVisible()

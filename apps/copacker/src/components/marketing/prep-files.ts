@@ -11,7 +11,6 @@ export function usePrepFiles(): TickedRow[] {
     { label: t("papers.packingList"), note: cartons },
     { label: t("papers.fnskuLabels"), note: units },
     { label: t("papers.suffocationLabels"), note: units },
-    { label: t("papers.chokingLabels"), note: units },
     { label: t("papers.cartonLabels"), note: cartons },
     { label: t("papers.palletLabels"), note: t("demo.perPallet", { count: 4 }) }
   ]
