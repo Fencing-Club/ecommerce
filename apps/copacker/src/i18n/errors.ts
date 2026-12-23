@@ -1,10 +1,12 @@
 import { createTranslator } from "use-intl"
-import { english, type Messages } from "./messages"
+import errors from "../../messages/en/errors.json"
+import type { Messages } from "./messages"
 
 export type ErrorKey = keyof Messages["errors"] & string
 type Values = Record<string, string | number>
 
-const inEnglish = createTranslator({ locale: "en", messages: english, namespace: "errors" })
+// Only the errors' own messages, since pages that read spreadsheets in the browser download this file.
+const inEnglish = createTranslator({ locale: "en", messages: { errors }, namespace: "errors" })
 
 // A failure to show the person, as a key under the "errors" messages and its values. The action and API routes
 // translate it into the request's language; the Error's message is the English text, for logs and tests.

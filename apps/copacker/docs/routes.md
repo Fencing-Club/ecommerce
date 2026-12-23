@@ -1,7 +1,15 @@
 # Routes: page loaders, titles, search params and error pages
 
 `src/routes` holds the TanStack route tree. A route file says which server function loads the page and which page in
-`src/app` renders it; what every page route shares is in `src/routes/-page-route.tsx` (the `-` keeps it out of the tree).
+`src/app` renders it. What routes share is beside them, in files whose `-` keeps them out of the tree:
+
+- `-page-options.ts`: titles, reloads and the sign-in pages' loader. Every visitor downloads it, so it imports no
+  components.
+- `-portal-page.tsx` and `-auth-page.tsx`: the component and error page around a portal page and a sign-in page.
+- `-route-error.tsx`: the router's default error page.
+
+Name `component` and `errorComponent` in the route file itself. The router splits off only what it sees there; one that
+arrives through a function or a spread is downloaded on every page, the public ones included.
 
 ## A portal page
 
@@ -38,11 +46,11 @@ document's title.
 
 ## Search params
 
-Each page's search params are a zod schema in `lib/page-search.ts` (the sign-in pages' is `authSearch` in
+Each page's search params are a Zod Mini schema in `lib/page-search.ts` (the sign-in pages' is `authSearch` in
 `lib/auth-pages.ts`, and the invitation's and getting started's sit beside their server functions). The schema is the
 route's `validateSearch`, the page reads it with `Route.useSearch()`, links build it with `search`, and a server function
-that reads it validates it again. A value that doesn't fit is dropped, so an old or hand-edited link still opens the
-page.
+that reads it validates it again. `searchParam` (`lib/search-param.ts`) drops a value that doesn't fit, so an old or
+hand-edited link still opens the page.
 
 - **What reaches the server.** A loader gets only the params that change its data, through `loaderDeps`: the Overview's
   period and channel, the partner list's type and search, a new purchase order's variants. Params the page only starts
@@ -62,7 +70,7 @@ A navigation reloads only what it changes.
   that the workspace is still the one the shell shows.
 - **A page** reloads when it's entered, when its `loaderDeps` change, or on invalidation.
 - **A page that reads some of its search itself** shares one loaded result across those URLs, so it sets
-  `shouldReload: reloadOnEnter` (`routes/-page-route.tsx`). Opening it again then always loads it, as a new URL would. A
+  `shouldReload: reloadOnEnter` (`routes/-page-options.ts`). Opening it again then always loads it, as a new URL would. A
   page's age can't be trusted for this: a page rendered on the server carries the server's clock, and one ahead of the
   browser's makes the page look fresh, such as a list opened again after an action deleted one of its rows.
 

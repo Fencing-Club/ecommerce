@@ -1,6 +1,6 @@
 import { type Address, addressLine } from "@repo/copacker-orders"
 import { cn } from "@/lib/utils"
-import { PhoneLink } from "./common"
+import { PhoneLink } from "./phone-link"
 
 // An address as a label prints it, a line each: the place's name when it has one, its street lines, then the city,
 // region, postal code and country. With `contact`, who to call there follows: the address's name and phone.
