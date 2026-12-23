@@ -15,9 +15,13 @@ export const readDocument = createServerFn()
     const { common, marketing, auth, validation, onboarding, legal, navigation } = config.messages
     const key = documentKey(pathname)
     const t = createTranslator(config)
-    const marketingPage = ["/", "/contact", "/privacy", "/terms"].includes(pathname)
+    const marketingPage = ["/", "/suppliers", "/contact", "/privacy", "/terms"].includes(pathname)
     const { title, description } = match(key)
       .with("/", () => ({ title: t("marketing.metadata.title"), description: t("marketing.metadata.description") }))
+      .with("/suppliers", () => ({
+        title: t("marketing.suppliers.metadata.title"),
+        description: t("marketing.suppliers.metadata.description")
+      }))
       .with("/contact", () => ({
         title: t("marketing.contact.metadata.title"),
         description: t("marketing.contact.metadata.description")

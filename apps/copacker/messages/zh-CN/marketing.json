@@ -1,25 +1,58 @@
 {
   "metadata": {
-    "title": "Copacker：补货，轻松搞定",
-    "description": "预测库存，及时发出采购订单，避免断货，并处理与货代、Amazon FBA 和 AWD 之间的交接，每一张标签和每一份单据都为你准备好。"
+    "title": "Copacker：FBA 补货，少走几步",
+    "description": "把采购订单变成 Amazon 货件。Copacker 帮你备好标签、同步各店铺库存，并提醒你何时补货。"
   },
   "site": {
     "joinWaitlist": "加入候补名单",
+    "sellers": "卖家",
+    "suppliers": "供应商",
     "contact": "联系我们",
+    "menu": "菜单",
+    "home": "Copacker 首页",
     "mainNav": "主导航",
-    "sections": {
-      "forecast": "预测",
-      "handoffs": "协作交接",
-      "agents": "AI 智能体",
-      "faq": "常见问题"
-    },
     "footer": {
-      "product": "产品",
-      "company": "公司",
-      "tagline": "预测、采购订单与物流，一站搞定。",
+      "label": "页脚",
       "privacy": "隐私",
-      "terms": "条款"
+      "terms": "条款",
+      "packed": "已装 {count, number}/{total, number}",
+      "packedIn": "装箱用时 {count, plural, other {# 秒}}。",
+      "unpack": "拆箱"
     }
+  },
+  "topics": {
+    "purchaseOrders": "采购订单",
+    "orderTracking": "订单跟踪",
+    "splitShipments": "分批发货",
+    "inventorySync": "库存同步",
+    "restocking": "补货",
+    "reporting": "报表",
+    "mcp": "MCP 和 CLI",
+    "packingChecks": "装箱单核对",
+    "catalogs": "产品目录",
+    "catalogPricing": "目录定价",
+    "buyerOrders": "买家订单",
+    "amazonPaperwork": "Amazon 单证",
+    "freightHandoffs": "货代交接",
+    "inventory": "库存",
+    "orders": "订单",
+    "amazonPrep": "Amazon 预处理",
+    "freight": "货运"
+  },
+  "demo": {
+    "units": "{count, plural, other {# 件}}",
+    "cartons": "{count, plural, other {# 箱}}",
+    "to": "至",
+    "variant": "炽橙色，750 ml",
+    "unitsAt": "{units}，单价 {price}",
+    "attached": "已附上",
+    "perPallet": "每托盘 {count, number} 张",
+    "fromCarrier": "承运商提供",
+    "fromAgl": "AGL 提供"
+  },
+  "motion": {
+    "play": "播放动画",
+    "pause": "暂停动画"
   },
   "film": {
     "watch": "观看视频",
@@ -29,279 +62,617 @@
     "copy": "复制",
     "copied": "已复制"
   },
-  "signup": {
-    "title": "抢先体验。",
-    "text": "我们正分批向团队开放。留下你的邮箱，轮到你时我们会通知你。",
-    "done": "你已加入候补名单。",
-    "email": "邮箱",
-    "placeholder": "you@company.com",
-    "subscribe": "加入",
-    "subscribing": "正在加入",
-    "failed": "订阅失败，请稍后重试。"
-  },
   "hero": {
-    "title": "<first>补货，</first><second>轻松搞定。</second>",
-    "text": "Copacker 预测你的库存，及时发出采购订单，避免断货，并处理与货代、Amazon FBA 和 AWD 之间的交接，每一张标签和每一份单据都为你准备好。",
-    "shotCaption": "Copacker 的补货页面：Shenzhen Metalworks 的两款产品需要补货，显示了订购数量、预估成本 {cost}，以及补货到达前约 {lost} 的销售额面临风险。"
+    "play": "播放标题动画",
+    "pause": "暂停标题动画",
+    "turns": {
+      "restock": "FBA 补货",
+      "sync": "同步库存",
+      "plan": "规划返单",
+      "ship": "管理货件"
+    },
+    "end": "少走几步。",
+    "text": "把采购订单变成 Amazon 货件。Copacker 帮你备好标签、同步各店铺库存，并提醒你何时补货。",
+    "picture": "贴好 Amazon FBA 标签的纸箱，为 {buyer} 装箱完毕",
+    "labelsReady": "标签已备好",
+    "reorderBy": "最晚补货",
+    "route": "货件路线",
+    "stops": {
+      "ordered": "已下单",
+      "packed": "已装箱",
+      "inTransit": "运输中",
+      "due": "预计到 FBA"
+    }
   },
-  "forecast": {
-    "title": "何时补货，心中有数。",
-    "text": "Copacker 根据你在 Amazon、Shopify 和 eBay 的销售预测每一款产品，再按供应商的交货周期倒推，精确算出你该下单的那一天。"
+  "stores": {
+    "label": "在 Amazon、Shopify 和 eBay 上销售。Walmart 即将支持。",
+    "sellAcross": "销售渠道",
+    "comingSoon": "即将支持"
   },
-  "agents": {
-    "title": "为 AI 智能体而生。",
-    "text": "Copacker 的 MCP 服务器兼容任何智能体，让你的智能体和你并肩规划、下单、发货。合作伙伴的智能体也会同步更新进度。"
-  },
-  "faq": {
-    "title": "常见问题",
-    "questions": {
-      "cost": {
-        "question": "Copacker 怎么收费？",
-        "answer": "抢先体验期间免费。目前没有付费方案，加入候补名单也无需绑卡。"
+  "tour": {
+    "label": "Copacker 界面",
+    "sellers": {
+      "title": "Copacker 能帮卖家做什么",
+      "purchaseOrders": "向供应商下单，装箱说明和 Amazon 标签一并发过去。",
+      "tracking": "从工厂到 Amazon，跟踪每张订单，单证都附在订单上。",
+      "split": "一张订单，同时发往 Amazon 和你自己的仓库。",
+      "inventory": "让 Amazon、Shopify 和 eBay 上的库存量保持最新。",
+      "restocking": "看清该补什么、补多少、最晚何时下单。",
+      "reporting": "扣除平台费用、运费和广告费后，对比各渠道毛利。",
+      "mcp": "让你的智能体查库存、起草采购订单。",
+      "packingChecks": "订舱前就发现数量错误和超重纸箱。"
+    },
+    "suppliers": {
+      "title": "Copacker 能帮供应商做什么",
+      "catalogs": "向买家展示你的产品、库存和批发价。",
+      "pricing": "给某个买家打折，或单独为某个产品定价。",
+      "orders": "确认数量、设定货好日期，跟踪每次交货。",
+      "amazon": "打印装箱单，以及产品标签、箱唛和托盘标签。",
+      "freight": "把发票、装箱单和标签发给货代。",
+      "mcp": "让你的智能体把订单备到可提货。"
+    },
+    "screens": {
+      "po-seller": {
+        "name": "采购订单",
+        "caption": "产品、成本、货件和单证，都在同一张订单上。",
+        "alt": "Copacker 中的一张采购订单：Shenzhen Metalworks 发往 Amazon FBA 的 3,180 件，附产品、成本、货件和单证"
       },
-      "stores": {
-        "question": "支持哪些店铺？",
-        "answer": "Amazon、Shopify 和 eBay。Copacker 会读取每个平台的销售和库存量。"
+      "restock": {
+        "name": "补货",
+        "caption": "库存告急的产品按供应商分组。点击补货即可生成采购订单。",
+        "alt": "补货页面：按供应商分组的待补货产品，显示剩余库存、可用件数、订购数量和成本"
       },
-      "warehouse": {
-        "question": "可以发货到我自己的仓库或第三方仓吗？",
-        "answer": "可以。采购订单可以发往你的任意收货地址，而不只是 Amazon。把地址关联到 Shopify 库存地点后，已订购的数量会在那里显示为已订购。"
+      "overview": {
+        "name": "概览",
+        "caption": "待处理事项，以及近 30 天的销售额和利润。",
+        "alt": "概览页面：三项待处理事项，以及近 30 天销售额 $184,920、订单 3,830 笔、毛利 $71,340"
       },
-      "locations": {
-        "question": "补货会为我的其他库存地点做计划吗？",
-        "answer": "会。除了 Amazon，它还会为你的每个 Shopify 库存地点做计划，针对某个地点的补货会直接发往那里。"
+      "po-supplier": {
+        "name": "订单",
+        "caption": "要装箱的产品，连同货件和单证，都在同一张订单上。",
+        "alt": "供应商 Copacker 工作区中的一张订单，含待装箱产品、货件及其单证"
       },
-      "tracking": {
-        "question": "Amazon 以外的货件怎么跟踪？",
-        "answer": "供应商标记货件已发货，货代补充承运商和追踪号，你再标记已收货，全部在同一张采购订单上完成。"
+      "catalog": {
+        "name": "产品目录",
+        "caption": "选择谁能下单，再设置他们的折扣和阶梯价格。",
+        "alt": "产品目录设置：两位客户、10% 降价，以及带阶梯价格和起订量的产品"
       },
-      "forwarders": {
-        "question": "支持货代吗？",
-        "answer": "支持。货代有自己的工作区，可以下载发票和标签，并为每个货件标记已发货，附上承运商、追踪号和运费。"
-      },
-      "suppliers": {
-        "question": "供应商需要注册账号吗？",
-        "answer": "不需要。他们可以免费使用 Copacker，你也可以自己替他们填写订单信息。"
-      },
-      "awd": {
-        "question": "支持发货到 AWD 吗？",
-        "answer": "支持。Copacker 可以规划发往 FBA、AWD 以及 Amazon 在中国的 GWD 仓库的货件。"
-      },
-      "documents": {
-        "question": "能生成哪些单据和标签？",
-        "answer": "采购订单、装箱单，以及 FNSKU 标签、箱标、运输标签和警告标签，另外还有供应商提供的商业发票。"
-      },
-      "mcp": {
-        "question": "MCP 是什么？",
-        "answer": "即模型上下文协议（Model Context Protocol），一种将 AI 智能体连接到应用的开放标准。Copacker 的 MCP 服务器支持 ChatGPT、Claude、Cursor、VS Code 以及其他任何 MCP 客户端。"
-      },
-      "cli": {
-        "question": "有命令行工具吗？",
-        "answer": "有。copacker CLI 读取和操作的数据与应用完全相同，方便你的脚本和编程智能体使用。"
+      "packet": {
+        "name": "货件",
+        "caption": "每个纸箱的尺寸、重量和 Amazon 标签一目了然。",
+        "alt": "货件 1，待提货，可下载供应商资料包，下方表格列出各纸箱的尺寸、重量和 Amazon 标签"
       }
     }
   },
-  "agentsDiagram": {
-    "yours": "你的智能体",
-    "prompt": "把到货前会断货的产品都补上，发往 AWD。",
-    "partner": "{name} 的智能体",
-    "caption": "你的智能体通过 Copacker 的 MCP 服务器补货，同时你的供应商和货代的智能体发布各自的最新进展",
-    "packingList": "已提交采购订单 {number} 的装箱单",
-    "pickup": "已预约 {date} 提货",
+  "purchaseOrders": {
+    "title": "发 Amazon，单证更省心。",
+    "text": "Copacker 为每张采购订单备好详细的装箱说明和标签。",
+    "checksTitle": "装箱单核对",
+    "checksText": "供应商填写装箱单时，Copacker 会标出数量错误和超大、超重的纸箱，让你在订舱前就能改好。",
+    "packetTitle": "供应商资料包内含",
+    "packetText": "供应商下载一个资料包，就拿齐了这批货件需要的所有文件。",
+    "when": {
+      "polybags": "Amazon 对塑料袋包装的要求",
+      "smallParts": "含小零件的玩具适用",
+      "palletized": "打托时适用",
+      "required": "按需提供"
+    }
+  },
+  "packing": {
+    "caption": "{number} 的装箱单",
+    "carton": "箱号",
+    "size": "尺寸（cm）",
+    "weight": "重量",
+    "units": "件数",
+    "check": "核对",
+    "kilograms": "{value, number} kg",
+    "over": "超过 {limit}",
+    "short": "少 {count, plural, other {# 件}}",
+    "ready": "合格",
+    "toFix": "{count, plural, other {# 箱}}待修正",
+    "packed": "已装 {packed}/{total} 件"
+  },
+  "papers": {
+    "packingInstructions": "装箱说明",
+    "packingList": "装箱单",
+    "cartonLabelReference": "箱唛对照表",
+    "fnskuLabels": "FNSKU 标签",
+    "suffocationLabels": "窒息警告标签",
+    "chokingLabels": "呛噎危险标签",
+    "cartonLabels": "箱唛",
+    "palletLabels": "托盘标签",
+    "carrierLabels": "承运商标签",
+    "commercialInvoice": "商业发票",
+    "billOfLading": "提单",
+    "orderPickupForm": "订单提货单"
+  },
+  "programs": {
+    "title": "按需选择合适的 Amazon 项目发货",
+    "FBA": "Amazon 存放你的库存，并为每笔订单拣货、打包、配送给买家。",
+    "AWD": "美国的大宗仓储。随着销售进度，Amazon 从这里向 FBA 补货。",
+    "AGL": "Amazon 的货运服务。上门向供应商提货、清关，并送达 Amazon。",
+    "GWD": "位于中国、靠近供应商的大宗仓储。需要时，Amazon 从这里向 FBA 发货。",
+    "learnMore": "进一步了解 {code}"
+  },
+  "journey": {
+    "play": "播放全程",
+    "pause": "暂停播放",
+    "milestones": "货件节点",
+    "tag": "{number}，{status}",
+    "purchaseOrder": "采购订单",
+    "customsSign": "海关",
     "steps": {
-      "checked": "已检查补货：{count, plural, other {# 款产品会在到货前断货}}",
-      "created": "已为 {supplier} 创建采购订单 {number}",
-      "sent": "已将采购订单 {number} 发送给供应商",
-      "planned": "已规划 Amazon AWD 货件"
+      "order": {
+        "name": "下单",
+        "status": "已下单",
+        "tag": "订单已发送"
+      },
+      "pack": {
+        "name": "装箱",
+        "status": "装箱中",
+        "tag": "装箱中"
+      },
+      "pickup": {
+        "name": "提货",
+        "status": "已提货",
+        "tag": "提货"
+      },
+      "ship": {
+        "name": "运输",
+        "status": "运输中",
+        "tag": "运输中"
+      },
+      "customs": {
+        "name": "清关",
+        "status": "已清关",
+        "tag": "清关"
+      },
+      "delivery": {
+        "name": "送达",
+        "status": "已签收",
+        "tag": "已签收"
+      }
+    },
+    "rows": {
+      "buyer": "买家",
+      "product": "产品",
+      "port": "港口",
+      "warehouses": "Oakland 和 Austin",
+      "total": "各地点合计",
+      "deliveredTo": "送达地点",
+      "cartons": "箱数",
+      "units": "件数",
+      "received": "{count, number}/{total, number}"
+    },
+    "sellers": {
+      "title": "订单进度，一路跟到 FBA。",
+      "text": "从下单到送达，和供应商一起跟踪采购订单。每份单证都随订单保存。",
+      "steps": {
+        "order": {
+          "title": "下单 1,200 个水瓶。",
+          "text": "把数量、目的地和要求交货日期发给供应商。双方打开的是同一张采购订单。"
+        },
+        "pack": {
+          "title": "FBA 标签已备好。",
+          "text": "Copacker 为你的供应商备好 Amazon 标签和装箱单。每个文件都能在订单上查看。"
+        },
+        "pickup": {
+          "title": "货代接手。",
+          "text": "供应商确认货已提走。Bayline Freight 可在同一张订单上打开发票和标签。"
+        },
+        "ship": {
+          "title": "货已在路上。",
+          "text": "商业发票、提单和追踪信息，全部汇总在同一张订单上。"
+        },
+        "customs": {
+          "title": "货件完成清关。",
+          "text": "货代在订单上就能拿到发票和提单。下一站是 Amazon FBA。"
+        },
+        "delivery": {
+          "title": "库存量增加。",
+          "text": "Amazon FBA 入库 1,200 个水瓶。各店铺按三个地点的最新库存同步。"
+        }
+      }
+    },
+    "suppliers": {
+      "title": "订单全程跟到送达。",
+      "text": "买家一下单，你就能看到。确认数量、设定货好日期，和客户一起跟踪每次交货。",
+      "more": "买家可在采购订单上查看发票、装箱单和物流更新。",
+      "steps": {
+        "order": {
+          "title": "买家下单。",
+          "text": "Harbor Goods 直接从你的产品目录下单，价格里已含他们的 10% 折扣。"
+        },
+        "pack": {
+          "title": "每个纸箱，贴对标签。",
+          "text": "Copacker 为你的团队生成装箱单和 Amazon 标签。产品标签、箱唛和托盘标签按需打印。"
+        },
+        "pickup": {
+          "title": "等货代来提。",
+          "text": "把发票和标签发给 Bayline Freight。纸箱何时离开你的装货台，买家看得到。"
+        },
+        "ship": {
+          "title": "买家可以自己跟踪货件。",
+          "text": "货代填入承运商和追踪信息。客户可以直接查看最新动态，不用找你要进度。"
+        },
+        "customs": {
+          "title": "清关单证集中在一处。",
+          "text": "货代在 Long Beach 清关所用的单证，你和买家都能看到。"
+        },
+        "delivery": {
+          "title": "确认送达。",
+          "text": "客户的 75 箱货全部在 FBA 签收。每份单证都随已完成的订单保存。"
+        }
+      }
+    }
+  },
+  "split": {
+    "title": "一张采购订单，发往多个仓库。",
+    "text": "大部分发到 Amazon 的大宗仓储，一部分直送配送中心，其余发到你自己的仓库。可用 Amazon 或你自己的货代，每个货件都在 Copacker 里跟踪。",
+    "label": "采购订单 {number} 如何拆分为四个货件",
+    "order": "采购订单",
+    "note": {
+      "packed": "箱已装好",
+      "left": "箱待发",
+      "shipped": "箱已发出"
+    },
+    "carriers": {
+      "agl": {
+        "name": "Amazon 货运服务"
+      },
+      "forwarder": {
+        "name": "你的货代"
+      },
+      "supplier": {
+        "name": "你的供应商",
+        "detail": "中国境内配送"
+      }
+    },
+    "stops": {
+      "awd": {
+        "name": "Amazon 美国仓储"
+      },
+      "fba": {
+        "name": "Amazon 配送中心"
+      },
+      "own": {
+        "name": "你的仓库",
+        "detail": "用于自发货订单"
+      },
+      "gwd": {
+        "name": "Amazon 中国仓储"
+      }
+    },
+    "legs": {
+      "packed": "已装箱",
+      "transit": "运输中",
+      "received": "已签收"
+    }
+  },
+  "stock": {
+    "title": "各地库存，实时同步。",
+    "text": "每卖出一单，可用库存随之减少。订单到货后，Copacker 把新增件数记到收货地点。",
+    "more": "跨仓库跟踪每个 SKU，并把库存同步回 Amazon、Shopify 和 eBay。",
+    "label": "来自 Amazon、Shopify 和 eBay 的订单扣减同一份库存，Copacker 再把新库存量发送到每个店铺",
+    "landed": "Amazon FBA 已入库 {number}",
+    "order": "{store} 订单",
+    "fewer": "−{count, plural, other {# 件}}",
+    "added": "+{count, plural, other {# 件}}",
+    "sold": "售出 {count, number}",
+    "available": "可用",
+    "places": {
+      "fba": "Amazon FBA",
+      "oakland": "Oakland",
+      "austin": "Austin"
+    },
+    "latest": "最新库存变动"
+  },
+  "plan": {
+    "title": "何时补货，心中有数。",
+    "text": "销售速度和供应商交货周期，决定了下一单最晚能拖到什么时候。",
+    "more": "Copacker 为每款产品建议下单日期和数量。核对数字后，把采购订单发给供应商。",
+    "available": "可用",
+    "dailySales": "日销量",
+    "leadTime": "交货周期",
+    "orderBy": "最晚下单",
+    "days": "{count, plural, other {# 天}}",
+    "synced": "库存已同步",
+    "chart": "库存以每天 {pace} 件的速度下降，从 {startDate} 的 {start} 件降至 {landDate} 的 {low} 件。{orderDate} 订购的 {count} 件当天到货，库存回升到 {high} 件。如果不下这一单，库存将在 {outDate} 售罄。",
+    "thousands": "{count, number}k",
+    "orderByDate": "最晚 {date} 下单",
+    "arriving": "+{count, plural, other {# 件}}",
+    "leadTimeDays": "交货周期 {count, number} 天",
+    "runsOut": "不下单，{date} 断货",
+    "reading": "{date}：{units}",
+    "next": "{date} 前补货 {units}",
+    "arrives": "{date} 到货，比断货早 {count, plural, other {# 天}}。",
+    "create": "创建订单"
+  },
+  "profit": {
+    "title": "每一单赚多少，看得清。",
+    "text": "扣除产品成本、平台费用、运费和广告费后，对比各渠道毛利。",
+    "more": "了解退货、退款和 Amazon 赔偿对利润率的影响。",
+    "channel": "渠道",
+    "allChannels": "全部渠道",
+    "period": "近 30 天毛利",
+    "margin": "毛利率 {share}",
+    "sales": "销售额",
+    "grossProfit": "毛利",
+    "groups": {
+      "goods": "货物成本",
+      "fees": "平台费用",
+      "advertising": "广告",
+      "shipping": "配送和货运",
+      "refunds": "退款和争议",
+      "monthly": "每月固定成本"
+    },
+    "none": "{store} 没有产生成本。",
+    "sources": "{count} 项成本，来自你的店铺、采购订单和月度账单。",
+    "costs": {
+      "unitCost": "单件成本",
+      "freight": "货运费",
+      "customsDuties": "进口关税",
+      "tariffs": "加征关税",
+      "insurance": "保险",
+      "labeling": "贴标",
+      "packing": "包装",
+      "rushFees": "加急费",
+      "foreignTransactionFees": "外币交易手续费",
+      "surcharges": "附加费",
+      "supplierDiscounts": "供应商折扣",
+      "referralFees": "销售佣金",
+      "fbaFees": "FBA 配送费",
+      "storageFees": "仓储费",
+      "adjustments": "调整和赔偿",
+      "amazonFulfillment": "Amazon 配送",
+      "paymentsFees": "支付手续费",
+      "planAndApps": "套餐和应用费用",
+      "sellingFees": "成交费",
+      "storeSubscription": "店铺订阅费",
+      "listingFees": "刊登和升级费",
+      "financeCharges": "融资费用",
+      "amazonAds": "Amazon 广告",
+      "payPerClick": "按点击付费广告",
+      "transport": "发往 FBA 和 AWD 的运费",
+      "amazonFreight": "Amazon 货运服务",
+      "inboundPlacement": "入库配置费",
+      "importTaxes": "关税和进口税费",
+      "shippingLabels": "运输标签",
+      "carrierAdjustments": "承运商费用调整",
+      "refunds": "退款",
+      "disputes": "争议",
+      "monthlyBills": "软件及你添加的其他账单"
+    }
+  },
+  "agents": {
+    "label": "你的智能体和合作伙伴的智能体通过 Copacker 处理同一张采购订单",
+    "yours": "你的智能体",
+    "partner": "{role}的智能体",
+    "status": {
+      "new": "新订单",
+      "draft": "草稿",
+      "ordered": "已下单",
+      "packed": "已装箱"
+    },
+    "bottles": "{count, plural, other {# 个水瓶}}",
+    "pickup": "{date} 提货",
+    "checkStock": "查库存",
+    "shipment": "货件",
+    "forwarder": "已确认 {date} 提货。",
+    "roles": {
+      "supplier": "供应商",
+      "forwarder": "货代",
+      "buyer": "买家"
+    },
+    "sellers": {
+      "title": "补货的事，交给智能体。",
+      "text": "让智能体查库存、起草采购订单、规划 FBA 货件。供应商和货代在同一张订单上更新进度。",
+      "ask": "在断货前给 FBA 补 Ridge 水瓶。先让我看一下采购订单。",
+      "supplier": "{count, plural, other {# 箱}}的装箱单已备好。",
+      "steps": {
+        "checked": "已查库存和交货周期",
+        "drafted": "已起草 {number}，共 {count, plural, other {# 个水瓶}}",
+        "planned": "已规划 FBA 货件"
+      }
+    },
+    "suppliers": {
+      "title": "让智能体帮你跟单。",
+      "text": "让智能体把订单备到可提货。你确认数量、共享单证时，买家和货代都能同步跟进。",
+      "ask": "把 {buyer} 的订单备好待提货，并把装箱单发过去。",
+      "buyer": "已批准 {number}，共 {count, plural, other {# 个水瓶}}。",
+      "steps": {
+        "checked": "已查可用库存",
+        "matched": "已将 {units} 分配到 {cartons}",
+        "shared": "已共享 {number} 的装箱单"
+      }
     }
   },
   "connect": {
-    "title": "兼容任何智能体。",
-    "text": "把 Copacker 的 MCP 服务器添加到你的智能体，它就能像你一样处理补货、订单和货件。",
-    "yourAgent": "你的智能体",
+    "title": "接入你的智能体。",
+    "text": "选择一个 MCP 客户端，预览设置方法。接入一次，就能在常用的对话窗口里处理订单、库存和货件。",
+    "preview": "预览",
     "anyClient": "任意 MCP 客户端",
-    "terminal": "终端",
-    "serverUrl": "服务器 URL",
-    "setups": {
-      "claude": "在 Claude 中打开“自定义”，再进入“连接器”。用此 URL 添加自定义连接器，然后连接。",
-      "chatgpt": "在网页版 ChatGPT 中，前往“设置”下的“安全与登录”开启开发者模式，然后在“插件”中添加此 URL。",
-      "claudeCode": "运行此命令，然后在 Claude Code 中用 {command} 登录。",
-      "codex": "运行此命令，并在 Codex 提示时登录。CLI、IDE 扩展和 ChatGPT 桌面应用共用这一配置。",
-      "cursor": "将 Copacker 添加到 Cursor 的 MCP 文件，然后在“自定义”中登录。",
-      "vsCode": "将 Copacker 添加到工作区的 MCP 文件，然后从文件中启动并登录。",
-      "gemini": "运行此命令，然后用 {command} 登录。",
-      "windsurf": "Windsurf 现已更名为 Devin Desktop。从 MCP 菜单打开其 MCP 配置文件，添加 Copacker。",
-      "zed": "将 Copacker 添加到 Zed 的设置中，或在“设置 > AI > MCP 服务器”下将其添加为远程服务器。",
-      "openCode": "将 Copacker 添加到 OpenCode 的配置文件。首次连接时会自动登录。",
-      "hermes": "运行此命令，并在 Hermes 首次连接时登录。",
-      "openClaw": "运行以下命令，添加 Copacker 并登录。",
-      "any": "将其他任何客户端指向此 URL，或让它用 {command} 运行 CLI 自带的服务器。"
+    "copySetup": "复制设置内容",
+    "setupFor": "{client} 设置方法",
+    "where": {
+      "claude": "在 Claude 中添加自定义连接器。",
+      "terminal": "在终端中运行。",
+      "serverUrl": "服务器 URL"
     },
-    "session": "使用 copacker CLI 的终端会话",
-    "cli": {
-      "title": "同样的数据，尽在终端。",
-      "text": "copacker CLI 调用与应用相同的接口，你能看到、能做的，你的脚本和编程智能体同样可以。"
+    "cli": "命令行",
+    "shell": "Shell",
+    "copyCommands": "复制命令",
+    "sellers": {
+      "title": "补货报表自动生成。",
+      "text": "把库存量和补货日期推送到你自己的工具。设置每日报表，再用同一个 CLI 起草采购订单。"
+    },
+    "suppliers": {
+      "title": "生成每日提货清单。",
+      "text": "把货件动态拉取到你的发货调度工具。用 CLI 查库存，整理出待提货订单清单。"
     }
   },
-  "planner": {
-    "days": "{count, plural, other {# 天}}",
-    "inDays": "{count, plural, other {# 天后}}",
-    "inStock": "库存 {count, number}",
-    "soldADay": "日销量",
-    "captionLate": "{product}未来 {horizon} 天的库存量。不补货的话，{out, plural, other {# 天}}后断货。今天下单，{units, number} 件会在断货后才到，损失约 {lost} 的销售额。",
-    "captionInTime": "{product}未来 {horizon} 天的库存量。不补货的话，{out, plural, other {# 天}}后断货。{orderBy, plural, other {# 天}}内下单，{units, number} 件会在断货前到货。",
-    "unitsInStock": "库存件数",
-    "holidayRush": "节日旺季",
-    "rush": "旺季",
-    "runsOut": "断货",
-    "orderToday": "今天下单",
-    "orderBy": "最晚下单",
-    "restock": "补货",
-    "restockUnits": "+{count, plural, other {# 件}}",
-    "leadTimeDays": "交货周期 {count} 天",
-    "today": "今天",
-    "withReorder": "补货后",
-    "withoutReorder": "不补货",
-    "leadTime": "交货周期",
-    "landsLate": "到货时已断货",
-    "landsInTime": "断货前到货",
-    "order": "下单",
-    "units": "{count, plural, other {# 件}}",
-    "cartons": "{count, plural, other {# 箱}}",
-    "runsOutWithout": "不补货就会断货",
-    "notThisSeason": "本季不会",
-    "todaysPace": "按当前销速",
-    "lostSales": "损失销售额",
-    "none": "无",
-    "whileOut": "断货期间",
-    "inStockThroughout": "全程有货"
-  },
-  "shot": {
-    "search": "搜索",
-    "buyerWorkspace": "买家工作区",
-    "restock": "补货",
-    "allSuppliers": "所有供应商",
-    "salesPeriod": "<muted>销售周期</muted> {count, plural, other {# <muted>天</muted>}}",
-    "leadTime": "<muted>交货周期</muted> {count, plural, other {# <muted>天</muted>}}",
-    "estimatedCost": "预估成本",
-    "lines": "行数",
-    "units": "件数",
-    "cases": "箱数",
-    "volume": "体积",
-    "weight": "重量",
-    "lostSales": "补货到达前约损失 {amount} 销售额",
-    "products": "{count, plural, other {# 个产品}}",
-    "supplierSummary": "交货周期 {days, plural, other {# 天}}，{lines, plural, other {# 行}}，{units, plural, other {# 件}}",
-    "reorder": "补货",
-    "days": "{count, plural, other {# 天}}",
-    "columns": {
-      "product": "产品",
-      "status": "状态",
-      "stockLeft": "剩余库存量",
-      "sold": "已售",
-      "available": "可用",
-      "order": "订购",
-      "cost": "成本"
-    }
-  },
-  "journey": {
-    "title": "一张采购订单，从工厂直达 Amazon 和你的仓库",
-    "steps": "步骤",
-    "purchaseOrder": "采购订单 {number}",
-    "documentCount": "{count, plural, other {# 份单据}}",
-    "saved": "已保存到采购订单：{name}",
-    "chapters": {
-      "order": {
-        "step": "下单",
-        "title": "一键补货。",
-        "text": "Copacker 自动生成采购订单，并发送给你的供应商。"
-      },
-      "pack": {
-        "step": "装箱",
-        "title": "贴好标签，装箱刚刚好。",
-        "text": "每件产品贴上 FNSKU 标签和窒息警告标签，每箱贴上箱标和运输标签，每个箱子都尺寸合适。"
-      },
-      "pickUp": {
-        "step": "提货",
-        "title": "Amazon 和货代上门提货。",
-        "text": "Amazon 提走发往其中国仓库的箱子，其余交给你的货代。"
-      },
-      "ship": {
-        "step": "运输",
-        "title": "货已在路上。",
-        "text": "商业发票、提单和追踪信息，全部汇总在同一张订单上。"
-      },
-      "customs": {
-        "step": "清关",
-        "title": "顺利清关。",
-        "text": "货代凭订单上已有的提单和商业发票完成清关。"
-      },
-      "deliver": {
-        "step": "送达",
-        "title": "送达 FBA，也送到你手上。",
-        "text": "货代把 Amazon 的箱子送到 FBA，其余的由快递公司送到你的仓库。"
+  "faq": {
+    "ask": "向我们提问",
+    "sellers": {
+      "title": "卖家常见问题",
+      "questions": {
+        "stores": {
+          "question": "可以连接哪些店铺？",
+          "answer": "连接 Amazon、Shopify 和 eBay，跨地点跟踪销售和库存。Walmart Marketplace 即将支持。"
+        },
+        "reorders": {
+          "question": "Copacker 如何计算补货？",
+          "answer": "Copacker 结合可用库存、销售速度和供应商交货周期，建议补货日期和数量。"
+        },
+        "supplierFiles": {
+          "question": "发 FBA，供应商需要哪些文件？",
+          "answer": "供应商可使用订单上的装箱单、预处理清单，以及产品标签、警告标签、箱唛和托盘标签。"
+        },
+        "accounts": {
+          "question": "供应商需要注册账号吗？",
+          "answer": "不需要。他们可以免费使用 Copacker，你也可以自己替他们填写订单信息。"
+        },
+        "forwarders": {
+          "question": "支持货代吗？",
+          "answer": "支持。货代有自己的工作区，可以下载发票和标签，并为每个货件标记已发货，附上承运商、追踪号和运费。"
+        },
+        "warehouse": {
+          "question": "可以发到我自己的仓库吗？",
+          "answer": "可以。选择收货地址并关联一个 Shopify 地点，在途库存就会显示在那里。"
+        },
+        "awd": {
+          "question": "支持发货到 AWD 吗？",
+          "answer": "支持。Copacker 可以规划发往 FBA、AWD 以及 Amazon 在中国的 GWD 仓库的货件。"
+        },
+        "cost": {
+          "question": "抢先体验要花多少钱？",
+          "answer": "抢先体验免费。加入候补名单无需信用卡。"
+        }
       }
     },
-    "documents": {
-      "purchaseOrder": "采购订单",
-      "fnskuLabels": "FNSKU 标签",
-      "suffocationWarningLabels": "窒息警告标签",
-      "packingList": "装箱单",
-      "cartonLabels": "箱标",
-      "shippingLabels": "运输标签",
-      "commercialInvoice": "商业发票",
-      "billOfLading": "提单"
+    "suppliers": {
+      "title": "供应商常见问题",
+      "questions": {
+        "orders": {
+          "question": "买家怎么下单？",
+          "answer": "买家打开你的产品目录，查看自己的价格和可用库存，然后通过门户下单。双方看到的是同一张采购订单。"
+        },
+        "prices": {
+          "question": "可以给不同买家不同价格吗？",
+          "answer": "可以。为产品目录指定买家并设置折扣，或调整某个产品的价格。"
+        },
+        "labels": {
+          "question": "可以打印哪些 Amazon 标签？",
+          "answer": "可打印产品标签和箱唛，打托的 FBA 货件还可打印托盘标签。AWD 托盘标签需从 Seller Central 获取。"
+        },
+        "forwarders": {
+          "question": "货代能看到什么？",
+          "answer": "货代能看到所需的货件文件，包括发票、装箱单、箱唛，以及适用的运输标签和托盘标签。"
+        },
+        "cost": {
+          "question": "抢先体验要花多少钱？",
+          "answer": "抢先体验免费。加入候补名单无需信用卡。"
+        }
+      }
+    }
+  },
+  "catalog": {
+    "title": "用产品目录接单。",
+    "text": "用产品图片、库存量和批发价建立产品目录。可按买家设置折扣，或为大单提供阶梯价格。",
+    "more": "买家按自己的价格查看可订货品，直接在你的门户下单。",
+    "wholesale": "批发目录",
+    "photo": "炽橙色的{product}",
+    "priceFor": "{buyer} 的价格",
+    "off": "优惠 {share}",
+    "available": "可订 {count, number}",
+    "quantity": "数量",
+    "subtotal": "小计",
+    "place": "提交订单",
+    "discount": "目录价优惠 {share}",
+    "setPrice": "为此产品单独定价",
+    "catalogPrice": "目录价",
+    "otherBuyers": "其他买家",
+    "catalogPriceIs": "目录价 {price}",
+    "byBuyer": "各买家价格",
+    "breaks": "阶梯价格",
+    "pricing": {
+      "title": "为每个买家定价。",
+      "text": "选择谁能从你的产品目录下单。给这些买家整本目录打折，或为某个产品单独定价。"
+    }
+  },
+  "suppliers": {
+    "metadata": {
+      "title": "Copacker 供应商版：让产品目录变成订单",
+      "description": "让买家查看自己的价格和可用库存，直接向你下单。备齐 Amazon 单证，物流动态一直同步到送达。"
     },
-    "pins": {
-      "unitLabels": "FNSKU 标签和窒息警告标签",
-      "rightSized": "按 {size} 精准装箱",
-      "boxLabels": "箱标和运输标签"
+    "newOrder": "新订单",
+    "buyerDiscount": "买家优惠 {share}",
+    "orderTotal": "订单总额",
+    "readyToPack": "待装箱",
+    "pickup": "提货",
+    "hero": {
+      "turn": "让产品目录",
+      "end": "变成订单。",
+      "text": "让买家查看自己的价格和可用库存，直接向你下单。备齐 Amazon 单证，物流动态一直同步到送达。",
+      "picture": "贴好 Amazon FBA 标签、等待提货的纸箱",
+      "explore": "浏览产品目录"
     },
-    "places": {
-      "gwdInChina": "Amazon 中国 GWD",
-      "customs": "海关",
-      "yourWarehouse": "你的仓库"
+    "amazon": {
+      "title": "每个纸箱，贴对标签。",
+      "text": "Copacker 备好装箱单和 Amazon 标签。产品标签、箱唛和托盘标签，需要哪种打哪种。"
     },
-    "cards": {
-      "withSupplier": "供应商处理中",
-      "supplier": "供应商",
-      "units": "件数",
-      "total": "总计",
-      "submitted": "已提交",
+    "freight": {
+      "title": "让货代提早动手。",
+      "text": "货代可以打开装箱单、发票和标签，再把追踪信息填到订单上。买家也能跟踪货件。",
+      "sharedWith": "已共享给 {forwarder}",
+      "ready": "待提货",
       "cartons": "箱数",
-      "cartonSize": "箱子尺寸",
-      "weight": "重量",
-      "shipments": "货件",
-      "gwdInChina": "Amazon 中国 GWD",
-      "unitCount": "{count, plural, other {# 件}}",
-      "pickedUp": "已由 {forwarder} 提货",
-      "onTheWater": "海运中",
-      "inTransit": "运输中",
-      "arrives": "预计到达",
-      "checkedInGwd": "已在 GWD 签收",
-      "released": "已放行",
-      "cleared": "清关日期",
-      "checkedIn": "已在 Amazon FBA 签收",
-      "delivered": "已送达你的仓库"
+      "onPallets": "{cartons, number} 箱，分 {pallets, plural, other {# 个托盘}}",
+      "weight": "重量和体积",
+      "weightIs": "{weight} kg，{volume} m³",
+      "carrier": "承运商",
+      "tracking": "追踪号",
+      "due": "预计到 FBA"
+    }
+  },
+  "waitlist": {
+    "title": "抢先体验。",
+    "text": "抢先体验免费。你的团队有名额时，我们会发邮件通知你。",
+    "role": "你的角色是？",
+    "roles": {
+      "seller": "我是卖家",
+      "supplier": "我是供应商"
+    },
+    "email": "邮箱",
+    "placeholder": "you@company.com",
+    "enterEmail": "请输入有效的邮箱地址",
+    "failed": "加入失败，请稍后重试。",
+    "join": "加入候补名单",
+    "joining": "正在加入",
+    "noCard": "无需信用卡。",
+    "joined": "你已加入候补名单。",
+    "joinedText": "你的团队有名额时，我们会发邮件到 {email}。",
+    "carton": {
+      "title": "抢先体验",
+      "to": "收件人",
+      "seller": "卖家",
+      "supplier": "供应商"
     }
   },
   "contact": {
     "metadata": {
       "title": "联系 Copacker",
-      "description": "有问题、想为团队预约演示，或者寻求合作？给 Copacker 留言吧。"
+      "description": "咨询抢先体验、预约产品演示，或寻求订单方面的帮助。我们会通过邮件回复。"
     },
-    "title": "和<lit>我们</lit>聊聊。",
-    "text": "关于 Copacker 的问题、为团队预约演示，或者洽谈合作，留个言，我们会尽快回复。",
-    "waysTitle": "或者亲自看看。",
-    "waitlistTitle": "抢先体验",
-    "waitlistText": "我们正分批向团队开放。",
-    "watchTitle": "观看视频",
-    "watchText": "不到两分钟，看完一次从预测到入仓的完整补货。",
-    "faqTitle": "查看常见问题",
-    "faqText": "店铺、Amazon 以外的发货、合作伙伴和智能体。",
-    "questions": "常见问题",
+    "title": "需要什么帮助？",
+    "text": "咨询抢先体验、预约产品演示，或寻求订单方面的帮助。我们会通过邮件回复。",
+    "label": {
+      "to": "收件人",
+      "from": "发件人",
+      "about": "主题"
+    },
     "form": {
-      "topic": "关于什么？",
+      "topic": "想咨询什么？",
       "topics": {
         "earlyAccess": "抢先体验",
         "walkthrough": "产品演示",
@@ -310,7 +681,7 @@
         "press": "媒体",
         "other": "其他"
       },
-      "name": "姓名",
+      "name": "你的姓名",
       "email": "邮箱",
       "company": "公司",
       "message": "留言",

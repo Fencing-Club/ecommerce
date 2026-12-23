@@ -1,205 +1,131 @@
-import { useClipboard, useInViewport, useReducedMotion } from "@mantine/hooks"
-import { useEffect, useState } from "react"
+import { useClipboard } from "@mantine/hooks"
+import { useState } from "react"
 import { useTranslations } from "use-intl"
 import { cn } from "@/lib/utils"
 import { CopyButton } from "./copy-button"
-import { setups } from "./setups"
+import { type Setup, setups } from "./setups"
+import { focusLine, select, subTitle } from "./site-styles"
 import { usePageIdle } from "./use-page-idle"
 
-// How agents reach Copacker: pick yours, and its own setup shows, ready to copy (./setups); and the CLI, which reads
-// the same data for scripts and coding agents. The terminal types out its session once it scrolls into view.
+// How agents and scripts reach Copacker: pick an MCP client and its own setup shows, ready to copy (./setups); and the
+// CLI's commands.
 
-type Line = { command: string } | { output: string }
+const box =
+  "flex min-w-0 flex-col rounded-[20px] bg-[#26282b] p-7 max-[861px]:px-4 max-[861px]:pt-[22px] max-[861px]:pb-4"
+const terminal =
+  "mt-auto h-[216px] flex-none overflow-hidden rounded-2xl bg-(--ink) text-base tracking-[-0.02em] px-[18px] pt-4 pb-[18px] max-[861px]:p-3.5"
+const bar = "mb-3.5 flex items-center gap-3 leading-[1.3] font-medium max-[861px]:gap-2"
+const code = "font-mono font-medium"
 
-const session: Line[] = [
-  { command: "copacker report restock --json" },
-  {
-    output: `[
-  { "sku": "SM-3201", "status": "reorder_now", "order": 2520 },
-  { "sku": "SM-1204", "status": "reorder_soon", "order": 660 }
-]`
-  },
-  { command: "copacker order show 1043 --json" },
-  {
-    output: `{
-  "number": 1043,
-  "supplier": "Shenzhen Metalworks",
-  "status": "with_supplier"
-}`
-  },
-  { command: "copacker shipment list" },
-  {
-    output: `FBA17K3Q2XD5    Amazon FBA     45 cartons   Ready for pickup
-STAR-2HVN7KQ9   Amazon AWD US  75 cartons   Packing`
-  }
-]
-
-// How far the session has got: the line it's on and, for a command, how much of it is typed.
-function useTyping(start: boolean) {
-  const reduced = useReducedMotion()
-  const [at, setAt] = useState({ line: 0, typed: 0 })
-  useEffect(() => {
-    const current = session[at.line]
-    if (!start || reduced || !current) {
-      return
-    }
-    const typing = "command" in current && at.typed < current.command.length
-    // A keystroke, the pause after a typed command, or a moment to read its output.
-    let pause = 650
-    if (typing) {
-      pause = 26
-    } else if ("command" in current) {
-      pause = 380
-    }
-    const timer = setTimeout(
-      () => setAt(typing ? { line: at.line, typed: at.typed + 1 } : { line: at.line + 1, typed: 0 }),
-      pause
-    )
-    return () => clearTimeout(timer)
-  }, [start, reduced, at])
-  return reduced ? { line: session.length, typed: 0 } : at
-}
-
-function Terminal() {
-  const t = useTranslations("marketing.connect")
-  const { ref, inViewport } = useInViewport()
-  const [started, setStarted] = useState(false)
-  useEffect(() => {
-    if (inViewport) {
-      const timer = setTimeout(() => setStarted(true), 300)
-      return () => clearTimeout(timer)
-    }
-  }, [inViewport])
-  const at = useTyping(started)
-  const prompt = <span className="text-[#ff8f45] select-none">$ </span>
+function Words({ topic, title, text }: { topic: string; title: string; text: string }) {
   return (
-    <figure
-      ref={ref}
-      className="overflow-hidden rounded-2xl bg-[#0b0a09] shadow-[0_30px_60px_-30px_rgb(0_0_0/0.9)] ring-1 ring-white/10 has-focus-visible:ring-3 has-focus-visible:ring-white/40"
-    >
-      <figcaption className="sr-only">{t("session")}</figcaption>
-      <div className="flex items-center gap-2 border-b border-white/[0.06] px-4 py-3">
-        {[0, 1, 2].map((dot) => (
-          <span key={dot} className="size-2.5 rounded-full bg-white/15" />
-        ))}
-        <span className="ms-2 text-xs text-white/50">copacker</span>
-      </div>
-      <pre
-        dir="ltr"
-        // The session's longest lines run past a narrow terminal, so it scrolls sideways, and takes focus so the
-        // keyboard can scroll it too.
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-        className="min-h-[21.5rem] overflow-x-auto p-5 font-mono text-[0.8125rem] leading-6 text-white/85 outline-none [scrollbar-width:none]"
-      >
-        {session.map((line, i) => {
-          if (i > at.line || (i === at.line && !("command" in line))) {
-            return null
-          }
-          if ("command" in line) {
-            const typed = i < at.line ? line.command : line.command.slice(0, at.typed)
-            return (
-              <span key={line.command} className="block">
-                {prompt}
-                {typed}
-                {i === at.line && <span className="ml-px inline-block h-4 w-2 translate-y-0.5 bg-white/70" />}
-              </span>
-            )
-          }
-          return (
-            <span key={line.output} className="mb-2 block text-white/55">
-              {line.output}
-            </span>
-          )
-        })}
-        {at.line >= session.length && (
-          <span className="block">
-            {prompt}
-            <span className="inline-block h-4 w-2 translate-y-0.5 bg-white/70 motion-safe:animate-pulse" />
-          </span>
-        )}
-      </pre>
-    </figure>
+    <>
+      <p className="mb-3 text-base font-medium text-[#b6bac0]">{topic}</p>
+      <h3 className={subTitle}>{title}</h3>
+      <p className="mt-2 mb-6 max-w-[34em] leading-[1.48] text-pretty text-[#d3d6da]">{text}</p>
+    </>
   )
 }
 
-// Any MCP client can connect. Picking an agent shows exactly how to add Copacker to it.
-function Agents() {
+function McpSetup() {
   const t = useTranslations("marketing.connect")
   const [chosen, setChosen] = useState(setups[0]?.name ?? "")
-  const clipboard = useClipboard({ timeout: 1800 })
-  const setup = setups.find((entry) => entry.name === chosen) ?? setups[0]
+  const clipboard = useClipboard({ timeout: 1600 })
+  const setup = setups.find(({ name }) => name === chosen)
+  const title = ({ name, any }: Setup) => (any ? t("anyClient") : name)
   if (!setup) {
     return null
   }
   return (
-    <div className="flex flex-col gap-6 rounded-3xl bg-white/[0.03] p-6 ring-1 ring-white/10 sm:p-8">
-      <div className="flex flex-col gap-3">
-        <h3 className="text-2xl font-semibold tracking-tight">{t("title")}</h3>
-        <p className="text-pretty text-white/60">{t("text")}</p>
-      </div>
-      <fieldset className="flex flex-wrap gap-2">
-        <legend className="sr-only">{t("yourAgent")}</legend>
-        {setups.map((entry) => (
-          <label
-            key={entry.name}
+    <article className={box}>
+      <Words topic="Model Context Protocol" title={t("title")} text={t("text")} />
+      <div className={terminal}>
+        <div className={bar}>
+          <label htmlFor="mcp-client" className="max-[351px]:sr-only">
+            {t("preview")}
+          </label>
+          <select
+            id="mcp-client"
+            value={chosen}
+            onChange={(event) => {
+              setChosen(event.target.value)
+              clipboard.reset()
+            }}
             className={cn(
-              "cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-medium ring-1 transition-colors has-focus-visible:ring-3 has-focus-visible:ring-white/40",
-              entry.name === setup.name
-                ? "bg-white text-[#1c1917] ring-white"
-                : "bg-white/[0.06] text-white/85 ring-white/10 hover:bg-white/10",
-              entry.any &&
-                entry.name !== setup.name &&
-                "bg-transparent text-white/60 outline-1 -outline-offset-1 outline-white/25 outline-dashed ring-0"
+              select,
+              focusLine,
+              "min-h-11 min-w-0 rounded-xl bg-white py-1.5 ps-3.5 text-[17px] text-(--ink) max-[861px]:flex-1"
             )}
           >
-            <input
-              type="radio"
-              name="agent"
-              value={entry.name}
-              checked={entry.name === setup.name}
-              onChange={() => {
-                setChosen(entry.name)
-                clipboard.reset()
-              }}
-              className="sr-only"
-            />
-            {entry.any ? t("anyClient") : entry.name}
-          </label>
-        ))}
-      </fieldset>
-      <div className="flex flex-col gap-3">
-        <p className="min-h-10 text-sm text-pretty text-white/55">
-          {t(`setups.${setup.key}`, { command: setup.command ?? "" })}
+            {setups.map((entry) => (
+              <option key={entry.name} value={entry.name}>
+                {title(entry)}
+              </option>
+            ))}
+          </select>
+          <CopyButton
+            label={t("copySetup")}
+            copied={clipboard.copied}
+            onCopy={() => clipboard.copy(setup.code)}
+            className="ms-auto"
+          />
+        </div>
+        <p className="text-[17px] leading-[1.4] text-[#c9cdd2]">
+          {typeof setup.where === "string" ? setup.where : t(`where.${setup.where.place}`)}
         </p>
-        <div
+        <pre
+          dir="ltr"
+          aria-label={t("setupFor", { client: title(setup) })}
+          // The longer setups scroll, so it takes focus for the keyboard to scroll it.
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
           className={cn(
-            "overflow-hidden rounded-xl bg-black/30 ring-1 transition-[box-shadow] duration-500",
-            clipboard.copied ? "shadow-[0_0_0_4px_rgb(52_211_153/0.15)] ring-emerald-400/50" : "ring-white/10"
+            code,
+            focusLine,
+            "mt-2 h-[94px] overflow-auto text-[15px] leading-normal [overflow-wrap:anywhere] whitespace-pre-wrap"
           )}
         >
-          <div className="flex items-center gap-3 border-b border-white/[0.06] py-2 pe-2 ps-4">
-            <span className="min-w-0 flex-1 truncate font-mono text-xs text-white/45">
-              {typeof setup.where === "string" ? setup.where : t(setup.where.place)}
-            </span>
-            <CopyButton copied={clipboard.copied} onCopy={() => clipboard.copy(setup.code)} />
-          </div>
-          <pre
-            dir="ltr"
-            className="min-h-52 p-4 font-mono text-[0.8125rem] leading-6 whitespace-pre-wrap text-white/85 [overflow-wrap:anywhere]"
-          >
-            {setup.code}
-          </pre>
-        </div>
+          {setup.code}
+        </pre>
       </div>
-    </div>
+    </article>
   )
 }
 
-// One column that can shrink below the terminal's longest line, so on a phone the terminal scrolls instead of widening
-// both cards past the screen.
-export function Connect() {
+function CliCommands({ title, text, commands }: { title: string; text: string; commands: string[] }) {
   const t = useTranslations("marketing.connect")
+  const clipboard = useClipboard({ timeout: 1600 })
+  return (
+    <article className={box}>
+      <Words topic={t("cli")} title={title} text={text} />
+      <div className={cn(terminal, "max-[861px]:h-auto max-[861px]:min-h-[170px]")}>
+        <div className={bar}>
+          <span>{t("shell")}</span>
+          <CopyButton
+            label={t("copyCommands")}
+            copied={clipboard.copied}
+            onCopy={() => clipboard.copy(commands.join("\n"))}
+            className="ms-auto"
+          />
+        </div>
+        {commands.map((command) => (
+          <p
+            key={command}
+            dir="ltr"
+            className={cn(code, "leading-[1.8] [overflow-wrap:anywhere] max-[861px]:text-[15px]")}
+          >
+            <span aria-hidden className="me-[0.4em] text-[#ff8460] select-none">
+              ${" "}
+            </span>
+            {command}
+          </p>
+        ))}
+      </div>
+    </article>
+  )
+}
+
+export function AgentTools({ cli }: { cli: React.ComponentProps<typeof CliCommands> }) {
   // The code is set in Geist Mono, which is fetched only once the page is idle, through a preload: this is far down the
   // page, and the font would otherwise load with the page's first paint. Until then the code uses the computer's own
   // monospace. The code is all ASCII.
@@ -207,20 +133,12 @@ export function Connect() {
   return (
     <div
       className={cn(
-        "grid grid-cols-1 gap-6 lg:grid-cols-2",
+        "mt-[clamp(40px,4.6vw,64px)] grid grid-cols-2 gap-4 max-[1081px]:grid-cols-[minmax(0,1fr)]",
         !idle && "[--font-geist-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace]"
       )}
     >
-      <Agents />
-      <div className="flex flex-col gap-6 rounded-3xl bg-white/[0.03] p-6 ring-1 ring-white/10 sm:p-8">
-        <div className="flex flex-col gap-3">
-          <h3 className="text-2xl font-semibold tracking-tight">{t("cli.title")}</h3>
-          <p className="text-pretty text-white/60">{t("cli.text")}</p>
-        </div>
-        <div className={cn("mt-auto")}>
-          <Terminal />
-        </div>
-      </div>
+      <McpSetup />
+      <CliCommands {...cli} />
     </div>
   )
 }

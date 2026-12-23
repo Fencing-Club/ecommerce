@@ -190,7 +190,7 @@ test("a new account signs up, gets started as a buyer, and deletes itself", asyn
     await confirm.click()
 
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Restocking, handled.")
+    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Restock FBA in fewer steps.")
     await page.goto("/overview")
     await expect(page).toHaveURL(/\/login\?next=%2Foverview$/)
     const { data: users } = await e2eWorkos().userManagement.listUsers({ email })

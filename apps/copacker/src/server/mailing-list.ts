@@ -3,6 +3,7 @@ import { UnprocessableEntityException } from "@workos-inc/node"
 import type { Locale } from "@/i18n/locales"
 import { localeNames } from "@/i18n/locales"
 import { translatorFor } from "@/i18n/translator"
+import type { WaitlistRole } from "@/lib/waitlist"
 import { sendEmail } from "./email"
 import { appUrl, hash, sign, verifySignature } from "./security"
 import { workos } from "./workos"
@@ -17,14 +18,16 @@ const scope = "mailing-list"
 // How recently an entry must have been created to count as new: WorkOS returns an address's existing entry unchanged.
 const fresh = 60 * 1000
 
-// Puts the address on the waitlist, with the language they signed up in and the site they used, since local, staging
-// and production share one WorkOS environment. `joined` is true when the entry is new, the one time it gets the
-// welcome email; leaving deletes the entry, so coming back is new again. `id` is the entry's.
-export async function joinWaitlist(email: string, locale: string): Promise<{ joined: boolean; id?: string }> {
+type Signup = { email: string; role: WaitlistRole; locale: Locale }
+
+// Puts the address on the waitlist, with what they do, the language they signed up in and the site they used, since
+// local, staging and production share one WorkOS environment. `joined` is true when the entry is new, the one time it
+// gets the welcome email; leaving deletes the entry, so coming back is new again. `id` is the entry's.
+export async function joinWaitlist({ email, role, locale }: Signup): Promise<{ joined: boolean; id?: string }> {
   try {
     const entry = await workos().userManagement.createWaitlistEntry("default", {
       email,
-      additionalFields: { locale, site: appUrl() }
+      additionalFields: { role, locale, site: appUrl() }
     })
     const joined = entry.state === "pending" && Date.now() - Date.parse(entry.createdAt) < fresh
     return { joined, id: entry.id }
@@ -60,9 +63,11 @@ export function canUnsubscribe(email: string, token: string) {
   return verifySignature(email, scope, token)
 }
 
-// The welcome email for a new signup, in the language they read the page in. Replies go to Copacker's contact address.
-export async function sendWelcome(email: string, locale: string) {
+// The welcome email for a new signup, about selling or supplying, in the language they read the page in. Replies go to
+// Copacker's contact address.
+export async function sendWelcome({ email, role, locale }: Signup) {
   const t = await translatorFor(locale)
+  const supplies = role === "supplier"
   const links = unsubscribeLinks(email)
   await sendEmail({
     to: email,
@@ -71,6 +76,7 @@ export async function sendWelcome(email: string, locale: string) {
     headers: { "List-Unsubscribe": `<${links.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
     ...(await waitlistWelcomeEmail({
       appUrl: appUrl(),
+      tour: `${appUrl()}${supplies ? "/suppliers#orders" : "/#tracking"}`,
       unsubscribe: links.page,
       lang: locale,
       copy: {
@@ -81,8 +87,8 @@ export async function sendWelcome(email: string, locale: string) {
         preview: t("emails.waitlistWelcome.preview"),
         steps: [
           t("emails.waitlistWelcome.step1"),
-          t("emails.waitlistWelcome.step2"),
-          t("emails.waitlistWelcome.step3")
+          t(supplies ? "emails.waitlistWelcome.supplierStep2" : "emails.waitlistWelcome.step2"),
+          t(supplies ? "emails.waitlistWelcome.supplierStep3" : "emails.waitlistWelcome.step3")
         ],
         action: t("emails.waitlistWelcome.action"),
         note: t("emails.waitlistWelcome.note"),
@@ -94,9 +100,9 @@ export async function sendWelcome(email: string, locale: string) {
   })
 }
 
-// Tells Copacker's contact address that someone joined, in which language, and where to let them in. Replying goes
-// straight to them. Without CONTACT_EMAIL, nobody is told.
-export async function sendSignupNotice(email: string, locale: Locale) {
+// Tells Copacker's contact address that someone joined, as what, in which language, and where to let them in. Replying
+// goes straight to them. Without CONTACT_EMAIL, nobody is told.
+export async function sendSignupNotice({ email, role, locale }: Signup) {
   const to = process.env.CONTACT_EMAIL
   if (!to) {
     return
@@ -106,7 +112,7 @@ export async function sendSignupNotice(email: string, locale: Locale) {
     replyTo: email,
     subject: `Waitlist signup: ${email}`,
     text: [
-      `${email} joined the waitlist.`,
+      `${email} joined the waitlist as a ${role}.`,
       `Language: ${localeNames[locale]}`,
       "Approve them in WorkOS, under Users, Waitlist."
     ].join("\n"),

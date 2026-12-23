@@ -73,6 +73,7 @@ export async function underMaintenance() {
 // The marketing site, health check and their static files remain available. Framework assets are served directly;
 // Vite serves its development assets before the app.
 const open = [
+  "/suppliers",
   "/privacy",
   "/terms",
   "/contact",

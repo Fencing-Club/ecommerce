@@ -2,9 +2,7 @@ import { Button } from "@buildkitgg/shadcn"
 import { Link } from "@tanstack/react-router"
 import { ArrowRight } from "lucide-react"
 import { useTranslations } from "use-intl"
-import { cn } from "@/lib/utils"
 import { Site } from "./site"
-import { quiet } from "./site-styles"
 import "./stylesheet"
 
 // The unsubscribe page: one question and one button, then the answer. It sits on the marketing site's paper.
@@ -27,15 +25,15 @@ export function Unsubscribe({
   }[state]
   const asking = state === "confirm" || state === "failed"
   return (
-    <Site tone="light">
+    <Site>
       <main
         id="main-content"
-        className="mx-auto flex min-h-[60svh] max-w-xl flex-col justify-center px-6 py-24 sm:py-32"
+        className="mx-auto flex min-h-[60svh] max-w-xl flex-col justify-center px-6 pt-40 pb-24 sm:pt-50 sm:pb-32"
       >
         <h1 className="text-[clamp(2rem,5vw,3rem)] leading-[1.05] font-semibold tracking-[-0.04em] text-balance urdu:leading-[1.6] urdu:tracking-normal">
           {title}
         </h1>
-        <p className={cn("mt-4 text-lg text-pretty", quiet)}>{text}</p>
+        <p className={"mt-4 text-lg text-pretty text-(--soft)"}>{text}</p>
         {asking ? (
           <form method="post" action="/api/mailing-list/unsubscribe" className="mt-8">
             <input type="hidden" name="email" value={email} />

@@ -14,7 +14,7 @@ export default function PrivacyPage() {
   return (
     <Legal
       title={t("privacy.title")}
-      updated="2026-09-28"
+      updated="2026-12-23"
       lead="This policy explains what Copacker collects, how we use it, who helps us run the service, and the choices you have. It covers copacker.ai, the Copacker app, and the emails we send."
       sections={[
         {
@@ -85,7 +85,7 @@ export default function PrivacyPage() {
               <h3 id="collect-messages">Messages and the waitlist</h3>
               <p>
                 The contact form sends us your name, email address, company, and message. The waitlist keeps your email
-                address and the language you read the site in.
+                address, whether you sell or supply, and the language you read the site in.
               </p>
               <h3 id="collect-usage">When you use Copacker</h3>
               <p>

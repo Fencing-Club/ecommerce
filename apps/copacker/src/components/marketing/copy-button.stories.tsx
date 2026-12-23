@@ -1,7 +1,9 @@
 import { useState } from "react"
 import { expect, fn, userEvent } from "storybook/test"
 import preview from "#.storybook/preview"
+import { cn } from "@/lib/utils"
 import { CopyButton } from "./copy-button"
+import { frame } from "./site-styles"
 
 // What's read out beside the button.
 function announcement(root: HTMLElement) {
@@ -12,14 +14,14 @@ function announcement(root: HTMLElement) {
   return live
 }
 
-// The button is drawn for the dark stages it sits on.
+// The button is drawn for the dark panels it sits on.
 const meta = preview.meta({
   title: "Components/Marketing/Copy button",
   component: CopyButton,
-  args: { copied: false, onCopy: fn() },
+  args: { label: "Copy the setup", copied: false, onCopy: fn() },
   decorators: [
     (Story) => (
-      <div className="dark w-fit rounded-xl bg-(--ink) p-6 [--ink:oklch(0.145_0_0)]">
+      <div className={cn(frame, "w-fit bg-(--ink) p-6 [--focus:white]")}>
         <Story />
       </div>
     )
@@ -28,29 +30,20 @@ const meta = preview.meta({
 
 export const Ready = meta.story({
   play: async ({ args, canvas, canvasElement }) => {
-    const button = canvas.getByRole("button", { name: "Copy" })
-    await userEvent.click(button)
+    await userEvent.click(canvas.getByRole("button", { name: "Copy the setup" }))
     await expect(args.onCopy).toHaveBeenCalledOnce()
     // Nothing is announced until whoever holds the clipboard says it's copied.
     await expect(announcement(canvasElement)).toBeEmptyDOMElement()
   }
 })
 
-export const Copied = meta.story({
-  args: { copied: true },
-  play: async ({ canvas, canvasElement }) => {
-    // "Copied" is announced beside the button, which keeps its name.
-    await expect(canvas.getByRole("button", { name: "Copy" })).toBeVisible()
-    await expect(announcement(canvasElement)).toHaveTextContent("Copied")
-  }
-})
-
-// With the clipboard's holder: copying lights the button up, and it says so.
+// With the clipboard's holder: the button says it worked, keeps its name, and it's announced beside it.
 export const Copying = meta.story({
   render: function Render(args) {
     const [copied, setCopied] = useState(false)
     return (
       <CopyButton
+        {...args}
         copied={copied}
         onCopy={() => {
           args.onCopy()
@@ -60,11 +53,11 @@ export const Copying = meta.story({
     )
   },
   play: async ({ args, canvas, canvasElement }) => {
-    const button = canvas.getByRole("button", { name: "Copy" })
-    await expect(button).not.toHaveClass("text-emerald-300")
+    const button = canvas.getByRole("button", { name: "Copy the setup" })
     await userEvent.click(button)
     await expect(args.onCopy).toHaveBeenCalledOnce()
-    await expect(button).toHaveClass("text-emerald-300")
+    await expect(button).toHaveTextContent("Copied")
+    await expect(button).toHaveAccessibleName("Copy the setup")
     await expect(announcement(canvasElement)).toHaveTextContent("Copied")
   }
 })
