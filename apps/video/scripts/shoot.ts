@@ -34,8 +34,8 @@ const blender = process.env.BLENDER ?? "C:/Program Files/Blender Foundation/Blen
 const remotion = fileURLToPath(new URL("./remotion-cli.js", import.meta.resolve("@remotion/cli/package.json")))
 const work = "out/shoot"
 const pictures = `out/footage-${values.scale}`
-// The most frames handed over at a time, and how many stretches are shot at once. Two keep the card busy; more can fill
-// its memory at full size, and then the graphics driver stops them all.
+// The most frames handed over at a time, and how many stretches are on the go at once: while Blender shoots one, the next
+// is handed over.
 const stretch = 250
 const atOnce = 2
 
@@ -72,6 +72,15 @@ const server = createServer((request, response) => {
   )
 })
 
+// Blender shoots one stretch at a time. The card often drives the screen too, and several Blenders at full size can hang
+// the graphics driver, and the whole computer with it.
+let card: Promise<unknown> = Promise.resolve()
+const onCard = (work: () => Promise<void>) => {
+  const turn = card.then(work, work)
+  card = turn
+  return turn
+}
+
 const shoot = async (to: string, frames: number[]) => {
   const part = String(frames[0])
   const folder = join(work, part)
@@ -81,7 +90,7 @@ const shoot = async (to: string, frames: number[]) => {
   const still = ["still", join(work, "bundle"), "Take", join(folder, "done.png"), `--props=${props}`]
   await run(process.execPath, [remotion, ...still, "--timeout=600000", "--log=error"])
   const script = ["-b", "--python-exit-code", "1", "-P", "scripts/blender/shoot.py", "--"]
-  await run(blender, [...script, folder, pictures, values.samples, values.scale, ...frames.map(String)])
+  await onCard(() => run(blender, [...script, folder, pictures, values.samples, values.scale, ...frames.map(String)]))
   await rm(folder, { recursive: true })
   process.stdout.write(`${(frames[0] ?? 0) / fps}s: ${frames.length} frames\n`)
 }
