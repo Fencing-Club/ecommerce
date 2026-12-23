@@ -270,7 +270,7 @@ export function buildWarehouses(kit: Kit) {
     return door
   }
   const color = "#fffef6"
-  const china = warehouse(-8, -6.2, 6.4, word("Amazon / Global Logistics", { color, ground: palette.ink, width: 5.6 }))
+  const china = warehouse(-8, -6.2, 6.4, word("Amazon Global Logistics", { color, ground: palette.ink, width: 5.6 }))
   const fba = warehouse(50.5, -1.2, 6, word("AMAZON     /     FBA", { color, ground: palette.orange, width: 2.36 }))
 
   // The seller's own: smaller, with a pitched roof, a roll-up door and its name over it.

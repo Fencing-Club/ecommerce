@@ -35,8 +35,8 @@ Their parts live in `src/components/marketing/`:
 - The sample data tells one story: order PO-1048, the same bottles, companies, dates and counts in every section, from
   `demo.ts`. Change them there. Names and numbers are made up, and the profit figures are a sample month.
 - Amazon's programs are spelled out where they appear, with Amazon's own page about each. The packing check and the
-  packet's notes follow Amazon's rules: it requires suffocation warnings on polybags, and choking hazard warnings only
-  on toys with small parts.
+  packet's notes follow Amazon's rules. The one warning the pages show is the suffocation warning, in yellow, which
+  Amazon requires on polybags. Choking hazard labels are only for toys with small parts, so leave them out.
 - Every cost named in `profit-data.ts` is one Copacker reads or lets a team enter. Add a cost there only once the app
   counts it.
 - The screens in the tour are pictures of the real app with demo data, `public/marketing/screen-*.webp`. They're in

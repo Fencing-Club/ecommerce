@@ -153,7 +153,6 @@
     "packetText": "आपका सप्लायर एक ही पैकेट डाउनलोड करता है, जिसमें शिपमेंट की हर ज़रूरी फ़ाइल होती है।",
     "when": {
       "polybags": "पॉलीबैग के लिए Amazon की शर्त",
-      "smallParts": "छोटे हिस्सों वाले खिलौनों के लिए",
       "palletized": "अगर पैलेट पर हो",
       "required": "अगर ज़रूरी हो"
     }
@@ -178,7 +177,6 @@
     "cartonLabelReference": "कार्टन लेबल रेफ़रेंस",
     "fnskuLabels": "FNSKU लेबल",
     "suffocationLabels": "दम घुटने की चेतावनी वाले लेबल",
-    "chokingLabels": "चोकिंग खतरे वाले लेबल",
     "cartonLabels": "कार्टन लेबल",
     "palletLabels": "पैलेट लेबल",
     "carrierLabels": "कैरियर लेबल",

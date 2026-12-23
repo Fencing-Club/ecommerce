@@ -40,7 +40,7 @@ export type World = {
 const beat = {
   order: [0.02, 0.08],
   lit: [0.07, 0.1],
-  // The packing line: units out of the door with their FNSKU, suffocation and choking hazard labels on, a box formed and
+  // The packing line: units out of the door with their FNSKU labels and suffocation warnings on, a box formed and
   // right-sized round them, then sealed, given its carton and shipping labels, and stacked, and the rest of the order
   // after it.
   units: [0.105, 0.17],

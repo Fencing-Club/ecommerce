@@ -153,7 +153,6 @@
     "packetText": "供应商下载一个资料包，就拿齐了这批货件需要的所有文件。",
     "when": {
       "polybags": "Amazon 对塑料袋包装的要求",
-      "smallParts": "含小零件的玩具适用",
       "palletized": "打托时适用",
       "required": "按需提供"
     }
@@ -178,7 +177,6 @@
     "cartonLabelReference": "箱唛对照表",
     "fnskuLabels": "FNSKU 标签",
     "suffocationLabels": "窒息警告标签",
-    "chokingLabels": "呛噎危险标签",
     "cartonLabels": "箱唛",
     "palletLabels": "托盘标签",
     "carrierLabels": "承运商标签",

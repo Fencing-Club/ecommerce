@@ -92,7 +92,6 @@ const packet = [
   { paper: "cartonLabelReference" },
   { paper: "fnskuLabels" },
   { paper: "suffocationLabels", when: "polybags" },
-  { paper: "chokingLabels", when: "smallParts" },
   { paper: "cartonLabels" },
   { paper: "palletLabels", when: "palletized" },
   { paper: "carrierLabels", when: "required" }

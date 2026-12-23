@@ -9,22 +9,21 @@ const label = "rounded-[3px] bg-white p-3 text-[10.5px] tracking-normal max-[861
 const code = "block text-center font-mono text-[9.5px] tracking-[-0.01em] max-[861px]:text-[6.5px]"
 const bars = "my-2 mb-[5px] h-10 w-full"
 
-function Warning({ title, text, className }: { title: string; text: string; className: string }) {
+function SuffocationWarning() {
   return (
     <div
       className={cn(
         label,
-        "px-2 pt-[7px] pb-2 text-[8.5px] leading-[1.3] max-[861px]:px-1.5 max-[861px]:pt-[5px] max-[861px]:pb-1.5 max-[861px]:text-[6.5px]",
-        className
+        "bg-amber-300 px-2 pt-[7px] pb-2 text-[8.5px] leading-[1.3] max-[861px]:px-1.5 max-[861px]:pt-[5px] max-[861px]:pb-1.5 max-[861px]:text-[6.5px]"
       )}
     >
       <p className="flex items-center gap-1.5 text-[10.5px] leading-[1.1] font-bold tracking-[-0.02em] max-[861px]:gap-1 max-[861px]:text-[7.5px]">
         <svg viewBox="0 0 26 23" className="w-[17px] flex-none max-[861px]:w-3">
           <path fill="currentColor" fillRule="evenodd" d="M13 0 26 23H0zM11.8 8v7.6h2.4V8zM11.8 17.4v2.4h2.4v-2.4z" />
         </svg>
-        {title}
+        Suffocation warning
       </p>
-      <p className="mt-[5px]">{text}</p>
+      <p className="mt-[5px]">Keep this bag away from babies and children.</p>
     </div>
   )
 }
@@ -86,16 +85,7 @@ export function PrintedLabels() {
       className="flex min-h-[282px] items-end justify-center gap-3.5 pt-1.5 pb-6 max-[1081px]:mx-auto max-[1081px]:max-w-[560px] max-[861px]:min-h-0 max-[861px]:gap-2 max-[351px]:[zoom:0.82]"
     >
       <div className="grid w-[27%] gap-2">
-        <Warning
-          title="Choking hazard"
-          text="Small parts. Not for children under 3 years."
-          className="shadow-[inset_0_0_0_2px_var(--ink)]"
-        />
-        <Warning
-          title="Suffocation warning"
-          text="Keep this bag away from babies and children."
-          className="bg-amber-300"
-        />
+        <SuffocationWarning />
         <div className={cn(label, "p-[9px] leading-[1.35] max-[861px]:p-[7px]")}>
           <Barcode width={120} seed={91} className={cn(bars, "mt-0 h-7")} />
           <span className={code}>X0045TQ7LP</span>
