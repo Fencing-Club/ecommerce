@@ -1,6 +1,8 @@
 import { z } from "zod"
+import { variantIdPattern } from "./variant-id"
+
 // Shopify's IDs for a product variant, product, location and inventory item, such as gid://shopify/ProductVariant/1.
-export const variantIdSchema = z.string().regex(/^gid:\/\/shopify\/ProductVariant\/\d+$/)
+export const variantIdSchema = z.string().regex(variantIdPattern)
 export const productIdSchema = z.string().regex(/^gid:\/\/shopify\/Product\/\d+$/)
 export const locationIdSchema = z.string().regex(/^gid:\/\/shopify\/Location\/\d+$/)
 export const inventoryItemIdSchema = z.string().regex(/^gid:\/\/shopify\/InventoryItem\/\d+$/)

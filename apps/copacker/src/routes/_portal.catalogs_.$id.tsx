@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router"
 import Page from "@/app/(portal)/catalogs/[id]/page"
 import { readCatalog } from "@/workspace.functions"
-import { PortalPage, PortalRouteError, pageHead } from "./-page-route"
+import { pageHead } from "./-page-options"
+import { PortalPage, PortalRouteError } from "./-portal-page"
 
 export const Route = createFileRoute("/_portal/catalogs_/$id")({
   loader: ({ params }) => readCatalog({ data: { id: params.id } }),

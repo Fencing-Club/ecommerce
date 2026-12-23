@@ -65,6 +65,15 @@ Their parts live in `src/components/marketing/`:
 - The pages load none of the app's providers (AuthKit, the data cache, tooltips, the theme) and only the messages their
   components use, so a visitor's HTML and JavaScript carry none of the app. The app's layouts bring those themselves
   (`AppProviders`).
+- What every page downloads is the entry chunk: React, the router and whatever `router.tsx`, `__root.tsx` and the route
+  files import outside `component` and `errorComponent`, which load with their page. Keep those imports to functions and
+  schemas: one component imported there reaches every visitor. The [search params](routes.md#search-params) use Zod Mini
+  for the same reason.
+- The chunk groups in `vite.config.ts` (`codeSplitting`) only join small files, so a page doesn't ask for a hundred of
+  them: the entry's modules, the ones the marketing pages use, and the portal's shell. A group also takes everything its
+  modules import, so one that gathers npm packages by name puts the app's libraries on these pages.
+- `e2e/public/landing.spec.ts` fails when a public page's scripts grow past its limit. Find what joined them before
+  raising it.
 - Work the first view doesn't need waits until the page has loaded and is idle (`use-page-idle.ts`). The contact form's
   schema uses Zod Mini.
 - Animations move only transform and opacity where they can, so the compositor runs them off the main thread.

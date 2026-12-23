@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { z } from "zod"
+import * as z from "zod/mini"
 import { AppProviders } from "@/components/app-providers"
 import { WorkspacePicker } from "@/components/workspace-picker"
+import { searchParam } from "@/lib/search-param"
 import { readWorkspaces } from "@/workspace-recovery.functions"
-import { pageHead } from "./-page-route"
+import { pageHead } from "./-page-options"
 
 export const Route = createFileRoute("/workspaces/")({
   // ?unavailable=1: the workspace that was open is gone.
-  validateSearch: z.object({ unavailable: z.literal("1").optional().catch(undefined) }),
+  validateSearch: z.object({ unavailable: searchParam(z.literal("1")) }),
   loader: () => readWorkspaces(),
   head: pageHead,
   component: Screen

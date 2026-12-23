@@ -25,6 +25,22 @@ test.describe("landing page", () => {
     }
   })
 
+  // One chunk that mixes the portal's code with theirs is enough to send visitors all of it, and nothing looks wrong.
+  test("the public pages download none of the app", { tag: "@smoke" }, async ({ request }) => {
+    test.skip(Boolean(process.env.E2E_DEV), "Only a build puts modules together into chunks.")
+    for (const path of ["/", "/suppliers", "/contact", "/privacy", "/terms"]) {
+      const html = await (await request.get(path)).text()
+      const scripts = new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)].map((match) => match[1]!))
+      const sizes = await Promise.all(
+        [...scripts].map(async (script) => (await (await request.get(script)).body()).length)
+      )
+      const total = sizes.reduce((sum, size) => sum + size, 0)
+      // Before compression. React and the router are most of it; the portal's shell alone would go over.
+      expect(total, `${path} loads its scripts`).toBeGreaterThan(300_000)
+      expect(total, `${path} downloads ${Math.round(total / 1000)} KB of JavaScript`).toBeLessThan(900_000)
+    }
+  })
+
   test("the bar leads to each section, and to the suppliers' page", { tag: "@smoke" }, async ({ page }) => {
     await open(page, "/")
     const nav = page.getByRole("navigation", { name: "Main" })

@@ -3,7 +3,7 @@ import { createIsomorphicFn } from "@tanstack/react-start"
 import { maintenanceRewrite } from "@/lib/maintenance"
 import { parseUrlSearch, stringifyUrlSearch } from "@/lib/url-search"
 import { maintenanceActive } from "@/server/maintenance"
-import { RouteError } from "./routes/-page-route"
+import { RouteError } from "./routes/-route-error"
 import { routeTree } from "./routeTree.gen"
 
 const maintenanceDocument = createIsomorphicFn()

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import Page from "@/app/onboarding/page"
 import { AppProviders } from "@/components/app-providers"
 import { onboardingSearch, readOnboarding } from "@/onboarding.functions"
-import { pageHead } from "./-page-route"
+import { pageHead } from "./-page-options"
 
 export const Route = createFileRoute("/onboarding")({
   validateSearch: onboardingSearch,
