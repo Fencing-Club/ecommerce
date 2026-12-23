@@ -21,7 +21,7 @@ export const Open = meta.story({
     const dialog = await shownDialog("Copacker: Restocking, handled")
     const video = await screen.findByLabelText("Copacker: Restocking, handled", { selector: "video" })
     await expect(dialog.element).toContainElement(video)
-    await expect(video).toHaveAttribute("src", "https://media.copacker.ai/film-90ab2d67.mp4")
+    await expect(video).toHaveAttribute("src", "https://media.copacker.ai/film-8d8a1b1d.mp4")
     await expect(video).toHaveAttribute("poster", "/marketing/film.jpg")
     await expect(video).toHaveAttribute("preload", "none")
     await expect(video).toHaveAttribute("controls")
