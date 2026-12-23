@@ -107,7 +107,7 @@ export const moments = {
   leaves: 60.16,
   // The order becomes a shipment for each network. Then Amazon's three networks and what each takes: one SKU to a
   // carton, nothing oversize, and the most a carton may measure, weigh and hold.
-  planned: 62.56,
+  planned: 62.3,
   gates: [67.01, 67.63, 68.58],
   drops: 70.37,
   mixed: 71.88,

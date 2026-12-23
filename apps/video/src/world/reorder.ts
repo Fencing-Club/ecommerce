@@ -178,7 +178,7 @@ const written = (screen: Page, t: number) => {
 const place = { x: 480, y: 209, width: 210, height: 30 }
 const { from: ships } = sections.shipment
 const shipments = (screen: Page, t: number) => {
-  const down = (awd.y - 330) * ramp(t, planned + 0.9, planned + 1.8)
+  const down = (awd.y - 330) * ramp(t, planned + 0.45, planned + 1.35)
   const parted = easeOut(span(t, planned, planned + 0.4))
   if (parted < 1) {
     show(screen, "draft")
