@@ -1,7 +1,11 @@
 // The film's voice, from ElevenLabs. `voices` lists the voices the key can use; `audition <voice id>...` reads the whole
 // voiceover in each voice into out/auditions/, for choosing one; `record <voice id> [seed]` records the film's, and
 // `check` transcribes it and lists any words it skipped. The key comes from ELEVENLABS_API_KEY in .env.
+import { execFile } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { createRequire } from "node:module"
+import { dirname, join } from "node:path"
+import { promisify } from "node:util"
 import { z } from "zod"
 import { type Line, voiceover } from "../src/voiceover.ts"
 import { request } from "./audio/request.ts"
@@ -39,8 +43,8 @@ const paragraphs: readonly (readonly Line[])[] = [
 ]
 const script = paragraphs.map((ids) => ids.map((id) => voiceover[id].spoken).join(" ")).join("\n\n")
 // Eleven v3 takes direction in brackets, which it doesn't read out, and rests between lines set apart. Without either it
-// reads too fast for a film that shows what it's saying. The pace still changes from seed to seed, so record a few and
-// keep one of about 3.3 words a second.
+// runs its sentences together. The pace still changes from seed to seed, so record a few and keep one of about 3.3 words
+// a second, which `quicken` then brings up to the film's pace.
 const directed = paragraphs.map((ids) => `[slowly] ${ids.map((id) => voiceover[id].spoken).join("\n\n")}`).join("\n\n")
 
 const audition = async (voiceIds: readonly string[]) => {
@@ -108,6 +112,18 @@ const unheard = (said: string, heard: string) => {
 }
 
 const read = "public/voiceover.mp3"
+// How much faster the film plays the read than it was spoken, at the same pitch.
+const quicken = 1.12
+const quickened = async (audio: Buffer) => {
+  const cli = join(dirname(createRequire(import.meta.url).resolve("@remotion/cli/package.json")), "remotion-cli.js")
+  const spoken = "out/spoken.mp3"
+  await mkdir("out", { recursive: true })
+  await writeFile(spoken, audio)
+  const faster = ["-af", `atempo=${quicken}`, "-b:a", "192k"]
+  await promisify(execFile)(process.execPath, [cli, "ffmpeg", "-y", "-i", spoken, ...faster, read])
+  return readFile(read)
+}
+
 const captions = Object.values(voiceover)
   .map(({ caption }) => caption)
   .join(" ")
@@ -147,8 +163,7 @@ const record = async (voiceId: string, seed: number) => {
     const audio = Buffer.from(await response.arrayBuffer())
     const { skipped } = await compare(audio)
     if (skipped.length === 0) {
-      const takes: Takes = { voiceId, lines: cut(await align(audio), voiceover) }
-      await writeFile(read, audio)
+      const takes: Takes = { voiceId, lines: cut(await align(await quickened(audio)), voiceover) }
       await writeFile("src/voiceover-takes.json", `${JSON.stringify(takes, null, 2)}\n`)
       return
     }

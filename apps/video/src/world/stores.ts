@@ -77,14 +77,13 @@ const left = (sheet: Page, t: number) => {
   sheet.textAlign = "left"
 }
 
-// The front of the logo's carton, filling the screen: the film goes in to the carton, and comes out of the screen.
-const kraft = "#da9f64"
+// The logo's tile, filling the screen: the film goes in to the tile, and comes out of the screen.
 const closest = 600
 const splash = (sheet: Page, shown: number) => {
   const size = splashed * closest * (9 / 16)
   sheet.save()
   sheet.globalAlpha = shown
-  sheet.fillStyle = kraft
+  sheet.fillStyle = "#f04e06"
   sheet.fillRect(0, 0, page.width, page.height)
   drawLogo(sheet, (page.width - size) / 2, (page.height - size) / 2, size)
   sheet.restore()
@@ -129,7 +128,7 @@ export const storefronts = (made: Materials): Scene => {
   flights.forEach(({ from }, i) => tapes.setColorAt(i, new THREE.Color(stores[from]?.tape)))
   group.add(boxes, tapes)
   const shot = camera([
-    // Out of the logo's carton, which the film has just gone in to.
+    // Out of the logo's tile, which the film has just gone in to.
     { at: sections.connect.from, ...facing(560, 350, closest) },
     { at: sections.connect.from + 0.2, ...facing(560, 350, 680) },
     {

@@ -20,13 +20,14 @@ Remotion is free for individuals and companies of up to three employees. A large
 
 ## The film
 
-Just under three minutes, 16:9 at 60 fps, on a 120 BPM grid (a beat every half second, a bar every 2). It's told to the seller in
+About two and a half minutes, 16:9 at 60 fps, on a 120 BPM grid (a beat every half second, a bar every 2). It's told to the seller in
 the second person. It opens on their best-seller running out, then pulls back to everything else they sell, since
 Copacker helps most with hundreds of products. From there one supplier's order, of several products, goes all the way
 through. A few rules hold throughout:
 
 - Nothing is shown before the voice names it, and every number and page agrees.
-- A scene stays until its line has been said and there's been a moment to take it in. No line runs over a cut.
+- A scene stays until its line has been said, and changes within about a second and a half of it. No line runs over a
+  cut, and no scene waits in silence.
 - There's one thing to read at a time, and it stays up long enough to read twice. The film doesn't burn in
   captions, since they'd compete with it; `pnpm --filter video subtitles` writes them for a player to switch on.
 
@@ -37,7 +38,7 @@ through. A few rules hold throughout:
 | Selling  | All of its stock, selling down to nothing                                                                    |
 | Sold out | The days it takes to restock, a factory and a ship to scale with the days of stock left                      |
 | Hundreds | A wall of everything the seller sells, each product running out on its own date                              |
-| Reveal   | A carton with Copacker's logo lands, the shelves fill, and what's due to be reordered lights up                            |
+| Reveal   | Copacker's logo lands on its orange tile, the shelves fill, and what's due to be reordered lights up                            |
 | Connect  | Amazon, Shopify and eBay connected at the desk, then the units left going down                             |
 | Forecast | The day a product runs out, the day to reorder, how many, the sales lost by ordering late, and the holidays  |
 | Reorder  | One click writes a purchase order for everything due from a supplier, and one more sends it                  |
@@ -50,7 +51,7 @@ through. A few rules hold throughout:
 | Profit   | Amazon's warehouse: sales as stacks of coins, each cost taking its share, and what's left                    |
 | Agents   | The desk at night: an agent is asked to restock, and plans, sends and ships the order                        |
 | Stocked  | The wall of shelves again, all of it in stock                                                                |
-| End card | The logo's carton, "Restocking, handled." and the call to action                                                                |
+| End card | The logo's tile, "Restocking, handled." and the call to action                                                                |
 
 `src/timeline.ts` holds the sections, the voiceover cues and every moment something happens; the sets, the words, the
 score and the sound effects all read their timing from it. `src/film.tsx` puts the picture, the words and the sound
@@ -76,8 +77,8 @@ together.
   pages change, with Storybook running: `node scripts/screens.ts http://127.0.0.1:<port> [name…]`.
 - `src/screen/` is everything written over the picture. Headlines are large enough to read in a small player, `pin.tsx`
   holds a label to a place in the 3D world, `axes.tsx` writes the forecast graph's axes, and `type.tsx` sets the headlines.
-- `src/logo.ts` holds Copacker's logo: the name packed into a square, printed on the carton that lands in the reveal and
-  on the end card, and the C alone for small marks. The app still shows an icon in its place, so `scripts/screens.ts`
+- `src/logo.ts` holds Copacker's logo: the name packed into a square, in white on the orange tile that lands in the
+  reveal and on the end card, and the C alone for small marks. The app still shows an icon in its place, so `scripts/screens.ts`
   puts the C there as it photographs a page.
 - `src/data.ts` holds the demo business, the same brand, partners and products as the landing page's pictures of the
   app. Its numbers all agree with each other, so change them together.
@@ -95,9 +96,10 @@ together.
   and where each line and word falls into `src/voiceover-takes.json`; `voices` and `audition <voice id>...` list and
   compare voices. They read `ELEVENLABS_API_KEY` from `apps/video/.env`. A new read has its own pace, so move the
   timeline's cues and moments onto its words.
-- Left alone, Eleven v3 reads too fast for a film that shows what it's saying, and its speed setting hardly changes that.
-  Asking for a slow read, with each line set apart, does. The pace still differs from seed to seed, so record a few and
-  keep a calm one.
+- Left alone, Eleven v3 runs the script's sentences together, and its speed setting hardly changes that. Asking for a slow
+  read, with each line set apart, gives each one its own shape, but drags. So `record` asks for the slow read and plays
+  it back faster at the same pitch (`quicken` in `scripts/elevenlabs.ts`). The pace still differs from seed to seed, so
+  record a few and keep a calm one.
 - The script talks to a seller in whole sentences: each one says what happens, why it matters or what to do next, so it
   makes sense without the picture.
 - Eleven v3 now and then drops a word. `record` checks the read with ElevenLabs' speech to text and does it again if a

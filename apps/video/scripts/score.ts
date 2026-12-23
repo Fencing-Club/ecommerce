@@ -16,12 +16,12 @@ const first = 0.02
 // bar and the groove carries on through it.
 const cuts = [
   { at: 0, from: 0, to: moments.lastSold },
-  { at: moments.lastSold, from: 73, to: 21.5 },
-  { at: 21.5, from: 77, to: moments.lands },
-  { at: moments.lands, from: 16, to: 86.5 },
-  { at: 86.5, from: 24, to: 132.5 },
-  { at: 132.5, from: 64, to: sections.agents.from },
-  { at: sections.agents.from, from: 73, to: sections.stocked.from },
+  { at: moments.lastSold, from: 73, to: 18.5 },
+  { at: 18.5, from: 77, to: moments.lands },
+  { at: moments.lands, from: 16, to: 83.5 },
+  { at: 83.5, from: 24, to: 109.5 },
+  { at: 109.5, from: 64, to: sections.agents.from },
+  { at: sections.agents.from, from: 75, to: sections.stocked.from },
   { at: sections.stocked.from, from: 16, to: moments.landsAgain },
   { at: moments.landsAgain, from: 88, to: seconds }
 ]

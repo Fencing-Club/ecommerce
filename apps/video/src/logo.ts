@@ -8,8 +8,5 @@ export const glyph = {
   size: 100,
   path: "M0 30A30 30 0 0 1 30 0L70 0A30 30 0 0 1 100 30L100 45.5L54.5 45.5L54.5 29L45.5 29L45.5 71L54.5 71L54.5 54.5L100 54.5L100 70A30 30 0 0 1 70 100L30 100A30 30 0 0 1 0 70Z"
 }
-// What it's printed in, and the tape on its carton.
-export const inked = "#1c1917"
-export const taped = "#ec5430"
-// How many times the picture's height the logo is as the film cuts from its carton to the same print on a screen.
+// How many times the picture's height the logo is as the film cuts from its tile to the same logo on a screen.
 export const splashed = 1.35

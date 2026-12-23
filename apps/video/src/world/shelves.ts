@@ -6,13 +6,13 @@ import { moments, sections } from "../timeline"
 import { camera, shaken } from "./camera"
 import type { Light } from "./cinema"
 import { type Color, colors, type Kind, type KindName, kinds } from "./goods"
-import { crowd, ground, hidden, logoCarton, type Materials, paint, posed, printed, sent, setAll, slab } from "./kit"
+import { crowd, ground, hidden, logoFace, type Materials, paint, posed, printed, sent, setAll, slab, tile } from "./kit"
 import { blend, sunrise, tide } from "./light"
 import type { Set3D } from "./set"
 
 // Everything the seller sells, on one curved wall of shelves: hundreds of products, each with a tag counting its own
 // stock down. The film pulls back to it from the best-seller, which has just sold out, and shelf after shelf follows on
-// its own date. Then the logo's carton lands, the shelves fill, and what's due to be reordered lights up. It ends the film too,
+// its own date. Then the logo lands, the shelves fill, and what's due to be reordered lights up. It ends the film too,
 // with every shelf kept full.
 
 const { wide, runOut, lands, due, landsAgain, handled } = moments
@@ -169,8 +169,8 @@ const saying = (slot: Slot, t: number): Said => {
 const goes = (slot: Slot, i: number, of: number) => slot.out - (of - 1 - i) * 0.09 - 0.2
 const returns = (slot: Slot, i: number) => lands + 0.12 + slot.away * 0.055 + i * 0.03
 
-// The logo's carton, and where it lands.
-const logo = { w: 5.6, h: 4.3, d: 4.2, print: 3.5, z: -14.2 }
+// The logo's tile, how much of it the logo takes up, and where it lands.
+const logo = { size: 4.6, deep: 0.9, share: 0.66, z: -13 }
 
 const dim: Light = {
   ...tide,
@@ -339,7 +339,7 @@ export const shelves = (made: Materials): Set3D => {
     return { kind, mine, crowds, each }
   })
 
-  const badge = logoCarton(made, logo)
+  const badge = tile(logo.size, logo.deep, made.orange, logoFace(), logo.share, 0.5)
   group.add(badge)
 
   // Lamps over the floor in front, hung on the wall's own curve.
@@ -444,16 +444,14 @@ export const shelves = (made: Materials): Set3D => {
     const squash = since > 0 ? 0.06 * Math.exp(-since * 9) * Math.cos(since * 30) : 0
     badge.position.set(0, (1 - easeIn(drop)) * 17, logo.z)
     badge.scale.set(1 + squash * 0.7, 1 - squash, 1 + squash * 0.7)
-    // Its side shows as it stands, until the film goes in to its front.
-    const faces = last ? 0 : ramp(t, reveal.to - 1.5, reveal.to - 0.3)
-    badge.rotation.set(0, 0.3 * (1 - faces) + (1 - drop) * 0.7, (1 - drop) * 0.2)
+    badge.rotation.set(0, (1 - drop) * -0.7, (1 - drop) * 0.22)
   }
 
   const ourY = foot + home.row * tall
-  const middle = logo.h * 0.485 - 0.03
-  const front = logo.z + logo.d / 2
-  // How close it ends to the carton, with the logo as tall as it is on the screen in the next scene.
-  const closest = logo.print / splashed / (2 * Math.tan((15 * Math.PI) / 180))
+  const middle = logo.size / 2
+  const front = logo.z + logo.deep / 2
+  // How close it ends to the tile, with the logo as tall as it is on the screen in the next scene.
+  const closest = (logo.size * logo.share) / splashed / (2 * Math.tan((15 * Math.PI) / 180))
   // Out from the empty shelf to all of them.
   const out = camera([
     {
