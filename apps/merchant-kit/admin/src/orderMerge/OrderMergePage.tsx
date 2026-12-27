@@ -680,7 +680,7 @@ export function OrderMergePage({
                           label="Order date"
                           icon="calendar"
                           value={range}
-                          options={["All dates", "1 day", "7 days", "30 days", "60 days", "90 days"]}
+                          options={["All dates", "1 day", "7 days", "30 days", "60 days"]}
                           change={period}
                         />
                         <s-button

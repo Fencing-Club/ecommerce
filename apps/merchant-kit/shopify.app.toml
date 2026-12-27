@@ -118,7 +118,6 @@ scopes = "read_legal_policies,read_locales,read_orders,read_fulfillments,read_pr
 optional_scopes = [
   "read_customers",
   "write_merchant_managed_fulfillment_orders",
-  "read_all_orders",
   "read_returns",
   "read_locations",
   "read_online_store_pages",

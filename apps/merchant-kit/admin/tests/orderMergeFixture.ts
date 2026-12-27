@@ -75,7 +75,6 @@ export function exampleStore(now: number): Workspace {
     canReadReturns: false,
     reviewed: false,
     reviewUrl: "https://apps.shopify.com/example#modal-show=WriteReviewModal",
-    all: false,
     queue: {}
   }
 }

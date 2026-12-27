@@ -286,7 +286,6 @@ export type Workspace = {
   canReadReturns: boolean
   now: number
   queue: Record<string, number>
-  all: boolean
 }
 export const normalize = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ")
 export const groupKey = (orders: Pick<Purchase, "id">[]) =>
@@ -468,6 +467,10 @@ export function canJoin(o: Purchase, s: Settings, at: number, shipments: Shipmen
     !o.tags.some((t) => tokens(s.exclude).includes(normalize(t))) &&
     !shipments.some((h) => h.stage !== "undone" && h.orders.some((i) => i.id === o.id))
   )
+}
+/** The first day a preview can start on. Shopify gives an app without read_all_orders the last 60 days of orders. */
+export function firstPreviewDay(now: number, zone: string) {
+  return new Date(Date.parse(dayAt(now, zone)) - 60 * 86400000).toISOString().slice(0, 10)
 }
 export function dayAt(at: number, zone: string) {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(

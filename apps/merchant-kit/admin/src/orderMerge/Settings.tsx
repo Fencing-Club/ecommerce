@@ -176,20 +176,6 @@ export function Setup({ data, api }: { data: Workspace; api: AdminApi }) {
       )}
       <div className="feature access-row">
         <span className="tile">
-          <s-icon type="calendar" />
-        </span>
-        <div className="fill">
-          <strong>Order history</strong>
-          <p className="muted">{data.all ? "All available orders" : "Last 60 days. Older orders need approval."}</p>
-        </div>
-        {!data.all && (
-          <s-button disabled={!api.scopes} onClick={() => void access(["read_all_orders"])}>
-            Request access
-          </s-button>
-        )}
-      </div>
-      <div className="feature access-row">
-        <span className="tile">
           <s-icon type="return" />
         </span>
         <div className="fill">

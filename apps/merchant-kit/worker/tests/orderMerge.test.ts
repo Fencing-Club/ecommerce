@@ -1382,7 +1382,7 @@ it("keeps preview read-only, limits history and only merges new orders after act
   try {
     expect((await call({ action: "settings", revision: 1, settings })).ok).toBe(true)
     const day = (days: number) => new Date(Date.now() - days * 86400000).toISOString().slice(0, 10)
-    const preview = { action: "preview", revision: 2, start: day(90), end: day(1) }
+    const preview = { action: "preview", revision: 2, start: day(62), end: day(1) }
     expect(await (await call(preview)).json()).toEqual({ error: "history" })
     const simulation = await (await call({ ...preview, start: day(30) })).json()
     expect(calls).toHaveLength(0)
