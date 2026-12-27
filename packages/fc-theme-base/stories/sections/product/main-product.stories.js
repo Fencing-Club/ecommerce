@@ -372,12 +372,17 @@ export const SoldOut = {
 export const BackInStockSignup = {
   args: { variant: 9208 },
   play: async ({ canvas, userEvent }) => {
+    // An earlier story may have left another variant in the address, which the form refuses to sign up for.
+    const address = new URL(window.location.href);
+    address.searchParams.delete('variant');
+    window.history.replaceState(window.history.state, '', address);
     const email = canvas.getByRole('textbox', { name: 'Email' });
     const notify = canvas.getByRole('button', { name: 'Notify me' });
 
     await userEvent.click(notify);
     await expect(canvas.getByRole('status')).toHaveTextContent('Enter a valid email.');
     await expect(email).toHaveAttribute('aria-invalid', 'true');
+    await expect(email).toHaveFocus();
 
     await userEvent.type(email, 'fail@example.com');
     await userEvent.click(notify);
@@ -388,7 +393,7 @@ export const BackInStockSignup = {
     await userEvent.click(notify);
     await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Thanks. We’ll email you when it’s back.'));
     await expect(canvas.queryByRole('textbox', { name: 'Email' })).toBeNull();
-    await expect(signups.at(-1)).toEqual({ variant_id: '9208', email: 'fencer@example.com' });
+    await expect(signups.at(-1)).toEqual({ product_id: '9001', variant_id: '9208', email: 'fencer@example.com', country: 'US', host: window.location.hostname, root: '/' });
   },
 };
 
@@ -733,4 +738,3 @@ export const BuyBarWhileTyping = {
     window.scrollTo(0, 0);
   },
 };
-

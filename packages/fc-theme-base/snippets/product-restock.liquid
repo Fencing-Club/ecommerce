@@ -5,13 +5,15 @@
 
   @param {object} product - The product.
   @param {object} variant - The sold-out variant.
+  @param {string} [placement] - The buy buttons block that owns this form.
   @param {string} [size] - The chosen size, which the heading names.
 
   @example
   {% render 'product-restock', product: product, variant: current, size: chosen_size %}
 {% enddoc %}
 {%- liquid
-  assign field_id = 'RestockEmail-' | append: variant.id
+  assign key = section.id | append: '-' | append: placement | append: '-' | append: variant.id
+  assign field_id = 'RestockEmail-' | append: key
   if size != blank
     assign heading = 'products.restock.heading_size' | t: size: size
   else
@@ -23,6 +25,11 @@
 -%}
 <product-restock
   class="product-restock"
+  data-mk-restock-native="{{ product.id }}"
+  data-proxy="{{ section.settings.restock_proxy_path | default: '/apps/merchant-kit' | strip | escape }}"
+  data-test="{{ 'products.restock.test' | t | escape }}"
+  data-tested="{{ 'products.restock.tested' | t | escape }}"
+  data-country="{{ localization.country.iso_code | escape }}"
   data-variant-id="{{ variant.id }}"
   data-invalid-message="{{ 'products.restock.invalid' | t | escape }}"
   data-error-message="{{ 'products.restock.error' | t | escape }}"
@@ -30,10 +37,11 @@
 >
   <p class="product-restock__heading">{{ heading }}</p>
   <p class="product-restock__text">{{ 'products.restock.text' | t }}</p>
-  <form class="product-restock__form" novalidate data-restock-form>
+  <form class="product-restock__form" method="post" novalidate data-restock-form>
     {%- render 'ui-text-field',
       id: field_id,
-      name: 'email',
+      name: '',
+      disabled: true,
       type: 'email',
       label: email_label,
       hide_label: true,
@@ -44,5 +52,5 @@
     -%}
     {%- render 'ui-button', label: button_label, type: 'submit', variant: 'primary', size: 'md', spinner: true -%}
   </form>
-  <p class="product-restock__message" id="RestockMessage-{{ variant.id }}" role="status" data-restock-message></p>
+  <p class="product-restock__message" id="RestockMessage-{{ key }}" role="status" tabindex="-1" data-restock-message></p>
 </product-restock>
