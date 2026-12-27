@@ -330,7 +330,6 @@ export async function information(admin: AdminQuery) {
       : null,
     zone: info.shop.ianaTimezone,
     currency: info.shop.currencyCode,
-    all: scopes.includes("read_all_orders"),
     canReadReturns: scopes.includes("read_returns") || scopes.includes("write_returns"),
     missing: ["read_customers", "read_locations", "write_merchant_managed_fulfillment_orders"].filter(
       (h) => !scopes.includes(h) && !scopes.includes(h.replace("read_", "write_"))

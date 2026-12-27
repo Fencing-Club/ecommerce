@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks"
-import { dayAt, ready, type Workspace, type Settings } from "../../../shared/orderMerge"
+import { dayAt, firstPreviewDay, ready, type Workspace, type Settings } from "../../../shared/orderMerge"
 import type { AdminApi } from "../adminApi"
 import { sendJson, workerJson, WorkerError } from "../workerApi"
 import { SettingsView } from "./Settings"
@@ -46,6 +46,7 @@ export function Automation({
   const past = (days: number) => new Date(today - days * 86400000).toISOString().slice(0, 10)
   const [start, from] = useState(past(30)),
     [end, until] = useState(past(1))
+  const first = firstPreviewDay(data.now, data.zone)
   function clear() {
     set(undefined)
     approve(false)
@@ -66,7 +67,7 @@ export function Automation({
     } catch (e) {
       error(
         e instanceof WorkerError && e.code === "history"
-          ? "This store has access to only the last 60 days. Choose a shorter period or request older orders in Settings."
+          ? "Choose a start date in the last 60 days."
           : "Check the dates and order access, then try again."
       )
     } finally {
@@ -185,7 +186,7 @@ export function Automation({
               </div>
               <div className="between">
                 <div className="row">
-                  {[7, 30, 60, 90].map((days) => (
+                  {[7, 30, 60].map((days) => (
                     <s-button
                       key={days}
                       disabled={loading}
@@ -217,6 +218,7 @@ export function Automation({
                   <s-date-field
                     label="From"
                     disabled={loading}
+                    allow={first + "--"}
                     value={start}
                     onChange={(e) => {
                       clear()
@@ -226,6 +228,7 @@ export function Automation({
                   <s-date-field
                     label="Through"
                     disabled={loading}
+                    allow={first + "--"}
                     value={end}
                     onChange={(e) => {
                       clear()
@@ -240,13 +243,16 @@ export function Automation({
                   <s-button
                     variant="primary"
                     loading={loading}
-                    disabled={!start || !end || start > end || !data.owner || busy || !!data.missing.length}
+                    disabled={
+                      !start || !end || start < first || start > end || !data.owner || busy || !!data.missing.length
+                    }
                     onClick={() => void simulate()}
                   >
                     Run preview
                   </s-button>
                 </div>
               )}
+              {start && start < first && <s-banner tone="warning">Choose a start date in the last 60 days.</s-banner>}
               {start > end && <s-banner tone="warning">Choose an end date on or after the start date.</s-banner>}
               {problem && <s-banner tone="warning">{problem}</s-banner>}
               {preview && (

@@ -4,6 +4,7 @@ import {
   alertsEnabled,
   defaults,
   dayAt,
+  firstPreviewDay,
   canJoin,
   suggestions,
   groupKey,
@@ -208,7 +209,7 @@ export async function orderMergeRoute(req: Request, env: Env, caller: { shop: st
         ) {
           return abort("dates")
         }
-        if (!info.all && start < dayAt(now - 60 * 86400000, info.zone)) {
+        if (start < firstPreviewDay(now, info.zone)) {
           return abort("history")
         }
         const result = await previews(admin, p, start, end, info.zone)
