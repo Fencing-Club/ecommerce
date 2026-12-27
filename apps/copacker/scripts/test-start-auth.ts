@@ -13,11 +13,7 @@ import { checkStartPortal } from "./start-portal-checks"
 const origin = process.argv[2]
 assert(origin && process.argv.length === 3, "Pass the protected staging compatibility Worker origin")
 const target = new URL(origin)
-assert(
-  target.protocol === "https:" &&
-    target.hostname.startsWith("copacker-start-compatibility.") &&
-    target.hostname.endsWith(".workers.dev")
-)
+assert(target.protocol === "https:" && target.hostname === "copacker-start-compatibility.copacker.ai")
 const secrets = parseEnv(await readFile(new URL("../.cloudflare/probe-secrets.env", import.meta.url), "utf8"))
 const { WORKOS_API_KEY: apiKey, WORKOS_COOKIE_PASSWORD: cookiePassword, PROBE_ACCESS_TOKEN: probeToken } = secrets
 assert(apiKey && apiKey.startsWith("sk_test_") && cookiePassword && probeToken, "Test-only probe secrets are required")

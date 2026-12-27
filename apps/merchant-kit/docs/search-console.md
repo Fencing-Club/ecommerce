@@ -67,18 +67,17 @@ results stay until then. A property staff lose access to shows as missing on the
 The app has its own project in Google Cloud, `betterapps-merchant-kit`, owned by `admin@betterapps.io`, with the
 Search Console API turned on and an OAuth client of the Web application type:
 
-- **Sign-in address:** `GOOGLE_SIGN_IN_ORIGIN` in `worker/wrangler.jsonc`, the Worker's custom domain on
-  betterapps.io. Google's client needs a domain Better Apps owns, and the Worker's `workers.dev` address isn't one, so
-  the sign-in doesn't run where the admin is served.
+- **Sign-in address:** `GOOGLE_SIGN_IN_ORIGIN` in `worker/wrangler.jsonc`, the Worker's custom domain,
+  `merchantkit.io`. Google only accepts addresses its client lists.
 - **Redirect URI:** the sign-in address followed by `/google/callback`.
 - **Client ID:** `GOOGLE_CLIENT_ID` in `worker/wrangler.jsonc`. **Client secret:** the Worker secret
   `GOOGLE_CLIENT_SECRET`; see [deploying](sync-worker.md#deploying).
-- **Consent screen:** External, named Merchant Kit, with the privacy policy on the sign-in address, betterapps.io as
+- **Consent screen:** External, named Merchant Kit, with the privacy policy on the sign-in address, merchantkit.io as
   the authorized domain, and the `webmasters.readonly` scope.
 
 Google lists `webmasters.readonly` as a non-sensitive scope. The app stays in Testing until it's published: only the
 test users listed on the consent screen can connect, anyone else sees Google's "Access blocked", and test users'
-refresh tokens expire after 7 days, which shows as lost access. Publishing needs betterapps.io verified in Search
+refresh tokens expire after 7 days, which shows as lost access. Publishing needs merchantkit.io verified in Search
 Console by the project's owner, a home page and the privacy policy on it, and Google's review of the app's branding.
 
 ## What's kept

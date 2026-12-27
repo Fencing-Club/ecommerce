@@ -9,7 +9,7 @@ client_id = "c8087a9a1300c63084ee7565d4e90bdc"
 name = "Merchant Kit"
 # The embedded admin, which the Worker serves; see docs/app-home.md. `shopify app dev` points it at the local dev
 # server while it runs.
-application_url = "https://merchant-kit-sync.hoa-preview.workers.dev/"
+application_url = "https://merchantkit.io/"
 embedded = true
 
 [build]
@@ -109,7 +109,7 @@ scopes = "read_legal_policies,read_locales,read_orders,read_products,write_disco
 # Shoppers ask for back-in-stock alerts, and unsubscribe from them, at /apps/merchant-kit on the shop's own storefront,
 # which Shopify passes to the Worker with a signature. See docs/back-in-stock.md.
 [app_proxy]
-url = "https://merchant-kit-sync.hoa-preview.workers.dev/proxy"
+url = "https://merchantkit.io/proxy"
 subpath = "merchant-kit"
 prefix = "apps"
 

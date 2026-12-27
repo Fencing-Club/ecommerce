@@ -75,7 +75,7 @@ tools still depend on Next; they are not part of Copacker's web runtime or deplo
 dependency is removed to make the migration appear complete.
 
 The working-tree web artifact is deployed at
-[Cloudflare staging](https://copacker-staging.hoa-preview.workers.dev), version
+[Cloudflare staging](https://staging.copacker.ai), version
 `9b34f1b2-ca15-4984-9592-407537a2094a`. Startup was 123 ms and compressed upload size 3,289.10 KiB. The artifact SHA-256
 is `f2ee86c4b46e99cc8d8ce5f86864b2cb989a7c046c9a4dbc97ea1fb193e3669a`. Its release commit is deliberately empty:
 qualification of uncommitted source is not an exact-commit production release. Promotion rejects this deployment.
@@ -94,7 +94,7 @@ existing encrypted provider connections decrypted with the preserved staging key
 | Install and release identity | Frozen offline install passed; a dirty checkout is rejected before build, migrations or deployment | `.cloudflare/frozen-install-final.log`, `.cloudflare/dirty-release-guard.log` |
 
 The static Storybook build is deployed at
-[Cloudflare staging stories](https://copacker-stories-staging.hoa-preview.workers.dev), version
+[Cloudflare staging stories](https://stories.staging.copacker.ai), version
 `0599908e-e8b3-4283-9d76-ed6914e8d619`, with no application database, storage or credential bindings. Static preview
 acceptance exposed a story-router initialization race: interaction assertions started before the memory router
 rendered. Its initial load now finishes in a [Storybook loader](https://storybook.js.org/docs/writing-stories/loaders).
@@ -462,7 +462,7 @@ hostname is not in the database certificate. Certificate verification is never d
 | CA expiry | December 26, 2028, 07:33:09 UTC |
 | Hyperdrive | `copacker-staging`, ID `0a74043480fe42a6acdbf46b9572ef58` |
 | Hyperdrive settings | Query caching disabled; origin connection limit 5; uploaded CA with `verify-ca` |
-| Compatibility Worker | `copacker-start-compatibility.hoa-preview.workers.dev` |
+| Compatibility Worker | `copacker-start-compatibility.copacker.ai` |
 | Private R2 binding | `DOCUMENTS`, bucket `copacker-staging-private` in WNAM; managed public access disabled; no custom domains |
 | Tested Worker version | `a4c44b60-072a-44ee-a2a3-625f79981872` |
 | Runtime | Compatibility date `2026-10-15`, `nodejs_compat`, logs/traces enabled |

@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
   const defaults = {
     preview: { name: preview?.app || "", origin: "" },
     local: { name: "copacker-local", origin: "https://local.copacker.ai" },
-    staging: { name: "copacker-staging", origin: "https://copacker-staging.hoa-preview.workers.dev" },
+    staging: { name: "copacker-staging", origin: "https://staging.copacker.ai" },
     production: { name: "copacker", origin: "https://copacker.ai" }
   }[environment]
   const origin = z.url().parse(process.env.APP_URL || defaults.origin)
