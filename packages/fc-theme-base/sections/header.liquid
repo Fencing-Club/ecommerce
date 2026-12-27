@@ -114,7 +114,10 @@
       {%- render 'mega-menu-slot', blocks: header_blocks -%}
     </nav>
     <div class="header-utility__localization header-localization">
-      {%- comment -%}Design order: language sits to the left of the currency.{%- endcomment -%}
+      {%- comment -%}
+        Design order: language sits to the left of the currency. The drawer shows copies of these pickers, whose ids
+        start Drawer where these start Utility.
+      {%- endcomment -%}
       {%- if section.settings.enable_language_selector and localization.available_languages.size > 1 -%}
         <localization-form data-prevent-hide>
           {%- form 'localization', id: 'UtilityLanguageForm', class: 'localization-form' -%}

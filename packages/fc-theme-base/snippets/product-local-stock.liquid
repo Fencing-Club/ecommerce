@@ -1,0 +1,24 @@
+{% doc %}
+  Where the chosen variant is in stock at our own location, such as Woodinville, WA, or nothing when it isn't there.
+  Our location is the one in the city set in the theme's Shipping settings. Shopify also lists the other locations that
+  stock the variant, such as the partner warehouse, whether or not they offer pickup. The stock line, the ships row and
+  local delivery read it.
+
+  @param {object} variant - The chosen variant.
+
+  @example
+  {% capture place %}{% render 'product-local-stock', variant: variant %}{% endcapture %}
+{% enddoc %}
+{%- liquid
+  assign city = settings.shipping_local_city | strip | downcase
+  if city != blank
+    for availability in variant.store_availabilities
+      assign address = availability.location.address
+      assign location_city = address.city | strip | downcase
+      if availability.available and location_city == city
+        echo address.city | append: ', ' | append: address.province_code
+        break
+      endif
+    endfor
+  endif
+-%}

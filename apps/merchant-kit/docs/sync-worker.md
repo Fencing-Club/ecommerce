@@ -50,7 +50,8 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
   alerts that are due; see [back in stock](back-in-stock.md).
 - **Storefront check:** the Structured data page posts the admin's ID token to `/api/storefront-check`. The Worker fetches
   the shop's home page and one product page, as a visitor would, and answers whether the
-  [structured data embed](structured-data.md) is on and what else describes the store or its policies. Staff wait for
+  [structured data embed](structured-data.md) is on and what else describes the store or its policies. A store behind a
+  password is read with the password staff entered on the Issues page, as checks read it. Staff wait for
   the answer, so when Shopify is busy (429 or 503) it tries once more after its `Retry-After`, five seconds at most, and
   then answers busy, which the page shows instead of the embed's state.
 - **Structured data checks:** the hourly cron starts each shop's daily check at 6 AM in its time zone, and
@@ -75,7 +76,8 @@ The Worker acts for a shop with its expiring offline access token, which Shopify
   using it when it has expired, which brings a new refresh token too, so the daily run keeps a quiet shop connected.
   When Shopify turns a refresh token down, the Worker drops the shop's tokens, and the next admin page connects it
   again.
-- **Storage:** each shop's tokens sit in the `TOKENS` KV namespace under `shop:<domain>`. The app's client secret is
+- **Storage:** each shop's tokens sit in the `TOKENS` KV namespace under `shop:<domain>`, and its
+  [crawler signatures](structured-data-issues.md#signed-requests) under `crawler:<domain>`. The app's client secret is
   the Worker secret `SHOPIFY_CLIENT_SECRET`; it signs ID tokens and app proxy requests, and asks for tokens.
   Everything else the Worker keeps is in [its database](database.md).
 

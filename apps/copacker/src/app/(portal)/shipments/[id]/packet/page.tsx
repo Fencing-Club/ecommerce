@@ -4,7 +4,7 @@ import { Download } from "lucide-react"
 import { useTranslations } from "use-intl"
 import { PageHeader } from "@/components/common"
 import { ShippingDocumentPreview } from "@/components/shipping-document-preview"
-import { type PacketLabels, renderSupplierPacket } from "@/documents/supplier-packet"
+import type { PacketLabels } from "@/documents/supplier-packet"
 import { usePackingListDownload } from "@/hooks/use-packing-list-download"
 import type { shipmentPacketPage, shipmentPacketResult } from "@/server/shipment-packet"
 
@@ -97,6 +97,7 @@ function ReadyPacketPage({ page }: { page: Awaited<ReturnType<typeof shipmentPac
       }
       labels[kind] = [new Uint8Array(await response.arrayBuffer())]
     }
+    const { renderSupplierPacket } = await import("@/documents/supplier-packet")
     const bytes = await renderSupplierPacket(page.data, settings, labels)
     await verify()
     const objectUrl = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }))

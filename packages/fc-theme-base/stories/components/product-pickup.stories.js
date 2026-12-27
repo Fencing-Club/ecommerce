@@ -13,8 +13,14 @@ const seattle = {
   pick_up_time: 'Usually ready in 2 hours',
   location: { name: 'Seattle', address: { address1: '400 Pine St', city: 'Seattle', province_code: 'WA', zip: '98101', country: 'United States' } },
 };
-// Shopify lists the partner warehouse too, but it offers no pickup.
-const partnerWarehouse = { available: true, pick_up_enabled: false, location: { name: 'Partner warehouse', address } };
+// Shopify lists the partner warehouse too, but it offers no pickup and isn't in our city.
+const partnerWarehouse = {
+  available: true,
+  pick_up_enabled: false,
+  location: { name: 'Partner warehouse', address: { address1: '123 Main St', city: 'Toronto', province_code: 'ON', zip: 'A1A 1A1', country: 'Canada' } },
+};
+// Our Woodinville store as Fencing Club runs it, without pickup.
+const woodinvilleWithoutPickup = { available: true, pick_up_enabled: false, location: { name: 'Woodinville', address } };
 
 const variant = (stores) => ({ id: 4601, title: '46 / Right', available: true, store_availabilities: stores });
 const product = (first = variant([woodinville])) => ({ ...jacket, has_only_default_variant: false, first_available_variant: first });
@@ -23,8 +29,8 @@ const rows = snippet('product-pickup');
 const list = (html) => `<div class="product-page__trust" role="list"><div class="shopify-block" role="listitem">${html}</div></div>`;
 
 /**
- * `snippets/product-pickup.liquid`: the pickup rows in the list under the buy buttons, where its block's wrapper is a
- * list item, and the Store details drawer the pickup row opens.
+ * `snippets/product-pickup.liquid`: the pickup and local delivery rows in the list under the buy buttons, where its
+ * block's wrapper is a list item, and the Store details drawer the pickup row opens.
  */
 export default {
   title: 'Components/Product pickup',
@@ -61,6 +67,39 @@ export const LocalDelivery = {
     await expect(canvas.getByText('Pick up in Woodinville')).toBeVisible();
     await expect(canvas.getByText('Local delivery within 15 miles')).toBeVisible();
     await expect(canvas.getByText('Next business day')).toBeVisible();
+  },
+};
+
+/**
+ * Without pickup, as Fencing Club runs: local delivery still shows when the size is in stock at our own location, the
+ * one in the city the theme's Shipping settings name.
+ */
+export const LocalDeliveryWithoutPickup = {
+  args: {
+    product: product(variant([woodinvilleWithoutPickup])),
+    variant: variant([woodinvilleWithoutPickup, partnerWarehouse]),
+    local_delivery: true,
+    delivery_radius: 8,
+    delivery_time: 'Next business day',
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('listitem')).toHaveTextContent(/^Local delivery within 8 miles Next business day$/);
+    await expect(canvas.queryByText(/pick ?up/i)).not.toBeInTheDocument();
+    await expect(canvas.queryByRole('button', { name: 'Store details' })).not.toBeInTheDocument();
+  },
+};
+
+/** Only the partner warehouse has the size, so there's no local delivery and, without pickup, nothing to show. */
+export const PartnerWarehouseWithoutPickup = {
+  args: {
+    product: product(variant([woodinvilleWithoutPickup])),
+    variant: variant([partnerWarehouse]),
+    local_delivery: true,
+    delivery_radius: 8,
+    delivery_time: 'Next business day',
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('listitem')).not.toBeInTheDocument();
   },
 };
 
@@ -102,9 +141,9 @@ export const SeveralStores = {
   },
 };
 
-/** Without a store that offers pickup, or once the size is sold out, there's nothing to show. */
+/** Without a store that offers pickup or local delivery, or once the size is sold out, there's nothing to show. */
 export const NoPickup = {
-  args: { product: product(variant([partnerWarehouse])), variant: variant([partnerWarehouse]) },
+  args: { product: product(variant([woodinvilleWithoutPickup])), variant: variant([woodinvilleWithoutPickup, partnerWarehouse]) },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('listitem')).not.toBeInTheDocument();
     await expect(canvas.queryByText(/pick ?up/i)).not.toBeInTheDocument();

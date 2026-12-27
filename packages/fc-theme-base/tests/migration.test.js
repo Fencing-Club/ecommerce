@@ -111,18 +111,23 @@ describe('collections and the category menu', () => {
   const collection = (handle, productHandles = []) => ({ handle, title: handle, descriptionHtml: '', sortOrder: 'MANUAL', image: null, productHandles });
   const item = (title, handle, items = []) => ({ title, url: `/collections/${handle}`, items });
 
-  it('applies title and member changes and adds new collections without changing the capture', () => {
+  it('applies title, sort order and member changes and adds new collections without changing the capture', () => {
     const captured = [collection('tools', ['screwdriver']), collection('parts', ['screwdriver', 'grip'])];
     const packed = packCollections(captured, {
       create: [collection('uniforms', ['grip'])],
-      update: [{ handle: 'tools', title: 'Repair Tools' }, { handle: 'parts', remove: ['screwdriver'] }, { handle: 'tools', add: ['grip'] }],
+      update: [
+        { handle: 'tools', title: 'Repair Tools' },
+        { handle: 'parts', remove: ['screwdriver'], sortOrder: 'BEST_SELLING' },
+        { handle: 'tools', add: ['grip'] },
+      ],
     });
-    expect(packed.map((entry) => [entry.handle, entry.title, entry.productHandles])).toEqual([
-      ['tools', 'Repair Tools', ['screwdriver', 'grip']],
-      ['parts', 'parts', ['grip']],
-      ['uniforms', 'uniforms', ['grip']],
+    expect(packed.map((entry) => [entry.handle, entry.title, entry.sortOrder, entry.productHandles])).toEqual([
+      ['tools', 'Repair Tools', 'MANUAL', ['screwdriver', 'grip']],
+      ['parts', 'parts', 'BEST_SELLING', ['grip']],
+      ['uniforms', 'uniforms', 'MANUAL', ['grip']],
     ]);
     expect(captured[1].productHandles).toEqual(['screwdriver', 'grip']);
+    expect(captured[1].sortOrder).toBe('MANUAL');
   });
 
   it.each([

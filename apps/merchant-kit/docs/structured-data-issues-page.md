@@ -35,8 +35,8 @@ when Google can’t find a matching property. Disconnecting requires confirmatio
   **Start checks**. The storage reminder stays visible if the password fails and staff need to try again.
 - A single-page duplicate finding names the affected page. **View code** explains what to verify before changing
   a generator, then shows the scripts and highlights the lines to compare.
-- **Summary**: when the last check ran and how many pages it read, a progress bar while one runs, and pages with
-  errors, with warnings and with no issues. **Show history** opens the chart, which shows pages by result each day over 7, 30 or 90 days, with
+- **Summary**: when the last check ran and how many pages it read, a progress bar while one runs, with the time it
+  continues while Shopify has paused it, and pages with errors, with warnings and with no issues. **Show history** opens the chart, which shows pages by result each day over 7, 30 or 90 days, with
   theme publishes marked; **Show as table** gives the same numbers as a table. The chart's days are a slider for the
   keyboard.
 - **Issues**: errors then warnings, worst first, each with its title, what it means, how many pages and when it was

@@ -3,7 +3,9 @@
 <script src="{{ 'collection-page.js' | asset_url }}" type="module"></script>
 
 {%- comment -%}
-  The collection's breadcrumbs, title, description, trust lines and the categories under it. The breadcrumbs (a static
+  The collection's breadcrumbs, heading, description, trust lines and the categories under it. The heading is the
+  collection's Page heading (custom.page_heading), or its title without one; breadcrumbs, tiles and menus keep the
+  short title. The breadcrumbs (a static
   Breadcrumbs block) and categories come from the main menu, where the collection sits up to three levels deep. The
   trust lines are Trust signals blocks, which show the signals set to Collection pages in Merchant Kit, and Trust line
   blocks.
@@ -13,7 +15,9 @@
 
   <div class="collection-hero__head">
     <div class="collection-hero__intro">
-      <h1 class="collection-hero__title">{{ collection.title | escape }}</h1>
+      <h1 class="collection-hero__title">
+        {{- collection.metafields.custom.page_heading.value | default: collection.title | escape -}}
+      </h1>
       {%- if collection.description != blank or section.settings.show_guide -%}
         <div class="collection-hero__description">
           {%- if collection.description != blank -%}

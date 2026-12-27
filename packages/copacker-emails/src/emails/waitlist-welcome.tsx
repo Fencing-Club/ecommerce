@@ -6,6 +6,8 @@ import { renderEmail } from "../render"
 export type WaitlistWelcomeProps = {
   // Copacker's origin, such as https://copacker.example.
   appUrl: string
+  // Where the site shows how Copacker works for what they do.
+  tour: string
   // The page where the reader stops these emails, signed for their address.
   unsubscribe: string
   // The language the copy is written in, such as "de".
@@ -19,12 +21,12 @@ export type WaitlistWelcomeProps = {
   }
 }
 
-// Sent once, when someone joins the waitlist on the landing page: they're on it, what happens when their spot opens,
+// Sent once, when someone joins the waitlist on a landing page: they're on it, what happens when their spot opens,
 // and a look at how Copacker works while they wait.
-export default function WaitlistWelcome({ appUrl, copy, lang, unsubscribe }: WaitlistWelcomeProps) {
+export default function WaitlistWelcome({ appUrl, copy, lang, tour, unsubscribe }: WaitlistWelcomeProps) {
   return (
     <Layout
-      action={{ label: copy.action, href: `${appUrl}/#handoffs` }}
+      action={{ label: copy.action, href: tour }}
       appUrl={appUrl}
       copy={copy}
       lang={lang}
@@ -37,6 +39,7 @@ export default function WaitlistWelcome({ appUrl, copy, lang, unsubscribe }: Wai
 
 WaitlistWelcome.PreviewProps = {
   appUrl: "http://localhost:3000",
+  tour: "http://localhost:3000/#tracking",
   unsubscribe: "http://localhost:3000/unsubscribe?email=ana%40example.com&token=preview",
   lang: "en",
   copy: {

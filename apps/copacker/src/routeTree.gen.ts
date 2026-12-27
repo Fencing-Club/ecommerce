@@ -21,6 +21,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SuppliersRouteImport } from './routes/suppliers'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
 import { Route as AuthForgotPasswordRouteImport } from './routes/_auth.forgot-password'
@@ -213,6 +214,11 @@ const SetupRoute = SetupRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SuppliersRoute = SuppliersRouteImport.update({
+  id: '/suppliers',
+  path: '/suppliers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -938,6 +944,7 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/setup': typeof SetupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/suppliers': typeof SuppliersRoute
   '/terms': typeof TermsRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
@@ -1085,6 +1092,7 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/setup': typeof SetupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/suppliers': typeof SuppliersRoute
   '/terms': typeof TermsRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
@@ -1235,6 +1243,7 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/setup': typeof SetupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/suppliers': typeof SuppliersRoute
   '/terms': typeof TermsRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
@@ -1384,6 +1393,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/setup'
     | '/sitemap.xml'
+    | '/suppliers'
     | '/terms'
     | '/unsubscribe'
     | '/forgot-password'
@@ -1531,6 +1541,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/setup'
     | '/sitemap.xml'
+    | '/suppliers'
     | '/terms'
     | '/unsubscribe'
     | '/forgot-password'
@@ -1680,6 +1691,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/setup'
     | '/sitemap.xml'
+    | '/suppliers'
     | '/terms'
     | '/unsubscribe'
     | '/_auth/forgot-password'
@@ -1830,6 +1842,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SetupRoute: typeof SetupRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SuppliersRoute: typeof SuppliersRoute
   TermsRoute: typeof TermsRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
   ApiActionRoute: typeof ApiActionRoute
@@ -1988,6 +2001,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/suppliers': {
+      id: '/suppliers'
+      path: '/suppliers'
+      fullPath: '/suppliers'
+      preLoaderRoute: typeof SuppliersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -3277,6 +3297,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SetupRoute: SetupRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SuppliersRoute: SuppliersRoute,
   TermsRoute: TermsRoute,
   UnsubscribeRoute: UnsubscribeRoute,
   ApiActionRoute: ApiActionRoute,

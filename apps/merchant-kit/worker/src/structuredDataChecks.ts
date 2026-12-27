@@ -27,6 +27,7 @@ import {
 } from "../../shared/pageMarkup"
 import { sectionNames, writingScript } from "../../shared/themeScripts"
 import { isBusy, retryAfter } from "./busyStore"
+import { type Signer, storefrontSigner, visit } from "./crawlerSignatures"
 import { chunks, database } from "./db"
 import {
   structuredDataChecks as checks,
@@ -70,13 +71,12 @@ const recoveryDelay = staleAfter + 60 * 60 * 1000
 
 const userAgent = "Structured Data check"
 
-/** A storefront page, fetched as a visitor would, with the password's cookie when the store is closed. */
-const load = (url: string, cookie: string | undefined, direct = false) =>
-  fetch(url, {
-    signal: AbortSignal.timeout(storefrontTimeout),
-    headers: { "user-agent": userAgent, ...(cookie ? { cookie } : {}) },
-    redirect: cookie || direct ? "manual" : "follow"
-  })
+/**
+ * A storefront page, fetched as a visitor would, with the password's cookie when the store is closed, and signed for
+ * its host so Shopify doesn't throttle the check. A request with the cookie never follows a redirect.
+ */
+const load = (url: string, cookie: string | undefined, sign: Signer, direct = false) =>
+  visit(url, { "user-agent": userAgent, ...(cookie ? { cookie } : {}) }, sign, !cookie && !direct)
 
 /** A closed store sends every page to /password. */
 const isPasswordPage = (response: Response) => new URL(response.url).pathname.startsWith("/password")
@@ -110,8 +110,8 @@ function busy(stage: ReadStage, response: Response, waits = checkWait): Busy | u
   return { status: "busy", wait: Math.min(waits.most, Math.max(waits.least, wait)) }
 }
 
-/** The storefront's address, and the cookie its password gives, when the store is closed. */
-export type Storefront = { origin: string; cookie: string | undefined }
+/** The storefront's address, the cookie its password gives when the store is closed, and the signer for its requests. */
+export type Storefront = { origin: string; cookie: string | undefined; sign: Signer }
 
 export type StorefrontAccess =
   | { status: "open"; storefront: Storefront }
@@ -121,16 +121,18 @@ export type StorefrontAccess =
 
 /**
  * Opens the storefront as a visitor: its own domain, from where the myshopify address sends visitors, and, for a store
- * behind a password, the cookie typing the password gives. A busy store's wait follows `waits`: a check's by default.
+ * behind a password, the cookie typing the password gives. Every request is signed with `sign`. A busy store's wait
+ * follows `waits`: a check's by default.
  */
 export async function openStorefront(
   shop: string,
   password: string | null,
+  sign: Signer,
   waits = checkWait,
   passwordOrigin?: string | null
 ): Promise<StorefrontAccess> {
   const homeUrl = `https://${shop}/`
-  const home = await load(homeUrl, undefined).catch((error: unknown) => unreadable("home", error))
+  const home = await load(homeUrl, undefined, sign).catch((error: unknown) => unreadable("home", error))
   if (!home) {
     return { status: "unreachable" }
   }
@@ -144,7 +146,7 @@ export async function openStorefront(
       unreadable("home", home)
       return { status: "unreachable" }
     }
-    return { status: "open", storefront: { origin, cookie: undefined } }
+    return { status: "open", storefront: { origin, cookie: undefined, sign } }
   }
   if (!password || origin !== passwordOrigin || !origin.startsWith("https://")) {
     return { status: "password", wrong: false }
@@ -153,7 +155,11 @@ export async function openStorefront(
     method: "POST",
     signal: AbortSignal.timeout(storefrontTimeout),
     redirect: "manual",
-    headers: { "user-agent": userAgent, "content-type": "application/x-www-form-urlencoded" },
+    headers: {
+      "user-agent": userAgent,
+      "content-type": "application/x-www-form-urlencoded",
+      ...sign(`${origin}/password`)
+    },
     body: new URLSearchParams({ form_type: "storefront_password", utf8: "✓", password })
   }).catch((error: unknown) => unreadable("password", error))
   if (!login) {
@@ -173,7 +179,7 @@ export async function openStorefront(
     return { status: "password", wrong: true }
   }
   // Which cookie holds the password is Shopify's business, so the home page answers whether the cookies opened it.
-  const opened = await load(`${origin}/`, cookie).catch((error: unknown) => unreadable("preview", error))
+  const opened = await load(`${origin}/`, cookie, sign).catch((error: unknown) => unreadable("preview", error))
   if (!opened) {
     return { status: "unreachable" }
   }
@@ -183,15 +189,15 @@ export async function openStorefront(
   }
   return !opened.ok || new URL(opened.url).origin !== origin || isPasswordPage(opened)
     ? { status: "password", wrong: true }
-    : { status: "open", storefront: { origin, cookie } }
+    : { status: "open", storefront: { origin, cookie, sign } }
 }
 
 type Discovery = NonNullable<typeof checks.$inferSelect.discovery>
 const filesPerMessage = 10
 const listingsPerMessage = 480
 
-async function documentAt({ origin, cookie }: Storefront, url: string) {
-  const response = await load(url, cookie, true).catch((error: unknown) => unreadable("sitemap", error))
+async function documentAt({ origin, cookie, sign }: Storefront, url: string) {
+  const response = await load(url, cookie, sign, true).catch((error: unknown) => unreadable("sitemap", error))
   if (!response) {
     return null
   }
@@ -534,7 +540,9 @@ export async function readPage(
   page: { path: string; kind: PageKind }
 ): Promise<PageRead | Busy> {
   const url = `${storefront.origin}${page.path}`
-  const response = await load(url, storefront.cookie, true).catch((error: unknown) => unreadable("page", error))
+  const response = await load(url, storefront.cookie, storefront.sign, true).catch((error: unknown) =>
+    unreadable("page", error)
+  )
   if (!response) {
     return { outcome: "unreachable" }
   }
@@ -777,8 +785,17 @@ export async function continueCheck(env: Env, message: CheckMessage, redelivered
     await endCheck(env, check.id, "timeout", now)
     return
   }
+  if (check.resumesAt) {
+    await db.update(checks).set({ resumesAt: null }).where(eq(checks.id, check.id))
+  }
   const { storefrontPassword, passwordOrigin } = await shopSettings(env, check.shop)
-  const access = await openStorefront(check.shop, storefrontPassword, undefined, passwordOrigin)
+  const access = await openStorefront(
+    check.shop,
+    storefrontPassword,
+    await storefrontSigner(env, check.shop, now),
+    undefined,
+    passwordOrigin
+  )
   if (access.status === "busy") {
     await readLater(env, check, message, access.wait, now)
     return
@@ -889,8 +906,9 @@ export async function continueCheck(env: Env, message: CheckMessage, redelivered
 }
 
 /**
- * Sends the check's message again once a busy store should answer. Stop if the next attempt would exceed the
- * time limit. A discovery checkpoint alone is not evidence of Shopify throttling.
+ * Sends the check's message again once a busy store should answer, and keeps when, so the admin can say the check is
+ * waiting. Stop if the next attempt would exceed the time limit. A discovery checkpoint alone is not evidence of
+ * Shopify throttling, so it keeps no time.
  */
 async function readLater(
   env: Env,
@@ -903,6 +921,12 @@ async function readLater(
   if (now + wait * 1000 >= check.startedAt.getTime() + staleAfter) {
     await endCheck(env, check.id, throttled ? "busy" : "timeout", now)
     return
+  }
+  if (throttled) {
+    await database(env)
+      .update(checks)
+      .set({ resumesAt: new Date(now + wait * 1000) })
+      .where(eq(checks.id, check.id))
   }
   await env.CHECKS.send(message, { delaySeconds: wait })
 }

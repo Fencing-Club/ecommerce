@@ -3,7 +3,8 @@
  * after a swipe on a touch screen. Pointing at a color button under the photo, or moving focus to it, previews that
  * color's photo, and leaving puts the photo back; each change fades the new photo in. Choosing the color keeps its photo, rings the swatch and points the
  * card's links at that color. A color's photo is one of the card's photos, which the card moves to, or another photo,
- * which takes the first place. Photos after the first load only once the shopper reaches for them.
+ * which takes the first place. Photos after the first come as data: the card builds them, and loads them, only once the
+ * shopper reaches for them.
  */
 class ProductCardGallery extends HTMLElement {
   connectedCallback() {
@@ -91,11 +92,43 @@ class ProductCardGallery extends HTMLElement {
   }
 
   /**
-   * Gives photos after the first their sources, the next `count` of them or all. The card renders them without, so a
+   * Builds the photos after the first from the card's data, without their sources. The card sends them as data rather
+   * than elements, so a page of cards stays small until the shopper reaches for one card's photos. Each photo's srcset
+   * is its src at each of the card's widths.
+   */
+  buildPhotos() {
+    const data = this.querySelector(':scope > script[data-card-photos]');
+    if (!data) return;
+    const { sizes, widths, photos } = JSON.parse(data.textContent);
+    const sized = (src, width) => {
+      const url = new URL(src, document.baseURI);
+      url.searchParams.set('width', width);
+      return url.href;
+    };
+    const images = photos.map(({ src, alt }) => {
+      const image = document.createElement('img');
+      image.className = 'ui-product-card__image';
+      image.alt = alt;
+      image.sizes = sizes;
+      image.loading = 'lazy';
+      image.dataset.src = src;
+      image.dataset.srcset = widths
+        .split(',')
+        .map((width) => `${sized(src, width.trim())} ${width.trim()}w`)
+        .join(', ');
+      return image;
+    });
+    this.track.append(...images);
+    data.remove();
+  }
+
+  /**
+   * Gives photos after the first their sources, the next `count` of them or all. The card builds them without, so a
    * page of cards downloads one photo each until the shopper reaches for more. They stay lazy, so only the ones near
    * the photo in view download.
    */
   loadPhotos(count = Infinity) {
+    this.buildPhotos();
     const waiting = [...this.track.querySelectorAll('.ui-product-card__image[data-src]')].slice(0, count);
     for (const image of waiting) {
       if (image.dataset.srcset) image.srcset = image.dataset.srcset;

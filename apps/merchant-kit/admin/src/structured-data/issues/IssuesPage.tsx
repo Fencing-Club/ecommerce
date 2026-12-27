@@ -414,6 +414,12 @@ export function IssuesPage({ api }: { api: AdminApi }) {
   const hasResults = view.summary.checked > 0
   const behindPassword = view.latest?.status === "password" && !view.running
   const firstCheck = Boolean(view.running) && !hasResults
+  const resumesAt = view.running?.resumesAt ?? null
+  // A check Shopify asked to slow down says when it reads again, in the shop's time.
+  const waitingUntil =
+    resumesAt !== null && resumesAt > now
+      ? api.i18n.formatDate(new Date(resumesAt), { timeZone, hour: "numeric", minute: "2-digit" })
+      : null
   const running = Boolean(view.running) || starting
   const issues = issuesOfType(view.issues, pageType)
     .filter((issue) => severity === "all" || issue.severity === severity)
@@ -523,7 +529,7 @@ export function IssuesPage({ api }: { api: AdminApi }) {
 
             {firstCheck && view.running ? (
               <section className="sd-card">
-                <CheckProgress t={t} running={view.running} />
+                <CheckProgress t={t} running={view.running} waitingUntil={waitingUntil} />
               </section>
             ) : null}
 
@@ -544,7 +550,7 @@ export function IssuesPage({ api }: { api: AdminApi }) {
                     <s-text color="subdued">{t("latestResults", { count: view.summary.checked })}</s-text>
                     <Stats t={t} view={view} />
                   </div>
-                  <CheckStatus t={t} view={view} when={when} />
+                  <CheckStatus t={t} view={view} when={when} waitingUntil={waitingUntil} />
                   {view.coverage ? (
                     <Accordion label={t("status.coverage")}>
                       <s-stack gap="small-200">
@@ -914,23 +920,51 @@ function Banners({
   )
 }
 
-function CheckProgress({ t, running }: { t: Translate; running: CheckState }) {
+function CheckProgress({
+  t,
+  running,
+  waitingUntil
+}: {
+  t: Translate
+  running: CheckState
+  /** The time a check Shopify asked to slow down reads again, while it waits. */
+  waitingUntil: string | null
+}) {
   const { done, planned } = running
+  const reading = planned ? t("status.checking", { done, count: planned }) : t("status.preparing")
+  const waiting = planned
+    ? t("status.waiting", { done, count: planned, time: waitingUntil ?? "" })
+    : t("status.preparingWaiting", { time: waitingUntil ?? "" })
   return (
     <s-stack gap="small-200">
       <s-stack direction="inline" gap="small-200" alignItems="center">
-        <s-spinner size="base" accessibilityLabel={t("status.progress")} />
-        <s-text>{planned ? t("status.checking", { done, count: planned }) : t("status.preparing")}</s-text>
+        {waitingUntil ? (
+          <s-icon type="clock" tone="neutral" />
+        ) : (
+          <s-spinner size="base" accessibilityLabel={t("status.progress")} />
+        )}
+        <s-text>{waitingUntil ? waiting : reading}</s-text>
       </s-stack>
       {planned ? <s-progress value={done} max={planned} accessibilityLabel={t("status.progress")} /> : null}
     </s-stack>
   )
 }
 
-function CheckStatus({ t, view, when }: { t: Translate; view: IssuesView; when(time: number): string }) {
+function CheckStatus({
+  t,
+  view,
+  when,
+  waitingUntil
+}: {
+  t: Translate
+  view: IssuesView
+  when(time: number): string
+  /** The time a check Shopify asked to slow down reads again, while it waits. */
+  waitingUntil: string | null
+}) {
   const { running, latest, pageCount } = view
   if (running) {
-    return <CheckProgress t={t} running={running} />
+    return <CheckProgress t={t} running={running} waitingUntil={waitingUntil} />
   }
   if (latest?.status !== "finished" || latest.finishedAt === null) {
     return null

@@ -46,12 +46,12 @@ describe('local component library', () => {
     expect(html).toContain('class="ui-segmented-control"');
     expect(html).toContain('class="ui-choice"');
     expect(html).not.toContain('menu-drawer__category-link');
-    expect(html).not.toContain('id="HeaderDrawer-footwear-collection"');
     expect(html).not.toContain('class="menu-drawer__close-button');
-    expect(html).not.toContain('id="HeaderDrawer-weapons-weapons"');
-    expect(html).not.toContain('id="HeaderDrawer-masks-masks"');
-    expect(html).toContain('id="HeaderDrawer-weapons-foil"');
-    expect(html).toContain('id="HeaderDrawer-masks-foil"');
+    // The drawer's list puts an item's own links straight under it, not under a link named like the item, and adds no
+    // link of its own.
+    expect(html).toContain('<li><span>Weapons</span><ul><li><a href="#menu">Foil</a>');
+    expect(html).toContain('<li><span>Masks</span><ul><li><a href="#menu">Foil</a>');
+    expect(html).toContain('<li><span>Footwear</span><ul><li><a href="#menu">Shoes</a>');
     for (const mode of ['default', 'inverted', 'transparent']) expect(html).toContain(`data-header-example="${mode}"`);
     expect(html).toContain('HeaderMenu-inverted-weapons');
     expect(html).toContain('HeaderMenu-transparent-weapons');

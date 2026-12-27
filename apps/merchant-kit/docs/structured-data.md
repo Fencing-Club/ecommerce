@@ -240,6 +240,9 @@ the embed skips offer links. When Merchant Kit supplies a missing product it lin
 false setting disables automatic links. Other publishers may still supply their own. Check Issues after
 a theme change. To resume after withdrawal, enable the embed and select **Review details** on **Overview**.
 
+A store behind a password is checked with the password staff entered on the Issues page. Without one, or with a
+wrong one, the page says it can't check the store.
+
 A competing description withdraws publication while preserving the draft. An unavailable page cannot extend
 shipping freshness. The marker reports template, country and locale. A separate script supplies the store node when confirmed.
 The theme may link to the existing organization, return-policy and shipping identifiers. Keep intentional offer

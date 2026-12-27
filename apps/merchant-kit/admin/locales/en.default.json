@@ -3328,8 +3328,10 @@
           "one": "Checking 1 page",
           "other": "Checking {{done}} of {{count}} pages"
         },
+        "waiting": "Paused at {{done}} of {{count}} pages until {{time}}. Shopify asked Structured Data to slow down.",
         "progress": "Check progress",
-        "preparing": "Preparing the page list. You can leave this page while the check runs."
+        "preparing": "Preparing the page list. You can leave this page while the check runs.",
+        "preparingWaiting": "Paused until {{time}}. Shopify asked Structured Data to slow down."
       },
       "summary": {
         "errors": "Errors",
@@ -3861,8 +3863,8 @@
         },
         "waiting": "Google's verdict on each page comes as checks read it.",
         "updated": "From Search Console, updated {{when}}. Google's results can lag a few days behind your changes.",
-        "missing": "{{host}} isn't in this account's Search Console. Add it there, or connect another account.",
-        "another": "Connect another account",
+        "missing": "{{host}} isn't in the Search Console account you connected. Add it there, and Google's results show here.",
+        "another": "Use another account",
         "lost": "Structured Data lost access to Search Console {{when}}, so Google's results stop there.",
         "reconnect": "Reconnect",
         "requestIndexing": "Open URL Inspection",

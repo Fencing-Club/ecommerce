@@ -1,8 +1,9 @@
 import { expect } from 'storybook/test';
 import { snippet } from '../liquid.js';
 
-const woodinville = { available: true, pick_up_enabled: true, location: { address: { city: 'Woodinville', province_code: 'WA' } } };
-// Shopify lists the partner warehouse too, but it offers no pickup.
+// Our own location, in the city the theme's Shipping settings name. It offers no pickup.
+const woodinville = { available: true, pick_up_enabled: false, location: { address: { city: 'Woodinville', province_code: 'WA' } } };
+// Shopify lists the partner warehouse too.
 const partnerWarehouse = { available: true, pick_up_enabled: false, location: { address: { city: 'Toronto', province_code: 'ON' } } };
 
 // On pre-order: Shopify tracks it, none are left and it keeps selling. Midday keeps the date on the same day in any

@@ -1,8 +1,8 @@
-// Writes subtitles for the ad to out/copacker.srt: every voiceover line, split into cues of at most two lines of 42
+// Writes subtitles for the film to out/copacker.srt: every voiceover line, split into cues of at most two lines of 42
 // characters, each timed to its words in the take.
 import { mkdir, writeFile } from "node:fs/promises"
 import { cues } from "../src/timeline.ts"
-import { voiceover } from "../src/voiceover.ts"
+import { isLine, voiceover } from "../src/voiceover.ts"
 import { readTakes } from "./takes.ts"
 
 const takes = await readTakes()
@@ -92,6 +92,9 @@ const srt = (all: readonly Cue[]) =>
     })
     .join("\n")
 
+const lines = Object.keys(voiceover)
+  .filter(isLine)
+  .toSorted((a, b) => cues[a] - cues[b])
 await mkdir("out", { recursive: true })
-await writeFile("out/copacker.srt", srt(cues.flatMap(({ id, at }) => cuesFor(id, at))))
-process.stdout.write("out/copacker.srt, and one for each cutdown\n")
+await writeFile("out/copacker.srt", srt(lines.flatMap((id) => cuesFor(id, cues[id]))))
+process.stdout.write("out/copacker.srt\n")

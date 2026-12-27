@@ -250,6 +250,10 @@
         },
         "shipping_partner_max": {
           "label": "Slowest partner warehouse dispatch, in business days"
+        },
+        "shipping_local_city": {
+          "label": "Our location's city",
+          "info": "Use the city shown for our location in Settings > Locations. Stock there ships the same business day and can go by local delivery. Stock anywhere else ships from the partner warehouse."
         }
       }
     },

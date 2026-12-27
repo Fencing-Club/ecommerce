@@ -118,6 +118,8 @@
     "step1": "Dès que votre place sera prête, nous vous enverrons un lien pour configurer votre espace de travail.",
     "step2": "Connectez Amazon, Shopify et eBay. Copacker prévoit le stock de chaque produit.",
     "step3": "Réassortissez en un clic, et suivez chaque bon de commande jusqu’à FBA, AWD ou votre propre entrepôt.",
+    "supplierStep2": "Ajoutez vos produits et fixez les prix de chaque acheteur. Ils commandent depuis votre catalogue.",
+    "supplierStep3": "Imprimez les étiquettes Amazon de chaque commande et partagez la liste de colisage avec le transitaire.",
     "action": "Voir comment ça marche",
     "note": "Des questions d’ici là ? Répondez à cet e-mail.",
     "reason": "Vous avez rejoint la liste d’attente de Copacker avec l’adresse {email}.",

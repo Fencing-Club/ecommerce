@@ -5,13 +5,14 @@ import { bindings, defineConfig } from "cf/config"
 export default defineConfig(({ mode }) => {
   const origin =
     mode === "staging"
-      ? "https://copacker-start-compatibility.hoa-preview.workers.dev"
+      ? "https://copacker-start-compatibility.copacker.ai"
       : "https://tanstack-start.e2e.local.copacker.ai"
   return {
     worker: {
       name: mode === "staging" ? "copacker-start-compatibility" : "copacker-start-compatibility-local",
       entrypoint: "./src/server.ts",
-      workersDev: mode === "staging",
+      domains: mode === "staging" ? ["copacker-start-compatibility.copacker.ai"] : [],
+      workersDev: false,
       previewUrls: false,
       compatibilityDate: "2026-10-15",
       compatibilityFlags: ["nodejs_compat"],

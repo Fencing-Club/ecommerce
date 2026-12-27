@@ -102,7 +102,7 @@ Use the product template for shipping dates, arrival estimates and pickup. These
 
 ## Access scopes
 
-- `read_themes` lets the page check which places the live theme shows.
+- `write_themes`, which covers reading themes, lets the page check which places the live theme shows.
 - `read_legal_policies` supplies available policy shortcuts.
 - `read_locales` lets it list the store's published languages for translations.
 

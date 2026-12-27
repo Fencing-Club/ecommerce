@@ -1,8 +1,8 @@
 # The privacy policy
 
-Merchant Kit's privacy policy, with its terms for stores, is `public/privacy.html`. The Worker serves it at `/privacy`.
-The App Store listing and the Dev Dashboard's protected customer data request link to that address, so update both
-when the app moves to its own domain.
+Merchant Kit's privacy policy, with its terms for stores, is `public/privacy.html`. The Worker serves it at
+`https://merchantkit.io/privacy`. The App Store listing and the Dev Dashboard's protected customer data request link to
+that address, so update both when it changes.
 
 The policy names Better Apps LLC as the company behind the app and gives `admin@betterapps.io` for privacy questions. Its
 terms for stores are governed by Washington law.
@@ -12,8 +12,8 @@ terms for stores are governed by Washington law.
 The policy is a commitment the code has to keep. Change the policy in the same change as the code when any of these
 stops being true:
 
-- **What's stored.** Only the shop's domain and tokens, its sending address, templates and settings, its structured
-  data checks, shoppers' back-in-stock requests, for each order that got a Rewards reward its ID, date, subtotals
+- **What's stored.** Only the shop's domain, tokens and crawler signatures, its sending address, templates and
+  settings, its structured data checks, shoppers' back-in-stock requests, for each order that got a Rewards reward its ID, date, subtotals
   after refunds, whether it was refunded, and rewards with the amounts they needed and their costs, for each vacation
   email sent the order's ID and name and when it went out, with nothing that names the customer, and, for a store that
   connects Google services, each grant, a service-specific account hash and the [comparison data](google-comparisons.md)
@@ -34,8 +34,8 @@ stops being true:
 - **How long things are kept.** Requests stay until the shopper unsubscribes, staff delete them, or a
   `customers/redact` or `shop/redact` webhook erases them. A rewarded order stays until it's cancelled or a
   `customers/redact` names it. Vacation receipts survive schedule changes until
-  `customers/redact` names the order or the shop is erased. Tokens go when the app is uninstalled, and the rest at `shop/redact`. Workers
-  Logs keep 7 days, and the event queue's dead-letter queue 14 days. Any new retention limit, such as an age limit on
+  `customers/redact` names the order or the shop is erased. Tokens and crawler signatures go when the app
+  is uninstalled, and the rest at `shop/redact`. Workers Logs keep 7 days, and the event queue's dead-letter queue 14 days. Any new retention limit, such as an age limit on
   requests, goes in the policy too.
 - **Incidents.** Stores hear about an incident affecting their data without undue delay, and no later than 72 hours
   after Better Apps becomes aware of it. See [incident response](incident-response.md).

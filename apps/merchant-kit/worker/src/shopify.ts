@@ -80,7 +80,10 @@ export interface Env {
   LANGFUSE_SECRET_KEY?: string
   /** The embedded admin's built files. See docs/embedded-admin.md. */
   ASSETS: { fetch(request: Request): Promise<Response> }
-  /** Each connected shop's tokens, under the installation prefix, and Search Console's sign-ins in progress. */
+  /**
+   * Each connected shop's tokens, under the installation prefix, its crawler signatures, under `crawler:<domain>`, and
+   * Search Console's sign-ins in progress.
+   */
   TOKENS: TokenStore
   /** Each shop's sending address, email templates, back-in-stock requests and structured data checks. See docs/database.md. */
   DATA: Database
@@ -190,11 +193,14 @@ export async function requestShop(request: Request, env: Env) {
   return idToken && shop ? { shop, idToken } : null
 }
 
-/** Admin API calls with the shop's offline token, in the shape the app's shared code takes. */
+/**
+ * Admin API calls with the shop's offline token, in the shape the app's shared code takes, to the app's API version
+ * unless another is given.
+ */
 export const adminQuery =
-  (shop: string, token: string): AdminQuery =>
+  (shop: string, token: string, version = adminApiVersion): AdminQuery =>
   async (query, options) => {
-    const response = await fetch(`https://${shop}/admin/api/${adminApiVersion}/graphql.json`, {
+    const response = await fetch(`https://${shop}/admin/api/${version}/graphql.json`, {
       method: "POST",
       redirect: "manual",
       headers: { "content-type": "application/json", "x-shopify-access-token": token },
@@ -207,9 +213,9 @@ export const adminQuery =
   }
 
 /** Admin API calls for a shop with its offline token, or null when the shop never connected. */
-export async function shopAdmin(env: Env, shop: string) {
+export async function shopAdmin(env: Env, shop: string, version = adminApiVersion) {
   const token = await accessToken(env, shop)
-  return token ? adminQuery(shop, token) : null
+  return token ? adminQuery(shop, token, version) : null
 }
 
 /** The shop never opened the app, so the Worker can't reach its Admin API. */

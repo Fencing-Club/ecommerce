@@ -1,9 +1,8 @@
 {% doc %}
   The chosen variant's stock on the product page and in quick view: a dot, then where it's in stock, how many are left
-  when few are, that it's on pre-order (`snippets/product-preorder.liquid`), or that it's sold out. It's in stock at our Woodinville store when the variant is available at a
-  location that offers pickup, otherwise at the partner warehouse. Shopify also lists locations without pickup, such
-  as the partner warehouse, so only a pickup location counts as ours. The product page's ships row is
-  `snippets/product-ships-line.liquid`.
+  when few are, that it's on pre-order (`snippets/product-preorder.liquid`), or that it's sold out. It's in stock at
+  our Woodinville store when the variant is available at our own location (`snippets/product-local-stock.liquid`),
+  otherwise at the partner warehouse. The product page's ships row is `snippets/product-ships-line.liquid`.
 
   @param {object} variant - The chosen variant.
   @param {string} [size] - The chosen size, which low stock and sold out name.
@@ -12,18 +11,10 @@
   {% render 'product-stock-line', variant: product.selected_or_first_available_variant %}
 {% enddoc %}
 {%- liquid
-  assign local = nil
-  for availability in variant.store_availabilities
-    if availability.available and availability.pick_up_enabled
-      assign local = availability.location
-      break
-    endif
-  endfor
-  if local
-    capture place
-      echo local.address.city | append: ', ' | append: local.address.province_code
-    endcapture
-  endif
+  capture place
+    render 'product-local-stock', variant: variant
+  endcapture
+  assign place = place | strip
   capture preorder
     render 'product-preorder', variant: variant
   endcapture
@@ -50,7 +41,7 @@
       {%- when 'low' -%}
         {%- if size != blank -%}{{ 'products.stock.low_size' | t: count: left, size: size }}{%- else -%}{{ 'products.stock.low' | t: count: left }}{%- endif -%}
       {%- else -%}
-        {%- if local -%}{{ 'products.stock.local' | t: place: place }}{%- else -%}{{ 'products.stock.partner_stock' | t }}{%- endif -%}
+        {%- if place != blank -%}{{ 'products.stock.local' | t: place: place }}{%- else -%}{{ 'products.stock.partner_stock' | t }}{%- endif -%}
     {%- endcase -%}
   </span>
 </p>

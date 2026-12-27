@@ -22,6 +22,7 @@ import { consumeArchive, isArchiveMessage } from "./blogWriter/archive"
 import { consumeBlog, dispatchBlog, isBlogMessage } from "./blogWriter/jobs"
 import { dispatchMarkets } from "./blogWriter/marketResearch"
 import { eraseBlog } from "./blogWriter/storage"
+import { forgetSignatures } from "./crawlerSignatures"
 import { type ShopifyEvent, shopifyEvent } from "./events"
 import {
   forgetGiftTakes,
@@ -261,6 +262,7 @@ async function eraseShop(env: Env, shop: string) {
     await forgetSearchConsole(env, shop)
     await forgetMerchant(env, shop)
     await forgetShopChecks(env, shop)
+    await forgetSignatures(env, shop)
   }
   if (owns(env, "vacation")) {
     await forgetShopVacations(env, shop)
@@ -309,14 +311,15 @@ async function stockChanged(env: Env, shop: string, payload: Record<string, unkn
 /**
  * A discount or shipping profile change rebuilds the shop's copy, a stock change sends the alerts it makes due, a new
  * order gets its custom gifts, its rewards recorded and, while the store is away, the vacation email, a refund updates
- * a rewarded order's sales, and a cancelled one leaves the results. Uninstalling drops the shop's tokens. Of Shopify's
- * privacy requests, a customer's redaction drops their back-in-stock requests and their orders' results and vacation
- * emails, and the shop's redaction, two days after it uninstalls, erases all it had. A customer's data request needs
- * only an answer: staff find what the app holds for an address on the Back in stock page.
+ * a rewarded order's sales, and a cancelled one leaves the results. Uninstalling drops the shop's tokens and crawler
+ * signatures. Of Shopify's privacy requests, a customer's redaction drops their back-in-stock requests and their
+ * orders' results and vacation emails, and the shop's redaction, two days after it uninstalls, erases all it had. A
+ * customer's data request needs only an answer: staff find what the app holds for an address on the Back in stock page.
  */
 async function handleEvent(env: Env, { topic, shop, payload, triggeredAt }: ShopifyEvent) {
   if (topic === "app/uninstalled") {
     await endInstallation(env, shop, triggeredAt)
+    await forgetSignatures(env, shop)
   } else if (topic === "shop/redact") {
     await endInstallation(env, shop, triggeredAt, () => eraseShop(env, shop))
   } else if (topic === "customers/redact") {

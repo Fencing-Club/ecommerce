@@ -163,14 +163,16 @@ live integration task; never reuse another project's tunnel.
 
 Trusted same-repository PRs receive an isolated Neon branch copied from staging, with the PR's migrations applied.
 See [Neon previews](neon.md) for provisioning, expiry, cleanup, and secrets. Cloudflare hosting uses
-`copacker-pr-<number>.hoa-preview.workers.dev` and `copacker-stories-pr-<number>.hoa-preview.workers.dev`;
+`copacker-pr-<number>.<name>.workers.dev` and `copacker-stories-pr-<number>.<name>.workers.dev`, where `<name>` is
+the Cloudflare account's workers.dev name, the `subdomain` in GitHub's `CLOUDFLARE_PREVIEW_CONFIG` variable;
 documents use only that PR's prefix in private R2. No new Railway preview infrastructure is created.
 
 Automatic PR environment creation is disabled in both Copacker Railway projects. Existing fixture-only Storybook
 previews for open PRs remain until those PRs close; they contain no application credentials. The
 `pr-*.preview.copacker.ai` namespace remains reserved and is not provisioned. Before enabling Cloudflare previews,
-register `https://copacker-pr-*.hoa-preview.workers.dev/callback` and the corresponding sign-out origin
-`https://copacker-pr-*.hoa-preview.workers.dev` in the staging WorkOS environment. Preserve existing/default entries.
+register `https://copacker-pr-*.<name>.workers.dev/callback` and the corresponding sign-out origin
+`https://copacker-pr-*.<name>.workers.dev` in the staging WorkOS environment. Preserve existing/default entries.
+When the account's workers.dev name changes, change the variable and both WorkOS entries, then rerun open previews.
 WorkOS supports prefixed subdomain wildcards; these patterns cover only this account's Copacker preview Workers.
 They are shared configuration, not per-PR registrations. Do not add `*.up.railway.app` to any origin allowlist.
 

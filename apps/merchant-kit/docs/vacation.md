@@ -86,4 +86,5 @@ validation or delivery customization permission for schedule changes.
 - `read_orders` and protected customer data, for the email: see [the vacation email](vacation-email.md#permissions).
 - `read_shipping` reads the delivery dates setting.
 - `write_delivery_customizations` and `write_validations` turn on the two checkout functions.
-- `read_themes` lets the setup guide check whether the live theme has the notice and the Ship date block.
+- `write_themes`, which covers reading themes, lets the setup guide check whether the live theme has the notice and the
+  Ship date block.

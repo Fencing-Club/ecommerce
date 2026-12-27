@@ -29,6 +29,7 @@ import {
 } from "../../shared/issuesApi"
 import { scriptEvidence, type PageKind, type ScriptSource } from "../../shared/pageMarkup"
 import { completeFacts, FactsChangedError, syncStoreFacts } from "../../shared/storeFactsSync"
+import { storefrontSigner } from "./crawlerSignatures"
 import { database } from "./db"
 import {
   structuredDataChecks as checks,
@@ -85,7 +86,8 @@ async function checkState(env: Env, check: CheckRow): Promise<CheckState> {
     successful: of("checked"),
     unreachable: of("unreachable"),
     theme: check.themeName,
-    wrongPassword: check.wrongPassword
+    wrongPassword: check.wrongPassword,
+    resumesAt: check.status === "running" ? (check.resumesAt?.getTime() ?? null) : null
   }
 }
 
@@ -437,7 +439,13 @@ export async function structuredDataRoute(request: Request, env: Env, caller: Ca
     if (!primary) {
       return problem("unreachable", 502)
     }
-    const access = await openStorefront(shop, password, undefined, new URL(primary).origin)
+    const access = await openStorefront(
+      shop,
+      password,
+      await storefrontSigner(env, shop),
+      undefined,
+      new URL(primary).origin
+    )
     if (access.status === "password") {
       return problem("wrong-password", 400)
     }

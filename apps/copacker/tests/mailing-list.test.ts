@@ -54,24 +54,27 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-const signup = (body: unknown, address = "203.0.113.1", language = "en-US") =>
+const signup = (body: object, address = "203.0.113.1", language = "en-US") =>
   POST(
     new Request("http://localhost/api/mailing-list", {
       method: "POST",
       headers: { "content-type": "application/json", "cf-connecting-ip": address, "accept-language": language },
-      body: JSON.stringify(body)
+      body: JSON.stringify({ role: "seller", ...body })
     })
   )
 
 describe("joinWaitlist", () => {
   it("adds the address to WorkOS's default waitlist with its language and site, without WorkOS's own email", async () => {
     created()
-    await expect(joinWaitlist("ana@example.com", "es-MX")).resolves.toEqual({
+    await expect(joinWaitlist({ email: "ana@example.com", role: "seller", locale: "es-MX" })).resolves.toEqual({
       joined: true,
       id: "entry-ana@example.com"
     })
     expect(joins()).toEqual([
-      ["default", { email: "ana@example.com", additionalFields: { locale: "es-MX", site: "https://copacker.ai" } }]
+      [
+        "default",
+        { email: "ana@example.com", additionalFields: { role: "seller", locale: "es-MX", site: "https://copacker.ai" } }
+      ]
     ])
   })
 
@@ -79,31 +82,40 @@ describe("joinWaitlist", () => {
     client.createWaitlistEntry.mockResolvedValue(
       entry("ana@example.com", { createdAt: new Date(Date.now() - 3_600_000).toISOString() })
     )
-    await expect(joinWaitlist("ana@example.com", "en")).resolves.toMatchObject({ joined: false })
+    await expect(joinWaitlist({ email: "ana@example.com", role: "seller", locale: "en" })).resolves.toMatchObject({
+      joined: false
+    })
   })
 
   it("doesn't count a denied entry as joining", async () => {
     client.createWaitlistEntry.mockResolvedValue(entry("ana@example.com", { state: "denied" }))
-    await expect(joinWaitlist("ana@example.com", "en")).resolves.toMatchObject({ joined: false })
+    await expect(joinWaitlist({ email: "ana@example.com", role: "seller", locale: "en" })).resolves.toMatchObject({
+      joined: false
+    })
   })
 
   it("treats an address WorkOS turns away, such as one with an account, as already there", async () => {
     client.createWaitlistEntry.mockRejectedValue(unprocessable())
-    await expect(joinWaitlist("ana@example.com", "en")).resolves.toEqual({ joined: false })
+    await expect(joinWaitlist({ email: "ana@example.com", role: "seller", locale: "en" })).resolves.toEqual({
+      joined: false
+    })
   })
 
   it("fails when WorkOS can't take the signup", async () => {
     client.createWaitlistEntry.mockRejectedValue(new GenericServerException(500, "Down", {}, "req"))
-    await expect(joinWaitlist("ana@example.com", "en")).rejects.toThrow("Down")
+    await expect(joinWaitlist({ email: "ana@example.com", role: "seller", locale: "en" })).rejects.toThrow("Down")
   })
 })
 
 describe("POST /api/mailing-list", () => {
   it("signs up a valid address, lowercased, in the page's language, and welcomes it in that language", async () => {
     created()
-    const response = await signup({ email: " Ana@Example.com " }, "203.0.113.2", "de-DE,de;q=0.9")
+    const response = await signup({ email: " Ana@Example.com ", role: "supplier" }, "203.0.113.2", "de-DE,de;q=0.9")
     expect(response.status).toBe(200)
-    expect(joins()[0]?.[1]).toMatchObject({ email: "ana@example.com", additionalFields: { locale: "de" } })
+    expect(joins()[0]?.[1]).toMatchObject({
+      email: "ana@example.com",
+      additionalFields: { role: "supplier", locale: "de" }
+    })
     const [welcome] = sentTo("ana@example.com")
     expect(welcome?.body.subject).toBe("Sie stehen auf der Copacker-Warteliste")
     expect(welcome?.body.reply_to).toBe("owner@copacker.ai")
@@ -113,13 +125,24 @@ describe("POST /api/mailing-list", () => {
     expect(new Headers(welcome?.headers).get("idempotency-key")).toMatch(/^waitlist-welcome:/)
   })
 
-  it("tells the contact address who joined, in which language, and where to approve them", async () => {
+  it.each([
+    ["seller", "https://copacker.ai/#tracking", "Connect Amazon, Shopify, and eBay."],
+    ["supplier", "https://copacker.ai/suppliers#orders", "They order from your catalog."]
+  ])("tells a %s what Copacker does for them", async (role, tour, step) => {
+    created()
+    expect((await signup({ email: "ana@example.com", role }, "203.0.113.12")).status).toBe(200)
+    const [welcome] = sentTo("ana@example.com")
+    expect(welcome?.body.html).toContain(tour)
+    expect(welcome?.body.html).toContain(step)
+  })
+
+  it("tells the contact address who joined, as what, in which language, and where to approve them", async () => {
     created()
     expect((await signup({ email: "ana@example.com" }, "203.0.113.9", "es-MX")).status).toBe(200)
     const [notice] = sentTo("owner@copacker.ai")
     expect(notice?.body).toMatchObject({
       subject: "Waitlist signup: ana@example.com",
-      text: "ana@example.com joined the waitlist.\nLanguage: Español (México)\nApprove them in WorkOS, under Users, Waitlist.",
+      text: "ana@example.com joined the waitlist as a seller.\nLanguage: Español (México)\nApprove them in WorkOS, under Users, Waitlist.",
       reply_to: "ana@example.com"
     })
     expect(new Headers(notice?.headers).get("idempotency-key")).toMatch(/^waitlist-signup:/)
@@ -155,6 +178,12 @@ describe("POST /api/mailing-list", () => {
 
   it("turns away an address that isn't one", async () => {
     const response = await signup({ email: "not an email" }, "203.0.113.3")
+    expect(response.status).toBe(400)
+    expect(joins()).toHaveLength(0)
+  })
+
+  it.each([undefined, "forwarder"])("turns away a signup that doesn't say who's joining: %s", async (role) => {
+    const response = await signup({ email: "ana@example.com", role }, "203.0.113.11")
     expect(response.status).toBe(400)
     expect(joins()).toHaveLength(0)
   })

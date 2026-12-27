@@ -1,6 +1,6 @@
 // The Issues page's Search Console card, in its aside: connect, Google's verdict on the store's pages and how often its
 // products showed as rich results, or what to do when the account has no property for the store or Merchant Kit lost
-// access. See docs/search-console.md.
+// access. Once connected, the account's own actions sit in the card's menu. See docs/search-console.md.
 
 import { addSiteLink, type SearchConsoleView, searchConsoleLink } from "../../../../shared/searchConsole"
 import type { Translate } from "../../../../shared/translate"
@@ -8,18 +8,6 @@ import type { I18n } from "../../adminApi"
 import { onDayPhrase } from "./issueWords"
 
 const menuId = "search-console-menu"
-
-/** A note with its icon, for the missing and lost states. */
-function Note({ text }: { text: string }) {
-  return (
-    <s-grid gridTemplateColumns="auto 1fr" gap="small-200" alignItems="start">
-      <span className="sd-result-icon">
-        <s-icon type="alert-triangle" tone="warning" />
-      </span>
-      <s-text>{text}</s-text>
-    </s-grid>
-  )
-}
 
 export function GoogleSection({
   t,
@@ -49,9 +37,9 @@ export function GoogleSection({
         <s-stack gap="base">
           <h2>{heading}</h2>
           {view.status === "lost" ? (
-            <Note text={t("google.lost", { when: onDayPhrase(t, i18n, view.lostAt, now, timeZone) })} />
+            <s-paragraph>{t("google.lost", { when: onDayPhrase(t, i18n, view.lostAt, now, timeZone) })}</s-paragraph>
           ) : null}
-          {view.status === "missing" ? <Note text={t("google.missing", { host: view.host })} /> : null}
+          {view.status === "missing" ? <s-paragraph>{t("google.missing", { host: view.host })}</s-paragraph> : null}
           <s-text color="subdued">{t("google.owner")}</s-text>
         </s-stack>
       </section>
@@ -82,6 +70,11 @@ export function GoogleSection({
             {t("google.open")}
           </s-button>
         ) : null}
+        {view.status === "missing" ? (
+          <s-button loading={connecting} onClick={onConnect}>
+            {t("google.another")}
+          </s-button>
+        ) : null}
         {canManage ? (
           <s-button tone="critical" onClick={onDisconnect}>
             {t("google.disconnect")}
@@ -97,11 +90,8 @@ export function GoogleSection({
           {header}
           <s-stack gap="base">
             <s-text color="subdued">{t("google.crawl")}</s-text>
-            <Note text={t("google.missing", { host: view.host })} />
-            <s-stack gap="small-200" alignItems="start">
-              <s-button loading={connecting} onClick={onConnect}>
-                {t("google.another")}
-              </s-button>
+            <s-paragraph>{t("google.missing", { host: view.host })}</s-paragraph>
+            <s-stack alignItems="start">
               <s-button href={addSiteLink} target="_blank" icon="external">
                 {t("google.add")}
               </s-button>
@@ -117,7 +107,7 @@ export function GoogleSection({
         <s-stack gap="base">
           {header}
           <s-stack gap="base">
-            <Note text={t("google.lost", { when: onDayPhrase(t, i18n, view.lostAt, now, timeZone) })} />
+            <s-paragraph>{t("google.lost", { when: onDayPhrase(t, i18n, view.lostAt, now, timeZone) })}</s-paragraph>
             <s-stack alignItems="start">
               <s-button loading={connecting} onClick={onConnect}>
                 {t("google.reconnect")}

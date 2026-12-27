@@ -1,12 +1,13 @@
-import { z } from "zod"
+import * as z from "zod/mini"
+import { searchParam } from "./search-param"
 
 export const authPageKinds = ["login", "signup", "verify-email", "forgot-password", "reset-password"] as const
 export const authSearch = z.object({
-  next: z.string().optional().catch(undefined),
-  email: z.string().optional().catch(undefined),
-  error: z.string().optional().catch(undefined),
-  invitation_token: z.string().optional().catch(undefined),
-  token: z.string().optional().catch(undefined)
+  next: searchParam(z.string()),
+  email: searchParam(z.string()),
+  error: searchParam(z.string()),
+  invitation_token: searchParam(z.string()),
+  token: searchParam(z.string())
 })
 export type AuthSearch = z.infer<typeof authSearch>
 export type AuthPageKind = (typeof authPageKinds)[number]

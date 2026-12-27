@@ -1586,7 +1586,7 @@
         "handle": "jackets",
         "title": "Jackets",
         "descriptionHtml": "<p>Competition and training fencing jackets.</p>",
-        "sortOrder": "ALPHA_ASC",
+        "sortOrder": "BEST_SELLING",
         "image": null,
         "productHandles": [
           "novus-mens-fencing-jacket-350n",
@@ -1598,7 +1598,7 @@
         "handle": "chest-protectors",
         "title": "Chest Protectors",
         "descriptionHtml": "",
-        "sortOrder": "ALPHA_ASC",
+        "sortOrder": "BEST_SELLING",
         "image": null,
         "productHandles": [
           "womens-chest-protector",
@@ -1615,7 +1615,7 @@
         "handle": "lames",
         "title": "Lames",
         "descriptionHtml": "",
-        "sortOrder": "ALPHA_ASC",
+        "sortOrder": "BEST_SELLING",
         "image": null,
         "productHandles": []
       },
@@ -1623,7 +1623,7 @@
         "handle": "kids-lames",
         "title": "Kids Lames",
         "descriptionHtml": "",
-        "sortOrder": "ALPHA_ASC",
+        "sortOrder": "BEST_SELLING",
         "image": null,
         "productHandles": []
       },
@@ -1631,7 +1631,7 @@
         "handle": "foil-body-cords",
         "title": "Foil Body Cords",
         "descriptionHtml": "",
-        "sortOrder": "ALPHA_ASC",
+        "sortOrder": "BEST_SELLING",
         "image": null,
         "productHandles": [
           "standard-foil-saber-body-cord",
@@ -1645,7 +1645,7 @@
         "handle": "epee-body-cords",
         "title": "Epee Body Cords",
         "descriptionHtml": "",
-        "sortOrder": "ALPHA_ASC",
+        "sortOrder": "BEST_SELLING",
         "image": null,
         "productHandles": [
           "standard-epee-body-cord",
@@ -1660,7 +1660,7 @@
         "handle": "saber-body-cords",
         "title": "Saber Body Cords",
         "descriptionHtml": "",
-        "sortOrder": "ALPHA_ASC",
+        "sortOrder": "BEST_SELLING",
         "image": null,
         "productHandles": [
           "standard-foil-saber-body-cord",
@@ -1674,7 +1674,7 @@
         "handle": "foil-epee-gloves",
         "title": "Foil & Epee Gloves",
         "descriptionHtml": "",
-        "sortOrder": "ALPHA_ASC",
+        "sortOrder": "BEST_SELLING",
         "image": null,
         "productHandles": [
           "3-weapon-washable-pro-grip-glove",
@@ -1685,7 +1685,7 @@
         "handle": "saber-gloves",
         "title": "Saber Gloves",
         "descriptionHtml": "",
-        "sortOrder": "ALPHA_ASC",
+        "sortOrder": "BEST_SELLING",
         "image": null,
         "productHandles": [
           "3-weapon-washable-pro-grip-glove",

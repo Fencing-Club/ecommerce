@@ -166,7 +166,7 @@ The report counts skipped sitemap entries separately from reachable pages. A ski
 - **The first time staff look**: the Issues page or its card on the Structured data page starts the first check, so
   results come without waiting for the morning.
 - **Check now** on the Issues page, and **Check these pages** for one issue's pages after a fix.
-- **When a theme is published**: the `themes/publish` event (which needs `read_themes`) samples each observed template and falls back to page type
+- **When a theme is published**: the `themes/publish` event (which needs theme access) samples each observed template and falls back to page type
   and marks the publish on the chart. The database selects up to 250 live pages, taking one per page type before
   filling the remaining slots with the least recently checked templates. A running check reads these pages again
   even if a response from the previous theme arrives after publication.
@@ -179,10 +179,27 @@ password submission, password confirmation, sitemap or page) and its HTTP status
 The check keeps the store or page out of the unreachable count and sends its
 message again after the answer's `Retry-After`, kept between 30 seconds and 15 minutes (two minutes when Shopify doesn't
 say), and the pages it didn't get stay for that message. A busy sitemap waits the same way, so its pages don't drop out
-of the list. A delayed check expires after two hours. If a 429 or 503 would push the next attempt past
+of the list. While it waits, the check keeps when it reads again (`resumes_at`), and the Issues page says it's paused
+until then. A delayed check expires after two hours. If a 429 or 503 would push the next attempt past
 the deadline, the check ends as busy. Only a failed storefront access attempt reports an unreachable store. When a check can't read the store, a sitemap or a
 page, diagnostics omit credentials, query strings and response bodies. A protected request never forwards
 its cookie through a redirect.
+
+## Signed requests
+
+Shopify's bot protection throttles unsigned crawlers, which kept checks waiting 10 to 15 minutes at a time. Requests
+signed with a crawler signature (Web Bot Auth: `Signature`, `Signature-Input` and `Signature-Agent` headers) aren't
+throttled. `worker/src/crawlerSignatures.ts` makes a signature named Merchant Kit for the shop's myshopify address and
+for its primary domain, with the Admin API's `storefrontCrawlerSignatureGenerate`, which needs `write_themes` and is
+only in the `unstable` API version so far. Each lasts 90 days, the longest Shopify gives, and a new one replaces it
+two weeks before it expires. Staff see them in **Online Store > Preferences > Crawler access**; Shopify has no way to
+delete one.
+
+The Worker keeps the shop's signatures in the `TOKENS` KV namespace under `crawler:<domain>` for a day, then asks
+Shopify again, so a new primary domain gets one by the next day. Every storefront request a check, the password test
+or the Structured data page's storefront check makes carries the signature for its own host: requests follow
+redirects one at a time, since the myshopify address sends visitors to the store's own domain. A shop Shopify won't
+make a signature for, such as one that hasn't approved `write_themes`, is read unsigned and asked again an hour later.
 
 ## A store behind a password
 
@@ -343,6 +360,8 @@ Normalized tables in [the database](database.md), every row tied to a shop direc
 - `structured_data_ignores` and `structured_data_theme_publishes`.
 - Search Console's connection, inspections and impressions; see [what's kept](search-console.md#whats-kept).
 
+The shop's crawler signatures are in the `TOKENS` KV namespace, kept a day at a time, and dropped when it uninstalls.
+
 The daily run drops checks, fixed findings, publishes and pages that left the store after 90 days, the chart's longest
 range. `shop/redact` erases everything.
 
@@ -350,6 +369,7 @@ range. `shop/redact` erases everything.
 
 - `worker/src/structuredDataChecks.ts`: reads the storefront, schedules checks and records their final state.
 - `worker/src/structuredDataAlerts.ts` checks eligibility, delivers alerts and schedules bounded retries.
+- `worker/src/crawlerSignatures.ts`: making and keeping the shop's crawler signatures, and signed storefront requests.
 - `worker/src/themeScripts.ts`: reading the live theme's JSON-LD scripts, which `shared/themeScripts.ts` matches.
 - `worker/src/structuredDataRows.ts`: a shop's rows as the report logic takes them.
 - `worker/src/structuredDataIssues.ts`: the admin's API under `/api/structured-data`.

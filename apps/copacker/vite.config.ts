@@ -24,24 +24,30 @@ export default defineConfig(({ mode }) => ({
   ssr: { target: "webworker" },
   environments: {
     client: {
-      // Shared tiny chunks otherwise generate hundreds of requests per portal document, exhausting Windows
-      // loopback sockets in sustained tests. Merge small chunks while retaining lazy page boundaries.
+      // The browser's code is split by page: a chunk per page, and one for each set of modules that several pages share.
+      // These groups change that in two ways. The first two keep the app out of the public pages, and the last keeps a
+      // portal page from needing hundreds of small files, which exhausts Windows loopback sockets in sustained tests.
+      //
+      // A group takes the modules it matches with everything they import, unless a group with a higher priority has them
+      // already, and a page that needs any of a chunk downloads all of it. So a group named after a library, or one for
+      // all packages, takes shared pieces such as React with it and ends up on every page. Before adding one, check what
+      // the landing page downloads (docs/landing-page.md, Performance).
       build: {
         rolldownOptions: {
           output: {
             codeSplitting: {
-              minSize: 30_000,
               groups: [
-                { name: "three", test: /node_modules[\\/]three[\\/]/, priority: 20 },
-                { name: "charts", test: /node_modules[\\/](recharts|d3-[^/\\]+)[\\/]/, priority: 20 },
-                // Every other package goes in the vendor chunk, with Vite's helper for lazy imports, except those the
-                // app imports only when it needs them: pdf.js and zxing to read PDFs and barcodes, and Tesseract to
-                // read a picture's text. Each of those keeps a chunk of its own that loads with that import.
+                // What every page needs first: React, the router and the error pages.
+                { name: "index", tags: ["$initial"], priority: 3 },
+                // What the public pages need, still split by the pages that use it, so none of it is in the portal's.
                 {
-                  name: "vendor",
-                  test: /node_modules[\\/](?!(?:pdfjs-dist|zxing-wasm|tesseract\.js|regenerator-runtime)[\\/])|vite[\\/]preload-helper/,
-                  priority: 10
-                }
+                  name: "site",
+                  test: /src[\\/]components[\\/]marketing[\\/]/,
+                  entriesAware: true,
+                  priority: 2
+                },
+                // The portal's shell, which every portal page loads.
+                { name: "portal", test: /src[\\/]routes[\\/]_portal\.tsx\?tsr-split=component/, priority: 1 }
               ]
             }
           }

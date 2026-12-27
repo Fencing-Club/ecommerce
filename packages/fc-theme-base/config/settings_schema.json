@@ -400,6 +400,13 @@
         "step": 1,
         "default": 2,
         "label": "t:settings_schema.shipping.settings.shipping_partner_max.label"
+      },
+      {
+        "type": "text",
+        "id": "shipping_local_city",
+        "default": "Woodinville",
+        "label": "t:settings_schema.shipping.settings.shipping_local_city.label",
+        "info": "t:settings_schema.shipping.settings.shipping_local_city.info"
       }
     ]
   },

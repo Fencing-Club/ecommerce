@@ -4,7 +4,7 @@
       "handle": "uniforms",
       "title": "Uniforms",
       "descriptionHtml": "",
-      "sortOrder": "MANUAL",
+      "sortOrder": "BEST_SELLING",
       "image": null,
       "productHandles": [
         "novus-mens-fencing-jacket-350n",
@@ -20,7 +20,7 @@
       "handle": "mens-uniforms",
       "title": "Mens Uniforms",
       "descriptionHtml": "",
-      "sortOrder": "MANUAL",
+      "sortOrder": "BEST_SELLING",
       "image": null,
       "productHandles": ["novus-mens-fencing-jacket-350n", "novus-mens-fencing-pants-350n", "novus-fencing-underarm-protector-350n"]
     },
@@ -28,7 +28,7 @@
       "handle": "womens-uniforms",
       "title": "Womens Uniforms",
       "descriptionHtml": "",
-      "sortOrder": "MANUAL",
+      "sortOrder": "BEST_SELLING",
       "image": null,
       "productHandles": ["novus-womens-fencing-jacket-350n", "novus-womens-fencing-pants-350n", "novus-fencing-underarm-protector-350n"]
     },
@@ -36,13 +36,19 @@
       "handle": "kids-uniforms",
       "title": "Kids Uniforms",
       "descriptionHtml": "",
-      "sortOrder": "MANUAL",
+      "sortOrder": "BEST_SELLING",
       "image": null,
       "productHandles": ["novus-kids-fencing-jacket-350n", "novus-kids-fencing-pants-350n", "novus-fencing-underarm-protector-350n"]
     }
   ],
   "update": [
     { "handle": "tools", "title": "Repair Tools" },
+    { "handle": "footwear", "sortOrder": "BEST_SELLING" },
+    { "handle": "club-gear", "sortOrder": "BEST_SELLING" },
+    { "handle": "scoring-systems", "sortOrder": "BEST_SELLING" },
+    { "handle": "reels-floor-cables", "sortOrder": "BEST_SELLING" },
+    { "handle": "wheel-bags", "sortOrder": "BEST_SELLING" },
+    { "handle": "carry-bags", "sortOrder": "BEST_SELLING" },
     { "handle": "masks", "add": ["standard-straight-foil-saber-mask-cord-2-pack"] },
     { "handle": "mask-cords", "add": ["standard-straight-foil-saber-mask-cord-2-pack"] },
     {

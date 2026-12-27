@@ -66,14 +66,15 @@ export const PhotoCarousel = {
       await expect(arrow.querySelector('svg')).toHaveAttribute('width', '16');
     }
 
-    // Photos after the first wait without their source until the shopper reaches for them: pointing readies the next
-    // one, and moving on gives the rest theirs.
-    const photos = canvas.getAllByAltText(/^Saber Electric Pro-Grip Glove 800N \(FIE\)/);
-    await expect(photos).toHaveLength(6);
-    await expect(photos[0]).toHaveAttribute('src');
-    for (const photo of photos.slice(1)) await expect(photo).not.toHaveAttribute('src');
+    // Photos after the first aren't on the page until the shopper reaches for them. Pointing builds them and readies
+    // the next one, and moving on gives the rest their sources.
+    const photoAlt = /^Saber Electric Pro-Grip Glove 800N \(FIE\)/;
+    await expect(canvas.getAllByAltText(photoAlt)).toHaveLength(1);
+    await expect(canvas.getByAltText(photoAlt)).toHaveAttribute('src');
 
     await userEvent.hover(canvas.getAllByRole('link', { name: 'Saber Electric Pro-Grip Glove 800N (FIE)' })[0]);
+    const photos = canvas.getAllByAltText(photoAlt);
+    await expect(photos).toHaveLength(6);
     await expect(photos[1]).toHaveAttribute('src');
     await expect(photos[2]).not.toHaveAttribute('src');
     await userEvent.click(canvas.getByRole('button', { name: 'Next photo' }));

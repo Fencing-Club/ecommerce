@@ -57,6 +57,19 @@ export const NoCategories = {
   },
 };
 
+/** A collection with a Page heading shows it as the H1, while the breadcrumbs and tiles keep its short name. */
+export const PageHeading = {
+  render: templateSection('collection', 'main-collection-banner', {
+    variables: { collection: collectionPage({ heading: 'Fencing clothing' }) },
+    globals: { routes: collectionMenu.routes, ...usStore },
+  }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 1, name: 'Fencing clothing' })).toBeVisible();
+    await expect(canvas.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Clothing');
+    await expect(canvas.getByRole('navigation', { name: 'Clothing categories' })).toBeVisible();
+  },
+};
+
 /** A collection three levels down the menu gets every level above it, named as the menu names them. */
 export const DeepInTheMenu = {
   render: section('main-collection-banner', {

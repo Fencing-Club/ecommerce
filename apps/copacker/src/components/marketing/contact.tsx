@@ -1,112 +1,123 @@
-import { ArrowRight, BookOpen, Film as FilmIcon, Sparkles } from "lucide-react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useEffect, useRef, useState } from "react"
+import { FormProvider, useForm, useWatch } from "react-hook-form"
 import { useTranslations } from "use-intl"
+import type { z } from "zod"
+import { useFormErrorMap } from "@/hooks/use-error-text"
+import { contactSchema } from "@/lib/contact"
 import { cn } from "@/lib/utils"
-import { ContactForm } from "./contact-form"
-import { DotField } from "./dot-field"
-import { Film } from "./film"
-import { JoinWaitlist, Site } from "./site"
-import { lift, lit, rise, stage } from "./site-styles"
-import "./stylesheet"
+import { ContactForm, type ContactValues, topicKeys } from "./contact-form"
+import { ContactLabel } from "./contact-label"
+import { Site } from "./site"
+import { cta, ctaLight, heading } from "./site-styles"
 
-// The contact page, in the home page's language: a dark stage with the settled field of points, and the form set across
-// its lower edge the way the hero's product shot is, then other ways in on the paper below.
+const blank = { topic: "Early access", name: "", email: "", company: "", message: "" } as const
 
-// The title's lit words.
-const litWords = (chunks: React.ReactNode) => <span className={lit}>{chunks}</span>
-
-function Way({
-  icon: Icon,
-  title,
-  text,
-  children
-}: {
-  icon: typeof Sparkles
-  title: string
-  text: string
-  children: React.ReactNode
-}) {
+// Wipes across the whole page once the message is sent, and takes the focus so what it says is read out.
+function Sent({ email, onAnother }: { email: string; onAnother: () => void }) {
+  const t = useTranslations("marketing.contact.form")
+  const title = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    scrollTo({ top: 0, behavior: "instant" })
+    title.current?.focus({ preventScroll: true })
+  }, [])
   return (
-    <div className="flex flex-col gap-4 rounded-3xl bg-background p-6 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_24px_60px_-40px_rgb(60_30_10/0.35)] sm:p-8">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-        <Icon className="size-5" />
-      </span>
-      <div className="flex flex-col gap-1.5">
-        <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
-        <p className="text-pretty text-muted-foreground">{text}</p>
-      </div>
-      <div className="mt-auto pt-2">{children}</div>
+    <div className="absolute inset-x-(--gap) top-18 bottom-(--gap) z-2 isolate overflow-clip rounded-(--r) bg-(--orange) px-(--inset) pt-[max(48px,9vh)] text-white [--focus:white] [clip-path:inset(0_round_var(--r))] motion-safe:transition-[clip-path] motion-safe:delay-[420ms] motion-safe:duration-900 motion-safe:ease-(--snap) motion-safe:starting:[clip-path:inset(0_0_0_100%_round_var(--r))] max-[861px]:top-16 max-[861px]:px-5 max-[861px]:pt-10 motion-safe:rtl:starting:[clip-path:inset(0_100%_0_0_round_var(--r))]">
+      <img
+        src="/marketing/sent.webp"
+        width={2560}
+        height={1600}
+        alt=""
+        className="absolute inset-0 -z-1 size-full object-cover object-[50%_60%] max-[861px]:inset-auto max-[861px]:bottom-0 max-[861px]:-left-[100vw] max-[861px]:h-auto max-[861px]:w-[212vw] max-[861px]:max-w-none max-[861px]:[mask-image:linear-gradient(transparent,#000_30%)]"
+      />
+      <h2
+        ref={title}
+        tabIndex={-1}
+        className={cn(
+          heading,
+          "text-[min(6.7vw,13.4vh)] leading-[1.06] tracking-[-0.055em] outline-none max-[861px]:text-[12.2vw]"
+        )}
+      >
+        {t("sent")}
+      </h2>
+      <p className="mt-5 mb-7 w-[min(40vw,22em)] text-[clamp(24px,1.75vw,28px)] leading-[1.32] font-medium tracking-[-0.02em] [overflow-wrap:anywhere] max-[861px]:w-auto">
+        {t("writeBack", { email })}
+      </p>
+      <button type="button" onClick={onAnother} className={cn(cta, ctaLight)}>
+        {t("another")}
+      </button>
     </div>
   )
 }
 
+// The contact page: a form that fills in a carton's shipping label as it's typed. Sending it takes the carton away.
 export function Contact() {
   const t = useTranslations("marketing.contact")
+  const formErrorMap = useFormErrorMap()
+  const form = useForm<ContactValues, unknown, z.output<typeof contactSchema>>({
+    resolver: zodResolver(contactSchema, { error: formErrorMap }),
+    defaultValues: blank
+  })
+  const { topic = blank.topic, ...from } = useWatch({ control: form.control })
+  // The address it was sent from, once it is.
+  const [sent, setSent] = useState<string | null>(null)
+  // Sending another starts on fresh fields, with focus on the first rather than dropped to the page.
+  const [round, setRound] = useState(0)
+  useEffect(() => {
+    if (round) {
+      form.setFocus("topic")
+    }
+  }, [round, form])
+  const submit = form.handleSubmit(async (values, event) => {
+    const website = event?.target instanceof HTMLFormElement ? new FormData(event.target).get("website") : ""
+    const response = await fetch("/api/contact", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...values, website })
+    }).catch(() => null)
+    if (response?.ok) {
+      setSent(values.email)
+      return
+    }
+    const body: unknown = await response?.json().catch(() => null)
+    form.setError("root.server", {
+      message:
+        typeof body === "object" && body && "error" in body && typeof body.error === "string"
+          ? body.error
+          : t("form.failed")
+    })
+  })
   return (
-    <>
-      <Site>
-        <main id="main-content">
-          <section aria-labelledby="contact-title" className="relative -mt-16">
-            <div
-              data-tone="dark"
-              className={cn(stage, "relative isolate flow-root rounded-b-[2rem] pt-16 sm:rounded-b-[3rem]")}
-            >
-              <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden rounded-b-[inherit]">
-                <DotField settled className="[mask-image:linear-gradient(to_bottom,black_25%,transparent_80%)]" />
-                <div className="absolute inset-x-0 bottom-0 h-3/4 bg-[radial-gradient(ellipse_55%_60%_at_50%_100%,rgb(255_122_46/0.3),rgb(255_122_46/0.08)_55%,transparent)]" />
-              </div>
-              <div className="mx-auto max-w-6xl px-6 pt-24 sm:pt-32">
-                <h1
-                  id="contact-title"
-                  className={cn(
-                    "text-[clamp(3.25rem,9vw,7rem)] leading-[0.92] font-semibold tracking-[-0.055em] urdu:pb-[0.25em] urdu:leading-[1.6] urdu:tracking-normal",
-                    lift
-                  )}
-                  style={{ animationDelay: "100ms" }}
-                >
-                  {t.rich("title", { lit: litWords })}
-                </h1>
-                <p
-                  className={cn("mt-6 max-w-xl text-lg text-pretty text-white/65 sm:text-xl", lift)}
-                  style={{ animationDelay: "250ms" }}
-                >
-                  {t("text")}
-                </p>
-              </div>
-              <div className={cn("mx-auto max-w-6xl px-6 pt-14 sm:pt-16", rise)} style={{ animationDelay: "400ms" }}>
-                <div className="-mb-40">
-                  <ContactForm />
-                </div>
-              </div>
-            </div>
-            <div aria-hidden className="h-40" />
-          </section>
-          <section aria-labelledby="ways-title" className="mx-auto max-w-6xl px-6 pt-24 pb-28 sm:pt-28 sm:pb-36">
-            <h2
-              id="ways-title"
-              className="text-[clamp(2rem,4vw,3rem)] leading-[1.02] font-semibold tracking-[-0.04em] text-balance urdu:leading-[1.6] urdu:tracking-normal"
-            >
-              {t("waysTitle")}
-            </h2>
-            <div className="mt-10 grid gap-4 md:grid-cols-3">
-              <Way icon={Sparkles} title={t("waitlistTitle")} text={t("waitlistText")}>
-                <JoinWaitlist />
-              </Way>
-              <Way icon={FilmIcon} title={t("watchTitle")} text={t("watchText")}>
-                <Film className="border-border bg-transparent text-foreground hover:bg-muted" />
-              </Way>
-              <Way icon={BookOpen} title={t("faqTitle")} text={t("faqText")}>
-                <a
-                  href="/#faq"
-                  className="focus-ring group inline-flex h-11 items-center gap-2 rounded-xl border px-5 text-[0.9375rem] font-medium transition-colors hover:bg-muted"
-                >
-                  {t("questions")}
-                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
-                </a>
-              </Way>
-            </div>
-          </section>
-        </main>
-      </Site>
-    </>
+    <Site page="contact">
+      <main
+        id="main-content"
+        className={cn(
+          "relative grid min-h-svh grid-cols-[1fr_minmax(440px,calc(548px+var(--inset)))] overflow-clip px-(--gap) pt-18 pb-(--gap) max-[861px]:grid-cols-[minmax(0,1fr)] max-[861px]:pt-16",
+          sent && "max-[861px]:h-svh"
+        )}
+      >
+        <ContactLabel from={from} topic={t(`form.topics.${topicKeys[topic]}`)} leaving={sent !== null} />
+        <div
+          inert={sent !== null}
+          className="py-12 ps-[clamp(24px,3.6vw,52px)] pe-(--inset) max-[861px]:px-3.5 max-[861px]:pt-9"
+        >
+          <h1 className={cn(heading, "text-[clamp(38px,3.4vw,50px)] leading-[1.06]")}>{t("title")}</h1>
+          <p className="mt-4 mb-[30px] max-w-[42ch] text-pretty text-(--soft)">{t("text")}</p>
+          <FormProvider {...form}>
+            <ContactForm key={round} onSubmit={submit} />
+          </FormProvider>
+        </div>
+        {sent && (
+          <Sent
+            email={sent}
+            onAnother={() => {
+              form.reset(blank)
+              setSent(null)
+              setRound(round + 1)
+            }}
+          />
+        )}
+      </main>
+    </Site>
   )
 }

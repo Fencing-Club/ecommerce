@@ -3,9 +3,11 @@
   pickup has the chosen variant, a pickup row names it with Shopify's ready time and a Store details button, which opens
   the stores in the shared drawer: the product's photo, name and size, then each pickup store with whether it has the
   variant, the ready time and its address, and directions in Google Maps. With local delivery on, US shoppers also see
-  a local delivery row with its radius and timing, which the block sets since Shopify doesn't share local delivery with
-  themes. When the product is picked up somewhere but not in the chosen variant, one muted line says so instead. Renders
-  nothing for a sold out or pre-order variant, or when no store offers pickup.
+  a local delivery row with its radius and timing whenever the variant is in stock at our own location
+  (`snippets/product-local-stock.liquid`), whether or not it offers pickup. The block sets the radius and timing since
+  Shopify doesn't share local delivery with themes. When the product is picked up somewhere but not in the chosen
+  variant, one muted line says so instead. Renders nothing for a sold out or pre-order variant, or when there's neither
+  pickup nor local delivery to show.
 
   While the store is away on a vacation set in Merchant Kit, pickup is ready and local delivery runs from the day orders
   ship ("Ready Jan 6", "From Jan 6"). Checkout dates local delivery the same way, but Shopify keeps pickup's own ready
@@ -54,13 +56,22 @@
     render 'vacation-text', text: 'delivery'
   endcapture
   assign vacation_delivery = vacation_delivery | strip
-  assign delivery = false
+  capture local_place
+    render 'product-local-stock', variant: variant
+  endcapture
+  assign local_place = local_place | strip
+  assign delivery_on = false
   if local_delivery and delivery_radius > 0 and localization.country.iso_code == 'US'
+    assign delivery_on = true
+  endif
+  assign delivery = false
+  if delivery_on and local_place != blank
     assign delivery = true
   endif
 -%}
 {%- if variant.available and preorder == blank and vacation_closed == false -%}
-  {%- if here -%}
+  {%- if here or delivery -%}
+    {%- if here -%}
     {%- liquid
       assign variant_name = ''
       if size != blank
@@ -175,26 +186,29 @@
         -%}
       {%- endif -%}
     {%- endcapture -%}
+    {%- endif -%}
     <div class="product-pickup" {{ attributes }}>
-      <div class="product-page__trust-item">
-        {%- render 'ui-icon', icon: 'store', size: 16 -%}
-        <span class="product-page__trust-text">
-          <span class="product-page__trust-title">{{ 'products.pickup.pick_up_in' | t: store: here.location.name }}</span>
-          {% if vacation_ready != blank -%}
-            <span class="product-page__trust-detail">{{ vacation_ready }}</span>
-          {%- elsif here.pick_up_time != blank -%}
-            <span class="product-page__trust-detail">{{ here.pick_up_time }}</span>
-          {%- endif -%}
-        </span>
-        {%- render 'ui-drawer',
-          id: id,
-          title: drawer_title,
-          close_label: close_label,
-          trigger: trigger,
-          content: content,
-          footer: footer
-        -%}
-      </div>
+      {%- if here -%}
+        <div class="product-page__trust-item">
+          {%- render 'ui-icon', icon: 'store', size: 16 -%}
+          <span class="product-page__trust-text">
+            <span class="product-page__trust-title">{{ 'products.pickup.pick_up_in' | t: store: here.location.name }}</span>
+            {% if vacation_ready != blank -%}
+              <span class="product-page__trust-detail">{{ vacation_ready }}</span>
+            {%- elsif here.pick_up_time != blank -%}
+              <span class="product-page__trust-detail">{{ here.pick_up_time }}</span>
+            {%- endif -%}
+          </span>
+          {%- render 'ui-drawer',
+            id: id,
+            title: drawer_title,
+            close_label: close_label,
+            trigger: trigger,
+            content: content,
+            footer: footer
+          -%}
+        </div>
+      {%- endif -%}
       {%- if delivery -%}
         <div class="product-page__trust-item">
           {%- render 'ui-icon', icon: 'car', size: 16 -%}
@@ -217,7 +231,7 @@
         {%- render 'ui-icon', icon: 'store', size: 16 -%}
         <span>
           {%- liquid
-            if delivery
+            if delivery_on
               if size != blank
                 echo 'products.pickup.none_with_delivery_size' | t: size: size
               else

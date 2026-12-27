@@ -32,6 +32,8 @@ let google: ReturnType<typeof fakeGoogle>
 
 const origin = "https://fencing.test"
 const admin = `https://${shop}/admin/api/2026-10/graphql.json`
+/** Crawler signatures are only in Shopify's unstable Admin API. */
+const unstableAdmin = `https://${shop}/admin/api/unstable/graphql.json`
 
 const jsonLd = (node: object) => `<script type="application/ld+json">${JSON.stringify(node)}</script>`
 
@@ -73,7 +75,9 @@ function fakeStorefront() {
     visits: [] as string[],
     maps: new Map<string, string>(),
     /** How many more times Shopify answers each path with 429, asking the visitor to slow down. */
-    busy: new Map<string, number>()
+    busy: new Map<string, number>(),
+    /** Each request's host and the crawler signature it carried, in order. */
+    requests: [] as { host: string; signature: string | null }[]
   }
 
   const sitemapIndex = () =>
@@ -311,12 +315,69 @@ function fakeGoogle() {
 /** Whether Shopify's Admin API is failing, and how many times a check read the theme's files. */
 const shopify = { down: false, themeReads: 0, themePages: new Array<Response>(), themes: true, primary: origin + "/" }
 
+type CrawlerSignature = {
+  domainHost: string
+  name: string
+  expiresAt: string
+  signature: string
+  signatureInput: string
+  signatureAgent: string
+}
+
+/**
+ * The store's crawler signatures, whether it allowed Merchant Kit to make them (`write_themes`), and the hosts
+ * Merchant Kit made one for, in order.
+ */
+const crawler = { allowed: true, signatures: [] as CrawlerSignature[], made: [] as string[] }
+
+const day = 24 * 60 * 60 * 1000
+
+/** A signature for a host, as Shopify gives it, expiring after `life` milliseconds. */
+const crawlerSignature = (host: string, life: number, name = "Merchant Kit"): CrawlerSignature => ({
+  domainHost: host,
+  name,
+  expiresAt: new Date(Date.now() + life).toISOString(),
+  signature: `sig1=:${host}-${crawler.signatures.length + 1}:`,
+  signatureInput: 'sig1=("@authority" "signature-agent");tag="web-bot-auth"',
+  signatureAgent: '"https://shopify.com"'
+})
+
+/** Shopify's answers about crawler signatures: the shop's domains and active signatures, and making a new one. */
+function crawlerAnswer(query: string, variables: Record<string, unknown> | undefined) {
+  if (query.includes("query CrawlerSignatures")) {
+    return Response.json({
+      data: {
+        shop: { myshopifyDomain: shop, primaryDomain: { host: new URL(origin).host } },
+        storefrontCrawlerSignatures: {
+          nodes: crawler.signatures.filter(({ expiresAt }) => Date.parse(expiresAt) > Date.now())
+        }
+      }
+    })
+  }
+  if (query.includes("mutation CrawlerSignatureGenerate")) {
+    if (!crawler.allowed) {
+      return Response.json({
+        errors: [{ message: "Access denied for storefrontCrawlerSignatureGenerate field." }]
+      })
+    }
+    const host = String(variables?.domainHost)
+    const made = crawlerSignature(host, Number(variables?.timeToLive) * 1000, String(variables?.name))
+    crawler.signatures.push(made)
+    crawler.made.push(host)
+    return Response.json({ data: { storefrontCrawlerSignatureGenerate: { ...made, userErrors: [] } } })
+  }
+  return undefined
+}
+
 beforeEach(async () => {
   shopify.down = false
   shopify.themeReads = 0
   shopify.themePages.length = 0
   shopify.themes = true
   shopify.primary = origin + "/"
+  crawler.allowed = true
+  crawler.signatures = []
+  crawler.made = []
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-12T18:00:00Z") })
   env = await testEnv([shop, otherShop])
   world = fakeWorld()
@@ -354,7 +415,19 @@ beforeEach(async () => {
           return found
         }
       }
+      if (url.href === unstableAdmin) {
+        const { query, variables } = JSON.parse(String(init?.body))
+        const found = crawlerAnswer(query, variables)
+        if (found) {
+          return found
+        }
+      }
       if ((url.host === shop && !url.pathname.startsWith("/admin/")) || url.origin === origin) {
+        store.state.requests.push({ host: url.host, signature: new Headers(init?.headers).get("signature") })
+        // The myshopify address sends visitors to the store's own domain.
+        if (url.host === shop) {
+          return answer(url.href, null, { status: 301, headers: { location: `${origin}${url.pathname}${url.search}` } })
+        }
         if (init?.method === "POST" && url.pathname === "/password") {
           return store.login(String(init.body))
         }
@@ -1030,6 +1103,20 @@ describe("a store that asks the check to slow down", () => {
     expect((await view()).latest).toMatchObject({ status: "finished", planned: 4, done: 4, unreachable: 0 })
   })
 
+  it("says when it reads again while it waits", async () => {
+    for (let number = 1; number <= 20; number += 1) {
+      store.state.pages.set(`/products/blade-${number}`, html(`Blade ${number}`, product(`Blade ${number}`, "45.00")))
+    }
+    store.state.busy.set("/", 1)
+    await summary()
+
+    await runNextCheck()
+    expect((await view()).running).toMatchObject({ resumesAt: Date.now() + 60_000 })
+
+    await runNextCheck()
+    expect((await view()).running).toMatchObject({ done: 10, resumesAt: null })
+  })
+
   it("reads a page Shopify was too busy to send on the next try", async () => {
     store.state.busy.set("/products/mask", 1)
 
@@ -1132,6 +1219,7 @@ describe("a store behind a password", () => {
     expect(await storefrontCheck()).toMatchObject({ status: "checked", theme: "Dawn", protectedStore: true })
     const protectedRequests = vi.mocked(fetch).mock.calls.filter(([, init]) => new Headers(init?.headers).has("cookie"))
     expect(protectedRequests.length).toBeGreaterThan(0)
+    expect(store.state.requests.filter(({ signature }) => !signature)).toEqual([])
     for (const [url, init] of protectedRequests) {
       expect(new URL(String(url)).origin).toBe(origin)
       expect(init?.redirect).toBe("manual")
@@ -1435,11 +1523,11 @@ describe("publishing a theme", () => {
     vi.advanceTimersByTime(1000)
     await checkNow()
     const original = fetch
-    let published = false
+    // Opening the store reads its home page first. The second read is the page check whose response is then old.
+    let homeReads = 0
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       const response = await original(input, init)
-      if (!published && String(input) === origin + "/") {
-        published = true
+      if (String(input) === origin + "/" && ++homeReads === 2) {
         store.state.pages.set("/", html("Home").replace("Dawn", "New").replace("123", "456"))
         await eventCall(env, "themes/publish", { id: 456, name: "New", role: "main" })
       }
@@ -2262,8 +2350,49 @@ describe("viewing a finding's code", () => {
   })
 })
 
+describe("signing storefront requests", () => {
+  it("signs each request for its own host, with signatures made once", async () => {
+    await firstCheck()
+
+    expect(crawler.made).toEqual([shop, "fencing.test"])
+    expect(new Set(store.state.requests.map(({ host }) => host))).toEqual(new Set([shop, "fencing.test"]))
+    expect(store.state.requests.filter(({ host, signature }) => !signature?.startsWith(`sig1=:${host}-`))).toEqual([])
+
+    vi.setSystemTime(Date.now() + 60_000)
+    await checkNow()
+    await runChecks()
+    expect(crawler.made).toHaveLength(2)
+  })
+
+  it("keeps a signature with more than two weeks left, and replaces one with less", async () => {
+    crawler.signatures.push(crawlerSignature(shop, 10 * day))
+    crawler.signatures.push(crawlerSignature("fencing.test", 30 * day))
+    crawler.signatures.push(crawlerSignature(shop, 60 * day, "Staff's own crawler"))
+
+    await firstCheck()
+
+    expect(crawler.made).toEqual([shop])
+    expect(store.state.requests.find(({ host }) => host === "fencing.test")?.signature).toBe("sig1=:fencing.test-2:")
+  })
+
+  it("reads the store unsigned while Shopify won't make a signature, and asks again an hour later", async () => {
+    crawler.allowed = false
+
+    await firstCheck()
+
+    expect((await view()).latest).toMatchObject({ status: "finished", done: 4 })
+    expect(store.state.requests.filter(({ signature }) => signature !== null)).toEqual([])
+
+    crawler.allowed = true
+    vi.setSystemTime(Date.now() + 61 * 60 * 1000)
+    await checkNow()
+    await runChecks()
+    expect(crawler.made).toEqual([shop, "fencing.test"])
+  })
+})
+
 describe("erasing a shop", () => {
-  it("drops settings, protected access and pending retries with its pages and checks", async () => {
+  it("drops settings, protected access, crawler signatures and pending retries with its pages and checks", async () => {
     world.state.resendStatus = 429
     await summary()
     await runNextCheck()
@@ -2271,6 +2400,7 @@ describe("erasing a shop", () => {
     await database(env)
       .update(structuredDataSettings)
       .set({ storefrontPassword: "example", passwordOrigin: origin, alertEmail: "sample@example.test" })
+    expect(env.TOKENS.values.has(`crawler:${shop}`)).toBe(true)
 
     await eventCall(env, "shop/redact", { shop_domain: shop })
 
@@ -2280,6 +2410,7 @@ describe("erasing a shop", () => {
     expect(await database(env).select().from(structuredDataSettings).all()).toEqual([])
     expect(await database(env).select().from(structuredDataPages).all()).toEqual([])
     expect(await database(env).select().from(structuredDataChecks).all()).toEqual([])
+    expect(env.TOKENS.values.has(`crawler:${shop}`)).toBe(false)
   })
 })
 

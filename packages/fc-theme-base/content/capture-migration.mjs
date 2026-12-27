@@ -22,7 +22,7 @@ const collections = source.collections.nodes.map(({ handle, title, descriptionHt
 }));
 const field = (product, key) => product.metafields.nodes.find((item) => item.namespace === 'custom' && item.key === key)?.value;
 const weapons = (product) => JSON.parse(field(product, 'weapon') ?? '[]');
-const addCollection = (handle, title, predicate) => collections.push({ handle, title, descriptionHtml: '', sortOrder: 'ALPHA_ASC', image: null, productHandles: catalog.products.filter(predicate).map((product) => product.handle) });
+const addCollection = (handle, title, predicate) => collections.push({ handle, title, descriptionHtml: '', sortOrder: 'BEST_SELLING', image: null, productHandles: catalog.products.filter(predicate).map((product) => product.handle) });
 addCollection('jackets', 'Jackets', (product) => product.productType === 'Jackets');
 addCollection('chest-protectors', 'Chest Protectors', (product) => product.productType === 'Chest Protectors');
 addCollection('lames', 'Lames', (product) => ['mens-lames', 'womens-lames'].some((handle) => product.collections.nodes.some((collection) => collection.handle === handle)));

@@ -1,12 +1,10 @@
 {% doc %}
-  The sort control on collection, search and review lists: a compact Select reading, for example, Sort: Featured.
+  The sort control on collection, search and review lists: a compact Select reading, for example, Sort: Best selling.
   Collection and search pages pass their results, whose sort options it lists; choosing one loads the sorted page
   (`assets/collection-filters.js`). Other lists pass their own options and apply the choice with a script.
 
   @param {string} sort_label - The visible prefix, such as Sort by.
   @param {object} [results] - The collection or search object, with its sort_options.
-  @param {string} [default_label] - With results, the label for the default sort when none is chosen. Collections
-    pass Featured; search leaves it out, so the default option's own name shows.
   @param {string} [options] - Without results, the option tags to list, one selected.
   @param {string} [id] - Without results, the control's id. Default: SortBy.
   @param {string} [label] - The control's accessible name, when it should differ from the prefix.
@@ -14,7 +12,7 @@
   @param {string} [leading] - HTML, such as an icon, shown before the value.
 
   @example
-  {% render 'ui-sort-dropdown', results: collection, sort_label: 'Sort by', default_label: 'Featured' %}
+  {% render 'ui-sort-dropdown', results: collection, sort_label: 'Sort by' %}
 {% enddoc %}
 {%- liquid
   assign sort_name = label | default: sort_label
@@ -27,18 +25,7 @@
     <form class="collection-toolbar__sort-form sorting" id="FacetSortForm">
       {%- capture sort_options -%}
         {%- for option in results.sort_options -%}
-          {%- if results.sort_by == blank
-            and default_label != blank
-            and option.name == default_label
-            and option.value != sort_by
-          -%}
-            {%- continue -%}
-          {%- endif -%}
-          {%- assign option_label = option.name -%}
-          {%- if results.sort_by == blank and default_label != blank and option.value == sort_by -%}
-            {%- assign option_label = default_label -%}
-          {%- endif -%}
-          <option value="{{ option.value | escape }}" {% if option.value == sort_by %}selected{% endif %}>{{ option_label | escape }}</option>
+          <option value="{{ option.value | escape }}" {% if option.value == sort_by %}selected{% endif %}>{{ option.name | escape }}</option>
         {%- endfor -%}
       {%- endcapture -%}
       {% render 'ui-select', id: 'SortBy', name: 'sort_by', label: sort_name, prefix: sort_label, hide_label: true, options: sort_options, leading: leading %}

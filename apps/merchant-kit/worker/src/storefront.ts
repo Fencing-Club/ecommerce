@@ -8,6 +8,7 @@ import {
   themeName
 } from "../../shared/storefrontCheck"
 import { isBusy, retryAfter } from "./busyStore"
+import { type Signer, storefrontSigner, visit } from "./crawlerSignatures"
 import { database } from "./db"
 import { structuredDataSettings } from "./db/schema"
 import type { Env } from "./shopify"
@@ -15,7 +16,7 @@ import { renderedMarkup } from "./structuredDataBrowser"
 import { type BusyWait, openStorefront, type Storefront } from "./structuredDataChecks"
 import { coverageReport } from "./structuredDataCoverage"
 import { storefrontGraph } from "./structuredDataGraph"
-import { readDocument, storefrontTimeout } from "./structuredDataResponse"
+import { readDocument } from "./structuredDataResponse"
 
 function competingStoreFacts(graph: Awaited<ReturnType<typeof storefrontGraph>>, origin: string) {
   return graph.observations.some(
@@ -40,14 +41,13 @@ const busyWait: BusyWait = { usual: 2, least: 0, most: 5 }
 
 const pause = (seconds: number) => new Promise((resolve) => setTimeout(resolve, seconds * 1000))
 
-/** A storefront page, fetched as a visitor would, with the password's cookie when the store is closed. */
-async function page(url: string, cookie: string | undefined) {
-  const load = () =>
-    fetch(url, {
-      signal: AbortSignal.timeout(storefrontTimeout),
-      redirect: "manual",
-      headers: { "user-agent": "Structured Data storefront check", ...(cookie ? { cookie } : {}) }
-    })
+/**
+ * A storefront page, fetched as a visitor would, with the password's cookie when the store is closed, and signed. A
+ * redirect is an answer of its own, so the cookie never leaves the store.
+ */
+async function page(url: string, { cookie, sign }: Storefront) {
+  const headers = { "user-agent": "Structured Data storefront check", ...(cookie ? { cookie } : {}) }
+  const load = () => visit(url, headers, sign, false)
   const first = await load()
   if (!isBusy(first)) {
     return first
@@ -61,8 +61,9 @@ const isPasswordPage = (response: Response) =>
   new URL(response.url, "https://example.invalid").pathname.startsWith("/password")
 
 /** Sample published handles only. Unknown templates and markets stay explicitly unknown. */
-async function productHandles({ origin, cookie }: Storefront) {
-  const response = await page(origin + "/products.json?limit=12", cookie)
+async function productHandles(storefront: Storefront) {
+  const { origin } = storefront
+  const response = await page(origin + "/products.json?limit=12", storefront)
   if (!response.ok || isPasswordPage(response) || new URL(response.url).origin !== origin) {
     return null
   }
@@ -112,13 +113,13 @@ async function savedPassword(env: Env, shop: string) {
 }
 
 /** Opens the storefront as a visitor, with the saved password for a closed store, trying a busy store once more. */
-async function open(shop: string, saved: Awaited<ReturnType<typeof savedPassword>>) {
-  const access = await openStorefront(shop, saved?.password ?? null, busyWait, saved?.origin)
+async function open(shop: string, saved: Awaited<ReturnType<typeof savedPassword>>, sign: Signer) {
+  const access = await openStorefront(shop, saved?.password ?? null, sign, busyWait, saved?.origin)
   if (access.status !== "busy") {
     return access
   }
   await pause(access.wait)
-  return openStorefront(shop, saved?.password ?? null, busyWait, saved?.origin)
+  return openStorefront(shop, saved?.password ?? null, sign, busyWait, saved?.origin)
 }
 
 /**
@@ -127,12 +128,12 @@ async function open(shop: string, saved: Awaited<ReturnType<typeof savedPassword
  * with the password staff entered on the Issues page.
  */
 export async function checkStorefront(env: Env, shop: string): Promise<StorefrontCheck> {
-  const access = await open(shop, await savedPassword(env, shop))
+  const access = await open(shop, await savedPassword(env, shop), await storefrontSigner(env, shop))
   if (access.status !== "open") {
     return { status: access.status }
   }
   const { storefront } = access
-  const home = await page(`${storefront.origin}/`, storefront.cookie)
+  const home = await page(`${storefront.origin}/`, storefront)
   if (isBusy(home)) {
     return { status: "busy" }
   }
@@ -159,7 +160,7 @@ export async function checkStorefront(env: Env, shop: string): Promise<Storefron
   let product: ReturnType<typeof productPolicyMarkup> = null
   for (const handle of handles ?? []) {
     const path = "/products/" + encodeURIComponent(handle)
-    const response = await page(storefront.origin + path, storefront.cookie).catch(() => null)
+    const response = await page(storefront.origin + path, storefront).catch(() => null)
     const content =
       response?.ok && response.url === storefront.origin + path && !isPasswordPage(response)
         ? await readDocument(response)
@@ -218,7 +219,9 @@ export function coverageReader(env: Env, shop: string, scope?: string) {
     if (!kind) {
       return null
     }
-    visitor ??= savedPassword(env, shop).then((saved) => open(shop, saved))
+    visitor ??= Promise.all([savedPassword(env, shop), storefrontSigner(env, shop)]).then(([saved, sign]) =>
+      open(shop, saved, sign)
+    )
     const access = await visitor
     if (access.status !== "open") {
       return access.status
@@ -231,7 +234,7 @@ export function coverageReader(env: Env, shop: string, scope?: string) {
     if (scope && (url.origin !== new URL(scope).origin || !url.href.startsWith(scope))) {
       throw new Error("Storefront changed")
     }
-    const response = await page(url.href, cookie)
+    const response = await page(url.href, access.storefront)
     if (isBusy(response)) {
       await response.body?.cancel().catch(() => undefined)
       return "busy"
@@ -268,11 +271,11 @@ export async function publicationStatus(
   shop: string,
   url: string
 ): Promise<"unknown" | "conflict" | "clear"> {
-  const access = await open(shop, await savedPassword(env, shop)).catch(() => null)
+  const access = await open(shop, await savedPassword(env, shop), await storefrontSigner(env, shop)).catch(() => null)
   if (access?.status !== "open" || access.storefront.origin !== url) {
     return "unknown"
   }
-  const response = await page(url + "/", access.storefront.cookie).catch(() => null)
+  const response = await page(url + "/", access.storefront).catch(() => null)
   if (!response?.ok || response.url !== url + "/") {
     return "unknown"
   }

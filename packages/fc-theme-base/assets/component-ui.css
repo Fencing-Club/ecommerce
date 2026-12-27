@@ -469,6 +469,13 @@ button.ui-pill { background-color: transparent; cursor: pointer; }
   visibility: hidden;
 }
 
+/* Until the card builds its later photos from their data, the track keeps their room, so a swipe can start on the
+   first touch. */
+.ui-product-card__media:has(> [data-card-photos]) .ui-product-card__track::after {
+  content: '';
+  flex: 0 0 calc((var(--photos) - 1) * 100%);
+}
+
 .ui-product-placeholder.ui-product-card__placeholder {
   flex: 0 0 100%;
   scroll-snap-align: start;

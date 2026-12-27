@@ -46,9 +46,9 @@ filters the page by an anchored, escaped host and path prefix. It includes neste
 The Issues page shows that scope alongside the property and the time impressions were refreshed.
 Stored inspections and impressions are scoped to the primary URL. Changing it hides previous results immediately
 on the next confirmed read. Shopify verification failures withhold Google results until the scope can be confirmed.
-When none fits, the Issues page says the store isn't in the
-account's Search Console, and looks again at most once a minute while staff have it open, so a property they just
-added shows up.
+When none fits, the Issues page says the store isn't in the connected account's Search Console and links to Search
+Console's page for adding a property; the card's menu offers another account or disconnecting. The page looks again
+whenever staff come back to its tab, at most once a minute, so a property they just added shows up.
 
 ## What Google is asked
 
@@ -90,18 +90,17 @@ results stay until then. A property staff lose access to shows as missing on the
 The app has its own project in Google Cloud, `betterapps-merchant-kit`, owned by `admin@betterapps.io`, with the
 Search Console API turned on and an OAuth client of the Web application type:
 
-- **Sign-in address:** `GOOGLE_SIGN_IN_ORIGIN` in `worker/wrangler.jsonc`, the Worker's custom domain on
-  betterapps.io. Google's client needs a domain Better Apps owns, and the Worker's `workers.dev` address isn't one, so
-  the sign-in doesn't run where the admin is served.
+- **Sign-in address:** `GOOGLE_SIGN_IN_ORIGIN` in `worker/wrangler.jsonc`, the Worker's custom domain,
+  `merchantkit.io`. Google only accepts addresses its client lists.
 - **Redirect URI:** the sign-in address followed by `/google/callback`.
 - **Client ID:** `GOOGLE_CLIENT_ID` in `worker/wrangler.jsonc`. **Client secret:** the Worker secret
   `GOOGLE_CLIENT_SECRET`; see [deploying](sync-worker.md#deploying).
-- **Consent screen:** External, named Merchant Kit, with the privacy policy on the sign-in address, betterapps.io as
+- **Consent screen:** External, named Merchant Kit, with the privacy policy on the sign-in address, merchantkit.io as
   the authorized domain, and the `webmasters.readonly` and `openid` scopes.
 
 Google lists `webmasters.readonly` as a non-sensitive scope. The app stays in Testing until it's published: only the
 test users listed on the consent screen can connect, anyone else sees Google's "Access blocked", and test users'
-refresh tokens expire after 7 days, which shows as lost access. Publishing needs betterapps.io verified in Search
+refresh tokens expire after 7 days, which shows as lost access. Publishing needs merchantkit.io verified in Search
 Console by the project's owner, a home page and the privacy policy on it, and Google's review of the app's branding.
 
 ## What's kept

@@ -18,7 +18,7 @@ for (const document of documents) {
       const titles = await links.allTextContents()
       expect(titles.length).toBeGreaterThan(3)
       // Every entry names a section on the page.
-      await expect(page.getByRole("heading", { level: 2 })).toHaveText(titles)
+      await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText(titles)
 
       for (const title of [titles[1]!, titles.at(-1)!, titles[0]!]) {
         await contents.getByRole("link", { name: title, exact: true }).click()
