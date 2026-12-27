@@ -1,5 +1,12 @@
+import { createHmac } from "node:crypto"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import worker from "../src/index"
+import type { AdminQuery } from "../../shared/adminApi"
+import worker, { handle } from "../src/index"
+import { publishedMarkets, verifiedOrigin } from "../src/marketRoot"
+import { connectDeliveryEvents, deliverySecret } from "../src/resend"
+import { continueRounds, sendRestockAlerts, sweepRestock } from "../src/restock"
+import { deliveryEvidence, restockRequestPage } from "../src/restockRequests"
+import { unsubscribePage } from "../src/unsubscribe"
 import {
   adminCall,
   defaultSender,
@@ -7,6 +14,7 @@ import {
   fakeWorld,
   hour,
   proxyCall,
+  otherShop,
   shop,
   testEnv,
   variant,
@@ -19,7 +27,7 @@ let world: ReturnType<typeof fakeWorld>
 const sword = variant(11, { title: "Size 0", productTitle: "Kids Sword" })
 
 beforeEach(async () => {
-  env = await testEnv()
+  env = await testEnv([shop, otherShop])
   world = fakeWorld()
   world.state.variants.set(sword.id, sword)
   vi.stubGlobal("fetch", world.fetch)
@@ -76,6 +84,47 @@ describe("asking for an alert on the storefront", () => {
     ])
   })
 
+  it("rejects unsolicited signups on buyable or unpublished variants", async () => {
+    restock(1)
+    expect((await ask("abc@example.com")).status).toBe(400)
+    restock(0, { publishedAt: null })
+    expect((await ask("abc@example.com")).status).toBe(400)
+    expect(await requests()).toHaveLength(0)
+  })
+
+  it("checks product ownership, tracked inventory, and continue-selling before writing", async () => {
+    const signup = () =>
+      proxyCall(env, "/restock", {
+        method: "POST",
+        type: "application/json",
+        body: JSON.stringify({ product_id: "12", variant_id: "11", country: "AU", email: "a@example.com" })
+      })
+    expect((await signup()).status).toBe(400)
+    restock(0, { tracked: false })
+    expect((await ask("a@example.com")).status).toBe(400)
+    restock(0, { inventoryPolicy: "CONTINUE" })
+    expect((await ask("a@example.com")).status).toBe(400)
+    expect(await requests()).toHaveLength(0)
+  })
+  it("keeps a paused shop’s deduplicated signup and country without sending", async () => {
+    await adminCall(env, "/restock/settings", {
+      method: "PUT",
+      body: { enabled: false, minimumStock: 1, alertsPerUnit: null, hoursBetweenRounds: 24 }
+    })
+    for (let i = 0; i < 2; i++) {
+      const result = await proxyCall(env, "/restock", {
+        method: "POST",
+        query: { path_prefix: "/tools/alerts" },
+        type: "application/json",
+        body: JSON.stringify({ product_id: "11", variant_id: "11", country: "AU", email: "a@example.com" })
+      })
+      expect(await result.json()).toEqual({ ok: true })
+    }
+    expect(await requests()).toMatchObject([
+      { variantId: sword.id, productId: sword.productId, country: "AU", status: "waiting" }
+    ])
+    expect(recipients()).toHaveLength(0)
+  })
   it("takes a plain form as well as JSON", async () => {
     expect((await ask("form@example.com", 11, "application/x-www-form-urlencoded")).status).toBe(200)
     expect(await requests()).toHaveLength(1)
@@ -103,6 +152,7 @@ describe("asking for an alert on the storefront", () => {
     const response = await ask("eager@example.com")
     expect(response.status).toBe(429)
     expect(await response.json()).toEqual({ error: "too-many" })
+    expect((await ask("another@example.com")).status).toBe(200)
   })
 
   it("keeps a shopper's place when they ask again", async () => {
@@ -153,11 +203,11 @@ describe("sending alerts", () => {
     expect(email).toMatchObject({
       from: '"Fencing Test" <alerts@fencing.test>',
       reply_to: "help@fencing.test",
-      subject: "It’s back: Kids Sword"
+      subject: "Back in stock — Kids Sword"
     })
     expect(email?.html).toContain("https://fencing.test/products/item-11?variant=11")
     expect(email?.html).toContain("$45.00")
-    expect(email?.html).toContain("Only 4 left.")
+    expect(email?.html).not.toContain("Only 4 left.")
     expect(await requests("?status=sent")).toHaveLength(2)
   })
 
@@ -171,6 +221,30 @@ describe("sending alerts", () => {
     expect(headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click")
   })
 
+  it.each([
+    ["example.ca", "example.ca"],
+    ["foreign.test", "fencing.test"]
+  ])("verifies %s against the shop before using it in a country-specific alert", async (host, expected) => {
+    const result = await proxyCall(env, "/restock", {
+      method: "POST",
+      type: "application/json",
+      query: { path_prefix: "/tools/notify" },
+      body: JSON.stringify({
+        country: "CA",
+        host,
+        locale: "fr-CA",
+        root: "/fr-ca/",
+        variant_id: 11,
+        email: "shopper@example.com"
+      })
+    })
+    expect(result.status).toBe(200)
+    await stockComesBack(1)
+    const [mail] = world.state.sent
+    expect(mail.html).toContain(`https://${expected}/fr-ca/products/item-11?variant=11&amp;country=CA`)
+    expect(mail.html).toContain("58,95")
+    expect(mail.html).toContain(`https://${expected}/fr-ca/tools/notify/unsubscribe?`)
+  })
   it("sends each alert once when Shopify reports the change twice", async () => {
     await ask("first@example.com")
     await stockComesBack()
@@ -201,14 +275,13 @@ describe("sending alerts", () => {
     expect(world.state.sent[0]?.html).toContain("https://fencing-test.myshopify.com/products/item-11?variant=11")
   })
 
-  it("sends for a variant whose stock isn't tracked", async () => {
+  it("requires an explicit limit for untracked inventory", async () => {
     await ask("first@example.com")
     restock(0, { tracked: false })
     const context = workContext()
     await worker.scheduled({ cron: "7 * * * *", scheduledTime: Date.now() }, env, context)
     await context.settled()
-    expect(recipients()).toEqual(["first@example.com"])
-    expect(world.state.sent[0]?.html).not.toContain("left.")
+    expect(recipients()).toEqual([])
   })
 
   it("doesn't look up stock when no one waits for the item", async () => {
@@ -290,16 +363,19 @@ describe("sending alerts", () => {
     expect(await requests("?status=sent")).toHaveLength(1)
   })
 
-  it("sends now, whatever the shop's minimum, when staff ask", async () => {
+  it("refuses to bypass stock rules on manual approval", async () => {
     await adminCall(env, "/restock/settings", {
       method: "PUT",
       body: { enabled: true, minimumStock: 10, alertsPerUnit: null, hoursBetweenRounds: 24 }
     })
     await ask("first@example.com")
     restock(1)
-    const response = await adminCall(env, "/restock/send", { method: "POST", body: { variantId: sword.id } })
-    expect(await response.json()).toEqual({ sent: 1, failed: 0 })
-    expect(recipients()).toEqual(["first@example.com"])
+    const response = await adminCall(env, "/restock/send", {
+      method: "POST",
+      body: { variantId: sword.id, market: "", stock: 1, recipients: [1] }
+    })
+    expect(await response.json()).toMatchObject({ sent: 0, held: "changed" })
+    expect(recipients()).toEqual([])
   })
 
   it("renders the shop's own template", async () => {
@@ -342,6 +418,18 @@ describe("unsubscribing", () => {
   beforeEach(async () => {
     world.state.variants.set("gid://shopify/ProductVariant/12", variant(12))
     await addVerifiedDomain()
+  })
+
+  it.each([
+    ["confirm", "mail-minus"],
+    ["done", "check"],
+    ["broken", "link-2-off"],
+    ["retry", "wifi-off"]
+  ] as const)("renders a decorative status icon beside the %s heading", async (state, icon) => {
+    const html = await unsubscribePage(state).text()
+    expect(html).toMatch(/<svg\s[^>]*aria-hidden="true"/)
+    expect(html).toContain(`class="lucide lucide-${icon}"`)
+    expect(html).toMatch(/<h1>[^<]+<\/h1>/)
   })
 
   /** The unsubscribe link's query from the first alert sent. */
@@ -410,19 +498,53 @@ describe("privacy requests", () => {
     for (const table of ["senders", "email_templates", "restock_requests", "restock_settings"]) {
       expect(env.DATA.sqlite.prepare(`select count(*) as rows from ${table}`).get()).toEqual({ rows: 0 })
     }
-    expect(env.TOKENS.values.size).toBe(0)
+    expect([...env.TOKENS.values.keys()]).toEqual([`shop:${otherShop}`])
   })
 })
 
 describe("the Back in stock page's data", () => {
+  it("keeps the same shop's receipts in Activity, Sales and Summary at the 5,000 receipt boundary", async () => {
+    const now = Date.now()
+    const insert = env.DATA.sqlite.prepare(`
+      insert into restock_requests (shop,product_id,variant_id,inventory_item_id,email,requested_at)
+      values (?, 'product', 'variant', 'item', ?, ?)
+    `)
+    const receipt = env.DATA.sqlite.prepare(`
+      insert into restock_deliveries (message,shop,request_id,signup,submitted)
+      values (?, ?, ?, ?, ?)
+    `)
+    const signup = now - 41 * 24 * hour
+    const seed = (store: string, message: string, submitted: number) => {
+      const id = insert.run(store, message + "@example.com", signup).lastInsertRowid
+      receipt.run(message, store, id, signup, submitted)
+      return Number(id)
+    }
+    // A full batch with identical submission times must have a deterministic cutoff.
+    const ids = Array.from({ length: 5001 }, (_, i) => seed(shop, "batch" + String(i).padStart(4, "0"), now))
+    seed(otherShop, "foreign", now + 1)
+    const { evidence, incompleteEvidence } = await deliveryEvidence(env, shop)
+    expect(incompleteEvidence).toBe(true)
+    expect(evidence.map((row) => row.id)).toEqual(ids.slice(1).reverse())
+    for (const view of ["sales", "summary"]) {
+      const page = await restockRequestPage(env, shop, { view, email: "batch000" })
+      expect(page.requests.map((row) => row.id)).toEqual(ids.slice(1, 10).reverse())
+    }
+  })
+
   it("counts requests by state and lists the variants with the most shoppers waiting", async () => {
     world.state.variants.set("gid://shopify/ProductVariant/12", variant(12))
     await ask("a@example.com")
     await ask("b@example.com")
     await ask("c@example.com", 12)
+    expect(await (await adminCall(env, "/restock?q=fixture%20NV-JKT%20taille%3A%C3%A9t")).json()).toMatchObject({
+      stats: { requests: 1, variants: 1 },
+      variants: [{ variantId: "gid://shopify/ProductVariant/12" }]
+    })
+    expect(world.state.restockSearch).toBe("fixture* NV-JKT* taille* ét*")
+    expect(await (await adminCall(env, "/restock/requests?view=summary")).json()).toEqual({ requests: [], more: false })
     const summary = await (await adminCall(env, "/restock")).json()
     expect(summary).toMatchObject({
-      settings: { enabled: true, minimumStock: 1, alertsPerUnit: null, hoursBetweenRounds: 24 },
+      settings: { enabled: true, review: false, minimumStock: 1, alertsPerUnit: null, hoursBetweenRounds: 24 },
       counts: { waiting: 3, sending: 0, sent: 0, failed: 0 },
       variants: [
         { variantId: sword.id, waiting: 2 },
@@ -477,7 +599,7 @@ describe("the Back in stock page's data", () => {
     const response = await adminCall(env, "/restock/requests.csv")
     expect(response.headers.get("content-type")).toBe("text/csv; charset=utf-8")
     const [header, row] = (await response.text()).split("\r\n")
-    expect(header).toBe("email,product,variant,variant_id,status,requested_at,sent_at,failure")
+    expect(header).toBe("email,product,variant,variant_id,status,requested_at,sent_at,failure,country_code")
     expect(row).toMatch(/^a@example\.com,"'=Sword, kids",Size 0,11,waiting,\d{4}-/)
   })
 
@@ -490,7 +612,454 @@ describe("the Back in stock page's data", () => {
 
   it("keeps each shop to its own requests", async () => {
     await ask("a@example.com")
-    const other = await adminCall(env, "/restock/requests", {}, "other-store.myshopify.com")
+    const other = await adminCall(env, "/restock/requests", {}, otherShop)
     expect(await other.json()).toEqual({ requests: [], more: false })
   })
+})
+
+describe("reviewing a restock", () => {
+  const activity = async () => (await adminCall(env, "/restock/activity")).json()
+  const post = (path: string, body: Record<string, unknown>) =>
+    adminCall(env, "/restock/" + path, { method: "POST", body })
+  const source = "test-import"
+  async function importRows(count: number, offset = 0) {
+    const rows = Array.from({ length: count }, (_, i) => ({
+      variantId: sword.id,
+      country: "US",
+      email: "row" + (offset + i) + "@example.com",
+      requestedAt: new Date(Date.UTC(2025, 10, 1, 0, offset + i)).toISOString()
+    }))
+    expect((await post("import", { rows, source })).status).toBe(200)
+    return rows
+  }
+  it("automatically notifies 500 people once on one unit across consecutive events", async () => {
+    const rows = await importRows(500)
+    await post("activate", { source })
+    await stockComesBack(1)
+    await stockComesBack(1)
+    expect(recipients()).toHaveLength(50)
+    expect(await (await adminCall(env, "/restock")).json()).toMatchObject({
+      variants: [{ waiting: 450, byCountry: { US: 450 } }],
+      stats: { requests: 450, variants: 1 }
+    })
+    for (let i = 0; i < 9; i++) {
+      await continueRounds(env)
+    }
+    expect(recipients()).toEqual(rows.map((row) => row.email))
+    await stockComesBack(1)
+    expect(recipients()).toHaveLength(500)
+  }, 15000)
+  it("continues a 2,001-person waitlist across automatic rounds without repeating recipients", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    const rows = [...(await importRows(1000)), ...(await importRows(1000, 1000)), ...(await importRows(1, 2000))]
+    await post("activate", { source })
+    await stockComesBack(1)
+    for (const total of [1000, 2000]) {
+      const nextSweep = Date.now() + hour
+      for (let group = 1; group < 20; group++) {
+        vi.advanceTimersByTime(60_000)
+        await continueRounds(env)
+      }
+      expect(recipients()).toHaveLength(total)
+      vi.setSystemTime(nextSweep)
+      await sweepRestock(env, shop)
+    }
+    await sweepRestock(env, shop)
+    expect(recipients()).toEqual(rows.map((row) => row.email))
+  }, 30000)
+  it("starts a fresh automatic round for the unsent queue when stock returns after a sellout", async () => {
+    const rows = await importRows(51)
+    await post("activate", { source })
+    await stockComesBack(1)
+    restock(0)
+    await continueRounds(env)
+    expect((await activity()).rounds[0]).toMatchObject({ submitted: 50, stock: 0, status: "paused" })
+    await stockComesBack(0)
+    expect(recipients()).toHaveLength(50)
+    await stockComesBack(1)
+    await stockComesBack(1)
+    expect(recipients()).toEqual(rows.map((row) => row.email))
+  })
+  it("keeps a staff pause across inventory events and starts a fresh round after the wait", async () => {
+    await importRows(51)
+    await post("activate", { source })
+    await stockComesBack(1)
+    const [{ run }] = (await activity()).rounds
+    expect(await (await post("pause", { variantId: sword.id, market: "", run })).json()).toMatchObject({ paused: true })
+    await stockComesBack(1)
+    await continueRounds(env)
+    expect(recipients()).toHaveLength(50)
+    await sendRestockAlerts(env, shop, {}, Date.now() + 25 * hour)
+    expect(recipients()).toHaveLength(51)
+  })
+  it("rechecks the sender when the next group becomes due", async () => {
+    await addVerifiedDomain()
+    await importRows(51)
+    await post("activate", { source })
+    await stockComesBack(1)
+    expect(world.state.sent[0]?.from).toContain("@fencing.test")
+    for (const record of world.state.domains.values()) {
+      record.status = "failed"
+    }
+    await continueRounds(env)
+    expect(world.state.sent[50]?.from).toContain("@mail.app.test")
+  })
+  it("requires current staff access to retrieve and change customer data", async () => {
+    world.state.owner = false
+    world.state.staffScopes = "read_products,read_inventory,read_orders"
+    for (const op of ["send", "resolve", "activate", "import", "review", "pause"]) {
+      expect((await post(op, {})).status).toBe(403)
+    }
+    expect((await adminCall(env, "/restock/requests.csv")).status).toBe(403)
+    expect((await adminCall(env, "/restock/requests/1", { method: "DELETE" })).status).toBe(403)
+    world.state.staffScopes = ""
+    expect((await adminCall(env, "/restock/requests")).status).toBe(403)
+    expect(recipients()).toEqual([])
+  })
+  it("keeps imports on hold until activation, then uses the original signup order", async () => {
+    const rows = await importRows(3)
+    await stockComesBack(5)
+    expect(recipients()).toEqual([])
+    expect(await requests()).toHaveLength(3)
+    await post("activate", { source })
+    await stockComesBack(5)
+    expect(recipients()).toEqual(rows.map((r) => r.email))
+  })
+  it("holds an outdated approval and pauses after 50 if the remaining stock cannot support 150 alerts", async () => {
+    await adminCall(env, "/restock/settings", {
+      method: "PUT",
+      body: {
+        enabled: true,
+        minimumStock: 2,
+        alertsPerUnit: 1.5,
+        hoursBetweenRounds: 24,
+        review: true,
+        markets: { US: "gid://shopify/Location/1" }
+      }
+    })
+    const rows = await importRows(155)
+    await post("activate", { source })
+    await stockComesBack(100)
+    expect(recipients()).toEqual([])
+    const approval = {
+      market: "US",
+      variantId: sword.id,
+      stock: 100,
+      recipients: rows.slice(0, 150).map((_, i) => i + 1)
+    }
+    expect(await (await post("send", { ...approval, stock: 99 })).json()).toMatchObject({ held: "changed" })
+    expect(await (await post("send", approval)).json()).toMatchObject({ sent: 50 })
+    expect(await (await post("send", approval)).json()).toMatchObject({ held: "changed" })
+    restock(40)
+    await continueRounds(env)
+    expect(recipients()).toEqual(rows.slice(0, 50).map((r) => r.email))
+    expect((await activity()).rounds[0]).toMatchObject({ submitted: 50, stock: 40, status: "paused" })
+  })
+  it("sends each group once and never replaces an approved recipient who unsubscribes", async () => {
+    await importRows(105)
+    await post("activate", { source })
+    await stockComesBack(100)
+    await continueRounds(env)
+    expect(new Set(recipients()).size).toBe(100)
+    expect((await activity()).evidence).toHaveLength(100)
+    const [removed] = await requests()
+    await adminCall(env, "/restock/requests/" + removed.id, { method: "DELETE" })
+    await continueRounds(env)
+    expect((await activity()).rounds[0].status).toBe("paused")
+    expect(recipients()).toHaveLength(100)
+  })
+  function receipt(index: number) {
+    const tag = world.state.sent[index].tags?.[0]
+    const time = String(Math.floor(Date.now() / 1000))
+    const body = JSON.stringify({
+      type: "email.delivered",
+      created_at: new Date().toISOString(),
+      data: { email_id: `email-0-${index}`, tags: { restock: tag?.value } }
+    })
+    const signature = createHmac("sha256", "test-secret")
+      .update("msg." + time + "." + body)
+      .digest("base64")
+    return handle(
+      new Request("https://example.test/webhooks/resend", {
+        method: "POST",
+        body,
+        headers: { "svix-id": "msg", "svix-timestamp": time, "svix-signature": "v1," + signature }
+      }),
+      { ...env, RESEND_WEBHOOK_SECRET: "whsec_" + btoa("test-secret") }
+    )
+  }
+
+  it("keeps claims after the provider accepts a batch but the second receipt write fails", async () => {
+    const rows = await importRows(13)
+    await post("activate", { source })
+    env.DATA.sqlite.exec(`
+      create trigger interrupt_receipts before insert on restock_deliveries
+      when new.message = 'email-0-12' begin select raise(abort, 'interrupted'); end
+    `)
+    await stockComesBack()
+    env.DATA.sqlite.exec("drop trigger interrupt_receipts")
+    expect(recipients()).toEqual(rows.map((row) => row.email))
+    expect((await activity()).rounds[0].status).toBe("uncertain")
+    expect(await requests("?status=sending")).toHaveLength(1)
+    expect(await requests("?status=sent")).toHaveLength(12)
+    await continueRounds(env)
+    await stockComesBack()
+    expect((await receipt(12)).status).toBe(204)
+    expect((await receipt(12)).status).toBe(204)
+    await continueRounds(env)
+    expect((await activity()).rounds[0]).toMatchObject({ status: "done", submitted: 13, groups: [{ count: 13 }] })
+    expect(await requests("?status=sent")).toHaveLength(13)
+    expect(world.state.batches).toHaveLength(1)
+  })
+
+  it("recovers a stale lock after acceptance and request settlement but before recording round progress", async () => {
+    await ask("accepted@example.com")
+    restock(1)
+    const now = Date.now()
+    env.DATA.sqlite.exec(`
+      create trigger interrupt_round before update on restock_rounds
+      when new.status = 'done' begin select raise(abort, 'interrupted'); end
+    `)
+    await expect(sendRestockAlerts(env, shop, {}, now)).rejects.toThrow(/interrupted|update "restock_rounds"/i)
+    env.DATA.sqlite.exec("drop trigger interrupt_round")
+    expect((await activity()).rounds[0]).toMatchObject({ status: "sending", submitted: 0 })
+    expect(await requests("?status=sent")).toHaveLength(1)
+    await continueRounds(env, now + 14 * 60000)
+    expect((await activity()).rounds[0].status).toBe("sending")
+    await continueRounds(env, now + 16 * 60000)
+    await continueRounds(env, now + 17 * 60000)
+    expect((await activity()).rounds[0]).toMatchObject({ status: "done", submitted: 1, groups: [{ count: 1 }] })
+    expect(recipients()).toEqual(["accepted@example.com"])
+  })
+
+  it("keeps a lost receipt on hold, reconciles a signed event and never submits twice", async () => {
+    await ask("lost@example.com")
+    const real = world.fetch
+    vi.stubGlobal("fetch", async (...args: Parameters<typeof real>) => {
+      const result = await real(...args)
+      if (String(args[0]).endsWith("/emails/batch")) {
+        throw new Error("connection lost")
+      }
+      return result
+    })
+    await stockComesBack()
+    const round = (await activity()).rounds[0]
+    expect(round.status).toBe("uncertain")
+    await stockComesBack()
+    expect(recipients()).toEqual(["lost@example.com"])
+    expect((await receipt(0)).status).toBe(204)
+    expect((await receipt(0)).status).toBe(204)
+    expect((await activity()).rounds[0]).toMatchObject({ status: "done", submitted: 1 })
+    expect((await activity()).evidence[0].delivered).toBeTruthy()
+    expect((await requests())[0].status).toBe("sent")
+    expect((await post("resolve", { confirmed: true, run: round.run, recipients: [1] })).status).toBe(400)
+  })
+  it("requires the exact unresolved group and never requeues an unconfirmed address", async () => {
+    await ask("held@example.com")
+    const real = world.fetch
+    vi.stubGlobal("fetch", async (...args: Parameters<typeof real>) =>
+      String(args[0]).endsWith("/emails/batch") ? Response.json({ data: [] }) : real(...args)
+    )
+    await stockComesBack()
+    const { run } = (await activity()).rounds[0]
+    expect((await post("resolve", { run, confirmed: true, recipients: [999] })).status).toBe(400)
+    expect((await post("resolve", { run, confirmed: true, recipients: [1] })).status).toBe(200)
+    expect((await requests())[0].status).toBe("failed")
+    expect((await activity()).rounds[0]).toMatchObject({ submitted: 0, status: "paused" })
+    await stockComesBack()
+    expect(recipients()).toEqual([])
+  })
+  it("registers the Worker endpoint once without modifying other Resend subscriptions", async () => {
+    const configured = { ...env, RESTOCK_DELIVERY_EVENTS: "enabled" }
+    const hooks = [{ id: "other", endpoint: "https://other.example.test", status: "enabled", events: [] }]
+    const actions: string[] = []
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      actions.push(String(init.method))
+      if (init.method === "POST") {
+        hooks.push({ id: "hook", status: "enabled", ...JSON.parse(String(init.body)) })
+      }
+      if (url.includes("?")) {
+        return Response.json({ has_more: false, data: hooks })
+      }
+      return Response.json({ ...hooks[1], signing_secret: "whsec_dGVzdA==" })
+    })
+    await connectDeliveryEvents(configured)
+    await connectDeliveryEvents(configured)
+    expect(await deliverySecret(configured)).toBe("whsec_dGVzdA==")
+    expect(actions).toEqual(["GET", "POST", "GET", "GET"])
+    expect(hooks[1].events).toContain("email.delivered")
+  })
+  function publishedTheme() {
+    const live = {
+      id: "gid://shopify/OnlineStoreTheme/12",
+      role: "MAIN",
+      processing: false,
+      processingFailed: false,
+      name: "Example",
+      updatedAt: "2026-12-01T00:00:00Z"
+    }
+    const real = world.fetch
+    vi.stubGlobal("fetch", async (...args: Parameters<typeof real>) => {
+      const query = String(args[1]?.body)
+      if (query.includes("RestockSetup")) {
+        return Response.json({
+          data: {
+            productVariants: {
+              nodes: [
+                {
+                  ...sword,
+                  inventoryItem: { tracked: true },
+                  inventoryPolicy: "DENY",
+                  product: { status: "ACTIVE", publishedAt: "today", templateSuffix: null }
+                }
+              ]
+            }
+          }
+        })
+      }
+      if (!query.includes("ThemeFiles")) {
+        return real(...args)
+      }
+      const file = query.includes("templates/product")
+        ? {
+            filename: "templates/product.json",
+            body: {
+              content: JSON.stringify({
+                sections: {
+                  main: {
+                    type: "my-details",
+                    blocks: { x: { type: "shopify://apps/merchant-kit/blocks/back-in-stock/real" } }
+                  }
+                }
+              })
+            }
+          }
+        : {
+            filename: "sections/my-details.liquid",
+            body: { content: '{% content_for \'blocks\' %}{% schema %}{"blocks":[{"type":"@app"}]}{% endschema %}' }
+          }
+      return Response.json({
+        data: { themes: { nodes: [{ ...live, files: { nodes: [file], pageInfo: { hasNextPage: false } } }] } }
+      })
+    })
+    return live
+  }
+  it("checks the actual product template, sender and inventory and preserves history", async () => {
+    await addVerifiedDomain()
+    publishedTheme()
+    expect(await (await post("checks", {})).json()).toMatchObject({ form: true, sender: true, inventory: true })
+    expect((await activity()).checks).toHaveLength(1)
+    expect((await activity()).collection).toBe(true)
+  })
+  it("isolates a signed test from real requests and binds proof to the shop, variant and published revision", async () => {
+    const live = publishedTheme()
+    const checked = await (await post("checks", { variantId: sword.id })).json()
+    expect(checked).toMatchObject({ form: true, sender: false, token: expect.any(String) })
+    const probe = (stage: string, changes: Record<string, unknown> = {}) =>
+      proxyCall(env, "/restock", {
+        method: "POST",
+        query: { path_prefix: "/tools/waitlist" },
+        type: "application/json",
+        body: JSON.stringify({
+          email: "signup-test@example.invalid",
+          country: "US",
+          product_id: 11,
+          variant_id: 11,
+          theme_id: 12,
+          stage,
+          test: checked.token,
+          ...changes
+        })
+      })
+    expect(await (await probe("visible")).json()).toEqual({ ok: true, stage: "visible" })
+    expect((await activity()).checks[0].proof.stage).toBe("visible")
+    expect(await (await probe("submitted")).json()).toEqual({ ok: true, stage: "submitted" })
+    expect((await activity()).checks[0].proof).toMatchObject({
+      stage: "submitted",
+      country: "US",
+      path: "/tools/waitlist",
+      themeId: live.id,
+      variantId: sword.id
+    })
+    for (const bad of [
+      { country: "" },
+      { test: "expired" },
+      { email: "private@example.com" },
+      { variant_id: 999 },
+      { theme_id: "33" }
+    ]) {
+      expect((await probe("submitted", bad)).status).toBe(400)
+    }
+    live.updatedAt = "new-revision"
+    expect((await probe("submitted")).status).toBe(400)
+    expect(await requests()).toEqual([])
+    expect(recipients()).toEqual([])
+  })
+  it("does not request restricted location fields for shared online stock", async () => {
+    await ask("stock@example.com")
+    await stockComesBack()
+    const query = world.fetch.mock.calls.find(([, opts]) => String(opts?.body).includes("query RestockVariants("))
+    const operation = JSON.parse(String(query?.[1]?.body))
+    expect(operation.variables.locations).toBe(false)
+    expect(operation.query).toContain("@include(if:$locations)")
+    expect(recipients()).toEqual(["stock@example.com"])
+  })
+  it("requires a signed delivery event and keeps the first receipt on replay", async () => {
+    await ask("customer@example.com")
+    await stockComesBack()
+    const event = (offset: number, secret = "test-secret", type = "email.delivered") => {
+      const time = String(Math.floor(Date.now() / 1000))
+      const body = JSON.stringify({
+        type,
+        created_at: new Date(Date.now() - offset).toISOString(),
+        data: { email_id: "email-0-0" }
+      })
+      const signature = createHmac("sha256", secret)
+        .update("msg." + time + "." + body)
+        .digest("base64")
+      return handle(
+        new Request("https://example.test/webhooks/resend", {
+          method: "POST",
+          body,
+          headers: { "svix-id": "msg", "svix-timestamp": time, "svix-signature": "v1," + signature }
+        }),
+        { ...env, RESEND_WEBHOOK_SECRET: "whsec_" + btoa("test-secret") }
+      )
+    }
+    expect((await event(20000, "wrong")).status).toBe(401)
+    expect((await activity()).evidence[0].delivered).toBeNull()
+    expect((await event(20000)).status).toBe(204)
+    const receipt = (await activity()).evidence[0].delivered
+    expect(receipt).toBeTruthy()
+    expect((await event(15000)).status).toBe(204)
+    expect((await activity()).evidence[0].delivered).toBe(receipt)
+    world.state.variants.set("gid://shopify/ProductVariant/12", variant(12))
+    await ask("customer@example.com", 12)
+    expect((await event(1000, "test-secret", "email.complained")).status).toBe(204)
+    expect((await requests("?status=failed"))[0]?.failure).toBe("Spam complaint")
+  })
+})
+
+it("requires unambiguous complete market coverage and prefers the region-specific locale", async () => {
+  const store = { host: "example.ca", root: "/fr", locale: "fr-CA" }
+  const root = { locale: "fr-CA", url: "https://example.ca/fr" }
+  const other = { locale: "fr", url: "https://example.com/fr" }
+  expect(verifiedOrigin([other, root], store)).toBe("https://example.ca")
+  expect(verifiedOrigin([other, root], { ...store, host: "example.com" })).toBeNull()
+  expect(verifiedOrigin([root, root], store)).toBeNull()
+  expect(verifiedOrigin([root], { ...store, locale: "fr-FR" })).toBeNull()
+  expect(verifiedOrigin([root], { ...store, root: "/en" })).toBeNull()
+  const pageInfo = { hasNextPage: false }
+  const regions = { nodes: [{ code: "CA" }], pageInfo }
+  const webPresences = { pageInfo, nodes: [{ rootUrls: [root] }] }
+  const market = {
+    status: "ACTIVE",
+    conditions: { conditionTypes: ["REGION"], regionsCondition: { regions } },
+    webPresences
+  }
+  const query: AdminQuery = async () =>
+    Response.json({ data: { markets: { nodes: [market, market], pageInfo } } }).json()
+  expect((await publishedMarkets(query))?.get("CA")).toBeNull()
+  regions.pageInfo = { hasNextPage: true }
+  expect(await publishedMarkets(query)).toBeNull()
 })

@@ -1,6 +1,8 @@
+import type { ColorPair } from "../../../shared/emailColors"
+import type { TemplateProblem } from "../../../shared/emailKinds"
 // The email editor's calls to the app's Worker: an email's template, saving it, previewing a draft and sending it as a
 // test, and the shop's recent data to preview with. See docs/emails.md.
-import type { TemplateProblem } from "../../../shared/emailKinds"
+import { isObject } from "../../../shared/valueGuards"
 import type { AdminApi } from "../adminApi"
 import { sendJson, WorkerError, workerJson } from "../workerApi"
 
@@ -12,11 +14,15 @@ export type LoadedTemplate = {
   custom: boolean
   /** When the shop saved it, which a save names so it can't replace a later one unseen; null for the default. */
   updatedAt: number | null
+  starters?: EmailTemplate[]
+  brandStatus?: { logo: string; colors: string; palette: ColorPair[] }
   default: EmailTemplate
 }
 
 export type Rendered = EmailTemplate & {
   /** The From header: the shop's verified domain, or the app's address until it has one. */
+  replyTo?: string
+  testRecipient?: string
   from: string
   to: string
   /** The data it rendered with, which is the first sample once what was asked for is gone. */
@@ -44,13 +50,11 @@ export class TemplateChangedError extends Error {
   }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
-
 const isProblems = (value: unknown): value is { problems: TemplateProblem[] } =>
-  isRecord(value) && value.error === "template" && Array.isArray(value.problems)
+  isObject(value) && value.error === "template" && Array.isArray(value.problems)
 
 const isChanged = (value: unknown): value is { updatedAt: number | null } =>
-  isRecord(value) && value.error === "changed" && (value.updatedAt === null || typeof value.updatedAt === "number")
+  isObject(value) && value.error === "changed" && (value.updatedAt === null || typeof value.updatedAt === "number")
 
 /** Calls the Worker about an email, and turns its word on a template into the errors above. */
 async function templateCall<Answer>(call: () => Promise<Answer>) {
@@ -91,5 +95,13 @@ export const previewTemplate = (
   templateCall(() => workerJson<Rendered>(api, path(kind, "preview"), sendJson("POST", { ...draft, source }, signal)))
 
 /** Sends a draft to the shop owner's address, which comes back. */
-export const sendTestEmail = (api: AdminApi, kind: string, draft: EmailTemplate, source: string) =>
-  templateCall(() => workerJson<{ to: string }>(api, path(kind, "test"), sendJson("POST", { ...draft, source })))
+export const sendTestEmail = (
+  api: AdminApi,
+  kind: string,
+  draft: EmailTemplate,
+  source: string,
+  testRecipient: string
+) =>
+  templateCall(() =>
+    workerJson<{ to: string }>(api, path(kind, "test"), sendJson("POST", { ...draft, source, testRecipient }))
+  )

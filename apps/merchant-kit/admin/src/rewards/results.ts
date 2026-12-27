@@ -47,7 +47,7 @@ const fewestOrders = 30
 
 /**
  * The line under the average order value: how far it went up or down from the 90 days before Rewards, as a share of
- * the value then to a tenth of a percent, which sets its color and icon; or why it can't compare, with no orders before
+ * the value then to a tenth of a percent, displayed in a badge, or why it can't compare, with no orders before
  * or too few on either side.
  */
 export function orderValueLine({ period, beforeRewards }: StoreFigures, days: ResultPeriod, format: Format) {
@@ -66,7 +66,11 @@ export function orderValueLine({ period, beforeRewards }: StoreFigures, days: Re
     return { text: t("rewards.results.orderValue.same", values), trend: null }
   }
   const trend = difference > 0 ? "up" : "down"
-  return { text: t(`rewards.results.orderValue.${trend}`, values), trend }
+  return {
+    text: t("rewards.results.orderValue.baseline", values),
+    change: t(`rewards.results.orderValue.${trend}`, values),
+    trend
+  }
 }
 
 /**
@@ -74,6 +78,9 @@ export function orderValueLine({ period, beforeRewards }: StoreFigures, days: Re
  * sales, or no share when the store had none.
  */
 export function rewardCost(rows: readonly ResultRow[], netSales: number, { t, money, percent }: Format) {
+  if (rows.length > 0 && rows.every((row) => row.cost === null)) {
+    return { cost: t("rewards.results.unknownValue"), share: null }
+  }
   const cost = cents(rows.reduce((sum, row) => sum + (row.cost ?? 0), 0))
   return {
     cost: money(cost),

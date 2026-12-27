@@ -85,3 +85,17 @@ describe("storeValuesFor", () => {
     expect(storeValuesFor({ ...sources, currency: "CAD" })).not.toHaveProperty("free_shipping_minimum")
   })
 })
+it("suppresses ambiguous, restricted or unknown shipping destinations", () => {
+  const zone = { minimum: 100, countries: ["US"] }
+  for (const minimums of [
+    [zone, zone],
+    [{ ...zone, methods: ["Express"] }],
+    [{ ...zone, provinces: ["WA"] }],
+    [{ ...zone, profileId: "special" }]
+  ]) {
+    expect(freeShippingMinimum(rewards({ minimums }), shopper())).toBeUndefined()
+  }
+  expect(
+    freeShippingMinimum(rewards({ minimums: [{ ...zone, countries: ["*"] }] }), shopper({ country: "" }))
+  ).toBeUndefined()
+})

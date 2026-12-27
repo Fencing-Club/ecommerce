@@ -1,60 +1,124 @@
-import { useEffect, useRef, useState } from "preact/hooks"
+import { useLayoutEffect, useRef, useState } from "preact/hooks"
+import { maxRuleTags } from "../../../shared/rewardsCheckout"
 import { halfHours, type Format } from "./format"
-import { type CountingField, type CustomersField, type DatesField, maxCountingCollections } from "./rewardsForm"
+import {
+  type CountingField,
+  type CustomersField,
+  type DatesField,
+  maxCountingCollections,
+  tagEntryError
+} from "./rewardsForm"
 
 const matches = ["everyone", "any", "none"] as const
 
-/** How many store tags the tags field suggests at once. */
-const suggestionCount = 5
-
-/**
- * Who a reward is for: Everyone, or customers with any or none of a list of tags. The tags field suggests the store's
- * customer tags and warns about a tag no customer has, since a typo would quietly change who gets the reward.
- */
-export function CustomersFields({
+/** A tag only affects eligibility once the merchant adds it. */
+export function TagPicker({
   id,
-  value,
+  details,
+  tags,
+  draft = "",
+  savedTags,
   onChange,
-  storeTags,
-  tagsError,
-  everyoneLabel,
-  format: { t }
+  error,
+  format: { t, list }
 }: {
   id: string
-  value: CustomersField
-  onChange: (value: CustomersField) => void
-  storeTags: readonly string[]
-  tagsError?: string
-  /** The first item's words in place of Everyone, such as a tier's "Same as all gifts". */
-  everyoneLabel?: string
+  details: string
+  tags: string[]
+  draft?: string
+  savedTags?: readonly string[]
+  onChange: (tags: string[], draft?: string) => void
+  error?: string
   format: Format
 }) {
-  const [draft, setDraft] = useState("")
-  const tagsField = useRef<HTMLElementTagNameMap["s-text-field"]>(null)
-  const known = new Set(storeTags.map((tag) => tag.toLowerCase()))
-  const typed = draft.trim().toLowerCase()
-  const suggestions = storeTags
-    .filter((tag) => !value.tags.includes(tag) && (typed === "" || tag.toLowerCase().includes(typed)))
-    .slice(0, suggestionCount)
-  const addTag = (tag: string) => {
-    const clean = tag.trim()
-    if (clean && !value.tags.some((each) => each.toLowerCase() === clean.toLowerCase())) {
-      onChange({ ...value, tags: [...value.tags, clean] })
+  const input = useRef<HTMLElementTagNameMap["s-text-field"]>(null)
+  const selected = new Set(tags.map((tag) => tag.toLowerCase()))
+  const removed = (savedTags ?? []).filter((tag) => !selected.has(tag.toLowerCase()))
+  const typed = draft.trim()
+  const issue = tagEntryError(tags, typed)
+  const canAdd = typed !== "" && !issue
+  const add = () => {
+    if (!canAdd) {
+      return
     }
-    setDraft("")
+    onChange([...tags, typed])
+    input.current?.focus()
   }
-  // Enter or a comma adds the typed tag. The field takes no key handler of its own, so its key presses are read here.
-  useEffect(() => {
-    const field = tagsField.current
+  // Enter can follow an input event before the next paint, especially after a paste.
+  useLayoutEffect(() => {
+    const field = input.current
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Enter" || event.key === ",") {
+      if ((event.key === "Enter" || (event.key === "," && !savedTags)) && !event.isComposing) {
         event.preventDefault()
-        addTag(draft)
+        add()
       }
     }
     field?.addEventListener("keydown", onKey)
     return () => field?.removeEventListener("keydown", onKey)
   })
+  return (
+    <s-stack gap="small-200">
+      <s-text-field
+        ref={input}
+        id={id}
+        label={t(savedTags ? "rewards.gifts.exclusionTags" : "rewards.customers.tags")}
+        placeholder={t("rewards.gifts.enterTag")}
+        error={issue ? t(`rewards.checks.${issue}`) : error}
+        value={draft}
+        onInput={(event) => onChange(tags, event.currentTarget.value || undefined)}
+      />
+      {tags.length > 0 && (
+        <s-stack direction="inline" gap="small-200">
+          {tags.map((tag) => (
+            <s-chip
+              key={tag}
+              removable
+              accessibilityLabel={t("rewards.customers.removeTag", { tag })}
+              onRemove={() => {
+                onChange(
+                  tags.filter((value) => value !== tag),
+                  draft || undefined
+                )
+                input.current?.focus()
+              }}
+            >
+              {tag}
+            </s-chip>
+          ))}
+        </s-stack>
+      )}
+      {canAdd && (
+        <s-button variant="tertiary" onClick={add}>
+          {t("rewards.customers.addTag", { tag: typed })}
+        </s-button>
+      )}
+      {tags.length >= maxRuleTags && <s-text color="subdued">{t("rewards.checks.tooManyTags")}</s-text>}
+      <span className="rw-sub">{details}</span>
+      <output>
+        {removed.length > 0 && <s-text tone="caution">{t("rewards.gifts.tagChanged", { tags: list(removed) })}</s-text>}
+      </output>
+    </s-stack>
+  )
+}
+
+/** Who a reward is for, based on the tags a merchant enters. */
+export function CustomersFields({
+  id,
+  value,
+  onChange,
+  tagsError,
+  everyoneLabel,
+  format
+}: {
+  id: string
+  value: CustomersField
+  onChange: (value: CustomersField) => void
+  tagsError?: string
+  /** The first item's words in place of Everyone, such as a tier's "Same as all gifts". */
+  everyoneLabel?: string
+  format: Format
+}) {
+  const { t } = format
   return (
     <s-stack gap="small-200">
       <s-grid gridTemplateColumns="@container (inline-size > 500px) 1fr 1fr, 1fr" gap="base">
@@ -74,57 +138,17 @@ export function CustomersFields({
           ))}
         </s-select>
         {value.match !== "everyone" && (
-          <s-text-field
-            ref={tagsField}
+          <TagPicker
             id={`${id}-tags`}
-            label={t("rewards.customers.tags")}
+            tags={value.tags}
             details={t(value.match === "any" ? "rewards.customers.guestsOut" : "rewards.customers.guestsIn")}
             error={tagsError}
-            value={draft}
-            onInput={(event) => setDraft(event.currentTarget.value)}
-            onBlur={() => addTag(draft)}
+            draft={value.pendingTag}
+            onChange={(tags, pendingTag) => onChange({ ...value, tags, pendingTag })}
+            format={format}
           />
         )}
       </s-grid>
-      {value.match !== "everyone" && (
-        <s-stack gap="small-200">
-          {value.tags.length > 0 && (
-            <s-stack direction="inline" gap="small-200">
-              {value.tags.map((tag) => (
-                <s-clickable-chip
-                  key={tag}
-                  removable
-                  accessibilityLabel={t("rewards.customers.removeTag", { tag })}
-                  onRemove={() => onChange({ ...value, tags: value.tags.filter((each) => each !== tag) })}
-                >
-                  {tag}
-                </s-clickable-chip>
-              ))}
-            </s-stack>
-          )}
-          {value.tags
-            .filter((tag) => !known.has(tag.toLowerCase()))
-            .map((tag) => (
-              <s-text key={tag} tone="caution">
-                {t("rewards.customers.noSuchTag", { tag })}
-              </s-text>
-            ))}
-          {suggestions.length > 0 && (
-            <s-stack direction="inline" gap="small-200" alignItems="center">
-              <s-text color="subdued">{t("rewards.customers.suggested")}</s-text>
-              {suggestions.map((tag) => (
-                <s-clickable-chip
-                  key={tag}
-                  accessibilityLabel={t("rewards.customers.addTag", { tag })}
-                  onClick={() => addTag(tag)}
-                >
-                  {tag}
-                </s-clickable-chip>
-              ))}
-            </s-stack>
-          )}
-        </s-stack>
-      )}
     </s-stack>
   )
 }
@@ -158,21 +182,23 @@ export function DatesFields({
             onChange({ ...value, [part === "start" ? "startDate" : "endDate"]: event.currentTarget.value })
           }
         />
-        <s-select
-          label={t(part === "start" ? "rewards.dates.startTime" : "rewards.dates.endTime")}
-          labelAccessibilityVisibility="exclusive"
-          icon="clock"
-          value={part === "start" ? value.startTime : value.endTime}
-          onChange={(event) =>
-            onChange({ ...value, [part === "start" ? "startTime" : "endTime"]: event.currentTarget.value })
-          }
-        >
-          {halfHours.map((time) => (
-            <s-option key={time} value={time}>
-              {format.timeOfDay(time)}
-            </s-option>
-          ))}
-        </s-select>
+        <div className="rw-time">
+          <s-icon type="clock" />
+          <s-select
+            label={t(part === "start" ? "rewards.dates.startTime" : "rewards.dates.endTime")}
+            labelAccessibilityVisibility="exclusive"
+            value={part === "start" ? value.startTime : value.endTime}
+            onChange={(event) =>
+              onChange({ ...value, [part === "start" ? "startTime" : "endTime"]: event.currentTarget.value })
+            }
+          >
+            {halfHours.map((time) => (
+              <s-option key={time} value={time}>
+                {format.timeOfDay(time)}
+              </s-option>
+            ))}
+          </s-select>
+        </div>
       </s-grid>
     </s-stack>
   )

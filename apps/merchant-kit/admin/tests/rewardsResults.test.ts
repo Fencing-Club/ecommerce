@@ -39,11 +39,13 @@ describe("the average order value against the days before Rewards", () => {
 
   it("says how far it went up or down, as a share of the value before", () => {
     expect(orderValueLine(store(156.2, 144.1), 30, format)).toEqual({
-      text: "Up 8.4% from $144.10 in the 90 days before Rewards",
+      text: "$144.10 in the 90 days before Rewards",
+      change: "Up 8.4%",
       trend: "up"
     })
     expect(orderValueLine(store(139.78, 144.1), 30, format)).toEqual({
-      text: "Down 3.0% from $144.10 in the 90 days before Rewards",
+      text: "$144.10 in the 90 days before Rewards",
+      change: "Down 3.0%",
       trend: "down"
     })
   })
@@ -108,29 +110,84 @@ const cart = (block: Record<string, unknown>) => ({
 })
 const bar = { type: "shopify://apps/merchant-kit/blocks/rewards-bar/abc-123", settings: {} }
 
-describe("whether the live theme shows Rewards", () => {
-  it("does with the Rewards app embed on, and not with it off", () => {
-    expect(themeShowsRewards([embed(false)])).toBe(true)
-    expect(themeShowsRewards([embed(true)])).toBe(false)
-  })
-
-  it("does with a Rewards block in a template, unless it's hidden", () => {
-    expect(themeShowsRewards([embed(true), cart(bar)])).toBe(true)
-    expect(themeShowsRewards([embed(true), cart({ ...bar, disabled: true })])).toBe(false)
-  })
-
-  it("does with code of its own that reads the storefront copy or marks its cart", () => {
-    const snippet = (content: string) => ({ filename: "snippets/cart-rewards.liquid", content })
-    expect(themeShowsRewards([snippet("{% assign rewards = shop.metafields.app['storefront-rewards'] %}")])).toBe(true)
-    expect(themeShowsRewards([snippet('<cart-drawer data-rewards-theme="true">')])).toBe(true)
-    expect(themeShowsRewards([snippet("<cart-drawer>"), embed(true)])).toBe(false)
-  })
-
-  it("reads the embed from an older theme's named preset", () => {
+describe("Rewards placement evidence", () => {
+  it("reports enabled embed separately, including named presets", () => {
+    expect(themeShowsRewards([embed(false)])).toMatchObject({ embed: true, choice: false, bar: false })
+    expect(themeShowsRewards([embed(true)]).embed).toBe(false)
     const content = JSON.stringify({
       current: "Default",
       presets: { Default: JSON.parse(embed(false).content).current }
     })
-    expect(themeShowsRewards([{ filename: "config/settings_data.json", content }])).toBe(true)
+    expect(themeShowsRewards([{ filename: "config/settings_data.json", content }]).embed).toBe(true)
+  })
+  it("distinguishes an active cart bar from a choice, foreign handles, disabled blocks and product placements", () => {
+    expect(themeShowsRewards([cart(bar)])).toMatchObject({ bar: true, choice: false })
+    const choice = { type: bar.type.replace("rewards-bar", "gift-choice") }
+    expect(themeShowsRewards([cart(choice)]).choice).toBe(true)
+    expect(
+      themeShowsRewards([
+        cart({ ...choice, disabled: true }),
+        cart({ type: choice.type.replace("merchant-kit", "foreign") }),
+        { ...cart(choice), filename: "templates/product.json" }
+      ]).choice
+    ).toBe(false)
+  })
+  it("requires an active group and ignores commented native code", () => {
+    const group = {
+      ...cart({ type: bar.type.replace("rewards-bar", "gift-choice") }),
+      filename: "sections/overlay-group.json"
+    }
+    const section = { filename: "sections/main-cart.liquid", content: "<cart-drawer>" }
+    expect(themeShowsRewards([group, section]).drawer).toBeNull()
+    const layout = { filename: "layout/theme.liquid", content: "{% sections 'overlay-group' %}" }
+    expect(themeShowsRewards([layout, group, section]).drawer).toBe(true)
+    expect(
+      themeShowsRewards([{ ...layout, content: "{% comment %}" + layout.content + "{% endcomment %}" }, group, section])
+        .drawer
+    ).toBeNull()
+  })
+  it("requires a real opted-in renderer independent of filenames", () => {
+    const section = {
+      filename: "sections/main-cart.liquid",
+      content:
+        "<div data-mk-rewards-slot='page-bar'>{% render 'progress-strip' %}</div><div data-mk-rewards-slot='page-choice'>{% render 'customer-bonus' %}</div>"
+    }
+    const renderer = { filename: "snippets/progress-strip.liquid", content: "<progress></progress>" }
+    const gifts = { filename: "snippets/customer-bonus.liquid", content: "<fieldset></fieldset>" }
+    expect(themeShowsRewards([cart({ type: "text" }), section, renderer, gifts])).toMatchObject({
+      bar: true,
+      choice: true,
+      drawer: null
+    })
+    expect(themeShowsRewards([cart({ type: "text" }), section, gifts])).toMatchObject({ bar: false, choice: true })
+    expect(
+      themeShowsRewards([
+        cart({ type: "text" }),
+        { ...section, content: "{% if false %}" + section.content + "{% endif %}" },
+        renderer,
+        gifts
+      ])
+    ).toMatchObject({ bar: false, choice: false })
+    expect(themeShowsRewards([cart(bar), section])).toMatchObject({ bar: true, choice: false })
+  })
+  it("respects a drawer setting and unverified group", () => {
+    const layout = { filename: "layout/theme.liquid", content: "{% sections 'layer' %}" }
+    const group = { ...cart({ type: "text" }), filename: "sections/layer.json" }
+    const section = {
+      filename: "sections/main-cart.liquid",
+      content:
+        "<aside data-mk-rewards-if='mode:flyout'><div data-mk-rewards-slot='drawer-choice'>{% render 'bonus' %}</div></aside>"
+    }
+    const renderer = { filename: "snippets/bonus.liquid", content: "<fieldset></fieldset>" }
+    const check = (mode: string) =>
+      themeShowsRewards([
+        layout,
+        group,
+        section,
+        renderer,
+        { filename: "config/settings_data.json", content: JSON.stringify({ current: { mode } }) }
+      ])
+    expect(check("page").drawer).toBeNull()
+    expect(check("flyout").drawer).toBe(true)
   })
 })

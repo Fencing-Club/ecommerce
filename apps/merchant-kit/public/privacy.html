@@ -54,7 +54,7 @@
   <body>
     <main>
       <h1>Merchant Kit privacy policy</h1>
-      <p class="updated">Last updated December 12, 2026</p>
+      <p class="updated">Last updated December 16, 2026</p>
 
       <p>
         Merchant Kit is a Shopify app made by Better Apps LLC. This policy explains what personal information the app
@@ -80,8 +80,9 @@
           without Shopify slowing them down.
         </li>
         <li>
-          Your store's name and contact email. The app reads them from Shopify when it needs them and doesn't keep them.
-          Replies to the app's emails go to that contact email, and so do test emails.
+          Your store’s name and public contact email for customer messages. You can save a different reply address, a
+          logo, colors, links and a business address for this store. We use the store’s administrative email for
+          requested tests and for internal reports when selected. We don’t substitute it for a missing public contact.
         </li>
         <li>The sending domain, From name, and email address you set up for emails.</li>
         <li>Your email templates and back-in-stock settings.</li>
@@ -122,6 +123,21 @@
         took it below a reward it got. None of it names the customer.
       </p>
 
+      <h3>Order Merge</h3>
+      <p>
+        Order Merge compares customer, address, delivery and order information to find purchases that can ship together.
+        It keeps order references, item and shipment information, holds, tracking, shipping refunds and a history of
+        merge actions and email delivery. Customer confirmations include links to the original orders. Staff alerts link
+        to Shopify admin. The store controls which notifications are on.
+      </p>
+
+      <h3>Blog Writer</h3>
+      <p>
+        Stores with access can provide instructions, sources, catalog information and article drafts. Blog Writer stores
+        drafts, research, generated content and activity to support editing, review and publication. Content submitted
+        for generation can include unpublished material.
+      </p>
+
       <h3>About customers who order while your store is away</h3>
       <p>When you turn on the vacation email, the app reads these details from each order placed while you're away:</p>
       <ul>
@@ -137,26 +153,32 @@
         editor's preview reads one of your latest orders the same way and shows it only to you.
       </p>
 
-      <h3>About your Search Console, if you connect it</h3>
+      <h3>Google services you connect</h3>
       <p>
-        When your staff connect Google Search Console on the Issues page, the app gets read-only access to it and keeps:
+        You choose whether to connect Google Search Console or Google Merchant Center. For each service, Merchant Kit
+        stores a token from Google. It also stores a hash of your Google account ID to protect other stores that use the
+        same login when you disconnect. Each service uses a different hash. The app doesn't keep the original account ID
+        or request your Google profile or email address.
       </p>
       <ul>
-        <li>A token from Google that lets it read your Search Console data, and which property your store is in.</li>
         <li>
-          What Google says about each of your store's pages: whether it's indexed, when Google last crawled it, and any
-          problems Google found in its rich results.
+          <strong>Search Console.</strong> The app reads your site's indexing and rich results reports. It keeps the
+          selected property, inspection links, crawl dates, indexing status, issues and daily impression counts.
         </li>
-        <li>How often your products showed as rich results in Google Search each day.</li>
+        <li>
+          <strong>Merchant Center.</strong> Google requires permission to manage listings. The app only reads your
+          accounts and products. It stores the selected business name, account number, market, listing details, approval
+          status and issues to compare them with Shopify and your storefront. The app doesn't edit feeds, products or
+          Google account settings.
+        </li>
       </ul>
       <p>
-        The app never changes anything in your Search Console, and doesn't keep the name or email address of the Google
-        account. Merchant Kit's use and transfer of information received from Google APIs adheres to the
+        Merchant Kit's use and transfer of information received from Google APIs adheres to the
         <a href="https://developers.google.com/terms/api-services-user-data-policy"
           >Google API Services User Data Policy</a
-        >, including the Limited Use requirements. It's used only to show your store's results on the Issues page, never
-        for advertising, and no person at Better Apps reads it unless you ask for help, it's needed for security, or the
-        law requires it.
+        >, including the Limited Use requirements. The app uses this data only to manage your connections and show your
+        store's results in Structured data and Issues. It never uses Google data for advertising. No person at Better
+        Apps reads it unless you ask for help, it's needed for security, or the law requires it.
       </p>
 
       <h3>What the app doesn't collect</h3>
@@ -175,6 +197,10 @@
       <h2>Who else receives it</h2>
       <ul>
         <li><strong>Shopify</strong>, which runs your store and sends the app your store's data and notifications.</li>
+        <li>
+          For Blog Writer, <strong>OpenRouter</strong> and the selected model providers process prompts and content.
+          When evaluation is enabled, <strong>Langfuse</strong> can also receive inputs, outputs and review data.
+        </li>
         <li><strong>Cloudflare</strong>, which hosts the app, its database, and its logs.</li>
         <li>
           <strong>Resend</strong>, which sends the app's emails. It receives each email's recipient, sender, reply-to
@@ -185,8 +211,9 @@
           details and customers' email addresses.
         </li>
         <li>
-          <strong>Google</strong>, only for stores that connect Search Console. The app asks Google about the store's
-          pages, using the addresses of those pages.
+          <strong>Google</strong> receives sign-in requests for the services you connect. The app sends Google your
+          property and page addresses for Search Console reports and your account and market selection for Merchant
+          Center comparisons.
         </li>
       </ul>
       <p>
@@ -206,17 +233,21 @@
         </li>
         <li><strong>Your access tokens and crawler signatures:</strong> deleted when you uninstall the app.</li>
         <li>
-          <strong>Everything else about your store:</strong> erased 48 hours after you uninstall, when Shopify asks the
-          app to.
+          Shopify sends an erasure request after uninstall. We use it to remove that app’s remaining store records,
+          including merge history or saved writing projects. Settings used by more than one installed app, such as your
+          sender and branding, remain while another app uses them.
         </li>
         <li>
           <strong>Vacation emails sent:</strong> until your next vacation sends its first email, Shopify asks the app to
           erase that customer's data, or your store's data is erased after you uninstall.
         </li>
         <li>
-          <strong>Search Console data:</strong> each page's latest result from Google until it's replaced or the page
-          leaves your store, and daily rich result counts for 90 days. Disconnecting Search Console deletes all of it
-          and ends the app's access at Google.
+          <strong>Google data.</strong> A pending sign-in expires after ten minutes. The app keeps the latest inspection
+          until it's replaced or the page leaves the store. It keeps daily impressions for 90 days and listing
+          comparisons while they're current or being refreshed. Disconnecting a service deletes this store's saved
+          results, token and account hash for that service. The app asks Google to revoke access only when it can rule
+          out another store using the same login. You can review remaining access in your
+          <a href="https://myaccount.google.com/connections">Google Account</a>.
         </li>
         <li>
           <strong>Shopify notifications passed through Amazon Web Services:</strong> deleted once the app handles them,

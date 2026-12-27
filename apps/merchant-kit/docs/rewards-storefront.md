@@ -12,71 +12,81 @@ page covers how the extension does it.
   section that takes them, such as the product page's buy box or a cart section.
 - `snippets/rewards-data.liquid` prints what the script needs as JSON: the storefront copy, the cart, the words and the
   icons. Every block prints it and the script reads the first.
-- `assets/rewards.js` draws the bar and follows the cart. It stays under the 10KB Theme Check allows an app block's
-  script, so it loads `assets/rewards-gifts.js`, the gift choice and gift line upkeep, only once there are gifts and
-  the cart has items, or in the theme editor.
+- All three blocks share `assets/rewards.js`. It draws the bar and follows the cart. Theme Check limits the script
+  to 10,000 bytes, including comments. When gifts are enabled, the script loads `assets/rewards-gifts.js` for gift
+  selection and cart updates as soon as the cart has items or the theme editor opens.
 - `assets/rewards.css` is the Fencing Club look, in px since themes set different root font sizes. Each block's colour
   and corner radius settings set its CSS variables, and text keeps the theme's font and colour unless one is set.
 
 ## What Liquid decides
 
-The snippet checks each reward's customer rule, and each tier's own, against the signed-in customer's tags, and gifts'
-one order per customer tag, so no customer tags reach the page. It picks free shipping's minimum for the shopper's
-country, or a Rest of world zone's, and each tier's own amount in the cart's currency, in cents, as `own`. It reads
+The snippet checks each reward's customer rule, and each tier's own, against the signed-in customer's tags, and any selected gift recipient
+tag (default `Rewards gift`), so no customer tags reach the page. The shipping minimum must be unexpired.
+For Markets, the [verified flat rate](rewards-release.md#market-driven-shipping) must match the localization
+market ID and shop currency. For profiles, Liquid checks the shopper's country
+and then the Rest of world zone. It reads each tier's own amount in the cart's currency, in cents, as `own`. It reads
 each product gift's name, photo, price, stock and online store status from its product; a gift whose product can't be
 found is left out, and a custom gift is available as the copy says. The browser checks the reward and tier dates,
 since a page can be cached.
 
+Shopify can wrap rendered app snippets in HTML comments. The extension strips these wrappers from captured
+eligibility flags, product exclusions and styles before using those values in comparisons, JSON or CSS.
+
 When only some products count toward tiers, `snippets/rewards-skip.liquid` marks each product in the cart, and the
-page's own product, with whether it's left out, by matching its collections against the copy's. Liquid sees only
-collections the Online Store sells, so a collection that isn't on the Online Store counts at checkout but not in the
-bar.
+page's own product, with whether it's left out, by matching its collections against the copy's. Unresolved collection IDs or unpublished handles prevent an offer.
+The app writes `$app/rewards-variants` as a list of exact product variant references together with the public copy.
+Neither cart spends the theme's 20 unique `all_products` handles or searches the first 250 variants. Missing
+references and subscription-only variants cannot be selected. Up to 20 product gifts can be configured.
+
+Set **App proxy path** on each placement to the same shop path, including any custom prefix and subpath.
+Rewards uses `/apps/merchant-kit` for blank or invalid settings and prepends the localized storefront root. Only a successful same-origin response can establish collection
+membership for a newly added product. Missing entries, redirects and failed reads leave the product uncounted.
+
+The storefront copy keeps tier and custom gift IDs for disabled choices. The extension clears a recognized
+unavailable choice after confirming the cart is unchanged. FC offers removal in the cart. Unknown IDs stay
+untouched and confer no gift. Staff review unresolved orders before packing.
 
 ## Following the cart
 
-The script reads the cart the page was drawn with, then draws again after any cart change the theme makes. It hears
-them by watching `fetch` and `XMLHttpRequest` calls to `/cart/add`, `/cart/change`, `/cart/update` and `/cart/clear`,
-then reads `/cart.js`. A theme that redraws its cart drawer removes the embed's bar with it, so the script watches the
-page and puts the bar back.
+Use the explicit bar and choice blocks on the cart page. Verify the drawer separately. The optional embed
+attempts placement only at supported containers. A product bar, a comment or an enabled embed alone cannot
+prove that a shopper can choose a gift. Mark a native container with `data-rewards-theme` to leave it alone.
 
-After each change it brings the cart in step with what it has earned, as checkout expects:
+For native rendering, place `data-mk-rewards-slot="page-bar"`, `page-choice`, `drawer-bar` or `drawer-choice`
+on a wrapper immediately around a static Liquid render. For example,
+`<div data-mk-rewards-slot="page-choice">{% render 'bonus' %}</div>`. The renderer must exist.
+For conditional drawers, add `data-mk-rewards-if="setting_id:enabled_value"` to the section markup.
+Use `data-rewards-theme` on the native cart to keep the optional embed out. Unrecognized drawers stay unverified.
 
-- A reached tier with one gift gets it: a product gift as a line with `_reward` set to the tier's ID, a custom gift as
-  the tier's cart attribute holding its name.
-- A tier the cart no longer reaches loses its gift line and its attribute, without a notice; the bar shows the
-  distance back.
-- A gift line keeps one unit, a tier keeps one gift, and lines and attributes of tiers that are gone are removed.
+Shopify's `shopify:cart:lines-update`, `shopify:cart:attributes-update`, `shopify:cart:discount-update`
+and `shopify:cart:view` events trigger a refresh after the latest operation settles.
+The extension refreshes on mount, page restoration, section loads and cart events (`cart:update`, `cart:updated`,
+`cart:change`). Custom themes can dispatch `rewards:refresh` on the document. The extension
+keeps the latest cart read and replaces only changed Rewards content. It leaves global requests and unrelated
+form fields alone. Use `--mk-panel`, `--mk-text` and `--mk-radius` on the host to override editor defaults.
+For a dark panel, pair `--mk-panel` with `--mk-text`. Gift tiles use a separate
+`--mk-tile`, `--mk-tile-text` and `--mk-tile-accent` for the price and unreached icons.
+Pair `--mk-accent` with `--mk-on-accent` for reached markers and gift badges. Feedback uses
+`--mk-error` on `--mk-error-panel`. Choose foregrounds with sufficient contrast against their respective surfaces.
+Crowded markers give way to a text summary.
 
-A product added since the page was drawn isn't marked yet, so it counts until the gift script asks the app proxy,
-`/apps/merchant-kit/rewards-cart`, which answers with a Liquid template giving each cart product's collection IDs.
-Shopify renders it with the shopper's own cart, so the Worker reads nothing. The script then draws again with the products
-that don't count left out, and the bar's note names the collections, such as "Sale and Clearance items don't count
-toward free gifts." or "Only Weapons and Uniforms items count toward free gifts." The note shows only while the cart
-has a product that doesn't count.
-
-It stops after three rounds of changes in a row, so a cart that won't change can't loop. After changing the cart
-itself, it tells the theme through Horizon's `cart:update` event and Dawn's `cart-update` publish, so the theme's cart
-shows the gift line, and fires `merchant-kit:rewards-cart` with the cart for other themes.
-
-When a reached tier has a choice, the gift choice asks the shopper to pick one, and shows the chosen gift with **Change
-gift** once picked. A chosen custom gift shows there even without a choice, since a theme's cart doesn't list cart
-attributes. Picking replaces the tier's gift line or attribute. If that fails, the choice goes back and a message
-under it says which gift couldn't be added.
-
-## Themes with their own code
-
-A theme that draws Rewards itself, as the Fencing Club theme does, marks its cart with `data-rewards-theme`. With that
-mark anywhere on the page, the script does nothing, so the theme keeps its own bar and its own gift line upkeep even
-with the embed on.
+All choices are opt-in, including one-gift tiers. **Change gift** offers removal. Product lines use
+`_mk_rewards=<tier-id>:<gift-id>` and must match the configured variant. Custom choices use
+`mk_rewards:<tier-id>=<gift-id>`. Unrelated lines and attributes stay untouched. See [release checks](rewards-release.md).
 
 ## In the theme editor
 
 The bar shows with an empty cart, so staff see it after adding the block, and the gift choice shows the first tier
 with a choice. Nothing changes the cart there. With Rewards off, the blocks say to turn it on in Merchant Kit.
 
+When changing to a product gift, the widget asks Shopify to add it before clearing the previous choice.
+If Shopify refuses an out-of-stock replacement, the previous choice stays in place. After a network failure
+the widget reloads the cart or redraws its last available state and enables the controls. Only the latest cart
+read updates the widget. A failed script download can retry on the next cart change.
+
 ## Tests
 
-`tests/rewardsEmbed.test.ts` runs both scripts without a page and checks what they work out: the
+`tests/rewardsEmbed.test.ts` checks the byte size of the shared script and runs both scripts without a page. It checks the
 stops, the fill and the next reward, tier dates and own amounts, products that don't count, the note and what the
 proxy's answer teaches, the gift wording, and the cart changes that keep gifts in step. The look and the
 theme hooks are checked in a browser on a development store. A theme app extension holds only assets, blocks,

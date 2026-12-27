@@ -20,6 +20,17 @@ export type EmailKindDefinition = {
 }
 
 export const emailKinds = {
+  "order-merge": {
+    variables: [
+      { expression: "shop.name" },
+      { expression: "shop.url" },
+      { expression: "order_numbers", required: "shown" },
+      { expression: "order_count" },
+      { expression: "merge_date" },
+      { expression: "order_url", required: "link" }
+    ],
+    samples: ["sample", "three"]
+  },
   "back-in-stock": {
     variables: [
       { expression: "product.title" },
@@ -79,6 +90,7 @@ export type TemplatePart = "subject" | "html"
 export type TemplateProblemCode =
   | "empty"
   | "too-long"
+  | "contrast"
   | "required"
   | "unknown-variable"
   | "unknown-filter"

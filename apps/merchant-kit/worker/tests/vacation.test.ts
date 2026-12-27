@@ -1,7 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Vacation, VacationEmailPage } from "../../shared/vacation"
-import { awayWhenPlaced } from "../src/vacation"
-import { adminCall, defaultSender, eventCall, type FakeOrder, fakeWorld, otherShop, shop, testEnv } from "./fakes"
+import { receiveEvent } from "../src/index"
+import { readQueue } from "../src/queue"
+import { awayWhenPlaced, vacationEmailPage } from "../src/vacation"
+import {
+  adminCall,
+  defaultSender,
+  eventCall,
+  eventMessage,
+  type FakeOrder,
+  fakeWorld,
+  otherShop,
+  shop,
+  testEnv
+} from "./fakes"
 
 const vacation: Vacation = {
   version: 1,
@@ -12,6 +24,17 @@ const vacation: Vacation = {
   orders: "keep",
   notice: { daysBefore: 7, message: "", link: "" },
   email: true
+}
+const delivery = (method: string | null) => ({
+  nodes: [{ deliveryCategory: method }],
+  pageInfo: { hasNextPage: false }
+})
+const shipment = {
+  test: false,
+  cancelledAt: null,
+  sourceName: "web",
+  displayFulfillmentStatus: "UNFULFILLED",
+  shippingLines: delivery("shipping")
 }
 const timeZone = "America/Los_Angeles"
 
@@ -37,6 +60,7 @@ describe("sending the vacation email", () => {
     createdAt: "2026-12-28T18:15:00Z",
     email: "customer@example.com",
     statusPageUrl: "https://fencing.test/orders/1001/status",
+    ...shipment,
     requiresShipping: true,
     subtotalLineItemsQuantity: 3,
     billingAddress: { firstName: "Sam" },
@@ -59,6 +83,8 @@ describe("sending the vacation email", () => {
   const orderEvent = () => eventCall(env, "orders/create", { admin_graphql_api_id: orderId })
 
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-12-29T00:00:00Z"))
     env = await testEnv()
     world = fakeWorld()
     vi.stubGlobal("fetch", world.fetch)
@@ -69,6 +95,7 @@ describe("sending the vacation email", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.useRealTimers()
   })
 
   it("emails an order placed while the store is away, from the store, in the order's currency", async () => {
@@ -93,6 +120,23 @@ describe("sending the vacation email", () => {
     ])
   })
 
+  it.each([
+    ["JPY", "1234", "1,234"],
+    ["KWD", "17.345", "17.345"]
+  ])("keeps the order currency and precision for %s", async (currencyCode, amount, expected) => {
+    await adminCall(env, "/templates/vacation", {
+      method: "PUT",
+      body: {
+        subject: "Delivery",
+        html: '<p>{{ order.total_price | money }} <a href="{{ order.order_status_url }}">Status</a></p>',
+        updatedAt: null
+      }
+    })
+    placed({ totalPriceSet: { presentmentMoney: { currencyCode, amount } } })
+    await orderEvent()
+    expect(world.state.sent[0]?.html).toContain(expected)
+  })
+
   it("emails an order once, however often its event comes", async () => {
     await orderEvent()
     await orderEvent()
@@ -114,6 +158,74 @@ describe("sending the vacation email", () => {
     await orderEvent()
     expect(world.state.sent).toEqual([])
     expect(world.state.orderReads).toBe(0)
+  })
+
+  it("never reads customer details or sends in pause mode, even if the email preference was saved", async () => {
+    world.state.vacation = { ...vacation, orders: "pause" }
+    await orderEvent()
+    expect(world.state.orderReads).toBe(0)
+    expect(world.state.sent).toHaveLength(0)
+  })
+
+  it.each([
+    { test: true },
+    { cancelledAt: "2026-12-28T19:00:00Z" },
+    { sourceName: "pos" },
+    { sourceName: null },
+    { displayFulfillmentStatus: "FULFILLED" },
+    { shippingLines: delivery("local") },
+    { shippingLines: delivery("pick_up") },
+    { shippingLines: delivery(null) },
+    { shippingLines: { ...delivery("shipping"), pageInfo: { hasNextPage: true } } },
+    {
+      shippingLines: {
+        nodes: [{ deliveryCategory: "shipping" }, { deliveryCategory: "shipping" }],
+        pageInfo: { hasNextPage: false }
+      }
+    }
+  ])("skips non-shipment or uncertain events without reading recipients %j", async (change) => {
+    placed(change)
+    await orderEvent()
+    expect(world.state.orderReads).toBe(0)
+    expect(world.state.sent).toHaveLength(0)
+  })
+  it("rechecks Shopify on a late creation after cancellation, across separate queue runs", async () => {
+    placed({ cancelledAt: "2026-12-28T19:01:00Z" })
+    const ack: string[] = []
+    for (const topic of ["orders/cancelled", "orders/create", "orders/create"]) {
+      const waiting = [{ body: eventMessage(topic, { admin_graphql_api_id: orderId }), handle: topic }]
+      await readQueue(
+        {
+          receive: async () => waiting.splice(0),
+          remove: async (handle) => {
+            ack.push(handle)
+          }
+        },
+        (body) => receiveEvent(env, body)
+      )
+    }
+    expect(ack).toEqual(["orders/cancelled", "orders/create", "orders/create"])
+    expect(world.state.orderReads).toBe(0)
+    expect(world.state.sent).toHaveLength(0)
+  })
+  it("skips a queued order after the shop's return", async () => {
+    world.state.vacation = { ...vacation, endsOn: "2026-12-28" }
+    vi.setSystemTime(new Date("2026-12-29T08:00:00Z"))
+    await orderEvent()
+    expect(world.state.orderReads).toBe(0)
+    expect(world.state.sent).toHaveLength(0)
+  })
+  it("includes shipped pickup-point parcels", async () => {
+    placed({ shippingLines: delivery("pickup_point") })
+    await orderEvent()
+    expect(world.state.sent).toHaveLength(1)
+  })
+  it("ignores a repeat after the provider forgets its key", async () => {
+    await orderEvent()
+    world.state.batches.length = 0
+    await orderEvent()
+    expect(world.state.sent).toHaveLength(1)
+    expect(world.state.orderReads).toBe(1)
   })
 
   it("sends nothing for an order without an email address or with nothing to ship", async () => {
@@ -153,6 +265,7 @@ describe("the vacation emails sent", () => {
     createdAt: "2026-12-28T18:15:00Z",
     email: `customer${number}@example.com`,
     statusPageUrl: `https://fencing.test/orders/${number}/status`,
+    ...shipment,
     requiresShipping: true,
     subtotalLineItemsQuantity: 1,
     billingAddress: { firstName: "Sam" },
@@ -178,9 +291,15 @@ describe("the vacation emails sent", () => {
   }
 
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-12-29T00:00:00Z"))
     env = await testEnv([shop, otherShop])
     world = fakeWorld()
-    vi.stubGlobal("fetch", world.fetch)
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).endsWith("/admin/oauth/access_token")
+        ? Promise.resolve(Response.json({ access_token: "session", associated_user_scope: "read_orders" }))
+        : world.fetch(input, init)
+    )
     world.state.vacation = vacation
   })
 
@@ -191,7 +310,6 @@ describe("the vacation emails sent", () => {
 
   it("lists each order emailed, newest first, with only its ID, its name and when", async () => {
     const start = Date.now()
-    vi.useFakeTimers({ toFake: ["Date"] })
     vi.setSystemTime(start + minute)
     await ordered(1002)
     vi.setSystemTime(start + 2 * minute)
@@ -207,7 +325,6 @@ describe("the vacation emails sent", () => {
 
   it("lists an order once, at its first send, however often its event comes", async () => {
     const start = Date.now()
-    vi.useFakeTimers({ toFake: ["Date"] })
     vi.setSystemTime(start + minute)
     await ordered(1001)
     vi.setSystemTime(start + 2 * minute)
@@ -229,6 +346,12 @@ describe("the vacation emails sent", () => {
     await env.DATA.prepare("delete from vacation_emails").run()
     await ordered(1001)
     expect((await sent()).total).toBe(1)
+  })
+
+  it("doesn't record acceptance while another request is in progress", async () => {
+    world.state.resendStatus = 409
+    await expect(ordered(1005)).rejects.toThrow("The orders/create event for")
+    expect((await sent()).total).toBe(0)
   })
 
   it("lists no order whose email didn't send", async () => {
@@ -254,12 +377,14 @@ describe("the vacation emails sent", () => {
     expect(new Set(names).size).toBe(27)
   })
 
-  it("keeps only the latest vacation's emails", async () => {
+  it("keeps receipts across schedules", async () => {
+    world.state.vacation = { ...vacation, endsOn: "2026-12-28" }
     await ordered(1001)
-    world.state.vacation = { ...vacation, startsOn: "2027-03-01", endsOn: "2027-03-07", shipsOn: "2027-03-09" }
-    await ordered(1002, { createdAt: "2027-03-03T18:00:00Z" })
-    expect((await sent("2026-12-24")).total).toBe(0)
-    expect((await sent("2027-03-01")).emails.map((email) => email.orderName)).toEqual(["#1002"])
+    world.state.vacation = { ...vacation, startsOn: "2026-12-29" }
+    vi.setSystemTime(new Date("2026-12-29T18:00:00Z"))
+    await ordered(1002, { createdAt: "2026-12-29T17:00:00Z" })
+    expect((await sent("2026-12-24")).total).toBe(1)
+    expect((await sent("2026-12-29")).emails.map((email) => email.orderName)).toEqual(["#1002"])
   })
 
   it("answers each shop with its own emails", async () => {
@@ -277,7 +402,11 @@ describe("the vacation emails sent", () => {
     })
     expect((await sent()).emails.map((email) => email.orderName)).toEqual(["#1002"])
     await eventCall(env, "shop/redact", { shop_domain: shop })
-    expect((await sent()).total).toBe(0)
+    // A redacted shop no longer has an installation. Verify deletion without reauthorizing it.
+    expect(await vacationEmailPage(env, shop, vacation.startsOn, 1)).toEqual({ total: 0, emails: [] })
+    await ordered(1003)
+    expect(await vacationEmailPage(env, shop, vacation.startsOn, 1)).toEqual({ total: 0, emails: [] })
+    expect(world.state.sent).toHaveLength(2)
   })
 
   it("refuses a page without a vacation's first day or a page number", async () => {

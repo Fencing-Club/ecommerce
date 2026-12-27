@@ -3,6 +3,9 @@
 
 export type RestockSettings = {
   enabled: boolean
+  review?: boolean
+  minimums?: Record<string, number>
+  markets?: Record<string, string>
   /** The fewest units for sale before alerts go out. */
   minimumStock: number
   /** Shoppers emailed per unit for sale in each round, or null to email everyone waiting at once. */
@@ -13,6 +16,9 @@ export type RestockSettings = {
 /** How a shop sends alerts until staff change it: to everyone waiting, as soon as one unit is for sale. */
 export const defaultRestockSettings: RestockSettings = {
   enabled: true,
+  review: false,
+  minimums: {},
+  markets: {},
   minimumStock: 1,
   alertsPerUnit: null,
   hoursBetweenRounds: 24
@@ -56,5 +62,58 @@ export function parseRestockSettings(input: unknown): RestockSettings | null {
   ) {
     return null
   }
-  return { enabled, minimumStock, alertsPerUnit, hoursBetweenRounds }
+  const review = field("review") ?? false
+  const minimums = field("minimums") ?? {}
+  const markets = field("markets") ?? {}
+  if (
+    typeof review !== "boolean" ||
+    !validMap<number>(
+      minimums,
+      (id, n) => /^gid:\/\/shopify\/ProductVariant\/\d+$/.test(id) && isValidMinimumStock(n)
+    ) ||
+    !validMap<string>(
+      markets,
+      (key, name) =>
+        /^[A-Z]{2}$/.test(key) && typeof name === "string" && /^gid:\/\/shopify\/Location\/[1-9]\d*$/.test(name)
+    ) ||
+    new Set(Object.values(markets)).size !== Object.keys(markets).length
+  ) {
+    return null
+  }
+  return { enabled, minimumStock, alertsPerUnit, hoursBetweenRounds, review, minimums, markets }
+}
+
+function validMap<T>(value: unknown, check: (key: string, v: unknown) => boolean): value is Record<string, T> {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.entries(value).every(([key, v]) => check(key, v))
+  )
+}
+
+export function roundLimit(stock: number | null, minimum: number, pace: number | null, waiting: number) {
+  if (stock === null || stock < minimum) {
+    return 0
+  }
+  return pace === null ? waiting : Math.min(waiting, Math.floor(stock * pace))
+}
+
+export type Level = {
+  location: { id?: string; name: string; fulfillsOnlineOrders: boolean }
+  quantities: { quantity: number }[]
+}
+export function marketStock(stock: number | null, levels: Level[], location?: string) {
+  if (stock === null || !Number.isFinite(stock)) {
+    return null
+  }
+  if (!location) {
+    return stock
+  }
+  const matches = levels.filter((l) => l.location.id === location && l.location.fulfillsOnlineOrders)
+  const quantity = matches[0]?.quantities[0]?.quantity
+  if (matches.length !== 1 || !Number.isFinite(quantity)) {
+    return null
+  }
+  return Math.max(0, quantity)
 }

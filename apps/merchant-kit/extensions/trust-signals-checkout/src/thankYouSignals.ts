@@ -1,4 +1,5 @@
 import {
+  isSignalLink,
   parseTrustSignals,
   signalsFor,
   type TrustSignalIcon,
@@ -85,13 +86,35 @@ function shopJson(entries: readonly MetafieldEntry[], { namespace, key }: { name
 
 /** A page on the store opens from the storefront's address; a web address opens as it is. */
 function signalHref(link: string, storefrontUrl: string | undefined): string | undefined {
-  if (!link.startsWith("/")) {
-    return link === "" ? undefined : link
+  if (!isSignalLink(link)) {
+    return undefined
   }
-  return storefrontUrl === undefined ? undefined : `${storefrontUrl.replace(/\/+$/, "")}${link}`
+  if (!link.startsWith("/")) {
+    return link
+  }
+  if (!storefrontUrl) {
+    return undefined
+  }
+  try {
+    const base = new URL(storefrontUrl)
+    if (base.protocol !== "https:" || base.username || base.password) {
+      return undefined
+    }
+    const prefix = base.pathname.replace(/\/+$/, "")
+    const path = link === prefix || link.startsWith(prefix + "/") ? link : prefix + link
+    const url = new URL(path, base.origin)
+    if (url.origin !== base.origin || (prefix && url.pathname !== prefix && !url.pathname.startsWith(prefix + "/"))) {
+      return undefined
+    }
+    return url.href
+  } catch {
+    return undefined
+  }
 }
 
+export type OrderTarget = "thank_you" | "order_status"
 export type Order = {
+  target: OrderTarget
   metafields: readonly MetafieldEntry[]
   /** Country codes from the order's shipping address, its billing address and checkout's localization, when known. */
   shippingCountry: string | undefined
@@ -119,11 +142,22 @@ export type BlockSignal = {
  */
 export function thankYouSignals(order: Order): BlockSignal[] {
   const { metafields, language, storefrontUrl, now } = order
-  const country = order.shippingCountry || order.billingCountry || order.checkoutCountry || ""
+  const normalize = (value: string | undefined) =>
+    value
+      ?.trim()
+      .toUpperCase()
+      .match(/^[A-Z]{2}$/)?.[0]
+  const shipping = normalize(order.shippingCountry)
+  const country = shipping || normalize(order.billingCountry) || normalize(order.checkoutCountry) || ""
   const signals = parseTrustSignals(shopJson(metafields, trustSignalsMetafield)) ?? []
-  const days = returnDays(shopJson(metafields, storeFactsMetafield), country)
+  const physicalPurchase = !!shipping && order.target === "thank_you"
+  const days = physicalPurchase ? returnDays(shopJson(metafields, storeFactsMetafield), country) : undefined
   const values = days === undefined ? {} : { return_days: String(days) }
-  return signalsFor(signals, "thank_you", { country, locale: language, now, values }).map((signal) => ({
+  return signalsFor(
+    signals.filter((signal) => physicalPurchase || signal.kind !== "returns"),
+    "thank_you",
+    { country, locale: language, now, values }
+  ).map((signal) => ({
     id: signal.id,
     icon: signal.icon === null ? null : checkoutIcons[signal.icon],
     text: signal.text,

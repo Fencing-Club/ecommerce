@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { jsonError } from "../shared/jsonSyntax"
+import { safeEvidence, scriptEvidence } from "../shared/pageMarkup"
 import { liveTheme, pageKind, pageResource, pageScripts, pageSummary } from "../shared/pageMarkup"
 
 const script = (body: unknown, attributes = "") =>
@@ -65,21 +66,21 @@ describe("finding where a script stops being JSON", () => {
 })
 
 describe("reading a page's scripts", () => {
-  it("tells the theme's, another app's and the embed's scripts apart", () => {
+  it("distinguishes unconfirmed scripts, marked app blocks and the embed", () => {
     const html = [
       script({ "@type": "Product", name: "Foil" }),
       "<!-- BEGIN app block: shopify://apps/judge-me-reviews/blocks/review_widget/61cc -->",
       "<div><!-- BEGIN app snippet: widget -->",
       script({ "@type": "Product", name: "Foil", aggregateRating: {} }),
       "<!-- END app snippet --></div><!-- END app block -->",
-      script({ "@type": "OnlineStore" }, ' id="merchant-kit-structured-data"'),
+      script({ "@type": "OnlineStore" }, ' id="store-schema-publisher" data-store-schema="store-facts-v1"'),
       script({ "@context": "https://schema.org", "@graph": [{ "@type": "WebSite" }, { "@type": "BreadcrumbList" }] })
     ].join("\n")
     expect(pageScripts(html).map(({ source, nodes }) => [source, nodes?.map((node) => node["@type"])])).toEqual([
-      [{ kind: "theme" }, ["Product"]],
+      [{ kind: "unknown" }, ["Product"]],
       [{ kind: "app", app: "judge-me-reviews" }, ["Product"]],
       [{ kind: "embed" }, ["OnlineStore"]],
-      [{ kind: "theme" }, ["WebSite", "BreadcrumbList"]]
+      [{ kind: "unknown" }, ["WebSite", "BreadcrumbList"]]
     ])
   })
 
@@ -135,4 +136,16 @@ describe("telling kinds of page apart", () => {
     expect(pageKind("/collections/blades/products/foil")).toBeUndefined()
     expect(pageKind("/cart")).toBeUndefined()
   })
+})
+
+it("removes URL secrets and access credentials from copied page evidence", () => {
+  expect(
+    safeEvidence('{"url":"https://user:hidden@test.example/path?secret=private","access_token":"sensitive"}')
+  ).toBe('{"url":"https://test.example/path","access_token":"[redacted]"}')
+})
+
+it("withholds review evidence and strips credentials from JSON escaped links", () => {
+  expect(scriptEvidence('{"reviewBody":"Private content"}')).toBe("[redacted]")
+  const input = JSON.stringify({ url: "https://user:private@shop.example/path?token=private" }).replaceAll("/", "\\/")
+  expect(JSON.parse(scriptEvidence(input))).toEqual({ url: "https://shop.example/path" })
 })

@@ -1,6 +1,9 @@
 // Shopify's side of the Worker: checking requests from the admin and through the app proxy, and keeping each shop's
 // expiring offline access token, which Shopify renews with a refresh token. See docs/sync-worker.md.
 import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
+import { appKey, type AppRegistration } from "./apps"
+import type { EmbeddingService, VectorStore } from "./blogWriter/embeddings"
+import { pauseInstallation, registerInstallation } from "./installation"
 
 /** The part of a Workers KV namespace the Worker uses. */
 export interface TokenStore {
@@ -10,6 +13,7 @@ export interface TokenStore {
   delete(key: string): Promise<void>
   list(options: {
     prefix: string
+    limit?: number
     cursor?: string
   }): Promise<{ keys: { name: string }[]; list_complete: boolean; cursor?: string }>
 }
@@ -30,7 +34,17 @@ export interface Database {
 
 /** The structured data checks' queue: each message carries a check on by a few pages. See docs/structured-data-issues.md. */
 export interface CheckQueue {
-  send(message: { shop: string; checkId: number }, options?: { delaySeconds?: number }): Promise<void>
+  send(
+    message: {
+      shop: string
+      checkId: number
+      alertRetry?: 0 | 1 | 2
+      /** A lost provider receipt requires a claim. A killed consumer might have stopped before claiming. */
+      resumeAlert?: true | "if-claimed"
+      alertScope?: { preferences?: string; recipient?: string }
+    },
+    options?: { delaySeconds?: number }
+  ): Promise<void>
 }
 
 /** A Workers rate limiting binding. */
@@ -39,28 +53,68 @@ export interface RateLimit {
 }
 
 export interface Env {
+  BLOG_CONTENT?: import("./blogWriter/storage").ContentBucket
+  BLOG_JOBS?: {
+    send(message: { installation: string; job: string }, options?: { delaySeconds: number }): Promise<void>
+    sendBatch?(messages: { body: { installation: string; job: string } }[]): Promise<void>
+  }
+  BLOG_SHOPS?: string
+  DATAFORSEO_API_KEY?: string
+  BLOG_SEARCH_MARKETS?: Record<string, unknown> | string
+  BLOG_SEARCH_OPPORTUNITIES?: Record<string, unknown>
+  FIRECRAWL_API_KEY?: string
+  BLOG_FEEDS?: string
+  BLOG_FETCH?: import("./blogWriter/archive").ArchiveQueue
+  BLOG_CLEAN?: import("./blogWriter/archive").ArchiveQueue
+  BLOG_EMBED?: import("./blogWriter/archive").ArchiveQueue
+  BLOG_AI?: EmbeddingService
+  BLOG_VECTORS?: VectorStore
+  BLOG_CLEAN_MODEL?: string
+  BLOG_CLEAN_DAILY_LIMIT?: string
+  BLOG_WRITES?: "draft" | "publish"
+  BLOG_MODELS?: { writer?: string; reviewer?: string; editor?: string }
+  BLOG_EVALUATIONS?: "on" | "off"
+  BLOG_MODEL_OPTIONS?: string
+  OPENROUTER_API_KEY?: string
+  LANGFUSE_PUBLIC_KEY?: string
+  LANGFUSE_SECRET_KEY?: string
   /** The embedded admin's built files. See docs/embedded-admin.md. */
   ASSETS: { fetch(request: Request): Promise<Response> }
   /**
-   * Each connected shop's tokens, under `shop:<domain>`, its crawler signatures, under `crawler:<domain>`, and Search
-   * Console's sign-ins in progress.
+   * Each connected shop's tokens, under the installation prefix, its crawler signatures, under `crawler:<domain>`, and
+   * Search Console's sign-ins in progress.
    */
   TOKENS: TokenStore
   /** Each shop's sending address, email templates, back-in-stock requests and structured data checks. See docs/database.md. */
   DATA: Database
   /** Caps how often one shopper can ask for alerts. */
   SIGNUP_LIMIT: RateLimit
+  /** Only explicit staff checks on public storefronts can use a fresh browser session. */
+  COVERAGE_BROWSER?: {
+    script(code: string, options: { library: "playwright"; timeout: number; keepAlive: number }): Promise<Response>
+  }
+  COVERAGE_LIMIT?: RateLimit
   /** Structured data checks, a few pages at a time. */
   CHECKS: CheckQueue
   SHOPIFY_CLIENT_ID: string
   SHOPIFY_CLIENT_SECRET: string
+  SHOPIFY_EVENT_SOURCE: string
+  /** Secret JSON registry of independently installed apps. app is resolved internally at ingress. */
+  SHOPIFY_APPS?: string
+  app?: Required<Pick<AppRegistration, "feature" | "origin" | "clientId" | "handle" | "proxyPath">>
   /** A Resend API key with full access, which sends email and adds and verifies each shop's sending domain. */
   RESEND_API_KEY: string
+  RESTOCK_DELIVERY_EVENTS?: string
+  RESEND_WEBHOOK_SECRET?: string
   /** The app's own address, which a shop's email comes from until the shop verifies a domain of its own. */
+  SERVICE_ORIGIN: string
   DEFAULT_SENDER: string
   /** The app's Google OAuth client, for Search Console. Its secret is a Worker secret. See docs/search-console.md. */
   GOOGLE_CLIENT_ID: string
   GOOGLE_CLIENT_SECRET: string
+  /** Separate project so that disconnecting one Google service cannot revoke the other. */
+  MERCHANT_CLIENT_ID?: string
+  MERCHANT_CLIENT_SECRET?: string
   /** Where Google's sign-in starts and comes back to: the Worker on a domain Better Apps owns, which the client lists. */
   GOOGLE_SIGN_IN_ORIGIN: string
   /** The SQS queue Shopify's events wait in. See docs/events.md. */
@@ -148,6 +202,7 @@ export const adminQuery =
   async (query, options) => {
     const response = await fetch(`https://${shop}/admin/api/${version}/graphql.json`, {
       method: "POST",
+      redirect: "manual",
       headers: { "content-type": "application/json", "x-shopify-access-token": token },
       body: JSON.stringify({ query, variables: options?.variables })
     })
@@ -161,6 +216,18 @@ export const adminQuery =
 export async function shopAdmin(env: Env, shop: string, version = adminApiVersion) {
   const token = await accessToken(env, shop)
   return token ? adminQuery(shop, token, version) : null
+}
+
+/** The shop never opened the app, so the Worker can't reach its Admin API. */
+export class NotConnectedError extends Error {}
+
+/** Use for operations that cannot proceed without an established installation. */
+export async function requireShopAdmin(env: Env, shop: string) {
+  const admin = await shopAdmin(env, shop)
+  if (!admin) {
+    throw new NotConnectedError(`${shop} never connected`)
+  }
+  return admin
 }
 
 /** Seconds of leeway when checking an ID token's times, for clocks that differ. */
@@ -209,6 +276,9 @@ export async function idTokenShop(token: string, env: Env, now = Date.now()): Pr
 
 /** A shop's offline access token and the refresh token that renews it, with when each expires, in milliseconds. */
 type StoredToken = {
+  connectedAt?: number
+  verifiedAt?: number
+  verifiedProof?: string
   accessToken: string
   accessTokenExpiresAt: number
   refreshToken: string
@@ -218,6 +288,9 @@ type StoredToken = {
 const isStoredToken = (value: unknown): value is StoredToken =>
   typeof value === "object" &&
   value !== null &&
+  (!("connectedAt" in value) || typeof value.connectedAt === "number") &&
+  (!("verifiedProof" in value) || typeof value.verifiedProof === "string") &&
+  (!("verifiedAt" in value) || typeof value.verifiedAt === "number") &&
   "accessToken" in value &&
   typeof value.accessToken === "string" &&
   "accessTokenExpiresAt" in value &&
@@ -246,21 +319,27 @@ const isTokenResponse = (value: unknown): value is TokenResponse =>
   "refresh_token_expires_in" in value &&
   typeof value.refresh_token_expires_in === "number"
 
-const tokenPrefix = "shop:"
-const tokenKey = (shop: string) => `${tokenPrefix}${shop}`
+const tokenPrefix = (env: Env) => appKey(env, "shop:")
+const tokenKey = (env: Env, shop: string) => tokenPrefix(env) + shop
 
 async function storedToken(env: Env, shop: string) {
-  const stored = await env.TOKENS.get(tokenKey(shop), "json")
+  const stored = await env.TOKENS.get(tokenKey(env, shop), "json")
   return isStoredToken(stored) ? stored : null
 }
 
-/** Asks Shopify's token endpoint for a shop's offline token, and keeps it. */
+/** Missing credentials and undated installations are not evidence of a reinstall. */
+export async function installedAfter(env: Env, shop: string, time: number) {
+  const connectedAt = (await storedToken(env, shop))?.connectedAt
+  return connectedAt !== undefined && connectedAt > time
+}
+
 /** Shopify turned down a token request: the ID token or refresh token it was given is no good. */
 class TokenRefusedError extends Error {}
 
 async function requestToken(env: Env, shop: string, params: Record<string, string>, now: number) {
   const response = await fetch(`https://${shop}/admin/oauth/access_token`, {
     method: "POST",
+    redirect: "manual",
     headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
     body: new URLSearchParams({ client_id: env.SHOPIFY_CLIENT_ID, client_secret: env.SHOPIFY_CLIENT_SECRET, ...params })
   })
@@ -277,7 +356,6 @@ async function requestToken(env: Env, shop: string, params: Record<string, strin
     refreshToken: body.refresh_token,
     refreshTokenExpiresAt: now + body.refresh_token_expires_in * 1000
   }
-  await env.TOKENS.put(tokenKey(shop), JSON.stringify(token))
   return token
 }
 
@@ -289,16 +367,120 @@ const reconnectWithin = 30 * day
 /** An access token this close to expiring is renewed before use. */
 const renewWithin = 60 * 1000
 
-/**
- * Swaps an admin ID token for the shop's expiring offline token, so the Worker can act for the shop when Shopify
- * reports a change. A shop whose refresh token has more than 30 days left keeps the token it has.
- */
-export async function connectShop(env: Env, shop: string, idToken: string, now = Date.now()) {
-  const stored = await storedToken(env, shop)
-  if (stored && stored.refreshTokenExpiresAt - now > reconnectWithin) {
-    return
+/** Probe only the installation, without asking for shop or staff data. Only a definitive rejection
+ * starts a new authorization. A transient API failure must not discard a working connection. */
+async function accepted(shop: string, token: string) {
+  const response = await fetch(`https://${shop}/admin/api/${adminApiVersion}/graphql.json`, {
+    method: "POST",
+    redirect: "manual",
+    headers: { "content-type": "application/json", "x-shopify-access-token": token },
+    body: JSON.stringify({ query: "query InstalledApp { currentAppInstallation { id } }" })
+  })
+  if (response.status === 401) {
+    return false
   }
-  await requestToken(
+  if (!response.ok) {
+    throw new Error("Cannot confirm app installation")
+  }
+  const body: { data?: { currentAppInstallation?: { id?: string } }; errors?: unknown[] } = await response.json()
+  if (body.errors?.length || !body.data?.currentAppInstallation?.id) {
+    throw new Error("Incomplete app installation check")
+  }
+  return true
+}
+
+const erasingKey = (env: Env, shop: string) => appKey(env, "erasing:" + shop)
+
+/** Ignore a late response from an earlier token request, including a failed refresh. */
+async function stillCurrent(env: Env, shop: string, expected: StoredToken | null) {
+  const current = await storedToken(env, shop)
+  return current?.refreshToken === expected?.refreshToken && current?.connectedAt === expected?.connectedAt
+}
+
+async function keep(env: Env, shop: string, expected: StoredToken | null, token: StoredToken) {
+  if ((await env.TOKENS.get(erasingKey(env, shop), "json")) || !(await stillCurrent(env, shop, expected))) {
+    return false
+  }
+  if (!expected && env.app) {
+    await registerInstallation(env, shop, env.app.clientId)
+  }
+  await env.TOKENS.put(tokenKey(env, shop), JSON.stringify(token))
+  return true
+}
+
+/** Cache a positive check for this exact signed admin token and credential only. A second
+ * staff member or a reopened app cannot inherit another session's authorization. */
+const confirmed = new Map<string, number>()
+const proofLifetime = 60_000
+function remember(proof: string, now: number) {
+  if (confirmed.size >= 512) {
+    const oldest = confirmed.keys().next()
+    if (!oldest.done) {
+      confirmed.delete(oldest.value)
+    }
+  }
+  confirmed.set(proof, now)
+}
+
+export async function connectShop(env: Env, shop: string, idToken: string, now = Date.now(), explicit = true) {
+  if (await env.TOKENS.get(erasingKey(env, shop), "json")) {
+    throw new Error("Shop cleanup in progress")
+  }
+  const proof = await signHex(env.SHOPIFY_CLIENT_SECRET, idToken)
+  let stored = await storedToken(env, shop)
+  let since = stored?.connectedAt
+  if (stored) {
+    const key = await signHex(proof, JSON.stringify([shop, stored.accessToken, stored.connectedAt]))
+    const verifiedAt = stored.verifiedProof === proof ? stored.verifiedAt : confirmed.get(key)
+    if (
+      !explicit &&
+      verifiedAt !== undefined &&
+      verifiedAt <= now &&
+      now - verifiedAt < proofLifetime &&
+      stored.accessTokenExpiresAt - now > renewWithin
+    ) {
+      return
+    }
+    const token = await accessToken(env, shop, now)
+    if (token) {
+      const current = await storedToken(env, shop)
+      if (current?.accessToken !== token || current.connectedAt !== stored.connectedAt) {
+        throw new Error("Authorization changed")
+      }
+      stored = current
+      if (await accepted(shop, token)) {
+        if (stored.refreshTokenExpiresAt - now > reconnectWithin) {
+          if (!stored.verifiedAt || now - stored.verifiedAt >= proofLifetime) {
+            if (!(await keep(env, shop, stored, { ...stored, verifiedAt: now, verifiedProof: proof }))) {
+              throw new Error("Authorization changed")
+            }
+          } else if (!(await stillCurrent(env, shop, stored))) {
+            throw new Error("Authorization changed")
+          }
+          remember(await signHex(proof, JSON.stringify([shop, token, stored.connectedAt])), now)
+          return
+        }
+      } else {
+        if (!(await stillCurrent(env, shop, stored))) {
+          throw new Error("Authorization changed")
+        }
+        await pauseInstallation(env, shop)
+        if (!(await stillCurrent(env, shop, stored))) {
+          throw new Error("Authorization changed")
+        }
+        await env.TOKENS.delete(tokenKey(env, shop))
+        stored = null
+        since = now
+      }
+    } else {
+      if (await storedToken(env, shop)) {
+        throw new Error("Authorization changed")
+      }
+      stored = null
+      since = now
+    }
+  }
+  const token = await requestToken(
     env,
     shop,
     {
@@ -310,13 +492,13 @@ export async function connectShop(env: Env, shop: string, idToken: string, now =
     },
     now
   )
+  if (
+    !(await keep(env, shop, stored, { ...token, connectedAt: since ?? now, verifiedAt: now, verifiedProof: proof }))
+  ) {
+    throw new Error("Shop authorization changed during connection")
+  }
 }
 
-/**
- * The shop's offline access token, renewed first when it has expired or nearly has, or null when the shop never
- * connected. Each renewal also brings a new refresh token, good for 90 days. When Shopify no longer takes the refresh
- * token, the Worker drops it and answers null, so the admin's next call connects the shop again.
- */
 export async function accessToken(env: Env, shop: string, now = Date.now()) {
   const stored = await storedToken(env, shop)
   if (!stored) {
@@ -325,32 +507,102 @@ export async function accessToken(env: Env, shop: string, now = Date.now()) {
   if (stored.accessTokenExpiresAt - now > renewWithin) {
     return stored.accessToken
   }
-  const renewed = await requestToken(
-    env,
-    shop,
-    { grant_type: "refresh_token", refresh_token: stored.refreshToken },
-    now
-  ).catch(async (error: unknown) => {
+  try {
+    const token = await requestToken(
+      env,
+      shop,
+      { grant_type: "refresh_token", refresh_token: stored.refreshToken },
+      now
+    )
+    if (!(await keep(env, shop, stored, { ...token, connectedAt: stored.connectedAt, verifiedAt: now }))) {
+      return null
+    }
+    return token.accessToken
+  } catch (error) {
     if (!(error instanceof TokenRefusedError)) {
       throw error
     }
-    await forgetShop(env, shop)
+    if (await stillCurrent(env, shop, stored)) {
+      await pauseInstallation(env, shop)
+      if (await stillCurrent(env, shop, stored)) {
+        await env.TOKENS.delete(tokenKey(env, shop))
+      }
+    }
     return null
-  })
-  return renewed?.accessToken ?? null
+  }
 }
 
-/** Drops a shop's tokens, as when it uninstalls the app. */
-export const forgetShop = (env: Env, shop: string) => env.TOKENS.delete(tokenKey(shop))
+/** Never run old operational work under a later connection. Customer privacy requests are handled separately. */
+export async function currentShopEvent(env: Env, shop: string, triggeredAt: number | undefined) {
+  const stored = await storedToken(env, shop)
+  if (!stored) {
+    return false
+  }
+  if (stored.connectedAt === undefined) {
+    return true
+  }
+  if (triggeredAt === undefined) {
+    throw new Error("Missing Shopify event time")
+  }
+  return triggeredAt >= stored.connectedAt
+}
+
+/** Privacy cleanup can be retried after provider errors. Keep a failed cleanup closed to reconnects. */
+export async function endInstallation(
+  env: Env,
+  shop: string,
+  triggeredAt: number | undefined,
+  erase?: () => Promise<void>
+) {
+  const stored = await storedToken(env, shop)
+  if (stored?.connectedAt) {
+    if (triggeredAt === undefined) {
+      throw new Error("Missing Shopify event time")
+    }
+    if (triggeredAt < stored.connectedAt) {
+      if (erase) {
+        console.warn("Stale shop redaction needs review for pre-installation records")
+      }
+      return
+    }
+  }
+  if (erase) {
+    await env.TOKENS.put(erasingKey(env, shop), "true", { expirationTtl: 3600 })
+  }
+  if (!(await stillCurrent(env, shop, stored))) {
+    if (erase) {
+      await env.TOKENS.delete(erasingKey(env, shop))
+    }
+    return
+  }
+  if (stored) {
+    await env.TOKENS.delete(tokenKey(env, shop))
+  }
+  await pauseInstallation(env, shop)
+  if (erase) {
+    await erase()
+    await env.TOKENS.delete(erasingKey(env, shop))
+  }
+}
+
+/** Read only as many connected shops as a scheduled pass can serve. Never persist access tokens with the cursor. */
+export async function connectedShopPage(env: Env, cursor?: string, limit?: number) {
+  const page = await env.TOKENS.list({ prefix: tokenPrefix(env), cursor, limit })
+  const next = page.list_complete ? undefined : page.cursor
+  if (!page.list_complete && (!next || next === cursor)) {
+    throw new Error("Missing or repeated shop cursor")
+  }
+  return { shops: page.keys.map(({ name }) => name.slice(tokenPrefix(env).length)), next }
+}
 
 /** Every shop that has connected. */
 export async function connectedShops(env: Env) {
   const shops: string[] = []
   let cursor: string | undefined
   do {
-    const page = await env.TOKENS.list({ prefix: tokenPrefix, cursor })
-    shops.push(...page.keys.map(({ name }) => name.slice(tokenPrefix.length)))
-    cursor = page.list_complete ? undefined : page.cursor
+    const page = await connectedShopPage(env, cursor)
+    shops.push(...page.shops)
+    cursor = page.next
   } while (cursor)
   return shops
 }

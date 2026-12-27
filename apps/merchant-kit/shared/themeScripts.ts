@@ -1,10 +1,11 @@
+import { position } from "./jsonSyntax"
+import { parseThemeJson, type ThemeFile } from "./themeFiles"
 /**
  * Which theme file wrote a JSON-LD script a page sent, and which of its lines wrote a line of that script. A check
  * matches each of the theme's scripts to the Liquid behind it, and View code shows that Liquid beside what the page
  * sent. See docs/structured-data-issues.md#theme-files.
  */
-import { position } from "./jsonSyntax"
-import { parseThemeJson, type ThemeFile } from "./themeFiles"
+import { isObject } from "./valueGuards"
 
 /** A JSON-LD script as a theme file writes it: the file, the line its body starts on, its body, and its lines. */
 export type LiquidScript = { file: string; line: number; body: string; lines: string[] }
@@ -108,15 +109,18 @@ export function writingScript(
 ): LiquidScript | undefined {
   const scored = scripts
     .map((script) => ({ script, score: scriptMatch(sent, script) }))
-    .filter(({ score }) => score > 0)
+    // Both diagnostics and the live editor link require strong evidence. A filter alone scores only 0.5.
+    .filter(({ score }) => score >= 1.75)
   const best = Math.max(...scored.map(({ score }) => score))
   const top = scored.filter(({ score }) => score === best).map(({ script }) => script)
-  return top.find(({ file }) => sections.has(sectionName(file) ?? "")) ?? top[0]
+  const matches = top.filter(({ file }) => sections.has(sectionName(file) ?? ""))
+  if (matches.length === 1) {
+    return matches[0]
+  }
+  return top.length === 1 ? top[0] : undefined
 }
 
 const sectionName = (file: string) => /^sections\/(.+)\.liquid$/.exec(file)?.[1]
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
 
 /** The section types each section key has, across the theme's JSON templates and section groups. */
 export function sectionTypes(files: readonly ThemeFile[]): Map<string, Set<string>> {
@@ -126,9 +130,9 @@ export function sectionTypes(files: readonly ThemeFile[]): Map<string, Set<strin
       continue
     }
     const json = parseThemeJson(content)
-    const sections = isRecord(json) && isRecord(json.sections) ? json.sections : {}
+    const sections = isObject(json) && isObject(json.sections) ? json.sections : {}
     for (const [key, section] of Object.entries(sections)) {
-      if (isRecord(section) && typeof section.type === "string") {
+      if (isObject(section) && typeof section.type === "string") {
         types.set(key, new Set([...(types.get(key) ?? []), section.type]))
       }
     }

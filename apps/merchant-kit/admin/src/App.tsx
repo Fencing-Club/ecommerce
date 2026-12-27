@@ -1,15 +1,8 @@
 import type { ComponentType } from "preact"
 import type { AdminApi } from "./adminApi"
-import { EmailEditor } from "./emails/EmailEditor"
+import { deferredPage } from "./deferredPage"
 import { OffersPage } from "./offers/OffersPage"
-import { RestockPage } from "./restock/RestockPage"
-import { RewardsPage } from "./rewards/RewardsPage"
 import { matchPath, type Params, usePath } from "./router"
-import { SettingsPage } from "./settings/SettingsPage"
-import { IssuesPage } from "./structured-data/issues/IssuesPage"
-import { StructuredDataPage } from "./structured-data/StructuredDataPage"
-import { TrustSignalsPage } from "./trustSignals/TrustSignalsPage"
-import { VacationPage } from "./vacation/VacationPage"
 
 type Page = {
   /** The page's path under the app. A part such as `:kind` takes any value, which the page gets in `params`. */
@@ -26,34 +19,95 @@ type Page = {
  */
 export const pages: readonly Page[] = [
   { path: "/", nav: "offers", Page: OffersPage },
-  { path: "/rewards", nav: "rewards", Page: RewardsPage },
-  { path: "/back-in-stock", nav: "restock", Page: RestockPage },
-  { path: "/vacation", nav: "vacation", Page: VacationPage },
-  { path: "/emails/:kind", Page: EmailEditor },
-  { path: "/structured-data", nav: "structuredData", Page: StructuredDataPage },
-  { path: "/structured-data/issues", Page: IssuesPage },
-  { path: "/trust-signals", nav: "trustSignals", Page: TrustSignalsPage },
-  { path: "/settings", nav: "settings", Page: SettingsPage }
+  {
+    path: "/order-merge",
+    nav: "orderMerge",
+    Page: deferredPage(() => import("./orderMerge/OrderMergePage").then((m) => m.OrderMergePage))
+  },
+  {
+    path: "/rewards",
+    nav: "rewards",
+    Page: deferredPage(() => import("./rewards/RewardsPage").then((module) => module.RewardsPage))
+  },
+  {
+    path: "/back-in-stock",
+    nav: "restock",
+    Page: deferredPage(() => import("./restock/RestockPage").then((module) => module.RestockPage))
+  },
+  {
+    path: "/vacation",
+    nav: "vacation",
+    Page: deferredPage(() => import("./vacation/VacationPage").then((module) => module.VacationPage))
+  },
+  {
+    path: "/emails/:kind",
+    Page: deferredPage(() => import("./emails/EmailEditor").then((module) => module.EmailEditor))
+  },
+  {
+    path: "/structured-data",
+    nav: "structuredData",
+    Page: deferredPage(() => import("./structured-data/StructuredDataPage").then((module) => module.StructuredDataPage))
+  },
+  {
+    path: "/structured-data/issues",
+    Page: deferredPage(() => import("./structured-data/issues/IssuesPage").then((module) => module.IssuesPage))
+  },
+  {
+    path: "/trust-signals",
+    nav: "trustSignals",
+    Page: deferredPage(() => import("./trustSignals/TrustSignalsPage").then((module) => module.TrustSignalsPage))
+  },
+  {
+    path: "/blog-writer",
+    nav: "blogWriter",
+    Page: deferredPage(() => import("./blogWriter/BlogWriterPage").then((module) => module.BlogWriterPage))
+  },
+  {
+    path: "/settings",
+    nav: "settings",
+    Page: deferredPage(() => import("./settings/SettingsPage").then((module) => module.SettingsPage))
+  }
 ]
 
 /** The page at a path, with its parts by name. A path the app doesn't have shows its home. */
-function pageAt(path: string) {
-  for (const page of pages) {
+function listingPages(feature?: string | null) {
+  if (!feature) {
+    return pages
+  }
+  const home = feature === "offers" ? "/" : "/" + feature
+  const email = ["order-merge", "vacation", "back-in-stock"].includes(feature)
+  return pages.filter(
+    ({ path }) =>
+      path === home ||
+      path.startsWith(home + "/") ||
+      (path === "/settings" && (email || feature === "structured-data")) ||
+      (email && path === "/emails/:kind")
+  )
+}
+
+function pageAt(path: string, available: readonly Page[], feature?: string | null) {
+  for (const page of available) {
     const params = matchPath(page.path, path)
-    if (params) {
+    if (params && (!feature || !params.kind || params.kind === feature)) {
       return { page, params }
     }
   }
-  return { page: pages[0], params: {} }
+  return { page: available[0], params: {} }
 }
 
 export function App({ api }: { api: AdminApi }) {
-  const path = usePath()
-  const { page, params } = pageAt(path)
+  const path = usePath(api.saveBar)
+  const feature =
+    typeof document === "undefined" ? null : document.querySelector('meta[name="app-feature"]')?.getAttribute("content")
+  const available = listingPages(feature)
+  const { page, params } = pageAt(path, available, feature)
+  if (!page) {
+    return null
+  }
   return (
     <>
       <s-app-nav>
-        {pages.flatMap(({ path, nav }) =>
+        {available.flatMap(({ path, nav }) =>
           nav
             ? [
                 <s-link key={path} href={path}>

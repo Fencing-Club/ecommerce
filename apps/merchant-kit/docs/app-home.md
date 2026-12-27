@@ -1,43 +1,52 @@
-# The Offers page
+# Bundle and save
 
-The app's home page in the admin, under **Apps > Merchant Kit**, lists every Bundle and save offer. It's the first
-page of [the embedded admin](embedded-admin.md), in `admin/src/offers/`.
+Open **Apps > Merchant Kit > Bundle and save**. **Create offer** opens Shopify’s automatic discount form. Select an
+offer to edit its dates, combinations, packs, and eligible products. Shopify saves the form and its
+[settings panel](offers.md) together. If the embedded form is unavailable, open **All discounts**.
 
-## What it shows
+Select **Offers** or **Check a product** below the page title. When the buttons don’t fit, choose a section from
+the **Bundle and save** menu. Returning to **Offers** keeps your search, status filter and page.
 
-- A summary: active and scheduled offers, which filter the table, how many times the offers were used, and how many
-  of Shopify's 25 active automatic discounts the store uses. Each offer is one.
-- The offers, newest first, with their status, packs, what they cover, dates and use. Under the packs, a line says how
-  items count toward them; under what an offer covers, how many products that is, for active and scheduled offers, or
-  **Covers no products** when exclusions leave none.
-  Search matches every word of an offer's title in any order, and the status menu narrows the list. An offer whose
-  settings the app can't read shows **Needs setup**.
-- **Check a product**: pick a product to see the offer its page shows, what each pack costs at its lowest price, and
-  any other offer that also covers it.
-- Packs read as "10% off 3+", or "$2.00 off each at 5+" for a fixed amount, in the store's currency.
+## Find an offer
 
-## Banners
+Select the active or scheduled total to filter the list. Search matches every word in an offer’s title in any order.
+The status filter also finds expired offers and offers that need setup. The newest offer comes first. Each row lists
+its scope, packs, counting rule, dates in store time, and usage. Usage can lag orders. Shopify’s 25 active automatic
+discounts include other apps and Shopify discounts.
 
-The page shows the first of these that applies:
+The status badge shows **Active**, **Scheduled**, **Expired** or **Needs setup**. Open an offer marked **Needs setup**
+to review its settings. If offers may have changed, select **Reload offers** before making another change.
+Shopify shows a critical banner if the list or product check fails to load.
 
-1. The storefront copy couldn't be updated, with **Try again**.
-2. The store has reached, or is near, the limit of 25 active automatic discounts.
+Use the row menu to activate, deactivate, or delete an offer. Activation starts the discount immediately. Deletion
+asks for confirmation. If Shopify cannot confirm a change, reload the list before acting again.
 
-Below it, these can show too:
+## Check a product
 
-- **Products in more than one offer**, with **Choose offers**. The dialog asks, for each set of offers that share
-  products, which offer keeps them, with each offer's status, dates and packs. It starts with the active offer product
-  pages show, and lists what each change does before saving, such as "Bulk Volume Discount will exclude the Branded
-  Products collection." After a save, **Undo** in the toast puts the offers back. See
-  [offers that overlap](offers.md#offers-that-overlap).
-- **Offers that don't combine with shipping discounts**, while the store has an active shipping discount. Checkout
-  can't give such an offer and, say, free shipping on one order. The banner links each offer, whose Combinations
-  setting allows it.
+Search for a product to estimate prices using its lowest variant price. **Choose a variant** opens Shopify’s picker
+for the exact price and available online quantity. Untracked stock or continued selling has no hard stock limit.
+Use **View product** beside the product details to open its public page when available. If a variant check
+fails, **Try again** checks the same variant. Enter a whole number from 1 to 999,999 to see the current pack
+and the next threshold. A stock warning leaves the estimate visible. The estimate assumes one item type, before tax or
+other discounts. It uses store currency. Cart contents, local prices, rounding, eligibility, and other discounts can
+change checkout totals.
 
-## Actions
+## Review store checks
 
-- **Create offer** and an offer's title open Shopify's own discount form in place, with the settings panel. After a
-  save, the page waits until Shopify lists the change, which can take a few seconds, then shows it.
-- An offer's menu activates, deactivates or deletes it. Deleting asks first.
-
-The page rebuilds [the storefront copy](storefront-copy.md) each time it loads and after each action.
+- Review missing theme support, unavailable checks, and conflicts with Rewards. A Rewards gift is a product discount.
+  Under **Affected offers**, select an offer to edit it. Expand the list if more than three offers are affected.
+  Select **Review Rewards** and check **Combinations** on both discounts. Gift lines never increase a pack count. Shipping conflicts are shown
+  separately.
+- Theme detection checks the published theme’s product templates for an enabled [app block](bundle-storefront.md)
+  or an active native module. Check each assigned template. Open the editor to preview a listed product and
+  add the block to a compatible section or an Apps section. A template match can’t confirm the shopper’s
+  selected variant, conditional visibility or quantity linkage. Confirm the product page and checkout.
+  Without an Online Store or a published product, a public preview may be unavailable.
+- Product coverage loads after offers. At 2,000 products, the app stops the scan and disables automatic overlap fixes.
+  The product check reads all the selected product’s collection pages separately.
+- For [overlapping offers](offers.md#offers-that-overlap), choose which keeps each shared group. The change persists
+  beyond the overlap dates. Confirm the listed exclusions. Each save updates at most 25 offers together. Shopify
+  checks the saved version on both save and **Undo**. Before saving, the app also checks the offers keeping the
+  products. Reload if someone edited the offers or a change failed.
+- If storefront updates fail, retry. The [storefront copy](storefront-copy.md) is separate from checkout. The
+  [sync Worker](sync-worker.md) also refreshes it after discount events and daily. No customer messages are sent.

@@ -3,17 +3,18 @@
   gift choice under the cart's items, and keeps gift lines in step with the cart. A cart inside data-rewards-theme,
   where a theme draws Rewards itself, gets nothing from it. See docs/rewards-storefront.md.
 {% endcomment %}
-{%- render 'rewards-data' -%}
+{%- render 'rewards-data', proxy_path: block.settings.proxy_path -%}
 {%- capture style -%}{%- render 'rewards-style', settings: block.settings -%}{%- endcapture -%}
 <script type="application/json" data-mk-rewards-embed>
   {
     "drawer": {{ block.settings.drawer | json }},
     "page": {{ block.settings.page | json }},
-    "style": {{ style | json }},
+    "style": {{ style | strip_html | strip | json }},
     "drawers": "cart-drawer-component, cart-drawer, #CartDrawer, .cart-drawer, [data-cart-drawer]",
     "items": "cart-items-component, cart-drawer-items, cart-items, .cart-items, [data-cart-items], form[action$='/cart']"
   }
 </script>
+<script src="{{ 'rewards-embed.js' | asset_url }}" defer></script>
 
 {% schema %}
 {
@@ -22,6 +23,7 @@
   "javascript": "rewards.js",
   "stylesheet": "rewards.css",
   "settings": [
+    { "type": "text", "id": "proxy_path", "label": "t:blocks.restock.path", "default": "/apps/merchant-kit", "info": "t:blocks.restock.path_help" },
     {
       "type": "paragraph",
       "content": "t:blocks.embed.help"

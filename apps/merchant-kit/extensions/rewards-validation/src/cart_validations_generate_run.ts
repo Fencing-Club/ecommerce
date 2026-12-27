@@ -1,4 +1,5 @@
 import {
+  productTier,
   countsTowardTiers,
   giftsFor,
   maxTiers,
@@ -17,9 +18,6 @@ import {
 
 type Cart = CartInput["cart"]
 type CartLine = Cart["lines"][number]
-
-/** A gift's cart line carries its tier's ID in the `_reward` line property. */
-const tierOf = (line: CartLine) => line.reward?.value ?? null
 
 const productOf = (line: CartLine) =>
   line.merchandise.__typename === "ProductVariant" ? line.merchandise.product : null
@@ -74,6 +72,15 @@ export function cartValidationsGenerateRun(input: CartInput): CartValidationsGen
     return { operations: [] }
   }
   const { cart } = input
+  const tierOf = (line: CartLine) =>
+    productTier(
+      config.tiers,
+      line.reward?.value,
+      line.merchandise.__typename === "ProductVariant" ? line.merchandise.id : null
+    )
+  const inactive = config.tiers
+    .filter((tier) => tier.inactive?.length)
+    .map((tier) => ({ ...tier, products: tier.inactive ?? [] }))
   const tags = cart.buyerIdentity?.customer?.tagged ?? []
   const giftsEarned = giftsFor(config, tags) && input.shop.localTime.inDates
   const rate = Number(input.presentmentCurrencyRate)
@@ -88,34 +95,45 @@ export function cartValidationsGenerateRun(input: CartInput): CartValidationsGen
   const errors: ValidationError[] = []
   const stop = (message: string) => errors.push({ message, target: "$.cart" })
 
+  const claimed = new Set<string>()
+  const duplicate = () => stop("Choose one gift per tier. Return to your cart and remove the extra gift.")
   for (const line of cart.lines) {
     const tierId = tierOf(line)
     if (tierId === null) {
+      if (
+        inactive.length &&
+        line.merchandise.__typename === "ProductVariant" &&
+        productTier(inactive, line.reward?.value, line.merchandise.id)
+      ) {
+        stop(noLonger(giftName(line)))
+      }
       continue
     }
     // The Rewards discount checks the dates and the customer rule too, but saying so here names the real reason.
     const tier = config.tiers.find(({ id }) => id === tierId)
     const name = giftName(line)
-    const isOffered =
-      tier !== undefined &&
-      line.merchandise.__typename === "ProductVariant" &&
-      tier.variantIds.includes(line.merchandise.id)
-    if (!isOffered || !earns(tier)) {
+    if (!tier || !earns(tier)) {
       stop(noLonger(name))
+    } else if (claimed.has(tierId)) {
+      duplicate()
     } else if (line.quantity > 1) {
       stop(`Change the quantity of ${name} to 1 to check out.`)
     } else if (lineDiscount(line) < toCents(line.cost.subtotalAmount.amount)) {
       stop(`Your discount code doesn't combine with ${name}. Remove the gift or the code to check out.`)
+    } else {
+      claimed.add(tierId)
     }
   }
 
   config.tiers.slice(0, maxTiers).forEach((tier, index) => {
     const chosen = customGiftAt(cart, index)
-    if (chosen === null) {
+    if (chosen === null || (!tier.customGifts.includes(chosen) && !tier.inactiveCustom?.includes(chosen))) {
       return
     }
     if (!tier.customGifts.includes(chosen) || !earns(tier)) {
-      stop(noLonger(theGift(chosen)))
+      stop(noLonger("your chosen gift"))
+    } else if (claimed.has(tier.id)) {
+      duplicate()
     }
   })
 

@@ -2,18 +2,22 @@
 // preview, a test send, and a way back to the app's default. Every email the app sends uses it; emailKinds.ts lists
 // them. The design is the Email template editor area of the Merchant Kit Pen page. See docs/emails.md.
 import "./emailEditor.css"
-import { useEffect, useRef, useState } from "preact/hooks"
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks"
+import { readableColors, readEmailColors } from "../../../shared/emailColors"
 import { type TemplatePart, type TemplateProblem, variableName } from "../../../shared/emailKinds"
-import type { Translate } from "../../../shared/PackPriceTable"
+import type { Translate } from "../../../shared/translate"
 import type { AdminApi } from "../adminApi"
 import type { Params } from "../router"
 import { SaveBar } from "../SaveBar"
+import { SectionSwitcher } from "../SectionSwitcher"
 import { useMediaQuery } from "../useMediaQuery"
 import { WorkerError } from "../workerApi"
+import { EmailColorsCard } from "./EmailColorsCard"
 import { type EditorKind, findEmailKind, variableInsert } from "./emailKinds"
 import { type Device, EmailPreview } from "./EmailPreview"
 import {
   type EmailTemplate,
+  type LoadedTemplate,
   loadRecent,
   loadTemplate,
   previewTemplate,
@@ -24,9 +28,9 @@ import {
   TemplateChangedError,
   TemplateProblemsError
 } from "./emailsApi"
+import { MergeTemplatePicker } from "./MergeTemplatePicker"
 import { sameTemplate } from "./preview"
 import { problemIn, problemMessage } from "./problems"
-import { SegmentedTabs, tabId, tabPanelId } from "./SegmentedTabs"
 import type { EditorHandle, TemplateCodeEditor } from "./TemplateCodeEditor"
 import { VariablesCard } from "./VariablesCard"
 
@@ -37,7 +41,8 @@ const ids = {
   bodyLabel: "email-body-label",
   bodyHelp: "email-body-help",
   bodyError: "email-body-error",
-  tabs: "email-editor-view"
+  editPanel: "email-editor-view-edit-panel",
+  previewPanel: "email-editor-view-preview-panel"
 }
 /** Where the editor and preview sit side by side; emailEditor.css lays them out at the same width. */
 const wideEditor = "(min-width: 960px)"
@@ -54,6 +59,8 @@ type Loaded = {
   custom: boolean
   /** When the shop saved the version a save replaces: the one loaded, or a later one a save ran into. */
   updatedAt: number | null
+  brandStatus?: LoadedTemplate["brandStatus"]
+  starters?: EmailTemplate[]
   defaultTemplate: EmailTemplate
 }
 
@@ -76,6 +83,7 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
   const wide = useMediaQuery(wideEditor)
   const [loaded, setLoaded] = useState<Loaded>()
   const [loadFailed, setLoadFailed] = useState(false)
+  const [previous, remember] = useState<EmailTemplate>()
   const [draft, setDraft] = useState<EmailTemplate>({ subject: "", html: "" })
   const [problems, setProblems] = useState<readonly TemplateProblem[]>([])
   const [rendered, setRendered] = useState<Rendered>()
@@ -101,7 +109,32 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
   const problemTimerRef = useRef<ReturnType<typeof setTimeout>>()
 
   const dirty = loaded !== undefined && !sameTemplate(draft, loaded.saved)
+  const colors = readEmailColors(draft.html)
+  const lowContrast = !!colors && (!readableColors(colors.light) || !readableColors(colors.dark))
   const ready = loaded !== undefined
+  const switcher = useRef<HTMLDivElement>(null)
+
+  // Keep the editor's panel shortcuts on the buttons only. The compact picker handles its own keys.
+  useLayoutEffect(() => {
+    const buttons = switcher.current?.querySelectorAll("s-button")
+    if (!buttons) {
+      return
+    }
+    const move = (event: KeyboardEvent) => {
+      const other = event.currentTarget === buttons[0] ? 1 : 0
+      const next = { Home: 0, End: 1, ArrowLeft: other, ArrowRight: other }[event.key]
+      if (next !== undefined) {
+        event.preventDefault()
+        buttons[next]?.focus()
+        setView(next === 0 ? "edit" : "preview")
+      }
+    }
+    buttons.forEach((button, index) => {
+      button.setAttribute("aria-controls", index === 0 ? ids.editPanel : ids.previewPanel)
+      button.addEventListener("keydown", move)
+    })
+    return () => buttons.forEach((button) => button.removeEventListener("keydown", move))
+  }, [wide, ready])
 
   // The code editor is most of the page's script, so it loads apart from the rest of the app.
   useEffect(() => {
@@ -118,6 +151,8 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
             saved: answer.template,
             custom: answer.custom,
             updatedAt: answer.updatedAt,
+            starters: answer.starters,
+            brandStatus: answer.brandStatus,
             defaultTemplate: answer.default
           })
           setDraft(answer.template)
@@ -142,15 +177,6 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
     }
   }, [api, kind.kind])
 
-  // The admin's save bar shows while the draft differs from what's saved, and asks before staff leave with it.
-  useEffect(() => {
-    if (dirty) {
-      api.saveBar.show(saveBarId)
-    } else {
-      api.saveBar.hide(saveBarId)
-    }
-  }, [api, dirty])
-  useEffect(() => () => api.saveBar.hide(saveBarId), [api])
   useEffect(() => () => clearTimeout(problemTimerRef.current), [])
 
   function goToProblem(next: readonly TemplateProblem[]) {
@@ -225,13 +251,14 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
   }
 
   async function save() {
-    if (!loaded || saving) {
+    if (!loaded || saving || lowContrast) {
       return
     }
     setSaving(true)
     setSaveError(undefined)
     try {
       const answer = await saveTemplate(api, kind.kind, draft, loaded.updatedAt)
+      remember(undefined)
       setLoaded({ ...loaded, saved: draft, custom: answer.custom, updatedAt: answer.updatedAt })
       setProblems([])
     } catch (error) {
@@ -251,6 +278,7 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
 
   function discard() {
     if (loaded) {
+      remember(undefined)
       setDraft(loaded.saved)
       setProblems([])
       setSaveError(undefined)
@@ -261,6 +289,9 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
     if (!loaded) {
       return
     }
+    if (kind.kind === "order-merge") {
+      remember(draft)
+    }
     setDraft(loaded.defaultTemplate)
     setProblems([])
     setView("edit")
@@ -269,12 +300,12 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
   }
 
   async function sendTest() {
-    if (sendingTest) {
+    if (sendingTest || lowContrast || !rendered?.testRecipient) {
       return
     }
     setSendingTest(true)
     try {
-      const { to } = await sendTestEmail(api, kind.kind, draft, source)
+      const { to } = await sendTestEmail(api, kind.kind, draft, source, rendered.testRecipient)
       api.toast.show(t("emails.editor.test.sent", { email: to }))
     } catch (error) {
       if (error instanceof TemplateProblemsError) {
@@ -331,10 +362,23 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
   const subjectProblem = problemIn(problems, "subject")
   const bodyProblem = problemIn(problems, "html")
   const variables = kind.variables.map(({ expression }) => variableName(expression))
-  const showReset = loaded.custom && !sameTemplate(draft, loaded.defaultTemplate)
+  const showReset = (loaded.custom || kind.kind === "order-merge") && !sameTemplate(draft, loaded.defaultTemplate)
 
   const template = (
     <s-stack gap="base">
+      {/<img\b[^>]*\bsrc\s*=\s*["']?https?:|url\(\s*["']?https?:/i.test(draft.html) && (
+        <s-banner tone="warning" heading={t("emails.fixedImage")} />
+      )}
+      <EmailColorsCard
+        t={t}
+        brand={loaded.brandStatus}
+        html={draft.html}
+        original={loaded.defaultTemplate.html}
+        dark={dark}
+        onDark={setDark}
+        onChange={(html) => edit("html", html)}
+        disabled={saving}
+      />
       <s-section heading={t("emails.editor.template")}>
         <s-stack gap="base">
           <s-stack gap="small-300">
@@ -424,24 +468,91 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
       <s-badge slot="accessory" tone={loaded.custom ? "info" : "neutral"}>
         {t(loaded.custom ? "emails.status.custom" : "emails.status.default")}
       </s-badge>
-      {showReset ? (
-        <s-button slot="secondary-actions" onClick={resetToDefault}>
-          {t("emails.editor.reset.button")}
+      {loaded.starters && (
+        <MergeTemplatePicker
+          t={t}
+          templates={loaded.starters}
+          draft={draft}
+          busy={saving}
+          preview={(template, signal) => previewTemplate(api, kind.kind, template, "sample", signal)}
+          replace={(template) => {
+            remember(draft)
+            setDraft(template)
+            setProblems([])
+            setSaveError(undefined)
+            setView("edit")
+            setAnnouncement("Template applied to your draft.")
+          }}
+        />
+      )}
+      {previous && (
+        <s-button
+          slot="secondary-actions"
+          disabled={saving}
+          onClick={() => {
+            setDraft(previous)
+            remember(undefined)
+            setProblems([])
+            setSaveError(undefined)
+            setAnnouncement("Previous draft restored.")
+          }}
+        >
+          Undo replacement
         </s-button>
-      ) : null}
-      <s-button slot="secondary-actions" onClick={() => void sendTest()} loading={sendingTest}>
+      )}
+      {showReset &&
+        (kind.kind === "order-merge" ? (
+          <>
+            <s-button slot="secondary-actions" commandFor="reset-merge-email" disabled={saving}>
+              {t("emails.editor.reset.button")}
+            </s-button>
+            <s-modal id="reset-merge-email" heading="Reset the email draft?">
+              <s-paragraph>
+                The default subject and message will replace your draft. Your saved email stays in use until you save.
+                You can undo this change.
+              </s-paragraph>
+              <s-button slot="secondary-actions" commandFor="reset-merge-email" command="--hide">
+                Cancel
+              </s-button>
+              <s-button
+                slot="primary-action"
+                variant="primary"
+                commandFor="reset-merge-email"
+                command="--hide"
+                onClick={resetToDefault}
+              >
+                Reset draft
+              </s-button>
+            </s-modal>
+          </>
+        ) : (
+          <s-button slot="secondary-actions" onClick={resetToDefault}>
+            {t("emails.editor.reset.button")}
+          </s-button>
+        ))}
+      <s-button
+        slot="secondary-actions"
+        onClick={() => void sendTest()}
+        disabled={!rendered?.testRecipient || previewFailed || lowContrast}
+        loading={sendingTest}
+      >
         {t("emails.editor.test.button")}
       </s-button>
 
       <SaveBar
         id={saveBarId}
-        t={t}
+        api={api}
+        dirty={dirty}
+        disabled={lowContrast}
         saving={saving}
         onSave={() => void save()}
         onDiscard={discard}
         discardConfirmation
       />
 
+      {rendered?.testRecipient && (
+        <s-text color="subdued">{t("emails.editor.test.recipient", { email: rendered.testRecipient })}</s-text>
+      )}
       <div aria-live="polite" className="visually-hidden">
         {announcement}
       </div>
@@ -454,44 +565,34 @@ function Editor({ api, t, kind }: { api: AdminApi; t: Translate; kind: EditorKin
           </s-banner>
         ) : null}
 
-        {wide ? (
-          <div className="email-editor__columns">
-            {template}
-            <div className="email-editor__preview">{preview}</div>
-          </div>
-        ) : (
-          <s-stack gap="base">
-            <SegmentedTabs<View>
+        {!wide && (
+          <div ref={switcher}>
+            <SectionSwitcher<View>
               label={t("emails.editor.view.label")}
-              idPrefix={ids.tabs}
-              controlsPanels
-              fill
               selected={view}
-              onSelect={(next) => setView(next)}
-              tabs={[
+              selectedLabel={(section) => t("emails.editor.view.selected", { section })}
+              onSelect={setView}
+              options={[
                 { id: "edit", label: t("emails.editor.view.edit") },
                 { id: "preview", label: t("emails.editor.view.preview") }
               ]}
             />
-            {/* Both panels stay mounted, so the editors keep their cursors and history across tabs. */}
-            <div
-              role="tabpanel"
-              id={tabPanelId(ids.tabs, "edit")}
-              aria-labelledby={tabId(ids.tabs, "edit")}
-              hidden={view !== "edit"}
-            >
-              {template}
-            </div>
-            <div
-              role="tabpanel"
-              id={tabPanelId(ids.tabs, "preview")}
-              aria-labelledby={tabId(ids.tabs, "preview")}
-              hidden={view !== "preview"}
-            >
-              {preview}
-            </div>
-          </s-stack>
+          </div>
         )}
+        {/* Keep both editors mounted across view and viewport changes to preserve history and cursor position. */}
+        <div className="email-editor__columns">
+          <section id={ids.editPanel} aria-label={t("emails.editor.view.edit")} hidden={!wide && view !== "edit"}>
+            {template}
+          </section>
+          <section
+            id={ids.previewPanel}
+            className="email-editor__preview"
+            aria-label={t("emails.editor.view.preview")}
+            hidden={!wide && view !== "preview"}
+          >
+            {preview}
+          </section>
+        </div>
       </s-stack>
     </s-page>
   )
@@ -503,7 +604,7 @@ function FieldError({ id, message }: { id: string; message: string | undefined }
     <div id={id} aria-live="polite">
       {message ? (
         <s-stack direction="inline" alignItems="center" gap="small-300">
-          <s-icon type="alert-circle" tone="critical" size="small" />
+          <s-icon type="alert-circle" tone="critical" />
           <s-text tone="critical">{message}</s-text>
         </s-stack>
       ) : null}

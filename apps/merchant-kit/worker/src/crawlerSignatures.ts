@@ -4,6 +4,7 @@
 // Merchant Kit can't make one for is read unsigned. See docs/structured-data-issues.md.
 import { assertNoUserErrors, request } from "../../shared/adminApi"
 import { type Env, shopAdmin } from "./shopify"
+import { storefrontTimeout } from "./structuredDataResponse"
 
 /** Only Shopify's unstable Admin API has crawler signatures so far. */
 const signatureApiVersion = "unstable"
@@ -190,14 +191,16 @@ const isRedirect = (status: number) => [301, 302, 303, 307, 308].includes(status
 /**
  * Gets a storefront page, following its redirects one at a time, so each request carries the signature for its own
  * host: the myshopify address sends visitors to the store's own domain, which has a signature of its own. The answer's
- * `url` is the address it ended at.
+ * `url` is the address it ended at. Without `follow`, a redirect is the answer: a request with a store's password
+ * cookie must never carry it to another address.
  */
-export async function visit(url: string, headers: Record<string, string>, sign: Signer) {
+export async function visit(url: string, headers: Record<string, string>, sign: Signer, follow = true) {
+  const signal = AbortSignal.timeout(storefrontTimeout)
   let target = url
   for (let hops = 0; ; hops += 1) {
-    const response = await fetch(target, { headers: { ...headers, ...sign(target) }, redirect: "manual" })
+    const response = await fetch(target, { signal, headers: { ...headers, ...sign(target) }, redirect: "manual" })
     const location = response.headers.get("location")
-    if (!isRedirect(response.status) || !location || hops === maxRedirects) {
+    if (!follow || !isRedirect(response.status) || !location || hops === maxRedirects) {
       return response
     }
     target = new URL(location, target).href

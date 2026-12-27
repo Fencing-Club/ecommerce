@@ -1,7 +1,7 @@
 // The email editor's preview: the data it renders with, Desktop and Phone widths, dark mode, the inbox's From, To and
 // Subject, and the email itself in a sandboxed frame that grows with it. See docs/emails.md.
 import { useEffect, useRef, useState } from "preact/hooks"
-import type { Translate } from "../../../shared/PackPriceTable"
+import type { Translate } from "../../../shared/translate"
 import type { EditorKind } from "./emailKinds"
 import type { RecentSource, Rendered } from "./emailsApi"
 import { previewDocument } from "./preview"
@@ -35,7 +35,7 @@ type Props = {
 }
 
 /** The email in a frame as tall as its content. The frame runs no scripts; links open in a new tab. */
-function EmailFrame({ t, html, dark, capHeight }: Pick<Props, "t" | "dark" | "capHeight"> & { html: string }) {
+export function EmailFrame({ t, html, dark, capHeight }: Pick<Props, "t" | "dark" | "capHeight"> & { html: string }) {
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [height, setHeight] = useState(480)
 
@@ -134,16 +134,15 @@ export function EmailPreview(props: Props) {
             </s-select>
             <SegmentedTabs
               label={t("emails.editor.preview.size")}
-              idPrefix="email-preview-size"
               selected={device}
               onSelect={onDevice}
               tabs={[
                 {
                   id: "desktop",
                   label: t("emails.editor.preview.desktop"),
-                  icon: <s-icon type="desktop" size="small" />
+                  icon: "desktop"
                 },
-                { id: "phone", label: t("emails.editor.preview.phone"), icon: <s-icon type="mobile" size="small" /> }
+                { id: "phone", label: t("emails.editor.preview.phone"), icon: "mobile" }
               ]}
             />
             <s-press-button
@@ -158,7 +157,9 @@ export function EmailPreview(props: Props) {
 
       {paused ? (
         <s-box paddingInline="base" paddingBlockEnd="base">
-          <s-banner tone="warning">{t("emails.editor.preview.paused")}</s-banner>
+          <s-banner tone="warning">
+            {t(rendered ? "emails.editor.preview.paused" : "emails.editor.preview.correctDraft")}
+          </s-banner>
         </s-box>
       ) : null}
       {failed ? (
@@ -178,6 +179,8 @@ export function EmailPreview(props: Props) {
             <s-grid gridTemplateColumns="auto minmax(0, 1fr)" columnGap="large" rowGap="small-400">
               <s-text color="subdued">{t("emails.editor.preview.from")}</s-text>
               <s-text>{rendered.from}</s-text>
+              <s-text color="subdued">{t("settings.brand.reply")}</s-text>
+              <s-text>{rendered.replyTo || t("settings.delivery.senderReply")}</s-text>
               <s-text color="subdued">{t("emails.editor.preview.to")}</s-text>
               <s-text>{rendered.to}</s-text>
               <s-text color="subdued">{t("emails.editor.preview.subject")}</s-text>
@@ -188,7 +191,8 @@ export function EmailPreview(props: Props) {
             <EmailFrame t={t} html={rendered.html} dark={dark} capHeight={props.capHeight} />
           </div>
         </>
-      ) : (
+      ) : null}
+      {!rendered && !paused && !failed && (
         <s-box padding="large">
           <s-stack alignItems="center">
             <s-spinner accessibilityLabel={t("emails.editor.preview.loading")} />

@@ -1,3 +1,4 @@
+import { isObject, isStringList } from "./valueGuards"
 /**
  * What checkout reads for Rewards: the settings each of its three functions keeps in its `$app`
  * `rewards-configuration` metafield, and the rules they share. The Rewards page writes them from the Rewards settings
@@ -8,7 +9,7 @@
  * keys must match the variable names in each function's input query.
  */
 
-/** The tag a customer gets with their first gift order, when gifts are limited to one order per customer. */
+/** Default customer tag for gift recipients. Staff or Shopify Flow applies it. */
 export const rewardedTag = "Rewards gift"
 
 /**
@@ -53,7 +54,7 @@ export type CheckoutTier = {
   /** The tier's own customer rule, on top of the gifts' rule, or null. */
   customers: TagRule | null
   /** Its product gifts on offer now: none while it's outside its own dates. */
-  variantIds: string[]
+  products: { id: string; variantId: string }[]
 }
 
 /** What both gift functions read beyond their tiers. */
@@ -61,7 +62,7 @@ export type GiftCheckoutRules = {
   /** The gifts' customer rule: its match, or null for everyone, and its tags. */
   match: CustomerMatch | null
   customerTags: string[]
-  /** `Rewards gift` when gifts are limited to one order per customer, or none. */
+  /** The configured recipient tag when the exclusion is enabled, or none. */
   limitTags: string[]
   /** Every tag the rules name, for the customer's `hasTags`. An input query variable. */
   tags: string[]
@@ -74,7 +75,12 @@ export type GiftCheckoutRules = {
 export type RewardsDiscountConfig = GiftCheckoutRules & { tiers: CheckoutTier[] }
 
 /** A tier as the checkout rule needs it, with the custom gifts on offer and the cart attribute that holds one. */
-export type ValidationTier = CheckoutTier & { customGifts: string[]; attribute: string }
+export type ValidationTier = CheckoutTier & {
+  inactiveCustom?: string[]
+  inactive?: CheckoutTier["products"]
+  customGifts: string[]
+  attribute: string
+}
 
 /** The cart attribute variables the checkout rule's input query names, one per tier: `attribute1` to `attribute10`. */
 export type AttributeVariables = { [key: `attribute${number}`]: string | null }
@@ -129,30 +135,31 @@ export const countsTowardTiers = (counting: Counting, product: LineProduct) =>
 export const tierCents = (tier: CheckoutTier, currency: string, rate: number) =>
   Object.hasOwn(tier.amounts, currency) ? toCents(tier.amounts[currency]) : toCents(tier.minimum, rate)
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
-
-const isStringList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === "string")
-
 const isMatch = (value: unknown): value is CustomerMatch => value === "any" || value === "none"
 
 const isTagRule = (value: unknown): value is TagRule | null =>
-  value === null || (isRecord(value) && isMatch(value.match) && isStringList(value.tags))
+  value === null || (isObject(value) && isMatch(value.match) && isStringList(value.tags))
 
 const isAmounts = (value: unknown): value is Record<string, number> =>
-  isRecord(value) && Object.values(value).every((amount) => typeof amount === "number" && amount > 0)
+  isObject(value) && Object.values(value).every((amount) => typeof amount === "number" && amount > 0)
 
 const isCheckoutTier = (value: unknown): value is CheckoutTier =>
-  isRecord(value) &&
+  isObject(value) &&
   typeof value.id === "string" &&
   typeof value.minimum === "number" &&
   value.minimum > 0 &&
   isAmounts(value.amounts) &&
   isTagRule(value.customers) &&
-  isStringList(value.variantIds)
+  Array.isArray(value.products) &&
+  value.products.every(
+    (product) => isObject(product) && typeof product.id === "string" && typeof product.variantId === "string"
+  )
 
 const isValidationTier = (value: unknown): value is ValidationTier =>
   isCheckoutTier(value) &&
+  (Reflect.get(value, "inactive") === undefined ||
+    isCheckoutTier({ ...value, products: Reflect.get(value, "inactive") })) &&
+  (Reflect.get(value, "inactiveCustom") === undefined || isStringList(Reflect.get(value, "inactiveCustom"))) &&
   isStringList(Reflect.get(value, "customGifts")) &&
   typeof Reflect.get(value, "attribute") === "string"
 
@@ -174,7 +181,7 @@ function parseRules(value: Record<string, unknown>): GiftCheckoutRules | null {
 
 /** The Rewards discount's settings, or null when they're missing or invalid, so it gives nothing. */
 export function parseDiscountConfig(value: unknown): RewardsDiscountConfig | null {
-  if (!isRecord(value) || !Array.isArray(value.tiers) || !value.tiers.every(isCheckoutTier)) {
+  if (!isObject(value) || !Array.isArray(value.tiers) || !value.tiers.every(isCheckoutTier)) {
     return null
   }
   const rules = parseRules(value)
@@ -185,17 +192,46 @@ export function parseDiscountConfig(value: unknown): RewardsDiscountConfig | nul
 export function parseValidationConfig(
   value: unknown
 ): (GiftCheckoutRules & Pick<RewardsValidationConfig, "tiers">) | null {
-  if (!isRecord(value) || !Array.isArray(value.tiers) || !value.tiers.every(isValidationTier)) {
+  if (!isObject(value) || !Array.isArray(value.tiers) || !value.tiers.every(isValidationTier)) {
     return null
   }
   const rules = parseRules(value)
   return rules && { ...rules, tiers: value.tiers }
 }
 
-/** Free shipping's customer rule, or null when it's missing or invalid, so it hides nothing. */
-export function parseDeliveryConfig(value: unknown): Pick<RewardsDeliveryConfig, "rateName" | "match"> | null {
-  if (!isRecord(value) || typeof value.rateName !== "string" || value.rateName === "" || !isMatch(value.match)) {
+/** A marker alone grants nothing. Match the exact choice and merchandise against app-owned configuration. */
+export function productTier(tiers: CheckoutTier[], marker: string | null | undefined, variant: string | null) {
+  if (!marker || !variant) {
     return null
   }
-  return { rateName: value.rateName, match: value.match }
+  return (
+    tiers.find((tier) =>
+      tier.products.some((product) => product.variantId === variant && marker === `${tier.id}:${product.id}`)
+    )?.id ?? null
+  )
+}
+
+export function bundleGift(settings: unknown, marker: string | null | undefined, variant: string) {
+  if (
+    !marker ||
+    !isObject(settings) ||
+    !isObject(settings.gifts) ||
+    settings.gifts.on !== true ||
+    !Array.isArray(settings.gifts.tiers)
+  ) {
+    return false
+  }
+  return settings.gifts.tiers.some(
+    (tier: unknown) =>
+      isObject(tier) &&
+      Array.isArray(tier.gifts) &&
+      tier.gifts.some(
+        (gift: unknown) =>
+          isObject(gift) &&
+          gift.type === "product" &&
+          gift.on === true &&
+          gift.variantId === variant &&
+          marker === `${tier.id}:${gift.id}`
+      )
+  )
 }

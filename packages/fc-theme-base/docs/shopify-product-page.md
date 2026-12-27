@@ -109,8 +109,12 @@ with nothing to show, such as a module the product doesn't use or an empty subti
 - Back in stock: while the chosen variant is sold out, `snippets/product-restock.liquid` shows the Pen's back-in-stock
   form under the buy row: a heading naming the size, one line on what we send, then the email field and Notify me.
   `assets/product-restock.js` signs the email up with Merchant Kit through its app proxy, `/apps/merchant-kit/restock`
-  on the store's own domain, and Merchant Kit sends the email when the variant is back. The section's **Show the
-  back-in-stock form** setting turns it on.
+  on the store's own domain. It includes the selected storefront country so Merchant Kit can check stock at the
+  assigned location before sending an alert. The section's **Show the
+  back-in-stock form** setting turns it on. The section declares the setting and buy block with
+  `data-mk-restock-native-section`. The rendered form marks its own product with `data-mk-restock-native`
+  to suppress duplicate app blocks for that product. Set **App proxy path** if the shop changes it.
+  See [signup checks](../../../apps/merchant-kit/docs/restock-storefront.md) for the no-send test.
 - One module with the buttons at most, chosen by the product's `custom.buy_box_module`: Complete the kit for uniform
   pieces, Add to your order for weapons and masks, or else Bundle and save for small parts. See
   [Buy box modules](shopify-buy-box-modules.md).

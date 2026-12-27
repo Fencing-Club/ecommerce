@@ -1,8 +1,15 @@
 // The shop's sending domain: adding it, the DNS records that verify it, and the name and mailbox its email comes from.
 // See docs/emails.md.
 import { useEffect, useRef, useState } from "preact/hooks"
-import type { Translate } from "../../../shared/PackPriceTable"
-import { isValidFromName, isValidMailbox, normalizeMailbox } from "../../../shared/sender"
+import {
+  type EmailIdentity,
+  isValidFromName,
+  isValidMailbox,
+  normalizeMailbox,
+  publicMailbox
+} from "../../../shared/sender"
+import { marketPermissions } from "../../../shared/shippingModel"
+import type { Translate } from "../../../shared/translate"
 import type { AdminApi } from "../adminApi"
 import { SaveBar } from "../SaveBar"
 import { WorkerError } from "../workerApi"
@@ -10,7 +17,13 @@ import {
   addSendingDomain,
   checkSendingDomain,
   type DomainStatus,
-  fetchShopName,
+  fetchShopContacts,
+  loadBranding,
+  refreshBranding,
+  saveBranding,
+  loadReadiness,
+  type Readiness,
+  type Branding,
   loadSendingDomain,
   removeSendingDomain,
   saveSenderIdentity,
@@ -39,7 +52,15 @@ export function SettingsPage({ api }: { api: AdminApi }) {
   const [domain, setDomain] = useState<SendingDomain | null>()
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [shopName, setShopName] = useState("")
+  const [contacts, setContacts] = useState<Awaited<ReturnType<typeof fetchShopContacts>>>()
+  const shopName = contacts?.name ?? ""
+  const [readiness, setReadiness] = useState<Readiness>()
+  const [denied, deny] = useState(false)
+  const [branding, setBranding] = useState<Branding>()
+  const [draft, edit] = useState<EmailIdentity>()
+  const [brandError, invalid] = useState("")
+  const [savingBrand, saving] = useState(false)
+  const [marketPermission, offer] = useState(false)
   const [newDomain, setNewDomain] = useState("")
   const [domainError, setDomainError] = useState<string>()
   const [adding, setAdding] = useState(false)
@@ -66,17 +87,29 @@ export function SettingsPage({ api }: { api: AdminApi }) {
   useEffect(() => {
     let current = true
     api.loading(true)
-    void fetchShopName(api)
-      .then((name) => current && setShopName(name))
+    void fetchShopContacts(api)
+      .then((result) => current && setContacts(result))
       .catch(() => undefined)
-    loadSendingDomain(api)
-      .then((found) => {
+    void api.scopes
+      ?.query()
+      .then((s) => current && offer(s.optional.includes("read_markets") && !marketPermissions(new Set(s.granted)).read))
+      .catch(() => undefined)
+    Promise.all([loadSendingDomain(api), loadReadiness(api), loadBranding(api)])
+      .then(([found, delivery, identity]) => {
         if (current) {
+          setBranding(identity)
+          setReadiness(delivery)
+          deny(false)
           show(found)
           setLoadFailed(false)
         }
       })
-      .catch(() => current && setLoadFailed(true))
+      .catch((error: unknown) => {
+        if (current) {
+          deny(error instanceof WorkerError && error.code === "denied")
+          setLoadFailed(true)
+        }
+      })
       .finally(() => api.loading(false))
     return () => {
       current = false
@@ -106,15 +139,6 @@ export function SettingsPage({ api }: { api: AdminApi }) {
     }, checkPollMs)
     return () => clearInterval(timer)
   }, [api, status])
-
-  useEffect(() => {
-    if (identityDirty) {
-      api.saveBar.show(saveBarId)
-    } else {
-      api.saveBar.hide(saveBarId)
-    }
-  }, [api, identityDirty])
-  useEffect(() => () => api.saveBar.hide(saveBarId), [api])
 
   const failed = () => api.toast.show(t("settings.failed"), { isError: true })
 
@@ -148,7 +172,10 @@ export function SettingsPage({ api }: { api: AdminApi }) {
   async function check() {
     setChecking(true)
     try {
-      const found = await checkSendingDomain(api)
+      if (!domain) {
+        return
+      }
+      const found = await checkSendingDomain(api, domain.sender.resendDomainId)
       setDomain(found)
       if (found.status !== "verified") {
         api.toast.show(t("settings.domain.checking"))
@@ -163,7 +190,10 @@ export function SettingsPage({ api }: { api: AdminApi }) {
   async function remove() {
     setRemoving(true)
     try {
-      await removeSendingDomain(api)
+      if (!domain) {
+        return
+      }
+      await removeSendingDomain(api, domain.sender.resendDomainId)
       show(null)
       removeModalRef.current?.hideOverlay()
       api.toast.show(t("settings.domain.removed"))
@@ -181,7 +211,7 @@ export function SettingsPage({ api }: { api: AdminApi }) {
     }
     setSavingIdentity(true)
     try {
-      const sender = await saveSenderIdentity(api, identity)
+      const sender = await saveSenderIdentity(api, { ...identity, resendDomainId: domain.sender.resendDomainId })
       show({ ...domain, sender: { ...domain.sender, ...sender } })
       api.toast.show(t("settings.sender.saved"))
     } catch {
@@ -203,7 +233,7 @@ export function SettingsPage({ api }: { api: AdminApi }) {
   if (loadFailed && domain === undefined) {
     return (
       <s-page heading={t("settings.heading")}>
-        <s-banner tone="critical" heading={t("settings.loadFailed")}>
+        <s-banner tone="critical" heading={t(denied ? "settings.owner" : "settings.loadFailed")}>
           <s-button slot="secondary-actions" onClick={() => setAttempt((count) => count + 1)}>
             {t("tryAgain")}
           </s-button>
@@ -212,14 +242,59 @@ export function SettingsPage({ api }: { api: AdminApi }) {
     )
   }
 
-  const address = domain ? `${normalizeMailbox(identity.mailbox) || domain.sender.mailbox}@${domain.sender.domain}` : ""
+  const address = domain?.sender.verified
+    ? `${domain.sender.mailbox}@${domain.sender.domain}`
+    : (readiness?.defaultSender ?? "")
+  const contact = publicMailbox(contacts?.contactEmail)
+  const reply = publicMailbox((draft ?? branding?.profile)?.replyTo) ?? contact
+  const invalidReply = !!draft?.replyTo?.trim() && !publicMailbox(draft.replyTo)
+  const previewAddress =
+    domain?.sender.verified && !mailboxError ? normalizeMailbox(identity.mailbox) + "@" + domain.sender.domain : address
+  const name = (domain?.sender.verified && !fromNameError && identity.fromName.trim()) || shopName
+  async function syncBrand() {
+    if (savingBrand) {
+      return
+    }
+    saving(true)
+    try {
+      setBranding(await refreshBranding(api))
+      api.toast.show(t("settings.brand.synced"))
+    } catch {
+      api.toast.show(t("settings.brand.failedSync"), { isError: true })
+    } finally {
+      saving(false)
+    }
+  }
+  async function saveProfile() {
+    if (!draft || !branding || savingBrand || invalidReply) {
+      return
+    }
+    saving(true)
+    invalid("")
+    try {
+      setBranding(await saveBranding(api, draft, branding.revision))
+      edit(undefined)
+      api.toast.show(t("settings.brand.saved"))
+    } catch (error) {
+      if (error instanceof WorkerError && error.code === "changed") {
+        invalid(t("settings.brand.changed"))
+      } else if (error instanceof WorkerError && error.code === "invalid-brand") {
+        invalid(t("settings.brand.invalid"))
+      } else {
+        invalid(t("settings.failed"))
+      }
+    } finally {
+      saving(false)
+    }
+  }
   const hasPriority = domain?.records.some((record) => record.priority !== undefined) ?? false
 
   return (
     <s-page heading={t("settings.heading")}>
       <SaveBar
         id={saveBarId}
-        t={t}
+        api={api}
+        dirty={identityDirty}
         saving={savingIdentity}
         onSave={() => void saveIdentity()}
         onDiscard={() => saved && setIdentity(saved)}
@@ -335,6 +410,181 @@ export function SettingsPage({ api }: { api: AdminApi }) {
             </s-stack>
           </s-section>
         ) : null}
+        {readiness && domain !== undefined && (
+          <s-section heading={t("settings.delivery.heading")}>
+            <s-stack gap="base">
+              <s-paragraph>{t("settings.delivery.explain")}</s-paragraph>
+              {(["restock", "vacation", "merge", "mergeStaff", "issues", "test"] as const).map((feature) => {
+                const delayed = readiness.delayed.includes(feature)
+                const needsDomain = (feature === "merge" || feature === "mergeStaff") && !domain?.sender.verified
+                const email = feature === "issues" || feature === "mergeStaff" ? undefined : reply
+                const label = feature === "mergeStaff" ? "Order Merge" : name.replace(/["<>\r\n]/g, "")
+                let status = delayed ? "delayed" : "ready"
+                if (!previewAddress) {
+                  status = "unavailable"
+                }
+                if (needsDomain) {
+                  status = "verify"
+                }
+                return (
+                  <s-stack
+                    key={feature}
+                    direction="inline"
+                    justifyContent="space-between"
+                    alignItems="center"
+                    gap="small"
+                  >
+                    <s-stack gap="small-500">
+                      <s-text type="strong">{t(`settings.delivery.${feature}`)}</s-text>
+                      {!needsDomain && previewAddress && (
+                        <>
+                          <s-text>
+                            {label} &lt;{previewAddress}&gt;
+                          </s-text>
+                          <s-text color="subdued">
+                            {email ? t("settings.delivery.reply", { email }) : t("settings.delivery.senderReply")}
+                          </s-text>
+                        </>
+                      )}
+                    </s-stack>
+                    <s-badge tone={status === "ready" ? "success" : "warning"}>
+                      {t(`settings.delivery.${status}`)}
+                    </s-badge>
+                  </s-stack>
+                )
+              })}
+              {marketPermission && (
+                <s-stack gap="small">
+                  <s-text color="subdued">{t("settings.delivery.marketHelp")}</s-text>
+                  <s-stack direction="inline">
+                    <s-button
+                      variant="secondary"
+                      onClick={() =>
+                        void api.scopes
+                          ?.request(["read_markets"])
+                          .then(() => setAttempt((n) => n + 1))
+                          .catch(failed)
+                      }
+                    >
+                      {t("settings.delivery.marketAccess")}
+                    </s-button>
+                  </s-stack>
+                </s-stack>
+              )}
+            </s-stack>
+          </s-section>
+        )}
+        {branding && (
+          <s-section heading={t("settings.brand.heading")}>
+            <s-stack gap="base">
+              <s-paragraph>{t("settings.brand.explain")}</s-paragraph>
+              {branding.store.unavailable ? (
+                <s-text color="subdued">{t("settings.brand.unavailable")}</s-text>
+              ) : (
+                <s-stack direction="inline" gap="small" alignItems="center">
+                  {branding.store.logo ? (
+                    <img
+                      src={branding.store.logo}
+                      alt={t("settings.brand.storeLogo")}
+                      height="36"
+                      style={{ maxWidth: 130, objectFit: "contain" }}
+                    />
+                  ) : (
+                    <s-text>{t("settings.brand.noLogo")}</s-text>
+                  )}
+                  <s-text>{branding.store.primary?.background ?? t("settings.brand.noColors")}</s-text>
+                  <s-text color="subdued">
+                    {t("settings.brand.updated", { time: new Date(branding.store.checkedAt).toLocaleString() })}
+                  </s-text>
+                </s-stack>
+              )}
+              {!draft ? (
+                <s-stack direction="inline">
+                  <s-button
+                    variant="secondary"
+                    onClick={() => {
+                      invalid("")
+                      edit(branding.profile)
+                    }}
+                  >
+                    {t("settings.brand.edit")}
+                  </s-button>
+                  <s-button loading={savingBrand} variant="tertiary" onClick={() => void syncBrand()}>
+                    {t("settings.brand.sync")}
+                  </s-button>
+                </s-stack>
+              ) : (
+                <>
+                  <s-text-field
+                    label={t("settings.brand.reply")}
+                    value={draft.replyTo ?? ""}
+                    placeholder={contact ?? ""}
+                    details={
+                      contact
+                        ? t("settings.brand.defaultReply", { email: contact })
+                        : t("settings.delivery.senderReply")
+                    }
+                    error={invalidReply ? t("settings.brand.invalidReply") : undefined}
+                    onInput={(event) => edit({ ...draft, replyTo: event.currentTarget.value })}
+                  />
+                  {draft.replyTo && (
+                    <s-button variant="tertiary" onClick={() => edit({ ...draft, replyTo: undefined })}>
+                      {t("settings.brand.resetReply")}
+                    </s-button>
+                  )}
+                  <s-select
+                    label={t("settings.brand.style")}
+                    value={draft.style ?? "standard"}
+                    onChange={(event) =>
+                      edit({ ...draft, style: event.currentTarget.value === "monochrome" ? "monochrome" : undefined })
+                    }
+                  >
+                    <s-option value="standard">{t("settings.brand.standard")}</s-option>
+                    <s-option value="monochrome">{t("settings.brand.monochrome")}</s-option>
+                  </s-select>
+                  {(["logo", "background", "foreground", "contact", "privacy", "address"] as const)
+                    .filter((field) => field !== "address" || draft.style === "monochrome")
+                    .map((field) => (
+                      <s-text-field
+                        key={field}
+                        label={t(`settings.brand.${field}`)}
+                        value={draft[field] ?? ""}
+                        onInput={(event) =>
+                          edit({
+                            ...draft,
+                            [field]: event.currentTarget.value,
+                            showAddress: field === "address" ? undefined : draft.showAddress
+                          })
+                        }
+                      />
+                    ))}
+                  {draft.style === "monochrome" && draft.address?.trim() && (
+                    <s-checkbox
+                      label={t("settings.brand.showAddress")}
+                      checked={draft.showAddress === true}
+                      onChange={(event) => edit({ ...draft, showAddress: event.currentTarget.checked })}
+                    />
+                  )}
+                  <s-text color="subdued">{t("settings.brand.help")}</s-text>
+                  {brandError && <s-banner tone="critical" heading={brandError} />}
+                  <s-stack direction="inline" gap="small">
+                    <s-button
+                      variant="primary"
+                      loading={savingBrand}
+                      disabled={invalidReply}
+                      onClick={() => void saveProfile()}
+                    >
+                      {t("settings.brand.save")}
+                    </s-button>
+                    <s-button variant="secondary" disabled={savingBrand} onClick={() => edit(undefined)}>
+                      {t("settings.brand.cancel")}
+                    </s-button>
+                  </s-stack>
+                </>
+              )}
+            </s-stack>
+          </s-section>
+        )}
       </s-stack>
 
       <s-modal

@@ -107,7 +107,7 @@ export function newReturns(countries: readonly string[]): ReturnsDraft {
   return {
     window: "days",
     days: "30",
-    countries: countries.slice(0, maxReturnCountries),
+    countries: countries.length > maxReturnCountries ? [] : [...countries],
     methods: ["mail"],
     fee: "customer",
     flatFee: "",
@@ -173,10 +173,10 @@ export function draftErrors(draft: Draft): FieldErrors {
     if (returns.window === "days" && wholeNumber(returns.days, 1, maxReturnDays) === undefined) {
       errors["returns.days"] = "errors.returnDays"
     }
+    if (returns.countries.length === 0 || returns.countries.length > maxReturnCountries) {
+      errors["returns.countries"] = "errors.countries"
+    }
     if (returns.window !== "none") {
-      if (returns.countries.length === 0) {
-        errors["returns.countries"] = "errors.countries"
-      }
       if (returns.methods.length === 0) {
         errors["returns.methods"] = "errors.methods"
       }
@@ -266,7 +266,7 @@ export function contactFrom(draft: ContactDraft): Contact {
 
 function returnsFrom(returns: ReturnsDraft, currencyCode: string): ReturnPolicy {
   if (returns.window === "none") {
-    return { window: "none", countries: returns.countries, methods: [], fee: returns.fee, refunds: [] }
+    return { window: "none", countries: returns.countries, methods: [], fee: "customer", refunds: [] }
   }
   const restocking = wholeNumber(returns.restocking, 1, 100)
   return {
@@ -293,22 +293,33 @@ export function factsFrom(draft: Draft, saved: StoreFacts, currencyCode: string)
     const { min = "", max = "" } = draft.transit[zone.id] ?? {}
     return min.trim() && max.trim() ? { ...zone, transit: { min: Number(min), max: Number(max) } } : zone
   })
-  const returns = draft.returns ? returnsFrom(draft.returns, currencyCode) : undefined
+  const original = draftFrom(saved)
+  const unchanged = (key: keyof Draft) => JSON.stringify(draft[key]) === JSON.stringify(original[key])
+  const changedReturns = draft.returns
+    ? {
+        ...returnsFrom(draft.returns, currencyCode),
+        ...(saved.returns?.returnTo ? { returnTo: saved.returns.returnTo } : {})
+      }
+    : undefined
+  const returns = unchanged("returns") ? saved.returns : changedReturns
+  const changedHours = draft.visitable
+    ? draft.hours.filter(({ open }) => open).map(({ day, opens, closes }) => ({ day, opens, closes }))
+    : []
   return {
     version: saved.version,
     ...(returns ? { returns } : {}),
     shipping: {
       ...(draft.cutoff ? { cutoff: draft.cutoff } : {}),
+      ...(saved.shipping?.issue ? { issue: saved.shipping.issue } : {}),
+      ...(saved.shipping?.productRates ? { productRates: saved.shipping.productRates } : {}),
       ...(draft.shippingDays.length > 0 ? { days: inWeekOrder(draft.shippingDays) } : {}),
       ...(saved.shipping?.fulfillmentDays === undefined ? {} : { fulfillmentDays: saved.shipping.fulfillmentDays }),
       zones
     },
     closures: draft.closures,
-    supportHours: hoursOf(draft.support),
+    supportHours: unchanged("support") ? saved.supportHours : hoursOf(draft.support),
     contacts: draft.contacts,
-    hours: draft.visitable
-      ? draft.hours.filter(({ open }) => open).map(({ day, opens, closes }) => ({ day, opens, closes }))
-      : [],
+    hours: unchanged("hours") && unchanged("visitable") ? saved.hours : changedHours,
     ...(saved.location ? { location: saved.location } : {})
   }
 }

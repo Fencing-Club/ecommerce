@@ -41,9 +41,10 @@ export function InlineChoices<T extends string>({
         <s-text type="strong">{label}</s-text>
       </legend>
       <s-stack gap="small-200">
-        <s-stack direction="inline" gap="base">
+        <s-stack direction="inline" columnGap="base" rowGap="small-200">
           {options.map((option) => (
             <s-checkbox
+              data-invalid-fact={error ? "" : undefined}
               key={option.value}
               label={option.label}
               checked={values.includes(option.value)}
@@ -67,6 +68,7 @@ export function InlineChoices<T extends string>({
 }
 
 function TimeSelect({
+  invalid,
   api,
   label,
   times,
@@ -75,6 +77,7 @@ function TimeSelect({
 }: {
   api: AdminApi
   label: string
+  invalid?: boolean
   times: readonly string[]
   value: string
   onChange(value: string): void
@@ -82,6 +85,7 @@ function TimeSelect({
   return (
     <s-select
       label={label}
+      data-invalid-fact={invalid ? "" : undefined}
       labelAccessibilityVisibility="exclusive"
       value={value}
       onChange={(event) => onChange(event.currentTarget.value)}
@@ -96,6 +100,7 @@ function TimeSelect({
 }
 
 export function TimeRange({
+  invalid,
   api,
   label,
   opens,
@@ -106,27 +111,31 @@ export function TimeRange({
   label: string
   opens: string
   closes: string
+  invalid?: boolean
   onChange(times: { opens: string; closes: string }): void
 }) {
   const t = translator(api)
   return (
-    <s-stack direction="inline" gap="small-200" alignItems="center">
-      <TimeSelect
-        api={api}
-        label={t("hours.opens", { day: label })}
-        times={openingTimes}
-        value={opens}
-        onChange={(value) => onChange({ opens: value, closes })}
-      />
-      <s-text>{t("to")}</s-text>
-      <TimeSelect
-        api={api}
-        label={t("hours.closes", { day: label })}
-        times={closingTimes}
-        value={closes}
-        onChange={(value) => onChange({ opens, closes: value })}
-      />
-    </s-stack>
+    <s-box maxInlineSize="280px">
+      <s-grid gridTemplateColumns="minmax(0, 1fr) auto minmax(0, 1fr)" gap="small-200" alignItems="center">
+        <TimeSelect
+          invalid={invalid}
+          api={api}
+          label={t("hours.opens", { day: label })}
+          times={openingTimes}
+          value={opens}
+          onChange={(value) => onChange({ opens: value, closes })}
+        />
+        <s-text>{t("to")}</s-text>
+        <TimeSelect
+          api={api}
+          label={t("hours.closes", { day: label })}
+          times={closingTimes}
+          value={closes}
+          onChange={(value) => onChange({ opens, closes: value })}
+        />
+      </s-grid>
+    </s-box>
   )
 }
 
@@ -147,16 +156,19 @@ export function WeeklyHoursFields({
 }) {
   const t = translator(api)
   return (
-    <s-stack gap="small-200">
-      <s-select
-        label={label}
-        value={hours.set ? "set" : "any"}
-        details={hours.set ? undefined : details}
-        onChange={(event) => onChange({ ...hours, set: event.currentTarget.value === "set" })}
-      >
-        <s-option value="any">{t("hours.anyTime")}</s-option>
-        <s-option value="set">{t("hours.set")}</s-option>
-      </s-select>
+    <s-stack gap="base">
+      <s-box maxInlineSize="248px">
+        <s-select
+          label={label}
+          data-invalid-fact={error ? "" : undefined}
+          value={hours.set ? "set" : "any"}
+          details={hours.set ? undefined : details}
+          onChange={(event) => onChange({ ...hours, set: event.currentTarget.value === "set" })}
+        >
+          <s-option value="any">{t("hours.anyTime")}</s-option>
+          <s-option value="set">{t("hours.set")}</s-option>
+        </s-select>
+      </s-box>
       {hours.set ? (
         <>
           <InlineChoices
@@ -165,17 +177,84 @@ export function WeeklyHoursFields({
             values={hours.days}
             onChange={(days) => onChange({ ...hours, days })}
           />
-          <TimeRange
-            api={api}
-            label={label}
-            opens={hours.opens}
-            closes={hours.closes}
-            onChange={(times) => onChange({ ...hours, ...times })}
-          />
-          {error ? <s-text tone="critical">{error}</s-text> : null}
-          {details ? <s-text color="subdued">{details}</s-text> : null}
+          <s-stack gap="small-200">
+            <s-text type="strong">{t("hours.range")}</s-text>
+            <TimeRange
+              api={api}
+              label={label}
+              opens={hours.opens}
+              closes={hours.closes}
+              onChange={(times) => onChange({ ...hours, ...times })}
+            />
+            {error ? <s-text tone="critical">{error}</s-text> : null}
+            {details ? <s-text color="subdued">{details}</s-text> : null}
+          </s-stack>
         </>
       ) : null}
     </s-stack>
+  )
+}
+
+export function ListRow({
+  icon,
+  heading,
+  lines,
+  first,
+  menuId,
+  menuLabel,
+  editLabel,
+  deleteLabel,
+  editDialog,
+  onEdit,
+  onDelete,
+  link
+}: {
+  icon: HTMLElementTagNameMap["s-icon"]["type"]
+  heading: string
+  lines: (string | undefined)[]
+  first: boolean
+  menuId?: string
+  menuLabel?: string
+  editLabel?: string
+  deleteLabel?: string
+  editDialog?: string
+  onEdit?(): void
+  onDelete?(): void
+  link?: { href: string; label: string }
+}) {
+  return (
+    <s-box padding="small-100 base" border="base" borderStyle={first ? "none" : "solid none none none"}>
+      <s-stack direction="inline" justifyContent="space-between" alignItems="start" gap="base">
+        <s-stack direction="inline" gap="small-200" alignItems="start">
+          <span className="sd-result-icon">
+            <s-icon type={icon} tone="neutral" />
+          </span>
+          <s-stack gap="none">
+            <s-text type="strong">{heading}</s-text>
+            {lines
+              .filter((line) => line)
+              .map((line) => (
+                <s-text key={line} color="subdued">
+                  {line}
+                </s-text>
+              ))}
+          </s-stack>
+        </s-stack>
+        {link ? <s-link href={link.href}>{link.label}</s-link> : null}
+        {menuId ? (
+          <>
+            <s-button variant="tertiary" commandFor={menuId} accessibilityLabel={menuLabel} icon="menu-horizontal" />
+            <s-menu id={menuId} accessibilityLabel={menuLabel}>
+              <s-button commandFor={editDialog} command="--show" onClick={onEdit}>
+                {editLabel}
+              </s-button>
+              <s-button tone="critical" onClick={onDelete}>
+                {deleteLabel}
+              </s-button>
+            </s-menu>
+          </>
+        ) : null}
+      </s-stack>
+    </s-box>
   )
 }

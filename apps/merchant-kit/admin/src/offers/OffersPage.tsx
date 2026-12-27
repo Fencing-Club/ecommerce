@@ -6,21 +6,22 @@ import {
   numericId,
   waitForDiscounts
 } from "../../../shared/adminApi"
+import { publishedBundleCollections } from "../../../shared/bundleCollections"
 import { conflicts, fetchMembers, maxMembers, type Member, scopeCollections } from "../../../shared/coverage"
 import { isAmountPack, offerCovers, type OfferConfig, type OfferScope, type Pack } from "../../../shared/offer"
-import { type Money, PackPriceTable, type Translate } from "../../../shared/PackPriceTable"
 import { type LiveOffer, liveOffers, syncStorefrontOffers } from "../../../shared/storefrontOffers"
 import { connectSyncWorker } from "../../../shared/syncWorker"
+import type { Translate } from "../../../shared/translate"
 import type { AdminApi } from "../adminApi"
+import { SectionSwitcher } from "../SectionSwitcher"
 import {
-  type CheckedProduct,
+  fetchCombinations,
+  assertCurrent,
   deleteOffer,
   fetchShop,
   fetchFunctionId,
-  fetchProductCollections,
   OfferTooLargeError,
   saveScopes,
-  searchProducts,
   setOfferActive
 } from "./homeApi"
 import {
@@ -32,25 +33,33 @@ import {
   keepPlan,
   maxActiveAutomaticDiscounts,
   type OfferRow,
-  type OfferStatus,
   offerRows,
-  offersForProduct,
   packSummary,
   scopeChange,
   shippingBlockers,
   type StatusFilter,
   statusFilters
 } from "./offerIndex"
-
+import { ProductCheck } from "./ProductCheck"
+import { type BundleTheme, fetchBundleTheme, bundleEditorUrl, placementIssues } from "./themeBundles"
+import "./offers.css"
 const pageSize = 20
+const conflictPreviewSize = 3
+const statusBadges = {
+  active: { icon: "check-circle", tone: "success" },
+  scheduled: { icon: "calendar", tone: "info" },
+  expired: { icon: "clock", tone: "neutral" },
+  incomplete: { icon: "alert-triangle", tone: "warning" }
+} as const
 const deleteModalId = "delete-offer"
 const overlapModalId = "shared-products"
-const searchDelayMs = 250
 /** The overlap dialog names this many of a group's products, then says how many more. */
 const namedProducts = 3
 
 type Loaded = {
+  storefront?: boolean
   discounts: BundleDiscount[]
+  timeZone: string | undefined
   activeAutomatic: number | undefined
   activeShipping: number | undefined
   /** The store's currency, which amounts off are in. */
@@ -66,18 +75,9 @@ const versions = (discounts: readonly BundleDiscount[]) =>
     .sort()
     .join()
 
-const statusTones: Record<OfferStatus, "success" | "info" | "neutral" | "warning"> = {
-  active: "success",
-  scheduled: "info",
-  expired: "neutral",
-  incomplete: "warning"
-}
-
 /** Lists every Bundle and save offer, with what product pages show, and starts, ends and deletes them. */
 export function OffersPage({ api }: { api: AdminApi }) {
   const t: Translate = (key, options) => api.i18n.translate(key, options)
-  const money = ({ amount, currencyCode }: Money) => api.i18n.formatCurrency(amount, { currency: currencyCode })
-  const date = (iso: string) => api.i18n.formatDate(new Date(iso), { dateStyle: "medium" })
 
   const [loaded, setLoaded] = useState<Loaded>()
   const [loadFailed, setLoadFailed] = useState(false)
@@ -88,7 +88,12 @@ export function OffersPage({ api }: { api: AdminApi }) {
    * Products in more than one offer, and every product the offers cover. Read after the offers, as it can take a few
    * requests.
    */
-  const [coverage, setCoverage] = useState<{ groups: ConflictGroup[]; members: Member[] }>()
+  const [coverage, setCoverage] = useState<{
+    groups: ConflictGroup[]
+    members: Member[]
+    eligible: Member[]
+    hiddenCollections: boolean
+  }>()
   const [reloads, setReloads] = useState(0)
   const [search, setSearch] = useState("")
   const [filter, setFilter] = useState<StatusFilter>("all")
@@ -101,11 +106,43 @@ export function OffersPage({ api }: { api: AdminApi }) {
   const [savingKeeps, setSavingKeeps] = useState(false)
   const overlapModalRef = useRef<HTMLElementTagNameMap["s-modal"]>(null)
 
+  const [checking, setChecking] = useState(false)
+  const [slow, setSlow] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const [coverageError, setCoverageError] = useState(false)
+  const [permission, setPermission] = useState(false)
+  const [stale, setStale] = useState(false)
+  const [theme, setTheme] = useState<BundleTheme>()
+  const [themeError, setThemeError] = useState(false)
+  const [combinations, setCombinations] = useState<Awaited<ReturnType<typeof fetchCombinations>>>()
+  const [rewardsError, setRewardsError] = useState(false)
+  const [showAllConflicts, setShowAllConflicts] = useState(false)
+  const [opening, setOpening] = useState(false)
+  const reloadRef = useRef<HTMLElementTagNameMap["s-button"]>(null)
+  const searchRef = useRef<HTMLElementTagNameMap["s-search-field"]>(null)
+  useEffect(() => {
+    if ((stale || loadFailed) && !refreshing) {
+      setChecking(false)
+      reloadRef.current?.focus()
+    }
+  }, [stale, loadFailed, refreshing])
   useEffect(() => {
     let current = true
+    const timer = setTimeout(() => {
+      if (current) {
+        setSlow(true)
+      }
+    }, 4000)
     api.loading(true)
-    // Coverage from before a change would show overlaps it fixed, and plans would start from the old settings.
+    setRefreshing(true)
     setCoverage(undefined)
+    setCoverageError(false)
+    setTheme(undefined)
+    setThemeError(false)
+    setCombinations(undefined)
+    setRewardsError(false)
+    setShowAllConflicts(false)
+    setKeepChoices(new Map())
     void (async () => {
       try {
         const [discounts, shop, functionId] = await Promise.all([
@@ -113,108 +150,190 @@ export function OffersPage({ api }: { api: AdminApi }) {
           fetchShop(api.query).catch(() => undefined),
           fetchFunctionId(api.query).catch(() => undefined)
         ])
+        if (!current) {
+          return
+        }
         const ids = offerRows(discounts).flatMap(({ offer }) =>
-          offer ? [...offer.includeCollectionIds, ...offer.includeProductIds] : []
+          offer ? [...offer.includeProductIds, ...offer.includeCollectionIds] : []
         )
         const titles = await fetchTitles(api.query, ids).catch(() => new Map<string, string>())
         if (!current) {
           return
+        }
+        if (discounts.length === 0) {
+          setChecking(false)
         }
         setLoaded({
           discounts,
           activeAutomatic: shop?.activeAutomatic,
           activeShipping: shop?.activeShipping,
           currencyCode: shop?.currencyCode,
+          timeZone: shop?.timeZone,
+          storefront: shop?.storefront,
           functionId: functionId ?? discounts[0]?.functionId,
           titles
         })
         setLoadFailed(false)
+        setStale(false)
         const live = liveOffers(discounts)
-        const scopes = live.map(({ offer }) => offer)
-        void (live.length > 0 ? fetchMembers(api.query, scopes, scopeCollections(scopes)) : Promise.resolve([]))
-          .then((members) => ({ groups: groupConflicts(conflicts(live, members)), members }))
-          .catch(() => undefined)
-          .then((found) => {
+        const scopes = live.map((item) => item.offer)
+        if (live.length) {
+          if (shop?.storefront !== false) {
+            void fetchBundleTheme(api.query)
+              .then((found) => {
+                if (current) {
+                  setTheme(found)
+                }
+              })
+              .catch(() => {
+                if (current) {
+                  setThemeError(true)
+                }
+              })
+          }
+          void fetchCombinations(api.query)
+            .then((active) => {
+              if (current) {
+                setCombinations(active)
+              }
+            })
+            .catch(() => {
+              if (current) {
+                setRewardsError(true)
+              }
+            })
+        }
+        const collectionIds = scopeCollections(scopes)
+        void Promise.all([
+          fetchMembers(api.query, scopes, collectionIds),
+          publishedBundleCollections(api.query, collectionIds)
+        ])
+          .then(([members, visible]) => {
+            const hiddenCollections = visible.size !== collectionIds.length
             if (current) {
-              setCoverage(found)
+              setCoverage({
+                groups:
+                  members.length >= maxMembers || hiddenCollections ? [] : groupConflicts(conflicts(live, members)),
+                hiddenCollections,
+                eligible: members.filter((product) =>
+                  scopes.some((scope) => offerCovers(scope, product.id, product.collectionIds))
+                ),
+                members
+              })
             }
           })
-        await Promise.all([
-          syncStorefrontOffers(api.query, discounts)
-            .then(() => setSyncFailed(false))
-            .catch(() => setSyncFailed(true)),
-          connectSyncWorker(api.idToken, "")
-            .then(() => setConnectFailed(false))
-            .catch(() => setConnectFailed(true))
-        ])
-      } catch {
+          .catch(() => {
+            if (current) {
+              setCoverageError(true)
+            }
+          })
+        void syncStorefrontOffers(api.query, discounts)
+          .then(() => {
+            if (current) {
+              setSyncFailed(false)
+            }
+          })
+          .catch(() => {
+            if (current) {
+              setSyncFailed(true)
+            }
+          })
+        void connectSyncWorker(api.idToken, "")
+          .then(() => {
+            if (current) {
+              setConnectFailed(false)
+            }
+          })
+          .catch(() => {
+            if (current) {
+              setConnectFailed(true)
+            }
+          })
+      } catch (error) {
         if (current) {
           setLoadFailed(true)
+          setPermission(error instanceof Error && /access denied|permission|forbidden|401|403/i.test(error.message))
         }
       } finally {
-        api.loading(false)
+        clearTimeout(timer)
+        if (current) {
+          setRefreshing(false)
+          setSlow(false)
+          api.loading(false)
+        }
       }
     })()
     return () => {
       current = false
+      clearTimeout(timer)
+      api.loading(false)
     }
   }, [api, reloads])
 
-  const reload = () => setReloads((count) => count + 1)
-
-  /**
-   * Opens Shopify's discount page for a new or existing offer. After a save, it waits until Shopify lists the change,
-   * which takes a few seconds, then reloads the list.
-   */
+  const reload = () => setReloads((value) => value + 1)
+  const blocked = Boolean(refreshing || busyId || savingKeeps || opening || loadFailed || stale)
+  const discountUrl = (discount: BundleDiscount) => `shopify://admin/discounts/${numericId(discount.id)}`
   async function openDiscount(intent: string, options: { value?: string }) {
     const invoke = api.intents.invoke
-    if (!invoke || !loaded?.functionId) {
+    if (blocked || !invoke || !loaded?.functionId) {
       return
     }
-    const activity = await invoke(intent, { ...options, data: { functionId: loaded.functionId } })
-    const response = await activity.complete
-    if (response?.code === "ok") {
-      api.loading(true)
-      const before = versions(loaded.discounts)
-      await waitForDiscounts(api.query, (listed) => versions(listed) !== before).catch(() => undefined)
+    setOpening(true)
+    try {
+      const activity = await invoke(intent, { ...options, data: { functionId: loaded.functionId } })
+      const response = await activity.complete
+      if (response?.code === "ok") {
+        api.loading(true)
+        const before = versions(loaded.discounts)
+        const after = await waitForDiscounts(api.query, (listed) => versions(listed) !== before)
+        if (versions(after) === before) {
+          api.toast.show(t("bundles.stale"), { isError: true })
+        }
+      }
+      reload()
+    } catch {
+      api.toast.show(t("bundles.openFailed"), { isError: true })
+    } finally {
+      api.loading(false)
+      setOpening(false)
     }
-    reload()
+  }
+  const edit = (discount: BundleDiscount) => {
+    if (blocked) {
+      return
+    }
+    if (api.intents.invoke && loaded?.functionId) {
+      void openDiscount("edit:shopify/Discount", { value: discount.id })
+    } else {
+      window.open(discountUrl(discount), "_top")
+    }
   }
 
-  const createOffer = () => void openDiscount("create:shopify/Discount", {})
-  const discountUrl = (discount: BundleDiscount) => `shopify://admin/discounts/${numericId(discount.id)}`
-
-  async function changeActive(discount: BundleDiscount, active: boolean) {
+  async function change(discount: BundleDiscount, action: "delete" | "activate" | "deactivate") {
+    if (blocked) {
+      return
+    }
     setBusyId(discount.id)
     try {
-      await setOfferActive(api.query, discount.id, active)
-      api.toast.show(t(active ? "toast.activated" : "toast.deactivated", { title: discount.title }))
+      await assertCurrent(api.query, discount)
+      if (action === "delete") {
+        await deleteOffer(api.query, discount.id)
+      } else {
+        await setOfferActive(api.query, discount.id, action === "activate")
+      }
+      api.toast.show(
+        t({ delete: "toast.deleted", activate: "toast.activated", deactivate: "toast.deactivated" }[action], {
+          title: discount.title
+        })
+      )
       reload()
-    } catch (error) {
-      api.toast.show(error instanceof Error ? error.message : t("toast.failed"), { isError: true })
+    } catch {
+      setStale(true)
     } finally {
-      setBusyId(undefined)
-    }
-  }
-
-  async function confirmDelete() {
-    if (!pendingDelete) {
-      return
-    }
-    setBusyId(pendingDelete.id)
-    try {
-      await deleteOffer(api.query, pendingDelete.id)
       deleteModalRef.current?.hideOverlay()
-      // The dialog keeps the offer's title while it animates closed; opening it again replaces the title.
-      api.toast.show(t("toast.deleted", { title: pendingDelete.title }))
-      reload()
-    } catch (error) {
-      api.toast.show(error instanceof Error ? error.message : t("toast.failed"), { isError: true })
-    } finally {
       setBusyId(undefined)
     }
   }
-
   /** Each group with the offer chosen to keep its products. */
   const groups = coverage?.groups ?? []
   const choices = groups.flatMap((group) => {
@@ -229,13 +348,20 @@ export function OffersPage({ api }: { api: AdminApi }) {
 
   /** Saves the plan, then offers to put every changed offer back as it was. */
   async function saveKeeps() {
+    if (blocked || !canUseScope) {
+      return
+    }
     setSavingKeeps(true)
     try {
-      await saveScopes(api.query, plan)
+      const undo = await saveScopes(
+        api.query,
+        plan,
+        choices.map(({ keep }) => keep.discount)
+      )
       overlapModalRef.current?.hideOverlay()
       api.toast.show(t("overlap.saved", { count: plan.length }), {
         action: t("overlap.undo"),
-        onAction: () => void undoKeeps(plan.map(({ live }) => ({ live, scope: live.offer })))
+        onAction: () => void undoKeeps(undo)
       })
       setKeepChoices(new Map())
       reload()
@@ -243,51 +369,41 @@ export function OffersPage({ api }: { api: AdminApi }) {
       if (error instanceof OfferTooLargeError) {
         api.toast.show(t("overlap.tooLarge", { offer: error.title }), { isError: true })
       } else {
-        api.toast.show(error instanceof Error ? error.message : t("toast.failed"), { isError: true })
+        overlapModalRef.current?.hideOverlay()
+        setStale(true)
       }
     } finally {
       setSavingKeeps(false)
     }
   }
 
-  async function undoKeeps(previous: { live: LiveOffer; scope: OfferConfig }[]) {
+  async function undoKeeps(previous: { live: LiveOffer; scope: OfferConfig; digest?: string }[]) {
     api.loading(true)
     try {
       await saveScopes(api.query, previous)
       api.toast.show(t("overlap.undone"))
-    } catch (error) {
-      api.toast.show(error instanceof Error ? error.message : t("toast.failed"), { isError: true })
+      reload()
+    } catch {
+      setStale(true)
     } finally {
       api.loading(false)
-      reload()
     }
   }
 
-  const createButton = (slot?: Lowercase<string>) => (
+  const createOffer = () => void openDiscount("create:shopify/Discount", {})
+  const createButton = () => (
     <s-button
-      slot={slot}
       variant="primary"
       onClick={api.intents.invoke && loaded?.functionId ? createOffer : undefined}
       href={api.intents.invoke && loaded?.functionId ? undefined : "shopify://admin/discounts/new"}
-      disabled={!loaded}
+      disabled={blocked}
     >
       {t("create")}
     </s-button>
   )
 
-  if (loadFailed && !loaded) {
-    return (
-      <s-page heading={t("heading")}>
-        <s-banner tone="critical" heading={t("loadFailed.heading")}>
-          {t("loadFailed.body")}
-          <s-button slot="secondary-actions" onClick={reload}>
-            {t("tryAgain")}
-          </s-button>
-        </s-banner>
-      </s-page>
-    )
-  }
-
+  const date = (iso: string) =>
+    api.i18n.formatDate(new Date(iso), { dateStyle: "medium", timeZone: loaded?.timeZone ?? "UTC" })
   const rows = loaded ? offerRows(loaded.discounts) : []
   const shown = filterRows(rows, search, filter)
   const pageCount = Math.max(1, Math.ceil(shown.length / pageSize))
@@ -297,7 +413,7 @@ export function OffersPage({ api }: { api: AdminApi }) {
   /** An amount off in the store's currency, or as a plain number when the currency didn't load. */
   const storeMoney = (amount: number) =>
     loaded?.currencyCode
-      ? money({ amount, currencyCode: loaded.currencyCode })
+      ? api.i18n.formatCurrency(amount, { currency: loaded.currencyCode })
       : api.i18n.formatNumber(amount, { minimumFractionDigits: 2 })
   const describePacks = (packs: readonly Pack[]) =>
     packSummary(packs, (pack) =>
@@ -306,7 +422,7 @@ export function OffersPage({ api }: { api: AdminApi }) {
         : t("packSummary.percentage", { percent: pack.percent, quantity: pack.quantity })
     )
 
-  const list = new Intl.ListFormat(undefined, { type: "conjunction" })
+  const list = new Intl.ListFormat(api.i18n.locale, { type: "conjunction" })
   const blockers = shippingBlockers(rows)
 
   /** How many products a live offer covers, once the store's products are read and if there aren't too many. */
@@ -350,7 +466,7 @@ export function OffersPage({ api }: { api: AdminApi }) {
       ? [...offer.includeCollectionIds, ...offer.includeProductIds].flatMap((id) => titleOf(id) ?? [])
       : []
     if (names.length === 0) {
-      return t("appliesTo.none")
+      return t(offer ? "bundles.unlisted" : "appliesTo.none")
     }
     return names.length === 1 ? names[0] : t("appliesTo.more", { first: names[0], count: names.length - 1 })
   }
@@ -364,118 +480,266 @@ export function OffersPage({ api }: { api: AdminApi }) {
     rows.filter(({ discount, offer }) => offer && discount.status === status).length
   const orders = rows.reduce((total, { discount }) => total + discount.usageCount, 0)
 
+  const statusLabel = (status: StatusFilter) => {
+    if (status === "all") {
+      return t("bundles.allStatus")
+    }
+    return t(status === "incomplete" ? "status.incomplete" : "filters." + status)
+  }
+  const heading = (key: string) => {
+    if (key === "actions") {
+      return <span className="bundle-sr">{t("table.actions")}</span>
+    }
+    return key === "runs" ? t("bundles.date", { zone: api.i18n.formatTimeZone(zone, "short") }) : t("table." + key)
+  }
+  const coverageLabel = (count?: number) => {
+    if (count === 0) {
+      return <s-badge tone="warning">{t("appliesTo.noProducts")}</s-badge>
+    }
+    return count ? t("appliesTo.products", { count }) : "—"
+  }
+  const rewardConflicts = combinations?.rewards
+    ? rows.filter(
+        (row) =>
+          row.status === "active" &&
+          (combinations.blockedByRewards || combinations.products.get(row.discount.id) === false)
+      )
+    : []
+  const placements = loaded?.storefront !== false && theme && coverage ? placementIssues(theme, coverage.eligible) : []
+  const issues = [
+    placements.length > 0,
+    Boolean(coverage?.hiddenCollections),
+    loaded?.storefront === false || Boolean(coverage?.eligible.length && !coverage.eligible.some((p) => p.url)),
+    themeError,
+    rewardsError,
+    rewardConflicts.length > 0,
+    coverageError,
+    !loaded?.timeZone,
+    Boolean(coverage && coverage.members.length >= maxMembers)
+  ].filter(Boolean).length
+  const canUseScope =
+    plan.length > 0 &&
+    plan.length <= 25 &&
+    plan.every(({ scope }) => scope.includeCollectionIds.length + scope.includeProductIds.length > 0)
+  const zone = loaded?.timeZone ?? "UTC"
+  const header = (
+    <>
+      <header>
+        <h1>{t("heading")}</h1>
+        {rows.length > 0 && createButton()}
+      </header>
+      {rows.length > 0 && (
+        <SectionSwitcher
+          label={t("heading")}
+          options={[
+            { id: "offers", label: t("table.label") },
+            { id: "check", label: t("check.heading") }
+          ]}
+          selected={checking ? "check" : "offers"}
+          selectedLabel={(section) => t("bundles.selected", { section })}
+          onSelect={(section) => setChecking(section === "check")}
+          disabled={blocked}
+        />
+      )}
+      {opening && <output>{t("bundles.pending")}</output>}
+    </>
+  )
+  if (checking && loaded && !loadFailed && !stale) {
+    return (
+      <main className="bundles">
+        {header}
+        <ProductCheck
+          api={api}
+          productCombinations={combinations?.products}
+          discounts={loaded.discounts}
+          theme={loaded?.storefront === false ? undefined : theme}
+          onEdit={edit}
+          date={date}
+          describePacks={describePacks}
+        />
+      </main>
+    )
+  }
   return (
-    <s-page heading={t("heading")}>
-      {/* The empty state carries the only Create offer button until there's an offer. */}
-      {rows.length > 0 ? createButton("primary-action") : null}
-      <s-button slot="secondary-actions" href="shopify://admin/discounts">
-        {t("allDiscounts")}
-      </s-button>
-
-      {loaded ? (
-        <PageBanner t={t} loaded={loaded} syncFailed={syncFailed} connectFailed={connectFailed} onRetry={reload} />
-      ) : null}
-      {groups.length > 0 ? (
+    <main className="bundles">
+      {header}
+      {(loadFailed || stale) && (
         <s-banner
-          tone="warning"
-          heading={t("overlap.heading", { count: groups.reduce((total, { products }) => total + products.length, 0) })}
+          tone={loadFailed ? "critical" : "warning"}
+          heading={t(loadFailed ? "loadFailed.heading" : "bundles.recheck")}
         >
-          {t("overlap.body")}
-          <s-button slot="secondary-actions" commandFor={overlapModalId} command="--show">
-            {t("overlap.choose")}
+          {loadFailed && t(permission ? "bundles.permission" : "loadFailed.body")}
+          <s-button slot="secondary-actions" ref={reloadRef} icon="refresh" loading={refreshing} onClick={reload}>
+            {t("bundles.reload")}
           </s-button>
         </s-banner>
-      ) : null}
-      {blockers.length > 0 && (loaded?.activeShipping ?? 0) > 0 ? (
-        <s-banner tone="warning" heading={t("shipping.heading", { count: blockers.length })}>
-          <s-stack gap="small-300">
-            <s-paragraph>{t("shipping.body", { count: blockers.length })}</s-paragraph>
-            <s-paragraph>
-              {t("shipping.fix")}{" "}
-              {list.formatToParts(blockers.map(({ discount }) => discount.title)).map((part, index, parts) => {
-                // Offers can share a title, so each link finds its offer by its place in the list.
-                const blocker = blockers[parts.slice(0, index).filter(({ type }) => type === "element").length]
-                return part.type === "element" && blocker ? (
-                  <s-link
-                    key={blocker.discount.id}
-                    onClick={() => void openDiscount("edit:shopify/Discount", { value: blocker.discount.id })}
-                  >
-                    {part.value}
-                  </s-link>
-                ) : (
-                  part.value
-                )
-              })}
-              .
-            </s-paragraph>
-          </s-stack>
-        </s-banner>
-      ) : null}
-
+      )}
+      {loaded && (
+        <PageBanner t={t} loaded={loaded} syncFailed={syncFailed} connectFailed={connectFailed} onRetry={reload} />
+      )}
+      {!loaded && !loadFailed && (
+        <section aria-live="polite" className="bundle-card">
+          <h2>{t(slow ? "bundles.slow" : "bundles.loading")}</h2>
+          <div className="bundle-skeleton" />
+          <div className="bundle-skeleton" />
+        </section>
+      )}
       {loaded && rows.length === 0 ? (
-        <s-section accessibilityLabel={t("empty.heading")}>
-          <s-empty-state heading={t("empty.heading")}>
-            <s-icon slot="graphic" type="discount" />
-            <s-text slot="subheading">{t("empty.body")}</s-text>
-            {createButton("primary-action")}
-          </s-empty-state>
-        </s-section>
-      ) : (
-        <s-stack gap="base">
-          <s-section padding="base" accessibilityLabel={t("metrics.label")}>
-            {/* Two pairs of figures: side by side on wide screens, stacked into a 2 by 2 grid on narrow ones. */}
-            <s-query-container>
-              <s-grid gridTemplateColumns="@container (inline-size <= 500px) 1fr, 1fr auto 1fr" gap="small">
-                <s-grid gridTemplateColumns="1fr auto 1fr" gap="small">
-                  <Metric
-                    label={t("metrics.active")}
-                    value={api.i18n.formatNumber(count("ACTIVE"))}
-                    onClick={() => {
-                      setFilter("active")
-                      setPage(0)
-                    }}
-                  />
-                  <s-divider direction="block" />
-                  <Metric
-                    label={t("metrics.scheduled")}
-                    value={api.i18n.formatNumber(count("SCHEDULED"))}
-                    onClick={() => {
-                      setFilter("scheduled")
-                      setPage(0)
-                    }}
-                  />
-                </s-grid>
-                <s-divider direction="block" />
-                <s-grid gridTemplateColumns="1fr auto 1fr" gap="small">
-                  <Metric label={t("metrics.orders")} value={api.i18n.formatNumber(orders)} />
-                  <s-divider direction="block" />
-                  <Metric
-                    label={t("metrics.automatic")}
-                    value={
-                      loaded?.activeAutomatic === undefined
-                        ? "–"
-                        : t("metrics.automaticValue", {
-                            count: loaded.activeAutomatic,
-                            max: maxActiveAutomaticDiscounts
-                          })
-                    }
-                  />
-                </s-grid>
-              </s-grid>
-            </s-query-container>
-          </s-section>
-
-          <s-section padding="none" accessibilityLabel={t("table.label")}>
-            <s-table
-              loading={!loaded}
-              paginate={pageCount > 1}
-              hasPreviousPage={pageIndex > 0}
-              hasNextPage={pageIndex < pageCount - 1}
-              onPreviousPage={() => setPage(pageIndex - 1)}
-              onNextPage={() => setPage(pageIndex + 1)}
+        <section className="bundle-card bundle-empty">
+          <s-icon type="layer" tone="neutral" />
+          <h2>{t("empty.heading")}</h2>
+          <p>{t("empty.body")}</p>
+          {loaded.storefront === false && <p>{t("bundles.noStore")}</p>}
+          {createButton()}
+        </section>
+      ) : null}
+      {loaded && rows.length > 0 && (
+        <>
+          <section className="bundle-metrics" aria-label={t("metrics.label")}>
+            {(["active", "scheduled"] as const).map((status) => (
+              <s-clickable
+                key={status}
+                background={filter === status ? "subdued" : "base"}
+                aria-pressed={filter === status}
+                onClick={() => {
+                  setFilter(filter === status ? "all" : status)
+                  setPage(0)
+                }}
+              >
+                <div>
+                  {t("metrics." + status)}
+                  <strong>{api.i18n.formatNumber(count(status === "active" ? "ACTIVE" : "SCHEDULED"))}</strong>
+                </div>
+              </s-clickable>
+            ))}
+            <div>
+              {t("metrics.orders")}
+              <strong>{api.i18n.formatNumber(orders)}</strong>
+            </div>
+            <div>
+              {t("metrics.automatic")}
+              <strong>
+                {loaded.activeAutomatic === undefined
+                  ? "—"
+                  : t("metrics.automaticValue", { count: loaded.activeAutomatic, max: maxActiveAutomaticDiscounts })}
+              </strong>
+            </div>
+          </section>
+          {issues > 0 && (
+            <details className="bundle-card bundle-checks">
+              <summary>
+                <s-icon type="alert-triangle" tone="warning" />
+                <strong>{t("bundles.storeChecks", { count: issues })}</strong>
+                <span className="bundle-review">
+                  {t("bundles.review")}
+                  <s-icon type="chevron-down" tone="neutral" />
+                </span>
+                <span className="bundle-hide">
+                  {t("bundles.hide")}
+                  <s-icon type="chevron-up" tone="neutral" />
+                </span>
+              </summary>
+              {rewardConflicts.length > 0 && (
+                <div>
+                  <h2>{t("bundles.rewards", { count: rewardConflicts.length })}</h2>
+                  <p>{t("bundles.rewardsBody")}</p>
+                  <strong>{t("bundles.affectedOffers")}</strong>
+                  <ul className="bundle-affected">
+                    {rewardConflicts
+                      .slice(0, showAllConflicts ? undefined : conflictPreviewSize)
+                      .map(({ discount }) => (
+                        <li key={discount.id}>
+                          {blocked ? discount.title : <s-link onClick={() => edit(discount)}>{discount.title}</s-link>}
+                        </li>
+                      ))}
+                  </ul>
+                  {rewardConflicts.length > conflictPreviewSize && (
+                    <s-button
+                      variant="tertiary"
+                      aria-expanded={showAllConflicts}
+                      onClick={() => setShowAllConflicts(!showAllConflicts)}
+                    >
+                      {showAllConflicts
+                        ? t("bundles.showFewer")
+                        : t("bundles.showMore", { count: rewardConflicts.length - conflictPreviewSize })}
+                    </s-button>
+                  )}
+                  <s-link href="/rewards">{t("bundles.reviewRewards")}</s-link>
+                </div>
+              )}
+              {theme &&
+                placements.map(({ template, state, product }) => (
+                  <div key={template}>
+                    <h2>{t("bundles.theme")}</h2>
+                    <p>{t("bundles.placement." + state, { theme: theme.name, template })}</p>
+                    <s-link href={bundleEditorUrl(theme, template, api.appId, product.url)}>
+                      {t("bundles.themeLink")}
+                    </s-link>
+                    {product.url && (
+                      <s-link href={product.url} target="_blank">
+                        {t("bundles.viewProduct")}
+                      </s-link>
+                    )}
+                  </div>
+                ))}
+              {coverage?.hiddenCollections && <p>{t("bundles.hiddenCollections")}</p>}
+              {loaded.storefront === false && <p>{t("bundles.noStore")}</p>}
+              {loaded.storefront !== false &&
+                Boolean(coverage?.eligible.length) &&
+                !coverage?.eligible.some((p) => p.url) && <p>{t("bundles.noPreview")}</p>}
+              {coverage && coverage.members.length >= maxMembers && <p>{t("bundles.partial")}</p>}
+              {themeError && <p>{t("bundles.themeError")}</p>}
+              {rewardsError && <p>{t("bundles.rewardsError")}</p>}
+              {coverageError && <p>{t("bundles.coverageFailed")}</p>}
+              {!loaded.timeZone && <p>{t("bundles.shopError")}</p>}
+              <s-box padding="none base base">
+                <s-button variant="secondary" icon="refresh" loading={refreshing} onClick={reload}>
+                  {t("bundles.refresh")}
+                </s-button>
+              </s-box>
+            </details>
+          )}
+          {groups.length > 0 ? (
+            <s-banner
+              tone="warning"
+              heading={t("overlap.heading", {
+                count: groups.reduce((total, { products }) => total + products.length, 0)
+              })}
             >
-              <s-grid slot="filters" gridTemplateColumns="1fr auto" gap="small-200" alignItems="center">
+              {t("overlap.body")}
+              <s-button slot="secondary-actions" disabled={blocked} commandFor={overlapModalId} command="--show">
+                {t("overlap.choose")}
+              </s-button>
+            </s-banner>
+          ) : null}
+          {blockers.length > 0 && (loaded?.activeShipping ?? 0) > 0 ? (
+            <s-banner tone="warning" heading={t("shipping.heading", { count: blockers.length })}>
+              <s-stack gap="small-300">
+                <s-paragraph>{t("shipping.body", { count: blockers.length })}</s-paragraph>
+                <s-paragraph>
+                  {t("shipping.fix")}{" "}
+                  {list.formatToParts(blockers.map(({ discount }) => discount.title)).map((part, index, parts) => {
+                    // Offers can share a title, so each link finds its offer by its place in the list.
+                    const blocker = blockers[parts.slice(0, index).filter(({ type }) => type === "element").length]
+                    return part.type === "element" && blocker ? (
+                      <s-link key={blocker.discount.id} onClick={() => edit(blocker.discount)}>
+                        {part.value}
+                      </s-link>
+                    ) : (
+                      part.value
+                    )
+                  })}
+                  .
+                </s-paragraph>
+              </s-stack>
+            </s-banner>
+          ) : null}
+
+          <section className="bundle-list" aria-label={t("table.label")} aria-busy={refreshing}>
+            <div className="bundle-tools">
+              <div className="bundle-search">
                 <s-search-field
+                  ref={searchRef}
                   label={t("table.search")}
                   labelAccessibilityVisibility="exclusive"
                   placeholder={t("table.search")}
@@ -485,100 +749,92 @@ export function OffersPage({ api }: { api: AdminApi }) {
                     setPage(0)
                   }}
                 />
+              </div>
+              <div className="bundle-status">
                 <s-select
                   label={t("table.status")}
                   labelAccessibilityVisibility="exclusive"
                   value={filter}
                   onChange={(event) => {
-                    const value = statusFilters.find((status) => status === event.currentTarget.value)
-                    setFilter(value ?? "all")
+                    setFilter(statusFilters.find((status) => status === event.currentTarget.value) ?? "all")
                     setPage(0)
                   }}
                 >
                   {statusFilters.map((status) => (
                     <s-option key={status} value={status}>
-                      {t(`filters.${status}`)}
+                      {statusLabel(status)}
                     </s-option>
                   ))}
                 </s-select>
-              </s-grid>
-              <s-table-header-row>
-                <s-table-header listSlot="primary">{t("table.offer")}</s-table-header>
-                <s-table-header listSlot="inline">{t("table.status")}</s-table-header>
-                <s-table-header listSlot="secondary">{t("table.packs")}</s-table-header>
-                <s-table-header listSlot="labeled">{t("table.appliesTo")}</s-table-header>
-                <s-table-header listSlot="labeled">{t("table.runs")}</s-table-header>
-                <s-table-header listSlot="labeled" format="numeric">
-                  {t("table.orders")}
-                </s-table-header>
-                <s-table-header listSlot="inline">
-                  <s-text accessibilityVisibility="exclusive">{t("table.actions")}</s-text>
-                </s-table-header>
-              </s-table-header-row>
-              <s-table-body>
+              </div>
+            </div>
+            {!coverage && !coverageError && <output>{t("bundles.checkLoading")}</output>}
+            <table>
+              <thead>
+                <tr>
+                  {["offer", "status", "packs", "appliesTo", "runs", "orders", "actions"].map((key) => (
+                    <th key={key} scope="col">
+                      {heading(key)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
                 {pageRows.map((row) => {
-                  const { discount, offer, status } = row
-                  const id = numericId(discount.id)
+                  const { offer, discount, status } = row
                   const covered = coveredCount(row)
+                  const id = numericId(discount.id)
+                  const hasExclusions =
+                    offer && (offer.excludeProductIds.length > 0 || offer.excludeCollectionIds.length > 0)
                   return (
-                    <s-table-row key={discount.id} clickDelegate={`offer-${id}`}>
-                      <s-table-cell>
-                        <s-link
-                          id={`offer-${id}`}
-                          href={api.intents.invoke && loaded?.functionId ? undefined : discountUrl(discount)}
-                          onClick={() => void openDiscount("edit:shopify/Discount", { value: discount.id })}
-                        >
-                          {discount.title}
-                        </s-link>
-                      </s-table-cell>
-                      <s-table-cell>
-                        <s-badge tone={statusTones[status]}>{t(`status.${status}`)}</s-badge>
-                      </s-table-cell>
-                      <s-table-cell>
+                    <tr key={discount.id}>
+                      <th scope="row">
+                        <s-clickable borderRadius="small" disabled={blocked} onClick={() => edit(discount)}>
+                          <s-text type="strong" color={blocked ? "subdued" : "base"}>
+                            {discount.title}
+                          </s-text>
+                        </s-clickable>
+                        <small>{hasExclusions ? t("bundles.scope", { scope: appliesTo(row) }) : appliesTo(row)}</small>
+                      </th>
+                      <td>
+                        <s-badge {...statusBadges[status]}>{t("status." + status)}</s-badge>
+                      </td>
+                      <td>
                         {offer ? (
-                          <s-stack gap="small-500">
-                            <s-text>{describePacks(offer.packs)}</s-text>
-                            <s-text color="subdued">{t(`counting.${offer.count}`)}</s-text>
-                          </s-stack>
+                          <>
+                            {describePacks(offer.packs)}
+                            <small>{t("counting." + offer.count)}</small>
+                          </>
                         ) : (
                           t("packsMissing")
                         )}
-                      </s-table-cell>
-                      <s-table-cell>
-                        <s-stack gap="small-500">
-                          <s-text>{appliesTo(row)}</s-text>
-                          {covered === 0 ? (
-                            <s-stack direction="inline">
-                              <s-badge tone="warning">{t("appliesTo.noProducts")}</s-badge>
-                            </s-stack>
-                          ) : null}
-                          {covered ? (
-                            <s-text color="subdued">{t("appliesTo.products", { count: covered })}</s-text>
-                          ) : null}
-                        </s-stack>
-                      </s-table-cell>
-                      <s-table-cell>{runs(row)}</s-table-cell>
-                      <s-table-cell>{api.i18n.formatNumber(discount.usageCount)}</s-table-cell>
-                      <s-table-cell>
+                      </td>
+                      <td>{coverageLabel(covered)}</td>
+                      <td>{runs(row)}</td>
+                      <td>
+                        <span className="bundle-mobile">{t("table.orders")} </span>
+                        {api.i18n.formatNumber(discount.usageCount)}
+                      </td>
+                      <td>
                         <s-button
                           variant="tertiary"
                           icon="menu-horizontal"
                           commandFor={`actions-${id}`}
+                          disabled={blocked}
                           loading={busyId === discount.id}
                           accessibilityLabel={t("actions.label", { title: discount.title })}
                         />
                         <s-menu id={`actions-${id}`} accessibilityLabel={t("actions.label", { title: discount.title })}>
                           {discount.status === "ACTIVE" ? (
-                            <s-button icon="disabled" onClick={() => void changeActive(discount, false)}>
+                            <s-button onClick={() => void change(discount, "deactivate")}>
                               {t("actions.deactivate")}
                             </s-button>
                           ) : (
-                            <s-button icon="enabled" onClick={() => void changeActive(discount, true)}>
+                            <s-button disabled={!offer} onClick={() => void change(discount, "activate")}>
                               {t("actions.activate")}
                             </s-button>
                           )}
                           <s-button
-                            icon="delete"
                             tone="critical"
                             commandFor={deleteModalId}
                             command="--show"
@@ -587,24 +843,62 @@ export function OffersPage({ api }: { api: AdminApi }) {
                             {t("actions.delete")}
                           </s-button>
                         </s-menu>
-                      </s-table-cell>
-                    </s-table-row>
+                      </td>
+                    </tr>
                   )
                 })}
-                {loaded && shown.length === 0 ? (
-                  <s-empty-state heading={t("table.noMatches")}>
-                    <s-icon slot="graphic" type="search" />
-                    <s-text slot="subheading">{t("table.noMatchesBody")}</s-text>
-                  </s-empty-state>
-                ) : null}
-              </s-table-body>
-            </s-table>
-          </s-section>
-
-          {loaded ? <ProductCheck api={api} t={t} money={money} date={date} discounts={loaded.discounts} /> : null}
-        </s-stack>
+              </tbody>
+            </table>
+            {shown.length === 0 && (
+              <div className="bundle-empty">
+                <h2>{t("table.noMatches")}</h2>
+                <p>{t("table.noMatchesBody")}</p>
+                <s-button
+                  variant="secondary"
+                  onClick={() => {
+                    searchRef.current?.focus()
+                    setSearch("")
+                    setFilter("all")
+                    setPage(0)
+                  }}
+                >
+                  {t("bundles.clear")}
+                </s-button>
+              </div>
+            )}
+            <footer className={pageCount > 1 ? undefined : "bundle-sr"}>
+              <output>
+                {pageCount > 1
+                  ? t("bundles.range", {
+                      first: pageIndex * pageSize + 1,
+                      last: pageIndex * pageSize + pageRows.length,
+                      total: shown.length
+                    })
+                  : t("bundles.results", { count: shown.length })}
+              </output>
+              {pageCount > 1 && (
+                <s-button-group gap="none" accessibilityLabel={t("table.label")}>
+                  <s-button
+                    slot="secondary-actions"
+                    icon="chevron-left"
+                    accessibilityLabel={t("bundles.prev")}
+                    disabled={pageIndex === 0}
+                    onClick={() => setPage(pageIndex - 1)}
+                  />
+                  <s-button
+                    slot="secondary-actions"
+                    icon="chevron-right"
+                    accessibilityLabel={t("bundles.nextPage")}
+                    disabled={pageIndex + 1 >= pageCount}
+                    onClick={() => setPage(pageIndex + 1)}
+                  />
+                </s-button-group>
+              )}
+            </footer>
+          </section>
+        </>
       )}
-
+      <s-link href="shopify://admin/discounts">{t("allDiscounts")}</s-link>
       <s-modal id={overlapModalId} ref={overlapModalRef} heading={t("overlap.dialogHeading")}>
         <s-stack gap="base">
           <s-paragraph>{t("overlap.dialogBody")}</s-paragraph>
@@ -636,6 +930,9 @@ export function OffersPage({ api }: { api: AdminApi }) {
               ))}
             </s-choice-list>
           ))}
+          {!canUseScope && (
+            <s-banner tone="critical">{t(plan.length > 25 ? "bundles.planLimit" : "bundles.wouldEmpty")}</s-banner>
+          )}
           {plan.length > 0 ? (
             <s-box padding="base" background="subdued" borderRadius="base">
               <s-stack gap="small-300">
@@ -652,7 +949,13 @@ export function OffersPage({ api }: { api: AdminApi }) {
             </s-box>
           ) : null}
         </s-stack>
-        <s-button slot="primary-action" variant="primary" loading={savingKeeps} onClick={() => void saveKeeps()}>
+        <s-button
+          slot="primary-action"
+          variant="primary"
+          disabled={blocked || !canUseScope}
+          loading={savingKeeps}
+          onClick={() => void saveKeeps()}
+        >
           {t("overlap.save", { count: plan.length })}
         </s-button>
         <s-button slot="secondary-actions" commandFor={overlapModalId} command="--hide">
@@ -671,7 +974,8 @@ export function OffersPage({ api }: { api: AdminApi }) {
           variant="primary"
           tone="critical"
           loading={Boolean(pendingDelete && busyId === pendingDelete.id)}
-          onClick={() => void confirmDelete()}
+          disabled={blocked}
+          onClick={() => pendingDelete && void change(pendingDelete, "delete")}
         >
           {t("delete.confirm")}
         </s-button>
@@ -679,28 +983,7 @@ export function OffersPage({ api }: { api: AdminApi }) {
           {t("delete.cancel")}
         </s-button>
       </s-modal>
-    </s-page>
-  )
-}
-
-type MetricProps = { label: string; value: string; onClick?: () => void }
-
-/** One figure in the metrics row. Figures that filter the table are buttons. */
-function Metric({ label, value, onClick }: MetricProps) {
-  const content = (
-    <s-grid gap="small-300">
-      <s-text color="subdued">{label}</s-text>
-      <s-text type="strong">{value}</s-text>
-    </s-grid>
-  )
-  return onClick ? (
-    <s-clickable onClick={onClick} paddingBlock="small-400" paddingInline="small-100" borderRadius="base">
-      {content}
-    </s-clickable>
-  ) : (
-    <s-box paddingBlock="small-400" paddingInline="small-100">
-      {content}
-    </s-box>
+    </main>
   )
 }
 
@@ -744,146 +1027,4 @@ function PageBanner({ t, loaded, syncFailed, connectFailed, onRetry }: PageBanne
     )
   }
   return null
-}
-
-type ProductCheckProps = {
-  api: AdminApi
-  t: Translate
-  money: (money: Money) => string
-  date: (iso: string) => string
-  discounts: BundleDiscount[]
-}
-
-type Coverage = { product: CheckedProduct; collections: Set<string> }
-
-/** Finds a product and shows the offer its page shows, with each pack's price, and any other offer that covers it. */
-function ProductCheck({ api, t, money, date, discounts }: ProductCheckProps) {
-  const [text, setText] = useState("")
-  const [results, setResults] = useState<CheckedProduct[]>()
-  const [coverage, setCoverage] = useState<Coverage | "loading">()
-
-  useEffect(() => {
-    const query = text.trim()
-    if (!query || (coverage !== "loading" && coverage?.product.title === text)) {
-      setResults(undefined)
-      return
-    }
-    let current = true
-    const timer = setTimeout(() => {
-      void searchProducts(api.query, query)
-        .catch(() => [])
-        .then((found) => {
-          if (current) {
-            setResults(found)
-          }
-        })
-    }, searchDelayMs)
-    return () => {
-      current = false
-      clearTimeout(timer)
-    }
-  }, [api, text, coverage])
-
-  async function choose(product: CheckedProduct) {
-    setText(product.title)
-    setResults(undefined)
-    setCoverage("loading")
-    const collections = await fetchProductCollections(api.query, product.id).catch(() => new Set<string>())
-    setCoverage({ product, collections })
-  }
-
-  return (
-    <s-section heading={t("check.heading")}>
-      <s-stack gap="base">
-        <s-paragraph color="subdued">{t("check.intro")}</s-paragraph>
-        <s-search-field
-          label={t("check.search")}
-          labelAccessibilityVisibility="exclusive"
-          placeholder={t("check.search")}
-          value={text}
-          onInput={(event) => {
-            setText(event.currentTarget.value)
-            setCoverage(undefined)
-          }}
-        />
-        {results?.length === 0 ? <s-paragraph color="subdued">{t("check.noResults")}</s-paragraph> : null}
-        {results && results.length > 0 ? (
-          <s-stack gap="small-300">
-            {results.map((product) => (
-              <s-clickable
-                key={product.id}
-                onClick={() => void choose(product)}
-                padding="small-200"
-                borderRadius="base"
-                accessibilityLabel={t("check.choose", { title: product.title })}
-              >
-                <s-stack direction="inline" gap="small" alignItems="center">
-                  <s-thumbnail src={product.imageUrl} alt="" size="small-200" />
-                  <s-text>{product.title}</s-text>
-                </s-stack>
-              </s-clickable>
-            ))}
-          </s-stack>
-        ) : null}
-        {coverage === "loading" ? <s-spinner accessibilityLabel={t("check.loading")} /> : null}
-        {coverage && coverage !== "loading" ? (
-          <CoverageResult t={t} money={money} date={date} discounts={discounts} coverage={coverage} />
-        ) : null}
-      </s-stack>
-    </s-section>
-  )
-}
-
-type CoverageResultProps = {
-  t: Translate
-  money: (money: Money) => string
-  date: (iso: string) => string
-  discounts: BundleDiscount[]
-  coverage: Coverage
-}
-
-function CoverageResult({ t, money, date, discounts, coverage }: CoverageResultProps) {
-  const { product, collections } = coverage
-  const covering = offersForProduct(discounts, product.id, collections)
-  const running = covering.filter(({ discount }) => discount.status === "ACTIVE")
-  const scheduled = covering.filter(({ discount }) => discount.status === "SCHEDULED")
-  const [shown, ...others] = running
-  return (
-    <s-stack gap="base">
-      {shown ? (
-        <>
-          <s-paragraph>
-            {t("check.shows", {
-              product: product.title,
-              offer: shown.discount.title,
-              price: money(product.price)
-            })}
-          </s-paragraph>
-          <PackPriceTable
-            t={t}
-            money={money}
-            packs={shown.offer.packs}
-            unitPrice={product.price}
-            defaultQuantity={shown.offer.defaultQuantity}
-            popularQuantity={shown.offer.popularQuantity}
-          />
-        </>
-      ) : (
-        <s-paragraph>{t("check.none", { product: product.title })}</s-paragraph>
-      )}
-      {others.length > 0 ? (
-        <s-banner tone="warning">
-          {t("check.others", {
-            count: others.length,
-            offers: others.map(({ discount }) => discount.title).join(", ")
-          })}
-        </s-banner>
-      ) : null}
-      {scheduled.map(({ discount }) => (
-        <s-paragraph key={discount.id} color="subdued">
-          {t("check.scheduled", { offer: discount.title, start: date(discount.startsAt) })}
-        </s-paragraph>
-      ))}
-    </s-stack>
-  )
 }

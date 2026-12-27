@@ -1,9 +1,11 @@
+import { useEffect, useRef, useState } from "preact/hooks"
 // The edit and Add signal page: one signal's words, places, shoppers, dates and translations, with a preview of each
 // place it shows on. Changes wait for the save bar. See docs/trust-signals-page.md#editing-a-signal.
-import { useEffect, useRef, useState } from "preact/hooks"
+import type { Translate } from "../../../shared/translate"
+import { needsProduct } from "../../../shared/trustBindings"
 import {
-  fillValues,
   isTrustSignalValue,
+  normalizeSignalLink,
   maxDetailLength,
   maxTextLength,
   type SignalProblem,
@@ -14,36 +16,30 @@ import {
   type TrustSignalValue,
   trustSignalIcons,
   trustSignalPlaces,
-  trustSignalValues,
-  type TrustSignalTranslation,
-  translationProblems,
-  translationState,
   valueNames
 } from "../../../shared/trustSignals"
-import { type AdminApi, type I18n, saveBarAttributes } from "../adminApi"
-import { plainSentence, type T } from "./copy"
-import { addBlockUrl, BlockedPlace, checkoutEditorUrl, placeBlocked, valueLink } from "./ListSections"
-import { IconTile, SaveFailedBanner, ShownSignals, SignalIcon } from "./SignalParts"
-import {
-  checkoutLacks,
-  dayOf,
-  dayStart,
-  insertValue,
-  nextDay,
-  previousDay,
-  typedValues,
-  type ValuesSet
-} from "./signalRules"
-import { countryName } from "./storeValues"
+import type { AdminApi, I18n } from "../adminApi"
+import { SaveBar } from "../SaveBar"
+import { Bindings } from "./Bindings"
+import { plainSentence } from "./copy"
+import { Fulfillment } from "./Fulfillment"
+import { addBlockUrl, partialTemplateText, Preview, checkoutEditorUrl, orderEditorUrl, valueLink } from "./ListSections"
+import { PageBrowser } from "./PageBrowser"
+import { type SaveFailure, SaveFailedBanner, SignalIcon } from "./SignalParts"
+import { checkoutLacks, dayOf, dayStart, nextDay, previousDay, typedValues, type ValuesSet } from "./signalRules"
+import { returnCostNote } from "./storeValues"
 import { isThemePlace, type ThemeStatus } from "./themeStatus"
-import type { ShopLocale } from "./trustSignalsApi"
+import { TranslationsSection } from "./TranslationsSection"
+import type { ShopLocale, TrustSignalsData } from "./trustSignalsApi"
 
 type Props = {
   api: AdminApi
-  t: T
+  data: TrustSignalsData
+  t: Translate
   /** The signal as saved, or as Add signal starts it. */
   signal: TrustSignal
   isNew: boolean
+  setup?: boolean
   set: ValuesSet
   /** Store values for the preview's shopper, and some shopper's where theirs is missing. */
   valuesFor(country: string): StoreValues
@@ -57,7 +53,7 @@ type Props = {
   theme: ThemeStatus | "checking" | "failed"
   saving: boolean
   /** Why the last save failed, shown above the form. */
-  saveError: "failed" | "stale" | undefined
+  saveError: SaveFailure | undefined
   /** Saves the list with this signal, and gives whether it saved. */
   onSave(signal: TrustSignal): Promise<boolean>
   onDelete(): Promise<boolean>
@@ -73,8 +69,7 @@ type Props = {
 
 const saveBarId = "trust-signal-save-bar"
 const deleteModalId = "delete-trust-signal"
-const countriesModalId = "trust-signal-countries"
-const translationModalId = "trust-signal-translation"
+const countriesModalId = "trust-signal-country-picker"
 
 /** What the save bar saves: the signal with its link as staff meant it and no countries for everyone. */
 function cleaned(signal: TrustSignal, someCountries: boolean): TrustSignal {
@@ -82,7 +77,7 @@ function cleaned(signal: TrustSignal, someCountries: boolean): TrustSignal {
     ...signal,
     text: signal.text.trim(),
     detail: signal.detail.trim(),
-    link: signal.link.trim(),
+    link: normalizeSignalLink(signal.link),
     countries: someCountries ? signal.countries : []
   }
 }
@@ -123,7 +118,6 @@ const missingProblems = {
  * A Polaris text field's own input, which keeps its caret while focus is on a menu. Polaris has no selection API, but
  * draws the field in an open shadow root.
  */
-const fieldInput = (id: string) => document.getElementById(id)?.shadowRoot?.querySelector("input") ?? undefined
 
 export function SignalEditor(props: Props) {
   const { api, t, set, sample, theme } = props
@@ -132,6 +126,9 @@ export function SignalEditor(props: Props) {
   // against this, not the latest props.
   const [start] = useState(props.signal)
   const [draft, setDraft] = useState(start)
+  const [preview, setPreview] = useState<StoreValues>({})
+  const [place, setPlace] = useState<TrustSignalPlace>(start.places[0] ?? "product")
+  const cost = returnCostNote(draft, props.data.facts, t)
   const [someCountries, setSomeCountries] = useState(start.countries.length > 0)
   const [showProblems, setShowProblems] = useState(false)
   // Each blocked save moves focus to the problems, even when they were already showing.
@@ -150,16 +147,9 @@ export function SignalEditor(props: Props) {
   const { onDirtyChange } = props
 
   useEffect(() => {
-    void (dirty ? saveBar.show(saveBarId) : saveBar.hide(saveBarId))
     onDirtyChange(dirty)
-  }, [saveBar, dirty, onDirtyChange])
-  useEffect(
-    () => () => {
-      void saveBar.hide(saveBarId)
-      onDirtyChange(false)
-    },
-    [saveBar, onDirtyChange]
-  )
+  }, [dirty, onDirtyChange])
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange])
   useEffect(() => {
     if (blockedSaves > 0) {
       problemsBanner.current?.focus()
@@ -182,6 +172,8 @@ export function SignalEditor(props: Props) {
       return undefined
     }
     switch (problem.problem) {
+      case "unsupported":
+        return t("dynamic.unsupported")
       case "missing":
         return t(missingProblems[field === "text" || field === "places" ? field : "countries"])
       case "tooLong":
@@ -189,7 +181,9 @@ export function SignalEditor(props: Props) {
           max: field === "text" ? maxTextLength : maxDetailLength
         })
       case "unknownValue":
-        return t("problem.unknownValue", { token: `{${problem.name}}` })
+        return t("problem.unknownValue", {
+          token: problem.name.includes(".") ? "{{ " + problem.name + " }}" : `{${problem.name}}`
+        })
       case "notALink":
         return t("problem.notALink")
       case "beforeStart":
@@ -240,32 +234,40 @@ export function SignalEditor(props: Props) {
     setShowProblems(false)
   }
 
-  const heading = props.isNew ? t("edit.newHeading") : plainSentence(start.text, sample, t) || t("list.noText")
+  const heading = props.setup
+    ? t("dynamic.setupFor", { signal: start.name || t("dynamic.names.shipping-and-arrival") })
+    : start.name || (props.isNew ? t("edit.newHeading") : plainSentence(start.text, sample) || t("list.noText"))
 
   return (
-    <s-page heading={heading}>
-      <s-link slot="breadcrumb-actions" onClick={props.onBack}>
-        {t("edit.back")}
-      </s-link>
-      {props.isNew ? null : (
-        <s-button slot="secondary-actions" tone="critical" commandFor={deleteModalId} command="--show">
-          {t("edit.delete")}
-        </s-button>
-      )}
+    <main className="trust-workspace">
+      <header>
+        <s-button icon="arrow-left" variant="tertiary" accessibilityLabel={t("edit.back")} onClick={props.onBack} />
+        <h1>{heading}</h1>
+        <s-button onClick={() => document.getElementById("trust-preview")?.focus()}>{t("preview.jump")}</s-button>
 
-      <ui-save-bar id={saveBarId}>
-        <button {...saveBarAttributes(props.saving)} onClick={save}>
-          {t("edit.save")}
-        </button>
-        <button onClick={() => void discard()}>{t("edit.discard")}</button>
-      </ui-save-bar>
+        {props.isNew || props.setup ? null : (
+          <s-button icon="delete" tone="critical" commandFor={deleteModalId} command="--show">
+            {t("edit.delete")}
+          </s-button>
+        )}
+      </header>
+      <SaveBar
+        id={saveBarId}
+        api={api}
+        dirty={dirty}
+        saving={props.saving}
+        onSave={save}
+        onDiscard={() => void discard()}
+      />
 
       {props.saveError ? (
         <div ref={errorBanner} tabIndex={-1}>
           <SaveFailedBanner
+            draft={draft}
             t={t}
             error={props.saveError}
             heading={t(deleteFailed ? "saveFailed.delete" : "saveFailed.signal")}
+            onRetry={save}
             onReload={props.onReload}
           />
         </div>
@@ -295,100 +297,178 @@ export function SignalEditor(props: Props) {
         </div>
       ) : null}
 
-      <SignalSection t={t} draft={draft} update={update} set={set} sample={sample} errorFor={errorFor} />
+      <div className="trust-columns trust-editor" inert={props.saving}>
+        <div className="trust-column">
+          {props.setup ? (
+            <Fulfillment
+              i18n={i18n}
+              scopes={api.scopes}
+              t={t}
+              query={api.query}
+              data={props.data}
+              draft={draft}
+              update={update}
+              setup
+            />
+          ) : null}
+          <SignalSection
+            scopes={api.scopes}
+            query={api.query}
+            policies={props.data.policies}
+            t={t}
+            draft={draft}
+            update={update}
+            set={set}
+            sample={{ ...sample, ...preview }}
+            errorFor={errorFor}
+          />
+        </div>
+        <div className="trust-column trust-editor-context">
+          <section className="trust-card trust-active">
+            <h2>{t("edit.status")}</h2>
+            <s-select
+              label={t("edit.status")}
+              labelAccessibilityVisibility="exclusive"
+              value={draft.enabled ? "on" : "off"}
+              details={t("edit.statusHelp")}
+              onChange={(event) => update({ enabled: event.currentTarget.value === "on" })}
+            >
+              <s-option value="on">{t("edit.on")}</s-option>
+              <s-option value="off">{t("edit.off")}</s-option>
+            </s-select>
+          </section>
 
-      {props.locales.length > 1 ? (
-        <TranslationsSection
-          t={t}
-          draft={draft}
-          locales={props.locales}
-          onChange={(code, translation) => update({ translations: { ...draft.translations, [code]: translation } })}
-        />
-      ) : null}
+          <Preview
+            editing
+            onContext={setPreview}
+            query={api.query}
+            data={props.data}
+            locales={props.locales}
+            currency={props.data.currency}
+            place={draft.places.includes(place) ? place : (draft.places[0] ?? "product")}
+            onPlace={setPlace}
+            t={t}
+            appId={api.appId}
+            i18n={i18n}
+            theme={theme}
+            timeZone={props.timeZone}
+            now={props.now}
+            signals={[cleaned(draft, someCountries)]}
+            countries={props.countries}
+            country={props.previewCountry}
+            values={props.valuesFor(props.previewCountry)}
+            onCountry={props.onPreviewCountry}
+          />
 
-      <s-section heading={t("edit.showsOn")}>
-        {/* Separate checkboxes, not a choice list, so each place's add block button sits beside it, outside its label. */}
-        <s-stack gap="small-200">
-          <s-paragraph color="subdued">{t("edit.showsOnHelp")}</s-paragraph>
-          <fieldset
-            id={fieldIds.places}
-            tabIndex={-1}
-            aria-label={t("edit.showsOn")}
-            style={{ border: "none", margin: 0, padding: 0, minInlineSize: 0 }}
-          >
-            {trustSignalPlaces.map((place) => (
-              <PlaceChoice
-                key={place}
-                t={t}
-                i18n={i18n}
-                appId={api.appId}
-                place={place}
-                checked={draft.places.includes(place)}
-                lacks={checkoutLacks(draft)}
-                theme={theme}
-                onChange={(checked) =>
-                  update({
-                    places: trustSignalPlaces.filter((each) => (each === place ? checked : draft.places.includes(each)))
-                  })
-                }
-              />
-            ))}
-          </fieldset>
-          {errorFor("places") ? <s-text tone="critical">{errorFor("places")}</s-text> : null}
-        </s-stack>
-      </s-section>
+          {cost ? (
+            <section className="trust-card">
+              <h2>{t("edit.costs")}</h2>
+              <s-paragraph>{cost}</s-paragraph>
+              <s-link href={valueLink("return_days")}>{t("edit.facts")}</s-link>
+            </section>
+          ) : null}
+          {draft.kind === "shipping-and-arrival" || draft.kind === "pickup" || draft.kind === "local-delivery" ? (
+            <section className="trust-card trust-changes">
+              <h2>{t("dynamic.changes")}</h2>
+              <s-paragraph>{t("dynamic.effects")}</s-paragraph>
+              <s-link href="/vacation">{t("edit.vacation")}</s-link>
+            </section>
+          ) : null}
+        </div>
+        <div className="trust-column">
+          {!props.setup ? (
+            <Fulfillment
+              i18n={i18n}
+              scopes={api.scopes}
+              t={t}
+              query={api.query}
+              data={props.data}
+              draft={draft}
+              update={update}
+            />
+          ) : null}
+          <section className="trust-card">
+            <h2>{t("edit.showsOn")}</h2>
+            {draft.kind === "payment-methods" ? (
+              <s-banner tone="info" heading={t("dynamic.paymentSource")}>
+                {t("dynamic.paymentHelp")}{" "}
+                <s-link href="shopify://admin/settings/payments">{t("dynamic.manage")}</s-link>
+              </s-banner>
+            ) : null}
+            {/* Separate checkboxes, not a choice list, so each place's add block button sits beside it, outside its label. */}
+            <s-stack gap="small-200">
+              <s-paragraph color="subdued">{t("edit.showsOnHelp")}</s-paragraph>
+              <fieldset
+                id={fieldIds.places}
+                tabIndex={-1}
+                aria-label={t("edit.showsOn")}
+                style={{ border: "none", margin: 0, padding: 0, minInlineSize: 0 }}
+              >
+                {trustSignalPlaces
+                  .filter(
+                    (place) => draft.kind !== "payment-methods" || place !== "thank_you" || draft.places.includes(place)
+                  )
+                  .filter((place) => !needsProduct(draft) || place === "product" || draft.places.includes(place))
+                  .map((place, index) => (
+                    <PlaceChoice
+                      divider={index > 0}
+                      key={place}
+                      t={t}
+                      i18n={i18n}
+                      appId={api.appId}
+                      place={place}
+                      checked={draft.places.includes(place)}
+                      lacks={checkoutLacks(draft)}
+                      theme={theme}
+                      onChange={(checked) =>
+                        update({
+                          places: trustSignalPlaces.filter((each) =>
+                            each === place ? checked : draft.places.includes(each)
+                          )
+                        })
+                      }
+                    />
+                  ))}
+              </fieldset>
+              {errorFor("places") ? <s-text tone="critical">{errorFor("places")}</s-text> : null}
+            </s-stack>
+          </section>
 
-      <CountriesSection
-        t={t}
-        i18n={i18n}
-        countries={props.countries}
-        chosen={draft.countries}
-        someCountries={someCountries}
-        error={errorFor("countries")}
-        onSomeCountries={setSomeCountries}
-        onChange={(countries) => update({ countries })}
-      />
+          <CountriesSection
+            t={t}
+            i18n={i18n}
+            countries={props.countries}
+            chosen={draft.countries}
+            someCountries={someCountries}
+            error={errorFor("countries")}
+            onSomeCountries={setSomeCountries}
+            onChange={(countries) => update({ countries })}
+          />
 
-      <ScheduleSection
-        t={t}
-        i18n={i18n}
-        timeZone={props.timeZone}
-        startsAt={draft.startsAt}
-        endsAt={draft.endsAt}
-        error={errorFor("endsAt")}
-        onChange={(dates) => update(dates)}
-      />
-
-      <s-section slot="aside" heading={t("edit.status")}>
-        <s-select
-          label={t("edit.status")}
-          labelAccessibilityVisibility="exclusive"
-          value={draft.enabled ? "on" : "off"}
-          details={t("edit.statusHelp")}
-          onChange={(event) => update({ enabled: event.currentTarget.value === "on" })}
-        >
-          <s-option value="on">{t("edit.on")}</s-option>
-          <s-option value="off">{t("edit.off")}</s-option>
-        </s-select>
-      </s-section>
-
-      <EditorPreview
-        t={t}
-        api={api}
-        theme={theme}
-        timeZone={props.timeZone}
-        now={props.now}
-        draft={draft}
-        countries={props.countries}
-        country={props.previewCountry}
-        values={props.valuesFor(props.previewCountry)}
-        onCountry={props.onPreviewCountry}
-      />
-
+          <ScheduleSection
+            t={t}
+            i18n={i18n}
+            timeZone={props.timeZone}
+            startsAt={draft.startsAt}
+            endsAt={draft.endsAt}
+            error={errorFor("endsAt")}
+            onChange={(dates) => update(dates)}
+          />
+          {props.locales.length > 1 ? (
+            <TranslationsSection
+              t={t}
+              draft={draft}
+              locales={props.locales}
+              onChange={(code, translation) => update({ translations: { ...draft.translations, [code]: translation } })}
+            />
+          ) : null}
+        </div>
+      </div>
       <s-modal id={deleteModalId} ref={deleteModal} heading={t("edit.deleteHeading")}>
         <s-stack gap="base">
           {deleteFailed && props.saveError ? (
             <SaveFailedBanner
+              draft={draft}
               t={t}
               error={props.saveError}
               heading={t("saveFailed.delete")}
@@ -410,12 +490,15 @@ export function SignalEditor(props: Props) {
           {t("edit.cancel")}
         </s-button>
       </s-modal>
-    </s-page>
+    </main>
   )
 }
 
 type SignalSectionProps = {
-  t: T
+  scopes?: AdminApi["scopes"]
+  query: AdminApi["query"]
+  policies: TrustSignalsData["policies"]
+  t: Translate
   draft: TrustSignal
   update(changes: Partial<TrustSignal>): void
   set: ValuesSet
@@ -424,126 +507,52 @@ type SignalSectionProps = {
 }
 
 /** Icon, sentence with its store values, detail and link. */
-function SignalSection({ t, draft, update, set, sample, errorFor }: SignalSectionProps) {
+function SignalSection({ scopes, query, policies, t, draft, update, set, sample, errorFor }: SignalSectionProps) {
   const used = valueNames(`${draft.text} ${draft.detail}`).filter(isTrustSignalValue)
   const notSet = used.filter((value) => !set[value])
   const typed = typedValues(draft.text, sample)
-  const caretRef = useRef<{ field: "text" | "detail"; at: number } | undefined>(undefined)
-
-  // After an inserted value renders, the caret goes back to the field, just after the value. The timeout waits for the
-  // menu, which gives focus back to its button as it closes.
-  useEffect(() => {
-    const pending = caretRef.current
-    if (!pending) {
-      return
-    }
-    caretRef.current = undefined
-    setTimeout(() => {
-      const input = fieldInput(fieldIds[pending.field])
-      input?.focus()
-      input?.setSelectionRange(pending.at, pending.at)
-    })
-  })
-
-  /** The filled-in text under a field that uses store values, or why it won't show. */
-  const showsAs = (text: string) => {
-    const values = valueNames(text).filter(isTrustSignalValue)
-    if (text.trim() === "" || values.length === 0) {
-      return undefined
-    }
-    const missing = values.find((value) => !set[value])
-    if (missing) {
-      return t("edit.valueMissing", { value: t(`valuesLower.${missing}`) })
-    }
-    const filled = fillValues(text, sample)
-    if (filled === undefined) {
-      return undefined
-    }
-    const varies = values.find((value) => value === "free_shipping_minimum" || value === "return_days")
-    return varies
-      ? t("edit.showsAsVaries", { text: filled, where: t(`edit.applies.${varies}`) })
-      : t("edit.showsAs", { text: filled })
-  }
-
-  const insert = (field: "text" | "detail", value: TrustSignalValue) => {
-    const text = draft[field]
-    const input = fieldInput(fieldIds[field])
-    const next = insertValue(
-      text,
-      { start: input?.selectionStart ?? text.length, end: input?.selectionEnd ?? text.length },
-      value
-    )
-    caretRef.current = { field, at: next.caret }
-    update(field === "text" ? { text: next.text } : { detail: next.text })
-  }
-
-  const valueMenu = (field: "text" | "detail") => (
-    <s-menu id={`trust-signal-values-${field}`} accessibilityLabel={t("edit.insertValue")}>
-      {trustSignalValues.map((value) => (
-        <s-button key={value} onClick={() => insert(field, value)}>
-          {set[value]
-            ? t("edit.valueOption", {
-                value: t(`values.${value}`),
-                source: t(`valueSources.${value}`)
-              })
-            : t("edit.valueOptionNotSet", { value: t(`values.${value}`) })}
-        </s-button>
-      ))}
-    </s-menu>
-  )
-  const fieldHeader = (field: "text" | "detail") => (
-    <s-grid gridTemplateColumns="1fr auto" alignItems="end" gap="small-200">
-      <s-text type="strong">{t(field === "text" ? "edit.sentence" : "edit.detail")}</s-text>
-      <s-button
-        variant="tertiary"
-        icon="plus"
-        commandFor={`trust-signal-values-${field}`}
-        accessibilityLabel={t(field === "text" ? "edit.insertValueText" : "edit.insertValueDetail")}
-      >
-        {t("edit.insertValue")}
-      </s-button>
-    </s-grid>
-  )
-
+  const [icons, showIcons] = useState(false)
+  const [linked, link] = useState(!!draft.link || draft.kind === "local-delivery")
   return (
-    <s-section heading={t("edit.signal")}>
-      <s-stack gap="base">
-        <s-stack gap="small-200">
-          <s-text type="strong">{t("edit.icon")}</s-text>
+    <section className="trust-card">
+      <Bindings query={query} draft={draft} t={t} update={update} sample={sample} error={errorFor}>
+        <div className="trust-pair trust-icon-pair">
+          <div className="trust-field">
+            <span>{t("edit.icon")}</span>
+            <s-button onClick={() => showIcons(!icons)}>
+              <span className="trust-inline">
+                {draft.icon ? <SignalIcon icon={draft.icon} size={16} /> : null}
+                {draft.icon ? t("edit.iconNames." + draft.icon) : t("edit.noIcon")}
+              </span>
+            </s-button>
+          </div>
+          <s-text-field
+            label={t("dynamic.signalName")}
+            maxLength={80}
+            value={draft.name ?? ""}
+            onInput={(e) => update({ name: e.currentTarget.value })}
+          />
+        </div>
+        {icons ? (
           <s-grid gridTemplateColumns="repeat(auto-fill, minmax(40px, 1fr))" gap="small-200">
-            <s-press-button
-              pressed={draft.icon === null}
-              accessibilityLabel={t("edit.noIcon")}
-              onClick={() => update({ icon: null })}
-            >
-              <s-icon type="disabled" />
-            </s-press-button>
-            {trustSignalIcons.map((icon) => (
+            {[null, ...trustSignalIcons].map((icon) => (
               <s-press-button
-                key={icon}
+                key={icon ?? "none"}
                 pressed={draft.icon === icon}
-                accessibilityLabel={t(`edit.iconNames.${icon}`)}
-                onClick={() => update({ icon })}
+                accessibilityLabel={icon ? t("edit.iconNames." + icon) : t("edit.noIcon")}
+                onClick={() => {
+                  update({ icon })
+                  showIcons(false)
+                }}
               >
-                <SignalIcon icon={icon} />
+                {icon ? <SignalIcon icon={icon} /> : <s-icon type="minus" />}
               </s-press-button>
             ))}
           </s-grid>
-        </s-stack>
-
+        ) : null}
+      </Bindings>
+      <s-stack gap="base">
         <s-stack gap="small-200">
-          {fieldHeader("text")}
-          {valueMenu("text")}
-          <s-text-field
-            id={fieldIds.text}
-            label={t("edit.sentence")}
-            labelAccessibilityVisibility="exclusive"
-            value={draft.text}
-            maxLength={maxTextLength}
-            error={errorFor("text")}
-            details={showsAs(draft.text)}
-            onInput={(event) => update({ text: event.currentTarget.value })}
-          />
           {typed.map(({ value, typed: words }) => (
             <s-banner key={value} tone="info">
               {t("edit.typedHint", {
@@ -568,20 +577,13 @@ function SignalSection({ t, draft, update, set, sample, errorFor }: SignalSectio
           ))}
         </s-stack>
 
-        <s-stack gap="small-200">
-          {fieldHeader("detail")}
-          {valueMenu("detail")}
-          <s-text-field
-            id={fieldIds.detail}
-            label={t("edit.detail")}
-            labelAccessibilityVisibility="exclusive"
-            value={draft.detail}
-            maxLength={maxDetailLength}
-            details={showsAs(draft.detail) ?? t("edit.detailHelp")}
-            error={errorFor("detail")}
-            onInput={(event) => update({ detail: event.currentTarget.value })}
+        {draft.detail && draft.detail.includes("{") ? (
+          <s-checkbox
+            label={t("dynamic.hideDetail")}
+            checked={!!draft.hideMissingDetail}
+            onChange={(e) => update({ hideMissingDetail: e.currentTarget.checked })}
           />
-        </s-stack>
+        ) : null}
 
         {/* Where to set the values the sentence or detail uses that the store doesn't have yet. */}
         {notSet.length > 0 ? (
@@ -597,16 +599,38 @@ function SignalSection({ t, draft, update, set, sample, errorFor }: SignalSectio
           </s-stack>
         ) : null}
 
-        <s-text-field
-          id={fieldIds.link}
-          label={t("edit.link")}
-          value={draft.link}
-          details={t("edit.linkHelp")}
-          error={errorFor("link")}
-          onInput={(event) => update({ link: event.currentTarget.value })}
-        />
+        {!linked ? (
+          <s-button variant="tertiary" onClick={() => link(true)}>
+            {t("dynamic.addLink")}
+          </s-button>
+        ) : (
+          <div className="trust-field">
+            <div className="trust-toolbar">
+              <span>{t("edit.link")}</span>
+              <PageBrowser query={query} scopes={scopes} t={t} onSelect={(path) => update({ link: path })} />
+            </div>
+            <s-text-field
+              labelAccessibilityVisibility="exclusive"
+              id={fieldIds.link}
+              label={t("edit.link")}
+              value={draft.link}
+              details={t("edit.linkHelp")}
+              error={errorFor("link")}
+              onInput={(event) => update({ link: event.currentTarget.value })}
+            />
+          </div>
+        )}
+        {linked && policies?.length ? (
+          <s-stack direction="inline" gap="small-200">
+            {policies.map((policy) => (
+              <s-button key={policy.type} variant="tertiary" onClick={() => update({ link: policy.path })}>
+                {t(policy.type === "REFUND_POLICY" ? "edit.refund" : "edit.shipping")}
+              </s-button>
+            ))}
+          </s-stack>
+        ) : null}
       </s-stack>
-    </s-section>
+    </section>
   )
 }
 
@@ -615,6 +639,7 @@ function SignalSection({ t, draft, update, set, sample, errorFor }: SignalSectio
  * it's missing. The Thank you page has the checkout editor instead, and says when checkout lacks a value the signal uses.
  */
 function PlaceChoice({
+  divider,
   t,
   i18n,
   appId,
@@ -624,7 +649,8 @@ function PlaceChoice({
   theme,
   onChange
 }: {
-  t: T
+  divider: boolean
+  t: Translate
   i18n: I18n
   appId: string
   place: TrustSignalPlace
@@ -643,6 +669,9 @@ function PlaceChoice({
     details =
       lacks.length > 0 ? t("edit.thankYouLacks", { value: t(`valuesLower.${lacks[0]}`) }) : t("edit.thankYouDetail")
   }
+  if (status?.kind === "partial") {
+    details = partialTemplateText(t, i18n, status.missing) + ". " + t("where.checkTemplate")
+  }
   let addBlock: string | undefined
   if (status?.kind === "missing") {
     addBlock = status.template
@@ -650,7 +679,12 @@ function PlaceChoice({
     addBlock = status.templates[0]
   }
   return (
-    <s-box paddingBlock="small-300" borderStyle="none none solid none" borderWidth="base" borderColor="base">
+    <s-box
+      paddingBlock="small-300"
+      borderStyle={divider ? "solid none none none" : "none"}
+      borderWidth="base"
+      borderColor="base"
+    >
       {/* On a phone, the status and button go under the place so its name and details keep the row's width. */}
       <s-query-container>
         <s-grid
@@ -673,19 +707,9 @@ function PlaceChoice({
                 </s-stack>
               ) : null}
               {status?.kind === "missing" ? <s-text color="subdued">{t("where.notAdded")}</s-text> : null}
-              {status?.kind === "partial" ? (
-                <s-text color="subdued">
-                  {t("where.partial", {
-                    count: status.missing.length,
-                    templates: i18n.formatList(
-                      status.missing.map((name) => (name === "default" ? t("where.defaultTemplate") : name))
-                    )
-                  })}
-                </s-text>
-              ) : null}
               {addBlock !== undefined && isThemePlace(place) ? (
                 <s-button
-                  href={addBlockUrl(appId, place, addBlock)}
+                  href={addBlockUrl(appId, place, addBlock, theme)}
                   target="_blank"
                   accessibilityLabel={t("edit.addBlockTo", { place: t(`placesLower.${place}`) })}
                 >
@@ -693,9 +717,14 @@ function PlaceChoice({
                 </s-button>
               ) : null}
               {place === "thank_you" ? (
-                <s-button href={checkoutEditorUrl} target="_blank">
-                  {t("where.openCheckoutEditor")}
-                </s-button>
+                <s-stack gap="small-400">
+                  <s-link href={checkoutEditorUrl} target="_blank">
+                    {t("places.thank_you")}
+                  </s-link>
+                  <s-link href={orderEditorUrl} target="_blank">
+                    {t("where.chooseOrder")}
+                  </s-link>
+                </s-stack>
               ) : null}
             </s-stack>
           ) : null}
@@ -706,7 +735,7 @@ function PlaceChoice({
 }
 
 type CountriesProps = {
-  t: T
+  t: Translate
   i18n: I18n
   countries: readonly string[]
   chosen: readonly string[]
@@ -728,7 +757,8 @@ function CountriesSection(props: CountriesProps) {
   const matches = all.filter((code) => name(code).toLowerCase().includes(search.trim().toLowerCase()))
 
   return (
-    <s-section heading={t("edit.shoppers")}>
+    <section className="trust-card">
+      <h2>{t("edit.shoppers")}</h2>
       <s-choice-list
         id={fieldIds.countries}
         name="shoppers"
@@ -810,12 +840,12 @@ function CountriesSection(props: CountriesProps) {
           {t("edit.cancel")}
         </s-button>
       </s-modal>
-    </s-section>
+    </section>
   )
 }
 
 type ScheduleProps = {
-  t: T
+  t: Translate
   i18n: I18n
   timeZone: string
   startsAt: string | null
@@ -830,7 +860,8 @@ function ScheduleSection({ t, i18n, timeZone, startsAt, endsAt, error, onChange 
   const startDay = startsAt ? dayOf(startsAt, timeZone) : ""
   const endDay = endsAt ? previousDay(dayOf(endsAt, timeZone)) : ""
   return (
-    <s-section heading={t("edit.schedule")}>
+    <section className="trust-card">
+      <h2>{t("edit.schedule")}</h2>
       {/* The two fields stack where they'd be too narrow side by side. */}
       <s-query-container>
         <s-grid gridTemplateColumns="@container (inline-size <= 520px) 1fr, 1fr 1fr" gap="base">
@@ -859,275 +890,6 @@ function ScheduleSection({ t, i18n, timeZone, startsAt, endsAt, error, onChange 
         </s-grid>
       </s-query-container>
       <s-text color="subdued">{t("edit.timeZone", { zone })}</s-text>
-    </s-section>
-  )
-}
-
-type TranslationsProps = {
-  t: T
-  draft: TrustSignal
-  locales: readonly ShopLocale[]
-  onChange(code: string, translation: TrustSignalTranslation): void
-}
-
-const translationTones = { current: "success", outdated: "warning", missing: "neutral" } as const
-const translationLabels = {
-  current: "translated",
-  outdated: "outdated",
-  missing: "missing"
-} as const
-const translationActions = {
-  current: "editAction",
-  outdated: "updateAction",
-  missing: "translateAction"
-} as const
-const translationNames = {
-  current: "editNamed",
-  outdated: "updateNamed",
-  missing: "translateNamed"
-} as const
-
-/** Each published language's translation, and a dialog to write or update one against the default language's text. */
-function TranslationsSection({ t, draft, locales, onChange }: TranslationsProps) {
-  const modal = useRef<HTMLElementTagNameMap["s-modal"]>(null)
-  const primary = locales.find((each) => each.primary)
-  const others = locales.filter((each) => !each.primary)
-  const [editing, setEditing] = useState<{
-    code: string
-    text: string
-    detail: string
-    tried: boolean
-  }>()
-  const language = primary?.name ?? ""
-  const current = editing ? draft.translations[editing.code] : undefined
-  const state = editing ? translationState(draft, editing.code) : "missing"
-  const problems = editing
-    ? translationProblems(draft, {
-        text: editing.text,
-        detail: editing.detail,
-        sourceText: "",
-        sourceDetail: ""
-      })
-    : []
-  const problemFor = (field: "text" | "detail") => {
-    const problem = editing?.tried ? problems.find((each) => each.field === field) : undefined
-    return problem ? t("problem.translationValue", { token: `{${problem.name}}` }) : undefined
-  }
-  const editingName = others.find((each) => each.locale === editing?.code)?.name ?? ""
-
-  return (
-    <s-section heading={t("translations.heading")}>
-      <s-paragraph color="subdued">{t("translations.help", { language })}</s-paragraph>
-      <s-stack gap="none">
-        {others.map(({ locale: code, name }) => {
-          const each = translationState(draft, code)
-          return (
-            <s-box key={code} paddingBlock="small-300">
-              <s-grid gridTemplateColumns="1fr auto" gap="small-200" alignItems="center">
-                <s-stack direction="inline" gap="small-200" alignItems="center">
-                  <s-text type="strong">{name}</s-text>
-                  <s-badge tone={translationTones[each]}>{t(`translations.${translationLabels[each]}`)}</s-badge>
-                </s-stack>
-                <s-button
-                  commandFor={translationModalId}
-                  command="--show"
-                  accessibilityLabel={t(`translations.${translationNames[each]}`, { language: name })}
-                  onClick={() => {
-                    const saved = draft.translations[code]
-                    setEditing({
-                      code,
-                      text: saved?.text ?? "",
-                      detail: saved?.detail ?? "",
-                      tried: false
-                    })
-                  }}
-                >
-                  {t(`translations.${translationActions[each]}`)}
-                </s-button>
-              </s-grid>
-            </s-box>
-          )
-        })}
-      </s-stack>
-
-      <s-modal
-        id={translationModalId}
-        ref={modal}
-        heading={
-          state === "outdated"
-            ? t("translations.updateTitle", { language: editingName })
-            : t("translations.editTitle", { language: editingName })
-        }
-      >
-        {editing ? (
-          <s-stack gap="base">
-            <s-stack gap="small-200">
-              <s-text-field
-                label={t("translations.sentenceLabel")}
-                value={editing.text}
-                maxLength={maxTextLength}
-                error={problemFor("text")}
-                onInput={(event) => setEditing({ ...editing, text: event.currentTarget.value })}
-              />
-              <SourceLines
-                t={t}
-                language={language}
-                now={draft.text}
-                then={state === "outdated" ? current?.sourceText : undefined}
-              />
-            </s-stack>
-            <s-stack gap="small-200">
-              <s-text-field
-                label={t("translations.detailLabel")}
-                value={editing.detail}
-                maxLength={maxDetailLength}
-                error={problemFor("detail")}
-                onInput={(event) => setEditing({ ...editing, detail: event.currentTarget.value })}
-              />
-              {draft.detail ? (
-                <SourceLines
-                  t={t}
-                  language={language}
-                  now={draft.detail}
-                  then={state === "outdated" ? current?.sourceDetail : undefined}
-                />
-              ) : null}
-            </s-stack>
-            <s-text color="subdued">{t("translations.valuesHelp")}</s-text>
-          </s-stack>
-        ) : null}
-        <s-button
-          slot="primary-action"
-          variant="primary"
-          onClick={() => {
-            if (!editing) {
-              return
-            }
-            if (problems.length > 0) {
-              setEditing({ ...editing, tried: true })
-              return
-            }
-            onChange(editing.code, {
-              text: editing.text.trim(),
-              detail: editing.detail.trim(),
-              sourceText: draft.text.trim(),
-              sourceDetail: draft.detail.trim()
-            })
-            modal.current?.hideOverlay()
-          }}
-        >
-          {t("edit.done")}
-        </s-button>
-        <s-button slot="secondary-actions" commandFor={translationModalId} command="--hide">
-          {t("edit.cancel")}
-        </s-button>
-      </s-modal>
-    </s-section>
-  )
-}
-
-/** The default language's text under a translation field: as it is now, and as it was when translated if it changed. */
-function SourceLines({ t, language, now, then }: { t: T; language: string; now: string; then: string | undefined }) {
-  if (then === undefined) {
-    return <s-text color="subdued">{t("translations.source", { language, text: now })}</s-text>
-  }
-  if (then === now) {
-    return <s-text color="subdued">{t("translations.unchanged", { language, text: now })}</s-text>
-  }
-  return (
-    <s-stack gap="small-500">
-      <s-text color="subdued">{t("translations.now", { language, text: now })}</s-text>
-      <s-text color="subdued">{t("translations.then", { language, text: then })}</s-text>
-    </s-stack>
-  )
-}
-
-type EditorPreviewProps = {
-  t: T
-  api: AdminApi
-  theme: ThemeStatus | "checking" | "failed"
-  timeZone: string
-  now: Date
-  draft: TrustSignal
-  countries: readonly string[]
-  country: string
-  values: StoreValues
-  onCountry(country: string): void
-}
-
-/** This signal in each place it's checked for, as a shopper in the chosen country sees it. */
-function EditorPreview(props: EditorPreviewProps) {
-  const { t, api, theme, draft, countries, country, values, onCountry } = props
-  const { i18n } = api
-  const other = t("preview.otherCountries")
-  const day = (iso: string) =>
-    api.i18n.formatDate(new Date(iso), { month: "short", day: "numeric", timeZone: props.timeZone })
-  // The list's badges say the same, so the preview doesn't look live before the start or after the end.
-  let schedule: string | undefined
-  if (draft.startsAt && new Date(draft.startsAt) > props.now) {
-    schedule = t("reason.scheduled", { date: day(draft.startsAt) })
-  } else if (draft.endsAt && new Date(draft.endsAt) <= props.now) {
-    schedule = t("reason.ended", { date: day(draft.endsAt) })
-  }
-  const text = fillValues(draft.text, values)
-  const detail = fillValues(draft.detail, values)
-  const forCountry = draft.countries.length === 0 || draft.countries.includes(country)
-  const [first, ...rest] = draft.places
-  const shown = text !== undefined && detail !== undefined && forCountry
-  const blocked = first === undefined ? undefined : placeBlocked(theme, first)
-  /** The signal in its first place as a shopper sees it, or why it shows nothing there. */
-  const canvas = (place: TrustSignalPlace) => {
-    if (blocked) {
-      return <BlockedPlace t={t} appId={api.appId} place={place} blocked={blocked} />
-    }
-    if (shown) {
-      return <ShownSignals signals={[{ id: draft.id, icon: draft.icon, text, detail, link: draft.link }]} />
-    }
-    return (
-      <s-stack direction="inline" gap="small-200" alignItems="center">
-        <IconTile icon={draft.icon} />
-        <s-text color="subdued">
-          {country === ""
-            ? t("preview.emptyOther", { place: t(`placesLower.${place}`) })
-            : t("preview.empty", { place: t(`placesLower.${place}`), country: countryName(i18n, country, other) })}
-        </s-text>
-      </s-stack>
-    )
-  }
-  return (
-    <s-section slot="aside" heading={t("preview.heading")}>
-      <s-select
-        label={t("preview.country")}
-        labelAccessibilityVisibility="exclusive"
-        value={country}
-        onChange={(event) => onCountry(event.currentTarget.value)}
-      >
-        {[...countries, ""].map((code) => (
-          <s-option key={code} value={code}>
-            {countryName(i18n, code, other)}
-          </s-option>
-        ))}
-      </s-select>
-      {!draft.enabled ? <s-paragraph color="subdued">{t("preview.off")}</s-paragraph> : null}
-      {draft.enabled && schedule ? <s-paragraph color="subdued">{schedule}</s-paragraph> : null}
-      {draft.text.trim() === "" || first === undefined ? (
-        <s-paragraph color="subdued">{t("preview.blank")}</s-paragraph>
-      ) : (
-        <s-stack gap="small-200">
-          <s-text color="subdued">{t(`places.${first}`)}</s-text>
-          <s-box padding="base" border="base" borderRadius="base">
-            {canvas(first)}
-          </s-box>
-        </s-stack>
-      )}
-      <s-paragraph color="subdued">
-        {rest.length > 0
-          ? `${t("preview.alsoOn", {
-              places: i18n.formatList(rest.map((place) => t(`placesLower.${place}`)))
-            })} `
-          : ""}
-        {t("preview.layoutNote")}
-      </s-paragraph>
-    </s-section>
+    </section>
   )
 }

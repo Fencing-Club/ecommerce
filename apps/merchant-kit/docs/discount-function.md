@@ -13,7 +13,8 @@ metafield, and takes nothing off unless the offer is valid and the discount is a
    its percentage, or its amount off each item. A group below the smallest pack gets nothing.
 
 An amount is in the store's currency. The function converts it to the cart's currency with the input's
-`presentmentCurrencyRate`, to the cent.
+`presentmentCurrencyRate`, then rounds once to the currency’s minor unit. For example, a converted amount
+uses whole yen, cents in USD and three decimal places in KWD.
 
 Checkout labels each discount with its pack, such as "Buy 3, save 10%" or "Buy 5, save 2.00 USD each".
 

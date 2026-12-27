@@ -1,13 +1,18 @@
 import { useState } from "preact/hooks"
-import { type FoundRate, type Zone, zoneMinimum, zoneNames } from "../../../shared/rewardsShipping"
+import { type FoundRate, type Zone, zoneMinimum, zoneNames, zoneKey, zoneLabel } from "../../../shared/rewardsShipping"
+import type { ShippingIssue, ShippingModel } from "../../../shared/shippingModel"
 import type { Format } from "./format"
 import { DiscountList, dismiss, isDismissed, ScheduleNote, SectionHeader } from "./parts"
 import type { OtherDiscount } from "./rewardsApi"
-import { type FreeShippingField, parseAmount, rewardDates, scheduleState, takeOverField } from "./rewardsForm"
-import { CustomersFields, DatesFields } from "./RuleFields"
-
-/** Found free rates the page takes over, and the rest it turns off, on first visit. */
-export type TakeOver = { found: FoundRate; turnOff: string[] }
+import {
+  type FreeShippingField,
+  type TakeOver,
+  parseAmount,
+  rewardDates,
+  scheduleState,
+  takeOverField
+} from "./rewardsForm"
+import { DatesFields } from "./RuleFields"
 
 export const shippingSettingsUrl = "shopify://admin/settings/shipping"
 
@@ -19,6 +24,15 @@ const discountBanner = "free-shipping-discounts"
  * and the rate stays there, turned off. On first visit it offers to take over a free rate the store already has.
  */
 export function FreeShippingSection({
+  model,
+  access,
+  issue,
+  onAccess,
+  recovery,
+  onReconcile,
+  busy,
+  blocked,
+  restricted,
   field,
   onChange,
   zones,
@@ -29,10 +43,18 @@ export function FreeShippingSection({
   rateDeleted,
   otherDiscounts,
   errors,
-  storeTags,
   timeZone,
   format
 }: {
+  model?: ShippingModel
+  issue?: ShippingIssue
+  access?: { read: boolean; write: boolean }
+  onAccess?: () => Promise<void>
+  recovery?: "finish" | "review" | "retry" | "restricted"
+  onReconcile?: () => void
+  busy?: boolean
+  blocked?: boolean
+  restricted?: boolean
   field: FreeShippingField
   onChange: (field: FreeShippingField) => void
   zones: readonly Zone[]
@@ -45,29 +67,51 @@ export function FreeShippingSection({
   rateDeleted: boolean
   otherDiscounts: readonly OtherDiscount[]
   errors: Record<string, string | undefined>
-  storeTags: readonly string[]
   timeZone: string
   format: Format
 }) {
   const { t, money } = format
+  const [reviewed, setReviewed] = useState(false)
   const [discountsDismissed, setDiscountsDismissed] = useState(() => isDismissed(discountBanner, otherDiscounts))
   const names = zoneNames(zones)
-  const managed = rateIds.length > 0 && !rateDeleted
-  const offers = !managed && found.length > 0 ? found : []
+  const market = model === "markets"
+  const blockedMessage = market ? "rewards.freeShipping.marketBlocked" : "rewards.freeShipping.blocked"
+  const blockedReason = model === "unknown" ? "rewards.freeShipping.unknown" : blockedMessage
+  const permission =
+    market &&
+    (!issue || (issue.operation === "access" && issue.reason === "access")) &&
+    access &&
+    (!access.read || !access.write)
+  const managed = !blocked && !market && rateIds.length > 0 && !rateDeleted
+  const offers = !blocked && !managed && found.length > 0 ? found : []
   const pageMinimum = parseAmount(field.minimum)
   const countriesOf = (name: string) => [
-    ...new Set(zones.filter((zone) => zone.name === name).flatMap((zone) => zone.countries))
+    ...new Set(zones.filter((zone) => zoneKey(zone) === name).flatMap((zone) => zone.countries))
   ]
-  const zonesText = (list: readonly string[]) => format.and(list)
+  const zonesText = (list: readonly string[]) => format.and(list.map((key) => zoneLabel(zones, key)))
   const schedule = field.on ? scheduleState(rewardDates(field.dates, timeZone)) : null
   const choose = (choice: FoundRate) => {
     onTakeOver({
       found: choice,
-      turnOff: offers.filter((each) => each !== choice).flatMap((each) => each.rateIds)
+      turnOff: []
     })
     onChange(takeOverField(field, zones, choice))
   }
 
+  const marketDetails = (index: number) => {
+    const zone = zones[index]
+    const current = zone.rates[0].minimum
+    const inherited = zone.market?.inherited ?? []
+    return [
+      current === null
+        ? t("rewards.freeShipping.noMinimum")
+        : t("rewards.freeShipping.currentMinimum", { amount: money(current) }),
+      inherited.length ? t("rewards.freeShipping.inherited", { markets: format.and(inherited) }) : "",
+      zone.market?.universal ? "" : t("rewards.freeShipping.limited")
+    ]
+      .filter(Boolean)
+      .join(" ")
+  }
   return (
     <s-section>
       <s-stack gap="base">
@@ -75,8 +119,77 @@ export function FreeShippingSection({
           heading={t("rewards.freeShipping.heading")}
           schedule={schedule}
           format={format}
-          action={<s-link href={shippingSettingsUrl}>{t("rewards.freeShipping.settingsLink")}</s-link>}
+          action={
+            <s-link href={market ? "shopify://admin/markets" : shippingSettingsUrl}>
+              {t(market ? "rewards.freeShipping.markets" : "rewards.freeShipping.settingsLink")}
+            </s-link>
+          }
         />
+        {recovery && (
+          <s-banner tone="warning">
+            <s-stack gap="small">
+              {t(
+                market && recovery === "review"
+                  ? "rewards.freeShipping.marketReview"
+                  : `rewards.freeShipping.recovery.${recovery}`
+              )}
+              {recovery !== "retry" &&
+                zones.flatMap((zone) =>
+                  zone.rates
+                    .filter((rate) => rate.price === 0)
+                    .map((rate) => (
+                      <s-text key={rate.id}>
+                        {zoneLabel(zones, zoneKey(zone))} {rate.name} #{rate.id.split("/").at(-1)}{" "}
+                        {rate.minimum === null ? "" : money(rate.minimum)}{" "}
+                        {t(rate.active ? "rewards.freeShipping.active" : "rewards.freeShipping.inactive")}
+                      </s-text>
+                    ))
+                )}
+              {recovery === "review" && (
+                <s-checkbox
+                  label={t("rewards.freeShipping.confirmReview")}
+                  checked={reviewed}
+                  onChange={(event) => setReviewed(event.currentTarget.checked)}
+                />
+              )}
+              {recovery !== "restricted" && (
+                <s-button disabled={busy || (recovery === "review" && !reviewed)} onClick={onReconcile}>
+                  {t(recovery === "review" ? "rewards.freeShipping.release" : "rewards.freeShipping.reconcile")}
+                </s-button>
+              )}
+            </s-stack>
+          </s-banner>
+        )}
+        {permission && (
+          <s-stack gap="small">
+            <s-paragraph>
+              {t(access.read ? "rewards.freeShipping.writeHelp" : "rewards.freeShipping.readHelp")}
+            </s-paragraph>
+            {access.read &&
+              zones.map((zone, index) => (
+                <s-stack key={zone.id} gap="small-100">
+                  <s-text type="strong">{zoneLabel(zones, zoneKey(zone))}</s-text>
+                  <s-text color="subdued">{marketDetails(index)}</s-text>
+                </s-stack>
+              ))}
+            {onAccess ? (
+              <s-stack direction="inline">
+                <s-button disabled={busy} onClick={() => void onAccess()}>
+                  {t(access.read ? "rewards.freeShipping.writeAccess" : "rewards.freeShipping.readAccess")}
+                </s-button>
+              </s-stack>
+            ) : (
+              <s-text>{t("rewards.freeShipping.permissionError")}</s-text>
+            )}
+          </s-stack>
+        )}
+        {blocked && !permission && !recovery && (
+          <s-banner tone="warning">
+            {t(issue ? `rewards.freeShipping.readIssue.${issue.reason}` : blockedReason)}
+          </s-banner>
+        )}
+        {market && !blocked && !names.length && <s-paragraph>{t("rewards.freeShipping.emptyMarkets")}</s-paragraph>}
+        {restricted && <s-banner tone="warning">{t("rewards.freeShipping.restricted")}</s-banner>}
         {offers.length === 1 && !field.on && (
           <s-banner tone="info" heading={t("rewards.freeShipping.found.heading")}>
             {t("rewards.freeShipping.found.body", {
@@ -105,40 +218,40 @@ export function FreeShippingSection({
             {t("rewards.freeShipping.otherDiscount.after", { amount: money(pageMinimum) })}
           </s-banner>
         )}
-        <s-checkbox
-          id="free-shipping-on"
-          label={t("rewards.freeShipping.offer")}
-          details={t("rewards.freeShipping.offerHelp")}
-          checked={field.on}
-          onChange={(event) => {
-            const on = event.currentTarget.checked
-            if (on && offers.length > 0 && !takeOver) {
-              choose(offers[0])
-              return
-            }
-            onChange({ ...field, on })
-          }}
-        />
+        {!blocked && (!market || names.length > 0) && (
+          <s-checkbox
+            id="free-shipping-on"
+            label={t("rewards.freeShipping.offer")}
+            details={t(market ? "rewards.freeShipping.marketHelp" : "rewards.freeShipping.offerHelp")}
+            disabled={blocked || (restricted && !field.on)}
+            checked={field.on}
+            onChange={(event) => {
+              const on = event.currentTarget.checked
+              onChange({ ...field, on })
+            }}
+          />
+        )}
         {rateDeleted && !field.on && <s-text color="subdued">{t("rewards.freeShipping.rateDeleted")}</s-text>}
         {!field.on && managed && <s-text color="subdued">{t("rewards.freeShipping.offStays")}</s-text>}
         {field.on && schedule && (
           <ScheduleNote schedule={schedule} dates={rewardDates(field.dates, timeZone)} format={format} />
         )}
-        {field.on && offers.length > 1 && takeOver && (
+        {field.on && offers.length > 0 && (
           <s-stack gap="small-200">
             <s-choice-list
+              name="reward-shipping-rate"
               label={t("rewards.freeShipping.rateToManage")}
-              values={[String(offers.indexOf(takeOver.found))]}
+              values={takeOver ? takeOver.found.rateIds : []}
               onChange={(event) => {
-                const choice = offers[Number(event.currentTarget.values[0])]
+                const choice = offers.find((offer) => offer.rateIds[0] === event.currentTarget.values[0])
                 if (choice) {
                   choose(choice)
                 }
               }}
             >
-              {offers.map((offer, index) => (
-                <s-choice key={offer.name} value={String(index)}>
-                  {offer.name}
+              {offers.map((offer) => (
+                <s-choice key={offer.rateIds[0]} value={offer.rateIds[0]}>
+                  {offer.name} #{offer.rateIds[0].split("/").at(-1)}
                   <s-text slot="details">
                     {t("rewards.freeShipping.foundOption", {
                       amount: money(offer.minimum),
@@ -148,42 +261,13 @@ export function FreeShippingSection({
                 </s-choice>
               ))}
             </s-choice-list>
-            {offers
-              .filter((offer) => offer !== takeOver.found)
-              .map((offer) => {
-                const off = offer.rateIds.every((id) => takeOver.turnOff.includes(id))
-                return (
-                  <s-stack key={offer.name} gap="small-200">
-                    <s-checkbox
-                      label={t("rewards.freeShipping.turnOffOther", { name: offer.name })}
-                      checked={off}
-                      onChange={(event) =>
-                        onTakeOver({
-                          ...takeOver,
-                          turnOff: event.currentTarget.checked
-                            ? [...takeOver.turnOff, ...offer.rateIds]
-                            : takeOver.turnOff.filter((id) => !offer.rateIds.includes(id))
-                        })
-                      }
-                    />
-                    {!off && (
-                      <s-banner tone="warning">
-                        {t("rewards.freeShipping.otherStillOn", {
-                          name: offer.name,
-                          amount: money(offer.minimum),
-                          zones: zonesText(offer.zones)
-                        })}
-                      </s-banner>
-                    )}
-                  </s-stack>
-                )
-              })}
           </s-stack>
         )}
-        {field.on && (
+        {field.on && !blocked && (
           <>
-            <s-grid gridTemplateColumns="@container (inline-size > 500px) 1fr 1fr, 1fr" gap="base">
+            <div className="rw-shipping-inputs">
               <s-money-field
+                currencyCode={format.currency}
                 id="free-shipping-minimum"
                 label={t("rewards.freeShipping.minimum")}
                 details={t("rewards.freeShipping.minimumHelp")}
@@ -192,15 +276,17 @@ export function FreeShippingSection({
                 value={field.minimum}
                 onInput={(event) => onChange({ ...field, minimum: event.currentTarget.value })}
               />
-              <s-text-field
-                id="free-shipping-name"
-                label={t("rewards.freeShipping.rateName")}
-                details={t("rewards.freeShipping.rateNameHelp")}
-                error={errors["freeShipping.name"]}
-                value={field.name}
-                onInput={(event) => onChange({ ...field, name: event.currentTarget.value })}
-              />
-            </s-grid>
+              {!market && (
+                <s-text-field
+                  id="free-shipping-name"
+                  label={t("rewards.freeShipping.rateName")}
+                  details={t("rewards.freeShipping.rateNameHelp")}
+                  error={errors["freeShipping.name"]}
+                  value={field.name}
+                  onInput={(event) => onChange({ ...field, name: event.currentTarget.value })}
+                />
+              )}
+            </div>
             {names.length === 0 ? (
               <s-paragraph>
                 {t("rewards.freeShipping.noZonesBefore")}{" "}
@@ -209,8 +295,8 @@ export function FreeShippingSection({
               </s-paragraph>
             ) : (
               <s-stack gap="small-200">
-                <s-text id="free-shipping-zones" type="strong">
-                  {t("rewards.freeShipping.zones")}
+                <s-text type="strong">
+                  {t(market ? "rewards.freeShipping.options" : "rewards.freeShipping.zones")}
                 </s-text>
                 <s-box border="base" borderRadius="base">
                   {names.map((name, index) => {
@@ -222,8 +308,9 @@ export function FreeShippingSection({
                         {index > 0 && <s-divider />}
                         <s-grid gridTemplateColumns="1fr auto" gap="base" alignItems="center">
                           <s-checkbox
-                            label={name}
-                            details={format.countries(countriesOf(name))}
+                            id={index === 0 ? "free-shipping-zones" : undefined}
+                            label={zoneLabel(zones, name)}
+                            details={market ? marketDetails(index) : format.countries(countriesOf(name))}
                             checked={field.zones.includes(name)}
                             onChange={(event) =>
                               onChange({
@@ -242,7 +329,7 @@ export function FreeShippingSection({
                               <s-button
                                 accessibilityLabel={t("rewards.freeShipping.useMinimumLabel", {
                                   amount: money(pageMinimum),
-                                  zone: name
+                                  zone: zoneLabel(zones, name)
                                 })}
                                 onClick={() =>
                                   onChange({ ...field, ownMinimums: field.ownMinimums.filter((each) => each !== name) })
@@ -260,19 +347,13 @@ export function FreeShippingSection({
                 {errors["freeShipping.zones"] ? (
                   <s-text tone="critical">{errors["freeShipping.zones"]}</s-text>
                 ) : (
-                  <s-text color="subdued">{t("rewards.freeShipping.zonesHelp")}</s-text>
+                  <s-text color="subdued">
+                    {t(market ? "rewards.freeShipping.optionsHelp" : "rewards.freeShipping.zonesHelp")}
+                  </s-text>
                 )}
               </s-stack>
             )}
             <s-divider />
-            <CustomersFields
-              id="free-shipping"
-              value={field.customers}
-              onChange={(customers) => onChange({ ...field, customers })}
-              storeTags={storeTags}
-              tagsError={errors["freeShipping.tags"]}
-              format={format}
-            />
             <DatesFields
               id="free-shipping"
               value={field.dates}

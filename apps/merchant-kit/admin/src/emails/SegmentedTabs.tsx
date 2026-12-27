@@ -1,75 +1,62 @@
-// A small set of tabs drawn as a segmented control, which Polaris's components don't offer: the editor's Edit and
-// Preview on phones, and the preview's Desktop and Phone. Arrow keys, Home and End move between them, as tabs do.
-import type { ComponentChild } from "preact"
-import { useRef } from "preact/hooks"
+// Each group has one active choice. Arrow keys, Home and End move between choices.
+import { useLayoutEffect, useRef } from "preact/hooks"
 
-export type Tab<Id extends string> = { id: Id; label: string; icon?: ComponentChild }
+type Tab<Id extends string | number> = { id: Id; label: string; icon?: "desktop" | "mobile" }
 
-type Props<Id extends string> = {
+type Props<Id extends string | number> = {
   /** Names the set for screen readers. */
   label: string
   tabs: readonly Tab<Id>[]
   selected: Id
   onSelect(id: Id): void
-  /** The start of each tab's ID; its panel is `<idPrefix>-<id>-panel`, when it controls one. */
-  idPrefix: string
-  controlsPanels?: boolean
-  /** Stretches the tabs across the width. */
-  fill?: boolean
 }
 
-export const tabPanelId = (idPrefix: string, id: string) => `${idPrefix}-${id}-panel`
-export const tabId = (idPrefix: string, id: string) => `${idPrefix}-${id}-tab`
-
-export function SegmentedTabs<Id extends string>({
-  label,
-  tabs,
-  selected,
-  onSelect,
-  idPrefix,
-  controlsPanels = false,
-  fill = false
-}: Props<Id>) {
-  const listRef = useRef<HTMLDivElement>(null)
-
-  function move(event: KeyboardEvent, index: number) {
-    const last = tabs.length - 1
-    const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: last }[event.key]
-    if (next === undefined) {
+export function SegmentedTabs<Id extends string | number>({ label, tabs, selected, onSelect }: Props<Id>) {
+  const listRef = useRef<HTMLFieldSetElement>(null)
+  useLayoutEffect(() => {
+    const group = listRef.current
+    if (!group) {
       return
     }
-    event.preventDefault()
-    const target = tabs[(next + tabs.length) % tabs.length]
-    if (target) {
-      onSelect(target.id)
-      listRef.current?.querySelector<HTMLElement>(`#${CSS.escape(tabId(idPrefix, target.id))}`)?.focus()
+    function move(event: KeyboardEvent) {
+      const buttons = Array.from(listRef.current?.querySelectorAll("s-press-button") ?? [])
+      const index = buttons.findIndex((button) => event.target === button)
+      const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: buttons.length - 1 }[event.key]
+      if (index < 0 || next === undefined) {
+        return
+      }
+      event.preventDefault()
+      const position = (next + buttons.length) % buttons.length
+      const tab = tabs[position]
+      if (tab) {
+        buttons[position]?.focus()
+        onSelect(tab.id)
+      }
     }
-  }
-
+    group.addEventListener("keydown", move)
+    return () => group.removeEventListener("keydown", move)
+  }, [tabs, onSelect])
   return (
-    <div
+    <fieldset
       ref={listRef}
-      role="tablist"
+      style={{ display: "flex", flexWrap: "wrap", gap: 4, margin: 0, padding: 0, border: 0 }}
       aria-label={label}
-      className={fill ? "segmented-tabs segmented-tabs--fill" : "segmented-tabs"}
     >
-      {tabs.map((tab, index) => (
-        <button
+      {tabs.map((tab) => (
+        <s-press-button
           key={tab.id}
-          type="button"
-          role="tab"
-          id={tabId(idPrefix, tab.id)}
-          className="segmented-tabs__tab"
-          aria-selected={tab.id === selected}
-          aria-controls={controlsPanels ? tabPanelId(idPrefix, tab.id) : undefined}
-          tabIndex={tab.id === selected ? 0 : -1}
-          onClick={() => onSelect(tab.id)}
-          onKeyDown={(event) => move(event, index)}
+          variant="tertiary"
+          icon={tab.icon}
+          pressed={tab.id === selected}
+          onClick={(event) => {
+            // A press button toggles itself even when the active choice hasn't changed.
+            event.currentTarget.pressed = true
+            onSelect(tab.id)
+          }}
         >
-          {tab.icon}
           {tab.label}
-        </button>
+        </s-press-button>
       ))}
-    </div>
+    </fieldset>
   )
 }

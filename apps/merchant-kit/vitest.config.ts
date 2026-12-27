@@ -1,6 +1,8 @@
 import { defineConfig } from "vitest/config"
+import { structuredDataEmail } from "./structuredDataEmail.tsx"
 
 export default defineConfig({
+  plugins: [structuredDataEmail],
   test: {
     environment: "node",
     include: [

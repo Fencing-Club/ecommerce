@@ -6,7 +6,14 @@ import type { LiveOffer } from "./storefrontOffers"
  * A product an offer covers, with the collections it's in that any live offer names, and its lowest variant price in
  * the store's currency.
  */
-export type Member = { id: string; title: string; price: number; collectionIds: ReadonlySet<string> }
+export type Member = {
+  template?: string
+  url?: string | null
+  id: string
+  title: string
+  price: number
+  collectionIds: ReadonlySet<string>
+}
 
 /** A product that more than one live offer covers, with those offers newest first. Product pages show the first. */
 export type Conflict = { product: Member; offers: LiveOffer[] }
@@ -29,6 +36,7 @@ function memberFields(collectionIds: readonly string[]) {
   const fields = [
     "id",
     "title",
+    "templateSuffix onlineStoreUrl",
     "priceRangeV2 { minVariantPrice { amount } }",
     ...collectionIds.map((_, index) => `c${index}: inCollection(id: $c${index})`)
   ]
@@ -40,6 +48,9 @@ function toMember(node: MemberNode, collectionIds: readonly string[]): Member {
   return {
     id: node.id,
     title: node.title,
+    template:
+      typeof node.templateSuffix === "string" && node.templateSuffix ? "product." + node.templateSuffix : "product",
+    url: typeof node.onlineStoreUrl === "string" ? node.onlineStoreUrl : null,
     price: Number(node.priceRangeV2?.minVariantPrice.amount ?? Number.NaN),
     collectionIds: new Set(collectionIds.filter((_, index) => node[`c${index}`] === true))
   }
@@ -83,14 +94,27 @@ export async function fetchMembers(
   `
   const included = new Set(scopes.flatMap((scope) => scope.includeCollectionIds))
   for (const id of included) {
+    const seen = new Set<string>()
     let after: string | null = null
     do {
       const page: CollectionPage = await request<CollectionPage>(query, collectionQuery, { id, after, ...values })
-      for (const node of page.collection?.products.nodes ?? []) {
+      if (!page.collection) {
+        throw new Error("Missing collection during product check")
+      }
+      for (const node of page.collection.products.nodes) {
         members.set(node.id, toMember(node, collectionIds))
+        if (members.size >= maxMembers) {
+          return [...members.values()]
+        }
       }
       const info = page.collection?.products.pageInfo
+      if (info?.hasNextPage && (!info.endCursor || seen.has(info.endCursor))) {
+        throw new Error("Missing product cursor")
+      }
       after = info?.hasNextPage && members.size < maxMembers ? info.endCursor : null
+      if (after) {
+        seen.add(after)
+      }
     } while (after)
   }
 
@@ -107,9 +131,15 @@ export async function fetchMembers(
       ids: picked.slice(start, start + pageSize),
       ...values
     })
+    if (page.nodes.length !== picked.slice(start, start + pageSize).length || page.nodes.some((node) => !node)) {
+      throw new Error("Missing product during product check")
+    }
     for (const node of page.nodes) {
       if (node?.id) {
         members.set(node.id, toMember(node, collectionIds))
+        if (members.size >= maxMembers) {
+          return [...members.values()]
+        }
       }
     }
   }

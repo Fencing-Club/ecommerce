@@ -1,7 +1,8 @@
 // The Trust signals page's Admin API calls: the list and the store values its sentences use, saving the list, and
 // what the live theme shows. See docs/trust-signals-page.md.
-import { type AdminQuery, assertNoUserErrors, request } from "../../../shared/adminApi"
-import { parseTrustSignals, type TrustSignal, toStoredTrustSignals } from "../../../shared/trustSignals"
+import { type AdminQuery, request } from "../../../shared/adminApi"
+import { type TrustSignal } from "../../../shared/trustSignals"
+import { editableSignals } from "../../../shared/trustSignalWrite"
 import { liveThemeFiles } from "../themeFiles"
 import { type ThemeStatus, themeStatus } from "./themeStatus"
 
@@ -10,6 +11,8 @@ export type ShopLocale = { locale: string; name: string; primary: boolean }
 
 export type TrustSignalsData = {
   shopId: string
+  shopName?: string
+  vacation?: unknown
   /** The list, or undefined when a newer version of the app saved it, so this page mustn't overwrite it. */
   signals: TrustSignal[] | undefined
   /** The saved list's digest, which a save checks so it never overwrites someone else's change. Null before the first. */
@@ -27,6 +30,7 @@ export type TrustSignalsData = {
   timeZone: string
   /** The countries the store ships to, as ISO codes. */
   countries: string[]
+  policies?: { type: string; path: string }[]
   locales: ShopLocale[]
 }
 
@@ -35,12 +39,16 @@ type Metafield = { jsonValue: unknown; compareDigest: string } | null
 type Loaded = {
   shop: {
     id: string
+    name: string
+    vacation: Metafield
     contactEmail: string | null
     shopAddress: { phone: string | null; countryCodeV2: string | null }
     currencyCode: string
     ianaTimezone: string
     shipsToCountries: string[]
+    shopPolicies: { type: string; body: string }[]
     trustSignals: Metafield
+    features?: { marketDrivenShipping: boolean }
     rewards: Metafield
     facts: Metafield
   }
@@ -50,12 +58,15 @@ type Loaded = {
 const loadQuery = `#graphql
   query TrustSignals {
     shop {
-      id
+      id name
+      features { marketDrivenShipping }
+      vacation: metafield(namespace:"$app",key:"vacation"){jsonValue}
       contactEmail
       shopAddress { phone countryCodeV2 }
       currencyCode
       ianaTimezone
       shipsToCountries
+      shopPolicies {type body}
       trustSignals: metafield(namespace: "$app", key: "trust_signals") { jsonValue compareDigest }
       rewards: metafield(namespace: "$app", key: "storefront-rewards") { jsonValue compareDigest }
       facts: metafield(namespace: "$app", key: "store_facts") { jsonValue compareDigest }
@@ -68,9 +79,11 @@ export async function loadTrustSignals(query: AdminQuery): Promise<TrustSignalsD
   const { shop, shopLocales } = await request<Loaded>(query, loadQuery)
   return {
     shopId: shop.id,
-    signals: parseTrustSignals(shop.trustSignals?.jsonValue),
+    shopName: shop.name,
+    vacation: shop.vacation?.jsonValue,
+    signals: editableSignals(shop.trustSignals?.jsonValue),
     digest: shop.trustSignals?.compareDigest ?? null,
-    rewards: shop.rewards?.jsonValue ?? null,
+    rewards: shop.features?.marketDrivenShipping === false ? (shop.rewards?.jsonValue ?? null) : null,
     facts: shop.facts?.jsonValue ?? null,
     shopEmail: shop.contactEmail ?? "",
     shopPhone: shop.shopAddress.phone ?? "",
@@ -78,57 +91,20 @@ export async function loadTrustSignals(query: AdminQuery): Promise<TrustSignalsD
     currency: shop.currencyCode,
     timeZone: shop.ianaTimezone,
     countries: shop.shipsToCountries.filter((code) => /^[A-Z]{2}$/.test(code)),
+    policies: shop.shopPolicies.flatMap(({ type, body }) => {
+      if (!body.trim()) {
+        return []
+      }
+      if (type === "REFUND_POLICY") {
+        return [{ type, path: "/policies/refund-policy" }]
+      }
+      if (type === "SHIPPING_POLICY") {
+        return [{ type, path: "/policies/shipping-policy" }]
+      }
+      return []
+    }),
     locales: shopLocales
   }
-}
-
-/** Someone else saved the list after this page loaded it. */
-export class StaleListError extends Error {}
-
-type Saved = {
-  metafieldsSet: {
-    metafields: { compareDigest: string }[] | null
-    userErrors: { message: string; code: string | null }[]
-  }
-}
-
-const saveMutation = `#graphql
-  mutation SaveTrustSignals($metafields: [MetafieldsSetInput!]!) {
-    metafieldsSet(metafields: $metafields) {
-      metafields { compareDigest }
-      userErrors { message code }
-    }
-  }
-`
-
-/** Saves the whole list in one write, if no one else saved it since `digest`, and gives the new digest. */
-export async function saveTrustSignals(
-  query: AdminQuery,
-  shopId: string,
-  signals: readonly TrustSignal[],
-  digest: string | null
-): Promise<string> {
-  const { metafieldsSet } = await request<Saved>(query, saveMutation, {
-    metafields: [
-      {
-        ownerId: shopId,
-        namespace: "$app",
-        key: "trust_signals",
-        type: "json",
-        value: JSON.stringify(toStoredTrustSignals(signals)),
-        compareDigest: digest
-      }
-    ]
-  })
-  if (metafieldsSet.userErrors.some(({ code }) => code === "STALE_OBJECT")) {
-    throw new StaleListError()
-  }
-  assertNoUserErrors(metafieldsSet.userErrors)
-  const saved = metafieldsSet.metafields?.[0]?.compareDigest
-  if (!saved) {
-    throw new Error("Shopify didn't return the saved list")
-  }
-  return saved
 }
 
 /**
@@ -136,9 +112,11 @@ export async function saveTrustSignals(
  * places have the app's blocks.
  */
 export async function loadThemeStatus(query: AdminQuery): Promise<ThemeStatus> {
-  const [templates, code] = await Promise.all([
-    liveThemeFiles(query, ["templates/*", "sections/*.json"]),
-    liveThemeFiles(query, ["snippets/*.liquid", "sections/*.liquid", "blocks/*.liquid"])
-  ])
+  const templates = await liveThemeFiles(query, ["templates/*", "sections/*.json"])
+  const code = await liveThemeFiles(
+    query,
+    ["snippets/*.liquid", "sections/*.liquid", "blocks/*.liquid", "layout/*.liquid"],
+    templates
+  )
   return themeStatus(templates.name, [...templates.files, ...code.files])
 }

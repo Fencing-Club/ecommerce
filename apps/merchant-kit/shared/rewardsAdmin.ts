@@ -1,6 +1,6 @@
 import { type AdminQuery, assertNoUserErrors, request } from "./adminApi"
+import { canonicalJson } from "./canonicalJson"
 import {
-  deliveryConfig,
   discountConfig,
   type FreeShippingSettings,
   type GiftSettings,
@@ -15,20 +15,36 @@ import {
   tiersHaveDates,
   toStorefrontRewards,
   validationConfig,
+  validExclusionTags,
   withinDates
 } from "./rewards"
-import { parseValidationConfig } from "./rewardsCheckout"
+import { fetchGiftProducts, fetchCollections, productGiftIds, type GiftProduct } from "./rewardsCatalog"
+import { maxRuleTags, parseValidationConfig } from "./rewardsCheckout"
+import { shippingRecovery, methodBindings, type FreeShippingSave, type ShippingJournal } from "./rewardsJournal"
+import { marketClaims, marketDrift, marketPlan, readMarkets, writeMarkets } from "./rewardsMarkets"
+import { fetchZones, readProfiles, updateProfiles } from "./rewardsProfiles"
 import {
-  type FreeShippingForm,
   freeShippingZones,
   planActive,
   planFreeShipping,
-  type ProfileInput,
-  type Rate,
   ratesFingerprint,
   savedRateIds,
+  zoneKey,
+  isFreeRate,
   type Zone
 } from "./rewardsShipping"
+import {
+  readShippingModel,
+  shippingRead,
+  shippingIssue,
+  type ShippingIssue,
+  marketAccess,
+  shippingModel,
+  type ShippingModel,
+  requireMarkets,
+  requireProfiles,
+  FreeShippingChangedError
+} from "./shippingModel"
 
 /**
  * Rewards in the Admin API: reading the store's rewards, saving them, and rebuilding the storefront copy. The Rewards
@@ -43,22 +59,6 @@ const configurationKey = "rewards-configuration"
 
 /** What checkout and the admin call each Rewards function's owner. Shoppers see the discount's at checkout. */
 const titles = { discount: "Rewards", validation: "Rewards checkout rule", delivery: "Rewards free shipping rule" }
-
-/** Products a product gift can show and check: its photo, stock, cost and whether the Online Store sells it. */
-export type GiftProduct = {
-  variantId: string
-  productId: string
-  handle: string
-  productTitle: string
-  variantTitle: string
-  image: string | null
-  price: number
-  cost: number | null
-  availableForSale: boolean
-  /** Units in stock, or null when Shopify doesn't track the variant's stock. */
-  inventory: number | null
-  onlineStore: boolean
-}
 
 export type RewardsShop = {
   id: string
@@ -79,11 +79,21 @@ export type RewardsCheckout = {
 export type ReadStock = () => Promise<GiftStock>
 
 export type RewardsState = {
+  digest?: string | null
+  variantRefs?: { compareDigest: string; jsonValue: unknown } | null
+  copyDigest?: string | null
   shop: RewardsShop
   settings: RewardsSettings
   /** The storefront copy as the store has it now. */
   copy: unknown
   checkout: RewardsCheckout
+  pendingShipping?: ShippingJournal
+  model?: ShippingModel
+  access?: { read: boolean; write: boolean }
+  drift?: boolean
+  shippingIssue?: ShippingIssue
+  shippingBlocked?: boolean
+  shippingDigest?: string | null
   zones: Zone[]
   /** Each product gift's variant, by its global ID, while it exists. */
   products: Map<string, GiftProduct>
@@ -102,10 +112,14 @@ const shopQuery = `#graphql
       currencyCode
       ianaTimezone
       enabledPresentmentCurrencies
+      shippingSave:metafield(namespace:"$app",key:"rewards-shipping-save"){compareDigest jsonValue}
       settings: metafield(namespace: "$app", key: "rewards-settings") {
+        compareDigest
         jsonValue
       }
+      variantRefs: metafield(namespace:"$app",key:"rewards-variants"){ compareDigest jsonValue }
       copy: metafield(namespace: "$app", key: "storefront-rewards") {
+        compareDigest
         jsonValue
       }
     }
@@ -139,8 +153,10 @@ type ShopData = {
     currencyCode: string
     ianaTimezone: string
     enabledPresentmentCurrencies: string[]
-    settings: { jsonValue: unknown } | null
-    copy: { jsonValue: unknown } | null
+    shippingSave?: { compareDigest: string; jsonValue: ShippingJournal } | null
+    settings: { jsonValue: unknown; compareDigest: string } | null
+    variantRefs: RewardsState["variantRefs"]
+    copy: { jsonValue: unknown; compareDigest: string } | null
   }
   validations: { nodes: Owned[] }
   deliveryCustomizations: { nodes: Owned[] }
@@ -196,287 +212,6 @@ async function fetchDiscount(query: AdminQuery): Promise<RewardsCheckout["discou
   return null
 }
 
-const profilesQuery = `#graphql
-  query RewardsProfiles($after: String) {
-    deliveryProfiles(first: 25, after: $after, merchantOwnedOnly: true) {
-      pageInfo {
-        hasNextPage
-        endCursor
-      }
-      nodes {
-        id
-      }
-    }
-  }
-`
-
-type ProfilesData = {
-  deliveryProfiles: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: { id: string }[] }
-}
-
-const zonesQuery = `#graphql
-  query RewardsZones($id: ID!, $after: String) {
-    deliveryProfile(id: $id) {
-      profileLocationGroups {
-        locationGroup {
-          id
-        }
-        locationGroupZones(first: 25, after: $after) {
-          pageInfo {
-            hasNextPage
-            endCursor
-          }
-          nodes {
-            zone {
-              id
-              name
-              countries {
-                code {
-                  countryCode
-                  restOfWorld
-                }
-              }
-            }
-            methodDefinitions(first: 15, type: MERCHANT) {
-              nodes {
-                id
-                name
-                active
-                rateProvider {
-                  ... on DeliveryRateDefinition {
-                    id
-                    price {
-                      amount
-                    }
-                  }
-                }
-                methodConditions {
-                  id
-                  field
-                  operator
-                  conditionCriteria {
-                    ... on MoneyV2 {
-                      amount
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-`
-
-type ZonesData = {
-  deliveryProfile: {
-    profileLocationGroups: {
-      locationGroup: { id: string }
-      locationGroupZones: {
-        pageInfo: { hasNextPage: boolean; endCursor: string | null }
-        nodes: {
-          zone: {
-            id: string
-            name: string
-            countries: { code: { countryCode: string | null; restOfWorld: boolean } }[]
-          }
-          methodDefinitions: {
-            nodes: {
-              id: string
-              name: string
-              active: boolean
-              rateProvider: { id?: string; price?: { amount: string } }
-              methodConditions: {
-                id: string
-                field: string
-                operator: string
-                conditionCriteria: { amount?: string }
-              }[]
-            }[]
-          }
-        }[]
-      }
-    }[]
-  } | null
-}
-
-type MethodNode = NonNullable<
-  ZonesData["deliveryProfile"]
->["profileLocationGroups"][number]["locationGroupZones"]["nodes"][number]["methodDefinitions"]["nodes"][number]
-
-/** A rate with a fixed price, as the page reads it. Carrier-calculated rates have no price, so they're left out. */
-function toRate(node: MethodNode): Rate[] {
-  if (node.rateProvider.price === undefined) {
-    return []
-  }
-  const condition = node.methodConditions.find(
-    ({ field, operator, conditionCriteria }) =>
-      field === "TOTAL_PRICE" && operator === "GREATER_THAN_OR_EQUAL_TO" && conditionCriteria.amount !== undefined
-  )
-  return [
-    {
-      id: node.id,
-      rateDefinitionId: node.rateProvider.id ?? null,
-      name: node.name,
-      active: node.active,
-      price: Number(node.rateProvider.price.amount),
-      minimum: condition ? Number(condition.conditionCriteria.amount) : null,
-      conditionId: condition?.id ?? null
-    }
-  ]
-}
-
-/** Every zone of the store's own shipping profiles, with its fixed-price rates. */
-export async function fetchZones(query: AdminQuery): Promise<Zone[]> {
-  const profileIds: string[] = []
-  let after: string | null = null
-  do {
-    const { deliveryProfiles }: ProfilesData = await request<ProfilesData>(query, profilesQuery, { after })
-    profileIds.push(...deliveryProfiles.nodes.map(({ id }) => id))
-    after = deliveryProfiles.pageInfo.hasNextPage ? deliveryProfiles.pageInfo.endCursor : null
-  } while (after)
-
-  const zones: Zone[] = []
-  for (const profileId of profileIds) {
-    let zonesAfter: string | null = null
-    do {
-      const { deliveryProfile }: ZonesData = await request<ZonesData>(query, zonesQuery, {
-        id: profileId,
-        after: zonesAfter
-      })
-      zonesAfter = null
-      for (const group of deliveryProfile?.profileLocationGroups ?? []) {
-        for (const { zone, methodDefinitions } of group.locationGroupZones.nodes) {
-          zones.push({
-            profileId,
-            locationGroupId: group.locationGroup.id,
-            id: zone.id,
-            name: zone.name,
-            countries: zone.countries.map(({ code }) => (code.restOfWorld ? "*" : (code.countryCode ?? "*"))),
-            rates: methodDefinitions.nodes.flatMap(toRate)
-          })
-        }
-        if (group.locationGroupZones.pageInfo.hasNextPage) {
-          zonesAfter = group.locationGroupZones.pageInfo.endCursor
-        }
-      }
-    } while (zonesAfter)
-  }
-  return zones
-}
-
-const productsQuery = `#graphql
-  query RewardsGiftProducts($ids: [ID!]!) {
-    nodes(ids: $ids) {
-      ... on ProductVariant {
-        id
-        title
-        price
-        availableForSale
-        inventoryQuantity
-        inventoryItem {
-          tracked
-          unitCost {
-            amount
-          }
-        }
-        product {
-          id
-          title
-          handle
-          onlineStoreUrl
-          featuredMedia {
-            preview {
-              image {
-                url(transform: { maxWidth: 160, maxHeight: 160 })
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-`
-
-type ProductsData = {
-  nodes: ({
-    id?: string
-    title?: string
-    price?: string
-    availableForSale?: boolean
-    inventoryQuantity?: number | null
-    inventoryItem?: { tracked: boolean; unitCost: { amount: string } | null }
-    product?: {
-      id: string
-      title: string
-      handle: string
-      onlineStoreUrl: string | null
-      featuredMedia: { preview: { image: { url: string } | null } | null } | null
-    }
-  } | null)[]
-}
-
-/** Product gifts' variants by global ID. Deleted ones are missing. */
-export async function fetchGiftProducts(query: AdminQuery, variantIds: readonly string[]) {
-  const products = new Map<string, GiftProduct>()
-  const unique = [...new Set(variantIds)]
-  for (let start = 0; start < unique.length; start += 100) {
-    const { nodes } = await request<ProductsData>(query, productsQuery, { ids: unique.slice(start, start + 100) })
-    for (const node of nodes) {
-      if (!node?.id || !node.product || !node.inventoryItem) {
-        continue
-      }
-      products.set(node.id, {
-        variantId: node.id,
-        productId: node.product.id,
-        handle: node.product.handle,
-        productTitle: node.product.title,
-        variantTitle: node.title ?? "",
-        image: node.product.featuredMedia?.preview?.image?.url ?? null,
-        price: Number(node.price ?? 0),
-        cost: node.inventoryItem.unitCost ? Number(node.inventoryItem.unitCost.amount) : null,
-        availableForSale: node.availableForSale ?? false,
-        inventory: node.inventoryItem.tracked ? (node.inventoryQuantity ?? 0) : null,
-        onlineStore: node.product.onlineStoreUrl !== null
-      })
-    }
-  }
-  return products
-}
-
-const collectionsQuery = `#graphql
-  query RewardsCollections($ids: [ID!]!) {
-    nodes(ids: $ids) {
-      ... on Collection {
-        id
-        handle
-        title
-      }
-    }
-  }
-`
-
-type CollectionsData = { nodes: ({ id?: string; handle?: string; title?: string } | null)[] }
-
-/** Collections by global ID, with their handles and titles. Deleted ones are missing. */
-export async function fetchCollections(query: AdminQuery, ids: readonly string[]) {
-  const collections = new Map<string, StorefrontCollection>()
-  for (let start = 0; start < ids.length; start += 100) {
-    const { nodes } = await request<CollectionsData>(query, collectionsQuery, { ids: ids.slice(start, start + 100) })
-    for (const node of nodes) {
-      if (node?.id && node.handle !== undefined && node.title !== undefined) {
-        collections.set(node.id, { id: node.id, handle: node.handle, title: node.title })
-      }
-    }
-  }
-  return collections
-}
-
-/** Every product gift's variant ID, across every tier. */
-const productGiftIds = (gifts: GiftSettings) =>
-  gifts.tiers.flatMap((tier) => tier.gifts.flatMap((gift) => (gift.type === "product" ? [gift.variantId] : [])))
-
 /** The app's validation or delivery customization: the one carrying its Rewards settings. */
 function owned(nodes: Owned[]) {
   const node = nodes.find(({ rewards }) => rewards)
@@ -492,20 +227,43 @@ const rewardsShop = (shop: ShopData["shop"]): RewardsShop => ({
 
 /** Reads everything the Rewards page and the storefront copy need. */
 export async function fetchRewards(query: AdminQuery, readStock: ReadStock): Promise<RewardsState> {
-  const [{ shop, validations, deliveryCustomizations }, discount, zones, stock] = await Promise.all([
+  const [{ shop, validations, deliveryCustomizations }, discount, feature, stock] = await Promise.all([
     request<ShopData>(query, shopQuery),
     fetchDiscount(query),
-    fetchZones(query),
+    readShippingModel(query),
     readStock()
   ])
   const settings = parseRewardsSettings(shop.settings?.jsonValue)
+  const model = feature.value ?? "unknown"
+  const grants = model === "markets" ? await shippingRead("access", () => marketAccess(query)) : undefined
+  const access = grants?.value
+  let rates
+  if (model === "profiles") {
+    rates = await shippingRead("profiles", () => readProfiles(query))
+  } else if (access?.read) {
+    rates = await shippingRead("markets", () => readMarkets(query, shop.currencyCode))
+  }
+  const zones = rates?.value
+  const issue =
+    feature.issue ??
+    grants?.issue ??
+    rates?.issue ??
+    (access && (!access.read || !access.write) ? shippingIssue("access", "access") : undefined)
+  const pending = shop.shippingSave?.jsonValue.pending ? shop.shippingSave.jsonValue : undefined
+  const canRecover = zones && pending && (pending.market ? model === "markets" && access?.write : model === "profiles")
   const delivery = owned(deliveryCustomizations.nodes)
+  const drift = Boolean(
+    model === "markets" && zones && access?.write && !pending && marketDrift(zones, settings.freeShipping.market)
+  )
   const [products, collections] = await Promise.all([
     fetchGiftProducts(query, productGiftIds(settings.gifts)),
     fetchCollections(query, settings.gifts.counting?.collectionIds ?? [])
   ])
   return {
     shop: rewardsShop(shop),
+    digest: shop.settings?.compareDigest ?? null,
+    variantRefs: shop.variantRefs,
+    copyDigest: shop.copy?.compareDigest ?? null,
     settings,
     copy: shop.copy?.jsonValue ?? null,
     checkout: {
@@ -513,7 +271,14 @@ export async function fetchRewards(query: AdminQuery, readStock: ReadStock): Pro
       validation: owned(validations.nodes),
       delivery: delivery && { id: delivery.id, enabled: delivery.enabled }
     },
-    zones,
+    model,
+    access,
+    shippingIssue: issue ?? (drift ? shippingIssue("markets", "changed") : undefined),
+    pendingShipping: canRecover ? pending : undefined,
+    drift,
+    shippingBlocked: drift || !zones || Boolean(pending) || (model === "markets" && !access?.write),
+    shippingDigest: shop.shippingSave?.compareDigest ?? null,
+    zones: zones ?? [],
     products,
     collections,
     stock
@@ -528,15 +293,40 @@ export const offeredGifts =
   (products: ReadonlyMap<string, GiftProduct>, stock: GiftStock) =>
   (tier: Tier): OfferedGifts => ({
     variantIds: tier.gifts.flatMap((gift) =>
-      gift.on && gift.type === "product" && products.has(gift.variantId) ? [gift.variantId] : []
+      gift.on &&
+      gift.type === "product" &&
+      products.get(gift.variantId)?.onlineStore &&
+      products.get(gift.variantId)?.availableForSale
+        ? [gift.variantId]
+        : []
     ),
     customGifts: tier.gifts.flatMap((gift) =>
-      gift.on && gift.type === "custom" && inStock(gift, stock) ? [gift.name] : []
+      gift.on && gift.type === "custom" && inStock(gift, stock) ? [gift.id] : []
     )
   })
 
-/** The storefront copy the state calls for. */
-export const storefrontCopy = ({
+/** Use saved rewards from the verified shipping model for placement checks. */
+export function savedRewardsOn({ settings, zones, model, shippingBlocked }: RewardsState) {
+  const { gifts, freeShipping } = settings
+  if (gifts.on && gifts.tiers.length) {
+    return true
+  }
+  if (shippingBlocked) {
+    return false
+  }
+  if (model === "markets") {
+    return Boolean(freeShipping.market?.options.length && !marketDrift(zones, freeShipping.market))
+  }
+  return (
+    model === "profiles" &&
+    freeShipping.on &&
+    zones.some((z) => z.rates.some((rate) => freeShipping.rateIds.includes(rate.id)))
+  )
+}
+
+const storefrontCopy = ({
+  model,
+  shippingBlocked,
   shop,
   settings,
   checkout,
@@ -544,43 +334,89 @@ export const storefrontCopy = ({
   products,
   collections,
   stock
-}: RewardsState): StorefrontRewards =>
-  toStorefrontRewards({
+}: RewardsState): StorefrontRewards => {
+  const copy = toStorefrontRewards({
     settings,
     currency: shop.currency,
-    freeShippingZones: freeShippingZones(zones, settings.freeShipping.rateIds),
-    giftsAtCheckout: checkout.discount !== null && checkout.discount.status !== "EXPIRED",
-    handles: new Map([...products].map(([id, product]) => [id, product.handle])),
+    freeShippingZones:
+      model === "profiles" && !shippingBlocked ? freeShippingZones(zones, settings.freeShipping.rateIds) : [],
+    giftsAtCheckout:
+      checkout.validation?.enabled === true && checkout.discount !== null && checkout.discount.status !== "EXPIRED",
+    handles: new Map([...products].filter(([, p]) => p.onlineStore).map(([id, product]) => [id, product.handle])),
     collections,
     stock
   })
+
+  if (model && model !== "profiles") {
+    copy.shippingModel = model
+  }
+  const market = settings.freeShipping.market
+  if (model === "markets" && !shippingBlocked && market) {
+    const markets = marketClaims(zones, market)
+    if (Object.keys(markets).length) {
+      copy.freeShipping = { startsAt: market.startsAt, endsAt: market.endsAt, customers: null, minimums: [], markets }
+    }
+  }
+  if (copy.freeShipping) {
+    copy.freeShipping.validUntil = Math.floor(Date.now() / 300000) * 300 + 900
+  }
+  return copy
+}
 
 const metafieldsSetMutation = `#graphql
   mutation RewardsMetafieldsSet($metafields: [MetafieldsSetInput!]!) {
     metafieldsSet(metafields: $metafields) {
       userErrors {
+        code
         message
       }
     }
   }
 `
 
-type MetafieldsSetData = { metafieldsSet: { userErrors: { message: string }[] } }
+type MetafieldsSetData = { metafieldsSet: { userErrors: { message: string; code: string | null }[] } }
 
-/** Writes JSON shop metafields in the app's namespace. */
+/** Resolve only the variants that appear in the published copy. Update both metafields atomically. */
+function variantReferences(state: RewardsState, copy: StorefrontRewards) {
+  const ids = [
+    ...new Set(
+      copy.gifts?.tiers.flatMap((tier) =>
+        tier.gifts.flatMap((gift) =>
+          gift.type === "product" ? ["gid://shopify/ProductVariant/" + gift.variantId] : []
+        )
+      ) ?? []
+    )
+  ]
+  if (canonicalJson(state.variantRefs?.jsonValue ?? []) === canonicalJson(ids)) {
+    return []
+  }
+  return [
+    {
+      metafield: { namespace: "$app", key: "rewards-variants" },
+      value: ids,
+      compareDigest: state.variantRefs?.compareDigest ?? null
+    }
+  ]
+}
+
+/** Writes JSON and variant reference lists in the app's namespace. */
 async function setShopJson(
   query: AdminQuery,
   shopId: string,
-  entries: { metafield: { namespace: string; key: string }; value: unknown }[]
+  entries: { metafield: { namespace: string; key: string }; value: unknown; compareDigest?: string | null }[]
 ) {
   const { metafieldsSet } = await request<MetafieldsSetData>(query, metafieldsSetMutation, {
-    metafields: entries.map(({ metafield, value }) => ({
+    metafields: entries.map(({ metafield, value, compareDigest }) => ({
+      compareDigest,
       ownerId: shopId,
       ...metafield,
-      type: "json",
+      type: metafield.key === "rewards-variants" ? "list.variant_reference" : "json",
       value: JSON.stringify(value)
     }))
   })
+  if (metafieldsSet.userErrors.some(({ code }) => code === "STALE_OBJECT" || code === "INVALID_COMPARE_DIGEST")) {
+    throw new StaleRewardsError()
+  }
   assertNoUserErrors(metafieldsSet.userErrors)
 }
 
@@ -591,33 +427,31 @@ async function setShopJson(
  */
 export async function syncStorefrontRewards(query: AdminQuery, state: RewardsState) {
   const copy = storefrontCopy(state)
-  if (JSON.stringify(state.copy) !== JSON.stringify(copy)) {
-    await setShopJson(query, state.shop.id, [{ metafield: storefrontRewardsMetafield, value: copy }])
-  }
-  return copy
-}
-
-const profileUpdateMutation = `#graphql
-  mutation RewardsProfileUpdate($id: ID!, $profile: DeliveryProfileInput!) {
-    deliveryProfileUpdate(id: $id, profile: $profile) {
-      userErrors {
-        message
+  const current = await shippingModel(query)
+  if (current !== state.model) {
+    copy.freeShipping = null
+    if (current === "profiles") {
+      delete copy.shippingModel
+    } else {
+      copy.shippingModel = current
+    }
+  } else if (copy.freeShipping) {
+    if (state.model === "markets") {
+      const access = (await shippingRead("access", () => marketAccess(query))).value
+      if (!access?.read || !access.write) {
+        copy.freeShipping = null
       }
     }
   }
-`
-
-type ProfileUpdateData = { deliveryProfileUpdate: { userErrors: { message: string }[] } }
-
-async function updateProfiles(query: AdminQuery, profiles: ReadonlyMap<string, ProfileInput>) {
-  for (const [id, profile] of profiles) {
-    const { deliveryProfileUpdate } = await request<ProfileUpdateData>(query, profileUpdateMutation, { id, profile })
-    assertNoUserErrors(deliveryProfileUpdate.userErrors)
+  const refs = variantReferences(state, copy)
+  if (refs.length || canonicalJson(state.copy) !== canonicalJson(copy)) {
+    await setShopJson(query, state.shop.id, [
+      { metafield: storefrontRewardsMetafield, value: copy, compareDigest: state.copyDigest },
+      ...refs
+    ])
   }
+  return copy
 }
-
-/** Free shipping's rates were changed in the shipping settings while the page was open. */
-export class FreeShippingChangedError extends Error {}
 
 /** A store limit stopped a save. The page gives each its own message. */
 export class StoreLimitError extends Error {
@@ -637,31 +471,6 @@ function assertNoErrors(userErrors: readonly UserError[], limits: Record<string,
   assertNoUserErrors(userErrors)
 }
 
-const deliveryCreateMutation = `#graphql
-  mutation RewardsDeliveryCreate($input: DeliveryCustomizationInput!) {
-    deliveryCustomizationCreate(deliveryCustomization: $input) {
-      deliveryCustomization {
-        id
-      }
-      userErrors {
-        message
-        code
-      }
-    }
-  }
-`
-
-const deliveryUpdateMutation = `#graphql
-  mutation RewardsDeliveryUpdate($id: ID!, $input: DeliveryCustomizationInput!) {
-    deliveryCustomizationUpdate(id: $id, deliveryCustomization: $input) {
-      userErrors {
-        message
-        code
-      }
-    }
-  }
-`
-
 const deliveryDeleteMutation = `#graphql
   mutation RewardsDeliveryDelete($id: ID!) {
     deliveryCustomizationDelete(id: $id) {
@@ -673,37 +482,11 @@ const deliveryDeleteMutation = `#graphql
   }
 `
 
-type DeliveryCreateData = {
-  deliveryCustomizationCreate: { deliveryCustomization: { id: string } | null; userErrors: UserError[] }
-}
-type DeliveryUpdateData = { deliveryCustomizationUpdate: { userErrors: UserError[] } }
 type DeliveryDeleteData = { deliveryCustomizationDelete: { userErrors: UserError[] } }
-
-const deliveryLimits = { MAXIMUM_ACTIVE_DELIVERY_CUSTOMIZATIONS: "deliveryCustomizations" } as const
-
-/** Writes free shipping's customer rule, making the delivery customization when it's missing. */
-async function writeDeliveryRule(query: AdminQuery, existing: RewardsCheckout["delivery"], config: unknown) {
-  const input = {
-    title: titles.delivery,
-    enabled: true,
-    metafields: [{ namespace: "$app", key: configurationKey, type: "json", value: JSON.stringify(config) }]
-  }
-  if (existing) {
-    const { deliveryCustomizationUpdate } = await request<DeliveryUpdateData>(query, deliveryUpdateMutation, {
-      id: existing.id,
-      input
-    })
-    assertNoErrors(deliveryCustomizationUpdate.userErrors, deliveryLimits)
-    return
-  }
-  const { deliveryCustomizationCreate } = await request<DeliveryCreateData>(query, deliveryCreateMutation, {
-    input: { ...input, functionHandle: "rewards-delivery" }
-  })
-  assertNoErrors(deliveryCustomizationCreate.userErrors, deliveryLimits)
-}
-
+const shippingSave = { namespace: "$app", key: "rewards-shipping-save" }
 async function deleteDeliveryRule(query: AdminQuery, existing: RewardsCheckout["delivery"]) {
   if (existing) {
+    await requireProfiles(query)
     const { deliveryCustomizationDelete } = await request<DeliveryDeleteData>(query, deliveryDeleteMutation, {
       id: existing.id
     })
@@ -711,68 +494,252 @@ async function deleteDeliveryRule(query: AdminQuery, existing: RewardsCheckout["
   }
 }
 
-export type FreeShippingSave = {
-  settings: FreeShippingSettings
-  form: FreeShippingForm
-  /** Found rates the page takes over, and found rates to turn off. */
-  takeOver?: readonly string[]
-  turnOff?: readonly string[]
-  /** The rates as the page read them, so the save stops when they changed since. */
-  fingerprint: string
-}
-
-/**
- * Saves free shipping: its customer rule first, then the rates, so a rule that can't save leaves the rates as they
- * were and never lets everyone have free shipping. Stops without writing when the rates changed in the shipping
- * settings since the page read them. Gives the settings to keep, with the rates the page now manages.
- */
+/** Reserve a durable journal before touching any profile. An interrupted operation
+ * requires manual reconciliation. No subsequent click can duplicate a creation. */
 export async function saveFreeShipping(
   query: AdminQuery,
   state: RewardsState,
   save: FreeShippingSave,
   now = Date.now()
 ): Promise<FreeShippingSettings> {
-  const zones = await fetchZones(query)
-  if (ratesFingerprint(zones, state.settings.freeShipping.rateIds) !== save.fingerprint) {
+  const { settings, form } = save
+  const previous = state.settings.freeShipping
+  if (state.model === "markets") {
+    if (
+      state.shippingBlocked ||
+      settings.customers ||
+      state.checkout.delivery ||
+      ratesFingerprint(state.zones, previous.rateIds) !== save.fingerprint ||
+      save.takeOver?.length ||
+      save.turnOff?.length
+    ) {
+      throw new FreeShippingChangedError()
+    }
+    const selected = settings.on ? form.zones : []
+    if (settings.on && !selected.length) {
+      throw new FreeShippingChangedError()
+    }
+    const plan = marketPlan(
+      state.zones,
+      previous.market,
+      selected,
+      settings.on ? (form.minimum ?? 0) : (previous.market?.minimum ?? 0),
+      { startsAt: settings.startsAt, endsAt: settings.endsAt },
+      now
+    )
+    return commitMarket(query, state, plan)
+  }
+  if (
+    state.shippingBlocked ||
+    (settings.on && (settings.customers || previous.customers || state.checkout.delivery)) ||
+    canonicalJson(settings.rateIds) !== canonicalJson(previous.rateIds)
+  ) {
     throw new FreeShippingChangedError()
   }
-  const { settings, form } = save
-  const rateIds = [...new Set([...settings.rateIds, ...(save.takeOver ?? [])])]
-  const rule = settings.on ? deliveryConfig(settings, form.name) : null
-  const previousRule = state.checkout.delivery
-  if (rule) {
-    await writeDeliveryRule(query, previousRule, rule)
+  const zones = await fetchZones(query)
+  const adopted = save.takeOver ?? []
+  const rateIds = [...previous.rateIds, ...adopted]
+  const changed = [...rateIds, ...(save.turnOff ?? [])]
+  if (
+    ratesFingerprint(zones, previous.rateIds) !== save.fingerprint ||
+    new Set(changed).size !== changed.length ||
+    (adopted.length > 0 && (previous.rateIds.length > 0 || adopted.length !== 1)) ||
+    changed.some((id) => !zones.some((zone) => zone.rates.some((rate) => rate.id === id && isFreeRate(rate)))) ||
+    new Set(form.zones).size !== form.zones.length ||
+    form.zones.some((key) => !zones.some((zone) => zoneKey(zone) === key)) ||
+    adopted.some(
+      (id) => !zones.some((zone) => form.zones.includes(zoneKey(zone)) && zone.rates.some((rate) => rate.id === id))
+    ) ||
+    (settings.on && (!form.zones.length || !form.minimum || form.minimum <= 0 || !form.name.trim()))
+  ) {
+    throw new FreeShippingChangedError()
   }
-  try {
-    await updateProfiles(
-      query,
-      planFreeShipping(zones, {
-        form,
-        active: settings.on && withinDates(settings, now),
-        currency: state.shop.currency,
-        rateIds,
-        turnOff: save.turnOff
-      })
-    )
-  } catch (error) {
-    // A rule saved with a new rate name would let the old rate through, so it goes back to the old name.
-    const before = deliveryConfig(state.settings.freeShipping, readName(state))
-    if (rule && previousRule && before) {
-      await writeDeliveryRule(query, previousRule, before).catch(() => undefined)
+  const active = settings.on && withinDates(settings, now)
+  const changes = settings.on
+    ? planFreeShipping(zones, { form, active, currency: state.shop.currency, rateIds, turnOff: save.turnOff })
+    : planActive(zones, previous.rateIds, false)
+  await requireProfiles(query)
+  const journal = {
+    pending: true,
+    started: Date.now(),
+    baseline: zones,
+    save,
+    digest: state.digest,
+    rule: state.checkout.delivery,
+    active,
+    changes: [...changes]
+  }
+  await setShopJson(query, state.shop.id, [
+    { metafield: shippingSave, value: journal, compareDigest: state.shippingDigest ?? null }
+  ])
+  const { shop } = await request<ShopData>(query, shopQuery)
+  if (
+    !shop.shippingSave?.jsonValue.pending ||
+    shop.settings?.compareDigest !== (state.digest ?? undefined) ||
+    shop.id !== state.shop.id
+  ) {
+    throw new FreeShippingChangedError()
+  }
+  const untouched = (list: Zone[], profiles: Set<string>) => list.filter((zone) => !profiles.has(zone.profileId))
+  const written = new Set<string>()
+  for (const [id, profile] of changes) {
+    const fresh = await fetchZones(query)
+    if (canonicalJson(untouched(zones, written)) !== canonicalJson(untouched(fresh, written))) {
+      throw new FreeShippingChangedError()
     }
-    throw error
+    await updateProfiles(query, new Map([[id, profile]]))
+    written.add(id)
   }
-  if (!rule) {
-    await deleteDeliveryRule(query, previousRule)
+  const versions = new Map<string, number>()
+  const saved = await fetchZones(query, versions)
+  const ids = settings.on ? savedRateIds(saved, form, rateIds, zones, active) : previous.rateIds
+  const other = (list: Zone[]) =>
+    list.map((zone) => ({
+      ...zone,
+      rates: zone.rates.filter((rate) => !changed.includes(rate.id) && !ids.includes(rate.id))
+    }))
+  if (
+    canonicalJson(other(zones)) !== canonicalJson(other(saved)) ||
+    saved.some((zone) =>
+      zone.rates.some(
+        (rate) =>
+          (ids.includes(rate.id) && rate.active !== active) ||
+          (save.turnOff?.includes(rate.id) && rate.active) ||
+          (rateIds.includes(rate.id) && !ids.includes(rate.id))
+      )
+    )
+  ) {
+    throw new FreeShippingChangedError()
   }
-  const saved = await fetchZones(query)
-  return { ...settings, rateIds: form.zones.length > 0 ? savedRateIds(saved, form, rateIds) : [] }
+  if (!settings.on) {
+    if (
+      state.checkout.delivery &&
+      (!ids.length ||
+        ids.some(
+          (id) => !saved.some((zone) => zone.rates.some((rate) => rate.id === id && isFreeRate(rate) && !rate.active))
+        ))
+    ) {
+      throw new FreeShippingChangedError()
+    }
+    await deleteDeliveryRule(query, state.checkout.delivery)
+  }
+  const profileVersions = Object.fromEntries(
+    [...versions].filter(([profile]) =>
+      saved.some((z) => z.profileId === profile && z.rates.some((r) => ids.includes(r.id)))
+    )
+  )
+  const freeShipping = {
+    ...settings,
+    ...(previous.market ? { market: previous.market } : {}),
+    customers: null,
+    rateIds: ids,
+    bindings: methodBindings(saved, ids),
+    profileVersions
+  }
+  const settingsAfter = { ...state.settings, freeShipping }
+  await requireProfiles(query)
+  const published = storefrontCopy({ ...state, settings: settingsAfter, zones: saved })
+  await setShopJson(query, state.shop.id, [
+    { metafield: shippingSave, value: { pending: false }, compareDigest: shop.shippingSave.compareDigest },
+    { metafield: rewardsSettingsMetafield, value: settingsAfter, compareDigest: state.digest },
+    {
+      metafield: storefrontRewardsMetafield,
+      value: published,
+      compareDigest: state.copyDigest
+    },
+    ...variantReferences(state, published)
+  ])
+  return freeShipping
 }
 
-/** The name the managed rates have now. */
-const readName = (state: RewardsState) =>
-  state.zones.flatMap((zone) => zone.rates).find((rate) => state.settings.freeShipping.rateIds.includes(rate.id))
-    ?.name ?? ""
+export async function reconcileShipping(query: AdminQuery, state: RewardsState, kind: string) {
+  const decision = shippingRecovery(state)
+  if (!decision || decision.kind !== kind || kind === "restricted") {
+    throw new FreeShippingChangedError()
+  }
+  await assertCurrentRewards(query, state)
+  const versions = new Map<string, number>()
+  const market = state.model === "markets"
+  if (market) {
+    await requireMarkets(query)
+  }
+  const current = market ? await readMarkets(query, state.shop.currency) : await fetchZones(query, versions)
+  if (canonicalJson(current) !== canonicalJson(state.zones)) {
+    throw new FreeShippingChangedError()
+  }
+  if (!market && kind !== "retry" && state.checkout.delivery) {
+    await deleteDeliveryRule(query, state.checkout.delivery)
+  }
+  const settings = {
+    ...state.settings,
+    freeShipping:
+      !market && kind === "finish"
+        ? { ...decision.settings, profileVersions: Object.fromEntries(versions) }
+        : decision.settings
+  }
+  if (market) {
+    await requireMarkets(query)
+  } else {
+    await requireProfiles(query)
+  }
+  const published = storefrontCopy({ ...state, settings, shippingBlocked: false })
+  await setShopJson(query, state.shop.id, [
+    { metafield: shippingSave, value: { pending: false }, compareDigest: state.shippingDigest },
+    { metafield: rewardsSettingsMetafield, value: settings, compareDigest: state.digest },
+    {
+      metafield: storefrontRewardsMetafield,
+      value: published,
+      compareDigest: state.copyDigest
+    },
+    ...variantReferences(state, published)
+  ])
+}
+
+async function commitMarket(query: AdminQuery, state: RewardsState, plan: ReturnType<typeof marketPlan>) {
+  await requireMarkets(query)
+  await assertCurrentRewards(query, state)
+  const currency = state.shop.currency
+  const journal: ShippingJournal = {
+    pending: true,
+    started: Date.now(),
+    baseline: state.zones,
+    active: plan.target.applied,
+    digest: state.digest,
+    market: plan
+  }
+  await setShopJson(query, state.shop.id, [
+    { metafield: shippingSave, value: journal, compareDigest: state.shippingDigest ?? null }
+  ])
+  let digest: string | undefined
+  let copyDigest = state.copyDigest
+  const verify = async () => {
+    await requireMarkets(query)
+    const { shop } = await request<ShopData>(query, shopQuery)
+    if (
+      !sameRewardsShop(state.shop, rewardsShop(shop)) ||
+      (shop.settings?.compareDigest ?? null) !== state.digest ||
+      !shop.shippingSave?.compareDigest ||
+      (digest !== undefined && shop.shippingSave.compareDigest !== digest) ||
+      canonicalJson(shop.shippingSave.jsonValue) !== canonicalJson(journal)
+    ) {
+      throw new FreeShippingChangedError()
+    }
+    digest = shop.shippingSave.compareDigest
+    copyDigest = shop.copy?.compareDigest ?? null
+  }
+  await writeMarkets(query, state.zones, plan.expected, currency, verify)
+  await verify()
+  const freeShipping = { ...state.settings.freeShipping, market: plan.target }
+  const settings = { ...state.settings, freeShipping }
+  const published = storefrontCopy({ ...state, zones: plan.expected, settings })
+  await setShopJson(query, state.shop.id, [
+    { metafield: shippingSave, value: { pending: false }, compareDigest: digest },
+    { metafield: rewardsSettingsMetafield, value: settings, compareDigest: state.digest },
+    { metafield: storefrontRewardsMetafield, value: published, compareDigest: copyDigest },
+    ...variantReferences(state, published)
+  ])
+  return freeShipping
+}
 
 const discountCreateMutation = `#graphql
   mutation RewardsDiscountCreate($input: DiscountAutomaticAppInput!) {
@@ -876,6 +843,22 @@ async function mutate<Name extends string>(
  * tier does. Turning gifts off deactivates the discount, and the checkout rule then stops any gift left in a cart.
  */
 export async function saveGifts(query: AdminQuery, state: RewardsState, gifts: GiftSettings, now = Date.now()) {
+  const identifiers = [
+    gifts.tiers.map((tier) => tier.id),
+    gifts.tiers.flatMap((tier) => tier.gifts.map((gift) => gift.id))
+  ]
+  if (
+    identifiers.some(
+      (ids) =>
+        new Set(ids).size !== ids.length ||
+        ids.some((id) => typeof id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(id))
+    )
+  ) {
+    throw new RangeError("Invalid gift identifiers")
+  }
+  if (gifts.exclusionTags !== undefined && !validExclusionTags(gifts.exclusionTags)) {
+    throw new RangeError("Invalid gift recipient tags")
+  }
   const { discount, validation } = state.checkout
   if (gifts.tiers.length === 0) {
     if (discount) {
@@ -887,10 +870,13 @@ export async function saveGifts(query: AdminQuery, state: RewardsState, gifts: G
     return
   }
   const { checkRule, discountRule } = giftsCheckoutConfigs({ ...state, settings: { ...state.settings, gifts } }, now)
+  if (!fitsCheckout(state, gifts, now)) {
+    throw new RangeError("Rewards checkout settings are too large")
+  }
   if (validation) {
     await mutate(query, validationUpdateMutation, "validationUpdate", {
       id: validation.id,
-      input: { metafields: configMetafield(checkRule) }
+      input: { enable: true, metafields: configMetafield(checkRule) }
     })
   } else {
     await mutate(query, validationCreateMutation, "validationCreate", {
@@ -947,17 +933,13 @@ function giftsCheckoutConfigs({ shop, settings, products, stock }: GiftsCheckout
   }
 }
 
-/** JSON with each object's keys in order, so two settings compare equal however Shopify ordered their keys. */
-function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map(canonicalJson).join(",")}]`
-  }
-  if (typeof value === "object" && value !== null) {
-    // An object's keys differ from one another, so no two compare equal.
-    const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))
-    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(",")}}`
-  }
-  return JSON.stringify(value) ?? "null"
+/** Budget for all tiers, including gifts that can become available on the next stock or schedule change. */
+export function fitsCheckout(state: GiftsCheckoutState, gifts: GiftSettings, now = Date.now()) {
+  const all = { ...gifts, on: true, tiers: gifts.tiers.map((tier) => ({ ...tier, startsAt: null, endsAt: null })) }
+  const configs = giftsCheckoutConfigs({ ...state, stock: new Map(), settings: { ...state.settings, gifts: all } }, now)
+  return Object.values(configs).every(
+    (config) => config.tags.length <= maxRuleTags && new TextEncoder().encode(JSON.stringify(config)).length <= 10000
+  )
 }
 
 /**
@@ -975,7 +957,7 @@ export async function syncGiftsCheckout(query: AdminQuery, state: GiftsCheckoutS
   if (validation && canonicalJson(validation.config) !== canonicalJson(checkRule)) {
     await mutate(query, validationUpdateMutation, "validationUpdate", {
       id: validation.id,
-      input: { metafields: configMetafield(checkRule) }
+      input: { enable: true, metafields: configMetafield(checkRule) }
     })
     wrote = true
   }
@@ -1017,21 +999,155 @@ export async function enableCheckoutRule(query: AdminQuery, validation: NonNulla
 }
 
 /** Writes the Rewards settings. */
-export const saveRewardsSettings = (query: AdminQuery, shopId: string, settings: RewardsSettings) =>
-  setShopJson(query, shopId, [{ metafield: rewardsSettingsMetafield, value: settings }])
+export const saveRewardsSettings = (query: AdminQuery, state: RewardsState, settings: RewardsSettings) =>
+  setShopJson(query, state.shop.id, [
+    { metafield: rewardsSettingsMetafield, value: settings, compareDigest: state.digest }
+  ])
+
+export class StaleRewardsError extends Error {}
+
+/** A draft belongs to one shop, time zone and set of currencies, even after its own save changes the digest. */
+export function sameRewardsShop(before: RewardsShop, after: RewardsShop) {
+  return (
+    before.id === after.id &&
+    before.currency === after.currency &&
+    before.timeZone === after.timeZone &&
+    canonicalJson(before.otherCurrencies.toSorted()) === canonicalJson(after.otherCurrencies.toSorted())
+  )
+}
+
+/** Check before updating a rate, stock or function. Shopify rechecks the digest on the final settings write. */
+export async function assertCurrentRewards(query: AdminQuery, state: RewardsState) {
+  const { shop } = await request<ShopData>(query, shopQuery)
+  if (!sameRewardsShop(state.shop, rewardsShop(shop)) || (shop.settings?.compareDigest ?? null) !== state.digest) {
+    throw new StaleRewardsError()
+  }
+}
 
 /**
  * Keeps free shipping's rates in step with its dates: active inside them, inactive outside. The sync Worker runs this
  * every five minutes. Gives whether it changed any rate.
  */
-export async function syncFreeShippingDates(query: AdminQuery, now = Date.now()) {
+export async function syncFreeShippingDates(query: AdminQuery, now = Date.now(), readStock?: ReadStock) {
   const { shop } = await request<ShopData>(query, shopQuery)
   const { freeShipping } = parseRewardsSettings(shop.settings?.jsonValue)
-  if (!freeShipping.on || (freeShipping.startsAt === null && freeShipping.endsAt === null)) {
+  const copy = shop.copy?.jsonValue
+  const claim = copy && typeof copy === "object" && "freeShipping" in copy ? copy.freeShipping : null
+  const market = freeShipping.market
+  const model = await shippingModel(query)
+  const previousModel = copy && typeof copy === "object" && "shippingModel" in copy ? copy.shippingModel : "profiles"
+  const switched = previousModel !== model
+  if (!claim && !freeShipping.on && !market?.options.length) {
+    return switched
+  }
+  const published = claim && typeof claim === "object" && "markets" in claim ? "markets" : "profiles"
+  const until = claim && typeof claim === "object" && "validUntil" in claim ? Number(claim.validUntil) : 0
+  const refresh = switched || Boolean(claim && (published !== model || !(until > now / 1000 + 300)))
+  if (shop.shippingSave?.jsonValue.pending || model === "unknown") {
+    return switched || Boolean(claim)
+  }
+  if (model === "markets") {
+    if (!market?.options.length) {
+      return switched || Boolean(claim)
+    }
+    const access = (await shippingRead("access", () => marketAccess(query))).value
+    if (!access?.read || !access.write) {
+      return switched || Boolean(claim)
+    }
+    const active = withinDates(market, now)
+    if (active === market.applied) {
+      return refresh || (!claim && active)
+    }
+    if (!readStock) {
+      throw new FreeShippingChangedError()
+    }
+    const state = await fetchRewards(query, readStock)
+    if (
+      state.model !== model ||
+      state.shippingBlocked ||
+      state.checkout.delivery ||
+      state.digest !== (shop.settings?.compareDigest ?? null)
+    ) {
+      throw new FreeShippingChangedError()
+    }
+    const selected = state.zones.filter((z) => market.options.some((o) => o.id === z.id)).map(zoneKey)
+    const plan = marketPlan(
+      state.zones,
+      market,
+      selected,
+      market.minimum,
+      { startsAt: market.startsAt, endsAt: market.endsAt },
+      now
+    )
+    await commitMarket(query, state, plan)
     return false
   }
+  if (!freeShipping.on) {
+    return switched || Boolean(claim)
+  }
+  if (freeShipping.customers || (freeShipping.startsAt === null && freeShipping.endsAt === null)) {
+    return refresh || !claim
+  }
   const zones = await fetchZones(query)
-  const changes = planActive(zones, freeShipping.rateIds, withinDates(freeShipping, now))
-  await updateProfiles(query, changes)
-  return changes.size > 0
+  if (
+    freeShipping.rateIds.some(
+      (id) => !zones.some((zone) => zone.rates.some((rate) => rate.id === id && isFreeRate(rate)))
+    )
+  ) {
+    throw new FreeShippingChangedError()
+  }
+  if (
+    !freeShipping.bindings ||
+    canonicalJson(freeShipping.bindings) !== canonicalJson(methodBindings(zones, freeShipping.rateIds))
+  ) {
+    throw new FreeShippingChangedError()
+  }
+  const active = withinDates(freeShipping, now)
+  const changes = planActive(zones, freeShipping.rateIds, active)
+  if (!changes.size) {
+    return refresh || (!claim && active)
+  }
+  await requireProfiles(query)
+  await setShopJson(query, shop.id, [
+    {
+      metafield: shippingSave,
+      value: {
+        pending: true,
+        started: Date.now(),
+        baseline: zones,
+        active,
+        changes: [...changes],
+        digest: shop.settings?.compareDigest
+      },
+      compareDigest: shop.shippingSave?.compareDigest ?? null
+    }
+  ])
+  const locked = await request<ShopData>(query, shopQuery)
+  if (
+    !locked.shop.shippingSave?.jsonValue.pending ||
+    locked.shop.settings?.compareDigest !== shop.settings?.compareDigest
+  ) {
+    throw new FreeShippingChangedError()
+  }
+  for (const [id, profile] of changes) {
+    const latest = await fetchZones(query)
+    if (
+      canonicalJson(zones.filter((z) => z.profileId === id)) !== canonicalJson(latest.filter((z) => z.profileId === id))
+    ) {
+      throw new FreeShippingChangedError()
+    }
+    await updateProfiles(query, new Map([[id, profile]]))
+  }
+  const saved = await fetchZones(query)
+  if (
+    canonicalJson(freeShipping.bindings) !== canonicalJson(methodBindings(saved, freeShipping.rateIds)) ||
+    saved.some((zone) => zone.rates.some((rate) => freeShipping.rateIds.includes(rate.id) && rate.active !== active))
+  ) {
+    throw new FreeShippingChangedError()
+  }
+  await requireProfiles(query)
+  await setShopJson(query, shop.id, [
+    { metafield: shippingSave, value: { pending: false }, compareDigest: locked.shop.shippingSave.compareDigest }
+  ])
+  return true
 }

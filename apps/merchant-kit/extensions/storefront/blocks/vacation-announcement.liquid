@@ -1,0 +1,28 @@
+{%- render 'vacation-announcement', block: block, source: 'placed' -%}
+
+{% schema %}
+{
+  "name": "t:blocks.vacation_announcement.name",
+  "target": "section",
+  "javascript": "vacation.js",
+  "stylesheet": "vacation.css",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:blocks.vacation_notice.settings.edit_note.content"
+    },
+    {
+      "type": "color",
+      "id": "background",
+      "label": "t:blocks.vacation_notice.settings.background.label",
+      "default": "#1F1F1F"
+    },
+    {
+      "type": "color",
+      "id": "text",
+      "label": "t:blocks.vacation_notice.settings.text.label",
+      "default": "#FFFFFF"
+    }
+  ]
+}
+{% endschema %}

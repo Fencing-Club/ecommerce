@@ -1,76 +1,65 @@
-/**
- * Merchant Kit Rewards' gifts, which rewards.js loads once the cart has items: the gift choice, and keeping gift lines
- * and custom gift choices in step with what the cart has earned, as checkout expects. A product gift is a cart line
- * with a _reward property naming its tier; a custom gift is the tier's cart attribute holding the gift's name.
- */
 ;(() => {
   const R = globalThis.MerchantKitRewards
   const { cents, inDates, tierOf, giftsOn, offered, fill, giftTotal, tierCents } = R
-  const attributePrefix = "Free gift at "
-  const giftLine = (tier, gift) => ({ id: Number(gift.variantId), quantity: 1, properties: { _reward: tier.id } })
-  const isLineOf = (gift, item) => gift.type === "product" && String(gift.variantId) === String(item.variant_id)
+  const slot = (tier) => `mk_rewards:${tier.id}`
+  const owned = (tier, item) => tierOf(item, [tier]) === tier.id && item.quantity === 1
+  const custom = (tier, cart) => tier.gifts.find((g) => g.type === "custom" && g.id === cart.attributes?.[slot(tier)])
+  const empty = () => ({ updates: {}, attributes: {}, add: [] })
 
-  /** The cart changes that bring gift lines and custom gift choices in step with the tiers the cart reaches. */
+  // Missing is a decision. Never infer consent, even for a single choice.
   function syncPlan(data, cart, now) {
-    const plan = { updates: {}, attributes: {}, add: [] }
-    const on = giftsOn(data, now)
-    const tiers = data.gifts ? data.gifts.tiers : []
-    const attributes = cart.attributes || {}
-    const total = giftTotal(data, cart)
-    for (const tier of tiers) {
-      const reached = on && inDates(tier, now) && total >= tierCents(tier, data.rate)
-      const gifts = offered(tier)
-      let kept = null
-      for (const item of cart.items.filter((line) => tierOf(line) === tier.id)) {
-        if (reached && !kept && gifts.some((gift) => isLineOf(gift, item))) {
-          kept = item
-          if (item.quantity !== 1) plan.updates[item.key] = 1
-        } else {
-          plan.updates[item.key] = 0
-        }
-      }
-      const chosen = attributes[tier.attribute] || ""
-      const custom = reached && !kept && gifts.some((gift) => gift.type === "custom" && gift.name === chosen)
-      if (chosen && !custom) plan.attributes[tier.attribute] = ""
-      if (reached && !kept && !custom && gifts.length === 1) {
-        if (gifts[0].type === "product") plan.add.push(giftLine(tier, gifts[0]))
-        else plan.attributes[tier.attribute] = gifts[0].name
-      }
+    const plan = empty()
+    for (const known of data.customChoices ?? []) {
+      const chosen = cart.attributes?.[slot(known)]
+      if (known.choices.includes(chosen) && !data.gifts?.tiers.some((t) => t.id === known.id && custom(t, cart)))
+        plan.attributes[slot(known)] = ""
     }
-    const ids = new Set(tiers.map((tier) => tier.id))
-    const names = new Set(tiers.map((tier) => tier.attribute))
-    for (const item of cart.items) if (tierOf(item) && !ids.has(tierOf(item))) plan.updates[item.key] = 0
-    for (const [name, value] of Object.entries(attributes)) {
-      if (value && name.startsWith(attributePrefix) && !names.has(name)) plan.attributes[name] = ""
+    for (const tier of data.gifts?.tiers ?? []) {
+      const gift = custom(tier, cart)
+      if (
+        gift &&
+        (!gift.available ||
+          !giftsOn(data, now) ||
+          !inDates(tier, now) ||
+          giftTotal(data, cart) < tierCents(tier, data.rate))
+      )
+        plan.attributes[slot(tier)] = ""
     }
     return plan
   }
 
-  /** The cart changes that make a gift its tier's choice, in place of the tier's gift line or custom choice. */
   function choosePlan(tier, gift, cart) {
-    const plan = { updates: {}, attributes: {}, add: [] }
-    for (const item of cart.items) if (tierOf(item) === tier.id) plan.updates[item.key] = 0
-    if (gift.type === "custom") plan.attributes[tier.attribute] = gift.name
+    const plan = empty()
+    const key = slot(tier)
+    if (cart.attributes?.[key] && !custom(tier, cart)) return plan
+    for (const item of cart.items) {
+      if (owned(tier, item) && item.properties._mk_rewards !== `${tier.id}:${gift?.id}`) plan.updates[item.key] = 0
+    }
+    if (gift?.type === "custom") plan.attributes[key] = gift.id
     else {
-      plan.add.push(giftLine(tier, gift))
-      if ((cart.attributes || {})[tier.attribute]) plan.attributes[tier.attribute] = ""
+      if (custom(tier, cart)) plan.attributes[key] = ""
+      if (
+        gift &&
+        !cart.items.some((item) => owned(tier, item) && item.properties._mk_rewards === `${tier.id}:${gift.id}`)
+      )
+        plan.add.push({ id: Number(gift.variantId), quantity: 1, properties: { _mk_rewards: `${tier.id}:${gift.id}` } })
     }
     return plan
   }
 
-  /** The gift a tier holds in the cart: its gift line's, or its custom choice. */
   function chosenGift(tier, cart) {
-    const line = cart.items.find((item) => tierOf(item) === tier.id)
-    if (line) return tier.gifts.find((gift) => isLineOf(gift, line)) || null
-    const chosen = (cart.attributes || {})[tier.attribute]
-    return (chosen && tier.gifts.find((gift) => gift.type === "custom" && gift.name === chosen)) || null
+    const item = cart.items.find((line) => owned(tier, line))
+    return item
+      ? tier.gifts.find((g) => item.properties._mk_rewards === `${tier.id}:${g.id}`)
+      : custom(tier, cart) || null
   }
 
   const isEmpty = (plan) =>
     Object.keys(plan.updates).length + Object.keys(plan.attributes).length + plan.add.length === 0
 
   /** Whether a line is a product that doesn't count toward gifts, as opposed to a gift or a gift card. */
-  const leftOut = (data, item) => !tierOf(item) && !item.gift_card && Boolean(data.gifts.skip[item.product_id])
+  const leftOut = (data, item) =>
+    !tierOf(item, data.gifts?.tiers) && !item.gift_card && Boolean(data.gifts.skip[item.product_id])
 
   /**
    * The bar's note when the cart has a line that doesn't count toward gifts, naming the collections: "Sale and
@@ -92,15 +81,24 @@
    */
   async function learn(ctx) {
     const { counting, skip } = ctx.data.gifts
-    const unknown = ctx.cart.items.filter((item) => !tierOf(item) && !item.gift_card && !(item.product_id in skip))
+    const unknown = ctx.cart.items.filter(
+      (item) => !tierOf(item, ctx.data.gifts.tiers) && !item.gift_card && !(item.product_id in skip)
+    )
     if (!counting || unknown.length === 0) return false
-    const response = await ctx.nativeFetch(counting.url, { headers: { Accept: "application/json" } })
-    const found = response.ok ? await response.json() : {}
+    if (!/^\/(?:[a-z0-9_-]+\/)+rewards-cart$/i.test(counting.url)) return false
+    const response = await ctx
+      .nativeFetch(counting.url, { redirect: "error", headers: { Accept: "application/json" } })
+      .catch(() => null)
+    if (!response?.ok) return false
+    const found = await response.json().catch(() => null)
+    let learned = false
     for (const { product_id: id } of unknown) {
+      if (!Array.isArray(found?.[id])) continue
+      learned = true
       const inCollections = (found[id] || []).some((collection) => counting.ids.includes(String(collection)))
       skip[id] = inCollections !== (counting.mode === "only")
     }
-    return true
+    return learned
   }
 
   function giftHtml(ctx, gift, tier, group, chosen, preview) {
@@ -131,16 +129,16 @@
       .sort((a, b) => a.amount - b.amount)
     let reached = tiers.filter(({ amount }) => total >= amount)
     const preview = ctx.design && reached.length === 0
-    if (preview) reached = tiers.filter(({ tier }) => offered(tier).length > 1).slice(0, 1)
-    const open = reached.filter(({ tier }) => !chosenGift(tier, cart) && offered(tier).length > 1)
+    if (preview) reached = tiers.filter(({ tier }) => offered(tier).length > 0).slice(0, 1)
+    const open = reached.filter(({ tier }) => !chosenGift(tier, cart) && offered(tier).length > 0)
     const later = tiers.find(({ amount }) => total < amount && !preview)
     let out = ""
     for (const { tier, amount } of reached) {
       const chosen = chosenGift(tier, cart)
-      const choice = offered(tier).length > 1
+      const choice = offered(tier).length > 0
       const group = `mk-gift-${index}-${tier.id}`
       const list = (layout) =>
-        `<fieldset class="mk-gifts mk-gifts--${layout}" aria-labelledby="${group}-title">${tier.gifts.map((gift) => giftHtml(ctx, gift, tier, group, chosen, preview)).join("")}</fieldset><p class="mk-feedback" role="status"></p>`
+        `<fieldset class="mk-gifts mk-gifts--${layout}" aria-labelledby="${group}-title">${tier.gifts.map((gift) => giftHtml(ctx, gift, tier, group, chosen, preview)).join("")}${chosen ? `<button type="button" data-tier="${escape(tier.id)}" data-mk-remove>${escape(text.remove)}</button>` : ""}</fieldset><p class="mk-feedback" role="status"></p>`
       if (!chosen && choice) {
         const title = open.length > 1 ? fill(text.tierReady, { amount: money(amount, true) }) : text.ready
         const next =
@@ -148,17 +146,23 @@
             ? `<p class="mk-gift-choice__next">${icon("lock", 14)}<span>${escape(fill(text.next, { amount: money(later.amount, true), remaining: money(later.amount - total, false) }))}</span></p>`
             : ""
         out += `<section class="mk-gift-choice" data-tier="${escape(tier.id)}" aria-labelledby="${group}-title"><div class="mk-gift-choice__head"><span class="mk-gift-choice__badge">${icon("gift", 18)}</span><div class="mk-gift-choice__text"><h3 class="mk-gift-choice__title" id="${group}-title">${escape(title)}</h3><p class="mk-gift-choice__body">${escape(text.readyBody)}</p></div></div>${list("grid")}${next}</section>`
-      } else if (chosen && (choice || chosen.type === "custom")) {
+      } else if (chosen) {
         const photo = chosen.image
           ? `<img src="${escape(chosen.image)}" alt="" width="40" height="40" loading="lazy">`
           : ""
         const head = `<span class="mk-gift-line__photo">${photo}</span><span class="mk-gift-line__text"><span class="mk-gift-line__label" id="${group}-title">${escape(text.yours)}</span><span class="mk-gift-line__name">${escape(chosen.name)}</span></span>`
-        out += choice
-          ? `<details class="mk-gift-line" data-tier="${escape(tier.id)}"><summary>${head}<span class="mk-gift-line__change">${escape(text.change)}</span></summary>${list("list")}</details>`
-          : `<div class="mk-gift-line" data-tier="${escape(tier.id)}"><div class="mk-gift-line__row">${head}</div></div>`
+        out += `<details class="mk-gift-line" data-tier="${escape(tier.id)}"><summary>${head}<span class="mk-gift-line__change">${escape(text.change)}</span></summary>${list("list")}</details>`
       }
     }
     return out
+  }
+
+  /** Confirm a replacement is in stock before clearing the shopper's previous choice. */
+  async function replaceChoice(plan, post) {
+    if (plan.add.length) await post("cart/add.js", { items: plan.add })
+    if (Object.keys(plan.updates).length || Object.keys(plan.attributes).length) {
+      await post("cart/update.js", { updates: plan.updates, attributes: plan.attributes })
+    }
   }
 
   function start(ctx) {
@@ -185,7 +189,7 @@
     /** Tells the theme the cart changed, through Horizon's and Dawn's cart events, so its cart shows a gift line. */
     function tellTheme() {
       const { cart } = ctx
-      const source = "merchant-kit-rewards"
+      const source = "rewards-cart"
       document.dispatchEvent(
         new CustomEvent("cart:update", {
           bubbles: true,
@@ -196,13 +200,34 @@
       if (typeof globalThis.publish === "function" && typeof PUB_SUB_EVENTS !== "undefined") {
         globalThis.publish(PUB_SUB_EVENTS.cartUpdate, { source, cartData: cart })
       }
-      document.dispatchEvent(new CustomEvent("merchant-kit:rewards-cart", { detail: { cart } }))
+      document.dispatchEvent(new CustomEvent("rewards:cart", { detail: { cart } }))
     }
 
+    async function current() {
+      const response = await ctx.nativeFetch(`${ctx.root}cart.js`)
+      if (!response.ok) throw new Error("Cart unavailable")
+      return response.json()
+    }
+    const snapshot = (cart) =>
+      JSON.stringify([
+        cart.currency,
+        cart.items.map((i) => [i.key, i.quantity, i.original_line_price]),
+        Object.entries(cart.attributes ?? {}).sort()
+      ])
+    const sameCart = (cart) =>
+      (!ctx.cart.token || ctx.cart.token === cart.token) && snapshot(cart) === snapshot(ctx.cart)
     let rounds = 0
     /** Brings the cart in step. It stops after three rounds, so a cart that won't change can't loop. */
     async function sync() {
-      if (await learn(ctx).catch(() => false)) ctx.renderAll(true)
+      if (choosing) return
+      if (data.gifts && (await learn(ctx).catch(() => false))) ctx.renderAll(true)
+      if (
+        ![...document.querySelectorAll("[data-mk-gift-choice]")].some(
+          (host) => !host.closest("[data-rewards-theme]")
+        ) ||
+        (data.gifts?.counting && ctx.cart.items.some((item) => !(item.product_id in data.gifts.skip)))
+      )
+        return
       const plan = syncPlan(data, ctx.cart, Date.now())
       if (isEmpty(plan) || ctx.design) {
         rounds = 0
@@ -211,38 +236,99 @@
       if (rounds >= 3) return
       rounds += 1
       try {
-        await apply(plan)
+        if (sameCart(await current())) await apply(plan)
       } finally {
         await ctx.refresh()
         tellTheme()
       }
     }
 
+    let choosing = false
     async function choose(input) {
       const host = input.closest("[data-mk-gift-choice]")
       const tier = data.gifts.tiers.find((entry) => entry.id === input.dataset.tier)
       const gift = tier && tier.gifts.find((entry) => entry.id === input.value)
-      if (!host || !gift) return
+      if (
+        !host ||
+        host.closest("[data-rewards-theme]") ||
+        !tier ||
+        (!input.hasAttribute("data-mk-remove") && !gift?.available) ||
+        choosing ||
+        ctx.design
+      )
+        return
+      choosing = true
+      const radios = [...document.querySelectorAll("[data-mk-gift-choice] .mk-gift__input:enabled")]
       const previous = chosenGift(tier, ctx.cart)
       const within = (selector) => host.querySelector(`[data-tier="${CSS.escape(tier.id)}"] ${selector}`)
       host.setAttribute("aria-busy", "true")
-      host.querySelectorAll(".mk-gift__input").forEach((radio) => (radio.disabled = true))
+      document.querySelectorAll("[data-mk-gift-choice] .mk-gift__input").forEach((radio) => (radio.disabled = true))
       try {
-        await apply(choosePlan(tier, gift, ctx.cart))
+        const cart = await current()
+        const now = Date.now()
+        if (
+          !sameCart(cart) ||
+          (gift && (!giftsOn(data, now) || !inDates(tier, now) || giftTotal(data, cart) < tierCents(tier, data.rate)))
+        )
+          throw new Error("Cart changed")
+        const plan = choosePlan(tier, gift, cart)
+        if (isEmpty(plan)) throw new Error("Choice unavailable")
+        if (plan.add.length) {
+          await post("cart/add.js", { items: plan.add })
+          const after = await current()
+          if (
+            after.token !== cart.token ||
+            !after.items.some(
+              (i) => owned(tier, i) && i.properties._mk_rewards === plan.add[0].properties._mk_rewards
+            ) ||
+            after.attributes?.[slot(tier)] !== cart.attributes?.[slot(tier)]
+          )
+            throw new Error("Cart changed")
+          const remaining = choosePlan(tier, gift, after)
+          if (
+            remaining.add.length ||
+            Object.keys(remaining.updates).some(
+              (key) =>
+                !cart.items.some(
+                  (i) =>
+                    owned(tier, i) &&
+                    i.properties._mk_rewards === after.items.find((line) => line.key === key)?.properties._mk_rewards
+                )
+            )
+          )
+            throw new Error("Cart changed")
+          await replaceChoice(remaining, post)
+        } else await replaceChoice(plan, post)
         await ctx.refresh()
+        if (chosenGift(tier, ctx.cart)?.id !== gift?.id) throw new Error("Choice did not save")
         tellTheme()
-        const placed = within("summary")
+        const placed = within("summary") ?? within(".mk-gift__input:enabled")
         if (placed) placed.focus({ preventScroll: true })
       } catch {
-        await ctx.refresh().catch(() => {})
+        await ctx.refresh().catch(() => ctx.renderAll(true))
+        const details = host.querySelector(`details[data-tier="${CSS.escape(tier.id)}"]`)
+        if (details) details.open = true
         const feedback = within(".mk-feedback")
         if (feedback)
-          feedback.textContent = fill(previous ? data.text.changeError : data.text.addError, { gift: gift.name })
+          feedback.textContent = fill(previous ? data.text.changeError : data.text.addError, {
+            gift: gift?.name ?? previous?.name ?? ""
+          })
+        within(".mk-gift__input:enabled")?.focus({ preventScroll: true })
       } finally {
+        for (const radio of radios)
+          if (radio.isConnected) {
+            radio.disabled = false
+            radio.checked = radio.defaultChecked
+          }
+        choosing = false
         host.removeAttribute("aria-busy")
       }
     }
 
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest?.("[data-mk-gift-choice] [data-mk-remove]")
+      if (button) choose(button)
+    })
     document.addEventListener("change", (event) => {
       const input = event.target
       if (input instanceof HTMLInputElement && input.matches("[data-mk-gift-choice] .mk-gift__input")) choose(input)
@@ -252,5 +338,5 @@
     return sync()
   }
 
-  R.gifts = { syncPlan, choosePlan, chosenGift, isEmpty, note, learn, start }
+  R.gifts = { syncPlan, choosePlan, replaceChoice, chosenGift, isEmpty, note, learn, start }
 })()

@@ -1,14 +1,24 @@
 {% doc %}
   Prints the style attribute value that sets a Rewards block's colors and corner radius from its settings. Text with
-  no color set keeps the theme's.
+  no color set uses the panel contrast fallback.
 
   @param {object} settings - The block's settings.
 {% enddoc %}
 {%- liquid
-  assign style = '--mk-panel: ' | append: settings.panel | append: '; --mk-accent: ' | append: settings.accent
-  assign style = style | append: '; --mk-track: ' | append: settings.track | append: '; --mk-radius: ' | append: settings.radius | append: 'px'
+  assign style = '--mk-editor-panel: ' | append: settings.panel | append: '; --mk-editor-accent: ' | append: settings.accent
+  assign style = style | append: '; --mk-editor-track: ' | append: settings.track | append: '; --mk-editor-radius: ' | append: settings.radius | append: 'px'
+  assign contrast = settings.accent | color_contrast: '#ffffff'
+  if contrast >= 4.5
+    assign style = style | append: '; --mk-editor-tile-accent: ' | append: settings.accent
+  else
+    assign style = style | append: '; --mk-editor-on-accent: #111111'
+  endif
+  assign contrast = settings.panel | color_contrast: '#17251c'
+  if settings.text == blank and contrast < 4.5
+    assign style = style | append: '; --mk-editor-text: #ffffff'
+  endif
   if settings.text != blank
-    assign style = style | append: '; --mk-text: ' | append: settings.text
+    assign style = style | append: '; --mk-editor-text: ' | append: settings.text
   endif
   echo style
 -%}

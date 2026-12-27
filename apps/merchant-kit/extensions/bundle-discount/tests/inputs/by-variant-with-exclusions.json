@@ -1,5 +1,6 @@
 {
   "presentmentCurrencyRate": "1.0",
+  "shop": { "rewards": null },
   "cart": {
     "cost": { "subtotalAmount": { "currencyCode": "USD" } },
     "lines": [

@@ -1,5 +1,6 @@
 // Calls from the admin pages to the app's own server, the Worker that serves them, which knows the shop from the
 // admin's ID token. See docs/embedded-admin.md.
+import { isObject } from "../../shared/valueGuards"
 import type { AdminApi } from "./adminApi"
 
 /** The Worker refused or failed. `code` is its word for why, such as `no-domain`, and `answer` the rest it said. */
@@ -12,8 +13,6 @@ export class WorkerError extends Error {
     super(code ?? `The app's server answered ${status}`)
   }
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
 
 /** Calls the Worker's API at `path`, such as `/api/sender`, and throws a WorkerError unless it answers OK. */
 export async function callWorker(api: Pick<AdminApi, "idToken">, path: string, init: RequestInit = {}) {
@@ -29,7 +28,7 @@ export async function callWorker(api: Pick<AdminApi, "idToken">, path: string, i
   const answer: unknown = await response.json().catch(() => null)
   throw new WorkerError(
     response.status,
-    isRecord(answer) && typeof answer.error === "string" ? answer.error : undefined,
+    isObject(answer) && typeof answer.error === "string" ? answer.error : undefined,
     answer
   )
 }

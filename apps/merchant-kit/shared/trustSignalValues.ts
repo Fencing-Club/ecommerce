@@ -1,4 +1,5 @@
 import type { StoreValues } from "./trustSignals"
+import { isRecord, isStringList } from "./valueGuards"
 
 /**
  * The store values trust signals insert, by the same rules as the theme blocks' Liquid: the free shipping minimum from
@@ -7,12 +8,6 @@ import type { StoreValues } from "./trustSignals"
  */
 
 export const storeFactsMetafield = { namespace: "$app", key: "store_facts" } as const
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-
-const isStringList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === "string")
 
 /** The shopper a value is for. A guest has no tags. */
 export type ValueShopper = { country: string; tags: readonly string[]; now: Date }
@@ -26,10 +21,18 @@ const runs = (copy: Record<string, unknown>, now: Date) => {
 
 /** Rewards' customer rule: null for everyone, or customers with any or none of some tags. */
 function customersMatch(rule: unknown, tags: readonly string[]): boolean {
-  if (!isRecord(rule)) {
+  if (rule === null || rule === undefined) {
     return true
   }
-  const ruleTags = isStringList(rule.tags) ? rule.tags : []
+  if (
+    !isRecord(rule) ||
+    !isStringList(rule.tags) ||
+    rule.tags.length > 50 ||
+    (rule.match !== "any" && rule.match !== "none")
+  ) {
+    return false
+  }
+  const ruleTags = rule.tags
   const tagged = ruleTags.some((tag) => tags.includes(tag))
   return rule.match === "none" ? !tagged : tagged
 }
@@ -45,18 +48,39 @@ export function freeShippingMinimum(rewards: unknown, shopper: ValueShopper): nu
     !isRecord(freeShipping) ||
     !runs(freeShipping, shopper.now) ||
     !customersMatch(freeShipping.customers, shopper.tags) ||
-    !Array.isArray(freeShipping.minimums)
+    !shopper.country ||
+    restrictedShipping(freeShipping) ||
+    !Array.isArray(freeShipping.minimums) ||
+    freeShipping.minimums.length > 50
   ) {
     return undefined
   }
-  const minimums = freeShipping.minimums.filter(
-    (entry): entry is { minimum: number; countries: string[] } =>
-      isRecord(entry) && typeof entry.minimum === "number" && isStringList(entry.countries)
+  const zones = freeShipping.minimums.filter(isRecord)
+  const forCountry = (code: string) =>
+    zones.filter((zone) => isStringList(zone.countries) && zone.countries.includes(code))
+  const exact = forCountry(shopper.country)
+  const matching = exact.length ? exact : forCountry("*")
+  const zone = matching[0]
+  if (
+    matching.length !== 1 ||
+    restrictedShipping(zone) ||
+    typeof zone.minimum !== "number" ||
+    !Number.isFinite(zone.minimum) ||
+    zone.minimum < 0
+  ) {
+    return undefined
+  }
+  return zone.minimum
+}
+
+/** A country alone cannot establish eligibility for a restricted rate. */
+export function restrictedShipping(zone: Record<string, unknown>) {
+  return (
+    !!zone.withheld ||
+    !!zone.restricted ||
+    !!zone.profileId ||
+    [zone.methods, zone.provinces, zone.regions].some((list) => (Array.isArray(list) ? list.length > 0 : !!list))
   )
-  const zone =
-    minimums.find((entry) => entry.countries.includes(shopper.country)) ??
-    minimums.find((entry) => entry.countries.includes("*"))
-  return zone?.minimum
 }
 
 /**
@@ -98,7 +122,7 @@ export type ValueSources = {
  */
 export function storeValuesFor(sources: ValueSources): StoreValues {
   const { rewards, facts, shopEmail, shopPhone, shopper, currency, shopCurrency, locale } = sources
-  const minimum = currency === shopCurrency ? freeShippingMinimum(rewards, shopper) : undefined
+  const minimum = currency && currency === shopCurrency ? freeShippingMinimum(rewards, shopper) : undefined
   const days = returnDays(facts, shopper.country)
   return {
     ...(minimum !== undefined ? { free_shipping_minimum: formatAmount(minimum, shopCurrency, locale) } : {}),

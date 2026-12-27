@@ -1,7 +1,7 @@
 // A template's problems, as the Worker reports them, in the editor's words: each under the part it's in, the body's
 // with its line. See docs/emails.md.
 import { type EmailKind, maxTemplateLength, type TemplatePart, type TemplateProblem } from "../../../shared/emailKinds"
-import type { Translate } from "../../../shared/PackPriceTable"
+import type { Translate } from "../../../shared/translate"
 
 /** A problem in plain words, without its line. */
 function problemText(t: Translate, kind: EmailKind, problem: TemplateProblem) {

@@ -1,0 +1,133 @@
+{%- comment -%} Shop-local dispatch, arrival range and countdown. Blank fields mean no reliable estimate. {%- endcomment -%}
+{%- liquid
+  assign rules = facts.shipping
+  assign closure_count = facts.closures.size | default: 0
+  if closure_count <= 50 and facts.version == 1 and rules.cutoff != blank and rules.days.size > 0 and rules.fulfillmentDays != nil
+    assign today = 'now' | date: '%Y-%m-%d'
+    assign clock = 'now' | date: '%H:%M'
+    assign noon = today | date: '%s' | plus: 43200
+    assign handling = rules.fulfillmentDays
+    assign promises = facts.closures
+    assign deadline = ''
+    for closure in promises
+      if closure.startsOn <= today and closure.endsOn >= today and closure.shipsOn != blank and closure.shipsOn > deadline
+        assign deadline = closure.shipsOn
+      endif
+    endfor
+    if vacation.version == 1 and vacation.startsOn <= today and vacation.endsOn >= today and vacation.shipsOn > deadline
+      assign deadline = vacation.shipsOn
+    endif
+    if deadline != blank
+      assign handling = 0
+      assign noon = deadline | date: '%s' | plus: 43200
+    endif
+    assign dispatch = nil
+    assign countdown = ''
+    for offset in (0..49)
+      assign stamp = offset | times: 86400 | plus: noon
+      assign day = stamp | date: '%Y-%m-%d'
+      assign weekday = stamp | date: '%A'
+      unless rules.days contains weekday
+        continue
+      endunless
+      if day == today and clock >= rules.cutoff
+        continue
+      endif
+      if vacation.version == 1 and day >= vacation.startsOn and day < vacation.shipsOn
+        continue
+      endif
+      assign closed = false
+      for closure in promises
+        if day >= closure.startsOn
+          if day <= closure.endsOn or closure.shipsOn != blank and day < closure.shipsOn
+            assign closed = true
+            break
+          endif
+        endif
+      endfor
+      if closed
+        continue
+      endif
+      if handling > 0
+        assign handling = handling | minus: 1
+        continue
+      endif
+      assign dispatch = stamp
+      assign distance = offset
+      if day == today
+        assign hm = rules.cutoff | split: ':'
+        assign minutes = hm.first | times: 60 | plus: hm.last
+        assign hm = clock | split: ':'
+        assign elapsed = hm.first | times: 60 | plus: hm.last
+        assign minutes = minutes | minus: elapsed
+        assign hours = minutes | divided_by: 60
+        if hours > 0
+          assign countdown = hours | append: 'h '
+        endif
+        assign minutes = minutes | modulo: 60
+        assign countdown = countdown | append: minutes | append: 'm'
+      endif
+      break
+    endfor
+    if dispatch
+      if deadline == blank and distance < 7
+        echo dispatch | date: '%A'
+      else
+        echo dispatch | date: '%b %-d'
+      endif
+      echo '|'
+      assign matches = 0
+      assign delivery_model = shop.metafields['$app']['storefront-rewards'].value.shippingModel
+      for zone in rules.zones
+        if delivery_model != blank
+          break
+        endif
+        if country != blank and zone.countries contains country
+          assign matches = matches | plus: 1
+          assign transit = zone.transit
+          if zone.withheld or zone.provinces != blank or zone.regions != blank or zone.profileId != blank or zone.methods != blank or zone.restricted
+            assign transit = nil
+          endif
+        endif
+      endfor
+      if matches == 1 and transit and transit.min >= 0 and transit.max >= transit.min and rules.zones.size <= 50
+        assign counted = 0
+        assign earliest = ''
+        for step in (0..49)
+          assign stamp = step | times: 86400 | plus: dispatch
+          if step > 0
+            assign weekday = stamp | date: '%w'
+            if weekday == '0' or weekday == '6'
+              continue
+            endif
+            assign day = stamp | date: '%Y-%m-%d'
+            assign closed = false
+            for closure in promises
+              if day >= closure.startsOn and day <= closure.endsOn
+                assign closed = true
+                break
+              endif
+            endfor
+            if closed
+              continue
+            endif
+            assign counted = counted | plus: 1
+          endif
+          if counted == transit.min
+            assign earliest = stamp | date: '%b %-d'
+          endif
+          if counted == transit.max
+            echo earliest
+            if transit.min != transit.max
+              echo ' – '
+              echo stamp | date: '%b %-d'
+            endif
+            break
+          endif
+        endfor
+      endif
+      echo '|'
+      echo countdown
+    endif
+  endif
+-%}

@@ -3,6 +3,7 @@ import {
   type AttributeVariables,
   type CustomerMatch,
   type GiftCheckoutRules,
+  maxRuleTags,
   maxTiers,
   noEnd,
   noStart,
@@ -11,6 +12,7 @@ import {
   type RewardsDiscountConfig,
   type RewardsValidationConfig
 } from "./rewardsCheckout"
+import { isObject, isStringList } from "./valueGuards"
 
 /**
  * Rewards: free shipping and gift tiers. The page saves these settings in the `$app` `rewards-settings` shop metafield;
@@ -81,6 +83,8 @@ export type GiftSettings = RewardDates & {
   customers: CustomerRule | null
   counting: GiftCounting
   oncePerCustomer: boolean
+  /** A match on any selected tag excludes the customer. The default is Rewards gift. */
+  exclusionTags?: string[]
   /** Whether the sync Worker adds each custom gift a shopper chose to the order as a free item. On unless turned off. */
   addCustomGiftsToOrders: boolean
   /** Lowest first. */
@@ -88,11 +92,19 @@ export type GiftSettings = RewardDates & {
 }
 
 /** Free shipping's minimum, name and zones live in its rates; these are what rates can't hold. */
+export type MarketShipping = RewardDates & {
+  minimum: number
+  options: { marketId: string; id: string; signature: string; original: number | null }[]
+  applied: boolean
+}
 export type FreeShippingSettings = RewardDates & {
+  market?: MarketShipping
   on: boolean
   customers: CustomerRule | null
   /** The free rates the page manages: their method definition IDs, in every zone and profile. */
   rateIds: string[]
+  bindings?: Record<string, string>
+  profileVersions?: Record<string, number>
 }
 
 export type RewardsSettings = { gifts: GiftSettings; freeShipping: FreeShippingSettings }
@@ -111,18 +123,13 @@ export const emptyRewardsSettings: RewardsSettings = {
   freeShipping: { on: false, startsAt: null, endsAt: null, customers: null, rateIds: [] }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
-
-const isStringList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === "string")
-
 const isTime = (value: unknown): value is string | null =>
   value === null || (typeof value === "string" && !Number.isNaN(Date.parse(value)))
 
 const isAmount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0
 
 const isCustomerRule = (value: unknown): value is CustomerRule | null =>
-  value === null || (isRecord(value) && (value.match === "any" || value.match === "none") && isStringList(value.tags))
+  value === null || (isObject(value) && (value.match === "any" || value.match === "none") && isStringList(value.tags))
 
 const isGiftFields = (value: Record<string, unknown>) =>
   typeof value.id === "string" &&
@@ -134,7 +141,7 @@ const isGiftFields = (value: Record<string, unknown>) =>
   typeof value.on === "boolean"
 
 const isGift = (value: unknown): value is Gift => {
-  if (!isRecord(value) || !isGiftFields(value) || typeof value.name !== "string") {
+  if (!isObject(value) || !isGiftFields(value) || typeof value.name !== "string") {
     return false
   }
   if (value.type === "product") {
@@ -150,20 +157,20 @@ const isGift = (value: unknown): value is Gift => {
 }
 
 const isAmounts = (value: unknown): value is Record<string, number> =>
-  isRecord(value) && Object.values(value).every((amount) => isAmount(amount) && amount > 0)
+  isObject(value) && Object.values(value).every((amount) => isAmount(amount) && amount > 0)
 
 const isDates = (value: Record<string, unknown>) => isTime(value.startsAt) && isTime(value.endsAt)
 
 const isCounting = (value: unknown): value is GiftCounting =>
   value === null ||
-  (isRecord(value) && (value.mode === "except" || value.mode === "only") && isStringList(value.collectionIds))
+  (isObject(value) && (value.mode === "except" || value.mode === "only") && isStringList(value.collectionIds))
 
 /**
  * A tier as saved. Settings saved before tiers had currency amounts, dates and a customer rule of their own read as
  * having none, so a store's tiers survive the change.
  */
 function parseTier(value: unknown): Tier | null {
-  if (!isRecord(value) || typeof value.id !== "string" || !isAmount(value.minimum) || !Array.isArray(value.gifts)) {
+  if (!isObject(value) || typeof value.id !== "string" || !isAmount(value.minimum) || !Array.isArray(value.gifts)) {
     return null
   }
   const { amounts = {}, customers = null, startsAt = null, endsAt = null } = value
@@ -179,13 +186,36 @@ function parseTier(value: unknown): Tier | null {
   return { id: value.id, minimum: value.minimum, amounts, customers, startsAt, endsAt, gifts: value.gifts }
 }
 
+export function validExclusionTag(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.trim() === value &&
+    value.length > 0 &&
+    value.length <= 255 &&
+    !/[,\r\n]/.test(value)
+  )
+}
+
+export function validExclusionTags(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.length <= maxRuleTags &&
+    value.every(validExclusionTag) &&
+    new Set(value.map((tag) => tag.toLowerCase())).size === value.length
+  )
+}
+
 /** Gift settings as saved, or null when they're invalid. Settings saved before counting existed count everything. */
 function parseGiftSettings(value: unknown): GiftSettings | null {
-  if (!isRecord(value) || !Array.isArray(value.tiers)) {
+  if (!isObject(value) || !Array.isArray(value.tiers)) {
     return null
   }
   const counting = value.counting ?? null
   const tiers = value.tiers.map(parseTier)
+  // Keep the tag on stores that saved a single recipient tag before the picker was introduced.
+  const exclusionTags =
+    value.exclusionTags ?? (validExclusionTag(value.exclusionTag) ? [value.exclusionTag] : undefined)
   if (
     typeof value.on !== "boolean" ||
     !isTime(value.startsAt) ||
@@ -205,21 +235,41 @@ function parseGiftSettings(value: unknown): GiftSettings | null {
     customers: value.customers,
     counting,
     oncePerCustomer: value.oncePerCustomer,
+    ...(validExclusionTags(exclusionTags) && { exclusionTags }),
     addCustomGiftsToOrders: value.addCustomGiftsToOrders,
     tiers
   }
 }
 
+const isMarketShipping = (value: unknown): value is MarketShipping =>
+  isObject(value) &&
+  isDates(value) &&
+  isAmount(value.minimum) &&
+  value.minimum > 0 &&
+  typeof value.applied === "boolean" &&
+  Array.isArray(value.options) &&
+  value.options.every(
+    (o: unknown) =>
+      isObject(o) &&
+      (o.original === null || (isAmount(o.original) && o.original > 0)) &&
+      typeof o.id === "string" &&
+      typeof o.signature === "string" &&
+      typeof o.marketId === "string"
+  )
 const isFreeShippingSettings = (value: unknown): value is FreeShippingSettings =>
-  isRecord(value) &&
+  isObject(value) &&
   typeof value.on === "boolean" &&
   isDates(value) &&
   isCustomerRule(value.customers) &&
-  isStringList(value.rateIds)
+  (value.market === undefined || isMarketShipping(value.market)) &&
+  isStringList(value.rateIds) &&
+  (value.profileVersions === undefined ||
+    (isObject(value.profileVersions) && Object.values(value.profileVersions).every(Number.isInteger))) &&
+  (value.bindings === undefined || (isObject(value.bindings) && isStringList(Object.values(value.bindings))))
 
 /** The saved settings, or none set up when the metafield is missing or invalid. */
 export function parseRewardsSettings(value: unknown): RewardsSettings {
-  if (!isRecord(value)) {
+  if (!isObject(value)) {
     return emptyRewardsSettings
   }
   return {
@@ -236,20 +286,8 @@ export const withinDates = (dates: RewardDates, now: number) =>
   (dates.startsAt === null || Date.parse(dates.startsAt) <= now) &&
   (dates.endsAt === null || Date.parse(dates.endsAt) > now)
 
-/**
- * The cart attribute that holds a shopper's custom gift for a tier, named for its amount so the order reads well
- * under Additional details: "Free gift at $175".
- */
-export function giftAttribute(minimum: number, currency: string) {
-  const whole = Number.isInteger(minimum)
-  const amount = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: whole ? 0 : 2,
-    maximumFractionDigits: 2
-  }).format(minimum)
-  return `Free gift at ${amount}`
-}
+/** A tier has one slot, independent of currency, labels and threshold edits. */
+export const giftAttribute = (tierId: string) => `mk_rewards:${tierId}`
 
 /** An order's attribute, as the Admin API gives it: a cart attribute the shopper's cart carried. */
 export type OrderAttribute = { key: string; value: string | null }
@@ -259,17 +297,26 @@ export type OrderAttribute = { key: string; value: string | null }
  * attribute that names no tier, or a name that isn't one of the tier's custom gifts, is left alone, since shoppers can
  * set cart attributes themselves.
  */
-export function chosenCustomGifts(settings: GiftSettings, currency: string, attributes: readonly OrderAttribute[]) {
+export function chosenCustomGifts(settings: GiftSettings, _currency: string, attributes: readonly OrderAttribute[]) {
   const chosen = new Map(attributes.map(({ key, value }) => [key, value]))
   return byMinimum(settings.tiers).flatMap((tier) => {
-    const name = chosen.get(giftAttribute(tier.minimum, currency))
-    return tier.gifts.filter((gift): gift is CustomGift => gift.type === "custom" && gift.name === name).slice(0, 1)
+    const name = chosen.get(giftAttribute(tier.id))
+    return tier.gifts.filter((gift): gift is CustomGift => gift.type === "custom" && gift.id === name).slice(0, 1)
   })
 }
 
 /** The custom gifts to add to an order as free items, by name: those its shopper chose, unless the setting is off. */
-export const orderCustomGifts = (settings: GiftSettings, currency: string, attributes: readonly OrderAttribute[]) =>
-  settings.addCustomGiftsToOrders ? chosenCustomGifts(settings, currency, attributes).map(({ name }) => name) : []
+export const orderCustomGifts = (
+  settings: GiftSettings,
+  currency: string,
+  attributes: readonly OrderAttribute[],
+  unavailable?: ReadonlySet<string>
+) =>
+  settings.addCustomGiftsToOrders
+    ? chosenCustomGifts(settings, currency, attributes)
+        .filter((gift) => !unavailable?.has(gift.id))
+        .map(({ name, id }) => `${name} [mk_rewards:${id}]`)
+    : []
 
 /** The most a custom gift's stock can be set to. */
 export const maxGiftStock = 1_000_000
@@ -292,7 +339,7 @@ const tagRule = (rule: CustomerRule | null) => (rule ? { match: rule.match, tags
 const ruleTags = (settings: GiftSettings) => [
   ...new Set([
     ...(settings.customers?.tags ?? []),
-    ...(settings.oncePerCustomer ? [rewardedTag] : []),
+    ...(settings.oncePerCustomer ? (settings.exclusionTags ?? [rewardedTag]) : []),
     ...settings.tiers.flatMap((tier) => tier.customers?.tags ?? [])
   ])
 ]
@@ -301,7 +348,7 @@ const ruleTags = (settings: GiftSettings) => [
 const checkoutRules = (settings: GiftSettings): GiftCheckoutRules => ({
   match: settings.customers?.match ?? null,
   customerTags: settings.customers?.tags ?? [],
-  limitTags: settings.oncePerCustomer ? [rewardedTag] : [],
+  limitTags: settings.oncePerCustomer ? (settings.exclusionTags ?? [rewardedTag]) : [],
   tags: ruleTags(settings),
   counting: settings.counting?.mode ?? "all",
   collectionIds: settings.counting?.collectionIds ?? []
@@ -320,7 +367,11 @@ const checkoutTier = (tier: Tier, variantIds: string[]) => ({
   minimum: tier.minimum,
   amounts: tier.amounts,
   customers: tagRule(tier.customers),
-  variantIds
+  products: tier.gifts.flatMap((gift) =>
+    gift.type === "product" && gift.on && variantIds.includes(gift.variantId)
+      ? [{ id: gift.id, variantId: gift.variantId }]
+      : []
+  )
 })
 
 /** The Rewards discount's settings: each tier with its product gifts on offer, lowest first. */
@@ -342,14 +393,28 @@ export function discountConfig(
 export function validationConfig(
   settings: GiftSettings,
   offered: (tier: Tier) => OfferedGifts,
-  { currency, timeZone }: { currency: string; timeZone: string },
+  { timeZone }: { currency: string; timeZone: string },
   now: number
 ): RewardsValidationConfig {
   const tiers = byMinimum(settings.tiers)
     .slice(0, maxTiers)
     .map((tier) => {
       const { variantIds, customGifts } = settings.on ? offeredNow(tier, offered, now) : noGifts
-      return { ...checkoutTier(tier, variantIds), customGifts, attribute: giftAttribute(tier.minimum, currency) }
+      const inactiveCustom = tier.gifts.flatMap((gift) =>
+        gift.type === "custom" && !customGifts.includes(gift.id) ? [gift.id] : []
+      )
+      const inactive = tier.gifts.flatMap((gift) =>
+        gift.type === "product" && (!gift.on || !variantIds.includes(gift.variantId))
+          ? [{ id: gift.id, variantId: gift.variantId }]
+          : []
+      )
+      return {
+        ...checkoutTier(tier, variantIds),
+        ...(inactiveCustom.length ? { inactiveCustom } : {}),
+        ...(inactive.length ? { inactive } : {}),
+        customGifts,
+        attribute: giftAttribute(tier.id)
+      }
     })
   const attributes: AttributeVariables = {}
   for (let index = 0; index < maxTiers; index++) {
@@ -436,8 +501,12 @@ export type StorefrontCollection = { id: string; handle: string; title: string }
  * read. Amounts are decimals in the store's currency, and variant and collection IDs are numeric, as Liquid has them.
  */
 export type StorefrontRewards = {
+  shippingModel?: "markets" | "unknown"
+  customChoices?: { id: string; choices: string[] }[]
   freeShipping:
     | (RewardDates & {
+        validUntil?: number
+        markets?: Record<string, number>
         customers: StorefrontRule
         /** One entry per minimum, with the zones' ISO country codes, and `*` for a Rest of world zone. */
         minimums: { minimum: number; countries: string[] }[]
@@ -447,6 +516,7 @@ export type StorefrontRewards = {
     | (RewardDates & {
         customers: StorefrontRule
         oncePerCustomer: boolean
+        exclusionTags?: string[]
         /** What counts toward tiers: null for all products, or all but, or only, products in the collections. */
         counting: { mode: "except" | "only"; collections: StorefrontCollection[] } | null
         tiers: StorefrontTier[]
@@ -511,7 +581,6 @@ function storefrontCounting(counting: GiftCounting, collections: ReadonlyMap<str
  */
 export function toStorefrontRewards({
   settings,
-  currency,
   freeShippingZones,
   giftsAtCheckout,
   handles,
@@ -519,6 +588,10 @@ export function toStorefrontRewards({
   stock
 }: StorefrontSources): StorefrontRewards {
   const { freeShipping, gifts } = settings
+  const customChoices = gifts.tiers.flatMap((tier) => {
+    const choices = tier.gifts.flatMap((gift) => (gift.type === "custom" ? [gift.id] : []))
+    return choices.length ? [{ id: tier.id, choices }] : []
+  })
   const tiers = byMinimum(gifts.tiers).flatMap((tier): StorefrontTier[] => {
     const offered = tier.gifts.flatMap((gift): StorefrontTier["gifts"] => {
       if (!gift.on) {
@@ -543,12 +616,13 @@ export function toStorefrontRewards({
         startsAt: tier.startsAt,
         endsAt: tier.endsAt,
         customers: tier.customers,
-        attribute: giftAttribute(tier.minimum, currency),
+        attribute: giftAttribute(tier.id),
         gifts: offered
       }
     ]
   })
   return {
+    ...(customChoices.length ? { customChoices } : {}),
     freeShipping:
       freeShipping.on && freeShippingZones.length > 0
         ? {
@@ -559,12 +633,16 @@ export function toStorefrontRewards({
           }
         : null,
     gifts:
-      gifts.on && giftsAtCheckout && tiers.length > 0
+      gifts.on &&
+      giftsAtCheckout &&
+      tiers.length > 0 &&
+      (!gifts.counting || gifts.counting.collectionIds.every((id) => collections.has(id)))
         ? {
             startsAt: gifts.startsAt,
             endsAt: gifts.endsAt,
             customers: gifts.customers,
             oncePerCustomer: gifts.oncePerCustomer,
+            ...(gifts.oncePerCustomer && gifts.exclusionTags && { exclusionTags: gifts.exclusionTags }),
             counting: storefrontCounting(gifts.counting, collections),
             tiers
           }

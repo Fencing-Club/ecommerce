@@ -1,0 +1,12 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "t:name"
+description = "t:description"
+handle = "order-merge"
+uid = "d6bde78a-7ce2-32f3-d85d-6bee37333c30d81d7b60"
+type = "ui_extension"
+
+[[extensions.targeting]]
+module = "./src/index.tsx"
+target = "admin.order-index.selection-action.render"

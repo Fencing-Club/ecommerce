@@ -559,6 +559,10 @@
         "restock": {
           "content": "Back in stock"
         },
+        "restock_proxy_path": {
+          "label": "App proxy path",
+          "info": "If you changed the Merchant Kit proxy URL, enter the new path including its prefix, such as /tools/alerts."
+        },
         "restock_form": {
           "label": "Show the back-in-stock form",
           "info": "Sends signups to Merchant Kit, which emails shoppers when the item is back."
