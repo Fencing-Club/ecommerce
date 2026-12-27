@@ -26,7 +26,7 @@ try {
   if (remote) {
     const url = new URL(remote)
     assert.equal(url.protocol, "https:")
-    assert(url.hostname.startsWith("copacker-start-compatibility.") && url.hostname.endsWith(".workers.dev"))
+    assert.equal(url.hostname, "copacker-start-compatibility.copacker.ai")
     token = parseEnv(
       await readFile(new URL("../.cloudflare/probe-secrets.env", import.meta.url), "utf8")
     ).PROBE_ACCESS_TOKEN
