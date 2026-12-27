@@ -1,8 +1,8 @@
 # The privacy policy
 
-Merchant Kit's privacy policy, with its terms for stores, is `public/privacy.html`. The Worker serves it at `/privacy`.
-The App Store listing and the Dev Dashboard's protected customer data request link to that address, so update both
-when the app moves to its own domain.
+Merchant Kit's privacy policy, with its terms for stores, is `public/privacy.html`. The Worker serves it at
+`https://merchantkit.io/privacy`. The App Store listing and the Dev Dashboard's protected customer data request link to
+that address, so update both when it changes.
 
 The policy names Better Apps LLC as the company behind the app and gives `admin@betterapps.io` for privacy questions. Its
 terms for stores are governed by Washington law.
