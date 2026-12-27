@@ -10,19 +10,19 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@aws-sdk/client-sqs": "^3.1157.0",
+    "@aws-sdk/client-sqs": "^3.1197.0",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-liquid": "^6.3.4",
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.3",
+    "@codemirror/view": "^6.44.4",
     "@lezer/highlight": "^1.2.5",
     "@shopify/shopify_function": "^2.0.1",
     "@shopify/ui-extensions": "^2026.10.3",
     "codemirror": "^6.0.2",
     "drizzle-orm": "^0.45.4",
-    "liquidjs": "^10.30.0",
+    "liquidjs": "^10.31.1",
     "preact": "^10.29.8"
   },
   "devDependencies": {
@@ -33,13 +33,13 @@
     "@shopify/polaris-types": "^2.0.0",
     "@testing-library/dom": "^10.4.2",
     "@types/node": "catalog:",
-    "@vitest/coverage-v8": "5.0.5",
+    "@vitest/coverage-v8": "5.1.2",
     "drizzle-kit": "^0.31.11",
     "happy-dom": "^21.0.4",
-    "lucide-static": "^1.61.0",
+    "lucide-static": "^1.96.0",
     "typescript": "catalog:",
-    "vite": "^8.3.5",
-    "vitest": "5.0.5",
-    "wrangler": "^4.151.0"
+    "vite": "^8.4.5",
+    "vitest": "5.1.2",
+    "wrangler": "^4.177.0"
   }
 }
