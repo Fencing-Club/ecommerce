@@ -1,0 +1,94 @@
+{
+  "restock": {
+    "generic": "Email me when it’s back",
+    "heading": "Email me when {{ selection }} is back",
+    "description": "We’ll send one email when it’s back.",
+    "choose": "Sold-out option",
+    "select": "Choose an option",
+    "email": "Email",
+    "placeholder": "you@example.com",
+    "submit": "Notify me",
+    "invalid": "Enter a valid email.",
+    "error": "We couldn’t sign you up. Try again.",
+    "throttled": "Too many requests. Try again in a minute.",
+    "unavailable": "This option no longer qualifies for an alert. Refresh the page to check availability.",
+    "success": "Thanks. We’ll email you when it’s back.",
+    "test": "Test signup. Use the sample address below. No one will join the waitlist or receive an email.",
+    "tested": "Test received. Return to Back in Stock and run checks to see the result.",
+    "preview": "Preview only. Customers see this form when a variant sells out."
+  },
+  "bundles": {
+    "heading": "Bundle and save",
+    "buy": "Buy {{ count }}",
+    "each": "{{ price }} each",
+    "percent": "Save {{ percent }}%",
+    "amount": "Save {{ amount }} each",
+    "up_to_amount": "Save up to {{ amount }} each",
+    "popular": "Most popular",
+    "hint": "Choose the quantity you want when adding this product to your cart.",
+    "empty": "Choose an available product with an active Bundle and save offer to preview this block."
+  },
+  "vacation": {
+    "notice": {
+      "label": "Shipping notice",
+      "preview": "Preview only. Your vacation notice will appear here.",
+      "delay": "Shipping may take longer during our break.",
+      "keep_soon": "Shipping for orders placed {{ starts }} to {{ ends }} starts {{ ships }}.",
+      "keep_away": "Shipping resumes {{ ships }}.",
+      "paused_soon": "Orders with physical items pause {{ starts }} to {{ ends }}.",
+      "paused_away": "Checkout for physical items reopens {{ opens }}.",
+      "learn_more": "Learn more"
+    },
+    "ship_date": {
+      "preview": "Ship date preview",
+      "preview_detail": "Customers see this for physical items while you’re away.",
+      "ships": "Ships {{ date }}",
+      "away_detail": "For shipped items. Check pickup times at checkout.",
+      "opens": "Checkout opens {{ date }}",
+      "paused_detail": "We're closed. You can add to your cart now."
+    }
+  },
+  "trust_signals": {
+    "dispatch": "Ships {{ day }}",
+    "countdown": "Order within {{ time }}",
+    "details": "Store details",
+    "directions": "Get directions",
+    "pickup_instructions": "Choose pickup at checkout. Wait for a pickup notification before visiting the store.",
+    "pickup_unavailable": "Pickup is unavailable for this option.",
+    "reopens": "Checkout opens {{ day }}",
+    "pickup_after": "Pickup from {{ day }}",
+    "close": "Close",
+    "none_here": "No trust signals show here. Choose this place for a signal on the Trust signals page."
+  },
+  "rewards": {
+    "shipping_remaining": "Add [amount] to unlock free shipping",
+    "gift_remaining": "Add [amount] to unlock [gift]",
+    "count_except": "[collections] items don't count toward free gifts.",
+    "count_only": "Only [collections] items count toward free gifts.",
+    "unlocked": "Every reward unlocked",
+    "free_shipping": "Free shipping",
+    "free_gift": "a free [gift]",
+    "free_gift_set": "free [gift]",
+    "free_gift_choice": "a free gift: [gifts]",
+    "free_gift_choice_many": "a choice of [total] free gifts",
+    "gift_choice": "Choice of [total] gifts",
+    "stop": "[reward] at [amount]",
+    "summary": "[rewards]."
+  },
+  "gifts": {
+    "ready": "Your free gift is ready",
+    "tier_ready": "Your [amount] gift is ready",
+    "ready_body": "Pick one and it's added to your order at no cost.",
+    "next": "Another gift unlocks at [amount]. You're [remaining] away.",
+    "yours": "Your free gift",
+    "free": "Free",
+    "unavailable": "Unavailable",
+    "change": "Change gift",
+    "remove": "Remove gift",
+    "add_error": "We couldn't add [gift].",
+    "change_error": "We couldn't switch to [gift]."
+  },
+  "editor": {
+    "empty": "Turn on free shipping or gifts on the Rewards page to show them here."
+  }
+}

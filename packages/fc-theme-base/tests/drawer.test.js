@@ -189,4 +189,16 @@ describe('shared drawer', () => {
     expect(document.body.style.overflow).toBe('hidden');
     drawer.hide();
   });
+
+  it('puts content waiting in a template in the first time it opens, once', () => {
+    const { drawer, dialog, trigger, panel } = mountDrawer();
+    panel.insertAdjacentHTML('beforeend', '<template data-drawer-later><table><caption>Sizes</caption></table></template>');
+    expect(dialog.querySelector('table')).toBeNull();
+    trigger.click();
+    expect(dialog.querySelector('table caption')?.textContent).toBe('Sizes');
+    drawer.querySelector('[data-drawer-close]').click();
+    trigger.click();
+    expect(dialog.querySelectorAll('table')).toHaveLength(1);
+    drawer.hide();
+  });
 });

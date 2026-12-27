@@ -13,9 +13,9 @@ initial draft charts. The theme does not embed copies of the published measureme
 - Both templates place a separate **Page breadcrumbs** section before their main content. The sizing directory
   and chart sections do not render breadcrumbs themselves. The breadcrumb section uses the Page or chart title;
   its optional parent page defaults to the shared sizing directory on chart pages.
-- Add the **Size chart** block to the product section; it is included in the default product template. Assign the
-  product's `custom.size_chart` metafield to one chart record. Products without a complete, published assignment
-  have no customer-facing size-chart trigger. The editor shows an assignment reminder instead.
+- Assign the product's `custom.size_chart` metafield to one chart record. The product page's Size guide link, in the
+  size picker's label, opens the chart in a drawer. Products without a complete, published assignment show no Size
+  guide.
 - The chart page and product drawer both render `snippets/size-chart-content.liquid`. The drawer uses one heading,
   `Size chart: {chart.title}`, with no product subtitle or repeated body title. Supported units appear above the size
   selectors; charts without imperial values have no empty title/units row. Full pages retain their chart heading.
@@ -23,7 +23,7 @@ initial draft charts. The theme does not embed copies of the published measureme
 
 Definitions must exist before the theme's custom metaobject settings can be used on a new store. Install the draft
 content first, then upload the theme and verify the store preview before publishing. Upload the product section
-schema before templates that use its new block when using incremental theme uploads.
+schema before templates that use it when using incremental theme uploads.
 
 ## Merchant Controls
 
@@ -32,9 +32,8 @@ alternative text, measuring instructions, and fit advice. Each chart references 
 and a shared guide. Published values remain literal strings, including ranges and inequalities. Unit conversion
 is not inferred: the inch switch appears only when complete published imperial data exists.
 
-**Size charts directory section** controls the page heading and one, two, or three columns on larger screens.
-An empty heading uses the Page title. Phones always use one column; the three-column setting starts at desktop width.
-The product block label is configurable in the product template.
+**Size charts directory section** opens with a static header group holding the page heading, and sets one, two, or
+three columns on larger screens. Phones always use one column; the three-column setting starts at desktop width.
 
 **Content > Metaobjects > Size chart group** owns the menu-aligned headings: Masks, Jackets, Pants, Gloves,
 Underarm Protectors, Chest Protectors, and Footwear. Jackets and Pants remain separate chart families within
@@ -53,9 +52,12 @@ chart categories. Empty or invalid groups are not rendered.
 **Charts in display order** optionally limits and orders the candidates for category groups. Leave it empty to use
 active charts automatically. Manual groups use their own selected charts instead. Both pickers support up to 50
 entries. Directory page, default measurement units, and printable-tape visibility remain shared theme settings.
+Charts open in inches by default when they publish imperial values. Imperial values carry their own marks, such as
+`33" - 35"` and `5'4" - 5'7"`.
 
 Always use **Mens**, **Womens**, and **Kids**, without apostrophes, in Fencing Club copy, including chart titles,
-breadcrumbs, drawer headings, size-entry names, and measurement labels such as **US Mens size**.
+drawer headings, size-entry names, and measurement labels such as **US Mens size**. The main menu, and the collection
+and product breadcrumbs that follow it, say **Men**, **Women**, and **Kids**.
 Each chart has an optional **Navigation label**. Jacket, pants, and chest protector links use these short labels;
 full chart titles add the equipment name in page headings, breadcrumbs, and drawers. Leave the navigation
 label empty to use the full title. The separate Shopify sizing menu is installation content, not the directory's
@@ -96,8 +98,10 @@ with no valid groups shows the empty state instead of an empty container.
   There is no divider between the two accordions. Hiding downloads removes the entire printable-tape accordion.
 - The product view uses the [shared drawer](shopify-drawers.md), with a 250ms panel slide and backdrop fade on open
   and close. Reduced motion skips transitions. Native focus containment and scroll locking remain active through
-  dismissal, then focus returns to the trigger. The header and compact footer stay visible while the body scrolls.
-  Without JavaScript the trigger is a normal link to the assigned chart page. Closing and reopening preserves chart selections.
+  dismissal, then focus returns to Size guide. The header and compact footer stay visible while the body scrolls.
+  Without JavaScript Size guide is a normal link to the assigned chart page. Closing and reopening preserves chart selections.
+  The drawer's chart waits in a `<template data-drawer-later>` until the drawer first opens, so the product page
+  doesn't build the table at load.
 - Initial HTML contains all size columns, and help is open without JavaScript. Printing includes every size column,
   expands help, and hides interaction controls. Screen-only column hiding never discards measurement data.
 

@@ -1,0 +1,52 @@
+{%- comment -%}
+  One customer quote with an optional star rating, drawn as on the product page. The section's carousel moves
+  between them.
+{%- endcomment -%}
+<figure class="testimonial" data-carousel-slide {{ block.shopify_attributes }}>
+  {%- if block.settings.rating > 0 -%}
+    {%- render 'ui-rating', rating: block.settings.rating, stars_only: true, size: 'md' -%}
+  {%- endif -%}
+  <blockquote class="testimonial__quote">{{ block.settings.quote | escape }}</blockquote>
+  <figcaption class="testimonial__by">
+    <span class="testimonial__name">{{ block.settings.name | escape }}</span>
+    {%- if block.settings.role != blank -%}
+      <span class="testimonial__role">{{ block.settings.role | escape }}</span>
+    {%- endif -%}
+  </figcaption>
+</figure>
+
+{% schema %}
+{
+  "name": "t:blocks.testimonial.name",
+  "settings": [
+    {
+      "type": "textarea",
+      "id": "quote",
+      "label": "t:blocks.testimonial.settings.quote.label",
+      "default": "t:blocks.testimonial.settings.quote.default"
+    },
+    {
+      "type": "text",
+      "id": "name",
+      "label": "t:blocks.testimonial.settings.name.label",
+      "default": "t:blocks.testimonial.settings.name.default"
+    },
+    {
+      "type": "text",
+      "id": "role",
+      "label": "t:blocks.testimonial.settings.role.label"
+    },
+    {
+      "type": "range",
+      "id": "rating",
+      "label": "t:blocks.testimonial.settings.rating.label",
+      "info": "t:blocks.testimonial.settings.rating.info",
+      "min": 0,
+      "max": 5,
+      "step": 1,
+      "default": 5
+    }
+  ],
+  "presets": [{ "name": "t:blocks.testimonial.name" }]
+}
+{% endschema %}

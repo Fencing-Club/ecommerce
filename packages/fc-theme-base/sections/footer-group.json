@@ -9,87 +9,88 @@
           "type": "heading",
           "settings": {
             "heading": "Get first access to new gear & restocks",
-            "heading_size": "h2"
+            "tag": "h2",
+            "size": "lg"
           }
         },
-        "paragraph": {
-          "type": "paragraph",
+        "text": {
+          "type": "text",
           "settings": {
-            "text": "<p>Join the list for early drops, limited restocks, and fitting guides. No noise, just the essentials.</p>"
+            "text": "<p>Join the list for early drops, limited restocks, and fitting guides. No noise, just the essentials.</p>",
+            "style": "subtle"
           }
         },
-        "email_form": {
-          "type": "email_form"
+        "signup": {
+          "type": "email-signup",
+          "static": true,
+          "settings": {
+            "label": "Enter your email",
+            "button_label": "Subscribe",
+            "disclaimer": "We respect your privacy. Unsubscribe anytime."
+          }
         }
       },
-      "block_order": ["heading", "paragraph", "email_form"],
+      "block_order": [
+        "heading",
+        "text"
+      ],
       "settings": {
-        "color_scheme": "scheme-footer",
-        "full_width": true,
-        "layout": "split",
-        "padding_top": 52,
-        "padding_bottom": 52
+        "layout": "split"
       }
     },
     "footer": {
       "type": "footer",
       "blocks": {
         "brand": {
-          "type": "brand_information",
+          "type": "_footer-brand",
+          "static": true,
           "settings": {
             "show_social": true
           }
         },
         "shop": {
-          "type": "link_list",
+          "type": "_footer-menu",
           "settings": {
             "heading": "Shop",
             "menu": "footer-shop"
           }
         },
         "support": {
-          "type": "link_list",
+          "type": "_footer-menu",
           "settings": {
             "heading": "Support",
             "menu": "footer-support"
           }
         },
         "company": {
-          "type": "link_list",
+          "type": "_footer-menu",
           "settings": {
             "heading": "Company",
             "menu": "footer-company"
           }
         },
         "contact": {
-          "type": "contact",
+          "type": "_footer-contact",
+          "static": true,
           "settings": {
             "heading": "Contact"
+          }
+        },
+        "legal": {
+          "type": "_footer-legal",
+          "static": true,
+          "settings": {
+            "copyright_name": "Fencing Club",
+            "payment_enable": true
           }
         }
       },
       "block_order": [
-        "brand",
         "shop",
         "support",
-        "company",
-        "contact"
+        "company"
       ],
-      "settings": {
-        "color_scheme": "scheme-footer",
-        "newsletter_enable": false,
-        "enable_follow_on_shop": false,
-        "show_social": false,
-        "enable_country_selector": false,
-        "enable_language_selector": false,
-        "payment_enable": true,
-        "copyright_name": "Fencing Club",
-        "rights_text": "All rights reserved.",
-        "legal_menu": "",
-        "margin_top": 0,
-        "padding_top": 72,
-        "padding_bottom": 40
-      }
+      "settings": {}
     }
   },
   "order": [

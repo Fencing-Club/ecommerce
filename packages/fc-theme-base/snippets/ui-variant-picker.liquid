@@ -1,0 +1,143 @@
+{% doc %}
+  One product option, such as Hand, Size or Color, as a group of choices under a label that names the chosen value.
+  Text options render ui-choice and color options ui-swatch. Hand values read as the store names them, Right and Left.
+  A sold-out value stays selectable, so shoppers can pick it and ask to hear when it's back; it shows muted and struck
+  through.
+  Options with long values, such as shoe sizes in US and cm, lay their choices out as rows that fill the width.
+  Each input carries its Shopify option value id, which `assets/product-options.js` uses to find the variant.
+
+  @param {object} option - A product_option: name, position and values, each with id, name, available, selected and
+    swatch.
+  @param {string} [id_prefix] - Makes the input ids unique when the picker appears more than once. Default: VariantPicker.
+  @param {string} [name] - The radio group's name. Default: options[option name].
+  @param {string} [style] - choice (default) or swatch.
+  @param {string} [form_id] - The product form the inputs belong to.
+  @param {string} [size_guide_url] - Adds a Size guide link at the end of the label row.
+  @param {string} [size_guide_dialog] - The id of a dialog on the page, such as the size chart drawer, that Size guide
+    opens instead of following its link.
+  @param {boolean} [hidden] - Hides the picker but keeps its chosen value, for an option with one value, which shows
+    as a spec row instead.
+  @param {string} [label] - The option's name in the label, in place of the store's, as a gift card's Amount replaces
+    Shopify's Denominations.
+  @param {boolean} [hide_selected] - Leaves the chosen value out of the label, as a gift card's Amount does, since its
+    price and card preview already show it.
+
+  @example
+  {% render 'ui-variant-picker', option: option, form_id: 'ProductForm' %}
+{% enddoc %}
+{%- liquid
+  assign prefix = id_prefix | default: 'VariantPicker'
+  assign group_name = name
+  if group_name == blank
+    assign group_name = 'options[' | append: option.name | append: ']'
+  endif
+  assign option_handle = option.name | handle
+  assign is_hand = false
+  if option_handle contains 'hand'
+    assign is_hand = true
+  endif
+  assign option_label = option.name
+  if is_hand
+    assign option_label = 'products.option.hand' | t
+  endif
+  if label != blank
+    assign option_label = label
+  endif
+  assign selected_name = ''
+  for value in option.values
+    if value.selected
+      assign selected_name = value.name
+    endif
+  endfor
+  assign sold_out_note = 'products.option.sold_out' | t
+  # The longest value sets how narrow the grid's columns can get, so no value breaks inside a word.
+  assign has_long_value = false
+  assign longest_value = 2
+  unless style == 'swatch'
+    for value in option.values
+      if value.name.size > longest_value
+        assign longest_value = value.name.size
+      endif
+    endfor
+    if longest_value > 12
+      assign has_long_value = true
+    endif
+  endunless
+-%}
+<fieldset
+  class="ui-variant-picker{% if style == 'swatch' %} ui-variant-picker--swatch{% endif %}{% if is_hand %} ui-variant-picker--hand{% endif %}{% if has_long_value %} ui-variant-picker--long{% endif %}"
+  data-option-position="{{ option.position }}"
+  style="--choice-chars: {{ longest_value }};"
+  {% if hidden %}hidden{% endif %}
+>
+  <legend class="ui-variant-picker__legend">
+    <span class="ui-variant-picker__name">{{ option_label | escape }}</span>
+    {% comment %} The space before the value keeps the legend reading as Size M, not SizeM. {% endcomment %}
+    {%- unless hide_selected %}
+      <span class="ui-variant-picker__selected" data-option-selected>{{ selected_name | escape }}</span>
+    {%- endunless %}
+  </legend>
+  {%- if size_guide_url != blank -%}
+    <a
+      class="ui-variant-picker__guide"
+      href="{{ size_guide_url }}"
+      {% if size_guide_dialog != blank %}
+        aria-haspopup="dialog" aria-controls="{{ size_guide_dialog }}"
+      {% endif %}
+    >
+      {%- render 'ui-icon', icon: 'ruler', size: 15 -%}
+      {{- 'products.option.size_guide' | t -}}
+    </a>
+  {%- endif -%}
+  <div class="ui-variant-picker__options">
+    {%- for value in option.values -%}
+      {%- liquid
+        capture input_id
+          echo prefix | append: '-' | append: option.position | append: '-' | append: forloop.index0
+        endcapture
+        assign checked = false
+        if value.selected
+          assign checked = true
+        endif
+        assign value_label = value.name
+        assign label_attribute = value_label | escape
+        capture props
+          echo 'data-option-value-id="' | append: value.id | append: '" data-option-label="' | append: label_attribute | append: '"'
+          unless value.available
+            echo ' data-unavailable'
+          endunless
+        endcapture
+        assign note = ''
+        unless value.available
+          assign note = '<span class="visually-hidden">, ' | append: sold_out_note | append: '</span>'
+        endunless
+      -%}
+      {%- if style == 'swatch' -%}
+        {%- capture swatch_background -%}
+          {%- render 'swatch-background', swatch: value.swatch, color_name: value.name -%}
+        {%- endcapture -%}
+        {%- render 'ui-swatch',
+          id: input_id,
+          name: group_name,
+          value: value.name,
+          label: value_label,
+          background: swatch_background,
+          checked: checked,
+          form_id: form_id,
+          additional_props: props
+        -%}
+      {%- else -%}
+        {%- render 'ui-choice',
+          id: input_id,
+          name: group_name,
+          value: value.name,
+          label: value_label,
+          help_text: note,
+          checked: checked,
+          form_id: form_id,
+          additional_props: props
+        -%}
+      {%- endif -%}
+    {%- endfor -%}
+  </div>
+</fieldset>

@@ -1,0 +1,35 @@
+.bw-accordion > button {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 14px;
+  text-align: start;
+  font: inherit;
+  font-weight: 550;
+  color: inherit;
+  background: transparent;
+  border-radius: 10px;
+  border: 0;
+  cursor: pointer;
+}
+.bw-accordion > button > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bw-accordion > button:hover {
+  background: #f7f7f7;
+}
+.bw-accordion > button:focus-visible {
+  outline: 2px solid #005bd3;
+  outline-offset: 2px;
+}
+.bw-accordion > section {
+  line-height: 1.55;
+}
+.bw-accordion > section[hidden] {
+  display: none;
+}

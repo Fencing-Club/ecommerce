@@ -1,0 +1,35 @@
+{% doc %}
+  One collection in Category links, shown through ui-category-link-card: its name and an arrow, linking to it. Without
+  a collection it shows only in the theme editor, as a placeholder to choose one.
+{% enddoc %}
+{%- assign category = block.settings.collection -%}
+{%- if category != blank -%}
+  {%- assign category_name = block.settings.label | default: category.title -%}
+  {%- render 'ui-category-link-card', label: category_name, url: category.url, attributes: block.shopify_attributes -%}
+{%- elsif request.design_mode -%}
+  {%- assign placeholder_name = block.settings.label -%}
+  {%- if placeholder_name == blank -%}
+    {%- assign placeholder_name = 'blocks.category_link.placeholder' | t -%}
+  {%- endif -%}
+  {%- render 'ui-category-link-card', label: placeholder_name, url: '#', attributes: block.shopify_attributes -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.category_link.name",
+  "settings": [
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:blocks.category_link.settings.collection.label"
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "t:blocks.category_link.settings.label.label",
+      "info": "t:blocks.category_link.settings.label.info"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.category_link.name" }]
+}
+{% endschema %}

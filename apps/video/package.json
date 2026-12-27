@@ -11,22 +11,23 @@
     "check:takes": "node --env-file-if-exists=.env scripts/elevenlabs.ts check",
     "audio": "node scripts/score.ts && node scripts/sfx.ts && remotion render Voiceover public/audio/voiceover.wav --codec=wav --log=error",
     "subtitles": "node scripts/subtitles.ts",
-    "lint": "oxlint --max-warnings=0",
+    "lint": "vp lint --max-warnings=0",
     "check:types": "tsc --noEmit"
   },
   "dependencies": {
-    "@remotion/cli": "4.0.536",
-    "@remotion/google-fonts": "4.0.536",
-    "lucide-react": "1.59.0",
+    "@remotion/cli": "4.0.539",
+    "@remotion/google-fonts": "4.0.539",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "remotion": "4.0.536"
+    "remotion": "4.0.539",
+    "three": "^0.186.1"
   },
   "devDependencies": {
-    "@repo/oxlint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "^19.2.17",
+    "@types/three": "^0.186.0",
+    "playwright": "^1.64.1",
     "typescript": "catalog:",
     "zod": "4.6.7"
   }

@@ -1,0 +1,21 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "t:name"
+description = "t:description"
+handle = "vacation-delivery"
+uid = "230e1485-266e-2742-f9f5-0ca5b5e2560d36f234c2"
+type = "function"
+
+# While the store is away, adds the day orders ship to each shipping option's name. See docs/vacation.md.
+[[extensions.targeting]]
+target = "cart.delivery-options.transform.run"
+input_query = "src/cart_delivery_options_transform_run.graphql"
+export = "cart-delivery-options-transform-run"
+
+[extensions.build]
+command = ""
+path = "dist/function.wasm"
+# The CLI's own typegen needs a package.json here, which pnpm would treat as a project without the codegen binary.
+# See docs/development.md.
+typegen_command = "pnpm exec graphql-code-generator --config codegen.json"

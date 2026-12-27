@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createLibraryServer, renderLibrary } from './component-library.mjs';
 import { catalogFixture } from './component-library/fixtures.mjs';
+import { cartPageStates, cartStates } from './component-library/cart-states.mjs';
 
 let server;
 let base;
@@ -16,16 +17,15 @@ afterAll(async () => {
 });
 
 describe('local component library', () => {
-  it('renders production primitives, variant values and all menu families', async () => {
+  it('renders production primitives and all menu families', async () => {
     const html = await renderLibrary();
     expect(html).not.toContain('data-appearance');
     expect(html).not.toContain('name="appearance"');
     expect(html).toContain('id="reduce-motion"');
     expect(html).toContain('id="reset-lab"');
-    for (const token of ['ui-button--primary', 'ui-checkbox-field', 'ui-faq-item', '<ui-drawer', '<header-menu>', '<quantity-input', 'fc-mega__cards', 'fc-mega__columns', 'fc-mega-tool', 'fc-mega__body--panels']) {
+    for (const token of ['ui-button--primary', 'ui-checkbox-field', 'ui-faq-item', '<ui-drawer', '<header-menu>', '<quantity-input', 'fc-mega__cards', 'fc-mega__columns', 'fc-mega-tool', 'fc-mega__body--panels', '<account-menu', 'data-account-example="signed-in"']) {
       expect(html).toContain(token);
     }
-    expect(html).toContain('value="XL"');
     expect(html).toContain('<time datetime="2026-08-17">August 17, 2026</time>');
     expect(html).not.toContain('>2026-08-17</time>');
     expect(html).not.toContain('[object Object]');
@@ -33,12 +33,11 @@ describe('local component library', () => {
     expect(html).not.toContain('action="/cart');
     expect(html).not.toContain('src="https://');
     for (const stylesheet of ['section-contact-form.css', 'section-main-search.css']) expect(html).toContain(`/assets/${stylesheet}`);
-    for (const token of ['--inputs-border-width: 1px', '--buttons-radius: 14px', '--font-heading-weight: 400', '--popup-border-width: 1px']) expect(html).toContain(token);
-    for (const token of ['cookie-consent', 'ui-product-card--search', 'ui-article-card', 'ui-page-link-card', 'ui-contact-intent-card', 'data-section-example="journal"', 'data-section-example="support"', 'aria-disabled="true"', 'role="img"']) expect(html).toContain(token);
-    for (const token of ['<ui-select', '<price-range', '<localization-form', '<predictive-search', '<header-drawer', '<media-gallery', '<product-modal', '<size-chart', '<policy-page', '<share-button', '<cart-note', '<cart-discount', 'data-tone="sale"', 'data-tone="event"', 'data-tone="vacation"']) expect(html).toContain(token);
+    for (const token of ['--font-heading-family: var(--font-body-family)', '--font-body-scale: 1', '--primary: #101012', '--radius: 1rem']) expect(html).toContain(token);
+    for (const token of ['cookie-consent', 'ui-product-card--search', 'ui-article-card', 'ui-page-link-card', 'ui-contact-intent-card', 'data-section-example="support"', 'aria-disabled="true"']) expect(html).toContain(token);
+    for (const token of ['<ui-select', '<price-range', '<localization-form', '<predictive-search', '<header-drawer', '<size-chart', '<policy-page', '<share-button', 'href="/lab/cart"']) expect(html).toContain(token);
     expect(html).toContain('LabCountry-country-results');
     expect(html).toContain('LabLanguageList');
-    expect(html).toContain('<img id="Thumbnail-lab-media-0"');
     expect(html).not.toContain('&lt;img');
     expect(html).toContain('Mens');
     expect(html).toContain('class="ui-select__input"');
@@ -47,12 +46,12 @@ describe('local component library', () => {
     expect(html).toContain('class="ui-segmented-control"');
     expect(html).toContain('class="ui-choice"');
     expect(html).not.toContain('menu-drawer__category-link');
-    expect(html).not.toContain('id="HeaderDrawer-footwear-collection"');
     expect(html).not.toContain('class="menu-drawer__close-button');
-    expect(html).not.toContain('id="HeaderDrawer-weapons-weapons"');
-    expect(html).not.toContain('id="HeaderDrawer-masks-masks"');
-    expect(html).toContain('id="HeaderDrawer-weapons-foil"');
-    expect(html).toContain('id="HeaderDrawer-masks-foil"');
+    // The drawer's list puts an item's own links straight under it, not under a link named like the item, and adds no
+    // link of its own.
+    expect(html).toContain('<li><span>Weapons</span><ul><li><a href="#menu">Foil</a>');
+    expect(html).toContain('<li><span>Masks</span><ul><li><a href="#menu">Foil</a>');
+    expect(html).toContain('<li><span>Footwear</span><ul><li><a href="#menu">Shoes</a>');
     for (const mode of ['default', 'inverted', 'transparent']) expect(html).toContain(`data-header-example="${mode}"`);
     expect(html).toContain('HeaderMenu-inverted-weapons');
     expect(html).toContain('HeaderMenu-transparent-weapons');
@@ -86,6 +85,22 @@ describe('local component library', () => {
     expect(css).toContain('body[data-reduced-motion]');
     expect(css).not.toContain('transition: all');
   });
+  it('serves every cart state as the production flyout and cart page without real cart requests', async () => {
+    const index = await (await fetch(`${base}/lab/cart`)).text();
+    for (const state of cartStates) expect(index).toContain(`/lab/cart/frame?view=flyout&amp;state=${state.id}`);
+    for (const state of cartPageStates) expect(index).toContain(`/lab/cart/frame?view=page&amp;state=${state}`);
+    const flyout = await (await fetch(`${base}/lab/cart/frame?view=flyout&state=ready`)).text();
+    for (const token of ['<cart-drawer', '<cart-drawer-items', '<cart-extras', '<cart-note', '<cart-discount', '/assets/cart-drawer.js', '/lab/cart-shim.js', '/lab/cart-states.js']) expect(flyout).toContain(token);
+    const page = await (await fetch(`${base}/lab/cart/frame?view=page&state=empty`)).text();
+    expect(page).toContain('data-cart-state="empty"');
+    expect(page).toContain('/assets/cart.js');
+    for (const html of [flyout, page]) {
+      expect(html).not.toMatch(/(sections|general|products)\.[a-z_]+\.[a-z_]+/);
+      expect(html).not.toContain('action="/cart');
+    }
+    const shim = await (await fetch(`${base}/lab/cart-shim.js`)).text();
+    expect(shim).toContain("startsWith('/lab/cart-store')");
+  });
   it('filters, sorts and paginates deterministic local products', () => {
     const jackets = catalogFixture(new URLSearchParams('type=Jackets&sort_by=price-descending'));
     expect(jackets.products_count).toBe(2);
@@ -99,11 +114,12 @@ describe('local component library', () => {
   });
   it('serves rendered local responses and currency artwork without enabling writes', async () => {
     const catalog = await (await fetch(`${base}/lab/catalog?type=Jackets`)).text();
-    expect(catalog).toContain('2 of 6 products');
+    expect(catalog).toContain('2 products');
     expect(catalog).toContain('class="ui-checkbox"');
     expect(catalog).not.toContain('value="XL"');
     expect(catalog).not.toContain('collection-filter-option__check');
-    expect(catalog).not.toContain('aria-pressed=');
+    // Only the products-per-row buttons are toggle buttons; filter options are checkboxes.
+    expect(catalog.replace(/<button[^>]*collection-density__option[^>]*>/g, '')).not.toContain('aria-pressed=');
     expect(catalog).not.toContain('accessibility.selected');
     expect(catalog).toContain('data-filter-url=');
     expect(catalog).toContain('type="checkbox"');

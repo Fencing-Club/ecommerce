@@ -1,0 +1,70 @@
+{%- liquid
+  assign vacation = shop.metafields['$app'].vacation.value
+  capture phase
+    render 'vacation-phase', vacation: vacation
+  endcapture
+  assign phase = phase | strip
+-%}
+{%- if phase == 'soon' or phase == 'away' or request.design_mode -%}
+  {%- liquid
+    if phase == 'soon' or phase == 'away'
+      capture starts
+        render 'vacation-date', date: vacation.startsOn
+      endcapture
+      capture ends
+        render 'vacation-date', date: vacation.endsOn
+      endcapture
+      capture ships
+        render 'vacation-dispatch', vacation: vacation
+      endcapture
+      capture opens
+        render 'vacation-date', date: vacation.endsOn, days: 1
+      endcapture
+      if vacation.orders == 'pause'
+        if phase == 'soon'
+          assign line = 'vacation.notice.paused_soon' | t: starts: starts, ends: ends
+        else
+          assign line = 'vacation.notice.paused_away' | t: opens: opens
+        endif
+      elsif ships == blank
+        assign line = 'vacation.notice.delay' | t
+      elsif phase == 'soon'
+        assign line = 'vacation.notice.keep_soon' | t: starts: starts, ends: ends, ships: ships
+      else
+        assign line = 'vacation.notice.keep_away' | t: ships: ships
+      endif
+    else
+      assign line = 'vacation.notice.preview' | t
+    endif
+    assign link = vacation.notice.link | strip
+    assign prefix = link | slice: 0, 8 | downcase
+    assign first = link | slice: 0
+    assign pair = link | slice: 0, 2
+    assign backslash = '%5C' | url_decode
+    if link contains backslash or pair == '//'
+      assign link = ''
+    elsif prefix != 'https://' and first != '/'
+      assign link = ''
+    endif
+    if request.design_mode and phase != 'soon' and phase != 'away'
+      assign link = ''
+    endif
+  -%}
+  <div
+    {% if source == 'embed' %}id="mk-vacation-notice"{% else %}{{ block.shopify_attributes }}{% endif %}
+    data-mk-vacation-notice="{{ source }}"
+    data-phase="{{ phase | default: 'inactive' }}"
+    class="mk-vacation-notice"
+    role="region"
+    aria-label="{{ 'vacation.notice.label' | t | escape }}"
+    style="--mk-vacation-editor-bg: {{ block.settings.background | default: '#1f1f1f' | escape }}; --mk-vacation-editor-color: {{ block.settings.text | default: '#ffffff' | escape }};"
+  >
+    {%- if vacation.notice.message != blank -%}
+      <span class="mk-vacation-notice__message">{{ vacation.notice.message | escape }}</span>
+    {%- endif -%}
+    <span class="mk-vacation-notice__line">{{ line }}</span>
+    {%- if link != blank -%}
+      <a class="mk-vacation-notice__link" href="{{ link | escape }}">{{ 'vacation.notice.learn_more' | t }}</a>
+    {%- endif -%}
+  </div>
+{%- endif -%}

@@ -112,6 +112,7 @@ a { text-decoration: none; }
   .dk-border { border-color: ${darkColor.line} !important; }
   .dk-text, .dk-text a { color: ${color.onDark} !important; }
   .dk-muted, .dk-muted a { color: ${color.onDarkSoft} !important; }
+  .dk-focus { color: ${darkColor.focus} !important; }
   /* A hairline is a filled block, so it takes a background rather than the text or border colour. */
   .dk-rule { background-color: ${color.onDark} !important; }
   .dk-hairline { background-color: ${darkColor.line} !important; }
@@ -130,6 +131,7 @@ a { text-decoration: none; }
 [data-ogsb] .dk-border, [data-ogsc] .dk-border { border-color: ${darkColor.line} !important; }
 [data-ogsc] .dk-text, [data-ogsc] .dk-text a { color: ${color.onDark} !important; }
 [data-ogsc] .dk-muted, [data-ogsc] .dk-muted a { color: ${color.onDarkSoft} !important; }
+[data-ogsc] .dk-focus { color: ${darkColor.focus} !important; }
 [data-ogsb] .dk-rule { background-color: ${color.onDark} !important; }
 [data-ogsb] .dk-hairline { background-color: ${darkColor.line} !important; }
 [data-ogsb] .dk-chip { background-color: ${color.onDark} !important; }
@@ -159,7 +161,12 @@ export const EmailDocument = ({ preview, title, children }: EmailDocumentProps) 
       <style dangerouslySetInnerHTML={{ __html: documentCss }} />
     </Head>
     <Preview>{preview}</Preview>
-    <Body className="dk-page" style={{ backgroundColor: color.bg, fontFamily: font.body, margin: 0, padding: 0 }}>
+    {/*
+     * No inline background: React Email's Body repeats it on a full-width cell that no class can
+     * reach, which kept the page white beside the email in dark mode. The page colour comes from
+     * the stylesheet's body rule instead, and is the white a client falls back to anyway.
+     */}
+    <Body className="dk-page" style={{ fontFamily: font.body, margin: 0, padding: 0 }}>
       <Container
         className="wrapper dk-card"
         style={{ backgroundColor: color.bg, margin: "0 auto", maxWidth: 600, width: "100%" }}

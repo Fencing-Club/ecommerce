@@ -1,967 +1,478 @@
-/* Values are taken directly from FencingClubWebsite.pen (1440 frame, 96px gutters, 1248 content). */
+/* Homepage styles, which the general sections built on the homepage's shell (Content, Media with content and Product list) use too. Each of those sections loads this file, so pages without one don't download it. The sections' and blocks' own rules come first, in the order the store compiled them when they sat in each file. */
 
-.fc-home {
-  background: #fff;
-  color: #101012;
-  /* The design leaves most line-heights unset; only set values it specifies. */
-  line-height: normal;
+/* sections/featured-picks.liquid */
+/* Two columns: the first two picks stack on the left and the third runs the full height on the right. */
+.picks-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-6);
 }
-
-.fc-home__inner {
-  width: 100%;
-  max-width: 124.8rem;
-  margin-inline: auto;
+.picks-grid > :nth-child(3) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
-
-.fc-home__eyebrow {
-  margin: 0;
-  font-family: var(--font-body-family);
-  font-size: 1.3rem;
-  font-weight: 600;
-  line-height: normal;
-  letter-spacing: 0.2rem;
-  color: #101012;
-}
-
-.fc-home__eyebrow--soft {
-  color: #5a5a60;
-}
-
-.fc-home__eyebrow--light {
-  color: #f7f7f5;
-}
-
-.fc-home__eyebrow--journal {
-  font-size: 1.2rem;
-  letter-spacing: 0.14rem;
-  color: #5a5a60;
-}
-
-.fc-home__h30,
-.fc-home__h36,
-.fc-home__h40,
-.fc-home__h44 {
-  margin: 0;
-  font-family: var(--font-heading-family);
-  font-weight: 700;
-  line-height: normal;
-  color: #101012;
-}
-
-/* Brands heading: Archivo 30 w700 ls -0.5. */
-.fc-home__h30 {
-  font-size: 3rem;
-  letter-spacing: -0.05rem;
-}
-
-/* Featured picks heading: Archivo 36 w700 ls -1. */
-.fc-home__h36 {
-  font-size: 3.6rem;
-  letter-spacing: -0.1rem;
-}
-
-/* Why Fencing Club heading: same size, line-height 1.1. */
-.fc-home__h36--why {
-  line-height: 1.1;
-}
-
-/* Journal heading: Archivo 40 w700 ls -1. */
-.fc-home__h40 {
-  font-size: 4rem;
-  letter-spacing: -0.1rem;
-}
-
-/* Shop by Category heading: Archivo 44 w700 ls 0. */
-.fc-home__h44 {
-  font-size: 4.4rem;
-  letter-spacing: 0;
-}
-
-/* Best sellers heading: same size, ls -1. */
-.fc-home__h44--tight {
-  letter-spacing: -0.1rem;
-}
-
-/* Testimonials heading: same size, line-height 1.1. */
-.fc-home__h44--quotes {
-  line-height: 1.1;
-}
-
-.fc-home__section {
-  padding: 9.6rem 9.6rem;
-}
-
-.fc-home__head {
+/* Each card fills its grid cell, so the tall card ends level with the stacked pair. */
+.picks-grid > * {
   display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-  margin-bottom: 4rem;
+}
+.picks-grid > * > * {
+  flex: 1 1 auto;
+}
+@media (max-width: 749px) {
+  .picks-grid { grid-template-columns: minmax(0, 1fr); }
+  .picks-grid > :nth-child(3) {
+    grid-column: auto;
+    grid-row: auto;
+  }
 }
 
-.fc-home__head--tight {
-  gap: 0.8rem;
-}
-
-.fc-home__head-row {
-  display: flex;
-  gap: 2.4rem;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 4.8rem;
-}
-
-/* The row owns the spacing below the header. */
-.fc-home__head-row .fc-home__head {
-  margin-bottom: 0;
-}
-
-.fc-home__head-row--end {
-  align-items: flex-end;
-}
-
-.fc-home__viewall {
-  flex: 0 0 auto;
-  font-family: var(--font-body-family);
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: #101012;
-  text-decoration: none;
-}
-
-.fc-home__viewall--sm {
-  font-size: 1.4rem;
-}
-
-/* Hero: 720px frame, 620px column. The design insets the content 362px from the top, which
-   bottom-weights the taller built copy block, so it is centred instead. */
-.fc-home__hero {
+/* sections/home-hero.liquid */
+.home-hero {
   position: relative;
   display: block;
-  height: 72rem;
+  height: calc(var(--spacing) * 180);
   overflow: hidden;
-  background: #0b0b0c;
+  background: var(--primary);
 }
-
-.fc-home__hero-track {
+.home-hero__track {
   position: absolute;
   inset: 0;
+  isolation: isolate;
+}
+/* Light controls over the photo. */
+.home-hero__controls {
+  position: absolute;
+  right: 0;
+  bottom: var(--spacing-6);
+  left: 0;
+  z-index: 1;
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  justify-content: center;
+  --foreground: var(--primary-foreground);
+  --muted-foreground: var(--primary-foreground);
+  --accent: color-mix(in srgb, var(--primary-foreground) 12%, transparent);
+  --accent-foreground: var(--primary-foreground);
+}
+@media (max-width: 989px) {
+  .home-hero { height: calc(var(--spacing) * 150); }
+}
+@media (max-width: 749px) {
+  .home-hero { height: calc(var(--spacing) * 130); }
 }
 
-.fc-home__slide {
+/* sections/testimonials.liquid */
+.testimonials__head {
+  display: flex;
+  gap: var(--spacing-6);
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.testimonials__nav {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--spacing-3);
+}
+.testimonials__viewport {
+  overflow: hidden;
+}
+/* Three quotes a page on desktop, two on tablet and one on phones. */
+.testimonials__track {
+  display: flex;
+  gap: var(--spacing-6);
+  transition: transform 500ms var(--ease-out);
+  will-change: transform;
+}
+.testimonials__track > * {
+  flex: 0 0 calc((100% - 2 * var(--spacing-6)) / 3);
+}
+@media (max-width: 989px) {
+  .testimonials__track > * { flex-basis: calc((100% - var(--spacing-6)) / 2); }
+}
+@media (max-width: 749px) {
+  .testimonials__head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .testimonials__track > * { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .testimonials__track { transition-duration: 1ms; }
+}
+
+/* snippets/media-content-shell.liquid, the root of Why us and Media with content */
+.home-section.media-content {
+  display: grid;
+  grid-template-columns: calc(var(--spacing) * 130) minmax(0, 1fr);
+  gap: var(--spacing-14);
+  align-items: start;
+  padding-block: calc(var(--spacing-20) * var(--section-space, 1));
+}
+.media-content__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+}
+/* Image position Right swaps the columns. */
+.home-section.media-content--image-right {
+  grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 130);
+}
+@media (min-width: 990px) {
+  .media-content--image-right .media-content__media { order: 1; }
+}
+@media (max-width: 1199px) {
+  .home-section.media-content {
+    grid-template-columns: calc(var(--spacing) * 100) minmax(0, 1fr);
+    gap: var(--spacing-10);
+  }
+  .home-section.media-content--image-right { grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 100); }
+}
+/* Phones and tablets stack the photo over the copy, or under it with Text first. */
+@media (max-width: 989px) {
+  .home-section.media-content { grid-template-columns: minmax(0, 1fr); }
+  .media-content--text-first .media-content__media { order: 1; }
+}
+@media (max-width: 749px) {
+  .home-section.media-content { padding-block: calc(var(--spacing-14) * var(--section-space, 1)); }
+}
+
+/* blocks/_hero-slide.liquid */
+.hero-slide {
   position: absolute;
   inset: 0;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 700ms ease, visibility 0s linear 700ms;
+  transition:
+    opacity 700ms var(--ease-in-out),
+    visibility 0s linear 700ms;
 }
-
-.fc-home__slide.is-active {
+.hero-slide.is-active,
+fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide {
   opacity: 1;
   visibility: visible;
-  transition: opacity 700ms ease, visibility 0s;
+  transition:
+    opacity 700ms var(--ease-in-out),
+    visibility 0s;
 }
-
-/* Content drifts up as the slide fades in. */
-.fc-home__slide .fc-home__hero-inner > * {
-  transform: translateY(1.2rem);
-  opacity: 0;
-  transition: transform 600ms ease, opacity 600ms ease;
+/* Behind the copy: a scrim along the top, where the header floats, and the overlay, which fades from the side the
+   copy sits on, or covers the photo evenly behind centered copy. Overlay sets how dark it is. */
+.hero-slide {
+  --overlay-from: 90%;
+  --overlay-to: 40%;
+  --overlay-even: 65%;
+  --overlay-direction: to right;
 }
-
-.fc-home__slide.is-active .fc-home__hero-inner > * {
-  transform: none;
-  opacity: 1;
+.hero-slide--overlay-light {
+  --overlay-from: 70%;
+  --overlay-to: 15%;
+  --overlay-even: 40%;
 }
-
-.fc-home__slide.is-active .fc-home__hero-inner > :nth-child(2) {
-  transition-delay: 80ms;
+.hero-slide--overlay-strong {
+  --overlay-from: 95%;
+  --overlay-to: 70%;
+  --overlay-even: 82%;
 }
-
-.fc-home__slide.is-active .fc-home__hero-inner > :nth-child(3) {
-  transition-delay: 160ms;
+.hero-slide.hero-slide--right { --overlay-direction: to left; }
+.hero-slide.hero-slide--center {
+  --overlay-from: var(--overlay-even);
+  --overlay-to: var(--overlay-even);
 }
-
-.fc-home__slide.is-active .fc-home__hero-inner > :nth-child(4) {
-  transition-delay: 240ms;
+.hero-slide::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--primary) 80%, transparent), transparent) no-repeat top /
+      100% calc(var(--spacing) * 62),
+    linear-gradient(
+      var(--overlay-direction),
+      color-mix(in srgb, var(--primary) var(--overlay-from), transparent),
+      color-mix(in srgb, var(--primary) var(--overlay-to), transparent)
+    );
 }
-
-.fc-home__slide.is-active .fc-home__hero-inner > :nth-child(5) {
-  transition-delay: 320ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fc-home__slide,
-  .fc-home__slide .fc-home__hero-inner > * {
-    transition-duration: 1ms;
-  }
-}
-
-.fc-home__hero-textlink {
-  display: inline-flex;
-  gap: 0.6rem;
-  align-items: center;
-  font-family: var(--font-body-family);
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #f7f7f5;
-  text-decoration: none;
-}
-
-.fc-home__hero-textlink:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.3rem;
-}
-
-.fc-home__hero-image,
-.fc-home__hero-overlay {
+.hero-slide__image {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-
-.fc-home__hero-image {
   object-fit: cover;
+  /* People sit in the upper part of these photos. A focal point set in admin overrides this inline. */
+  object-position: var(--focal, 50% 30%);
 }
-
-/* Top Scrim (1440x250, #000000CC -> transparent) over Overlay (#000000E6 -> #00000066, left to right). */
-.fc-home__hero-overlay {
-  background:
-    linear-gradient(to bottom, #000000cc 0%, #00000000 100%) no-repeat top center / 100% 25rem,
-    linear-gradient(to right, #000000e6 0%, #00000066 100%);
+/* A phone image has its own focal point, or none. */
+@media (max-width: 749px) {
+  .hero-slide--phone-image .hero-slide__image { object-position: var(--focal-phone, 50% 30%); }
 }
-
-.fc-home__hero-content {
+/* Hidden slides still sit in the viewport, where lazy photos load right away. Until the page has loaded or the
+   shopper changes slides, they stay out of layout so the first photo downloads alone. */
+fc-carousel:not([data-slides-ready]) .hero-slide__image[loading='lazy'] {
+  display: none;
+}
+/* Past the content, the photo widens by 28rem a side and then stops, which would only crop it harder. */
+.hero-slide__image {
+  max-width: calc(var(--content-max) + var(--spacing) * 140);
+  margin-inline: auto;
+}
+/* Once the photo is narrower than the screen, its sides dissolve into the dark background like mist: an eased fade
+   warped by fractal noise and lightly blurred. Its viewBox is the photo's size whenever this applies. */
+@media (min-width: 1840px) {
+  .hero-slide__image {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1808 720' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='f'%3E%3Cstop offset='0' stop-color='white' stop-opacity='0'/%3E%3Cstop offset='0.03' stop-color='white' stop-opacity='0'/%3E%3Cstop offset='0.0465' stop-color='white' stop-opacity='0.009'/%3E%3Cstop offset='0.063' stop-color='white' stop-opacity='0.058'/%3E%3Cstop offset='0.0795' stop-color='white' stop-opacity='0.163'/%3E%3Cstop offset='0.096' stop-color='white' stop-opacity='0.317'/%3E%3Cstop offset='0.1125' stop-color='white' stop-opacity='0.5'/%3E%3Cstop offset='0.129' stop-color='white' stop-opacity='0.683'/%3E%3Cstop offset='0.1455' stop-color='white' stop-opacity='0.837'/%3E%3Cstop offset='0.162' stop-color='white' stop-opacity='0.942'/%3E%3Cstop offset='0.1785' stop-color='white' stop-opacity='0.991'/%3E%3Cstop offset='0.195' stop-color='white' stop-opacity='1.0'/%3E%3Cstop offset='0.805' stop-color='white' stop-opacity='1.0'/%3E%3Cstop offset='0.8215' stop-color='white' stop-opacity='0.991'/%3E%3Cstop offset='0.838' stop-color='white' stop-opacity='0.942'/%3E%3Cstop offset='0.8545' stop-color='white' stop-opacity='0.837'/%3E%3Cstop offset='0.871' stop-color='white' stop-opacity='0.683'/%3E%3Cstop offset='0.8875' stop-color='white' stop-opacity='0.5'/%3E%3Cstop offset='0.904' stop-color='white' stop-opacity='0.317'/%3E%3Cstop offset='0.9205' stop-color='white' stop-opacity='0.163'/%3E%3Cstop offset='0.937' stop-color='white' stop-opacity='0.058'/%3E%3Cstop offset='0.9535' stop-color='white' stop-opacity='0.009'/%3E%3Cstop offset='0.97' stop-color='white' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='white' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cfilter id='m' x='-20%' y='-20%' width='140%' height='140%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.007' numOctaves='4' seed='4'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='140' xChannelSelector='R' yChannelSelector='G'/%3E%3CfeGaussianBlur stdDeviation='22'/%3E%3C/filter%3E%3C/defs%3E%3Crect x='0' y='-160' width='1808' height='1040' fill='url(%23f)' filter='url(%23m)'/%3E%3C/svg%3E");
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+  }
+}
+.hero-slide__content {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   height: 100%;
-  padding: 0 9.6rem;
+  padding-inline: var(--page-gutter);
+  /* Light text over the photo: the blocks inside read these roles. */
+  --foreground: var(--primary-foreground);
+  --muted-foreground: var(--primary-foreground);
 }
-
-.fc-home__hero-inner {
+.hero-slide__inner {
   display: flex;
   flex-direction: column;
-  gap: 2.2rem;
+  gap: var(--spacing-5);
   align-items: flex-start;
-  width: 62rem;
-  max-width: 100%;
+  max-width: calc(var(--spacing) * 155);
 }
-
-.fc-home__accent-bar {
-  width: 4.8rem;
-  height: 0.3rem;
-  background: #f7f7f5;
-}
-
-.fc-home__hero-headline {
-  margin: 0;
-  font-family: var(--font-heading-family);
-  font-size: 5.6rem;
-  font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.15rem;
-  color: #f7f7f5;
-}
-
-.fc-home__hero-subline {
-  max-width: 48rem;
-  margin: 0;
-  font-family: var(--font-body-family);
-  font-size: 1.7rem;
-  line-height: 1.5;
-  letter-spacing: 0;
-  color: #f7f7f5;
-}
-
-.fc-home__hero-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.8rem;
-  align-items: center;
-}
-
-.fc-home__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 4.8rem;
-  padding: 0 2.8rem;
-  border: 0.1rem solid transparent;
-  border-radius: 1.4rem;
-  font-family: var(--font-body-family);
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-decoration: none;
-}
-
-.fc-home__btn--primary {
-  background: #f7f7f5;
-  color: #101012;
-}
-
-.fc-home__btn--ghost {
-  border-color: #f7f7f5;
-  color: #f7f7f5;
-}
-
-.fc-home__hero-controls {
+/* Content position Center or Right moves the copy, and the text of blocks left aligned, to match. */
+.hero-slide--center .hero-slide__content { justify-content: center; }
+.hero-slide--center .hero-slide__inner { align-items: center; text-align: center; }
+.hero-slide--center .hero-slide__inner :is(.block-text--left, .block-heading--left) { text-align: center; }
+.hero-slide--right .hero-slide__content { justify-content: flex-end; }
+.hero-slide--right .hero-slide__inner { align-items: flex-end; text-align: end; }
+.hero-slide--right .hero-slide__inner :is(.block-text--left, .block-heading--left) { text-align: end; }
+/* The slide link covers the photo; over it, only the copy's own controls take clicks. It's empty, so it overrides
+   base.css hiding empty links. */
+.hero-slide > .hero-slide__link {
   position: absolute;
-  right: 0;
-  bottom: 2.8rem;
-  left: 0;
+  inset: 0;
   z-index: 1;
-  display: flex;
-  gap: 1.6rem;
-  align-items: center;
-  justify-content: center;
+  display: block;
 }
-
-.fc-home__arrow {
-  position: static;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1rem;
-  height: 0.6rem;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.4);
-  cursor: pointer;
-  transition: color 200ms ease;
+.hero-slide:has(> .hero-slide__link) .hero-slide__content { pointer-events: none; }
+.hero-slide:has(> .hero-slide__link) .hero-slide__content :is(a, button, input, select, textarea, summary, label) {
+  pointer-events: auto;
 }
-
-.fc-home__arrow:hover,
-.fc-home__arrow:focus-visible {
-  background: transparent;
-  color: #f7f7f5;
+/* The short bar above the copy. */
+.hero-slide__inner::before {
+  content: '';
+  width: var(--spacing-12);
+  height: calc(var(--spacing) * 0.75);
+  background: var(--foreground);
 }
-
+/* The copy drifts up as its slide fades in. */
+.hero-slide__inner > * {
+  opacity: 0;
+  transform: translateY(var(--spacing-3));
+  transition:
+    opacity 600ms var(--ease-out),
+    transform 600ms var(--ease-out);
+}
+.hero-slide.is-active .hero-slide__inner > *,
+fc-carousel:not(:defined) > [data-carousel-track] > :first-child .hero-slide__inner > * {
+  opacity: 1;
+  transform: none;
+}
+.hero-slide.is-active .hero-slide__inner > :nth-child(2) { transition-delay: 80ms; }
+.hero-slide.is-active .hero-slide__inner > :nth-child(3) { transition-delay: 160ms; }
+.hero-slide.is-active .hero-slide__inner > :nth-child(n + 4) { transition-delay: 240ms; }
 @media (prefers-reduced-motion: reduce) {
-  .fc-home__arrow {
+  .hero-slide,
+  .hero-slide__inner > * {
     transition-duration: 1ms;
   }
 }
-
-.fc-home__arrow-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1rem;
-  height: 0.6rem;
-  transition: transform var(--duration-short) ease;
+/* The header floats over the hero on desktop, so the copy centres in the space below it. */
+@media (min-width: 990px) {
+  .hero-slide__content { padding-top: calc(var(--spacing) * 42); }
+}
+@media (min-width: 1250px) {
+  .hero-slide__content { padding-top: calc(var(--spacing) * 62); }
 }
 
-.fc-home__arrow--prev .fc-home__arrow-icon {
-  transform: rotate(90deg);
-}
-
-.fc-home__arrow--next .fc-home__arrow-icon {
-  transform: rotate(-90deg);
-}
-
-.fc-home__arrow--prev:hover .fc-home__arrow-icon,
-.fc-home__arrow--prev:focus-visible .fc-home__arrow-icon {
-  transform: rotate(90deg) scale(1.15);
-}
-
-.fc-home__arrow--next:hover .fc-home__arrow-icon,
-.fc-home__arrow--next:focus-visible .fc-home__arrow-icon {
-  transform: rotate(-90deg) scale(1.15);
-}
-
-.fc-home__hero-dots {
-  position: static;
-  display: flex;
-  gap: 0.8rem;
-  align-items: center;
-  justify-content: center;
-}
-
-.fc-home__dot {
-  width: 0.8rem;
-  height: 0.8rem;
-  padding: 0;
-  border: 0;
-  border-radius: 0.4rem;
-  background: rgba(255, 255, 255, 0.4);
-  cursor: pointer;
-  transition: width 300ms ease, background-color 300ms ease;
-}
-
-.fc-home__dot--active {
-  width: 2.6rem;
-  background: #f7f7f5;
-}
-
-/* Featured picks: two 612px columns, 24px gutter, 880px block. */
-.fc-home__picks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.4rem;
-}
-
-.fc-home__picks-col {
-  display: grid;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 2.4rem;
-}
-
-.fc-home__pick {
+/* blocks/_pick-card.liquid */
+.pick-card {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border-radius: 1.4rem;
-  /* Inset stroke matches the design's 1px inner border without adding height. */
-  box-shadow: inset 0 0 0 0.1rem #e3e3e0;
-  background: #fff;
-}
-
-.fc-home__pick-image {
-  display: block;
-  width: 100%;
-  height: 27.9rem;
-  object-fit: cover;
-}
-
-.fc-home__pick--tall .fc-home__pick-image {
-  height: 73.1rem;
-}
-
-.fc-home__pick-body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 1.4rem;
-  padding: 2.2rem 2.4rem 2.4rem;
-}
-
-.fc-home__pick-head {
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-}
-
-.fc-home__pick-title {
-  margin: 0;
-  font-family: var(--font-heading-family);
-  font-size: 2.3rem;
-  font-weight: 700;
-  line-height: normal;
-  letter-spacing: -0.03rem;
-  color: #101012;
-}
-
-.fc-home__pick-desc {
-  margin: 0;
-  font-family: var(--font-body-family);
-  font-size: 1.45rem;
-  line-height: 1.5;
-  letter-spacing: 0;
-  color: #5a5a60;
-}
-
-.fc-icon {
-  display: block;
-  flex: 0 0 auto;
-}
-
-/* Categories: three 394.67px cards, 32px gutters, 300px photo. */
-.fc-home__cats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 3.2rem;
-}
-
-.fc-home__cat {
-  display: flex;
-  flex-direction: column;
-  gap: 1.6rem;
-  color: #101012;
-}
-
-.fc-home__cat-image-link {
-  display: block;
-}
-
-.fc-home__cat-photo {
-  display: block;
-  width: 100%;
-  height: 30rem;
-  border-radius: 1.4rem;
-  object-fit: cover;
-}
-
-.fc-home__cat-info {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.6rem;
-  min-height: 4.1rem;
-}
-
-.fc-home__cat-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.fc-home__cat-name {
-  font-family: var(--font-heading-family);
-  font-size: 2rem;
-  font-weight: 600;
-  line-height: normal;
-  letter-spacing: 0;
-  color: inherit;
-  text-decoration: none;
-}
-
-.fc-home__cat-name:hover,
-.fc-home__cat-name:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 0.3rem;
-}
-
-.fc-home__cat-count {
-  font-family: var(--font-body-family);
-  font-size: 1.3rem;
-  letter-spacing: 0;
-  color: #5a5a60;
-}
-
-.fc-home__cat-shop {
-  display: inline-flex;
-  gap: 0.4rem;
-  align-items: center;
-  font-family: var(--font-body-family);
-  font-size: 1.4rem;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.fc-home__cat-shop .ui-icon {
-  width: 1.4rem;
-  height: 1.4rem;
-}
-
-/* Products: four 294px cards, 24px gutters. */
-.fc-home__products {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2.4rem;
-  margin-top: 4.8rem;
-}
-
-/* Why Fencing Club: 80px band, 520px image, 56px gutter. */
-.fc-home__why {
-  padding: 8rem 9.6rem;
-}
-
-.fc-home__why-row {
-  display: grid;
-  grid-template-columns: 52rem minmax(0, 1fr);
-  gap: 5.6rem;
-  align-items: start;
-}
-
-.fc-home__why-image {
-  display: block;
-  width: 52rem;
-  height: 43rem;
-  border-radius: 1.4rem;
-  object-fit: cover;
-}
-
-.fc-home__why-content {
-  display: flex;
-  flex-direction: column;
-  gap: 2.2rem;
-}
-
-.fc-home__why-copy {
-  margin: 0;
-  font-family: var(--font-body-family);
-  font-size: 1.6rem;
-  line-height: 1.5;
-  letter-spacing: 0;
-  color: #5a5a60;
-}
-
-.fc-home__trust {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.6rem;
-  padding-top: 2.2rem;
-}
-
-/* 17.6rem is the widest of the three at max-content, so they stay on one row while
-   the column can hold them and wrap only once it cannot. */
-.fc-home__trust-item {
-  display: flex;
-  flex: 1 1 17.6rem;
-  gap: 1.1rem;
-  align-items: flex-start;
   min-width: 0;
-}
-
-.fc-home__trust-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.fc-home__trust-label {
-  font-family: var(--font-heading-family);
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: #101012;
-}
-
-.fc-home__trust-detail {
-  font-family: var(--font-body-family);
-  font-size: 1.3rem;
-  letter-spacing: 0;
-  color: #5a5a60;
-}
-
-.fc-home__trust-link {
-  display: inline-flex;
-  gap: 0.5rem;
-  align-items: center;
-  padding-top: 0.2rem;
-  font-family: var(--font-body-family);
-  font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: #101012;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-/* Testimonials: three 400px cards on #F4F4F2. */
-.fc-home__quote-head {
-  display: flex;
-  flex-direction: column;
-  gap: 1.6rem;
-  margin-bottom: 5.6rem;
-}
-
-.fc-home__quote-head-row {
-  display: flex;
-  gap: 2.4rem;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.fc-home__quote-head-row .fc-home__h44 {
-  max-width: 80rem;
-}
-
-.fc-home__quote-nav {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 1.2rem;
-  align-items: center;
-}
-
-.fc-home__navbtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 5.2rem;
-  height: 5.2rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.fc-home__navbtn--prev {
-  border: 0.1rem solid #e3e3e0;
-  background: #fff;
-  color: #101012;
-}
-
-.fc-home__navbtn--next {
-  background: #101012;
-  color: #f7f7f5;
-}
-
-.fc-home__quote-carousel {
-  display: block;
-}
-
-.fc-home__quotes-viewport {
   overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
 }
-
-.fc-home__quotes {
+.pick-card__media {
+  flex: 1 0 auto;
+  aspect-ratio: 2 / 1;
+  background: var(--muted);
+}
+.pick-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pick-card__body {
   display: flex;
-  gap: 2.4rem;
-  transition: transform 500ms ease;
-  will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fc-home__quotes {
-    transition-duration: 1ms;
-  }
-}
-
-.fc-home__quote {
-  display: flex;
-  flex: 0 0 calc((100% - 4.8rem) / 3);
   flex-direction: column;
-  gap: 2.4rem;
-  margin: 0;
-  padding: 3.2rem;
-  border-radius: 1.4rem;
-  background: #f4f4f2;
+  gap: var(--spacing-3-5);
+  padding: var(--spacing-6);
 }
-
-.fc-home__stars {
+.pick-card__text {
   display: flex;
-  gap: 0.4rem;
-  align-items: center;
-  color: #101012;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+.pick-card__title {
+  margin: 0;
+  font-family: var(--font-heading-family);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--foreground);
+}
+.pick-card__description {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--muted-foreground);
+}
+.ui-pills:empty {
+  display: none;
 }
 
-.fc-home__quote-copy {
-  /* Reset Dawn's blockquote treatment: the design uses plain upright text. */
+/* blocks/_testimonial.liquid */
+/* Full height, so every quote in a row matches the tallest even inside Shopify's block wrapper. */
+.testimonial {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+  height: 100%;
+  margin: 0;
+  padding: var(--spacing-8);
+  border-radius: var(--radius-xl);
+  background: var(--muted);
+  color: var(--foreground);
+}
+.testimonial .ui-rating__stars {
+  gap: var(--spacing-1);
+}
+/* The quote keeps the three-quarter tone Dawn gave quotes, from the foreground role, so it turns light with it. */
+.testimonial__quote {
   margin: 0;
   padding: 0;
   border: 0;
-  font-family: var(--font-body-family);
-  font-size: 1.7rem;
+  font-size: var(--text-lg);
   font-style: normal;
-  line-height: 1.5;
-  letter-spacing: 0;
-  color: #101012;
+  line-height: var(--leading-normal);
+  color: color-mix(in srgb, var(--foreground) 75%, transparent);
 }
-
-.fc-home__quote-by {
+.testimonial__by {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: var(--spacing-0-5);
   margin-top: auto;
 }
-
-.fc-home__quote-name {
-  font-family: var(--font-heading-family);
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: #101012;
+.testimonial__name {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: var(--font-weight-semibold);
+}
+.testimonial__role {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  color: var(--muted-foreground);
 }
 
-.fc-home__quote-role {
-  font-family: var(--font-body-family);
-  font-size: 1.4rem;
-  letter-spacing: 0;
-  color: #5a5a60;
-}
+/* Homepage section shells. Each section puts its blocks on the page gutter: a header group, then its items. The
+   background and the space above and below come from the section's settings, through section-shell.css. */
 
-.fc-home__quote-dots {
+.home-section {
   display: flex;
-  gap: 1rem;
-  justify-content: center;
-  margin-top: 5.6rem;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  padding: calc(var(--spacing-24) * var(--section-space, 1)) var(--page-gutter);
+  color: var(--foreground);
 }
 
-.fc-home__qdot {
-  width: 0.8rem;
-  height: 0.8rem;
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--home-grid-columns, 3), minmax(0, 1fr));
+  gap: var(--spacing-8);
+}
+
+/* Product cards sit closer together. Best sellers sets the columns from its Products per row setting. */
+.home-grid--products {
+  gap: var(--spacing-6);
+}
+
+@media (max-width: 989px) {
+  .home-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 749px) {
+  .home-section {
+    padding-block: calc(var(--spacing-14) * var(--section-space, 1));
+  }
+
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* What a section shows in the theme editor while it has nothing to show, such as Journal highlights without posts. */
+.home-placeholder {
+  margin: 0;
+  padding: var(--spacing-10) var(--spacing-6);
+  border: 1px dashed var(--input);
+  border-radius: var(--radius-xl);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  text-align: center;
+  color: var(--muted-foreground);
+}
+
+/* Carousel dots, shared by the hero and testimonials. The selected dot stretches. */
+.carousel-dots {
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  justify-content: center;
+}
+
+.carousel-dot {
+  width: var(--spacing-2);
+  height: var(--spacing-2);
   padding: 0;
   border: 0;
-  border-radius: 0.4rem;
-  background: #e3e3e0;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--foreground) 30%, transparent);
   cursor: pointer;
-  transition: width 300ms ease, background-color 300ms ease;
+  transition:
+    width 300ms var(--ease-out),
+    background-color 300ms var(--ease-out);
 }
 
-.fc-home__qdot--active {
-  width: 2.8rem;
-  background: #101012;
+.carousel-dot[aria-selected='true'] {
+  width: var(--spacing-7);
+  background: var(--foreground);
 }
 
-/* Brands: two rows of four 276x64 marks. */
-.fc-home__brands-section {
-  padding: 8rem 9.6rem;
+.carousel-dot[hidden] {
+  display: none;
 }
 
-.fc-home__brands-section .fc-home__head {
-  margin-bottom: 3.6rem;
-}
-
-.fc-home__brands {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4rem 4.8rem;
-  align-items: center;
-  padding: 4.4rem 0;
-}
-
-.fc-home__brand {
-  display: block;
-  width: 100%;
-  max-width: 27.6rem;
-  height: 6.4rem;
-  object-fit: contain;
-}
-
-/* Journal: three 394.67px cards, 32px gutters. */
-.fc-home__journal-section {
-  padding: 10rem 9.6rem;
-}
-
-.fc-home__journal {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 3.2rem;
-}
-
-/* Only here does the header float over the hero, so the copy centres in the area below it
-   rather than in the full frame, where the logo crowds it. The reserve tracks the header,
-   which loses the logo row below 1250px. */
-@media screen and (min-width: 990px) {
-  .fc-home__hero-content {
-    padding-top: 17rem;
-  }
-}
-
-@media screen and (min-width: 1250px) {
-  .fc-home__hero-content {
-    padding-top: 25rem;
-  }
-}
-
-@media screen and (max-width: 1199px) {
-  .fc-home__section,
-  .fc-home__why,
-  .fc-home__brands-section,
-  .fc-home__journal-section {
-    padding-inline: 5rem;
-  }
-
-  .fc-home__hero-content {
-    padding-inline: 5rem;
-  }
-
-  .fc-home__why-row {
-    grid-template-columns: 40rem minmax(0, 1fr);
-    gap: 4rem;
-  }
-
-  .fc-home__why-image {
-    width: 100%;
-    height: 40rem;
-  }
-}
-
-@media screen and (max-width: 989px) {
-  .fc-home__hero {
-    height: 60rem;
-  }
-
-  .fc-home__picks,
-  .fc-home__cats,
-  .fc-home__journal {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .fc-home__quote {
-    flex-basis: calc((100% - 2.4rem) / 2);
-  }
-
-  .fc-home__picks-col {
-    grid-template-rows: none;
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .fc-home__pick--tall .fc-home__pick-image {
-    height: auto;
-    aspect-ratio: 612 / 731;
-  }
-
-  .fc-home__products {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .fc-home__why-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media screen and (max-width: 749px) {
-  .fc-home__section,
-  .fc-home__why,
-  .fc-home__brands-section,
-  .fc-home__journal-section {
-    padding-block: 5.6rem;
-    padding-inline: 2rem;
-  }
-
-  .fc-home__hero {
-    height: 52rem;
-  }
-
-  .fc-home__hero-content {
-    padding-inline: 2rem;
-  }
-
-  .fc-home__hero-headline {
-    font-size: 4.4rem;
-  }
-
-  .fc-home__h44 {
-    font-size: 3.2rem;
-  }
-
-  .fc-home__h40 {
-    font-size: 3rem;
-  }
-
-  .fc-home__h36 {
-    font-size: 2.8rem;
-  }
-
-  .fc-home__picks,
-  .fc-home__picks-col,
-  .fc-home__cats,
-  .fc-home__products,
-  .fc-home__journal {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .fc-home__quote {
-    flex-basis: 100%;
-  }
-
-  .fc-home__pick:not(.fc-home__pick--tall) .fc-home__pick-image {
-    height: 24rem;
-  }
-
-  .fc-home__head-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.6rem;
-  }
-
-  .fc-home__quote-head-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2.4rem;
-  }
-
-  .fc-home__brands {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 3.2rem;
-    padding: 3.2rem 0;
+@media (prefers-reduced-motion: reduce) {
+  .carousel-dot {
+    transition-duration: 1ms;
   }
 }

@@ -1,0 +1,61 @@
+{%- comment -%}
+  One featured pick: a photo, a title, a description and pill links to its collections.
+{%- endcomment -%}
+<article class="pick-card" {{ block.shopify_attributes }}>
+  <div class="pick-card__media">
+    {%- if block.settings.image -%}
+      {{
+        block.settings.image
+        | image_url: width: 1240
+        | image_tag:
+          class: 'pick-card__image',
+          widths: '400, 620, 700, 800, 930, 1240',
+          sizes: '(min-width: 750px) 50vw, calc(100vw - 32px)',
+          alt: block.settings.image.alt,
+          loading: 'lazy'
+      }}
+    {%- endif -%}
+  </div>
+  <div class="pick-card__body">
+    <div class="pick-card__text">
+      {%- if block.settings.title != blank -%}
+        <h3 class="pick-card__title">{{ block.settings.title | escape }}</h3>
+      {%- endif -%}
+      {%- if block.settings.description != blank -%}
+        <p class="pick-card__description">{{ block.settings.description | escape }}</p>
+      {%- endif -%}
+    </div>
+    <div class="ui-pills">{%- content_for 'blocks' -%}</div>
+  </div>
+</article>
+
+{% schema %}
+{
+  "name": "t:blocks.pick_card.name",
+  "blocks": [{ "type": "_pick-link" }],
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:blocks.pick_card.settings.image.label"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "t:blocks.pick_card.settings.title.label",
+      "default": "t:blocks.pick_card.settings.title.default"
+    },
+    {
+      "type": "textarea",
+      "id": "description",
+      "label": "t:blocks.pick_card.settings.description.label"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:blocks.pick_card.name",
+      "blocks": [{ "type": "_pick-link" }, { "type": "_pick-link" }]
+    }
+  ]
+}
+{% endschema %}

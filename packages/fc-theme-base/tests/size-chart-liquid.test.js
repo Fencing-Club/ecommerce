@@ -1,7 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { readFile } from 'node:fs/promises';
-import { basename } from 'node:path';
-import { Liquid } from 'liquidjs';
 import { chartFixtures, createSizingLiquid, sizingContext, source } from './helpers/sizing-liquid.mjs';
 
 const engine = createSizingLiquid({ cache: true });
@@ -9,6 +6,12 @@ function htmlFragment(html) {
   const template = document.createElement('template');
   template.innerHTML = html;
   return template.content;
+}
+/** The size chart drawer as a shopper sees it once open: the drawer puts its waiting chart in on first open. */
+function openedDrawer(html) {
+  const fragment = htmlFragment(html);
+  for (const waiting of fragment.querySelectorAll('template[data-drawer-later]')) waiting.replaceWith(waiting.content);
+  return fragment;
 }
 
 describe('production size-chart Liquid', () => {
@@ -28,30 +31,18 @@ describe('production size-chart Liquid', () => {
     }
   });
 
-  it.each([true, false])('normalizes Shopify capture whitespace while preserving validity %s', async (valid) => {
-    const shopifyEngine = createSizingLiquid({
-      cache: true,
-      fs: {
-        ...new Liquid().options.fs,
-        async readFile(path) {
-          const content = await readFile(path, 'utf8');
-          if (basename(path) === 'size-chart-validity.liquid') return `{{ "\r" }}${content}`;
-          return content;
-        },
-      },
-    });
+  it.each([true, false])('strips the line break Shopify puts before the validity check, keeping its answer %s', async (valid) => {
     const chart = chartFixtures()[0];
     if (!valid) chart.entries.value[0].chest_cm.value = '';
     const context = sizingContext([chart]);
-    expect(await shopifyEngine.renderFile('size-chart-validity', context)).toBe(`\r${valid}`);
-    const page = htmlFragment(await shopifyEngine.renderFile('size-chart-content', context));
+    expect(await engine.renderFile('size-chart-validity', context)).toBe(`\n${valid}`);
+    const page = htmlFragment(await engine.renderFile('size-chart-content', context));
     expect(page.querySelectorAll('table')).toHaveLength(valid ? 1 : 0);
-    const directory = htmlFragment(await shopifyEngine.renderFile('size-chart-directory', context));
+    const directory = htmlFragment(await engine.renderFile('size-chart-directory', context));
     expect(directory.querySelectorAll('a')).toHaveLength(valid ? 1 : 0);
     const product = { metafields: { custom: { size_chart: { value: chart } } } };
-    const block = { id: 'chart', settings: { label: 'Size chart' } };
-    const drawer = htmlFragment(await shopifyEngine.renderFile('size-chart-flyout', { ...context, product, block, section_id: 'product' }));
-    expect(drawer.querySelectorAll('[data-drawer-open]')).toHaveLength(valid ? 1 : 0);
+    const drawer = htmlFragment(await engine.renderFile('size-chart-flyout', { ...context, product, id: 'SizeChart-product' }));
+    expect(drawer.querySelectorAll('dialog')).toHaveLength(valid ? 1 : 0);
   });
 
   it.each(source.charts.map((chart, index) => [chart.handle, index]))('renders every published value for %s without JavaScript', async (_handle, index) => {
@@ -147,13 +138,13 @@ describe('production size-chart Liquid', () => {
     const directory = htmlFragment(await engine.renderFile('size-chart-directory', context));
     expect([...directory.querySelectorAll('a')].map((link) => link.textContent.trim())).toEqual(['Gloves', 'Mens', 'Womens']);
     expect(directory.querySelectorAll('details')).toHaveLength(0);
-    expect(directory.querySelectorAll('a .fc-icon--arrow-right')).toHaveLength(3);
+    expect(directory.querySelectorAll('a .ui-icon--arrow-right')).toHaveLength(3);
     const navigation = htmlFragment(await engine.renderFile('size-chart-directory', { ...context, current_chart: charts[1], is_navigation: true }));
     expect(navigation.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
     expect(navigation.querySelector('[aria-current="page"]').textContent.trim()).toBe('Womens');
     expect(navigation.querySelector('details[open] summary').textContent.trim()).toBe('Jackets');
     expect(navigation.querySelectorAll('a svg')).toHaveLength(0);
-    expect(navigation.querySelectorAll('summary .fc-icon--chevron-down')).toHaveLength(2);
+    expect(navigation.querySelectorAll('summary .ui-icon--chevron-down')).toHaveLength(2);
   });
 
   it('uses editable short navigation labels without changing chart titles or destinations', async () => {
@@ -181,7 +172,7 @@ describe('production size-chart Liquid', () => {
     expect(index.querySelector('table')).toBeNull();
     expect(index.querySelector('.ui-breadcrumbs [aria-current]').textContent).toBe('Size charts');
     const page = htmlFragment(await engine.renderTemplate('metaobject/size_chart', context));
-    expect([...page.querySelectorAll('.ui-breadcrumbs a')].map((link) => link.getAttribute('href'))).toEqual(['/', '/pages/size-charts']);
+    expect([...page.querySelectorAll('.ui-breadcrumbs a')].filter((link) => !link.closest('.ui-breadcrumbs__menu')).map((link) => link.getAttribute('href'))).toEqual(['/', '/pages/size-charts']);
     expect(page.querySelector('.ui-breadcrumbs [aria-current]').textContent).toBe('Mens jackets');
     for (const fragment of [index, page]) {
       expect(fragment.querySelectorAll('.ui-breadcrumbs')).toHaveLength(1);
@@ -194,10 +185,12 @@ describe('production size-chart Liquid', () => {
     }
   }, 15000);
 
-  it('configures the directory heading and layout without changing the page identity', async () => {
+  it('shows the directory heading from its header group, in the columns it is set to, without changing the page identity', async () => {
     const context = sizingContext();
+    const heading = { id: 'heading', type: 'heading', settings: { heading: 'Find your size', tag: 'h1', size: 'xl' } };
+    const header = { id: 'header', type: 'group', settings: {}, blocks: [heading] };
     const fragment = htmlFragment(await engine.renderFile('main-size-charts', {
-      ...context, section: { id: 'directory', settings: { heading: 'Find your size', columns: '3' } },
+      ...context, section: { id: 'directory', settings: { columns: '3' }, static_blocks: [header] },
     }));
     expect(fragment.querySelector('h1').textContent).toBe('Find your size');
     expect(fragment.querySelector('.size-charts-page__main--columns-3')).not.toBeNull();
@@ -258,33 +251,16 @@ describe('production size-chart Liquid', () => {
     expect(invalidCatalog.textContent).toContain('Size charts are not available yet.');
   });
 
-  it('links the clothing menu to the configured sizing directory or its locale-aware fallback', async () => {
-    const link = { handle: 'clothing', links: [{ title: 'Jackets', url: '/collections/jackets', links: [{ title: 'Mens', url: '/collections/mens-jackets' }] }] };
-    const context = { ...sizingContext(), link };
-    const standard = htmlFragment(await engine.renderFile('mega-menu-body', context));
-    expect(standard.querySelector('.fc-mega-feature').getAttribute('href')).toBe('/pages/size-charts');
-    const configured = htmlFragment(await engine.renderFile('mega-menu-body', {
-      ...context, settings: { ...context.settings, size_chart_index_page: { url: '/pages/club-sizing' } },
-    }));
-    expect(configured.querySelector('.fc-mega-feature').getAttribute('href')).toBe('/pages/club-sizing');
-    const fallback = htmlFragment(await engine.renderFile('mega-menu-body', {
-      ...context, pages: {}, routes: { root_url: '/en-ca/' },
-    }));
-    expect(fallback.querySelector('.fc-mega-feature').getAttribute('href')).toBe('/en-ca/pages/size-charts');
-  });
-
-  it('uses only the product metadata assignment and hides an unassigned trigger', async () => {
+  it('uses only the product metadata assignment and leaves out an unassigned chart', async () => {
     const context = sizingContext();
     const product = { title: 'Assigned product', metafields: { custom: { size_chart: { value: context.chart } } } };
-    const block = { id: 'chart-block', settings: { label: 'Size chart' } };
-    const assigned = htmlFragment(await engine.renderFile('size-chart-flyout', { ...context, product, block, section_id: 'product' }));
-    expect(assigned.querySelector('[data-drawer-open]').getAttribute('href')).toBe(context.chart.system.url);
+    const assigned = openedDrawer(await engine.renderFile('size-chart-flyout', { ...context, product, id: 'SizeChart-product' }));
+    expect(assigned.querySelector('dialog').id).toBe('SizeChart-product');
     expect(assigned.querySelector('dialog [data-chart-content]')).not.toBeNull();
     expect(assigned.querySelector('ui-drawer .ui-drawer--wide')).not.toBeNull();
     expect(assigned.querySelector('.ui-drawer__description')).toBeNull();
     expect(assigned.querySelector('.ui-drawer__title').textContent).toBe('Size chart: Mens jackets');
     expect(assigned.querySelector('.ui-drawer__body .size-chart__heading h2')).toBeNull();
-    expect(assigned.querySelector('[data-drawer-open]').getAttribute('aria-controls')).toBe(assigned.querySelector('dialog').id);
     expect(assigned.querySelector('dialog').getAttribute('aria-labelledby')).toBe(assigned.querySelector('.ui-drawer__title').id);
     const fullChart = assigned.querySelector('.ui-drawer__footer .ui-link--with-icon');
     expect(fullChart.textContent.trim()).toBe('View full chart');
@@ -292,16 +268,15 @@ describe('production size-chart Liquid', () => {
     expect(fullChart.querySelector('.ui-icon')).not.toBeNull();
     expect(assigned.querySelector('[data-chart-content]').dataset.fullChartLinkId).toBe(fullChart.id);
     expect(assigned.querySelector('.ui-drawer__body .size-chart__full-link')).toBeNull();
-    const absent = htmlFragment(await engine.renderFile('size-chart-flyout', { ...context, product: { title: 'Mens jacket' }, block }));
-    expect(absent.querySelector('[data-drawer-open]')).toBeNull();
+    const absent = htmlFragment(await engine.renderFile('size-chart-flyout', { ...context, product: { title: 'Mens jacket' }, id: 'SizeChart-product' }));
+    expect(absent.querySelector('dialog')).toBeNull();
   });
 
   it.each(source.charts.map((chart, index) => [chart.handle, index]))('uses one record-derived drawer heading for %s', async (_handle, index) => {
     const context = sizingContext();
     const chart = chartFixtures()[index];
     const product = { title: 'Not a chart title', metafields: { custom: { size_chart: { value: chart } } } };
-    const block = { id: 'chart-block', settings: { label: 'Size chart' } };
-    const fragment = htmlFragment(await engine.renderFile('size-chart-flyout', { ...context, product, block, section_id: 'product' }));
+    const fragment = openedDrawer(await engine.renderFile('size-chart-flyout', { ...context, product, id: 'SizeChart-product' }));
     expect(fragment.querySelector('.ui-drawer__title').textContent).toBe(`Size chart: ${source.charts[index].title}`);
     expect(fragment.querySelector('.ui-drawer__description')).toBeNull();
     expect(fragment.querySelectorAll('.ui-drawer__body h1, .ui-drawer__body .size-chart__heading h2')).toHaveLength(0);

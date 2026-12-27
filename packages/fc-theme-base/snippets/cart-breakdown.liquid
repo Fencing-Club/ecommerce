@@ -1,0 +1,44 @@
+{% doc %}
+  Order summary rows. Codes show as removable chips.
+  Subtotal shows only when it differs from the total. The Shipping row shows only when shipping is free: the cart
+  earned it (data-free) or a shipping code is applied (scripts add data-code-free). While the store is away on a
+  vacation set in Merchant Kit, its label says when orders ship, or when checkout opens if orders are paused
+  (docs/shopify-vacation.md).
+  @param {boolean} [shipping_free] - The cart reached the free shipping minimum.
+{% enddoc %}
+<dl class="fc-breakdown" data-cart-breakdown>
+  {%- if cart.items_subtotal_price != cart.total_price -%}
+    <div class="fc-breakdown__row"><dt>{{ 'sections.cart.items_subtotal' | t }}</dt><dd>{{ cart.items_subtotal_price | money }}</dd></div>
+  {%- endif -%}
+  {%- for application in cart.cart_level_discount_applications -%}
+    <div class="fc-breakdown__row">
+      <dt>
+        {{- 'sections.cart.discount' | t }}
+        {%- render 'cart-discount-chip', application: application -%}
+      </dt>
+      <dd class="fc-benefit">-{{ application.total_allocated_amount | money }}</dd>
+    </div>
+  {%- endfor -%}
+  {%- for application in cart.discount_applications -%}
+    {%- if application.type == 'discount_code' and application.target_selection != 'all' and application.target_type != 'shipping_line' -%}
+      <div class="fc-breakdown__row">
+        <dt>
+          {{- 'sections.cart.discount' | t }}
+          {%- render 'cart-discount-chip', application: application -%}
+        </dt>
+        <dd>{{ 'sections.cart.discount_on_items' | t }}</dd>
+      </div>
+    {%- endif -%}
+  {%- endfor -%}
+  {%- if cart.requires_shipping -%}
+    {%- capture shipping_label -%}{%- render 'vacation-text', text: 'cart' -%}{%- endcapture -%}
+    {%- assign shipping_label = shipping_label | strip -%}
+    {%- if shipping_label == blank -%}
+      {%- assign shipping_label = 'sections.cart.shipping' | t -%}
+    {%- endif -%}
+    <div class="fc-breakdown__row" data-shipping-row{% if shipping_free %} data-free{% endif %}>
+      <dt>{{ shipping_label }}<span class="fc-chips" data-shipping-codes></span></dt>
+      <dd class="fc-benefit">{{ 'sections.cart.free' | t }}</dd>
+    </div>
+  {%- endif -%}
+</dl>

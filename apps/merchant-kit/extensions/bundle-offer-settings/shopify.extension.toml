@@ -1,0 +1,17 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "t:name"
+description = "t:description"
+handle = "bundle-offer-settings"
+uid = "d4b8c565-f238-803a-0c33-b6d25d4c968f26f4b47b"
+type = "ui_extension"
+
+[[extensions.targeting]]
+module = "./src/index.tsx"
+target = "admin.discount-details.function-settings.render"
+
+# The offer's config, which bundle-discount reads.
+[[extensions.metafields]]
+namespace = "$app"
+key = "function-configuration"

@@ -1,0 +1,23 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "t:name"
+description = "t:description"
+handle = "rewards-discount"
+uid = "331810b1-1161-8db0-cdae-21ff982119ed819de694"
+type = "function"
+
+# The Rewards discount: makes one gift free for each tier the cart reaches. See docs/rewards.md.
+[[extensions.targeting]]
+target = "cart.lines.discounts.generate.run"
+input_query = "src/cart_lines_discounts_generate_run.graphql"
+# The gift tiers, on the discount, also give the query the customer tags it checks.
+input_variables = { namespace = "$app", key = "rewards-configuration" }
+export = "cart-lines-discounts-generate-run"
+
+[extensions.build]
+command = ""
+path = "dist/function.wasm"
+# The CLI's own typegen needs a package.json here, which pnpm would treat as a project without the codegen binary.
+# See docs/development.md.
+typegen_command = "pnpm exec graphql-code-generator --config codegen.json"

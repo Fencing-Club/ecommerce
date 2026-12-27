@@ -1,0 +1,27 @@
+{%- comment -%}Withhold a conflicting date instead of silently rescheduling orders.{%- endcomment -%}
+{%- liquid
+  assign facts = shop.metafields['$app'].store_facts.value
+  assign available = true
+  assign weekday = vacation.shipsOn | append: ' 12:00:00' | date: '%A'
+  if facts != blank
+    if facts.version != 1 or facts.closures.size > 50
+      assign available = false
+    endif
+    if facts.shipping.days.size > 0
+      unless facts.shipping.days contains weekday
+        assign available = false
+      endunless
+    endif
+    for closure in facts.closures
+      if closure.startsOn <= vacation.shipsOn
+        if vacation.shipsOn <= closure.endsOn or closure.shipsOn > vacation.shipsOn
+          assign available = false
+          break
+        endif
+      endif
+    endfor
+  endif
+  if available
+    render 'vacation-date', date: vacation.shipsOn
+  endif
+-%}

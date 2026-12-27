@@ -1,0 +1,115 @@
+{% doc %}
+  The gift radios for one tier of Merchant Kit's Rewards copy, gifts that have run out included but not choosable
+  (`cart-gift-stocked`). A choice applies right away (cart-controls.js). A custom gift is saved as the cart attribute
+  named by `key`, so it shows on the order. A product gift is added as a line with the tier's ID in its `_reward`
+  property, which the Rewards discount makes free at checkout. Choosing either replaces the tier's other gift. A custom
+  gift's value is in the store's currency, so it shows struck through only in that currency.
+  @param {number} tier - The tier's amount in the cart's currency, in cents (`cart-gift-amount`).
+  @param {string} key - Cart attribute that holds a custom gift.
+  @param {string} context - Unique cart view name.
+  @param {string} labelled_by - Id of the element that names the group.
+  @param {string} [layout] - grid (choice panel, default) or list (Change gift under the gift line).
+{% enddoc %}
+{%- liquid
+  assign chosen = cart.attributes[key]
+  assign tier_key = tier | append: ''
+  assign group_name = 'CartGift-' | append: context | append: '-' | append: tier_key
+  assign feedback_id = 'CartGiftStatus-' | append: context | append: '-' | append: tier_key
+  assign layout_class = 'fc-gifts--grid'
+  if layout == 'list'
+    assign layout_class = 'fc-gifts--list'
+  endif
+  assign entry = nil
+  for each in shop.metafields['app--459324915713']['storefront-rewards'].value.gifts.tiers
+    capture each_amount
+      render 'cart-gift-amount', tier: each
+    endcapture
+    assign each_amount = each_amount | strip | plus: 0
+    if each_amount == tier
+      assign entry = each
+      break
+    endif
+  endfor
+  assign line_keys = ''
+  assign chosen_variant = 0
+  for item in cart.items
+    if item.properties['_reward'] == entry.id
+      assign line_keys = line_keys | append: '|~|' | append: item.key
+      if chosen_variant == 0
+        assign chosen_variant = item.variant_id
+      endif
+    endif
+  endfor
+  assign line_keys = line_keys | remove_first: '|~|' | split: '|~|'
+-%}
+<cart-gift-options
+  data-gift-key="{{ key | escape }}"
+  data-tier-id="{{ entry.id | escape }}"
+  data-gift-lines="{{ line_keys | json | escape }}"
+  data-add-error="{{ 'sections.cart.gift_add_error' | t }}"
+  data-change-error="{{ 'sections.cart.gift_change_error' | t }}"
+>
+  <fieldset class="fc-gifts {{ layout_class }}" aria-labelledby="{{ labelled_by }}" aria-describedby="{{ feedback_id }}">
+    {%- for gift in entry.gifts -%}
+      {%- liquid
+        capture gift_name
+          render 'cart-gift-name', gift: gift
+        endcapture
+        assign gift_name = gift_name | strip
+        capture stocked
+          render 'cart-gift-stocked', gift: gift
+        endcapture
+        assign stocked = stocked | strip
+        assign checked = false
+        if gift.type == 'product'
+          assign variant_id = gift.variantId | plus: 0
+          assign variant = all_products[gift.handle].variants | where: 'id', variant_id | first
+          assign value = 'variant-' | append: gift.variantId
+          assign worth = variant.price
+          if chosen_variant == variant_id
+            assign checked = true
+          endif
+        else
+          assign value = gift_name
+          assign worth = 0
+          if cart.currency.iso_code == shop.currency
+            assign worth = gift.value | times: 100 | round
+          endif
+          if chosen_variant == 0 and chosen == gift_name
+            assign checked = true
+          endif
+        endif
+        if stocked != 'true'
+          assign checked = false
+        endif
+      -%}
+      <label class="fc-gift"{% unless stocked == 'true' %} data-unavailable{% endunless %}>
+        <input
+          class="fc-gift__input"
+          type="radio"
+          name="{{ group_name }}"
+          value="{{ value | escape }}"
+          data-gift-name="{{ gift_name | escape }}"
+          {% if gift.type == 'product' %}data-variant-id="{{ gift.variantId | escape }}"{% endif %}
+          {% if checked %}checked{% endif %}
+          {% unless stocked == 'true' %}disabled{% endunless %}
+        >
+        <span class="fc-gift__photo">{% render 'cart-gift-photo', gift: gift, size: 56 %}</span>
+        <span class="fc-gift__details">
+          <span class="fc-gift__name">{{ gift_name | escape }}</span>
+          {%- if gift.description != blank -%}<span class="fc-gift__description">{{ gift.description | escape }}</span>{%- endif -%}
+          <span class="fc-gift__price">
+            {%- if stocked == 'true' -%}
+              <span class="fc-gift__free">{{ 'sections.cart.free' | t }}</span>
+              {%- if worth > 0 -%}<s>{{ worth | money }}</s>{%- endif -%}
+            {%- else -%}
+              {{ 'sections.cart.gift_unavailable' | t }}
+            {%- endif -%}
+          </span>
+        </span>
+        <span class="fc-gift__radio" aria-hidden="true"></span>
+      </label>
+    {%- endfor -%}
+  </fieldset>
+  {%- render 'cart-feedback', id: feedback_id -%}
+</cart-gift-options>

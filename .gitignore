@@ -19,6 +19,8 @@ tmp/
 .cloudflare/
 .wrangler/
 .shopify/
+# Shopify CLI writes each UI extension's build manifest next to its source (apps/merchant-kit).
+**/extensions/*/manifest.json
 .playwright-cli/
 # Playwright sessions, traces and reports (apps/copacker/e2e).
 **/e2e/.auth/
@@ -41,3 +43,9 @@ crash.log
 crash.*.log
 .cloudflare/
 .wrangler/
+
+# Per-machine junctions the skills CLI makes into .agents/skills.
+/.claude/skills/
+
+# The Fencing Club design file lives outside the repo for now; keep stray saves out of commits
+packages/fc-theme/FencingClubWebsite.pen

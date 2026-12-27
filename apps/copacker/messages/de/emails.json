@@ -118,6 +118,8 @@
     "step1": "Sobald Ihr Platz frei ist, schicken wir Ihnen einen Link, um Ihren Workspace einzurichten.",
     "step2": "Verbinden Sie Amazon, Shopify und eBay. Copacker prognostiziert den Bestand jedes Produkts.",
     "step3": "Bestellen Sie mit einem Klick nach und verfolgen Sie jede Bestellung bis zu FBA, AWD oder Ihrem eigenen Lager.",
+    "supplierStep2": "Fügen Sie Ihre Produkte hinzu und legen Sie Preise für jeden Käufer fest. Ihre Käufer bestellen aus Ihrem Katalog.",
+    "supplierStep3": "Drucken Sie zu jeder Bestellung die Amazon-Etiketten und teilen Sie die Packliste mit dem Spediteur.",
     "action": "So funktioniert es",
     "note": "Fragen bis dahin? Antworten Sie einfach auf diese E-Mail.",
     "reason": "Sie haben sich mit {email} auf die Copacker-Warteliste gesetzt.",

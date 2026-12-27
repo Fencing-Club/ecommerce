@@ -12,7 +12,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
   useSidebar
-} from "@buildkitgg/shadcn-baseui-kit"
+} from "@buildkitgg/shadcn"
 import { PanelLeft } from "lucide-react"
 import { useTranslations } from "use-intl"
 import { useEdge } from "@/hooks/use-edge"
@@ -65,6 +65,7 @@ export function AppSidebar({ pathname, kind, active, name, workspaces, userName,
   const { setOpenMobile } = useSidebar()
   const side = useEdge("start")
   const t = useTranslations("navigation")
+  const ui = useTranslations("common.ui")
   // A member sees only the pages they were given.
   const navigation = navigationFor(kind, usePermissions())
 
@@ -81,8 +82,10 @@ export function AppSidebar({ pathname, kind, active, name, workspaces, userName,
           }
           return (
             <SidebarGroup key={group.key} className={group.key === "workspace" ? "mt-auto p-0" : "p-0"}>
+              {/* The heading is taller than shadcn's, so once collapsed its hidden box slides over the page above it;
+                  clicks pass through to that page. */}
               {group.labelKey && (
-                <SidebarGroupLabel className="h-auto px-2.5 pt-4 pb-1.5 text-xs font-medium text-muted-foreground">
+                <SidebarGroupLabel className="h-auto px-2.5 pt-4 pb-1.5 text-xs font-medium text-muted-foreground group-data-[collapsible=icon]:pointer-events-none">
                   {t(`groups.${group.labelKey}`)}
                 </SidebarGroupLabel>
               )}
@@ -116,7 +119,8 @@ export function AppSidebar({ pathname, kind, active, name, workspaces, userName,
       <SidebarFooter className="border-t p-3 group-data-[collapsible=icon]:p-2">
         <AccountMenu name={userName ?? email} email={email} />
       </SidebarFooter>
-      <SidebarRail />
+      {/* shadcn labels its rail in English. */}
+      <SidebarRail aria-label={ui("toggleSidebar")} title={ui("toggleSidebar")} />
     </Sidebar>
   )
 }

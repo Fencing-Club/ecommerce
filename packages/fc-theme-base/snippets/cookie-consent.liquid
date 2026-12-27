@@ -7,7 +7,7 @@
 {% endcomment %}
 
 {%- liquid
-  assign privacy_url = '/policies/privacy-policy'
+  assign privacy_url = '/pages/privacy-policy'
   if shop.privacy_policy != blank
     assign privacy_url = shop.privacy_policy.url
   endif
@@ -35,13 +35,13 @@
         We couldn't save your choice. Try again.
       </p>
       <div class="cookie-consent__decisions">
-        {%- render 'ui-button', label: 'Decline', variant: 'secondary', action: 'consent-decline' -%}
+        {%- render 'ui-button', label: 'Decline', variant: 'outline', action: 'consent-decline' -%}
         {%- render 'ui-button', label: 'Accept', variant: 'primary', action: 'consent-accept' -%}
       </div>
       {%- render 'ui-button',
         label: 'Manage preferences',
         variant: 'ghost',
-        icon: 'sliders',
+        icon: 'sliders-horizontal',
         action: 'consent-manage'
       -%}
     </div>
@@ -53,7 +53,7 @@
         <h2 class="cookie-consent__heading" id="CookieConsentTitle">Cookie preferences</h2>
         <p class="cookie-consent__body">Choose which cookies we can use. You can change this anytime.</p>
       </div>
-      {%- render 'ui-button', aria_label: 'Close', variant: 'icon', icon: 'close', action: 'consent-close' -%}
+      {%- render 'ui-button', aria_label: 'Close', variant: 'icon', icon: 'x', action: 'consent-close' -%}
     </div>
 
     <ul class="cookie-consent__categories" role="list">
@@ -102,8 +102,8 @@
         We couldn't save your choice. Try again.
       </p>
       <div class="cookie-consent__decisions">
-        {%- render 'ui-button', label: 'Decline all', variant: 'secondary', action: 'consent-decline' -%}
-        {%- render 'ui-button', label: 'Accept all', variant: 'secondary', action: 'consent-accept' -%}
+        {%- render 'ui-button', label: 'Decline all', variant: 'outline', action: 'consent-decline' -%}
+        {%- render 'ui-button', label: 'Accept all', variant: 'outline', action: 'consent-accept' -%}
         {%- render 'ui-button', label: 'Save preferences', variant: 'primary', action: 'consent-save' -%}
       </div>
     </div>

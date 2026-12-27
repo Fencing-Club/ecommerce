@@ -1,0 +1,22 @@
+{% doc %}
+  A product's variants as JSON for the buy box modules' script (`assets/product-modules.js`): each one's id, price,
+  compare-at price, whether it's for sale, its option values, and the stock left when the store stops selling at
+  zero, else null.
+
+  @param {object} product - The product.
+
+  @example
+  <script type="application/json" data-variants>{% render 'product-variants-json', product: piece %}</script>
+{% enddoc %}
+[
+  {%- for entry in product.variants -%}
+    {%- liquid
+      assign stock = 'null'
+      if entry.inventory_management == 'shopify' and entry.inventory_policy == 'deny'
+        assign stock = entry.inventory_quantity | at_least: 0
+      endif
+    -%}
+    {"id":{{ entry.id }},"price":{{ entry.price }},"compare_at_price":{{ entry.compare_at_price | default: 'null' }},"available":{{ entry.available }},"stock":{{ stock }},"options":{{ entry.options | json }}}
+    {%- unless forloop.last %},{% endunless -%}
+  {%- endfor -%}
+]

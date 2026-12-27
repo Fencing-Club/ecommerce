@@ -3,27 +3,26 @@
     "main": {
       "type": "main-article",
       "blocks": {
-        "featured_image": {
-          "type": "featured_image",
+        "title": {
+          "type": "_article-title",
           "settings": {
-            "image_height": "adapt"
+            "show_date": true,
+            "show_author": false
           }
         },
-        "title": {
-          "type": "title",
-          "settings": {
-            "blog_show_date": true,
-            "blog_show_author": false
-          }
+        "featured_image": {
+          "type": "_article-image",
+          "settings": {}
         },
         "share": {
-          "type": "share",
+          "type": "_article-share",
           "settings": {
             "share_label": "Share"
           }
         },
         "content": {
-          "type": "content"
+          "type": "_article-content",
+          "settings": {}
         }
       },
       "block_order": [
@@ -32,9 +31,188 @@
         "share",
         "content"
       ]
+    },
+    "page_links": {
+      "type": "page-links",
+      "blocks": {
+        "header": {
+          "type": "group",
+          "static": true,
+          "settings": {
+            "direction": "column",
+            "gap": "md",
+            "align": "start",
+            "justify": "start"
+          },
+          "blocks": {
+            "eyebrow": {
+              "type": "text",
+              "settings": {
+                "text": "<p>From Fencing Club</p>",
+                "style": "eyebrow"
+              }
+            },
+            "heading": {
+              "type": "heading",
+              "settings": {
+                "heading": "Everything for fencing, in one place.",
+                "tag": "h2",
+                "size": "md",
+                "alignment": "left"
+              }
+            },
+            "text": {
+              "type": "text",
+              "settings": {
+                "text": "<p>A fencing-only shop with dependable gear, fair prices, and support from people who fence.</p>",
+                "style": "lead"
+              }
+            }
+          },
+          "block_order": [
+            "eyebrow",
+            "heading",
+            "text"
+          ]
+        },
+        "contact": {
+          "type": "_page-link",
+          "settings": {
+            "title": "Contact us",
+            "description": "Get help choosing the right gear.",
+            "link": "shopify://pages/contact"
+          }
+        },
+        "how_we_operate": {
+          "type": "_page-link",
+          "settings": {
+            "title": "How we operate",
+            "description": "Direct from the makers, shipped by us.",
+            "link": "shopify://pages/shipping-policy"
+          }
+        },
+        "shop_all": {
+          "type": "_page-link",
+          "settings": {
+            "title": "Shop all gear",
+            "description": "Blades, masks, jackets and more.",
+            "link": "shopify://collections/all"
+          }
+        },
+        "starter_kits": {
+          "type": "_page-link",
+          "settings": {
+            "title": "Starter kits",
+            "description": "Everything to step on the piste.",
+            "link": "shopify://collections/starter-kits"
+          }
+        }
+      },
+      "block_order": [
+        "contact",
+        "how_we_operate",
+        "shop_all",
+        "starter_kits"
+      ],
+      "settings": {
+        "nav_label": "Explore Fencing Club"
+      }
+    },
+    "category_links": {
+      "type": "category-links",
+      "blocks": {
+        "header": {
+          "type": "group",
+          "static": true,
+          "settings": {
+            "direction": "column",
+            "gap": "md",
+            "align": "start",
+            "justify": "start"
+          },
+          "blocks": {
+            "heading": {
+              "type": "heading",
+              "settings": {
+                "heading": "Shop by category",
+                "tag": "h2",
+                "size": "md",
+                "alignment": "left"
+              }
+            }
+          },
+          "block_order": [
+            "heading"
+          ]
+        },
+        "weapons": {
+          "type": "_category-link",
+          "settings": {
+            "collection": "weapons",
+            "label": ""
+          }
+        },
+        "masks": {
+          "type": "_category-link",
+          "settings": {
+            "collection": "masks",
+            "label": ""
+          }
+        },
+        "clothing": {
+          "type": "_category-link",
+          "settings": {
+            "collection": "clothing",
+            "label": ""
+          }
+        },
+        "footwear": {
+          "type": "_category-link",
+          "settings": {
+            "collection": "footwear",
+            "label": ""
+          }
+        },
+        "bags": {
+          "type": "_category-link",
+          "settings": {
+            "collection": "bags",
+            "label": ""
+          }
+        },
+        "club_gear": {
+          "type": "_category-link",
+          "settings": {
+            "collection": "club-gear",
+            "label": ""
+          }
+        }
+      },
+      "block_order": [
+        "weapons",
+        "masks",
+        "clothing",
+        "footwear",
+        "bags",
+        "club_gear"
+      ],
+      "settings": {
+        "nav_label": "Shop by category"
+      }
+    },
+    "related_articles": {
+      "type": "related-articles",
+      "settings": {
+        "heading": "Keep reading",
+        "source": "blog",
+        "count": 3
+      }
     }
   },
   "order": [
-    "main"
+    "main",
+    "page_links",
+    "category_links",
+    "related_articles"
   ]
 }

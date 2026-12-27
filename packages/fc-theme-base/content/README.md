@@ -35,15 +35,33 @@ are matched by type on the destination and checked for compatibility. Keep every
 the resource arrays before validation. There is no implicit lookup by development-store ID or product title.
 
 The sizing-only pack creates a separate `size-charts` menu in the same order as `sizing-source.json` groups.
-`build-migration.mjs` adds `navigation-source.json`, `chart-assignments.json`, `pages-source.json`,
-`collections-source.json`, and `journal-source.json` to produce the complete 248-resource `migration-manifest.json`.
-It also defines the product filter fields `custom.weapon` (Weapon), `custom.gender` (Gender),
-`custom.skill_level` (Skill Level), `custom.protection_rating` (Safety Level) and `custom.fie_status` (FIE Rating). Definitions do not populate missing product values or enable
+`build-migration.mjs` adds `navigation-source.json`, `chart-assignments.json`, `pages-source.json`, the
+collections, and `journal-source.json` to produce the complete `migration-manifest.json`. The collections are
+`collections-source.json`, a capture of the live store, with `collection-changes.json` applied: new collections, and
+title, sort order and member changes to captured ones. Category collections sort by Best selling. Keep approved collection changes there, so recapturing doesn't drop them.
+The installer creates new collections with their members, unpublished, and keeps existing ones as they are, so make
+changes to an existing collection in Shopify too.
+The build stops when the main menu breaks the category rules, and lists products that sit in two menu collections at
+the same depth; see [collection categories](../docs/shopify-collection-categories.md).
+It also defines the Brand metaobject, whose logo shows on product cards for other brands. `brands-source.json` names
+every vendor but our own with its logo in `media/brands/`; the pack makes a Brand entry for each one, with the
+vendor's handle as its handle (Fence With Fun (FWF) is `fence-with-fun-fwf`) and its logo as a new file. A vendor
+whose logo is `null` gets no entry until one is added, and the build lists it. The pack defines the product filter
+fields `custom.weapon` (Weapon), `custom.gender` (Gender),
+`custom.skill_level` (Skill Level), `custom.protection_rating` (Safety Level) and `custom.fie_status` (FIE Rating).
+It defines the product page's fields too: the Product feature and Spec metaobjects, `custom.subtitle`, the spec
+fields and `custom.care_symbols`, `custom.care_note`, `custom.features`, `custom.questions` and `custom.articles`; see
+[product specs](../docs/shopify-product-specs.md). It defines the buy box module fields, `custom.buy_box_module` and
+`custom.sold_with`, and the shop's `custom.bundle_offers`, Merchant Kit's copy of its Bundle and save offers (see
+[buy box modules](../docs/shopify-buy-box-modules.md)). `questions-source.json` holds the store's questions: the pack
+creates them as Question entries, groups the FAQ page's into FAQ topics, and links them to the FAQ page, the Contact
+page and the collections; see [questions](../docs/shopify-questions.md). Definitions do not populate missing product values or enable
 Search & Discovery filters. See [collection filters](../docs/shopify-collection-filters.md).
 `theme-configuration.json` contains the separate menu-attachment and ordered-group settings. Creating records
 and attaching them to the theme are separate steps.
-For a store-specific product assignment, add a `product-chart-assignment` resource with explicit `productHandle`,
-`namespace: "custom"`, `key: "size_chart"`, and `value: { "$ref": "chart.mens-jackets" }`.
+For a store-specific product assignment, add a `metafield-assignment` resource with `owner: "PRODUCT"`, an explicit
+`handle`, `namespace: "custom"`, `key: "size_chart"`, `type: "metaobject_reference"`, and
+`value: { "$ref": "chart.mens-jackets" }`.
 Changing the pack does not overwrite an installed record unless its resource key is explicitly approved with
 `--replace`. Reconcile approved Shopify edits before migration; content edited in Contoso is not automatically
 exported into this package. Preserve existing store data and unrelated configuration during theme cutover.

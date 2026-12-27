@@ -46,8 +46,6 @@ export const Confirm = meta.story({
     await expect(canvas.getByRole("button", { name: "Unsubscribe" })).toBeVisible()
     await expect(canvasElement.querySelector("input[name=email]")).toHaveValue(email)
     await expect(canvasElement.querySelector("input[name=token]")).toHaveValue(token)
-    // The page sits on the paper, so the bar starts light.
-    await expect(canvas.getByRole("banner")).toHaveClass("light")
   }
 })
 

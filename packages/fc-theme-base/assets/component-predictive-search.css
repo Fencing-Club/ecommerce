@@ -1,6 +1,6 @@
 /* Search panel — mirrors Docs/Search in packages/fc-theme/FencingClubWebsite.pen.
    Design tokens map onto the active colour scheme: ink is the foreground, and the
-   soft/line/surface alphas reproduce #5A5A60, #E3E3E0 and #F4F4F2 on the light scheme. */
+   soft/line/surface alphas reproduce var(--muted-foreground), var(--border) and var(--muted) on the light scheme. */
 
 .search-panel,
 .predictive-search {
@@ -71,7 +71,7 @@ details[open] .header__icon--search .header__icon-open {
   container-type: inline-size;
   background-color: var(--ps-bg);
   border-bottom: 0.1rem solid var(--ps-line);
-  box-shadow: 0 1.8rem 4.4rem rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-xl);
   color: var(--ps-ink);
   line-height: normal;
   text-align: left;
@@ -81,7 +81,12 @@ details-modal.header__search > details::details-content {
   content-visibility: hidden;
   transition: content-visibility 160ms allow-discrete;
 }
-details-modal.header__search > details[open]::details-content { content-visibility: visible; }
+/* Only closing waits, so the panel can fade out. Opening shows the panel at once, or the search field can't take
+   focus when it opens. */
+details-modal.header__search > details[open]::details-content {
+  content-visibility: visible;
+  transition: none;
+}
 .header__search .search-panel {
   opacity: 0;
   transform: translateY(-8px);
@@ -111,6 +116,12 @@ details-modal.header__search > details[open]::details-content { content-visibili
   min-height: 0;
 }
 
+/* The header's suggestions panel is its Search block, inside the wrapper Shopify adds around a block. The wrapper
+   leaves the layout so the panel stays the form's flex item and scrolls within it. */
+.search-panel__form > .shopify-block {
+  display: contents;
+}
+
 .search-panel__bar {
   display: flex;
   flex-shrink: 0;
@@ -126,7 +137,7 @@ details-modal.header__search > details[open]::details-content { content-visibili
   color: var(--ps-ink);
 }
 
-.search-panel__icon .fc-icon {
+.search-panel__icon .ui-icon {
   width: 2rem;
   height: 2rem;
 }
@@ -140,7 +151,7 @@ details-modal.header__search > details[open]::details-content { content-visibili
   background: none;
   box-shadow: none;
   font-family: var(--font-body-family);
-  font-size: 1.6rem;
+  font-size: var(--text-base);
   font-weight: 500;
   line-height: normal;
   color: var(--ps-ink);
@@ -212,8 +223,8 @@ predictive-search[loading] .search-panel__spinner {
   container-type: inline-size;
   background-color: var(--ps-bg);
   border: 0.1rem solid var(--ps-line);
-  border-radius: 1.4rem;
-  box-shadow: 0 1.8rem 4.4rem rgba(0, 0, 0, 0.12);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   opacity: 0;
@@ -363,7 +374,6 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
   .search-panel .predictive-search__skeleton,
   .search-panel .predictive-search__footer,
   .search-panel .predictive-search__empty {
-    --ps-pad: 9.6rem;
     --ps-gap: 4.4rem;
   }
 
@@ -373,13 +383,13 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
     padding-bottom: 2.2rem;
   }
 
-  .search-panel__icon .fc-icon {
+  .search-panel__icon .ui-icon {
     width: 2.2rem;
     height: 2.2rem;
   }
 
   .search-panel__input {
-    font-size: 2rem;
+    font-size: var(--text-xl);
   }
 
   .predictive-search__rail {
@@ -396,7 +406,7 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
 .predictive-search__heading {
   margin: 0;
   font-family: var(--font-body-family);
-  font-size: 1.1rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.14rem;
   line-height: 1.2;
@@ -425,7 +435,7 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
   border: none;
   background: none;
   font-family: var(--font-body-family);
-  font-size: 1.1rem;
+  font-size: var(--text-xs);
   font-weight: 500;
   letter-spacing: 0.02rem;
   line-height: 1.2;
@@ -438,7 +448,6 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
 .predictive-search__clear-recent:focus-visible {
   color: var(--ps-ink);
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 /* Idle: recent searches beside popular categories, in equal columns. */
@@ -473,9 +482,9 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
   width: auto;
   margin: 0 -1rem;
   padding: 0.7rem 1rem;
-  border-radius: 0.8rem;
+  border-radius: var(--radius-md);
   color: var(--ps-ink);
-  font-size: 1.4rem;
+  font-size: var(--text-sm);
   text-align: left;
   text-decoration: none;
 }
@@ -488,7 +497,6 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
 .predictive-search__item:focus-visible .predictive-search__item-title,
 .predictive-search__item:hover .predictive-search__item-title {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .predictive-search__item-icon {
@@ -513,13 +521,13 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
 
 .predictive-search__item-count {
   flex-shrink: 0;
-  font-size: 1.2rem;
+  font-size: var(--text-xs);
   color: var(--ps-ink-soft);
 }
 
 .predictive-search__item-tag {
   flex-shrink: 0;
-  font-size: 1.1rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.08rem;
   text-transform: uppercase;
@@ -587,14 +595,14 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
 
 .predictive-search__empty-heading {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
 .predictive-search__empty-hint {
   max-width: 44rem;
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   color: var(--ps-ink-soft);
 }
 
@@ -646,7 +654,7 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
   align-items: center;
   gap: 0.6rem;
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   color: var(--ps-ink-soft);
 }
 
@@ -655,7 +663,7 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
   flex-wrap: wrap;
   gap: 1.6rem;
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--text-xs);
   color: var(--ps-ink-soft);
 }
 
@@ -686,7 +694,7 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
   border-radius: 0;
   background: none;
   font-family: inherit;
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--ps-ink);
   cursor: pointer;
@@ -716,7 +724,6 @@ predictive-search[idle] .predictive-search--search-template[data-predictive-sear
 .predictive-search__item--term:hover .ui-link__label,
 .predictive-search__item--term:focus-visible .ui-link__label {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .predictive-search__item-arrow {
@@ -763,7 +770,7 @@ predictive-search[loading] [data-search-results-groups] ~ .predictive-search__fo
 .predictive-search__skeleton-image {
   display: block;
   width: 100%;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   background-color: var(--ps-surface);
 }
 
@@ -805,4 +812,14 @@ predictive-search[loading] [data-search-results-groups] ~ .predictive-search__fo
   to {
     transform: rotate(360deg);
   }
+}
+
+/* The header panel spans the page, so its rows sit on the page gutter at every width.
+   Declared last so it outranks the container steps above. */
+.search-panel__bar,
+.search-panel .predictive-search__results-groups-wrapper,
+.search-panel .predictive-search__skeleton,
+.search-panel .predictive-search__footer,
+.search-panel .predictive-search__empty {
+  --ps-pad: var(--page-gutter);
 }

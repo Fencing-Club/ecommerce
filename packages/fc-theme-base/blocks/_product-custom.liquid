@@ -1,0 +1,44 @@
+{% doc %}
+  A product details part of the merchant's own, such as Shipping and returns: its heading over its rich text. Either
+  can connect to a product metafield in the theme editor, so each product can have its own. It renders as the other
+  parts do, with a row that opens the sheet on phones. Renders nothing without text, or a placeholder in the theme
+  editor.
+{% enddoc %}
+{%- liquid
+  assign heading = block.settings.heading | strip
+  if heading == blank
+    assign heading = 'products.details.custom.label' | t
+  endif
+  assign part_id = 'product-custom-' | append: block.id
+  assign plain = block.settings.text | strip_html | strip
+-%}
+{%- if plain != blank -%}
+  {%- capture content -%}
+    <div class="product-custom__text rte">{{ block.settings.text }}</div>
+  {%- endcapture -%}
+  {%- render 'product-details-part', id: part_id, label: heading, content: content, block: block -%}
+{%- elsif request.design_mode -%}
+  {%- assign text = 'products.details.placeholder.custom' | t -%}
+  {%- render 'product-details-placeholder', id: part_id, label: heading, text: text, block: block -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.product_custom.name",
+  "settings": [
+    { "type": "paragraph", "content": "t:blocks.product_custom.settings.source.content" },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:blocks.product_custom.settings.heading.label",
+      "default": "More details"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "t:blocks.product_custom.settings.text.label"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.product_custom.name" }]
+}
+{% endschema %}

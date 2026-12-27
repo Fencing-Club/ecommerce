@@ -1,0 +1,16 @@
+{% doc %}
+  The ships row in the list under the buy buttons, through `snippets/product-ships-line.liquid`: when the chosen
+  variant ships and, for US shoppers, when it arrives. Renders nothing once the variant is sold out.
+{% enddoc %}
+{%- render 'product-ships-line',
+  variant: product.selected_or_first_available_variant,
+  attributes: block.shopify_attributes
+-%}
+
+{% schema %}
+{
+  "name": "t:blocks.buy_shipping.name",
+  "settings": [{ "type": "paragraph", "content": "t:blocks.buy_shipping.settings.source.content" }],
+  "presets": [{ "name": "t:blocks.buy_shipping.name" }]
+}
+{% endschema %}

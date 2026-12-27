@@ -1,0 +1,153 @@
+{
+  "name": "Bundle and save settings",
+  "description": "Edits a Bundle and save offer's packs and the products it covers.",
+  "loading": "Loading offer",
+  "method": {
+    "heading": "Choose Automatic discount to save this offer",
+    "body": "Bundle and save works as an automatic discount: product pages show the packs and checkout applies them without a code.",
+    "saveBlocked": "Choose Automatic discount to save this offer."
+  },
+  "discountType": {
+    "label": "Discount type",
+    "percentage": "Percentage",
+    "amount": "Fixed amount off each item"
+  },
+  "packs": {
+    "heading": "Packs",
+    "quantity": "Quantity",
+    "label": "Pack label (optional)",
+    "singleLabel": "Buy 1 label (optional)",
+    "percent": "Percent off",
+    "amount": "Amount off each",
+    "amountCurrency": "Off each ({{currency}})",
+    "add": "Add pack",
+    "name": "Buy {{quantity}}",
+    "unnamed": "Pack {{number}}",
+    "remove": "Remove {{pack}}",
+    "free": {
+      "one": "Buy {{quantity}} makes {{product}} free.",
+      "other": "Buy {{quantity}} makes {{count}} products free, including {{product}}."
+    },
+    "freeHeading": "Some products would be free",
+    "explain": "Each item gets the discount for the highest quantity reached. Add a label like “Most popular” to any pack.",
+    "lower": "A larger pack gives a smaller discount per item. Check the discounts before saving."
+  },
+  "preselect": {
+    "label": "Preselected pack",
+    "details": "Only themes that support preselection use this pack.",
+    "none": "None"
+  },
+  "count": {
+    "label": "Count toward a pack",
+    "variant": {
+      "label": "Each variant on its own",
+      "details": "3 of one size make a 3-pack."
+    },
+    "product": {
+      "label": "A product's variants together",
+      "details": "Sizes and colors of one product count together."
+    },
+    "offer": {
+      "label": "Everything in this offer together",
+      "details": "Any mix of the products below counts together."
+    }
+  },
+  "include": {
+    "heading": "Applies to",
+    "covers": {
+      "one": "1 product gets this discount.",
+      "other": "{{count}} products get this discount."
+    },
+    "coversAtLeast": "At least {{count}} products get this discount.",
+    "description": "Choose products or include every product in a collection.",
+    "coversNone": "No products get this discount. Every product it includes is also excluded.",
+    "coversNoneEmpty": "No products get this discount. Its collections have no products yet."
+  },
+  "exclude": {
+    "heading": "Excluded",
+    "add": "Add exclusions",
+    "description": "These products and collections never get this discount."
+  },
+  "collections": {
+    "label": "Collections",
+    "choose": "Select collections"
+  },
+  "products": {
+    "label": "Products",
+    "choose": "Select products"
+  },
+  "remove": "Remove {{title}}",
+  "preview": {
+    "heading": "Preview",
+    "loading": "Loading preview",
+    "noProduct": "Select a product or collection to preview prices.",
+    "noPacks": "Add a pack to preview prices.",
+    "intro": "{{product}} at {{price}} each, before tax and other discounts."
+  },
+  "prices": {
+    "pack": "Pack",
+    "packName": "Buy {{quantity}}",
+    "each": "Each",
+    "total": "Total",
+    "saving": "Saves",
+    "savingPercent": "{{amount}} ({{percent}}%)",
+    "savingEach": "{{amount}} ({{each}} each)",
+    "preselected": "Preselected",
+    "popular": "Most popular",
+    "noSaving": "None"
+  },
+  "overlap": {
+    "heading": "Other offers cover some of these products",
+    "offer": "{{offer}} also covers {{products}}.",
+    "productsMore": {
+      "one": "{{titles}} and 1 more",
+      "other": "{{titles}} and {{count}} more"
+    },
+    "body": "Product pages show the newest offer, but checkout gives whichever discount is bigger, so the price can change at checkout.",
+    "exclude": "Remove them from this offer",
+    "removed": {
+      "one": "Removed 1 product from this offer. Save to keep the change.",
+      "other": "Removed {{count}} products from this offer. Save to keep the change."
+    }
+  },
+  "sync": {
+    "heading": "Product pages may show old offers",
+    "body": "Shopify didn't save the offer list that product pages read. Reload this page to try again."
+  },
+  "errors": {
+    "summary": "Fix the errors in this offer, then save.",
+    "packLabel": "Use one line with up to 40 characters.",
+    "packQuantity": "Enter a whole number, 2 or more.",
+    "packPercent": "Enter a whole number from 1 to 99.",
+    "wholeAmount": "Enter a whole amount above 0.",
+    "currency": "Shopify couldn’t confirm your store currency. Reopen the offer and try again.",
+    "packAmount": "Enter an amount above 0, such as 2.50.",
+    "packRepeated": "Another pack has this quantity.",
+    "noPacks": "Add at least one pack.",
+    "noTargets": "Select at least one collection or product.",
+    "tooManyCollections": "Select 100 collections or fewer.",
+    "tooLarge": "This offer lists too many products. Use a collection instead."
+  },
+  "includeCollections": {
+    "choose": "Select included collections"
+  },
+  "includeProducts": {
+    "choose": "Select included products"
+  },
+  "excludeCollections": {
+    "choose": "Select excluded collections"
+  },
+  "excludeProducts": {
+    "choose": "Select excluded products"
+  },
+  "loadError": "Offer settings didn’t load",
+  "loadHelp": "Reload the settings before saving. Your saved offer hasn’t changed.",
+  "retry": "Try again",
+  "pickerError": "Shopify couldn’t open the picker. Try selecting products or collections again.",
+  "saveError": "Shopify couldn’t save the offer. Your changes are still here. Try saving again.",
+  "coverageError": "We couldn’t check product coverage. Review your selections before saving.",
+  "hiddenCollections": "Some collections aren’t published to the Online Store. Publish them or choose different collections. Checkout still uses their membership.",
+  "coverageLimit": "The check reached 2,000 products. Some overlaps or free items may be missing.",
+  "more": "Show {{count}} more",
+  "fewer": "Show fewer"
+}

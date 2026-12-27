@@ -1,0 +1,282 @@
+{%- comment -%}
+  Renders the trust signals set to one place, by the same rules as signalsFor in shared/trustSignals.ts and
+  storeValuesFor in shared/trustSignalValues.ts: set to the place, for the shopper's country, running now, in their
+  language where translated, and with every store value they use. A signal that uses a value the shopper doesn't have
+  is left out. Renders nothing when no signal shows, except a hint in the theme editor. See docs/trust-signals.md.
+
+  Accepts:
+  - place: {String} product, collection, cart or home (required)
+  - layout: {String} list, row or grid
+  - icons: {String} plain, circle or hidden
+  - details: {String} beside, below or hidden
+  - icon_size: {Number} Icon width and height in pixels
+{%- endcomment -%}
+{%- liquid
+  assign list = shop.metafields['$app'].trust_signals.value
+  assign country = localization.country.iso_code
+  assign locale = request.locale.iso_code
+  assign now = 'now' | date: '%s' | plus: 0
+
+  assign free_shipping = shop.metafields['$app']['storefront-rewards'].value.freeShipping
+  capture amount
+    render 'trust-minimum', free_shipping: free_shipping, country: country, now: now
+  endcapture
+  assign free_shipping_minimum = amount | strip_html | strip
+
+  assign return_days = ''
+  assign facts = shop.metafields['$app'].store_facts.value
+  if facts.version == 1 and facts.returns.window == 'days' and facts.returns.countries contains country
+    assign return_days = facts.returns.days | append: ''
+  endif
+
+  assign root = routes.root_url
+  if root == '/'
+    assign root = ''
+  endif
+
+  assign vacation = shop.metafields['$app'].vacation.value
+  assign today = 'now' | date: '%Y-%m-%d'
+  assign away = false
+  if vacation.version == 1 and vacation.startsOn <= today and today <= vacation.endsOn
+    assign away = true
+  endif
+  assign variant = product.selected_or_first_available_variant
+  assign variant_id = variant.id | append: ''
+  assign calendar_checked = false
+    assign shown = 0
+-%}
+{%- capture items -%}
+  {%- if list.version == 1 -%}
+    {%- for signal in list.signals -%}
+      {%- liquid
+        unless signal.enabled and signal.places contains place
+          continue
+        endunless
+        if signal.countries.size > 0
+          unless signal.countries contains country
+            continue
+          endunless
+        endif
+        if signal.startsAt
+          assign starts = signal.startsAt | date: '%s' | plus: 0
+          if starts > now
+            continue
+          endif
+        endif
+        if signal.endsAt
+          assign ends = signal.endsAt | date: '%s' | plus: 0
+          if ends <= now
+            continue
+          endif
+        endif
+
+        # A translation shows only while it's current: made from the default language's sentence and detail as
+        # they are now.
+        assign text = signal.text
+        assign detail = signal.detail
+        assign translation = signal.translations[locale]
+        unless translation and translation.sourceText == signal.text and translation.sourceDetail == signal.detail
+          assign language = locale | split: '-' | first
+          assign translation = signal.translations[language]
+        endunless
+        if translation and translation.sourceText == signal.text and translation.sourceDetail == signal.detail
+          assign text = translation.text | default: signal.text
+          assign detail = translation.detail | default: signal.detail
+        endif
+        assign kind = signal.kind | default: 'custom'
+        assign kinds = '|shipping-and-arrival|ship-from|local-delivery|pickup|returns|free-shipping|secure-checkout|payment-methods|guarantee|custom|'
+        assign marker = '|' | append: kind | append: '|'
+        unless kinds contains marker
+          continue
+        endunless
+        assign both = text | append: detail
+        assign dynamic = false
+        if kind == 'shipping-and-arrival' or kind == 'ship-from' or kind == 'local-delivery' or kind == 'pickup' or both contains 'mk.ship_day' or both contains 'mk.arrival_range' or both contains 'mk.cutoff_countdown' or both contains 'mk.pickup_' or both contains 'mk.origin'
+          assign dynamic = true
+          unless place == 'product' and variant.available and variant.requires_shipping
+            continue
+          endunless
+          if variant.inventory_management and variant.inventory_policy == 'continue' and variant.inventory_quantity <= 0
+            continue
+          endif
+        endif
+        if kind == 'payment-methods' and shop.enabled_payment_types.size == 0
+          continue
+        endif
+        assign href = signal.link
+        if kind == 'local-delivery' and href == blank
+          continue
+        endif
+        if kind == 'local-delivery' and href == '/policies/shipping-policy'
+          if shop.shipping_policy.body == blank or shop.shipping_policy.url == blank
+            continue
+          endif
+          assign href = shop.shipping_policy.url
+          assign prefix = href | slice: 0, root.size
+          if root != '' and prefix == root
+            assign href = href | remove_first: root
+          endif
+        endif
+        assign origin = ''
+        assign dates = nil
+        assign pickup = nil
+        assign pickup_time = ''
+        assign override = false
+        if dynamic
+          if away and vacation.orders == 'pause'
+            if kind != 'shipping-and-arrival'
+              continue
+            endif
+            assign reopen = vacation.endsOn | date: '%s' | plus: 129600 | date: '%b %-d'
+            assign text = 'trust_signals.reopens' | t: day: reopen
+            assign detail = ''
+            assign override = true
+          elsif kind == 'pickup' or both contains 'mk.pickup_'
+            assign pickup_known = false
+            assign choices = 0
+            for option in variant.store_availabilities
+              assign key = option.location.id | append: ''
+              unless signal.pickupLocation == blank or signal.pickupLocation == key
+                continue
+              endunless
+              if option.pick_up_enabled
+                assign pickup_known = true
+                if option.available and option.location.name != blank
+                  assign choices = choices | plus: 1
+                  assign pickup = option
+                endif
+              endif
+            endfor
+            if choices > 1 or variant.store_availabilities.size > 50
+              continue
+            endif
+            if pickup == nil
+              if pickup_known and signal.pickupUnavailable and kind == 'pickup'
+                assign text = 'trust_signals.pickup_unavailable' | t
+                assign detail = ''
+                assign override = true
+              else
+                continue
+              endif
+            else
+              assign pickup_time = pickup.pick_up_time
+              if away
+                assign resume = vacation.shipsOn | date: '%b %-d'
+                assign pickup_time = 'trust_signals.pickup_after' | t: day: resume
+              endif
+            endif
+          elsif kind != 'local-delivery'
+            assign found = 0
+            for assignment in signal.origins
+              if assignment.variants contains variant_id
+                assign found = found | plus: 1
+                assign selected = assignment
+              endif
+            endfor
+            if found != 1
+              continue
+            endif
+            for option in variant.store_availabilities
+              assign key = option.location.id | append: ''
+              # Routing is the merchant's exact variant assignment. Read only a public label here.
+              if key == selected.location
+                assign address = option.location.address
+                if selected.display == 'name'
+                  assign origin = option.location.name
+                elsif address.city != blank
+                  assign origin = address.city
+                  if selected.display == 'region' and address.province_code != blank
+                    assign origin = origin | append: ', ' | append: address.province_code
+                  endif
+                endif
+                break
+              endif
+            endfor
+            if origin == blank and kind == 'ship-from'
+              continue
+            endif
+            unless calendar_checked
+              capture calendar
+                render 'trust-calendar', facts: facts, vacation: vacation, country: country
+              endcapture
+              assign calendar_checked = true
+            endunless
+            assign dates = calendar | strip_html | strip | split: '|'
+            if dates[1] == blank and dates[0] and dates[0] != blank and signal.dispatchOnly and text contains 'mk.arrival_range'
+              assign text = 'trust_signals.dispatch' | t: day: dates[0]
+              assign detail = ''
+              assign override = true
+            endif
+          endif
+        endif
+        unless override
+          capture sentence_value
+            render 'trust-message', words: text, variant: variant, dates: dates, origin: origin, pickup: pickup, pickup_time: pickup_time, returns: return_days, minimum: free_shipping_minimum
+          endcapture
+          assign text = sentence_value | strip_html | strip | url_decode | strip
+          if text == blank
+            continue
+          endif
+          if detail != blank
+            capture detail_value
+              render 'trust-message', words: detail, variant: variant, dates: dates, origin: origin, pickup: pickup, pickup_time: pickup_time, returns: return_days, minimum: free_shipping_minimum
+            endcapture
+            assign detail = detail_value | strip_html | strip | url_decode | strip
+            if detail == blank and signal.hideMissingDetail != true
+              continue
+            endif
+          endif
+          if signal.autoCountdown and dates[2] and dates[2] != blank
+            unless both contains 'mk.cutoff_countdown'
+              assign detail = 'trust_signals.countdown' | t: time: dates[2]
+            endunless
+          endif
+          if signal.showOrigin and origin != blank
+            if detail != blank
+              assign detail = detail | append: ', '
+            endif
+            assign detail = detail | append: origin
+          endif
+        endunless
+        assign first = href | slice: 0
+        if first == '/'
+          assign href = root | append: href
+        endif
+      -%}
+      {%- render 'trust-signal-row',
+        signal: signal,
+        kind: kind,
+        text: text,
+        detail: detail,
+        details: details,
+        href: href,
+        dates: dates,
+        dynamic: dynamic,
+        both: both,
+        icons: icons,
+        icon_size: icon_size,
+        pickup: pickup,
+        pickup_time: pickup_time,
+        variant: variant
+      -%}
+      {%- assign shown = shown | plus: 1 -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endcapture -%}
+{%- if shown > 0 -%}
+  {%- liquid
+    assign columns = shown
+    if columns > 4
+      assign columns = 4
+    endif
+  -%}
+  <ul
+    class="mk-trust mk-trust--{{ layout | default: 'list' }} mk-trust--icons-{{ icons | default: 'plain' }} mk-trust--details-{{ details | default: 'beside' }}"
+    role="list"
+    style="--mk-count: {{ shown }}; --mk-default-columns: {{ columns }}; --mk-default-icon: {{ icon_size | default: 16 }}px;"
+  >
+    {{- items -}}
+  </ul>
+{%- elsif request.design_mode -%}
+  <p class="mk-trust__hint">{{ 'trust_signals.none_here' | t }}</p>
+{%- endif -%}

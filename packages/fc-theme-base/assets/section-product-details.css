@@ -1,0 +1,389 @@
+/* Product details, drawn to the Pen's Product Page. From 750px every part shows, one under another, its name as
+   its heading and its content under that. On phones Overview shows and the other parts are rows in one list, each
+   opening its content in a sheet from the bottom, like quick add. A part's content is styled for phones first, since
+   on phones it only ever shows in the sheet. */
+.product-details { display: block; }
+/* Links to the parts, here, in the buy bar and on the rating, scroll there smoothly rather than jump, unless the
+   shopper asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-product-section]) { scroll-behavior: smooth; }
+}
+.product-details__nav { display: none; }
+.product-details__parts { padding-bottom: 3.2rem; }
+
+.product-details__body { display: none; flex-direction: column; gap: 1.6rem; }
+.product-details__part--intro { padding-top: 3.2rem; }
+.product-details__part--intro > .product-details__body { display: flex; padding-bottom: 3.2rem; }
+.product-details__heading { margin: 0; color: var(--foreground); font-size: var(--text-2xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.product-details__content { display: flex; flex-direction: column; gap: 2.4rem; }
+
+/* The phone rows: one list under Overview, each a part's name and a chevron. */
+.product-details__row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  width: 100%;
+  padding: 1.8rem 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+/* A rule separates the rows, with none above the first or below the last. The store wraps each part in its block's
+   div, so a part is found as a child of the list or inside one. */
+.product-details__parts > :is(.product-details__part:has(> .product-details__row), :has(> .product-details__part > .product-details__row)) ~ * .product-details__row {
+  border-top: 0.1rem solid var(--border);
+}
+.product-details__row:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.product-details__row-label { flex: 1; font-size: var(--text-base); font-weight: 600; line-height: 1.3; }
+.product-details__row > .ui-icon { flex: none; color: var(--muted-foreground); }
+.product-details__row-rating { display: inline-flex; gap: 0.8rem; align-items: center; color: var(--muted-foreground); font-size: var(--text-sm); }
+
+/* The sheet a phone row opens: a handle, the part's heading beside Close, then its content, which scrolls. */
+html:has(.product-details__sheet[open]) { overflow: hidden; }
+.product-details__sheet {
+  width: 100%;
+  max-width: none;
+  max-height: 90dvh;
+  margin: auto 0 0;
+  padding: 3rem 1.6rem 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 2rem 2rem 0 0;
+  background: var(--background);
+  color: var(--foreground);
+}
+.product-details__sheet[open] { display: flex; flex-direction: column; gap: 1.8rem; }
+.product-details__sheet::backdrop { background: rgb(16 16 18 / 0.6); }
+.product-details__sheet::before {
+  position: absolute;
+  top: 0.8rem;
+  left: 50%;
+  width: 3.6rem;
+  height: 0.4rem;
+  border-radius: 0.2rem;
+  background: var(--input);
+  content: '';
+  translate: -50% 0;
+}
+.product-details__sheet-header { display: flex; gap: 1.6rem; align-items: center; justify-content: space-between; }
+.product-details__sheet-title { margin: 0; font-size: var(--text-xl); font-weight: 700; line-height: 1.3; letter-spacing: 0; }
+.product-details__sheet-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--muted);
+  color: var(--foreground);
+  cursor: pointer;
+}
+.product-details__sheet-close:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.product-details__sheet-body { margin-inline: -1.6rem; padding: 0 1.6rem 2.8rem; overflow-y: auto; overscroll-behavior: contain; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .product-details__sheet[open] { animation: product-details-sheet-in 0.25s cubic-bezier(0.2, 0, 0, 1); }
+  .product-details__sheet[open]::backdrop { animation: product-details-fade-in 0.25s ease-out; }
+}
+@keyframes product-details-sheet-in { from { translate: 0 100%; } }
+@keyframes product-details-fade-in { from { opacity: 0; } }
+
+/* Overview: the description, every paragraph the same size, then the features. */
+/* A custom part's text reads as the description does. */
+.product-overview__text,
+.product-custom__text { display: flex; flex-direction: column; gap: 1.6rem; color: var(--foreground); font-size: var(--text-base); line-height: 1.6; }
+.product-overview__text > *,
+.product-custom__text > * { margin: 0; }
+.product-overview__features { display: flex; flex-direction: column; gap: 1.4rem; padding-top: 0.8rem; }
+.product-overview__feature { display: flex; gap: 1.4rem; align-items: center; }
+.product-overview__feature-photo { flex: 0 0 5.6rem; height: 5.6rem; overflow: hidden; border-radius: 1rem; background: var(--muted); }
+.product-overview__feature-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.product-overview__feature-text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.product-overview__feature-heading { margin: 0; font-size: var(--text-lg); font-weight: 600; line-height: 1.35; letter-spacing: 0; }
+.product-overview__feature-detail { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.45; }
+
+/* Specifications: a table, a label and value per row with every other row shaded, then Pairs with as cards. */
+.product-specs { width: 100%; border-collapse: collapse; font-size: var(--text-base); line-height: 1.5; }
+.product-specs th,
+.product-specs td { box-sizing: border-box; padding: 1.2rem; text-align: start; vertical-align: baseline; }
+.product-specs th { width: 12.8rem; color: var(--foreground); font-weight: 600; }
+.product-specs td { color: var(--foreground); }
+/* Stripes skip a hidden row, such as Weight for a variant with none. */
+.product-specs__row:nth-child(odd of :not([hidden])) > * { background: var(--muted); }
+.product-specs__row > :first-child { border-radius: 0.8rem 0 0 0.8rem; }
+.product-specs__row > :last-child { border-radius: 0 0.8rem 0.8rem 0; }
+.product-specs__value { display: flex; flex-wrap: wrap; gap: 0.8rem 1.6rem; align-items: center; justify-content: space-between; }
+
+/* Care: the symbols three to a row on phones, then the note. */
+.product-care { display: flex; flex-direction: column; gap: 1.6rem; }
+.product-care__symbols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; margin: 0; }
+.product-care__symbol { display: flex; }
+.product-care__symbol .ui-care-symbol { gap: 1rem; min-height: 11.2rem; padding: 1.8rem 0.8rem 1.4rem; font-size: var(--text-sm); }
+.product-care__symbol .ui-care-symbol__glyph { width: 3.6rem; height: 3.6rem; }
+.product-care__note { max-width: 72rem; margin: 0; color: var(--foreground); font-size: var(--text-base); line-height: 1.6; }
+
+/* Reviews, drawn to the Pen's Product Page: one column at the text's width. The summary, then filter chips, sort and
+   the reviews. Phones leave out the star bars and stretch the buttons across the sheet. */
+.product-reviews { display: flex; flex-direction: column; gap: 2rem; color: var(--foreground); letter-spacing: 0; }
+.product-reviews[aria-busy='true'] .product-reviews__list { opacity: 0.5; }
+.review-summary__score { display: flex; flex-direction: column; gap: 2rem; }
+.review-summary__distribution { display: none; flex-direction: column; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
+.review-summary__row { display: grid; grid-template-columns: 2.8rem minmax(0, 1fr) 3.2rem; gap: 1rem; align-items: center; font-size: var(--text-sm); line-height: 1.3; }
+.review-summary__stars { display: inline-flex; gap: 0.3rem; align-items: center; }
+.review-summary__stars .ui-icon { fill: currentColor; stroke: none; }
+.review-summary__track { height: 0.8rem; overflow: hidden; border-radius: 99rem; background: var(--muted); }
+.review-summary__fill { display: block; width: var(--share); height: 100%; border-radius: 99rem; background: var(--foreground); }
+.review-summary__fill[data-some] { min-width: 0.4rem; }
+.review-summary__count { color: var(--muted-foreground); text-align: end; }
+.review-summary .ui-button { border-color: var(--foreground); }
+
+.product-reviews__body { display: flex; flex-direction: column; gap: 2rem; min-width: 0; }
+.review-toolbar { display: flex; flex-wrap: wrap; gap: var(--spacing-3); align-items: center; justify-content: space-between; }
+.review-toolbar__filters { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+.review-toolbar__sort { width: auto; }
+.product-reviews__status:empty { display: none; }
+/* No matches or a failed load takes the list's place. */
+.product-reviews__status { margin: 0; padding-block: 2.8rem; color: var(--muted-foreground); font-size: var(--text-base); }
+.product-reviews__list { display: flex; flex-direction: column; gap: 2rem; }
+.product-reviews__more { padding-inline: 2rem; border-color: var(--foreground); }
+.product-reviews__more[hidden] { display: none; }
+
+.product-reviews__empty { display: flex; flex-direction: column; gap: 1.4rem; align-items: flex-start; }
+.product-reviews__empty-text { margin: 0; color: var(--muted-foreground); font-size: var(--text-base); line-height: 1.6; }
+.product-reviews__empty .ui-button { min-width: 24rem; margin-top: 1rem; border-color: var(--foreground); }
+
+/* A review, in one column: the name, Verified purchase and date, then the review. A rule separates the reviews, with
+   none above the first. On phones Verified purchase sits under the name. */
+.review-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  align-items: flex-start;
+  padding-block: 2rem 0.4rem;
+  border-top: 0.1rem solid var(--border);
+}
+.review-card:first-child { border-top: 0; }
+.review-card [hidden] { display: none; }
+.review-card__head { display: flex; gap: 1.2rem; align-items: flex-start; justify-content: space-between; align-self: stretch; }
+.review-card__reviewer { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; min-width: 0; }
+.review-card__name { font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+.review-card__verified { display: inline-flex; gap: 0.6rem; align-items: center; color: #008236; /* green-700 */ font-size: var(--text-xs); font-weight: 500; }
+.review-card__date { flex: none; color: var(--muted-foreground); font-size: var(--text-xs); }
+.review-card__stars { display: flex; padding-top: 0.6rem; }
+.review-card__title { margin: 0; font-family: var(--font-heading-family); font-size: var(--text-base); font-weight: 600; line-height: 1.35; letter-spacing: 0; }
+.review-card__body { align-self: stretch; margin: 0; font-size: 1.5rem; line-height: 1.6; white-space: pre-line; }
+.review-card__body:not([data-expanded]) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.review-card__body:focus { outline: none; }
+.review-card__more { padding: 0; border: 0; background: none; color: var(--foreground); font: inherit; font-size: var(--text-sm); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.review-card__bought { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; margin: 0; font-size: var(--text-xs); }
+.review-card__option { display: flex; gap: 0.6rem; }
+.review-card__option dt { color: var(--muted-foreground); }
+.review-card__option dd { margin: 0; font-weight: 600; }
+.review-card__photos { display: flex; flex-wrap: wrap; gap: 0.8rem; padding-top: 0.4rem; }
+.review-card__photo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 7.2rem;
+  height: 7.2rem;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--muted);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: 600;
+  cursor: pointer;
+}
+.review-card__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+:is(.review-card__photo, .review-card__more):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.review-card__helpful { gap: 0.6rem; margin-top: 0.6rem; }
+.review-card__helpful:disabled { cursor: default; }
+.review-card__reply { display: flex; flex-direction: column; gap: 0.6rem; align-self: stretch; padding: 1.6rem; border-radius: 1rem; background: var(--muted); }
+.review-card__reply-from { margin: 0; font-size: var(--text-sm); font-weight: 600; }
+.review-card__reply-body { margin: 0; font-size: var(--text-sm); line-height: 1.6; white-space: pre-line; }
+
+/* The photo viewer's caption: the review's stars, name and Verified purchase over its title, or its text without one,
+   cut to two lines. Phones line it up on the left. */
+.review-caption { display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; max-width: 64rem; color: #fff; text-align: start; }
+.review-caption__who { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; justify-content: flex-start; }
+.review-caption .ui-rating__star { color: rgb(255 255 255 / 0.3); }
+.review-caption .ui-rating__star .ui-icon + .ui-icon { color: #fff; }
+.review-caption__name { font-size: var(--text-sm); font-weight: 600; }
+.review-caption__verified { display: inline-flex; gap: 0.4rem; align-items: center; color: #05df72; /* green-400 */ font-size: var(--text-xs); font-weight: 500; }
+.review-caption__text {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: rgb(255 255 255 / 0.9);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.review-caption__text[data-body] { font-weight: 400; }
+
+/* Questions: the questions, then a box that asks Can't find your answer? beside Ask a question. */
+.product-questions { display: flex; flex-direction: column; gap: 2.4rem; }
+/* A rule separates the questions, with none below the last. */
+.product-questions__list > .ui-faq-item:last-child { border-bottom: 0; }
+.product-questions__ask { display: flex; flex-direction: column; gap: 1.6rem; padding: 2rem; border-radius: 1.2rem; background: var(--muted); }
+.product-questions__ask-text { display: flex; flex-direction: column; gap: 0.4rem; }
+.product-questions__ask-title { margin: 0; color: var(--foreground); font-size: var(--text-base); font-weight: 600; line-height: 1.4; }
+.product-questions__text { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.45; }
+.product-questions__ask .ui-button { width: 100%; }
+
+/* Related guides: a row per article, its photo beside its title and date. The space between rows sits outside the
+   links, so only the rows themselves are clickable. */
+.product-guides { display: flex; flex-direction: column; gap: 3.2rem; margin: 0; }
+.product-guides__guide {
+  display: flex;
+  gap: 1.6rem;
+  align-items: center;
+  color: var(--foreground);
+  text-decoration: none;
+}
+/* Like the product and article cards, the title underlines only under the pointer, though the whole row is the link.
+   The title box hugs its text, so the space beside it doesn't count. */
+.product-guides__title:hover { text-decoration: underline; }
+.product-guides__guide:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.product-guides__photo { flex: none; width: 9.6rem; height: 7.2rem; overflow: hidden; border-radius: 1rem; background: var(--muted); }
+.product-guides__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.product-guides__text { display: flex; flex: 1; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.product-guides__title { align-self: flex-start; font-size: var(--text-lg); font-weight: 600; line-height: 1.35; }
+.product-guides__excerpt { display: none; }
+.product-guides__date { color: var(--muted-foreground); font-size: var(--text-sm); }
+.product-guides__guide > .ui-icon { display: none; flex: none; color: var(--muted-foreground); }
+
+/* Disclosures: one accordion (ui-accordion) between rules. Closed, the summary names every disclosure, one per line on
+   phones. Open, it keeps only the first name, in bold, over that one's text; each other one follows under its own
+   symbol and bold name. A symbol and the chevron sit on the first line, which is --spacing-6 tall. */
+.product-disclosures {
+  border-block: 0.1rem solid var(--border);
+  color: var(--foreground);
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+}
+.product-disclosures > .ui-accordion__summary { align-items: flex-start; padding-block: var(--spacing-4); }
+.product-disclosures > .ui-accordion__summary .ui-accordion__icon { align-items: center; height: var(--spacing-6); }
+.product-disclosures > .ui-accordion__content { padding-bottom: var(--spacing-5); }
+.product-disclosures__names { display: flex; flex: 1; flex-direction: column; gap: var(--spacing-2); min-width: 0; overflow-wrap: anywhere; }
+.product-disclosures[open]:not([data-closing]) .product-disclosures__names > :not(:first-child) { display: none; }
+.product-disclosures[open]:not([data-closing]) .product-disclosures__names > :first-child,
+.product-disclosures__item > .product-disclosures__name { font-weight: var(--font-weight-semibold); }
+.product-disclosures__name { display: flex; gap: var(--spacing-2); align-items: flex-start; }
+.product-disclosures__symbol { flex: none; width: auto; height: var(--spacing-4); margin-block: var(--spacing-1); }
+.product-disclosures__items { display: flex; flex-direction: column; gap: var(--spacing-5); }
+.product-disclosures__item { display: flex; flex-direction: column; gap: var(--spacing-1-5); max-width: 72rem; }
+.product-disclosures__text { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.product-disclosures__text > * { margin: 0; }
+
+/* From tablets up every part shows, one under another, separated by space. The section nav has one rule, under its
+   links. */
+@media screen and (min-width: 750px) {
+  .product-details__nav { display: block; border-bottom: 0.1rem solid var(--border); }
+  .product-details__links { display: flex; gap: 3.6rem; margin-block: 0; }
+  .product-details__link {
+    display: flex;
+    align-items: center;
+    height: 5.6rem;
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    transition: color var(--default-transition-duration) var(--ease-out);
+  }
+  .product-details__link:is(:hover, :focus-visible) { color: var(--foreground); }
+
+  .product-details__parts { padding-bottom: 0; }
+  .product-details__row { display: none; }
+  .product-details__part--intro { padding-top: 0; }
+  .product-details__body,
+  .product-details__part--intro > .product-details__body { display: flex; gap: 4rem; padding-block: 6.4rem; }
+  .product-details__heading { font-size: var(--text-3xl); }
+  .product-details__content { gap: 4rem; }
+
+  .product-overview__text,
+  .product-custom__text { max-width: 72rem; }
+  .product-overview__features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.4rem; padding-top: 0; }
+  .product-overview__feature { flex-direction: column; gap: 1.4rem; align-items: stretch; }
+  .product-overview__feature-photo { flex: none; height: 24rem; border-radius: 1.4rem; }
+  .product-overview__feature-text { gap: 1.4rem; }
+  .product-overview__feature-detail { line-height: 1.55; }
+  /* Without a photo for every feature, they're all text. */
+  .product-overview__features--text .product-overview__feature-text { gap: 0.8rem; }
+
+  .product-specs th,
+  .product-specs td { padding: 1.4rem 1.6rem; }
+  .product-specs th { width: 22.4rem; }
+
+  .product-care { gap: 4rem; }
+  .product-care__symbols { display: flex; flex-wrap: wrap; gap: 1.2rem; }
+  .product-care__symbol { width: 11.6rem; }
+  .product-care__symbol .ui-care-symbol { height: 12rem; min-height: 0; }
+  .product-care__symbol .ui-care-symbol__glyph { width: 4rem; height: 4rem; }
+
+  /* Reviews: the score and Write a review in a column beside the star bars, then the reviews, all at the text's
+     width. Verified purchase sits beside the name. */
+  .product-reviews { gap: 4rem; max-width: 72rem; }
+  .review-summary { display: grid; grid-template-columns: 24rem minmax(0, 1fr); gap: 4.8rem; align-items: start; }
+  .review-summary__score { gap: 1.8rem; }
+  .review-summary__distribution { display: flex; }
+  .product-reviews__body,
+  .product-reviews__list { gap: 2.4rem; }
+  .product-reviews__more { align-self: flex-start; }
+  .review-card { gap: 1rem; padding-top: 2.8rem; }
+  .review-card__head { align-items: center; margin-bottom: 0.2rem; }
+  .review-card__reviewer { flex-direction: row; flex-wrap: wrap; gap: 0.4rem 1.2rem; align-items: center; }
+  .review-card__stars { padding-top: 0; }
+  .review-card__title { font-size: var(--text-lg); }
+  .review-card__body { font-size: var(--text-base); }
+  .review-card__photo { width: 8.8rem; height: 8.8rem; }
+  .review-caption { align-items: center; text-align: center; }
+  .review-caption__who { justify-content: center; }
+
+  .product-questions { gap: 4rem; }
+  .product-questions .ui-faq-item__answer { max-width: 72rem; }
+  .product-questions__ask { flex-direction: row; gap: 2.4rem; align-items: center; padding: 2rem 2.4rem; }
+  .product-questions__ask-text { flex: 1; }
+  .product-questions__ask .ui-button { flex: none; width: auto; }
+
+  .product-guides { gap: 4rem; }
+  .product-guides__guide { gap: 2.4rem; }
+  .product-guides__photo { width: 16rem; height: 10rem; border-radius: 1.2rem; }
+  .product-guides__text { gap: 0.8rem; }
+  .product-guides__excerpt {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .product-guides__guide > .ui-icon { display: block; }
+
+  /* Disclosures: the closed summary's names share a line, wrapping as they need. */
+  .product-disclosures__names { flex-flow: row wrap; column-gap: var(--spacing-6); }
+}
+
+/* Desktop: roomier parts, features four to a row and wider labels. */
+@media screen and (min-width: 990px) {
+  .product-details__body,
+  .product-details__part--intro > .product-details__body { padding-block: 8rem; }
+  .product-overview__features { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .product-overview__feature-photo { height: 22rem; }
+  .product-specs th { width: 30.4rem; }
+  .product-care__symbol { width: 13.2rem; }
+  .product-guides__photo { width: 20rem; height: 12.5rem; }
+}

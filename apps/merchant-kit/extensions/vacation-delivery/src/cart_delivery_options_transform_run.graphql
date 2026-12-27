@@ -1,0 +1,30 @@
+query CartInput {
+  cart {
+    deliveryGroups {
+      cartLines {
+        merchandise {
+          __typename
+          ... on ProductVariant {
+            requiresShipping
+          }
+        }
+      }
+      deliveryOptions {
+        handle
+        title
+        deliveryMethodType
+      }
+    }
+  }
+  shop {
+    localTime {
+      date
+    }
+    storeFacts: metafield(namespace: "$app", key: "store_facts") {
+      jsonValue
+    }
+    vacation: metafield(namespace: "$app", key: "vacation") {
+      jsonValue
+    }
+  }
+}

@@ -44,20 +44,9 @@
   padding: 1rem;
 }
 
-.localization-form__currency {
-  opacity: 0;
-  transition: opacity 0.15s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  white-space: nowrap;
-  padding-right: 1.7rem;
-}
-
 @media screen and (max-width: 749px) {
   .localization-form .button {
     word-break: break-all;
-  }
-
-  .localization-form__currency {
-    opacity: 1;
   }
 }
 
@@ -118,7 +107,7 @@
   display: flex;
   height: 4rem;
   padding: 0 1.5rem 0 1.5rem;
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   background-color: transparent;
 }
 
@@ -141,7 +130,7 @@
 .disclosure__list {
   position: relative;
   overflow-y: auto;
-  font-size: 1.4rem;
+  font-size: var(--text-sm);
   padding-bottom: 0.5rem;
   padding-top: 0.5rem;
   scroll-padding: 0.5rem 0;
@@ -327,13 +316,6 @@
   margin-right: 0.2rem;
 }
 
-.disclosure__link:hover .localization-form__currency,
-.disclosure__link:focus-visible .localization-form__currency,
-.disclosure__link:focus .localization-form__currency {
-  display: inline-block;
-  opacity: 1;
-}
-
 .disclosure__button[aria-expanded='true'] .icon-caret {
   transform: rotate(180deg);
 }
@@ -345,7 +327,7 @@
 }
 
 .header-localization .disclosure .localization-form__select {
-  font-size: 1.5rem;
+  font-size: var(--text-base);
   letter-spacing: 0.06rem;
   height: auto;
   min-height: 4.4rem;
@@ -368,19 +350,6 @@
 }
 
 /* Header icons (desktop) */
-.desktop-localization-wrapper {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.desktop-localization-wrapper .localization-selector + .disclosure__list-wrapper {
-  animation: animateMenuOpen var(--duration-default) ease;
-}
-
-.desktop-localization-wrapper .localization-form:only-child {
-  padding: 0;
-}
 
 .header-localization:not(.menu-drawer__localization) {
   align-items: center;
@@ -451,11 +420,11 @@
   min-width: 200px;
 }
 
-.localization-form__select { font-size: 1.5rem; }
+.localization-form__select { font-size: var(--text-base); }
 .localization-form__select:focus-visible, .disclosure__link:focus-visible {
-  outline: 2px solid var(--ui-focus-outer);
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
-  box-shadow: 0 0 0 3px var(--ui-focus-inner);
+  box-shadow: 0 0 0 3px var(--background);
 }
 .localization-form__select:not(:disabled):active, .disclosure__link:active { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) {

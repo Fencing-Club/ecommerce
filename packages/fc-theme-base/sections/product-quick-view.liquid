@@ -1,0 +1,202 @@
+{%- comment -%}
+  Quick view's content for one product, fetched into the quick view dialog through the section rendering API
+  (`/products/<handle>?section_id=product-quick-view`). Pages never show this section on their own. On desktop it's
+  the photos beside the buy box; on phones it's the quick add sheet: a small photo, the options and Add to cart.
+  Every option starts on the first variant in stock, as in Dawn.
+{%- endcomment -%}
+{%- liquid
+  assign current = product.selected_or_first_available_variant
+  assign form_id = 'QuickViewForm-' | append: product.id
+  assign title_id = 'QuickViewTitle-' | append: product.id
+  assign images = product.media | where: 'media_type', 'image'
+  assign image_count = images.size
+  # Size guide goes to the product's size chart page, when the chart is complete.
+  assign size_chart = product.metafields.custom.size_chart.value
+  capture size_chart_ready
+    render 'size-chart-validity', chart: size_chart
+  endcapture
+  assign size_guide_url = ''
+  if size_chart_ready contains 'true'
+    assign size_guide_url = size_chart.system.url
+  endif
+  assign rating = product.metafields.reviews.rating.value
+  assign rating_count = product.metafields.reviews.rating_count.value
+  # The chosen size, which the stock line names when few are left.
+  assign chosen_size = ''
+  for option in product.options_with_values
+    assign option_handle = option.name | handle
+    if option_handle contains 'size'
+      assign chosen_size = current.options[forloop.index0]
+    endif
+  endfor
+
+  assign summary = product.metafields.custom.subtitle.value
+  if summary == blank
+    # Descriptions pasted from elsewhere often carry non-breaking spaces, which would leave wide gaps.
+    assign summary = product.description | strip_html | replace: '&nbsp;', ' ' | replace: ' ', ' ' | split: ' ' | join: ' ' | truncatewords: 22
+  endif
+
+  capture shipping_text
+    render 'cart-free-shipping'
+  endcapture
+  assign shipping = shipping_text | plus: 0
+-%}
+<div class="quick-view__content" data-quick-view-content data-title-id="{{ title_id }}">
+  {%- if image_count > 0 -%}
+    <photo-gallery class="quick-view__gallery" data-quick-view-gallery>
+      <div class="quick-view__photo">
+        {%- comment -%} Focusable, so keyboards can scroll the photos too. {%- endcomment -%}
+        <div
+          class="quick-view__track"
+          data-photo-track
+          role="group"
+          aria-label="{{ 'products.quick_view.photos' | t }}"
+          tabindex="0"
+        >
+          {%- for image in images -%}
+            <div class="quick-view__slide" data-media-id="{{ image.id }}">
+              {%- liquid
+                assign loading = 'lazy'
+                if forloop.first
+                  assign loading = 'eager'
+                endif
+              -%}
+              {{
+                image
+                | image_url: width: 900
+                | image_tag: loading: loading, widths: '420, 640, 900', sizes: '(min-width: 990px) 420px, 320px'
+              }}
+            </div>
+          {%- endfor -%}
+        </div>
+        <div class="quick-view__photo-top">{%- render 'ui-protection-badge', product: product -%}</div>
+        {%- if image_count > 1 -%}
+          <div class="quick-view__arrows">
+            <button type="button" class="quick-view__arrow" data-photo-step="-1" aria-label="{{ 'products.product.previous_photo' | t }}">
+              {%- render 'ui-icon', icon: 'chevron-left', size: 18 -%}
+            </button>
+            <button type="button" class="quick-view__arrow" data-photo-step="1" aria-label="{{ 'products.product.next_photo' | t }}">
+              {%- render 'ui-icon', icon: 'chevron-right', size: 18 -%}
+            </button>
+          </div>
+        {%- endif -%}
+      </div>
+      {%- if image_count > 1 -%}
+        <div class="quick-view__thumbs">
+          {%- for image in images -%}
+            <button
+              type="button"
+              class="quick-view__thumb"
+              data-photo-index="{{ forloop.index0 }}"
+              aria-label="{{ 'products.quick_view.show_photo' | t: index: forloop.index }}"
+              {% if forloop.first %}
+                aria-current="true"
+              {% endif %}
+            >
+              {{ image | image_url: width: 240 | image_tag: loading: 'lazy', alt: '', widths: '80, 160, 240', sizes: '80px' }}
+            </button>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    </photo-gallery>
+  {%- else -%}
+    <div class="quick-view__gallery">
+      {%- render 'ui-product-placeholder', class: 'ui-product-placeholder--gallery', icon_size: 48 -%}
+    </div>
+  {%- endif -%}
+
+  <div class="quick-view__details">
+    <div class="quick-view__head">
+      <span class="quick-view__head-photo">
+        {%- if product.featured_image -%}
+          {{ product.featured_image | image_url: width: 192 | image_tag: loading: 'lazy', alt: '', widths: '64, 128, 192', sizes: '64px' }}
+        {%- else -%}
+          {%- render 'ui-product-placeholder' -%}
+        {%- endif -%}
+      </span>
+      <div class="quick-view__title-block">
+        {%- render 'product-brand', vendor: product.vendor -%}
+        <h2 class="quick-view__title" id="{{ title_id }}">{{ product.title | escape }}</h2>
+        {%- if rating != blank -%}
+          <div class="quick-view__rating">
+            {%- assign reviews_url = product.url | append: '#product-reviews' -%}
+            {%- render 'ui-rating', rating: rating.rating, max: rating.scale_max, count: rating_count, url: reviews_url, size: 'md' -%}
+          </div>
+        {%- endif -%}
+        <div class="quick-view__price" data-quick-view-price>
+          {%- render 'ui-price',
+            price: current.price,
+            compare_at_price: current.compare_at_price,
+            unit_price: current.unit_price,
+            unit_price_measurement: current.unit_price_measurement,
+            trim: true
+          -%}
+        </div>
+        <div class="quick-view__head-badge">{%- render 'ui-protection-badge', product: product -%}</div>
+      </div>
+    </div>
+    {%- if summary != blank -%}
+      <p class="quick-view__summary">{{ summary | escape }}</p>
+    {%- endif -%}
+
+    <product-options class="quick-view__buy" data-section="product-quick-view" data-url="{{ product.url }}">
+      {%- unless product.has_only_default_variant -%}
+        <div class="quick-view__options">
+          {%- render 'product-option-pickers',
+            product: product,
+            id_prefix: 'QuickView',
+            form_id: form_id,
+            size_guide_url: size_guide_url
+          -%}
+        </div>
+      {%- endunless -%}
+
+      {%- render 'product-stock-line', variant: current, size: chosen_size -%}
+
+      <product-form class="quick-view__actions" data-section-id="product-quick-view">
+        {%- form 'product', product, id: form_id, novalidate: 'novalidate', data-type: 'add-to-cart-form' -%}
+          <input
+            type="hidden"
+            name="id"
+            value="{{ current.id }}"
+            class="product-variant-id"
+          >
+          {%- render 'product-buy-row', product: product, variant: current, form_id: form_id, quantity_id: 'QuickViewQuantity' -%}
+        {%- endform -%}
+        <p class="quick-view__error product-form__error-message-wrapper" role="alert" hidden>
+          {%- render 'ui-icon', icon: 'circle-alert', size: 16 -%}
+          <span class="product-form__error-message"></span>
+        </p>
+      </product-form>
+
+      {%- if shipping > 0 -%}
+        {%- assign shipping_amount = shipping | money_without_trailing_zeros -%}
+        <p class="quick-view__shipping">
+          {%- render 'ui-icon', icon: 'truck', size: 16 -%}
+          <span>{{ 'general.free_shipping' | t: amount: shipping_amount }}</span>
+        </p>
+      {%- endif -%}
+
+      <script type="application/json" data-product-variants>
+        [
+          {%- for variant in product.variants -%}
+            {"id":{{ variant.id }},"options":{{ variant.options | json }},"available":{{ variant.available | json }},"media":{{ variant.featured_media.id | json }}}{% unless forloop.last %},{% endunless %}
+          {%- endfor -%}
+        ]
+      </script>
+    </product-options>
+
+    <a class="quick-view__full" href="{{ product.url }}">
+      {{- 'products.quick_view.full_details' | t -}}
+      {%- render 'ui-icon', icon: 'arrow-right', size: 16 -%}
+    </a>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.product_quick_view.name",
+  "class": "quick-view-section",
+  "enabled_on": { "templates": ["product"] }
+}
+{% endschema %}

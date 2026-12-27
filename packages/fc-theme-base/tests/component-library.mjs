@@ -4,81 +4,30 @@ import { readFileSync } from 'node:fs';
 import { dirname, extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Liquid } from 'liquidjs';
-import { products, articles, sections, blogs, localization, announcements, catalogProducts, catalogFixture, commerce, gallery, policy } from './component-library/fixtures.mjs';
+import { products, articles, localization, catalogProducts, catalogFixture, policy } from './component-library/fixtures.mjs';
 import { chartFixtures } from './helpers/sizing-liquid.mjs';
+import { expressCheckoutGlobals, registerShopifyLiquid, themeSettings } from './helpers/shopify-liquid.mjs';
+import { cartGifts, cartPageStates, cartSettings, cartState, cartStates, giftProducts, rewardsCopy, rewardsShop } from './component-library/cart-states.mjs';
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const themeRoot = resolve(directory, '..');
 const fixtures = resolve(directory, 'component-library');
 const locale = JSON.parse(readFileSync(resolve(themeRoot, 'locales/en.default.json'), 'utf8'));
+const schemaLocale = JSON.parse(readFileSync(resolve(themeRoot, 'locales/en.default.schema.json'), 'utf8'));
 const navigation = JSON.parse(readFileSync(resolve(themeRoot, 'content/navigation-source.json'), 'utf8'));
-const popularCategoriesMenu = 'component-lab-categories';
-const linklists = { [popularCategoriesMenu]: { links: navigation.menus[0].items.slice(0, 5).map(item => ({ title: item.title, url: '#browsing' })) } };
+// Merchant Kit's app-owned shop metafields, which the stories use too: the trust signals the cart lists under checkout.
+const merchantKit = JSON.parse(readFileSync(resolve(themeRoot, 'stories/merchant-kit.json'), 'utf8'));
+const merchantKitMetafields = { 'app--459324915713': Object.fromEntries(Object.entries(merchantKit).map(([key, value]) => [key, { value }])) };
+// Theme settings > Popular collections, from the main menu's first collections.
+const popularCollections = navigation.menus[0].items.slice(0, 5).map(item => ({ title: item.title, url: '#browsing' }));
 const engine = new Liquid({ root: [fixtures, resolve(themeRoot, 'snippets'), resolve(themeRoot, 'sections')], extname: '.liquid', cache: process.env.NODE_ENV === 'test' });
-engine.registerTag('doc', {
-  parse(_token, tokens) {
-    const stream = this.liquid.parser.parseStream(tokens);
-    stream.on('token', token => { if (token.name === 'enddoc') stream.stop(); });
-    stream.start();
-  },
-  render() { return ''; },
-});
-engine.registerTag('stylesheet', {
-  parse(_token, tokens) {
-    this.content = '';
-    const stream = this.liquid.parser.parseStream(tokens);
-    stream.on('token', token => {
-      if (token.name === 'endstylesheet') stream.stop();
-      else this.content += token.getText();
-    });
-    stream.start();
-  },
-  render() { return `<style>${this.content}</style>`; },
-});
-engine.registerFilter('asset_url', name => `/assets/${name}`);
-engine.registerFilter('stylesheet_tag', url => `<link rel="stylesheet" href="${url}">`);
-engine.registerFilter('inline_asset_content', name => {
-  if (!/^[a-z0-9-]+\.svg$/.test(name)) throw new Error('Invalid icon');
-  return readFileSync(resolve(themeRoot, 'assets', name), 'utf8');
-});
-engine.registerFilter('t', (key, ...options) => {
-  let value = key.split('.').reduce((current, part) => current?.[part], locale);
-  if (value && typeof value === 'object') value = Object.fromEntries(options).count === 1 ? value.one : value.other;
-  if (typeof value !== 'string') return key;
-  for (const [name, replacement] of options) value = value.replaceAll(`{{ ${name} }}`, String(replacement));
-  return value;
-});
-engine.registerFilter('item_count_for_variant', () => 1);
-engine.registerFilter('json', JSON.stringify);
-engine.registerFilter('image_url', image => image.src);
 const escapeAttribute = value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-engine.registerFilter('image_tag', (url, ...attributes) => {
-  const options = Object.fromEntries(attributes);
-  const id = options.id ? ` id="${escapeAttribute(options.id)}"` : '';
-  return `<img${id} src="${escapeAttribute(url)}" alt="${escapeAttribute(options.alt ?? '')}" class="${escapeAttribute(options.class ?? '')}" loading="${options.loading ?? 'lazy'}">`;
+registerShopifyLiquid(engine, {
+  locale,
+  schemaLocale,
+  readAsset: name => readFileSync(resolve(themeRoot, 'assets', name), 'utf8'),
+  readBlock: type => readFileSync(resolve(themeRoot, 'blocks', `${type}.liquid`), 'utf8'),
 });
-engine.registerFilter('money', amount => `$${(amount / 100).toFixed(2)}`);
-engine.registerFilter('money_without_currency', amount => (amount / 100).toFixed(2));
-engine.registerFilter('money_with_currency', amount => `$${(amount / 100).toFixed(2)} USD`);
-engine.registerFilter('standard_event_data', () => '{}');
-engine.registerFilter('money_without_trailing_zeros', amount => `$${(amount / 100).toFixed(2).replace(/\.00$/, '')}`);
-engine.registerFilter('time_tag', value => {
-  const label = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(value));
-  return `<time datetime="${escapeAttribute(value)}">${escapeAttribute(label)}</time>`;
-});
-engine.registerFilter('handle', value => String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-'));
-engine.registerFilter('pluralize', (count, singular, plural) => count === 1 ? singular : plural);
-engine.registerFilter('placeholder_svg_tag', () => '');
-for (const name of ['schema', 'form']) {
-  engine.registerTag(name, {
-    parse(_token, tokens) {
-      const stream = this.liquid.parser.parseStream(tokens);
-      stream.on('token', token => { if (token.name === `end${name}`) stream.stop(); });
-      stream.start();
-    },
-    render() { return ''; },
-  });
-}
 
 function menuLink(item) {
   return {
@@ -88,23 +37,73 @@ function menuLink(item) {
   };
 }
 
-export async function renderLibrary() {
-  const configuration = JSON.parse(readFileSync(resolve(themeRoot, 'config/settings_data.json'), 'utf8'));
+function labSettings() {
+  const data = JSON.parse(readFileSync(resolve(themeRoot, 'config/settings_data.json'), 'utf8'));
   const schema = JSON.parse(readFileSync(resolve(themeRoot, 'config/settings_schema.json'), 'utf8'));
-  const defaults = Object.fromEntries(schema.flatMap(group => (group.settings || []).filter(setting => setting.id && setting.default !== undefined).map(setting => [setting.id, setting.default])));
-  const current = typeof configuration.current === 'string' ? configuration.presets[configuration.current] : configuration.current;
-  const settings = { ...defaults, ...current, popular_categories_menu: popularCategoriesMenu, social_instagram_link: '#utilities', social_facebook_link: '#utilities', predictive_search_enabled: true, predictive_search_show_price: true, size_chart_index_page: { url: '#disclosures' }, type_body_font: { family: 'Inter', fallback_families: 'sans-serif', style: 'normal', weight: 400 }, type_header_font: { family: 'Archivo', fallback_families: 'sans-serif', style: 'normal', weight: 400 } };
-  const section = { id: 'component-lab', settings: { menu: { links: navigation.menus[0].items.map(menuLink) }, menu_color_scheme: 'scheme-1', image_zoom: 'modal' } };
-  const values = ['S', 'M', 'L', 'XL'].map((label, index) => {
-    const value = new String(label);
-    Object.assign(value, { id: index + 1, available: index !== 3, selected: index === 1, product_url: '#selection' });
-    return value;
-  });
+  return { ...themeSettings({ schema, data }), popular_collections: popularCollections, social_instagram_link: '#utilities', social_facebook_link: '#utilities', predictive_search_enabled: true, predictive_search_show_price: true, size_chart_index_page: { url: '#disclosures' } };
+}
+
+// Account links stay on the lab page; the account menu reads them from the routes global.
+const labRoutes = { root_url: '/', all_products_collection_url: '#cards', search_url: '/lab/search', account_url: '#account', account_login_url: '#account', account_profile_url: '#account', account_logout_url: '#account' };
+const accountCustomer = { first_name: 'Alex', name: 'Alex Morgan', email: 'alex@example.com' };
+
+// A block's own blocks as a section group sets them up, in their order, each with its own.
+const groupBlocks = entry =>
+  (entry.block_order ?? Object.keys(entry.blocks ?? {}))
+    .filter(id => !entry.blocks[id].static && !entry.blocks[id].disabled)
+    .map(id => ({ id, type: entry.blocks[id].type, settings: entry.blocks[id].settings ?? {}, blocks: groupBlocks(entry.blocks[id]) }));
+
+export async function renderLibrary() {
+  const settings = labSettings();
+  // The header's menu with its Mega menu blocks, as the header group sets them up.
+  const header = JSON.parse(readFileSync(resolve(themeRoot, 'sections/header-group.json'), 'utf8').replace(/^\s*\/\*[\s\S]*?\*\//, '')).sections.header;
+  const section = { id: 'component-lab', settings: { menu: { links: navigation.menus[0].items.map(menuLink) } }, blocks: groupBlocks(header) };
   return engine.renderFileSync('page', {
-    section, settings, products, articles, examples: sections, search_page: { title: 'Size guides', url: '#cards', content: 'Measure before selecting your equipment.' }, option: { name: 'Size', position: 1, values },
+    section, settings, products, articles, search_page: { title: 'Size guides', url: '#cards', content: 'Measure before selecting your equipment.' },
     variant: { id: 'lab-quantity', title: 'Practice glove', quantity_rule: { min: 1, max: 5, increment: 1 } },
-    cart: { currency: { symbol: '$' } }, localization, announcements, commerce, gallery, policy, dropdown_section: { id: 'lab-dropdown' }, share_block: { id: 'lab-share', settings: { share_label: 'Share' } }, chart: chartFixtures()[0], catalog: catalogFixture(), routes: { root_url: '/', all_products_collection_url: '#cards', search_url: '/lab/search' },
-  }, { globals: { section, settings, linklists, localization, cart: { currency: { symbol: '$' } }, routes: { root_url: '/', all_products_collection_url: '#cards', search_url: '/lab/search' }, pages: {}, collections: {}, blogs, shop: { privacy_policy: { url: '#privacy' } } } });
+    cart: { currency: { symbol: '$' } }, localization, policy, share_block: { id: 'lab-share', settings: { share_label: 'Share' } }, chart: chartFixtures()[0], catalog: catalogFixture(), routes: labRoutes, account_customer: accountCustomer,
+  }, { globals: { section, settings, localization, cart: { currency: { symbol: '$' } }, routes: labRoutes, pages: {}, collections: {}, shop: { privacy_policy: { url: '#privacy' } } } });
+}
+
+export function renderCartIndex() {
+  const groups = [];
+  for (const state of cartStates) {
+    let group = groups.find(entry => entry.name === state.group);
+    if (!group) groups.push((group = { name: state.group, id: `cart-${state.group.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, states: [] }));
+    group.states.push(state);
+  }
+  return engine.renderFileSync('cart', { groups, page_states: cartPageStates.map(cartState) });
+}
+
+const cartRoutes = { cart_url: '/lab/cart-store', root_url: '/', all_products_collection_url: '#collection' };
+
+// A section's static blocks as a template or section group sets them up, each with its own blocks in their order.
+const staticBlocks = entry =>
+  Object.entries(entry.blocks ?? {})
+    .filter(([, block]) => block.static)
+    .map(([id, block]) => ({
+      id,
+      type: block.type,
+      settings: block.settings ?? {},
+      blocks: (block.block_order ?? Object.keys(block.blocks ?? {})).filter(child => !block.blocks[child].disabled).map(child => ({ id: child, ...block.blocks[child] })),
+      ...(block.disabled ? { disabled: true } : {}),
+    }));
+const readJson = path => JSON.parse(readFileSync(resolve(themeRoot, path), 'utf8'));
+// The trust lines and popular collections each view shows on the store: the drawer's in the Overlays group, the page's
+// in the cart template.
+const cartBlocks = {
+  flyout: staticBlocks(readJson('sections/overlay-group.json').sections['cart-drawer']),
+  page: staticBlocks(readJson('templates/cart.json').sections['cart-items']),
+};
+
+export function renderCartFrame(parameters) {
+  const view = parameters.get('view') === 'page' ? 'page' : 'flyout';
+  const state = cartState(parameters.get('state'));
+  const { liquid, json } = state.cart();
+  const settings = { ...labSettings(), ...cartSettings, cart_type: view === 'page' ? 'page' : 'drawer' };
+  const section = { id: 'lab-cart', blocks: [], settings: {}, static_blocks: cartBlocks[view] };
+  const cartJson = JSON.stringify(json).replaceAll('</', `<${String.fromCharCode(92)}/`);
+  return engine.renderFileSync('cart-frame', { view, state, section, cart_json: cartJson }, { globals: { ...expressCheckoutGlobals, settings, cart: liquid, routes: cartRoutes, localization, shop: rewardsShop(rewardsCopy(state.gifts?.() || cartGifts()), merchantKitMetafields), all_products: giftProducts(state.tapeAvailable !== false) } });
 }
 
 export function renderCatalog(parameters) {
@@ -121,7 +120,7 @@ export function renderSearch(parameters) {
     search.resources.articles = [{ ...articles[0], url: '#cards' }];
     search.resources.pages = [{ title: 'Size guides', url: '#disclosures' }];
   }
-  return `<div id="shopify-section-predictive-search">${engine.renderFileSync('predictive-search', { predictive_search: search }, { globals: { settings: { predictive_search_show_price: true, popular_categories_menu: popularCategoriesMenu }, linklists, routes: { search_url: '/lab/search' }, collections: {} } })}</div>`;
+  return `<div id="shopify-section-predictive-search">${engine.renderFileSync('predictive-search', { predictive_search: search }, { globals: { settings: { predictive_search_show_price: true, popular_collections: popularCollections }, routes: { search_url: '/lab/search' }, collections: {} } })}</div>`;
 }
 
 export function createLibraryServer() {
@@ -135,6 +134,8 @@ export function createLibraryServer() {
       if (pathname === '/') body = await renderLibrary();
       else if (pathname === '/lab/catalog') body = renderCatalog(url.searchParams);
       else if (pathname === '/lab/search') body = renderSearch(url.searchParams);
+      else if (pathname === '/lab/cart') body = renderCartIndex();
+      else if (pathname === '/lab/cart/frame') body = renderCartFrame(url.searchParams);
       else if (pathname === '/lab/country-flags.css') {
         type = 'text/css';
         body = engine.parseAndRenderSync(readFileSync(resolve(themeRoot, 'assets/country-flags.css.liquid'), 'utf8'));

@@ -9,7 +9,7 @@
   cursor: default;
   width: 100%;
   height: calc(100vh - 100%);
-  height: calc(var(--viewport-height, 100vh) - (var(--header-bottom-position, 100%)));
+  height: calc(100dvh - var(--header-bottom-position, 100%));
   top: 100%;
   left: 0;
   background: rgba(var(--color-foreground), 0.5);
@@ -36,15 +36,21 @@ menu-drawer > details[open] > summary::before {
   padding: 0;
   background-color: rgb(var(--color-background));
   overflow-x: hidden;
-  filter: drop-shadow(
-    var(--drawer-shadow-horizontal-offset) var(--drawer-shadow-vertical-offset) var(--drawer-shadow-blur-radius)
-      rgba(var(--color-shadow), var(--drawer-shadow-opacity))
-  );
+  /* A box shadow, unlike a drop-shadow filter, doesn't repaint the whole drawer as it slides. */
+  box-shadow: var(--drawer-shadow-horizontal-offset) var(--drawer-shadow-vertical-offset)
+    var(--drawer-shadow-blur-radius) rgba(var(--color-shadow), var(--drawer-shadow-opacity));
 }
 
 .js .menu-drawer {
   height: calc(100vh - 100%);
-  height: calc(var(--viewport-height, 100vh) - (var(--header-bottom-position, 100%)));
+  height: calc(100dvh - var(--header-bottom-position, 100%));
+}
+
+/* The header's rows come back as soon as the drawer starts closing, which moves the header down, so the drawer is
+   pinned where it opened until it has slid away. */
+.js details.menu-closing > .menu-drawer {
+  position: fixed;
+  top: var(--menu-drawer-top);
 }
 
 .js details[open] > .menu-drawer,
@@ -103,7 +109,7 @@ details[open].menu-opening > .menu-drawer__submenu {
 .menu-drawer__menu-item {
   padding: 1.1rem 3rem;
   text-decoration: none;
-  font-size: 1.8rem;
+  font-size: var(--text-lg);
 }
 
 .menu-drawer summary.menu-drawer__menu-item {
@@ -149,26 +155,6 @@ details[open].menu-opening > .menu-drawer__submenu {
 
 .js .menu-drawer__submenu .menu-drawer__submenu {
   overflow-y: auto;
-}
-
-.menu-drawer__close-button {
-  margin-top: 1.5rem;
-  padding: 1.2rem 2.6rem 1.2rem 3rem;
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-  font-size: 1.4rem;
-  width: 100%;
-  background-color: transparent;
-  font-family: var(--font-body-family);
-  font-style: var(--font-body-style);
-  text-align: left;
-}
-
-.menu-drawer__close-button .svg-wrapper {
-  transform: rotate(180deg);
-  margin-right: 1rem;
-  width: 15px;
 }
 
 .menu-drawer__utility-links {
@@ -261,9 +247,9 @@ details[open].menu-opening > .menu-drawer__submenu {
   justify-content: space-between;
   padding: 0 3.2rem;
   font-family: var(--font-body-family);
-  font-size: 1.5rem;
+  font-size: var(--text-base);
   font-weight: 400;
-  color: #101012;
+  color: var(--foreground);
   line-height: normal;
   letter-spacing: 0;
 }
@@ -277,7 +263,7 @@ details[open].menu-opening > .menu-drawer__submenu {
 .menu-drawer__navigation > .menu-drawer__menu > li > .menu-drawer__menu-item {
   min-height: 5.8rem;
   font-family: var(--font-heading-family);
-  font-size: 2.2rem;
+  font-size: var(--text-2xl);
   font-weight: 500;
 }
 
@@ -291,7 +277,7 @@ details[open].menu-opening > .menu-drawer__submenu {
 .menu-drawer__submenu .menu-drawer__submenu .menu-drawer__menu-item {
   min-height: 4rem;
   padding-left: 6.4rem;
-  color: #5a5a60;
+  color: var(--muted-foreground);
 }
 
 /* The caret sits in a 30px outlined circle at the right edge of the row. */
@@ -303,7 +289,7 @@ details[open].menu-opening > .menu-drawer__submenu {
   justify-content: center;
   width: 3rem;
   height: 3rem;
-  border: 0.1rem solid #e3e3e0;
+  border: 0.1rem solid var(--border);
   border-radius: 50%;
   transform: none;
 }
@@ -314,14 +300,14 @@ details[open].menu-opening > .menu-drawer__submenu {
   display: block;
   height: 0.1rem;
   margin: 1rem 3.2rem;
-  background: #e3e3e0;
+  background: var(--border);
 }
 
 .menu-drawer__menu > li { position: relative; display: flow-root; }
 .menu-drawer__menu-item > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 
 .menu-drawer__utility-links {
-  border-top: 0.1rem solid #e3e3e0;
+  border-top: 0.1rem solid var(--border);
   background-color: transparent;
 }
 
@@ -334,8 +320,46 @@ details[open].menu-opening > .menu-drawer__submenu {
 }
 
 .menu-drawer .list-social {
+  display: flex;
+  flex-wrap: wrap;
   gap: 1.8rem;
-  margin-left: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Language on the left, currency on the right, as in the utility row. */
+.menu-drawer__localization {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.6rem;
+}
+
+.menu-drawer__localization:empty {
+  display: none;
+}
+
+.menu-drawer__localization .localization-form__select {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.6rem 0;
+  font-size: var(--text-xs);
+  line-height: 1.25;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+/* Dawn pins the caret to the right edge; the design places it right after the label. */
+.menu-drawer__localization .localization-form__select .icon-caret {
+  position: static;
+  margin: 0;
+}
+
+.menu-drawer__localization .localization-form__select::before,
+.menu-drawer__localization .localization-form__select::after {
+  content: none;
 }
 
 .menu-drawer .list-social__link {

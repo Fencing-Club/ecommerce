@@ -1,0 +1,97 @@
+{%- comment -%}
+  A heading over a grid of collection links, each a Category link block. Text-led, where Category grid leads with
+  photos. Right after Page links, the two read as one band.
+{%- endcomment -%}
+<div class="category-links">
+  <div class="category-links__header">{%- content_for 'block', type: 'group', id: 'header' -%}</div>
+  <nav
+    class="category-links__grid"
+    {% if section.settings.nav_label != blank %}
+      aria-label="{{ section.settings.nav_label | escape }}"
+    {% endif %}
+  >
+    {%- content_for 'blocks' -%}
+  </nav>
+</div>
+
+{% stylesheet %}
+  .category-links {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-7);
+    padding: var(--spacing-16) var(--page-gutter);
+    background: var(--background);
+    color: var(--foreground);
+  }
+  /* Right after Page links, the two read as one band: Page links drops its bottom padding, and this keeps only the
+     band's own gap above its heading. */
+  .shopify-section:has(> .page-links) + .shopify-section > .category-links {
+    padding-top: var(--spacing-7);
+  }
+  /* The header's heading sits tighter than the homepage's, on the link cards' own scale. */
+  .category-links__header .block-heading--md {
+    line-height: 1.1;
+    letter-spacing: 0;
+  }
+  .category-links__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--spacing-4);
+  }
+  /* Each card fills its cell, so a row's cards share one height. */
+  .category-links__grid > .shopify-block {
+    display: grid;
+  }
+  @media (max-width: 989px) {
+    .category-links__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 749px) {
+    .category-links {
+      padding-block: var(--spacing-12);
+    }
+    .category-links__header .block-heading--md {
+      font-size: 2.8rem;
+    }
+    .category-links__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:sections.category_links.name",
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
+  "tag": "section",
+  "blocks": [{ "type": "_category-link" }],
+  "settings": [
+    {
+      "type": "text",
+      "id": "nav_label",
+      "label": "t:sections.category_links.settings.nav_label.label",
+      "info": "t:sections.category_links.settings.nav_label.info",
+      "default": "Shop by category"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.category_links.name",
+      "category": "t:categories.collections",
+      "blocks": [
+        {
+          "type": "group",
+          "id": "header",
+          "static": true,
+          "settings": { "direction": "column", "gap": "md", "align": "start" },
+          "blocks": [{ "type": "heading", "settings": { "heading": "Shop by category", "size": "md" } }]
+        },
+        { "type": "_category-link" },
+        { "type": "_category-link" },
+        { "type": "_category-link" }
+      ]
+    }
+  ]
+}
+{% endschema %}

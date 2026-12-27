@@ -1,0 +1,28 @@
+{% doc %}
+  Bundle and save, one of the buy box's modules (docs/shopify-buy-box-modules.md): packs to pick, through
+  `snippets/product-bundle.liquid`. It shows while the chosen variant is for sale on a product with no
+  custom.buy_box_module, so never with Complete the kit or Add to your order, when a bundle offer covers the product.
+  Its pack and the buy row's quantity follow each other.
+{% enddoc %}
+{%- liquid
+  assign current = product.selected_or_first_available_variant
+  assign bundle = ''
+  if current.available and product.metafields.custom.buy_box_module.value == blank
+    assign form_id = 'ProductForm-' | append: section.id
+    capture bundle
+      render 'product-bundle', product: product, variant: current, id_prefix: section.id, form_id: form_id
+    endcapture
+    assign bundle = bundle | strip
+  endif
+-%}
+{%- if bundle != blank -%}
+  <div class="product-page__module" {{ block.shopify_attributes }}>{{ bundle }}</div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.buy_bundle.name",
+  "settings": [{ "type": "paragraph", "content": "t:blocks.buy_bundle.settings.source.content" }],
+  "presets": [{ "name": "t:blocks.buy_bundle.name" }]
+}
+{% endschema %}

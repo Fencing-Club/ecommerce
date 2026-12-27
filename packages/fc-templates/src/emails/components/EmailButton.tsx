@@ -41,6 +41,14 @@ const buttonBorder = (variant: Variant): string => {
 const buttonInk = (variant: Variant): string =>
   variant === "primary" || variant === "shop" ? color.accentInk : color.ink
 
+/* An outlined button shows the page through it, so its label and edge follow the page into dark mode. */
+const darkClass: Record<Variant, string> = {
+  inverse: "",
+  primary: "dk-btn",
+  secondary: "dk-text dk-border",
+  shop: ""
+}
+
 /*
  * React Email builds the padding out of table cells so the hit area survives clients that ignore
  * padding on an anchor. Outlook still measures the label rather than the box, which the team has
@@ -57,7 +65,7 @@ const ButtonLink = ({
   readonly fill?: boolean
 }) => (
   <Button
-    className={[variant === "primary" ? "dk-btn" : "", fill ? "btn-fill" : ""].filter(Boolean).join(" ") || undefined}
+    className={[darkClass[variant], fill ? "btn-fill" : ""].filter(Boolean).join(" ") || undefined}
     href={href}
     style={{
       backgroundColor: buttonBackground(variant),

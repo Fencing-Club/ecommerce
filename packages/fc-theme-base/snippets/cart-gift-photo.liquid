@@ -1,0 +1,44 @@
+{% doc %}
+  A Rewards gift's photo, decorative beside its name: a product gift's variant photo, or its product's, or a custom
+  gift's photo from the store's Files, at one, two and three times its shown width. Prints nothing without a photo.
+
+  @param {object} gift - A gift from a tier in Merchant Kit's Rewards copy.
+  @param {number} size - The width it shows at, in pixels.
+
+  @example
+  {% render 'cart-gift-photo', gift: gift, size: 56 %}
+{% enddoc %}
+{%- liquid
+  assign double = size | times: 2
+  assign triple = size | times: 3
+  assign widths = size | append: ', ' | append: double | append: ', ' | append: triple
+  assign sizes = size | append: 'px'
+-%}
+{%- if gift.type == 'product' -%}
+  {%- liquid
+    assign product = all_products[gift.handle]
+    assign variant_id = gift.variantId | plus: 0
+    assign variant = product.variants | where: 'id', variant_id | first
+    assign photo = variant.image | default: product.featured_image
+  -%}
+  {%- if photo -%}
+    {{- photo | image_url: width: triple | image_tag: loading: 'lazy', widths: widths, sizes: sizes, alt: '' -}}
+  {%- endif -%}
+{%- elsif gift.image != blank -%}
+  {%- liquid
+    assign joiner = '?'
+    if gift.image contains '?'
+      assign joiner = '&'
+    endif
+    assign base = gift.image | append: joiner | append: 'width='
+  -%}
+  <img
+    src="{{ base | append: double | escape }}"
+    srcset="{{ base | append: size | escape }} {{ size }}w, {{ base | append: double | escape }} {{ double }}w, {{ base | append: triple | escape }} {{ triple }}w"
+    sizes="{{ sizes }}"
+    width="{{ size }}"
+    height="{{ size }}"
+    alt=""
+    loading="lazy"
+  >
+{%- endif -%}

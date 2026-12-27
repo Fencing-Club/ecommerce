@@ -91,7 +91,7 @@ export const MarketingHero = ({
   const dark = tone === "dark"
   return (
     <Section
-      className={dark ? "px dk-band" : "px"}
+      className={dark ? "px dk-band" : "px dk-page"}
       style={{
         backgroundColor: dark ? color.surfaceDark : color.bg,
         padding: `${chip === undefined && icon === undefined ? 40 : 36}px ${gutter}px 28px`,

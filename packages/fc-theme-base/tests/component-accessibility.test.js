@@ -3,6 +3,7 @@ import { Window } from 'happy-dom';
 import { Liquid } from 'liquidjs';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { registerShopifyLiquid, shopifyParsing } from './helpers/shopify-liquid.mjs';
 
 beforeAll(async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
@@ -21,7 +22,7 @@ describe('component accessibility contracts', () => {
     isolated.routes = { predictive_search_url: '/search/suggest' };
     const prototype = isolated.customElements.get('predictive-search').prototype;
     const host = isolated.document.createElement('div');
-    host.innerHTML = '<input id="search" type="search" role="combobox"><div id="search-results" data-results></div><div id="search-suggestions" data-idle></div>';
+    host.innerHTML = '<input id="search" type="search" role="combobox"><div id="search-results" data-results></div><div id="search-suggestions" data-idle><div class="predictive-search__main"></div></div>';
     isolated.document.body.append(host);
     Object.assign(host, {
       input: host.querySelector('input'), predictiveSearchResults: host.querySelector('[data-results]'),
@@ -31,7 +32,7 @@ describe('component accessibility contracts', () => {
       setLiveRegionLoadingState: vi.fn(), dispatchSearchUpdateEvent: () => null,
       renderSearchResults: vi.fn(),
     });
-    for (const name of ['openIdle', 'closeIdle', 'open', 'close', 'closeResults', 'getSearchResults']) host[name] = prototype[name];
+    for (const name of ['hasIdleContent', 'openIdle', 'closeIdle', 'open', 'close', 'closeResults', 'getSearchResults']) host[name] = prototype[name];
     host.openIdle();
     expect(host.idleResults.inert).toBe(false);
     expect(host.input.getAttribute('aria-controls')).toBe('search-suggestions');
@@ -127,6 +128,7 @@ describe('component accessibility contracts', () => {
   });
   it('renders shared native checkboxes and grouped radios with labels and form values', () => {
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    shopifyParsing(engine);
     const form = document.createElement('form');
     form.innerHTML = [
       { id: 'stock', name: 'filter', value: 'stock', label: 'In stock', count: 12, checked: true, action: 'consent-category' },
@@ -140,7 +142,7 @@ describe('component accessibility contracts', () => {
     expect(checkbox.labels[0].textContent.trim()).toBe('In stock');
     expect(checkbox.dataset.action).toBe('consent-category');
     expect(checkbox.dataset.value).toBe('stock');
-    expect(form.querySelector('.ui-checkbox-field__count').textContent).toBe('(12)');
+    expect(form.querySelector('.ui-checkbox-field__count').textContent).toBe('12');
     expect(new FormData(form).get('filter')).toBe('stock');
     checkbox.labels[0].click();
     expect(checkbox.checked).toBe(false);
@@ -171,8 +173,83 @@ describe('component accessibility contracts', () => {
     expect(details.open).toBe(false);
     expect([...details.querySelectorAll('summary')].map(summary => summary.getAttribute('aria-expanded'))).toEqual(['false', 'false']);
   });
+  it('builds the phone menu when it first opens, with working submenus', () => {
+    const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    registerShopifyLiquid(engine, { readAsset: name => readFileSync(resolve('assets', name), 'utf8') });
+    const epee = { title: 'Epee', handle: 'epee', url: '/collections/epee-masks', links: [] };
+    const menu = { links: [{ title: 'Masks', handle: 'masks', url: '/collections/masks', links: [epee] }] };
+    const globals = { section: { settings: { menu } }, settings: {}, localization: { available_languages: [], available_countries: [] } };
+    // As on the store, the page is parsed before the deferred theme scripts define the drawer.
+    const isolated = new Window({ url: 'https://example.test/' });
+    isolated.document.body.innerHTML = `<div class="section-header"><div class="header-wrapper">${engine.renderFileSync('header-drawer', {}, { globals })}</div></div>`;
+    isolated.eval(['constants.js', 'pubsub.js', 'global.js'].map(name => readFileSync(resolve('assets', name), 'utf8')).join('\n'));
+    const drawer = isolated.document.querySelector('header-drawer');
+    // The mega menu carries these links; the drawer's copy isn't on the page until a shopper opens it.
+    expect(drawer.querySelector('a[href="/collections/epee-masks"]')).toBeNull();
+    drawer.querySelector('summary').click();
+    const masks = drawer.querySelector('#Details-menu-drawer-menu-item-1 > summary');
+    expect(masks.getAttribute('role')).toBe('button');
+    expect(masks.getAttribute('aria-expanded')).toBe('false');
+    masks.click();
+    expect(masks.getAttribute('aria-expanded')).toBe('true');
+    expect(drawer.querySelector('a[href="/collections/epee-masks"]')).not.toBeNull();
+  });
+  it("gives the phone menu its own copy of the header's country picker", () => {
+    const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    registerShopifyLiquid(engine, { readAsset: name => readFileSync(resolve('assets', name), 'utf8') });
+    const country = (iso_code, name, currency) => ({ iso_code, name, currency: { iso_code: currency, symbol: '$' } });
+    const countries = [country('US', 'United States', 'USD'), country('CA', 'Canada', 'CAD')];
+    const localization = { country: countries[0], available_countries: countries, available_languages: [] };
+    const menu = { links: [{ title: 'Masks', handle: 'masks', url: '/collections/masks', links: [] }] };
+    const globals = { section: { settings: { menu } }, settings: {}, localization };
+    const picker = engine.renderFileSync('country-localization', { localPosition: 'UtilityCountry' }, { globals });
+    const isolated = new Window({ url: 'https://example.test/' });
+    isolated.document.body.innerHTML = `<div class="section-header"><div class="header-wrapper">
+      <div class="header-utility__localization"><localization-form data-prevent-hide><form id="UtilityCountryForm"><h2 id="UtilityCountryLabel">Country/region</h2>${picker}</form></localization-form></div>
+      ${engine.renderFileSync('header-drawer', {}, { globals })}</div></div>`;
+    // happy-dom starts custom elements before their children are in, which the picker's script can't take, so this
+    // leaves the picker unscripted and checks the names and ids that tie each copy to its own parts.
+    isolated.eval(['constants.js', 'pubsub.js', 'global.js'].map(name => readFileSync(resolve('assets', name), 'utf8')).join('\n'));
+    const drawer = isolated.document.querySelector('header-drawer');
+    drawer.querySelector('summary').click();
+
+    const copy = drawer.querySelector('.menu-drawer__localization localization-form');
+    expect(copy.hasAttribute('data-prevent-hide')).toBe(false);
+    const button = copy.querySelector('button');
+    expect(copy.querySelector(`#${button.getAttribute('aria-describedby')}`).textContent).toBe('Country/region');
+    const list = copy.querySelector('template[data-country-list]').content.querySelector(`#${button.getAttribute('aria-controls')}`);
+    expect([...list.querySelectorAll('.country')].map(name => name.textContent.replace(/\s+/g, ' '))).toEqual(['United States (USD $)', 'Canada (CAD $)']);
+    // The header's own picker keeps its ids, so each picker names and opens only its own list.
+    const own = isolated.document.querySelector('.header-utility__localization button');
+    expect(own.getAttribute('aria-controls')).not.toBe(button.getAttribute('aria-controls'));
+    expect(isolated.document.querySelectorAll(`[id="${button.getAttribute('aria-describedby')}"]`)).toHaveLength(1);
+  });
+  it("builds the phone menu once the page is idle, unless the shopper has the header's picker open", async () => {
+    const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    registerShopifyLiquid(engine, { readAsset: name => readFileSync(resolve('assets', name), 'utf8') });
+    const menu = { links: [{ title: 'Masks', handle: 'masks', url: '/collections/masks', links: [] }] };
+    const globals = { section: { settings: { menu } }, settings: {}, localization: { available_languages: [], available_countries: [] } };
+    const idlePhoneMenu = async (pickerOpen) => {
+      const isolated = new Window({ url: 'https://example.test/', width: 375, height: 812 });
+      isolated.document.body.innerHTML = `<div class="section-header"><div class="header-wrapper">
+        <div class="header-utility__localization"><localization-form><button class="localization-form__select" aria-expanded="${pickerOpen}">Country/region</button></localization-form></div>
+        ${engine.renderFileSync('header-drawer', {}, { globals })}</div></div>`;
+      isolated.eval(['constants.js', 'pubsub.js', 'global.js'].map(name => readFileSync(resolve('assets', name), 'utf8')).join('\n'));
+      isolated.dispatchEvent(new isolated.Event('load'));
+      await isolated.happyDOM.waitUntilComplete();
+      return isolated.document.querySelector('header-drawer');
+    };
+
+    expect((await idlePhoneMenu(false)).querySelector('a[href="/collections/masks"]')).not.toBeNull();
+    // The drawer's picker would be a copy of an open one, so the drawer waits for its first tap, which closes it.
+    const waiting = await idlePhoneMenu(true);
+    expect(waiting.querySelector('a[href="/collections/masks"]')).toBeNull();
+    waiting.querySelector('summary').click();
+    expect(waiting.querySelector('a[href="/collections/masks"]')).not.toBeNull();
+  });
   it('reuses the same choice renderer for radio options and multi-select buttons', () => {
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    shopifyParsing(engine);
     const container = document.createElement('div');
     container.innerHTML = engine.renderFileSync('ui-choice', { id: 'size', name: 'size', value: '44', label: '44', checked: true });
     expect(container.querySelector('input').checked).toBe(true);
@@ -186,6 +263,7 @@ describe('component accessibility contracts', () => {
   });
   it('renders renamed Color and Size filters with shared native multi-select variants', () => {
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    registerShopifyLiquid(engine);
     const option = (param, label, active, count = 2, swatch) => ({ param_name: param, label, value: label, active, count, swatch, url_to_add: `/collections/all?${param}=${encodeURIComponent(label)}`, url_to_remove: '/collections/all' });
     const form = document.createElement('form');
     form.innerHTML = engine.renderFileSync('collection-facet-filters', { section_id: 'test', results: { filters: [
@@ -213,6 +291,7 @@ describe('component accessibility contracts', () => {
   });
   it('omits unsupported colors and empty color groups but keeps active unsupported colors removable', () => {
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    registerShopifyLiquid(engine);
     const container = document.createElement('div');
     const values = ['Black/Gunmetal', 'White/Pure Gold', 'White/Vivid Coral'].map(label => ({
       label, value: label, param_name: 'filter.v.option.color', active: false, count: 2,
@@ -235,6 +314,7 @@ describe('component accessibility contracts', () => {
   });
   it('hides irrelevant filter values and empty groups while retaining active zero-count selections', () => {
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    registerShopifyLiquid(engine);
     const container = document.createElement('div');
     container.innerHTML = engine.renderFileSync('collection-facet-filters', { section_id: 'visible', results: { filters: [
       { label: 'Brand', type: 'list', values: [
@@ -251,10 +331,11 @@ describe('component accessibility contracts', () => {
     expect(selected.disabled).toBe(false);
     expect(selected.dataset.filterUrl).toBe('/collections/all');
     expect(container.querySelector('details').open).toBe(true);
-    expect(container.querySelector('summary h3').textContent).toBe('BRAND');
+    expect(container.querySelector('summary h3').textContent).toBe('Brand');
   });
   it('prioritizes native swatch artwork and never treats arbitrary color labels as CSS', () => {
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    shopifyParsing(engine);
     engine.registerFilter('image_url', image => image.url);
     const swatch = { image: { url: '/pattern.png', presentation: { focal_point: '25% 50%' } }, color: { rgb: '0, 0, 255' } };
     const html = engine.renderFileSync('swatch', { swatch, color_name: 'Red' });
@@ -266,40 +347,38 @@ describe('component accessibility contracts', () => {
       expect(engine.renderFileSync('swatch-background', { color_name }).trim()).toBe('');
     }
   });
-  it.each(['swatch-input__input', 'ui-choice__input', 'ui-checkbox'])('preserves breadcrumb context on %s filter navigation and leaves disabled links inert', async inputClass => {
-    const isolated = new Window({ url: 'https://example.test/collections/clothing?breadcrumb_current=Clothing' });
+  it.each(['swatch-input__input', 'ui-choice__input', 'ui-checkbox'])('navigates %s filters to their URL and leaves disabled links inert', async inputClass => {
+    const isolated = new Window({ url: 'https://example.test/collections/clothing' });
     isolated.document.body.innerHTML = `<nav class="collection-curated-filters"><input class="${inputClass}" type="checkbox" data-filter-url="/collections/clothing?filter.v.option.color=White"></nav><li class="collection-filter-option"><a role="link" aria-disabled="true" tabindex="-1">Unavailable</a></li>`;
     const navigate = vi.spyOn(isolated.location, 'assign').mockImplementation(() => {});
-    isolated.eval(readFileSync(resolve('assets/collection-breadcrumbs.js'), 'utf8'));
+    isolated.eval(readFileSync(resolve('assets/collection-filters.js'), 'utf8'));
     isolated.document.querySelector('input').dispatchEvent(new isolated.Event('change', { bubbles: true }));
-    expect(navigate).toHaveBeenCalledWith('/collections/clothing?filter.v.option.color=White&breadcrumb_current=Clothing');
+    expect(navigate).toHaveBeenCalledWith('/collections/clothing?filter.v.option.color=White');
     expect(isolated.document.querySelector('a').hasAttribute('href')).toBe(false);
     await isolated.happyDOM.close();
   });
-  it('clears collection filters without Dawn AJAX and preserves sorting and breadcrumb context', async () => {
-    const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
-    const isolated = new Window({ url: 'https://example.test/collections/masks?filter.v.availability=1&sort_by=price-ascending&page=2&breadcrumb_current=Masks' });
-    isolated.document.body.innerHTML = engine.renderFileSync('collection-filter-header', { heading_id: 'filters', heading: 'Filters', clear_label: 'Clear all', clear_url: '/collections/masks' });
-    isolated.eval(readFileSync(resolve('assets/collection-breadcrumbs.js'), 'utf8'));
-    expect(isolated.document.querySelector('facet-remove')).toBeNull();
-    expect(isolated.document.querySelector('a').getAttribute('href')).toBe('/collections/masks?breadcrumb_current=Masks&sort_by=price-ascending');
+  it('clears collection filters without Dawn AJAX and keeps the sort', async () => {
+    const isolated = new Window({ url: 'https://example.test/collections/masks?filter.v.availability=1&sort_by=price-ascending&page=2' });
+    isolated.document.body.innerHTML = '<a class="collection-active-filters__clear" href="/collections/masks" data-clear-collection-filters>Clear all</a>';
+    isolated.eval(readFileSync(resolve('assets/collection-filters.js'), 'utf8'));
+    expect(isolated.document.querySelector('a').getAttribute('href')).toBe('/collections/masks?sort_by=price-ascending');
     await isolated.happyDOM.close();
   });
   it('applies collection price changes and sorting without losing active filters', async () => {
-    const isolated = new Window({ url: 'https://example.test/collections/masks?filter.v.availability=1&sort_by=price-ascending&page=2&breadcrumb_current=Masks' });
-    isolated.document.body.innerHTML = '<nav class="collection-curated-filters"><price-range><input name="filter.v.price.gte" value="20" data-min="0" data-max="200"><input name="filter.v.price.lte" data-min="0" data-max="200"></price-range></nav><form><select name="sort_by"><option value="price-descending">High to low</option></select></form>';
+    const isolated = new Window({ url: 'https://example.test/collections/masks?filter.v.availability=1&sort_by=price-ascending&page=2' });
+    isolated.document.body.innerHTML = '<nav class="collection-curated-filters"><price-range><input name="filter.v.price.gte" value="20" data-min="0" data-max="200"><input name="filter.v.price.lte" data-min="0" data-max="200"></price-range></nav><div class="ui-sort-dropdown"><form><select name="sort_by"><option value="price-descending">High to low</option></select></form></div>';
     const navigate = vi.spyOn(isolated.location, 'assign').mockImplementation(() => {});
-    isolated.eval(readFileSync(resolve('assets/collection-breadcrumbs.js'), 'utf8'));
+    isolated.eval(readFileSync(resolve('assets/collection-filters.js'), 'utf8'));
     isolated.document.querySelector('input').dispatchEvent(new isolated.Event('change', { bubbles: true }));
-    expect(navigate).toHaveBeenLastCalledWith('/collections/masks?filter.v.availability=1&sort_by=price-ascending&breadcrumb_current=Masks&filter.v.price.gte=20');
+    expect(navigate).toHaveBeenLastCalledWith('/collections/masks?filter.v.availability=1&sort_by=price-ascending&filter.v.price.gte=20');
     isolated.document.querySelector('price-range').remove();
-    isolated.eval(readFileSync(resolve('assets/facets.js'), 'utf8'));
-    isolated.customElements.get('facet-filters-form').prototype.onSubmitHandler.call({}, { preventDefault() {}, target: isolated.document.querySelector('select') });
-    expect(navigate).toHaveBeenLastCalledWith('/collections/masks?filter.v.availability=1&sort_by=price-descending&breadcrumb_current=Masks');
+    isolated.document.querySelector('select').dispatchEvent(new isolated.Event('change', { bubbles: true }));
+    expect(navigate).toHaveBeenLastCalledWith('/collections/masks?filter.v.availability=1&sort_by=price-descending');
     await isolated.happyDOM.close();
   });
   it('preserves textbox and select labels, values and native validation states', () => {
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    shopifyParsing(engine);
     const container = document.createElement('div');
     document.body.append(container);
     container.innerHTML = engine.renderFileSync('ui-text-field', { id: 'email', name: 'email', label: 'Email', type: 'email', value: 'a"<b', required: true, invalid: true, described_by: 'email-error' });
@@ -319,36 +398,42 @@ describe('component accessibility contracts', () => {
     expect(select.value).toBe('advice');
     expect(select.required).toBe(true);
     expect(select.options[1].disabled).toBe(true);
-    expect(container.querySelector('.fc-icon').getAttribute('aria-hidden')).toBe('true');
+    expect(container.querySelector('.ui-icon').getAttribute('aria-hidden')).toBe('true');
   });
-  it('keeps the price controller bounds and form values on shared text fields', async () => {
+  it('keeps the price slider, fields and form values in step', async () => {
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
-    engine.registerFilter('t', key => ({ 'products.facets.from': 'From', 'products.facets.to': 'To' })[key]);
-    engine.registerFilter('money_without_currency', amount => (amount / 100).toFixed(2));
+    registerShopifyLiquid(engine, { locale: JSON.parse(readFileSync(resolve('locales/en.default.json'), 'utf8')) });
     const filter = { label: 'Price', range_max: 25000, min_value: { param_name: 'filter.v.price.gte', value: 0 }, max_value: { param_name: 'filter.v.price.lte', value: 15000 } };
     const isolated = new Window();
-    isolated.document.body.innerHTML = `<form>${engine.renderFileSync('price-facet', { filter, id_prefix: 'Filter-' }, { globals: { cart: { currency: { symbol: '$' } } } })}</form>`;
-    isolated.eval(readFileSync(resolve('assets/facets.js'), 'utf8'));
-    const prototype = isolated.customElements.get('price-range').prototype;
-    const controller = { querySelectorAll: selector => isolated.document.querySelectorAll(selector) };
-    controller.adjustToValidValues = input => prototype.adjustToValidValues.call(controller, input);
-    controller.setMinAndMaxValues = () => prototype.setMinAndMaxValues.call(controller);
-    controller.setMinAndMaxValues();
-    const [minimum, maximum] = isolated.document.querySelectorAll('input');
-    expect(minimum.value).toBe('0.00');
-    expect(maximum.value).toBe('150.00');
+    isolated.document.body.innerHTML = `<form><price-range>${engine.renderFileSync('price-facet', { filter, id_prefix: 'Filter-' }, { globals: { cart: { currency: { symbol: '$' } } } })}</price-range></form>`;
+    isolated.eval(readFileSync(resolve('assets/price-range.js'), 'utf8'));
+    const field = name => isolated.document.querySelector(`input[name="${name}"]`);
+    const thumb = name => isolated.document.querySelector(`input[aria-label="${name}"]`);
+    const [minimum, maximum] = [field('filter.v.price.gte'), field('filter.v.price.lte')];
     expect(minimum.labels[0].textContent).toBe('From ($)');
     expect(maximum.labels[0].textContent).toBe('To ($)');
-    expect(minimum.dataset.max).toBe('150.00');
+    expect([thumb('Lowest price').value, thumb('Highest price').value]).toEqual(['0', '150']);
+    expect(thumb('Highest price').getAttribute('aria-valuetext')).toBe('$150');
+
+    // A field can't pass the other end of the range.
     minimum.value = '200';
-    prototype.onRangeChange.call(controller, { currentTarget: minimum });
+    minimum.dispatchEvent(new isolated.Event('change', { bubbles: true }));
     expect(minimum.value).toBe('150');
-    maximum.value = '400';
-    prototype.onRangeChange.call(controller, { currentTarget: maximum });
-    expect(maximum.value).toBe('250');
+
+    // Dragging a handle fills its field, and typing in a field moves its handle.
+    thumb('Lowest price').value = '40';
+    thumb('Lowest price').dispatchEvent(new isolated.Event('input', { bubbles: true }));
+    expect(minimum.value).toBe('40');
+    expect(thumb('Lowest price').getAttribute('aria-valuetext')).toBe('$40');
+    maximum.value = '120';
+    maximum.dispatchEvent(new isolated.Event('input', { bubbles: true }));
+    expect(thumb('Highest price').value).toBe('120');
+
+    // Only the fields reach the filter; the slider has no name.
     const data = new isolated.FormData(isolated.document.querySelector('form'));
-    expect(data.get('filter.v.price.gte')).toBe('150');
-    expect(data.get('filter.v.price.lte')).toBe('250');
+    expect([...data.keys()]).toEqual(['filter.v.price.gte', 'filter.v.price.lte']);
+    expect(data.get('filter.v.price.gte')).toBe('40');
+    expect(data.get('filter.v.price.lte')).toBe('120');
     await isolated.happyDOM.close();
   });
   it('uses one dropdown controller for selection, disabled options and native form events', async () => {
@@ -440,6 +525,7 @@ describe('component accessibility contracts', () => {
     const isolated = new Window();
     const template = isolated.document.createElement('template');
     const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
+    shopifyParsing(engine);
     template.innerHTML = [
       { label: 'Unavailable', disabled: true },
       { label: 'Unavailable link', url: '#cards', disabled: true },
@@ -477,18 +563,6 @@ describe('component accessibility contracts', () => {
     validate.call(instance);
     expect(parent.querySelector('[name="minus"]').disabled).toBe(true);
     expect(parent.querySelector('[name="plus"]').disabled).toBe(true);
-  });
-  it('disables unavailable values in pills, swatches and select options', () => {
-    const engine = new Liquid({ root: resolve('snippets'), extname: '.liquid' });
-    engine.registerFilter('t', key => key);
-    const value = new String('XL');
-    Object.assign(value, { available: false, id: 'unavailable', selected: false, swatch: { color: { rgb: '255,255,255' } } });
-    for (const picker_type of ['button', 'swatch', 'dropdown']) {
-      const html = engine.renderFileSync('product-variant-options', { option: { name: 'Size', position: 1, values: [value] }, picker_type }, { globals: { section: { id: 'disabled-options' } } });
-      const container = document.createElement('div');
-      container.innerHTML = html;
-      expect(container.querySelector('input, option').disabled).toBe(true);
-    }
   });
   it('prevents repeat consent writes while busy and keeps failed choices visible', async () => {
     let callback;

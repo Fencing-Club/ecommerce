@@ -16,11 +16,12 @@ jobs:
   # the docs skips another app's tests and deploy. A pull request is compared with its target branch; a push to main
   # with the commit staging serves, so a change an earlier failed run didn't deploy still counts.
   changes:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-latest
     outputs:
       copacker: ${{ steps.affected.outputs.copacker }}
+      fc-theme: ${{ steps.affected.outputs.fc-theme }}
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: base
@@ -41,35 +42,37 @@ jobs:
 
   # pnpm verify, split across machines: these checks, Copacker's unit tests (unit), its Worker (worker) and its stories
   # (stories) run side by side.
+  #
+  # Through the shared pipelines' ci-verify template, which checks out, installs Node from .nvmrc and pnpm at
+  # packageManager's version, and runs a frozen install with pnpm's store cached.
   verify:
     needs: changes
-    concurrency:
-      group: verify-${{ github.event.pull_request.number || github.run_id }}
-      cancel-in-progress: true
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    steps:
-      - uses: useblacksmith/checkout@v1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          # The pnpm store has its own cache step below, and pnpm isn't installed yet.
-          package-manager-cache: false
-      # Bootstrap the pinned pnpm release from the public registry.
-      - run: npm install --global pnpm@12.10.1
-      - run: echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
-      - uses: actions/cache@v6
-        with:
-          path: ${{ env.PNPM_STORE }}
-          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-${{ runner.os }}-
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check:format
-      - run: pnpm check:lint
-      - run: pnpm check:types
-      - run: pnpm check:unused
-      - run: pnpm turbo run test:coverage --filter=!copacker
+    permissions:
+      contents: read
+    uses: betterapps-hq/pipelines/.github/workflows/ci-verify.yml@main
+    with:
+      os: '["ubuntu-latest"]'
+      command: |
+        pnpm check:format
+        pnpm check:lint
+        pnpm check:types
+        pnpm check:unused
+        pnpm turbo run test:coverage --filter=!copacker
+      # GitHub's default, which verify had before.
+      timeout-minutes: 360
+      # Grouped like the other jobs: a newer push to a pull request cancels its run, and runs on main never wait on or
+      # cancel each other.
+      concurrency-key: ${{ github.event.pull_request.number || github.run_id }}
+      # A called workflow doesn't get this workflow's env, and with can't read the env context, so the values are
+      # repeated here. They reach the install too.
+      env: |
+        PNPM_CONFIG_REGISTRY=https://registry.npmjs.org/
+        TURBO_API=https://turbo.copacker.ai
+        TURBO_TEAM=ecommerce
+    # Only the command gets them, not the install.
+    secrets:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
 
   # Copacker's unit tests took seven minutes on one machine, so they're split across three. Each shard keeps its results
   # and coverage as a blob, and unit-coverage merges them into one report.
@@ -79,13 +82,13 @@ jobs:
       group: unit-${{ github.event.pull_request.number || github.run_id }}-${{ matrix.shard }}
       cancel-in-progress: true
     if: needs.changes.outputs.copacker == 'true'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3]
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -118,9 +121,9 @@ jobs:
     concurrency:
       group: unit-coverage-${{ github.event.pull_request.number || github.run_id }}
       cancel-in-progress: true
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-latest
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -147,7 +150,7 @@ jobs:
       group: worker-${{ github.event.pull_request.number || github.run_id }}
       cancel-in-progress: true
     if: needs.changes.outputs.copacker == 'true'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:18
@@ -159,7 +162,7 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql://postgres:copacker_test@localhost:5432/copacker_test
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -191,13 +194,13 @@ jobs:
       group: stories-${{ github.event.pull_request.number || github.run_id }}-${{ matrix.shard }}
       cancel-in-progress: true
     if: needs.changes.outputs.copacker == 'true'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -220,6 +223,40 @@ jobs:
       - run: pnpm --filter copacker exec playwright install --with-deps chromium-headless-shell
       - run: pnpm --filter copacker exec vitest run --project 'storybook*' --shard=${{ matrix.shard }}/4
 
+  # The Fencing Club theme's stories (packages/fc-theme-base/stories), each rendered in Chromium with its play function and
+  # accessibility check. Its unit tests run in verify.
+  theme-stories:
+    needs: changes
+    concurrency:
+      group: theme-stories-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: true
+    if: needs.changes.outputs.fc-theme == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm install --global pnpm@12.10.1
+      - run: echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ env.PNPM_STORE }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - id: playwright
+        run:
+          echo "version=$(pnpm --filter @repo/fc-theme-base exec playwright --version | awk '{print $2}')" >>
+          "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
+      - run: pnpm --filter @repo/fc-theme-base exec playwright install --with-deps chromium-headless-shell
+      - run: pnpm --filter @repo/fc-theme-base exec vitest run --project storybook
+
   # The Playwright suite (apps/copacker/e2e) against a production build, with the E2E seed in a fresh Postgres and the
   # local R2 emulator for uploads. It signs in through the WorkOS environment staging uses. See apps/copacker/docs/e2e.md.
   e2e:
@@ -228,7 +265,7 @@ jobs:
       group: e2e-${{ github.event.pull_request.number || github.run_id }}-${{ matrix.shard }}
       cancel-in-progress: true
     if: needs.changes.outputs.copacker == 'true'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-latest
     # Split in three, each with its own Worker build, database and R2 emulator. In two, the slower shard took nine minutes.
     strategy:
       fail-fast: false
@@ -256,7 +293,7 @@ jobs:
             echo "::error::Add the WORKOS_API_KEY repository secret (the WorkOS staging environment's API key)"
             exit 1
           fi
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -283,8 +320,8 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
-      - run: pnpm --filter copacker exec playwright install --with-deps chromium
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
+      - run: pnpm --filter copacker exec playwright install --with-deps chromium-headless-shell
       - run: pnpm --filter copacker test:e2e --shard=${{ matrix.shard }}/3
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -301,7 +338,7 @@ jobs:
   storybook-build:
     needs: changes
     if: needs.changes.outputs.copacker == 'true'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-latest
     concurrency:
       group: storybook-build-${{ github.event.pull_request.number || github.run_id }}
       cancel-in-progress: true
@@ -310,7 +347,7 @@ jobs:
     env:
       APP_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.APP_COMMIT_SHA }}
       - uses: actions/setup-node@v7
@@ -344,7 +381,7 @@ jobs:
     if: >-
       github.event_name == 'pull_request' && needs.changes.outputs.copacker == 'true' &&
       github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
@@ -368,7 +405,7 @@ jobs:
       PREVIEW_TIMINGS_FILE: .cloudflare/preview-timings.json
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
       - uses: actions/setup-node@v7
@@ -436,8 +473,21 @@ jobs:
   # affect it counts as passed. It's the check to require in branch protection.
   ci-ok:
     if: always()
-    needs: [changes, verify, unit, unit-coverage, worker, stories, e2e, storybook-build, preview, deploy-staging]
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    needs:
+      [
+        changes,
+        verify,
+        unit,
+        unit-coverage,
+        worker,
+        stories,
+        theme-stories,
+        e2e,
+        storybook-build,
+        preview,
+        deploy-staging
+      ]
+    runs-on: ubuntu-latest
     steps:
       - run: |
           echo "$RESULTS"

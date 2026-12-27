@@ -1,0 +1,35 @@
+{% doc %}
+  Picks one block's output out of a parent's captured blocks, so a block can show somewhere other than where its
+  parent renders its blocks. A theme block can't take arguments, so it can't know where it will go: the header's
+  `_mega-menu` blocks belong in their own menu item's panel, and a `_mega-card` on its own link's card. Such a block
+  wraps its output in `<!--fc-slot:KEY-->` and `<!--/fc-slot-->`, with the handle of the title it matches as KEY. The
+  parent captures `{% content_for 'blocks' %}`, renders each slot where it belongs, and the rest where its blocks go.
+  Shopify's `shopify-block` wrapper stays with the rest, empty.
+
+  @param {string} blocks - The captured output of `{% content_for 'blocks' %}`.
+  @param {string} [key] - The slot to output. Without one, outputs everything outside the slots.
+
+  @example
+  {% render 'mega-menu-slot', blocks: header_blocks, key: 'weapons' %}
+{% enddoc %}
+{%- liquid
+  assign parts = blocks | split: '<!--fc-slot:'
+  if key == blank
+    echo parts[0]
+    for part in parts offset: 1
+      assign after = part | split: '<!--/fc-slot-->'
+      echo after[1]
+    endfor
+  else
+    assign opener = key | append: '-->'
+    assign opener_size = opener | size
+    for part in parts offset: 1
+      assign head = part | slice: 0, opener_size
+      if head == opener
+        assign inner = part | remove_first: opener | split: '<!--/fc-slot-->'
+        echo inner[0]
+        break
+      endif
+    endfor
+  endif
+-%}

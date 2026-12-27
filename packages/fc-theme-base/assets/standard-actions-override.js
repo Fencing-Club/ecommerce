@@ -16,19 +16,23 @@
 
 // Cart custom elements that advertise sections via getSectionsToRender().
 // If Dawn adds a new cart custom element, add its tag here.
-const DAWN_CART_TAGS = ['cart-drawer', 'cart-items', 'cart-drawer-items', 'cart-notification'];
+const DAWN_CART_TAGS = ['cart-drawer', 'cart-items', 'cart-drawer-items'];
 
 // Sections that Dawn's own pubsub subscribers refresh (cart.js's
 // CartItems#onCartUpdate fetches and replaces these directly when
 // cart-update fires; cart-drawer.js's renderContents handles the
 // drawer body). We skip them here to avoid double-rendering.
-// Format is '<element-tag>:<getSectionsToRender entry id>'.
+// Format is '<element-tag>:<getSectionsToRender entry id>'. The drawer's
+// own entry is its Overlays group section id, so it's matched by the
+// drawer's sectionId instead.
 // If you change which sections those subscribers refresh, update this set.
 const DAWN_PUBSUB_REFRESHED_SECTIONS = new Set([
-  'cart-drawer:cart-drawer',
   'cart-drawer-items:CartDrawer',
-  'cart-items:main-cart-items',
+  'cart-items:main-cart',
 ]);
+const refreshedBySubscribers = (el, tag, entry) =>
+  DAWN_PUBSUB_REFRESHED_SECTIONS.has(`${tag}:${entry.id}`) ||
+  (tag === 'cart-drawer' && entry.id === el.sectionId);
 
 // Walk every mounted Dawn cart custom element, collect the sections it
 // wants rendered, and dedupe. Returns a Map keyed by section id, each
@@ -47,7 +51,7 @@ function collectCartSections() {
 
     const tag = el.tagName.toLowerCase();
     for (const entry of entries ?? []) {
-      if (DAWN_PUBSUB_REFRESHED_SECTIONS.has(`${tag}:${entry.id}`)) continue;
+      if (refreshedBySubscribers(el, tag, entry)) continue;
 
       const sectionId = entry.section ?? entry.id;
       if (!sectionId || sections.has(sectionId)) continue;
@@ -55,7 +59,7 @@ function collectCartSections() {
       // Two patterns coexist in getSectionsToRender():
       //   - cart-items style: entry.section is the parent Liquid section
       //     id, entry.selector is a child node inside it.
-      //   - cart-drawer / cart-notification style: entry.id IS the mount;
+      //   - cart-drawer style: entry.id IS the mount;
       //     there is no parent wrapper.
       const root = entry.section ? document.getElementById(entry.id) : document;
       if (!root) continue;
@@ -80,9 +84,7 @@ function collectCartSections() {
 // publish 'cart-update' so the subscribers run.
 //
 // We always fetch /cart.js (with sections= when we have any) so that
-// `cartData` is defined for subscribers. quick-add-bulk.js reads
-// `event.cartData.items` unconditionally — publishing without cartData
-// makes it throw.
+// `cartData` is defined for subscribers.
 async function refreshDawnCartUI() {
   const sections = collectCartSections();
   const sectionsQuery = sections.size
@@ -107,8 +109,7 @@ async function refreshDawnCartUI() {
   }
 
   // Hand off to Dawn's existing subscribers. cartData is the full
-  // Cart Ajax payload (items, item_count, token, …) plus sections;
-  // quick-add-bulk.js and price-per-item.js read it directly.
+  // Cart Ajax payload (items, item_count, token, …) plus sections.
   publish(PUB_SUB_EVENTS.cartUpdate, {
     source: 'external-refresh',
     cartData: cartData ?? undefined,

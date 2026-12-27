@@ -1,0 +1,65 @@
+{% doc %}
+  Emits public shipping terms for the shopper's currency and current regional market.
+  @param {object[]} zones - Approved zones with eligibility checked by Structured Data.
+  @param {string} currency - Presentment currency.
+  @param {string} [model] - The delivery model last confirmed by Rewards.
+{% enddoc %}
+{%- assign separator = '' -%}
+{%- assign market = localization.market.id | append: '' -%}
+{%- for zone in zones -%}
+  {%- if zone.withheld or zone.countries == blank or zone.rates.size == 0 -%}{%- continue -%}{%- endif -%}
+  {%- if model != blank and model != 'markets' -%}{%- continue -%}{%- endif -%}
+  {%- if zone.marketId -%}
+    {%- unless zone.verified and zone.marketId == market and zone.countries contains localization.country.iso_code -%}{%- continue -%}{%- endunless -%}
+  {%- elsif model == 'markets' -%}{%- continue -%}
+  {%- endif -%}
+  {%- capture destination -%}
+    "shippingDestination": [
+    {%- if zone.marketId -%}
+      {"@type":"DefinedRegion","addressCountry":{{ localization.country.iso_code | json }}}
+    {%- elsif zone.regions != blank -%}
+      {%- if zone.verified and zone.countries.size == 1 -%}
+        {"@type":"DefinedRegion","addressCountry":{{ zone.countries.first | json }},"addressRegion":[
+          {%- for region in zone.regions -%}
+            {%- unless forloop.first %},{% endunless -%}
+            {{ region | split: '-' | last | json }}
+          {%- endfor -%}
+        ]}
+      {%- endif -%}
+    {%- else -%}
+      {%- for country in zone.countries -%}
+        {%- unless forloop.first %},{% endunless -%}
+        {"@type":"DefinedRegion","addressCountry":{{ country | json }}}
+      {%- endfor -%}
+    {%- endif -%}
+    ]
+  {%- endcapture -%}
+  {%- unless destination contains '"addressCountry"' -%}{%- continue -%}{%- endunless -%}
+  {%- for rate in zone.rates -%}
+    {%- assign amount = rate.amount | plus: 0 -%}
+    {%- if rate.currencyCode != currency or rate.amount == blank or amount < 0 -%}{%- continue -%}{%- endif -%}
+    {%- unless zone.verified -%}
+      {%- if rate.minOrder or rate.maxOrder or rate.weight or amount == 0 -%}{%- continue -%}{%- endif -%}
+    {%- endunless -%}
+    {{ separator }}{"@type":"ShippingConditions",{{ destination }},
+      "shippingRate":{"@type":"MonetaryAmount","value":{{ amount }},"currency":{{ currency | json }}}
+    {%- if rate.minOrder or rate.maxOrder -%}
+      ,"orderValue":{"@type":"MonetaryAmount","currency":{{ currency | json }}
+        {%- if rate.minOrder -%},"minValue":{{ rate.minOrder.amount | plus: 0 }}{%- endif -%}
+        {%- if rate.maxOrder -%},"maxValue":{{ rate.maxOrder.amount | plus: 0 }}{%- endif -%}
+      }
+    {%- endif -%}
+    {%- if rate.weight -%}
+      ,"weight":{"@type":"QuantitativeValue","unitCode":{{ rate.weight.unitCode | json }}
+        {%- if rate.weight.minValue != nil -%},"minValue":{{ rate.weight.minValue | json }}{%- endif -%}
+        {%- if rate.weight.maxValue != nil -%},"maxValue":{{ rate.weight.maxValue | json }}{%- endif -%}
+      }
+    {%- endif -%}
+    {%- assign transit = rate.transit | default: zone.transit -%}
+    {%- if transit -%}
+      ,"transitTime":{"@type":"ServicePeriod","duration":{"@type":"QuantitativeValue","minValue":{{ transit.min | json }},"maxValue":{{ transit.max | json }},"unitCode":"DAY"}}
+    {%- endif -%}
+    }
+    {%- assign separator = ',' -%}
+  {%- endfor -%}
+{%- endfor -%}

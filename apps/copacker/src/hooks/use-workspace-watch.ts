@@ -1,6 +1,6 @@
 import { useWindowEvent } from "@mantine/hooks"
 import { useEffect, useEffectEvent } from "react"
-import { z } from "zod"
+import * as z from "zod/mini"
 
 const workspaceStatus = z.union([
   z.object({ id: z.string() }),

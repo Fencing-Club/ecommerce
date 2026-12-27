@@ -1,0 +1,68 @@
+{% doc %}
+  Prints what a gift tier in Merchant Kit's Rewards copy offers, as the rewards bar names it: the one gift's name, two
+  or three names as a choice (Club Socks or Point Tape; Club Socks, Point Tape, or Grip Tape), or Choice of 4 gifts
+  from four on, so a tier with many gifts stays short. With `message`, it words the same for the bar's message: a free
+  Journal, free Point Protectors for a gift of more than one item (its `count` on the Rewards page), a free gift: Club
+  Socks or Point Tape, or a choice of 4 free gifts. Names show as typed, and only gifts that can be given count
+  (`cart-gift-stocked`). Prints nothing when the tier has none. The text isn't escaped.
+
+  @param {number} amount - The tier's amount in the cart's currency, in cents (`cart-gift-amount`).
+  @param {boolean} [message] - Word it for the rewards message.
+
+  @example
+  {% capture name %}{% render 'cart-gift-tier-name', amount: 17500 %}{% endcapture %}
+{% enddoc %}
+{%- liquid
+  assign names = ''
+  assign count = 0
+  assign items = 1
+  for tier in shop.metafields['app--459324915713']['storefront-rewards'].value.gifts.tiers
+    capture tier_amount
+      render 'cart-gift-amount', tier: tier
+    endcapture
+    assign tier_amount = tier_amount | strip | plus: 0
+    if tier_amount == amount
+      for gift in tier.gifts
+        capture stocked
+          render 'cart-gift-stocked', gift: gift
+        endcapture
+        assign stocked = stocked | strip
+        if stocked == 'true'
+          capture name
+            render 'cart-gift-name', gift: gift
+          endcapture
+          assign name = name | strip
+          assign count = count | plus: 1
+          assign names = names | append: '|~|' | append: name
+          if gift.count > 1
+            assign items = gift.count
+          endif
+        endif
+      endfor
+    endif
+  endfor
+
+  if count > 3
+    if message
+      echo 'general.rewards.free_gift_choice_many' | t: total: count
+    else
+      echo 'general.rewards.gift_choice' | t: total: count
+    endif
+  elsif count > 0
+    assign names = names | remove_first: '|~|' | split: '|~|'
+    assign or_word = 'general.rewards.or' | t
+    capture label
+      render 'list-words', items: names, word: or_word
+    endcapture
+    assign label = label | strip
+    if message == blank
+      echo label
+    elsif count > 1
+      echo 'general.rewards.free_gift_choice' | t: gifts: label
+    elsif items > 1
+      echo 'general.rewards.free_gift_set' | t: gift: label
+    else
+      echo 'general.rewards.free_gift' | t: gift: label
+    endif
+  endif
+-%}

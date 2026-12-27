@@ -1,0 +1,122 @@
+{%- comment -%}
+  Products under a header, for building a new page: the general form of Best sellers, whose root
+  (`product-list-shell`), settings and CSS it shares. The products are the Product card blocks the merchant adds, or
+  the first products of a collection.
+{%- endcomment -%}
+{{ 'section-home.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
+
+{%- capture header -%}{%- content_for 'block', type: 'group', id: 'header' -%}{%- endcapture -%}
+{%- capture cards -%}
+  {%- if section.settings.source != 'collection' -%}{%- content_for 'blocks' -%}{%- endif -%}
+{%- endcapture -%}
+{%- render 'product-list-shell', header: header, cards: cards -%}
+
+{% schema %}
+{
+  "name": "t:sections.product_list.name",
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
+  "tag": "section",
+  "blocks": [{ "type": "product-card" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "source",
+      "label": "t:sections.product_list.settings.source.label",
+      "info": "t:sections.product_list.settings.source.info",
+      "default": "collection",
+      "options": [
+        { "value": "blocks", "label": "t:sections.product_list.settings.source.options.blocks" },
+        { "value": "collection", "label": "t:sections.product_list.settings.source.options.collection" }
+      ]
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:sections.product_list.settings.collection.label",
+      "info": "t:sections.product_list.settings.collection.info"
+    },
+    {
+      "type": "range",
+      "id": "product_count",
+      "label": "t:sections.product_list.settings.product_count.label",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "default": 4,
+      "visible_if": "{{ section.settings.source == 'collection' }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_add",
+      "label": "t:blocks.product_card.settings.show_add.label",
+      "info": "t:blocks.product_card.settings.show_add.info",
+      "default": true,
+      "visible_if": "{{ section.settings.source == 'collection' }}"
+    },
+    {
+      "type": "range",
+      "id": "columns",
+      "label": "t:sections.product_list.settings.columns.label",
+      "info": "t:sections.product_list.settings.columns.info",
+      "min": 2,
+      "max": 5,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.product_list.name",
+      "category": "t:categories.products",
+      "blocks": [
+        {
+          "type": "group",
+          "id": "header",
+          "static": true,
+          "settings": { "direction": "row", "gap": "lg", "align": "end", "justify": "between" },
+          "blocks": [
+            {
+              "type": "group",
+              "settings": { "direction": "column", "gap": "sm", "align": "start" },
+              "blocks": [
+                { "type": "text", "settings": { "text": "<p>Shop the range</p>", "style": "eyebrow" } },
+                { "type": "heading", "settings": { "heading": "New arrivals", "size": "xl" } }
+              ]
+            },
+            { "type": "link", "settings": { "label": "View all", "link": "shopify://collections/all" } }
+          ]
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

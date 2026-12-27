@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router"
 import Page from "@/app/(auth)/invite/page"
 import { invitationSearch, readInvitation } from "@/invitation.functions"
-import { AuthRouteError, pageHead } from "./-page-route"
+import { AuthRouteError } from "./-auth-page"
+import { pageHead } from "./-page-options"
 
 export const Route = createFileRoute("/_auth/invite")({
   validateSearch: invitationSearch,

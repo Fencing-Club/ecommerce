@@ -1,0 +1,8 @@
+# Runs the embedded admin and its Worker for `shopify app dev`, which serves them through a tunnel and points the
+# app's URL there while it runs. See docs/development.md.
+name = "admin"
+roles = ["frontend", "backend"]
+
+[commands]
+# Resolve the real workspace even when Shopify starts the web process from the packaged app.
+dev = "pnpm --filter merchant-kit exec vite dev"

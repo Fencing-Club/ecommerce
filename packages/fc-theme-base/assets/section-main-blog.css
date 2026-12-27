@@ -1,12 +1,12 @@
 .journal-page {
   background: #ffffff;
-  color: #101012;
+  color: var(--foreground);
 }
 
 .journal-hero,
 .journal-featured,
 .journal-archive {
-  padding-inline: max(2rem, calc((100% - 124.8rem) / 2));
+  padding-inline: var(--page-gutter);
 }
 
 .journal-hero {
@@ -17,23 +17,22 @@
   padding-bottom: 2.8rem;
 }
 
-.journal-title {
-  margin: 0;
-  font-family: var(--font-heading-family);
+/* The header group keeps the Journal's own scale: its Medium gap matches the hero's, the Extra large heading is the
+   page title's size, and a Lead intro reads at body size in a narrower column. */
+.journal-hero > .shopify-block > .block-group--gap-md {
+  gap: 2rem;
+}
+
+.journal-hero .block-heading--xl {
   font-size: 4.6rem;
-  font-weight: 700;
   line-height: 1.08;
   letter-spacing: 0;
 }
 
-.journal-description {
+.journal-hero .block-text--lead {
   max-width: 64rem;
-  margin: 0;
-  font-family: var(--font-body-family);
   font-size: 1.6rem;
   line-height: 1.55;
-  letter-spacing: 0;
-  color: #5a5a60;
 }
 
 .journal-filters {
@@ -57,11 +56,11 @@
 .journal-feature__media {
   display: block;
   overflow: hidden;
-  border-radius: 1.4rem;
+  border-radius: var(--radius-xl);
 }
 
 .journal-feature__media:focus-visible {
-  outline: 0.2rem solid #101012;
+  outline: 0.2rem solid var(--foreground);
   outline-offset: 0.3rem;
 }
 
@@ -78,7 +77,7 @@
 }
 
 .journal-feature__placeholder {
-  background: #f4f4f2;
+  background: var(--muted);
 }
 
 .journal-feature__content {
@@ -94,7 +93,7 @@
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: 0.15rem;
-  color: #5a5a60;
+  color: var(--muted-foreground);
 }
 
 .journal-feature__title {
@@ -117,7 +116,6 @@
 .journal-feature__title a:hover,
 .journal-feature__title a:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .journal-feature__excerpt {
@@ -126,7 +124,7 @@
   font-size: 1.6rem;
   line-height: 1.55;
   letter-spacing: 0;
-  color: #5a5a60;
+  color: var(--muted-foreground);
 }
 
 .journal-feature__meta {
@@ -137,7 +135,7 @@
   font-size: 1.3rem;
   line-height: 1.25;
   letter-spacing: 0;
-  color: #5a5a60;
+  color: var(--muted-foreground);
 }
 
 .journal-feature__link {
@@ -157,12 +155,6 @@
 }
 
 @media screen and (max-width: 989px) {
-  .journal-hero,
-  .journal-featured,
-  .journal-archive {
-    padding-inline: 4rem;
-  }
-
   .journal-feature {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 3.2rem;
@@ -180,30 +172,28 @@
 }
 
 @media screen and (max-width: 749px) {
-  .journal-hero,
-  .journal-featured,
-  .journal-archive {
-    padding-inline: 2rem;
-  }
-
   .journal-hero {
     gap: 1.6rem;
     padding-top: 3.6rem;
     padding-bottom: 2.8rem;
   }
 
-  .journal-title {
+  .journal-hero > .shopify-block > .block-group--gap-md {
+    gap: 1.6rem;
+  }
+
+  .journal-hero .block-heading--xl {
     font-size: 3.6rem;
   }
 
-  .journal-description {
+  .journal-hero .block-text--lead {
     font-size: 1.5rem;
   }
 
   .journal-filters {
     flex-wrap: nowrap;
-    margin-inline: -2rem;
-    padding-inline: 2rem;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
     overflow-x: auto;
     scrollbar-width: none;
   }

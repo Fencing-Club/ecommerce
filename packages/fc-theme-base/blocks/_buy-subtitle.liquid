@@ -1,0 +1,15 @@
+{% doc %}
+  The product's subtitle from custom.subtitle, under its title. Renders nothing when the field is empty.
+{% enddoc %}
+{%- assign subtitle = product.metafields.custom.subtitle.value -%}
+{%- if subtitle != blank -%}
+  <p class="product-page__subtitle" {{ block.shopify_attributes }}>{{ subtitle | escape }}</p>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.buy_subtitle.name",
+  "settings": [{ "type": "paragraph", "content": "t:blocks.buy_subtitle.settings.source.content" }],
+  "presets": [{ "name": "t:blocks.buy_subtitle.name" }]
+}
+{% endschema %}

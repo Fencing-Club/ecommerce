@@ -33,7 +33,7 @@ const sections = [
 export const Default = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible()
-    await expect(canvas.getByText("September 28, 2026")).toHaveAttribute("dateTime", "2026-09-28")
+    await expect(canvas.getByText("December 23, 2026")).toHaveAttribute("dateTime", "2026-12-23")
     // Every section is in the contents, in order, linked to its anchor.
     const [contents] = canvas.getAllByRole("navigation", { name: "Contents" })
     if (!contents) {

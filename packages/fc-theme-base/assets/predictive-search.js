@@ -1,7 +1,7 @@
 const RECENT_SEARCHES_KEY = 'fc:recent-searches';
 const RECENT_SEARCHES_LIMIT = 5;
 const RECENT_SEARCH_ICON =
-  '<svg class="fc-icon fc-icon--history" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>';
+  '<svg class="ui-icon ui-icon--history" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2"/></svg>';
 
 class PredictiveSearch extends SearchForm {
   constructor() {
@@ -18,7 +18,6 @@ class PredictiveSearch extends SearchForm {
     if (this.idleResults) this.idleResults.inert = true;
 
     this.setupEventListeners();
-    this.updatePanelGeometry();
   }
 
   setupEventListeners() {
@@ -35,7 +34,9 @@ class PredictiveSearch extends SearchForm {
       ?.querySelector('[data-clear-recent-searches]')
       ?.addEventListener('click', this.onClearRecentSearches.bind(this));
 
-    window.addEventListener('resize', this.updatePanelGeometry.bind(this));
+    window.addEventListener('resize', () => {
+      if (this.isOpen || this.hasAttribute('idle')) this.updatePanelGeometry();
+    });
   }
 
   getQuery() {
@@ -92,6 +93,7 @@ class PredictiveSearch extends SearchForm {
       // Storage is unavailable, so there is nothing cached to clear.
     }
     this.renderRecentSearches();
+    if (!this.hasIdleContent()) this.closeIdle();
     this.input.focus();
   }
 
@@ -152,11 +154,17 @@ class PredictiveSearch extends SearchForm {
     this.idleResults.classList.toggle('predictive-search--idle-no-recent', terms.length === 0);
   }
 
+  // The header's Search block can turn popular collections off, leaving only recent searches, which may be empty.
+  hasIdleContent() {
+    return Boolean(this.idleResults?.querySelector('[data-recent-searches]:not([hidden]), .predictive-search__main'));
+  }
+
   openIdle() {
     if (!this.idleResults) return;
 
     this.dismissed = false;
     this.renderRecentSearches();
+    if (!this.hasIdleContent()) return;
     this.updatePanelGeometry();
     this.idleResults.inert = false;
     this.setAttribute('idle', true);
@@ -170,6 +178,8 @@ class PredictiveSearch extends SearchForm {
   }
 
   onFocus() {
+    // Opening the header search focuses the field, so the scrim and panel get their place before the first frame.
+    if (this.details?.open) this.updatePanelGeometry();
     this.dismissed = false;
     const currentSearchTerm = this.getQuery();
 
@@ -383,10 +393,11 @@ class PredictiveSearch extends SearchForm {
     this.setLiveRegionText(this.querySelector('[data-predictive-search-live-region-count-value]').textContent);
   }
 
+  // The header panel is fixed and full-bleed, so it needs the header's own bottom edge. It's measured when the panel
+  // opens, not at load, and set on the search rather than the page, so only the search restyles.
   updatePanelGeometry() {
-    // The header panel is fixed and full-bleed, so it needs the header's own bottom edge.
     const headerBottom = Math.max(document.querySelector('.section-header')?.getBoundingClientRect().bottom ?? 0, 0);
-    const style = document.documentElement.style;
+    const style = (this.details ?? this).style;
     style.setProperty('--predictive-search-top', `${headerBottom}px`);
     style.setProperty('--predictive-search-max', `${window.innerHeight - headerBottom}px`);
   }

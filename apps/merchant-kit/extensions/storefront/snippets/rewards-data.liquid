@@ -1,0 +1,209 @@
+{% doc %}
+  The Rewards copy as rewards.js reads it: free shipping's minimum for the shopper's country, the gift tiers with each
+  product gift's name, photo, price and stock from its product, the cart, the words and the icons. Customer rules are checked
+  here, for gifts and for each tier, so no customer tags reach the page; the browser checks the dates. A tier's `own`
+  is its amount in the cart's currency, in cents, when it has one. When only some products count toward gifts, `skip`
+  lists the cart's products and the page's, each true when it doesn't count. Every block renders it and the script
+  reads the first.
+  @param {string} proxy_path - Storefront path configured for the app proxy.
+{% enddoc %}
+{%- liquid
+  assign copy = shop.metafields['$app']['storefront-rewards'].value
+  assign country = localization.country.iso_code
+
+  assign shipping = copy.freeShipping
+  assign shipping_minimum = nil
+  assign valid_until = shipping.validUntil | default: 0
+  assign seconds = 'now' | date: '%s' | plus: 0
+  if shipping and valid_until > seconds and shipping.markets
+    assign market_key = localization.market.id | append: ''
+    if cart.currency.iso_code == shop.currency and market_key != blank
+      assign shipping_minimum = shipping.markets[market_key]
+    endif
+  elsif shipping and valid_until > seconds
+    capture allowed
+      render 'rewards-customer', rule: shipping.customers
+    endcapture
+    assign allowed = allowed | strip_html | strip
+    if allowed == 'true'
+      assign any_minimum = nil
+      for entry in shipping.minimums
+        if entry.countries contains country
+          assign shipping_minimum = entry.minimum
+          break
+        elsif entry.countries contains '*'
+          assign any_minimum = entry.minimum
+        endif
+      endfor
+      if shipping_minimum == nil
+        assign shipping_minimum = any_minimum
+      endif
+    endif
+  endif
+
+  assign gifts = copy.gifts
+  assign gifts_allowed = false
+  if gifts
+    capture allowed
+      render 'rewards-customer', rule: gifts.customers
+    endcapture
+    assign allowed = allowed | strip_html | strip
+    if allowed == 'true'
+      assign gifts_allowed = true
+      if gifts.oncePerCustomer and customer
+        if gifts.exclusionTags != blank
+          for batch in (0..1)
+            assign tag_offset = batch | times: 50
+            for excluded_tag in gifts.exclusionTags limit: 50 offset: tag_offset
+              if customer.tags contains excluded_tag
+                assign gifts_allowed = false
+                break
+              endif
+            endfor
+            if gifts_allowed == false or gifts.exclusionTags.size <= 50
+              break
+            endif
+          endfor
+        else
+          assign excluded_tag = gifts.exclusionTag | default: 'Rewards gift'
+          if customer.tags contains excluded_tag
+            assign gifts_allowed = false
+          endif
+        endif
+      endif
+    endif
+  endif
+
+  assign counting = nil
+  assign skip = ''
+  if gifts_allowed and gifts.counting
+    assign counting = gifts.counting
+    if counting.collections.size > 50
+      assign gifts_allowed = false
+    endif
+    for expected in counting.collections
+      assign visible_id = collections[expected.handle].id | append: ''
+      if visible_id != expected.id
+        assign gifts_allowed = false
+        break
+      endif
+    endfor
+    assign counting_ids = counting.collections | map: 'id'
+    for item in cart.items
+      capture entry
+        render 'rewards-skip', product: item.product, mode: counting.mode, ids: counting_ids
+      endcapture
+      assign entry = entry | strip_html | strip
+      unless skip contains entry
+        assign skip = skip | append: ',' | append: entry
+      endunless
+    endfor
+    if product
+      capture entry
+        render 'rewards-skip', product: product, mode: counting.mode, ids: counting_ids
+      endcapture
+      assign entry = entry | strip_html | strip
+      unless skip contains entry
+        assign skip = skip | append: ',' | append: entry
+      endunless
+    endif
+    assign skip = skip | remove_first: ','
+  endif
+  assign cart_currency = cart.currency.iso_code
+  assign shown_tiers = 0
+  assign variants = shop.metafields['$app']['rewards-variants'].value
+  if gifts_allowed and counting
+    assign proxy = proxy_path | strip | split: '/'
+    assign prefixes = 'a,apps,community,tools' | split: ','
+    assign prefix = proxy[1]
+    assign slug = proxy[2]
+    assign invalid = slug | downcase
+    assign allowed_chars = 'abcdefghijklmnopqrstuvwxyz0123456789_-' | split: ''
+    for char in allowed_chars
+      assign invalid = invalid | remove: char
+    endfor
+    assign path = 'apps/merchant-kit'
+    if proxy.size == 3 and proxy[0] == empty and prefixes contains prefix and slug != blank and invalid == empty
+      assign path = prefix | append: '/' | append: slug
+    endif
+    assign root = routes.root_url | split: '/' | join: '/'
+    assign proxy_url = root | append: '/' | append: path | append: '/rewards-cart' | replace: '//', '/'
+  endif
+-%}
+<script type="application/json" data-mk-rewards>
+  {
+    "currency": {{ shop.currency | json }},
+    "shipping": {%- if shipping_minimum != nil -%}{"validUntil": {{ shipping.validUntil | json }}, "minimum": {{ shipping_minimum | json }}, "startsAt": {{ shipping.startsAt | json }}, "endsAt": {{ shipping.endsAt | json }}}{%- else -%}null{%- endif -%},
+    "gifts": {%- if gifts_allowed -%}
+      {"startsAt": {{ gifts.startsAt | json }}, "endsAt": {{ gifts.endsAt | json }},
+        "counting": {%- if counting -%}{"mode": {{ counting.mode | json }}, "ids": {{ counting_ids | json }}, "titles": {{ counting.collections | map: 'title' | json }}, "url": {{ proxy_url | json }}}{%- else -%}null{%- endif -%},
+        "skip": { {{- skip -}} },
+        "tiers": [
+        {%- for tier in gifts.tiers -%}
+          {%- capture tier_allowed -%}{%- render 'rewards-customer', rule: tier.customers -%}{%- endcapture -%}
+          {%- assign tier_allowed = tier_allowed | strip_html | strip -%}
+          {%- if tier_allowed != 'true' -%}{%- continue -%}{%- endif -%}
+          {%- if shown_tiers > 0 -%},{%- endif -%}
+          {%- assign shown_tiers = shown_tiers | plus: 1 -%}
+          {%- assign own = tier.amounts[cart_currency] -%}
+          {"id": {{ tier.id | json }}, "minimum": {{ tier.minimum | json }}, "own": {% if own %}{{ own | times: 100 | round }}{% else %}null{% endif %}, "startsAt": {{ tier.startsAt | json }}, "endsAt": {{ tier.endsAt | json }}, "attribute": {{ tier.id | prepend: 'mk_rewards:' | json }}, "gifts": [
+            {%- assign listed = 0 -%}
+            {%- for gift in tier.gifts -%}
+              {%- if gift.type == 'product' -%}
+                {%- liquid
+                  assign variant_id = gift.variantId | plus: 0
+                  assign variant = variants | where: 'id', variant_id | first
+                  assign gift_product = variant.product
+                -%}
+                {%- if variant -%}
+                  {%- if listed > 0 -%},{%- endif -%}
+                  {%- assign listed = listed | plus: 1 -%}
+                  {%- assign photo = variant.image | default: gift_product.featured_image -%}
+                  {"id": {{ gift.id | json }}, "type": "product", "variantId": {{ gift.variantId | json }}, "name": {{ gift_product.title | json }}, "image": {% if photo %}{{ photo | image_url: width: 112 | json }}{% else %}null{% endif %}, "description": {{ gift.description | json }}, "count": {{ gift.count | json }}, "price": {{ variant.price | json }}, "available": {% if gift_product.requires_selling_plan or variant.requires_selling_plan %}false{% else %}{{ variant.available | json }}{% endif %}}
+                {%- endif -%}
+              {%- else -%}
+                {%- if listed > 0 -%},{%- endif -%}
+                {%- assign listed = listed | plus: 1 -%}
+                {"id": {{ gift.id | json }}, "type": "custom", "name": {{ gift.name | json }}, "image": {{ gift.image | json }}, "description": {{ gift.description | json }}, "count": {{ gift.count | json }}, "value": {{ gift.value | json }}, "available": {% if gift.available == false %}false{% else %}true{% endif %}}
+              {%- endif -%}
+            {%- endfor -%}
+          ]}
+        {%- endfor -%}
+      ]}
+    {%- else -%}null{%- endif -%},
+    "customChoices": {{ copy.customChoices | json }},
+    "cart": {{ cart | json }},
+    "giftsScript": {{ 'rewards-gifts.js' | asset_url | json }},
+    "icons": {
+      "gift": "M12 7v14M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5M4 7h16a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z",
+      "truck": "M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14M15 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
+      "lock": "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4"
+    },
+    "text": {
+      "shippingRemaining": {{ 'rewards.shipping_remaining' | t | json }},
+      "giftRemaining": {{ 'rewards.gift_remaining' | t | json }},
+      "countExcept": {{ 'rewards.count_except' | t | json }},
+      "countOnly": {{ 'rewards.count_only' | t | json }},
+      "unlocked": {{ 'rewards.unlocked' | t | json }},
+      "freeShipping": {{ 'rewards.free_shipping' | t | json }},
+      "freeGift": {{ 'rewards.free_gift' | t | json }},
+      "freeGiftSet": {{ 'rewards.free_gift_set' | t | json }},
+      "freeGiftChoice": {{ 'rewards.free_gift_choice' | t | json }},
+      "freeGiftChoiceMany": {{ 'rewards.free_gift_choice_many' | t | json }},
+      "giftChoice": {{ 'rewards.gift_choice' | t | json }},
+      "stop": {{ 'rewards.stop' | t | json }},
+      "summary": {{ 'rewards.summary' | t | json }},
+      "ready": {{ 'gifts.ready' | t | json }},
+      "tierReady": {{ 'gifts.tier_ready' | t | json }},
+      "readyBody": {{ 'gifts.ready_body' | t | json }},
+      "next": {{ 'gifts.next' | t | json }},
+      "yours": {{ 'gifts.yours' | t | json }},
+      "free": {{ 'gifts.free' | t | json }},
+      "unavailable": {{ 'gifts.unavailable' | t | json }},
+      "remove": {{ 'gifts.remove' | t | json }},
+      "change": {{ 'gifts.change' | t | json }},
+      "addError": {{ 'gifts.add_error' | t | json }},
+      "changeError": {{ 'gifts.change_error' | t | json }}
+    }
+  }
+</script>

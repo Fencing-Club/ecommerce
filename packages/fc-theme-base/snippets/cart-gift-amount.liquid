@@ -1,0 +1,23 @@
+{% doc %}
+  Prints a gift tier's amount in the cart's currency, in cents, as checkout compares the cart with it: the tier's own
+  amount for that currency in Merchant Kit's Rewards copy (`amounts`), or else its minimum while the cart is in the
+  store's currency. Liquid can't convert currency, so it prints nothing for a cart in another currency the tier has no
+  amount for, and the tier doesn't show there.
+
+  Shopify puts a line break before a rendered snippet's output, so strip what you capture.
+
+  @param {object} tier - A gift tier from Merchant Kit's Rewards copy.
+
+  @example
+  {% capture amount %}{% render 'cart-gift-amount', tier: tier %}{% endcapture %}
+  {% assign amount = amount | strip | plus: 0 %}
+{% enddoc %}
+{%- liquid
+  assign currency = cart.currency.iso_code
+  assign own = tier.amounts[currency]
+  if own
+    echo own | times: 100 | round
+  elsif currency == shop.currency
+    echo tier.minimum | times: 100 | round
+  endif
+-%}

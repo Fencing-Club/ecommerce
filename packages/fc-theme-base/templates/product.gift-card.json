@@ -1,0 +1,118 @@
+{
+  "sections": {
+    "breadcrumbs": {
+      "type": "page-breadcrumbs",
+      "settings": {}
+    },
+    "main": {
+      "type": "main-product",
+      "blocks": {
+        "gallery": {
+          "type": "_buy-gallery",
+          "static": true,
+          "settings": {}
+        },
+        "head": {
+          "type": "_buy-head",
+          "settings": {},
+          "blocks": {
+            "title": {
+              "type": "_buy-title",
+              "settings": {}
+            },
+            "subtitle": {
+              "type": "_buy-subtitle",
+              "settings": {}
+            }
+          },
+          "block_order": ["title", "subtitle"]
+        },
+        "price": {
+          "type": "_buy-price",
+          "settings": {}
+        },
+        "variant_picker": {
+          "type": "_buy-variant-picker",
+          "settings": {}
+        },
+        "buy_buttons": {
+          "type": "_buy-buttons",
+          "settings": {},
+          "blocks": {
+            "list": {
+              "type": "_buy-list",
+              "static": true,
+              "settings": {},
+              "blocks": {
+                "delivery": {
+                  "type": "trust-line",
+                  "settings": {
+                    "content": "gift_delivery"
+                  }
+                },
+                "expiry": {
+                  "type": "trust-line",
+                  "settings": {
+                    "content": "custom",
+                    "icon": "infinity",
+                    "text": "Never expires",
+                    "detail": "What’s left carries over to the next order"
+                  }
+                }
+              },
+              "block_order": ["delivery", "expiry"]
+            }
+          }
+        }
+      },
+      "block_order": ["head", "price", "variant_picker", "buy_buttons"],
+      "settings": {
+        "sticky_bar": false,
+        "restock_form": false
+      }
+    },
+    "details": {
+      "type": "product-details",
+      "blocks": {
+        "questions": {
+          "type": "_product-questions",
+          "settings": {}
+        }
+      },
+      "block_order": ["questions"],
+      "settings": {}
+    },
+    "gift-ideas": {
+      "type": "journal-highlights",
+      "blocks": {
+        "header": {
+          "type": "group",
+          "static": true,
+          "settings": {
+            "direction": "row",
+            "gap": "lg",
+            "align": "end",
+            "justify": "between"
+          },
+          "blocks": {
+            "header-heading": {
+              "type": "heading",
+              "settings": {
+                "heading": "Gift ideas for fencers",
+                "tag": "h2",
+                "size": "xl"
+              }
+            }
+          },
+          "block_order": ["header-heading"]
+        }
+      },
+      "block_order": [],
+      "settings": {
+        "source": "product",
+        "read_label": "Read more"
+      }
+    }
+  },
+  "order": ["breadcrumbs", "main", "details", "gift-ideas"]
+}

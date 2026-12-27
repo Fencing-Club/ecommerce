@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- Merchant Kit's privacy policy, served by the Worker at /privacy. Keep it true to the code: see docs/privacy.md. -->
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Merchant Kit privacy policy</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 48px 20px 64px;
+        font:
+          16px/1.6 system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        color: #1a1a1a;
+        background: #fff;
+      }
+      main {
+        max-width: 44rem;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 2rem;
+        line-height: 1.2;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 1.25rem;
+        margin: 40px 0 8px;
+      }
+      h3 {
+        font-size: 1rem;
+        margin: 24px 0 4px;
+      }
+      p,
+      ul {
+        margin: 0 0 12px;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      a {
+        color: #1d4ed8;
+      }
+      .updated {
+        color: #525252;
+        margin-bottom: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Merchant Kit privacy policy</h1>
+      <p class="updated">Last updated December 16, 2026</p>
+
+      <p>
+        Merchant Kit is a Shopify app made by Better Apps LLC. This policy explains what personal information the app
+        handles, why, who else receives it, how long it's kept, and how to see, correct, or delete it. Email questions
+        to <a href="mailto:admin@betterapps.io">admin@betterapps.io</a>.
+      </p>
+
+      <h2>Who's responsible</h2>
+      <p>
+        When a store installs Merchant Kit, the store decides how its shoppers' and customers' information is used.
+        Better Apps handles that information for the store, on the store's instructions and as this policy describes.
+        Better Apps is responsible for information about the store itself.
+      </p>
+
+      <h2>What the app handles</h2>
+
+      <h3>About your store</h3>
+      <ul>
+        <li>Your store's myshopify.com address, which the app files everything under.</li>
+        <li>Access tokens from Shopify, which let the app work with your store.</li>
+        <li>
+          Crawler signatures the app makes for your store, which let its structured data checks read your storefront
+          without Shopify slowing them down.
+        </li>
+        <li>
+          Your store’s name and public contact email for customer messages. You can save a different reply address, a
+          logo, colors, links and a business address for this store. We use the store’s administrative email for
+          requested tests and for internal reports when selected. We don’t substitute it for a missing public contact.
+        </li>
+        <li>The sending domain, From name, and email address you set up for emails.</li>
+        <li>Your email templates and back-in-stock settings.</li>
+        <li>Your structured data settings, and what the app's checks find on your store's pages.</li>
+        <li>
+          Your store's customer tags, which the Rewards page suggests for its customer rules. The page reads them from
+          Shopify and the app doesn't keep them.
+        </li>
+        <li>
+          Your store's sales totals from Shopify's reports, such as its average order value and net sales, which the
+          Rewards page sets beside what rewards cost. The app reads them when the page asks and doesn't keep them.
+        </li>
+      </ul>
+      <p>
+        Bundle offers, Rewards, store facts, and vacation settings are saved in your own Shopify store, not by the app.
+        So are custom gift photos, which go to your store's Files.
+      </p>
+
+      <h3>About shoppers who ask for a back-in-stock alert</h3>
+      <ul>
+        <li>Their email address, and the item they asked about.</li>
+        <li>When their alert was sent, or why it couldn't be.</li>
+      </ul>
+      <p>
+        The app uses the address only to email the shopper when the item is back. Your staff can see, search, export,
+        and delete requests on the Back in stock page, which also shows everything the app holds for an address.
+      </p>
+
+      <h3>About each new order</h3>
+      <p>
+        The app reads each new order's items, subtotal, weight, shipping method, the country and region it ships to, and
+        its additional details, where the storefront saves the gift a shopper chose. Rewards uses them to work out which
+        rewards the order got. When the Rewards page's Add custom gifts to orders setting is on, it adds the chosen gift
+        to the order as a free item. It keeps none of it. The exception is an order that gets a Rewards reward: the app
+        keeps the order's ID, when it was placed, its subtotals after refunds, whether it was refunded, and which
+        rewards it got, the amount each needed, and what each cost, so the Rewards page can show results. When such an
+        order is refunded, the app reads it again to update what it keeps, and tags the order in your store when refunds
+        took it below a reward it got. None of it names the customer.
+      </p>
+
+      <h3>Order Merge</h3>
+      <p>
+        Order Merge compares customer, address, delivery and order information to find purchases that can ship together.
+        It keeps order references, item and shipment information, holds, tracking, shipping refunds and a history of
+        merge actions and email delivery. Customer confirmations include links to the original orders. Staff alerts link
+        to Shopify admin. The store controls which notifications are on.
+      </p>
+
+      <h3>Blog Writer</h3>
+      <p>
+        Stores with access can provide instructions, sources, catalog information and article drafts. Blog Writer stores
+        drafts, research, generated content and activity to support editing, review and publication. Content submitted
+        for generation can include unpublished material.
+      </p>
+
+      <h3>About customers who order while your store is away</h3>
+      <p>When you turn on the vacation email, the app reads these details from each order placed while you're away:</p>
+      <ul>
+        <li>Order number, total, and number of items</li>
+        <li>Customer's email address</li>
+        <li>First name on the billing or shipping address</li>
+        <li>Link to the order status page</li>
+      </ul>
+      <p>
+        It uses them to send that customer one email saying when the order ships. For each email sent, the app keeps the
+        order's ID and number and when the email was sent, so your Vacation page can list them. It doesn't store the
+        other details, though Amazon Web Services and Resend can hold copies for the times listed below. The email
+        editor's preview reads one of your latest orders the same way and shows it only to you.
+      </p>
+
+      <h3>Google services you connect</h3>
+      <p>
+        You choose whether to connect Google Search Console or Google Merchant Center. For each service, Merchant Kit
+        stores a token from Google. It also stores a hash of your Google account ID to protect other stores that use the
+        same login when you disconnect. Each service uses a different hash. The app doesn't keep the original account ID
+        or request your Google profile or email address.
+      </p>
+      <ul>
+        <li>
+          <strong>Search Console.</strong> The app reads your site's indexing and rich results reports. It keeps the
+          selected property, inspection links, crawl dates, indexing status, issues and daily impression counts.
+        </li>
+        <li>
+          <strong>Merchant Center.</strong> Google requires permission to manage listings. The app only reads your
+          accounts and products. It stores the selected business name, account number, market, listing details, approval
+          status and issues to compare them with Shopify and your storefront. The app doesn't edit feeds, products or
+          Google account settings.
+        </li>
+      </ul>
+      <p>
+        Merchant Kit's use and transfer of information received from Google APIs adheres to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy"
+          >Google API Services User Data Policy</a
+        >, including the Limited Use requirements. The app uses this data only to manage your connections and show your
+        store's results in Structured data and Issues. It never uses Google data for advertising. No person at Better
+        Apps reads it unless you ask for help, it's needed for security, or the law requires it.
+      </p>
+
+      <h3>What the app doesn't collect</h3>
+      <p>
+        The app doesn't set cookies or use analytics, advertising, or tracking tools. It never sees payment details.
+      </p>
+
+      <h2>How it's used</h2>
+      <p>
+        Better Apps uses this information only to run the app's features for your store: bundle offers, Rewards,
+        back-in-stock alerts, the vacation email, structured data and its checks, and the app's previews and test
+        emails. Better Apps doesn't sell personal information, share it for advertising, or use it to make decisions
+        about anyone that have legal or similarly significant effects.
+      </p>
+
+      <h2>Who else receives it</h2>
+      <ul>
+        <li><strong>Shopify</strong>, which runs your store and sends the app your store's data and notifications.</li>
+        <li>
+          For Blog Writer, <strong>OpenRouter</strong> and the selected model providers process prompts and content.
+          When evaluation is enabled, <strong>Langfuse</strong> can also receive inputs, outputs and review data.
+        </li>
+        <li><strong>Cloudflare</strong>, which hosts the app, its database, and its logs.</li>
+        <li>
+          <strong>Resend</strong>, which sends the app's emails. It receives each email's recipient, sender, reply-to
+          address, and content.
+        </li>
+        <li>
+          <strong>Amazon Web Services</strong>, which passes Shopify's notifications to the app. These can include order
+          details and customers' email addresses.
+        </li>
+        <li>
+          <strong>Google</strong> receives sign-in requests for the services you connect. The app sends Google your
+          property and page addresses for Search Console reports and your account and market selection for Merchant
+          Center comparisons.
+        </li>
+      </ul>
+      <p>
+        Cloudflare, Resend, and Amazon Web Services handle this data for Better Apps under each provider's data
+        processing terms, in the United States and other countries where they operate.
+      </p>
+
+      <h2>How long it's kept</h2>
+      <ul>
+        <li>
+          <strong>Back-in-stock requests:</strong> until the shopper unsubscribes, your staff delete the request,
+          Shopify asks the app to erase that shopper's data, or your store's data is erased after you uninstall.
+        </li>
+        <li>
+          <strong>Rewarded orders:</strong> until the order is cancelled, Shopify asks the app to erase that customer's
+          data, or your store's data is erased after you uninstall.
+        </li>
+        <li><strong>Your access tokens and crawler signatures:</strong> deleted when you uninstall the app.</li>
+        <li>
+          Shopify sends an erasure request after uninstall. We use it to remove that app’s remaining store records,
+          including merge history or saved writing projects. Settings used by more than one installed app, such as your
+          sender and branding, remain while another app uses them.
+        </li>
+        <li>
+          <strong>Vacation emails sent:</strong> until your next vacation sends its first email, Shopify asks the app to
+          erase that customer's data, or your store's data is erased after you uninstall.
+        </li>
+        <li>
+          <strong>Google data.</strong> A pending sign-in expires after ten minutes. The app keeps the latest inspection
+          until it's replaced or the page leaves the store. It keeps daily impressions for 90 days and listing
+          comparisons while they're current or being refreshed. Disconnecting a service deletes this store's saved
+          results, token and account hash for that service. The app asks Google to revoke access only when it can rule
+          out another store using the same login. You can review remaining access in your
+          <a href="https://myaccount.google.com/connections">Google Account</a>.
+        </li>
+        <li>
+          <strong>Shopify notifications passed through Amazon Web Services:</strong> deleted once the app handles them,
+          or after up to 14 days if it can't.
+        </li>
+        <li>
+          <strong>Request and error logs:</strong> up to 7 days. Cloudflare keeps them so problems can be fixed. They
+          can include the address of each request and technical details about it.
+        </li>
+      </ul>
+      <p>Resend keeps a record of sent emails for a limited time under its own policy.</p>
+
+      <h2>Security</h2>
+      <p>
+        Data travels over encrypted connections, and the providers above encrypt it where it's stored. Only Better Apps
+        has administrative access to the app's systems, and the keys to them are kept as encrypted secrets. If a
+        security incident affects data the app holds for your store, including your shoppers' and customers'
+        information, Better Apps will tell you without undue delay, and no later than 72 hours after becoming aware of
+        it.
+      </p>
+
+      <h2>Your choices and rights</h2>
+      <ul>
+        <li>
+          <strong>Shoppers and customers:</strong> To see, correct, or delete your information, contact the store you
+          shopped with or email Better Apps at <a href="mailto:admin@betterapps.io">admin@betterapps.io</a>. Every
+          back-in-stock email has an unsubscribe link that stops all of that store's alerts to you and deletes your
+          requests.
+        </li>
+        <li>
+          <strong>Stores:</strong> Uninstalling removes your data as described above. To get a copy of your data,
+          correct it, or have it deleted sooner, email <a href="mailto:admin@betterapps.io">admin@betterapps.io</a>.
+        </li>
+      </ul>
+      <p>
+        Whenever Shopify asks the app to erase a customer's data on a store's behalf, the app erases it. Depending on
+        where you live, you may have more rights, such as the right to object or to complain to a regulator. Email
+        <a href="mailto:admin@betterapps.io">admin@betterapps.io</a> and Better Apps will help.
+      </p>
+
+      <h2>Terms for stores</h2>
+      <p>By installing Merchant Kit, a store accepts these terms, under which Better Apps will:</p>
+      <ul>
+        <li>
+          Handle the store's shoppers' and customers' information only to run the app, on the store's instructions.
+        </li>
+        <li>Keep that information confidential and secure, and limit access to people who need it.</li>
+        <li>Use only the providers listed above, and update this page before adding one.</li>
+        <li>
+          Tell the store about a security incident affecting data the app holds for it without undue delay, and no later
+          than 72 hours after becoming aware of it.
+        </li>
+        <li>Help the store answer its shoppers' and customers' privacy requests.</li>
+        <li>Delete the store's data as described above when the app is uninstalled.</li>
+      </ul>
+      <p>These terms are governed by the laws of the State of Washington, United States.</p>
+
+      <h2>Children</h2>
+      <p>Merchant Kit is a tool for businesses. It isn't directed at children.</p>
+
+      <h2>Changes</h2>
+      <p>
+        Changes are posted here with a new "Last updated" date. If a change affects how a store's data is handled,
+        Better Apps will email stores that have the app before it takes effect.
+      </p>
+
+      <h2>Contact</h2>
+      <p>Better Apps LLC, <a href="mailto:admin@betterapps.io">admin@betterapps.io</a></p>
+    </main>
+  </body>
+</html>

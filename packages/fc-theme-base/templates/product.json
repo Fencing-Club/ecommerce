@@ -1,108 +1,193 @@
 {
   "sections": {
+    "breadcrumbs": {
+      "type": "page-breadcrumbs",
+      "settings": {}
+    },
     "main": {
       "type": "main-product",
       "blocks": {
-        "vendor": {
-          "type": "text",
-          "settings": {
-            "text": "{{ product.vendor }}",
-            "text_style": "uppercase"
-          }
+        "gallery": {
+          "type": "_buy-gallery",
+          "static": true,
+          "settings": {}
         },
-        "title": {
-          "type": "title"
+        "head": {
+          "type": "_buy-head",
+          "settings": {},
+          "blocks": {
+            "brand": {
+              "type": "_buy-brand",
+              "settings": {}
+            },
+            "title": {
+              "type": "_buy-title",
+              "settings": {}
+            },
+            "subtitle": {
+              "type": "_buy-subtitle",
+              "settings": {}
+            },
+            "rating": {
+              "type": "_buy-rating",
+              "settings": {}
+            }
+          },
+          "block_order": [
+            "brand",
+            "title",
+            "subtitle",
+            "rating"
+          ]
         },
         "price": {
-          "type": "price"
+          "type": "_buy-price",
+          "settings": {}
         },
         "variant_picker": {
-          "type": "variant_picker",
-          "settings": {
-            "picker_type": "button",
-            "swatch_shape": "circle"
-          }
+          "type": "_buy-variant-picker",
+          "settings": {}
         },
-        "size_chart": {
-          "type": "size_chart",
-          "settings": { "label": "Size chart" }
+        "add_ons": {
+          "type": "_buy-add-ons",
+          "settings": {}
         },
-        "quantity_selector": {
-          "type": "quantity_selector"
+        "bundle": {
+          "type": "_buy-bundle",
+          "settings": {}
         },
         "buy_buttons": {
-          "type": "buy_buttons",
-          "settings": {
-            "show_dynamic_checkout": true,
-            "show_gift_card_recipient": true
+          "type": "_buy-buttons",
+          "settings": {},
+          "blocks": {
+            "list": {
+              "type": "_buy-list",
+              "static": true,
+              "settings": {},
+              "blocks": {
+                "stock": {
+                  "type": "_buy-stock",
+                  "settings": {}
+                },
+                "shipping": {
+                  "type": "_buy-shipping",
+                  "settings": {}
+                },
+                "pickup": {
+                  "type": "_buy-pickup",
+                  "settings": {
+                    "local_delivery": true,
+                    "delivery_radius": 8
+                  }
+                },
+                "signals": {
+                  "type": "_trust-signals",
+                  "settings": {
+                    "place": "product"
+                  }
+                }
+              },
+              "block_order": [
+                "stock",
+                "shipping",
+                "pickup",
+                "signals"
+              ]
+            }
           }
         },
-        "description": {
-          "type": "description"
+        "rewards": {
+          "type": "_buy-rewards",
+          "settings": {}
         },
-        "share": {
-          "type": "share",
-          "settings": {
-            "share_label": "Share"
-          }
+        "kit": {
+          "type": "_buy-kit",
+          "settings": {}
         }
       },
       "block_order": [
-        "vendor",
-        "title",
+        "head",
         "price",
         "variant_picker",
-        "size_chart",
-        "quantity_selector",
+        "add_ons",
+        "bundle",
         "buy_buttons",
-        "description",
-        "share"
+        "rewards",
+        "kit"
       ],
       "settings": {
-        "enable_sticky_info": true,
-        "color_scheme": "scheme-1",
-        "media_position": "left",
-        "gallery_layout": "stacked",
-        "media_size": "large",
-        "constrain_to_viewport": true,
-        "media_fit": "contain",
-        "image_zoom": "lightbox",
-        "mobile_thumbnails": "hide",
-        "hide_variants": true,
-        "enable_video_looping": false,
-        "padding_top": 36,
-        "padding_bottom": 12
+        "restock_form": true
       }
     },
-    "disclosures": {
-      "type": "disclosures",
-      "settings": {
-        "padding_top": 36,
-        "padding_bottom": 0
-      }
+    "details": {
+      "type": "product-details",
+      "blocks": {
+        "overview": {
+          "type": "_product-overview",
+          "settings": {}
+        },
+        "specs": {
+          "type": "_product-specs",
+          "settings": {}
+        },
+        "care": {
+          "type": "_product-care",
+          "settings": {}
+        },
+        "reviews": {
+          "type": "_product-reviews",
+          "settings": {},
+          "blocks": {
+            "judgeme_review_widget": {
+              "type": "shopify://apps/judge-me-reviews/blocks/review_widget/61ccd3b1-a9f2-4160-9fe9-4fec8413e5d8",
+              "settings": {
+                "review_data": "real_data",
+                "max_width": 1200,
+                "show_shop_reviews": false,
+                "empty_state": "empty_widget"
+              }
+            }
+          },
+          "block_order": [
+            "judgeme_review_widget"
+          ]
+        },
+        "questions": {
+          "type": "_product-questions",
+          "settings": {}
+        },
+        "guides": {
+          "type": "_product-guides",
+          "settings": {}
+        },
+        "disclosures": {
+          "type": "_product-disclosures",
+          "settings": {}
+        }
+      },
+      "block_order": [
+        "overview",
+        "specs",
+        "care",
+        "reviews",
+        "questions",
+        "guides",
+        "disclosures"
+      ],
+      "settings": {}
     },
     "related-products": {
       "type": "related-products",
       "settings": {
-        "heading": "You may also like",
-        "heading_size": "h2",
-        "products_to_show": 4,
-        "columns_desktop": 4,
-        "color_scheme": "scheme-1",
-        "image_ratio": "square",
-        "image_shape": "default",
-        "show_secondary_image": true,
-        "show_vendor": false,
-        "show_rating": false,
-        "columns_mobile": "2",
-        "padding_top": 36,
-        "padding_bottom": 28
+        "heading": "You might also like",
+        "products_to_show": 4
       }
     }
   },
   "order": [
+    "breadcrumbs",
     "main",
-    "disclosures",
+    "details",
     "related-products"
   ]
 }

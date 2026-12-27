@@ -1,0 +1,64 @@
+{{ 'section-recently-viewed.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'recently-viewed.js' | asset_url }}" type="module"></script>
+
+{%- comment -%}
+  The products this shopper looked at last, newest first, kept in their browser. The section stays hidden until
+  there's something to show. Product pages add to the list. With Muted background on, it shares the band of the You
+  might also like section above it, under a rule. In the theme editor, a placeholder says what shows here while the
+  list is hidden, so the merchant can see the section and select it.
+{%- endcomment -%}
+<div class="recently-viewed-section{% if section.settings.muted_background %} recently-viewed-section--band{% endif %}">
+  <recently-viewed
+    class="recently-viewed page-width"
+    style="--columns: {{ section.settings.limit | at_most: 6 }}"
+    data-limit="{{ section.settings.limit }}"
+    {% if product %}data-exclude="{{ product.handle | escape }}"{% endif %}
+    hidden
+  >
+    <div class="recently-viewed__inner">
+      <div class="recently-viewed__header">
+        <h2 class="recently-viewed__title" id="RecentlyViewed-{{ section.id }}">{{ 'collections.recent.title' | t }}</h2>
+        <button type="button" class="recently-viewed__clear" data-recently-viewed-clear>{{ 'collections.recent.clear' | t }}</button>
+      </div>
+      <ul class="recently-viewed__items list-unstyled" aria-labelledby="RecentlyViewed-{{ section.id }}" data-recently-viewed-items></ul>
+    </div>
+    <template data-recently-viewed-item>
+      <li>
+        <a class="recently-viewed__item" href="">
+          <span class="recently-viewed__thumb"><img alt="" width="120" height="120" loading="lazy"></span>
+          <span class="recently-viewed__text">
+            <span class="recently-viewed__name"></span>
+            <span class="recently-viewed__price"></span>
+          </span>
+        </a>
+      </li>
+    </template>
+  </recently-viewed>
+  {%- if request.design_mode -%}
+    {%- liquid
+      assign placeholder_title = 'collections.recent.placeholder_title' | t
+      assign placeholder_text = 'collections.recent.placeholder_text' | t
+    -%}
+    <div class="recently-viewed recently-viewed--placeholder page-width">
+      <div class="recently-viewed__inner">
+        <div class="recently-viewed__header">
+          <h2 class="recently-viewed__title">{{ 'collections.recent.title' | t }}</h2>
+        </div>
+        {%- render 'ui-notice', title: placeholder_title, body: placeholder_text -%}
+      </div>
+    </div>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.recently_viewed.name",
+  "class": "section",
+  "settings": [
+    { "type": "range", "id": "limit", "min": 2, "max": 12, "step": 1, "default": 4, "label": "t:sections.recently_viewed.settings.limit.label" },
+    { "type": "checkbox", "id": "muted_background", "default": false, "label": "t:sections.recently_viewed.settings.muted_background.label" }
+  ],
+  "presets": [{ "name": "t:sections.recently_viewed.name", "category": "t:categories.products" }],
+  "enabled_on": { "templates": ["collection", "product", "search"] }
+}
+{% endschema %}

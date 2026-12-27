@@ -3,6 +3,7 @@
 How the monorepo is built: the conventions and tools every app and package shares.
 
 - [Setup: Node, pnpm and checks](setup.md)
+- [Lint, format and Git hooks](lint-and-hooks.md)
 - [TypeScript conventions](typescript.md)
 - [React hooks](hooks.md)
 - [Preferred stack](tech-stack.md)
@@ -23,6 +24,8 @@ package's own `docs/` folder, next to its code: its product rules, pages, APIs, 
 - [Copacker CLI](../packages/copacker-cli/docs/README.md), its [API client](../packages/copacker-client/docs/README.md) and [operation contract](../packages/copacker-contract/docs/README.md)
 - [Video: the Copacker ad in Remotion](../apps/video/docs/README.md)
 - [Turbo remote cache on Cloudflare](../apps/turbo-cache/docs/README.md)
+- [Merchant Kit: storefront features for the App Store, starting with Bundle and save](../apps/merchant-kit/docs/README.md)
+- [FC Theme: Fencing Club's own app, which goes with its theme](../apps/fc-theme-app/docs/README.md)
 - [Fencing Club email and print templates](../packages/fc-templates/README.md)
-- [Fencing Club Shopify theme](../packages/fc-theme/README.md), and its [base theme's docs](../packages/fc-theme-base/docs/)
+- [Fencing Club Shopify theme](../packages/fc-theme/README.md), and its [base theme's docs](../packages/fc-theme-base/docs/README.md)
 - [Shopify emails](../packages/shopify-emails/README.md)

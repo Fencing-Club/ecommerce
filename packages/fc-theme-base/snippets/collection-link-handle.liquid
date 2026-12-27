@@ -1,0 +1,15 @@
+{% doc %}
+  Prints the handle of the collection a link goes to: foil-weapons for /collections/foil-weapons, and for
+  /fr/collections/foil-weapons?page=2. Prints nothing for a link to anything else. Menus are matched to collections by
+  this handle, so a locale prefix, a query or a full address doesn't change the match. Strip what you capture: Shopify
+  keeps a line break before it.
+
+  @param {string} url - The link's address.
+
+  @example
+  {% capture handle %}{% render 'collection-link-handle', url: link.url %}{% endcapture %}
+  {% assign handle = handle | strip %}
+{% enddoc %}
+{%- if url contains '/collections/' -%}
+  {{- url | split: '/collections/' | last | split: '?' | first | split: '#' | first | split: '/' | first -}}
+{%- endif -%}

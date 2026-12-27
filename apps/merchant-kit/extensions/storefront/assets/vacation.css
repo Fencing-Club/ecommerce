@@ -1,0 +1,85 @@
+/* Public variables override the merchant's editor defaults, even when inherited. */
+:where(.mk-vacation-notice) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: max(4px, 0.25rem) max(10px, 0.625rem);
+  padding: max(11px, 0.6875rem) max(24px, 1.5rem);
+  margin-block-start: var(--mk-vacation-offset, 0);
+  background: var(--mk-vacation-background, var(--mk-vacation-editor-bg, #1f1f1f));
+  color: var(--mk-vacation-text, var(--mk-vacation-editor-color, white));
+  font-size: max(14px, 0.875rem);
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+:where(.mk-vacation-notice__message) {
+  font-size: max(12px, 0.75rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:where(.mk-vacation-notice__link) {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+:where(.mk-vacation-notice__link:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (max-width: 749px) {
+  :where(.mk-vacation-notice) {
+    flex-direction: column;
+    padding: max(10px, 0.625rem) max(16px, 1rem);
+    font-size: max(13px, 0.8125rem);
+  }
+}
+
+:where(mk-vacation-product) {
+  display: block;
+}
+
+:where(.mk-vacation-ship-date) {
+  display: flex;
+  gap: max(10px, 0.625rem);
+  align-items: flex-start;
+  margin: max(16px, 1rem) 0;
+  padding: max(12px, 0.75rem) max(14px, 0.875rem);
+  border-radius: max(8px, 0.5rem);
+  background: var(--mk-vacation-ship-background, color-mix(in srgb, currentColor 6%, transparent));
+  color: var(--mk-vacation-ship-text, inherit);
+  font-size: max(14px, 1em);
+  overflow-wrap: anywhere;
+}
+
+:where(.mk-vacation-ship-date__icon) {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+:where(.mk-vacation-ship-date__text) {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+}
+
+:where(.mk-vacation-ship-date__detail) {
+  font-size: max(13px, 0.875em);
+}
+
+/* Keep duplicate sources out of layout while Shopify loads the shared script. */
+:where(body:has([data-mk-vacation-notice="native"]) .mk-vacation-notice),
+:where(body:has([data-mk-vacation-notice="placed"]) [data-mk-vacation-notice="embed"]),
+mk-vacation-product[hidden],
+[data-mk-vacation-suppressed][hidden] {
+  display: none;
+}

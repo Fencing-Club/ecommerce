@@ -1,0 +1,34 @@
+{%- comment -%}
+  A chapter link in the About hero: the call, such as Prêts, over what that chapter covers.
+{%- endcomment -%}
+<a class="about-bout-link" href="{{ block.settings.link | default: '#' }}" {{ block.shopify_attributes }}>
+  <span class="about-bout-link__call">{{ block.settings.call | escape }}</span>
+  <span class="about-bout-link__topic">{{ block.settings.topic | escape }}</span>
+</a>
+
+{% schema %}
+{
+  "name": "t:blocks.bout_link.name",
+  "settings": [
+    {
+      "type": "text",
+      "id": "call",
+      "label": "t:blocks.bout_link.settings.call.label",
+      "default": "Allez"
+    },
+    {
+      "type": "text",
+      "id": "topic",
+      "label": "t:blocks.bout_link.settings.topic.label",
+      "default": "How far we've come"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "t:blocks.bout_link.settings.link.label",
+      "info": "t:blocks.bout_link.settings.link.info"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.bout_link.name" }]
+}
+{% endschema %}

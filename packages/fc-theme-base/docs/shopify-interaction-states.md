@@ -12,7 +12,10 @@ Selection is persistent state, not hover. Add disabled/unavailable, busy, succes
 where meaningful. Disabled controls must not animate as actionable. Preserve readable labels, contrast, 44px touch
 targets, focus return, and layout stability. Decorative badges, prices, skeletons, and progress labels are not buttons.
 
-Disabled buttons and checkbox labels use `cursor: not-allowed`. `ui-button` supports native `disabled` and `busy`
+A disabled control shows at half strength with `cursor: not-allowed`, as shadcn's do, read from the control's native
+`disabled` state, so a control a script disables looks the same as one drawn disabled. A field dims with its label,
+and a checkbox row dims once as a whole. Sold-out swatches keep full strength and show their strike line instead.
+`ui-button` supports native `disabled` and `busy`
 states; disabled link-style buttons omit their destination and are excluded from the tab order. Quantity controls
 use native disabled states at their minimum and maximum. Unavailable variant values are natively disabled in pills,
 swatches, and dropdowns. Their labels use the disabled cursor, and they cannot be selected by pointer or keyboard.
@@ -58,16 +61,18 @@ the full-bleed header's 96px desktop gutters are scoped to the header rather tha
   `count`, `required`, `described_by` and `invalid` preserve field semantics. Collection inputs retain native disabled
   states and Shopify add/remove URLs, while the lab uses its local catalog adapter.
 - `ui-select` and `ui-select.js` own the dropdown trigger, popup, checkmark, 6px row gaps and inset 16px chevron for
-  product variants, Topic/Size, the drawer example and sorting. `ui-sort-dropdown` only supplies sort options and its
-  form wrapper. A native select remains the form-value/option-metadata source and the no-JavaScript control; enhancement
+  product variants, Topic/Size, the drawer example and sorting. `ui-sort-dropdown` adds the compact sort look, the sort
+  options and, on collection and search pages, the filters form; review lists pass their own options. A native select remains the form-value/option-metadata source and the no-JavaScript control; enhancement
   replaces its visible popup with the shared listbox. Arrow/Home/End keys and typeahead highlight options, Enter/Space
   commit, and Escape/outside click cancel. Disabled options are skipped. Input/change events update existing consumers,
   reset restores the default selection, and required errors focus the visible trigger. The optional leading slot
   preserves product swatch previews. There is no separate sort controller or duplicate native popup after enhancement.
+  The snippet loads `ui-select.js` itself, so only pages with a select download it. A caller that renders several in
+  a loop passes `script: false` and loads the script once itself.
 - `swatch-input` and `swatch` render both product color radios and collection filter checkboxes. Both share 28px swatches
   within 38px-wide, 44px-high targets: the visible circles have the .pen's 10px gap. Selection/focus/disabled styling is
-  shared. Collection values navigate their Shopify filter URLs while
-  preserving breadcrumb context; no-JavaScript links remain available. Collection Color/Colour filters are routed by
+  shared. Collection values navigate their Shopify filter URLs;
+  no-JavaScript links remain available. Collection Color/Colour filters are routed by
   parameter name and share the native-swatch-first renderer. Standard color names and recognized two-color pairs
   have representative swatches; unsupported unselected colors are omitted. Active unsupported colors remain labelled
   only so they can be deselected. Product selection behavior is unchanged.
@@ -78,20 +83,18 @@ the full-bleed header's 96px desktop gutters are scoped to the header rather tha
   control with a sliding selected segment; sizing uses it for cm/in and honors reduced motion.
 - The desktop filter sidebar is permanently open. Only the mobile filter panel has a disclosure. Mobile-menu list
   resets belong to `component-menu-drawer.css`, not the surrounding header; its accordion layout retains the design's
-  32px/48px/64px nesting insets. Announcement arrows retain 44px targets inside the banner gutters.
+  32px/48px/64px nesting insets.
   Expandable mobile categories are full-row disclosures, not links; only leaf items navigate. A child that repeats
   both its parent's name and URL is flattened into its children, avoiding redundant Weapons/Masks levels while
-  preserving destinations. Mobile announcements use the design's 11px
-  vertical padding and a separate CTA line, with no additional lab specimen padding. Longer copy may wrap and the
-  carousel reserves the tallest slide's height to prevent layout jumps.
-- `collection-filter-header` is rendered by both the storefront and lab. Filters and Clear all share one row; its
-  69px minimum height and 12px vertical padding match the collection toolbar, align their bottom rules, and keep
-  the sort control clear of the divider. The first facet group adds no
-  duplicate top border. The mobile disclosure keeps its own Clear all action. Collections do not show a second row
-  of active-filter pills: deselect checkboxes/swatches, clear the price fields, or use Clear all in the sidebar.
+  preserving destinations.
+- The announcement bar is `_announcement` blocks on `ui-banner`. Each announcement's tone colours the whole bar while
+  it shows. Longer copy wraps, and every announcement sits in the same grid cell, so the bar keeps the tallest one's
+  height and never jumps. Autoplay pauses on hover and focus.
+- Collection filters show in a sidebar beside the grid, under the sticky toolbar band, with the filters in use as
+  removable chips over the grid and one Clear all. The phone drawer keeps its own Remove all.
   Curated collections use full-page URL navigation, not Dawn's AJAX facet refresh (which requires different markup).
-  Sorting retains active filters and breadcrumb context; price changes retain other filters and sorting. Both reset
-  pagination. Clear all is a native link that removes filters and pagination while retaining sorting and breadcrumbs.
+  Sorting retains active filters; price changes retain other filters and sorting. Both reset pagination. Clear all is
+  a native link that removes filters and pagination while retaining sorting.
 - Mega-menu triggers have no hover fill or underline. Text emphasis and caret rotation supply hover/open feedback;
   keyboard focus remains visible in the foreground color. The lab renders default, inverted and transparent examples
   from the same snippet with unique ID prefixes. The transparent specimen uses a local photo backdrop, and open panels
@@ -114,16 +117,16 @@ template-owned hooks, never customer-supplied HTML. Callers must provide unique 
 
 | Family | Production components | Additional states and transitions |
 | --- | --- | --- |
-| Commands | `ui-button`, Dawn `buy-buttons`, cart checkout, form submit, quick add | Disabled, busy, success, error; retain width while label/spinner changes |
+| Commands | `ui-button`, Add to cart, cart checkout, form submit, quick add | Disabled, busy, success, error; retain width while label/spinner changes |
 | Icon actions | Header menu/search/account/cart, close, remove, share, copy, gallery controls, filter/reset | Tooltip/accessibility name, pressed, disabled; no hover-only meaning |
 | Links | `ui-link`, breadcrumbs, footer/social/contact links, support-band links | Visited where appropriate, current, download feedback; underline/arrow movement without layout shift |
-| Product options | `product-variant-picker`, `product-variant-options`, `swatch-input`, `swatch` | Selected, selected-hover, unavailable, unavailable-selected, focus, variant-loading; compare Dawn pills with a larger softened brand shape |
-| Quantities | `quantity-input`, cart steppers, quick-order rows, volume-pricing controls | Min/max, blocked by inventory, busy, rejected/reset; announce accepted quantity and totals |
+| Product options | `ui-variant-picker`, `ui-swatch`, `swatch-input`, `swatch` | Selected, selected-hover, unavailable, unavailable-selected, focus, variant-loading |
+| Quantities | `ui-quantity-stepper` on the product page and cart lines | Min/max, blocked by inventory, busy, rejected/reset; announce accepted quantity and totals |
 | Pills and tabs | `ui-pill`, journal filters, search category tabs, size-chart units/sizes | Selected/current, disabled, keyboard navigation appropriate to semantics; do not make static pills clickable |
-| Checkboxes and fields | `ui-checkbox-field`, cookie preferences, gift-card recipient form | Checked, indeterminate where used, disabled, invalid, required, autofill, validation success |
+| Checkboxes and fields | `ui-checkbox-field`, cookie preferences | Checked, indeterminate where used, disabled, invalid, required, autofill, validation success |
 | Text entry | Search, contact/newsletter, cart note/discount, price range, account forms | Empty, filled, focused, invalid, submitting, saved; errors next to the field, retain input on failure |
-| Sort and filters | `ui-sort-dropdown`, collection toolbar/facets, price facet, show-more | Open/closed, selected, applying, cleared, no results; focus restoration and outside/Escape dismissal |
-| Mega menu | `header-mega-menu`, `mega-menu-body`, columns/cards, weapon/kit panels | Trigger hover/focus/open/current; delayed pointer exit, diagonal travel, sibling switching, Escape, outside click, touch tap; panel fade/short translation and icon rotation |
+| Sort and filters | `ui-sort-dropdown`, collection toolbar, filter panel and drawer, price facet | Open/closed, selected, applying, cleared, no results; focus restoration and outside/Escape dismissal |
+| Mega menu | `header-mega-menu`, `_mega-menu` blocks: columns, cards, panels and features | Trigger hover/focus/open/current; delayed pointer exit, diagonal travel, sibling switching, Escape, outside click, touch tap; panel fade/short translation and icon rotation |
 | Mobile navigation | `header-drawer`, nested navigation, language/country selectors | Open/closed, nested/back, active route, scroll lock, focus containment/return; no desktop-hover dependency |
 | Search overlays | `header-search`, `ui-search-form`, predictive idle/results/skeleton, `ui-page-result-row` | Open, typing, loading, grouped results, highlighted result, empty, error; cancel stale results |
 | Drawers/dialogs | `ui-drawer`, cart panel, product/media/disclosure modal, pickup, cookie preferences | Enter/exit, interrupted transition, focus trap/return, backdrop, Escape, reduced motion; no stale close callback |
@@ -138,12 +141,24 @@ template-owned hooks, never customer-supplied HTML. Callers must provide unique 
 
 ## Motion And Geometry
 
-- `ui-button` uses 15px text, a 6px radius and a 44px minimum height, including search and support-band actions.
-  Icon buttons have 44px square targets. Disabled/busy semantics live in the shared snippet, and inverted support-band
-  colors remain owned by that component.
+- `ui-button` follows the Button row of the Pen's Components board: primary, secondary (filled), outline, ghost and icon
+  variants; 14px semibold text and an 8px radius; `sm` 36px (the default), `md` 44px and `lg` 52px heights. Arrows and
+  chevrons go after the label (`trailing_icon`); action icons go before it (`icon`). The cart's icon buttons and the
+  product card's Add button use it too. `spinner` adds the loading spinner `product-form.js` shows while it adds to
+  the cart. Disabled/busy semantics live in the shared snippet, and inverted support-band colors remain owned by that
+  component.
 - Production `--ui-motion-fast`, `--ui-motion-enter` and `--ui-motion-ease` tokens provide 120ms feedback,
   220ms entrance and `cubic-bezier(0.2, 0, 0, 1)` easing. Buttons press by 1px; link arrows move 2px while preserving
-  their direction. FAQ answers enter with a 6px fade/slide. Localization and pagination targets are at least 44px high.
+  their direction. Localization and pagination targets are at least 44px high.
+- Row motion lives in `assets/motion.js`, loaded on every page as `window.RowMotion`. Rows open from no height as they
+  appear and close to none as they go, with a fade, on the 220ms entrance timing; reduced motion skips it, and a
+  hidden tab never holds it up. `openRow` and `closeRow` animate one element. After re-rendering a list, call
+  `animateListChanges(container, rowsBefore, { rows, key, listFor })` with the rows from `currentRows` taken just
+  before: rows with new keys open, and a removed row returns in its old place, inert, just long enough to close. The
+  cart's product and gift lines use it.
+- Show/hide motion is in `assets/motion.js` too, built into [`ui-accordion`](shopify-accordion.md): its content
+  opens and closes the same way when the summary is clicked or pressed. Filter groups and FAQ items render it, and
+  FAQ items' Q and A badges are joined by a line while the answer shows.
 - The mega menu retains its 220ms pointer-close delay and diagonal-travel tolerance. It now has 220ms entry and
   160ms exit motion, with a 140ms cross-fade when switching siblings rather than repeating the slide-in. Outgoing
   content is inert during the cross-fade. Escape and interrupted closes preserve focus and state. Reduced motion
@@ -192,9 +207,8 @@ tested without writing consent to Shopify. Required cookies remain checked and d
 state. The lab never loads the live Customer Privacy API.
 
 The expanded lab also includes breadcrumbs, Journal filters, pagination, collection checkbox/swatch filters, price
-limits, sorting, sidebar filter deselection, search idle/results/skeleton/empty/error states, announcement tones and
-carousel controls, country/currency and language selectors, contact-field patterns, price/swatch/dropdown variants,
-cart bundle/note/discount details, mobile nested navigation, product thumbnails/zoom, source-backed sizing controls,
+limits, sorting, sidebar filter deselection, search idle/results/skeleton/empty/error states, country/currency and language selectors, contact-field patterns,
+cart bundle/note/discount details, mobile nested navigation, source-backed sizing controls,
 downloads, policy contents/responsive tables, and footer utilities.
 
 The local search fixture supplies a popular-categories menu through the same `linklists` setting lookup used by the
@@ -204,8 +218,8 @@ fixture categories, not measured popularity rankings or changes to the store's c
 Catalog filtering uses a deterministic local response adapter, not Shopify's facet request lifecycle. Predictive
 search retains the production presentation and keyboard controller with a local transport/recent-history adapter.
 Localization uses production dropdown behavior but replaces each fixture form's submission with local selection.
-Cart details and contact submissions simulate feedback only; no real discount is accepted and no message is sent.
-Full cart/checkout integration, pickup, gift-card recipients, quick-order commerce, video/3D, and app blocks still
+Cart lab changes always fail and contact submissions simulate feedback only; no cart changes and no message is sent.
+Full cart/checkout integration, pickup, gift-card recipients, video/3D, and app blocks still
 require store-specific acceptance. The inventory does not claim those integrations are verified.
 Automated accessibility scans are paired with keyboard, motion, and mobile checks; they do not establish complete
 WCAG conformance or replace assistive-technology testing.

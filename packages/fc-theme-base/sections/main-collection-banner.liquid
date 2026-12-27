@@ -1,40 +1,58 @@
 {{ 'section-main-collection.css' | asset_url | stylesheet_tag }}
-<script src="{{ 'collection-breadcrumbs.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'collection-filters.js' | asset_url }}" type="module"></script>
+<script src="{{ 'collection-page.js' | asset_url }}" type="module"></script>
 
 {%- comment -%}
-  Category pills come from a menu whose handle matches the collection, so any
-  collection can offer them without section blocks.
+  The collection's breadcrumbs, heading, description, trust lines and the categories under it. The heading is the
+  collection's Page heading (custom.page_heading), or its title without one; breadcrumbs, tiles and menus keep the
+  short title. The breadcrumbs (a static
+  Breadcrumbs block) and categories come from the main menu, where the collection sits up to three levels deep. The
+  trust lines are Trust signals blocks, which show the signals set to Collection pages in Merchant Kit, and Trust line
+  blocks.
 {%- endcomment -%}
-{%- assign category_links = linklists[collection.handle].links -%}
+<header class="collection-hero page-width">
+  {%- content_for 'block', type: 'breadcrumbs', id: 'breadcrumbs' -%}
 
-<header class="collection-intro">
-  {%- render 'ui-breadcrumbs',
-    root_label: section.settings.home_label,
-    root_url: routes.root_url,
-    current_label: collection.title,
-    contextual: true
-  -%}
+  <div class="collection-hero__head">
+    <div class="collection-hero__intro">
+      <h1 class="collection-hero__title">
+        {{- collection.metafields.custom.page_heading.value | default: collection.title | escape -}}
+      </h1>
+      {%- if collection.description != blank or section.settings.show_guide -%}
+        <div class="collection-hero__description">
+          {%- if collection.description != blank -%}
+            <div class="collection-hero__text rte" id="CollectionDescription-{{ section.id }}" data-read-more-text>
+              {{ collection.description }}
+            </div>
+            <button
+              type="button"
+              class="collection-hero__more"
+              aria-expanded="false"
+              aria-controls="CollectionDescription-{{ section.id }}"
+              data-read-more
+              hidden
+            >
+              {{- 'collections.hero.read_more' | t -}}
+            </button>
+          {%- endif -%}
+          {%- if section.settings.show_guide -%}
+            {%- assign guide_title = collection.title | downcase -%}
+            <a class="collection-hero__guide" href="#BuyingGuide">
+              {{- 'collections.hero.guide' | t: title: guide_title -}}
+              {%- render 'ui-icon', icon: 'arrow-down', size: 14 -%}
+            </a>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
 
-  <h1 class="collection-intro__title">{{ collection.title | escape }}</h1>
+    <div class="collection-hero__trust">
+      {%- content_for 'blocks' -%}
+    </div>
+  </div>
 
-  {%- if section.settings.show_collection_description and collection.description != blank -%}
-    <div class="collection-intro__description rte">{{ collection.description }}</div>
-  {%- endif -%}
-
-  {%- if section.settings.show_category_pills and category_links.size > 0 -%}
-    <nav class="collection-intro__pills" aria-label="{{ section.settings.category_label | escape }}">
-      {%- for link in category_links -%}
-        {%- capture category_url -%}
-          {%- render 'collection-context-url',
-            url: link.url,
-            parent_label: collection.title,
-            parent_url: collection.url,
-            current_label: link.title
-          -%}
-        {%- endcapture -%}
-        {%- render 'ui-pill', label: link.title, url: category_url -%}
-      {%- endfor -%}
-    </nav>
+  {%- if section.settings.show_categories -%}
+    {%- render 'collection-category-tree', collection: collection, style: 'tiles' -%}
   {%- endif -%}
 </header>
 
@@ -42,20 +60,30 @@
 {
   "name": "t:sections.main-collection-banner.name",
   "class": "section",
+  "blocks": [{ "type": "_trust-signals" }, { "type": "trust-line" }],
+  "max_blocks": 4,
   "settings": [
-    { "type": "text", "id": "home_label", "label": "Home label", "default": "Home" },
     {
       "type": "checkbox",
-      "id": "show_collection_description",
-      "default": true,
-      "label": "t:sections.main-collection-banner.settings.show_collection_description.label"
+      "id": "show_guide",
+      "label": "t:sections.main-collection-banner.settings.show_guide.label",
+      "info": "t:sections.main-collection-banner.settings.show_guide.info",
+      "default": true
     },
-    { "type": "checkbox", "id": "show_category_pills", "label": "Show category links", "default": true },
+    {
+      "type": "checkbox",
+      "id": "show_categories",
+      "label": "t:sections.main-collection-banner.settings.show_categories.label",
+      "default": true
+    },
     {
       "type": "paragraph",
-      "content": "Category links come from the navigation menu whose handle matches the collection handle."
+      "content": "t:sections.main-collection-banner.settings.categories_info.content"
     },
-    { "type": "text", "id": "category_label", "label": "Category navigation label", "default": "Shop categories" }
+    {
+      "type": "paragraph",
+      "content": "t:sections.main-collection-banner.settings.trust_info.content"
+    }
   ]
 }
 {% endschema %}

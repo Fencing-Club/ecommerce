@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router"
 import Page from "@/app/(portal)/overview/page"
 import { overviewSearch } from "@/lib/page-search"
 import { readOverview } from "@/workspace.functions"
-import { PortalPage, PortalRouteError, pageHead } from "./-page-route"
+import { pageHead } from "./-page-options"
+import { PortalPage, PortalRouteError } from "./-portal-page"
 
 // The Overview's figures are for the URL's period and channel.
 export const Route = createFileRoute("/_portal/overview")({

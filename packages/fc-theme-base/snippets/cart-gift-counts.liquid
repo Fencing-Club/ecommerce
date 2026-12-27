@@ -1,0 +1,35 @@
+{% doc %}
+  Prints true when a product counts toward gift tiers, as Merchant Kit's Rewards copy says (`gifts.counting`): every
+  product without a rule; with `except`, a product in none of its collections; with `only`, a product in at least one.
+  Liquid lists only a product's collections on the Online Store (`product.collections`), so a collection that isn't on
+  it counts at checkout but not here.
+
+  Shopify puts a line break before a rendered snippet's output, so strip what you capture.
+
+  @param {product} product - A product in the cart, or the page's.
+
+  @example
+  {% capture counts %}{% render 'cart-gift-counts', product: item.product %}{% endcapture %}
+  {% assign counts = counts | strip %}
+{% enddoc %}
+{%- liquid
+  assign counts = true
+  assign counting = shop.metafields['app--459324915713']['storefront-rewards'].value.gifts.counting
+  if counting
+    assign ids = counting.collections | map: 'id'
+    assign listed = false
+    for collection in product.collections
+      assign id = collection.id | append: ''
+      if ids contains id
+        assign listed = true
+        break
+      endif
+    endfor
+    if counting.mode == 'only'
+      assign counts = listed
+    elsif listed
+      assign counts = false
+    endif
+  endif
+  echo counts
+-%}

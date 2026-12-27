@@ -1,0 +1,334 @@
+{% comment %}
+  The store as one schema.org OnlineStore, with its contacts, return policy and shipping, on every page, so a
+  theme's product offers can point at its policies by @id. Name, logo, links, email, phone and address come from
+  Shopify; the rest from the app's store facts. See docs/structured-data.md.
+{% endcomment %}
+{%- liquid
+  assign facts = shop.metafields['$app'].store_facts.value
+  if facts.version != 1
+    assign facts = nil
+  endif
+  assign home = shop.url
+  assign review = facts.publication
+  assign identity = review.identity
+  assign fresh = false
+-%}
+<meta name="store-schema-facts" content="v1" data-product-markup="v1" data-template="{{ template.name | escape }}{% if template.suffix != blank %}.{{ template.suffix | escape }}{% endif %}" data-country="{{ localization.country.iso_code | escape }}" data-locale="{{ request.locale.iso_code | escape }}">
+{%- if identity.url == home and identity.name == shop.name and identity.name != blank -%}
+  {%- liquid
+    assign vacation = shop.metafields['$app'].vacation.value
+    if vacation.version != 1
+      assign vacation = nil
+    endif
+    assign today = 'now' | date: '%Y-%m-%d'
+    assign zone_offset = 'now' | date: '%z'
+    assign offset_hours = zone_offset | slice: 0, 3
+    assign offset_minutes = zone_offset | slice: 3, 2
+    assign offset = offset_hours | append: ':' | append: offset_minutes
+    assign week = 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday' | split: ','
+    assign networks = 'facebook,instagram,linkedin,pinterest,snapchat,threads,tiktok,tumblr,twitter,vimeo,youtube' | split: ','
+    assign business_days = 'Monday,Tuesday,Wednesday,Thursday,Friday' | split: ','
+
+    assign phone = identity.phone
+    assign email = identity.email
+    assign checked_seconds = review.checkedOn | append: 'T00:00:00Z' | date: '%s' | plus: 0
+    assign age = 'now' | date: '%s' | plus: 0 | minus: checked_seconds
+    if age >= 0 and age < 172800
+      assign fresh = true
+    endif
+
+    assign visitable = false
+    if facts.hours.size > 0 and identity.address[0] != blank and identity.address[5] != blank
+      assign visitable = true
+    endif
+
+    assign description = shop.brand.short_description | default: shop.description
+
+    assign closure_ends = ''
+    assign closure_ships = ''
+    for closure in facts.closures
+      if closure.startsOn <= today and today <= closure.endsOn
+        if closure_ends == blank or closure.endsOn > closure_ends
+          assign closure_ends = closure.endsOn
+          assign closure_ships = closure.shipsOn
+        endif
+      endif
+    endfor
+    if vacation.startsOn <= today and today <= vacation.endsOn
+      if closure_ends == blank or vacation.endsOn > closure_ends
+        assign closure_ends = vacation.endsOn
+        assign closure_ships = vacation.shipsOn
+      endif
+    endif
+
+    assign shipping = facts.shipping
+    assign shipping_days = shipping.days | default: business_days
+    assign handling_days = shipping.fulfillmentDays
+    if closure_ends != blank
+      comment
+        Orders placed during a closure ship on its shipsOn, or take the usual fulfillment time once it ends. Search
+        engines count handling time in business days, so count the shipping days after today up to that day.
+      endcomment
+      assign ships_from = closure_ships | default: closure_ends
+      assign today_seconds = today | date: '%s' | plus: 0
+      assign span = ships_from | date: '%s' | plus: 0 | minus: today_seconds | divided_by: 86400.0 | round | at_most: 366
+      assign weekday = 'now' | date: '%u' | minus: 1
+      assign waiting = 0
+      for step in (1..span)
+        assign index = weekday | plus: step | modulo: 7
+        if shipping_days contains week[index]
+          assign waiting = waiting | plus: 1
+        endif
+      endfor
+      if closure_ships != blank
+        assign handling_days = waiting
+      elsif handling_days != blank
+        assign handling_days = handling_days | plus: waiting
+      endif
+    endif
+  -%}
+<script type="application/ld+json" id="store-schema-publisher" data-store-schema="store-facts-v1">
+  {%- capture store_json -%}
+  {
+    "@context": "https://schema.org",
+    "@type": {% if visitable %}["OnlineStore", "Store"]{% else %}"OnlineStore"{% endif %},
+    "@id": {{ home | append: '/#organization' | json }},
+    "name": {{ shop.name | json }},
+    "url": {{ home | json }}
+    {%- if shop.brand.logo -%}
+      ,"logo": {{ shop.brand.logo | image_url: width: 600 | prepend: 'https:' | json }}
+    {%- endif -%}
+    {%- assign shop_image = shop.brand.cover_image | default: shop.brand.logo -%}
+    {%- if shop_image -%}
+      ,"image": {{ shop_image | image_url: width: 1200 | prepend: 'https:' | json }}
+    {%- endif -%}
+    {%- if description != blank -%}
+      ,"description": {{ description | strip_html | strip | json }}
+    {%- endif -%}
+    {%- assign separator = '' -%}
+    {%- capture same_as -%}
+      {%- for network in networks -%}
+        {%- assign link = shop.brand.metafields.social_links[network].value -%}
+        {%- if link != blank -%}{{ separator }}{{ link | json }}{%- assign separator = ',' -%}{%- endif -%}
+      {%- endfor -%}
+    {%- endcapture -%}
+    {%- if same_as != blank -%}
+      ,"sameAs": [{{ same_as }}]
+    {%- endif -%}
+    {%- if email != blank -%}
+      ,"email": {{ email | json }}
+    {%- endif -%}
+    {%- if phone != blank -%}
+      ,"telephone": {{ phone | json }}
+    {%- endif -%}
+    {%- assign separator = '' -%}
+    {%- capture contact_points -%}
+      {%- if email != blank or phone != blank -%}
+        {"@type": "ContactPoint", "contactType": "customer service"
+        {%- if email != blank %}, "email": {{ email | json }}{% endif -%}
+        {%- if phone != blank %}, "telephone": {{ phone | json }}{% endif -%}
+        {%- if facts.supportHours.size > 0 -%}
+          , "hoursAvailable": [
+          {%- for hours in facts.supportHours -%}
+            {%- unless forloop.first %},{% endunless -%}
+            {"@type": "OpeningHoursSpecification", "dayOfWeek": {{ hours.day | json }}, "opens": {{ hours.opens | json }}, "closes": {{ hours.closes | json }}}
+          {%- endfor -%}
+          ]
+        {%- endif -%}
+        }
+        {%- assign separator = ',' -%}
+      {%- endif -%}
+      {%- for contact in facts.contacts -%}
+        {%- case contact.type -%}
+          {%- when 'sales' -%}{%- assign contact_type = 'sales' -%}
+          {%- when 'technicalSupport' -%}{%- assign contact_type = 'technical support' -%}
+          {%- when 'billingSupport' -%}{%- assign contact_type = 'billing support' -%}
+          {%- else -%}{%- assign contact_type = 'customer service' -%}
+        {%- endcase -%}
+        {{ separator }}{"@type": "ContactPoint", "contactType": {{ contact_type | json }}
+        {%- if contact.name != blank %}, "name": {{ contact.name | json }}{% endif -%}
+        {%- if contact.email != blank %}, "email": {{ contact.email | json }}{% endif -%}
+        {%- if contact.phone != blank %}, "telephone": {{ contact.phone | json }}{% endif -%}
+        {%- if contact.hours.size > 0 -%}
+          , "hoursAvailable": [
+          {%- for hours in contact.hours -%}
+            {%- unless forloop.first %},{% endunless -%}
+            {"@type": "OpeningHoursSpecification", "dayOfWeek": {{ hours.day | json }}, "opens": {{ hours.opens | json }}, "closes": {{ hours.closes | json }}}
+          {%- endfor -%}
+          ]
+        {%- endif -%}
+        }
+        {%- assign separator = ',' -%}
+      {%- endfor -%}
+    {%- endcapture -%}
+    {%- if contact_points != blank -%}
+      ,"contactPoint": [{{ contact_points }}]
+    {%- endif -%}
+    {%- if visitable -%}
+      {%- assign address = identity.address -%}
+      ,"address": {"@type": "PostalAddress", "streetAddress": {{ address[0] | append: ' ' | append: address[1] | strip | json }}
+      {%- if address[2] != blank %}, "addressLocality": {{ address[2] | json }}{% endif -%}
+      {%- if address[3] != blank %}, "addressRegion": {{ address[3] | json }}{% endif -%}
+      {%- if address[4] != blank %}, "postalCode": {{ address[4] | json }}{% endif -%}
+      , "addressCountry": {{ address[5] | json }}
+      }
+      {%- if facts.location -%}
+        ,"geo": {"@type": "GeoCoordinates", "latitude": {{ facts.location.latitude | json }}, "longitude": {{ facts.location.longitude | json }}}
+      {%- endif -%}
+      ,"openingHoursSpecification": [
+      {%- for hours in facts.hours -%}
+        {%- unless forloop.first %},{% endunless -%}
+        {"@type": "OpeningHoursSpecification", "dayOfWeek": {{ hours.day | json }}, "opens": {{ hours.opens | json }}, "closes": {{ hours.closes | json }}}
+      {%- endfor -%}
+      {%- for closure in facts.closures -%}
+        {%- if closure.endsOn >= today -%}
+          ,{"@type": "OpeningHoursSpecification", "opens": "00:00", "closes": "00:00", "validFrom": {{ closure.startsOn | json }}, "validThrough": {{ closure.endsOn | json }}}
+        {%- endif -%}
+      {%- endfor -%}
+      ]
+    {%- endif -%}
+    {%- assign returns = facts.returns -%}
+    {%- assign publish_returns = false -%}
+    {%- if returns and returns.countries.size > 0 -%}
+      {%- assign publish_returns = true -%}
+      ,"hasMerchantReturnPolicy": {"@type": "MerchantReturnPolicy", "@id": {{ home | append: '/#return-policy' | json }}
+      , "applicableCountry": {{ returns.countries | json }}
+      {%- if returns.returnTo != blank %}, "returnPolicyCountry": {{ returns.returnTo | json }}{% endif -%}
+      {%- case returns.window -%}
+        {%- when 'none' -%}
+          , "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"
+        {%- when 'unlimited' -%}
+          , "returnPolicyCategory": "https://schema.org/MerchantReturnUnlimitedWindow"
+        {%- else -%}
+          , "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": {{ returns.days | json }}
+      {%- endcase -%}
+      {%- if returns.window != 'none' -%}
+        , "returnMethod": [
+        {%- for method in returns.methods -%}
+          {%- unless forloop.first %},{% endunless -%}
+          {%- case method -%}
+            {%- when 'inStore' -%}"https://schema.org/ReturnInStore"
+            {%- when 'kiosk' -%}"https://schema.org/ReturnAtKiosk"
+            {%- else -%}"https://schema.org/ReturnByMail"
+          {%- endcase -%}
+        {%- endfor -%}
+        ]
+        {%- case returns.fee -%}
+          {%- when 'free' -%}
+            , "returnFees": "https://schema.org/FreeReturn"
+          {%- when 'flat' -%}
+            , "returnFees": "https://schema.org/ReturnShippingFees", "returnShippingFeesAmount": {"@type": "MonetaryAmount", "value": {{ returns.flatFee.amount | plus: 0 }}, "currency": {{ returns.flatFee.currencyCode | json }}}
+          {%- else -%}
+            , "returnFees": "https://schema.org/ReturnFeesCustomerResponsibility"
+        {%- endcase -%}
+        {%- if returns.defectsFree and returns.fee != 'free' %}, "itemDefectReturnFees": "https://schema.org/FreeReturn"{% endif -%}
+        {%- if returns.restockingPercent %}, "restockingFee": {{ returns.restockingPercent | json }}{% endif -%}
+        {%- case returns.label -%}
+          {%- when 'print' -%}, "returnLabelSource": "https://schema.org/ReturnLabelDownloadAndPrint"
+          {%- when 'inBox' -%}, "returnLabelSource": "https://schema.org/ReturnLabelInBox"
+          {%- when 'customer' -%}, "returnLabelSource": "https://schema.org/ReturnLabelCustomerResponsibility"
+        {%- endcase -%}
+        {%- if returns.conditions.size > 0 -%}
+          , "itemCondition": [
+          {%- for condition in returns.conditions -%}
+            {%- unless forloop.first %},{% endunless -%}
+            {%- case condition -%}
+              {%- when 'used' -%}"https://schema.org/UsedCondition"
+              {%- when 'damaged' -%}"https://schema.org/DamagedCondition"
+              {%- when 'refurbished' -%}"https://schema.org/RefurbishedCondition"
+              {%- else -%}"https://schema.org/NewCondition"
+            {%- endcase -%}
+          {%- endfor -%}
+          ]
+        {%- endif -%}
+        {%- if returns.refunds.size > 0 -%}
+          , "refundType": [
+          {%- for refund in returns.refunds -%}
+            {%- unless forloop.first %},{% endunless -%}
+            {%- case refund -%}
+              {%- when 'exchange' -%}"https://schema.org/ExchangeRefund"
+              {%- when 'storeCredit' -%}"https://schema.org/StoreCreditRefund"
+              {%- else -%}"https://schema.org/FullRefund"
+            {%- endcase -%}
+          {%- endfor -%}
+          ]
+        {%- endif -%}
+      {%- endif -%}
+      {%- if shop.refund_policy.url != blank %}, "merchantReturnLink": {{ home | append: shop.refund_policy.url | json }}{% endif -%}
+      }
+    {%- endif -%}
+    {%- capture conditions -%}
+      {%- assign delivery_model = shop.metafields['$app']['storefront-rewards'].value.shippingModel -%}
+      {%- assign currency = cart.currency.iso_code | default: identity.currency -%}
+      {%- if fresh and shipping.issue == blank and shipping.zones.size > 0 -%}
+        {%- render 'structured-data-shipping-conditions', zones: shipping.zones, currency: currency, model: delivery_model -%}
+      {%- endif -%}
+    {%- endcapture -%}
+    {%- assign conditions = conditions | strip_html | strip -%}
+    {%- assign publish_shipping = false -%}
+    {%- if conditions != blank -%}
+      {%- if cart.currency.iso_code == currency -%}
+        {%- assign publish_shipping = true -%}
+      {%- endif -%}
+      ,"hasShippingService": {"@type": "ShippingService", "@id": {{ home | append: '/#shipping' | json }}
+      {%- if shipping.days or shipping.cutoff or handling_days != blank -%}
+        , "handlingTime": {"@type": "ServicePeriod"
+        {%- if shipping.days -%}
+          , "businessDays": {"@type": "OpeningHoursSpecification", "dayOfWeek": {{ shipping.days | json }}}
+        {%- endif -%}
+        {%- if shipping.cutoff -%}
+          , "cutoffTime": {{ shipping.cutoff | append: ':00' | append: offset | json }}
+        {%- endif -%}
+        {%- if handling_days != blank -%}
+          , "duration": {"@type": "QuantitativeValue", "value": {{ handling_days | json }}, "unitCode": "DAY"}
+        {%- endif -%}
+        }
+      {%- endif -%}
+      , "shippingConditions": [
+      {{ conditions }}
+      ]}
+    {%- endif %}
+  }
+  {%- endcapture -%}
+  {{ store_json | replace: '</', '<\/' }}
+</script>
+{%- endif -%}
+{%- liquid
+  # Only opted-in templates promise canonical variant offer IDs. Missing settings mean
+  # the browser must inspect the offers first. An explicit opt-out applies to both paths.
+  assign inspect_offers = false
+  assign native_offers = false
+  assign variant_count = product.variants_count | default: product.variants.size
+  assign complete_variants = false
+  if variant_count == product.variants.size and variant_count <= 250 and variant_count > 0
+    if variant_count < 250 or product.variants_count != blank
+      assign complete_variants = true
+    endif
+  endif
+  if request.page_type == 'product' and canonical_url != blank and product.variants.size > 0 and customer.b2b? != true and product.requires_selling_plan != true
+    if settings.merchant_kit_offer_links == true and settings.structured_data_enabled == true
+      assign native_offers = true
+      if fresh and shipping.issue == blank and delivery_model == blank
+        assign product_rates = shipping.productRates
+      endif
+      if complete_variants
+        if publish_returns or publish_shipping or product_rates
+          render 'structured-data-offer-links', home: home, publish_returns: publish_returns, publish_shipping: publish_shipping, product_rates: product_rates
+        endif
+      endif
+    elsif fresh and complete_variants and settings.merchant_kit_offer_links == nil
+      assign inspect_offers = true
+    endif
+  endif
+  if fresh or request.page_type == 'product'
+    render 'structured-data-candidates', fresh: fresh, inspect_offers: inspect_offers, native_offers: native_offers, complete_variants: complete_variants
+  endif
+-%}
+
+{% schema %}
+{
+  "name": "Structured data",
+  "target": "head",
+  "settings": []
+}
+{% endschema %}

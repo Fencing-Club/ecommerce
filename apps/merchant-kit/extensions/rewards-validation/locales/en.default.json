@@ -1,0 +1,4 @@
+{
+  "name": "Rewards checkout rule",
+  "description": "Stops checkout when a free gift is no longer earned, such as when the cart drops below its tier."
+}

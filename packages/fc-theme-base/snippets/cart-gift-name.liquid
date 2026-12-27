@@ -1,0 +1,16 @@
+{% doc %}
+  Prints a Rewards gift's name, as typed: a custom gift's own name, or a product gift's product title. Not escaped.
+
+  Shopify puts a line break before a rendered snippet's output, so strip what you capture.
+
+  @param {object} gift - A gift from a tier in Merchant Kit's Rewards copy.
+
+  @example
+  {% capture name %}{% render 'cart-gift-name', gift: gift %}{% endcapture %}
+  {% assign name = name | strip %}
+{% enddoc %}
+{%- if gift.type == 'product' -%}
+  {{- all_products[gift.handle].title -}}
+{%- else -%}
+  {{- gift.name -}}
+{%- endif -%}

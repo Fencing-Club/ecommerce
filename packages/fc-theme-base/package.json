@@ -3,22 +3,35 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
+  "type": "module",
   "scripts": {
-    "check:theme": "shopify theme check --path .",
+    "lint": "shopify theme check --path . --fail-level error",
     "dev": "shopify theme dev --path .",
     "package": "shopify theme package --path .",
     "pull": "shopify theme pull --path .",
     "push": "shopify theme push --path .",
     "content:build": "node content/build-manifest.mjs",
+    "icons:build": "node scripts/build-icons.mjs",
     "lab": "node tests/component-library.mjs",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test": "vitest run --project unit",
+    "test:coverage": "vitest run --project unit --coverage",
+    "storybook": "storybook dev -p 6107",
+    "build-storybook": "storybook build"
   },
   "devDependencies": {
     "@shopify/cli": "^4.9.4",
+    "@storybook/addon-a11y": "10.6.4",
+    "@storybook/addon-vitest": "10.6.4",
+    "@storybook/html-vite": "10.6.4",
+    "@vitest/browser": "5.0.5",
+    "@vitest/browser-playwright": "5.0.5",
     "@vitest/coverage-v8": "5.0.5",
-    "happy-dom": "^21.0.3",
+    "happy-dom": "^21.0.4",
     "liquidjs": "^10.30.0",
+    "lucide-static": "^1.61.0",
+    "playwright": "1.64.1",
+    "storybook": "10.6.4",
+    "vite": "^8.3.5",
     "vitest": "5.0.5"
   }
 }

@@ -1,0 +1,34 @@
+{%- capture notice -%}
+  {%- render 'vacation-announcement', block: block, source: 'embed' -%}
+{%- endcapture -%}
+{%- assign notice = notice | strip -%}
+{%- if notice != blank -%}
+  <div data-mk-vacation-origin>{{ notice }}</div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.vacation_notice.name",
+  "target": "body",
+  "javascript": "vacation.js",
+  "stylesheet": "vacation.css",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:blocks.vacation_notice.settings.edit_note.content"
+    },
+    {
+      "type": "color",
+      "id": "background",
+      "label": "t:blocks.vacation_notice.settings.background.label",
+      "default": "#1F1F1F"
+    },
+    {
+      "type": "color",
+      "id": "text",
+      "label": "t:blocks.vacation_notice.settings.text.label",
+      "default": "#FFFFFF"
+    }
+  ]
+}
+{% endschema %}

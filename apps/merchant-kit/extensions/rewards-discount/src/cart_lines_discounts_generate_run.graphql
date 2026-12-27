@@ -1,0 +1,46 @@
+query CartInput($tags: [String!], $collectionIds: [ID!]) {
+  presentmentCurrencyRate
+  cart {
+    buyerIdentity {
+      customer {
+        tagged: hasTags(tags: $tags) {
+          tag
+          hasTag
+        }
+      }
+    }
+    cost {
+      subtotalAmount {
+        currencyCode
+      }
+    }
+    lines {
+      id
+      quantity
+      reward: attribute(key: "_mk_rewards") {
+        value
+      }
+      cost {
+        subtotalAmount {
+          amount
+        }
+      }
+      merchandise {
+        __typename
+        ... on ProductVariant {
+          id
+          product {
+            isGiftCard
+            inCollections: inAnyCollection(ids: $collectionIds)
+          }
+        }
+      }
+    }
+  }
+  discount {
+    discountClasses
+    metafield(namespace: "$app", key: "rewards-configuration") {
+      jsonValue
+    }
+  }
+}

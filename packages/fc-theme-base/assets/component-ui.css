@@ -1,31 +1,40 @@
-:root {
-  --ui-motion-fast: 120ms;
-  --ui-motion-enter: 220ms;
-  --ui-motion-ease: cubic-bezier(0.2, 0, 0, 1);
+/* ui-icon leaves out paint attributes to keep pages small; these paint every icon the way Lucide draws it. */
+.ui-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
+.ui-icon--star { fill: currentColor; }
 
 .ui-button {
   display: inline-flex;
-  gap: 0.8rem;
+  gap: var(--spacing-2);
   align-items: center;
   justify-content: center;
-  min-height: 4.4rem;
-  padding: 0 2rem;
+  min-height: var(--spacing-9);
+  padding: 0 var(--spacing-5);
   border: 0.1rem solid transparent;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   font-family: inherit;
-  font-size: 1.5rem;
+  font-size: var(--text-sm);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.25;
   letter-spacing: 0;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--ui-motion-fast) var(--ui-motion-ease), color var(--ui-motion-fast) var(--ui-motion-ease), border-color var(--ui-motion-fast) var(--ui-motion-ease), transform var(--ui-motion-fast) var(--ui-motion-ease);
+  transition: background-color var(--default-transition-duration) var(--ease-out), color var(--default-transition-duration) var(--ease-out), border-color var(--default-transition-duration) var(--ease-out), transform var(--default-transition-duration) var(--ease-out);
 }
 
+.ui-button--md { min-height: var(--spacing-11); }
+.ui-button--lg { min-height: calc(var(--spacing) * 13); padding: 0 var(--spacing-6); font-size: var(--text-base); }
+
 @media (hover: hover) {
-  .ui-button--primary:hover:not(:disabled):not([aria-disabled='true']) { background-color: rgba(var(--color-foreground), 0.84); }
-  :is(.ui-button--secondary, .ui-button--icon):hover:not(:disabled):not([aria-disabled='true']) { background-color: rgba(var(--color-foreground), 0.07); }
+  .ui-button--primary:hover:not(:disabled):not([aria-disabled='true']) { background-color: color-mix(in srgb, var(--primary) 90%, transparent); }
+  .ui-button--secondary:hover:not(:disabled):not([aria-disabled='true']) { background-color: color-mix(in srgb, var(--secondary) 80%, transparent); }
+  :is(.ui-button--outline, .ui-button--icon):hover:not(:disabled):not([aria-disabled='true']) { background-color: var(--accent); color: var(--accent-foreground); }
 }
 .ui-button:active:not(:disabled):not([aria-disabled='true']) { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) {
@@ -34,42 +43,66 @@
 }
 
 .ui-button--primary {
-  border-color: rgb(var(--color-foreground));
-  background-color: rgb(var(--color-foreground));
-  font-weight: 700;
-  color: rgb(var(--color-background));
+  background-color: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .ui-button--secondary {
-  border-color: rgba(var(--color-foreground), 0.3);
-  background-color: transparent;
-  color: rgb(var(--color-foreground));
+  background-color: var(--secondary);
+  color: var(--secondary-foreground);
 }
 
-.ui-button--secondary:hover:not(:disabled):not([aria-disabled='true']) {
-  border-color: rgba(var(--color-foreground), 0.6);
+.ui-button--outline {
+  border-color: var(--input);
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 .ui-button--ghost {
-  padding: 0 0.4rem;
   background: none;
-  color: rgb(var(--color-foreground));
+  color: var(--foreground);
 }
 
 .ui-button--ghost:hover:not(:disabled):not([aria-disabled='true']) {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-button--icon {
-  width: 4.4rem;
+  width: var(--spacing-9);
   padding: 0;
   background: none;
-  color: rgba(var(--color-foreground), 0.72);
+  color: var(--muted-foreground);
 }
 
+.ui-button--icon.ui-button--md { width: var(--spacing-11); }
+
 .ui-button--icon:hover:not(:disabled):not([aria-disabled='true']) {
-  color: rgb(var(--color-foreground));
+  color: var(--foreground);
+}
+
+/* While product-form.js adds to the cart, the label hides behind its spinner. */
+.ui-button.loading {
+  position: relative;
+  color: transparent;
+}
+.ui-button.loading > .loading__spinner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  color: var(--secondary-foreground);
+}
+.ui-button.loading > .loading__spinner .spinner {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.ui-button--primary.loading > .loading__spinner {
+  color: var(--primary-foreground);
+}
+.ui-button.loading > .loading__spinner .path {
+  stroke: currentColor;
 }
 
 .ui-button--full-width {
@@ -82,23 +115,57 @@
   opacity: 0.5;
   transform: none;
 }
-.ui-button:disabled { opacity: 0.45; }
-
-.quantity__button:disabled { cursor: not-allowed; }
 
 .ui-button--ghost .ui-icon {
   opacity: 0.7;
 }
 
+/* UI/Express checkout: Shopify draws these buttons. Its plain Buy it now, shown when no wallet applies, takes the
+   primary button's look, and wallet buttons keep their own. Two classes outrank Shopify's one. */
+.shopify-payment-button {
+  --shopify-accelerated-checkout-button-block-size: var(--spacing-11);
+  --shopify-accelerated-checkout-button-border-radius: var(--radius-md);
+  --shopify-accelerated-checkout-button-box-shadow: none;
+}
+.shopify-payment-button .shopify-payment-button__button--unbranded {
+  width: 100%;
+  height: var(--shopify-accelerated-checkout-button-block-size);
+  padding: 0 var(--spacing-6);
+  border: 0.1rem solid transparent;
+  border-radius: var(--shopify-accelerated-checkout-button-border-radius);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  font-family: inherit;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color var(--default-transition-duration) var(--ease-out), color var(--default-transition-duration) var(--ease-out);
+}
+@media (hover: hover) {
+  .shopify-payment-button .shopify-payment-button__button--unbranded:hover:not([disabled]) { background-color: color-mix(in srgb, var(--primary) 90%, transparent); }
+}
+.shopify-payment-button .shopify-payment-button__more-options {
+  margin-top: var(--spacing-2);
+  color: var(--muted-foreground);
+  font-family: inherit;
+  font-size: var(--text-sm);
+}
+
+/* A trail that won't fit on one line folds its middle levels into …, which opens a menu of them. Until
+   assets/breadcrumb-trail.js runs, the trail wraps instead. */
+breadcrumb-trail { display: contents; }
+
 .ui-breadcrumbs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--spacing-2);
   font-family: var(--font-body-family);
-  font-size: 1.3rem;
-  line-height: 1.25;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
   letter-spacing: 0;
-  color: #5a5a60;
+  color: var(--muted-foreground);
 }
 
 .ui-breadcrumbs a {
@@ -108,27 +175,105 @@
 
 .ui-breadcrumbs a:hover,
 .ui-breadcrumbs a:focus-visible {
-  color: #101012;
+  color: var(--foreground);
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-breadcrumbs span[aria-current='page'] {
-  color: #101012;
+  font-weight: var(--font-weight-medium);
+  color: var(--foreground);
+}
+
+breadcrumb-trail:defined > .ui-breadcrumbs { flex-wrap: nowrap; }
+.ui-breadcrumbs > *, .ui-breadcrumbs__levels > * { flex-shrink: 0; white-space: nowrap; }
+.ui-breadcrumbs__levels { display: contents; }
+.ui-breadcrumbs__more { display: none; }
+.ui-breadcrumbs--folded .ui-breadcrumbs__levels { display: none; }
+.ui-breadcrumbs--folded .ui-breadcrumbs__more { display: contents; }
+
+.ui-breadcrumbs--folded span[aria-current='page'] {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-breadcrumbs__toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.8rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.ui-breadcrumbs__toggle:hover,
+.ui-breadcrumbs__toggle:focus-visible,
+.ui-breadcrumbs:has(.ui-breadcrumbs__menu:popover-open) .ui-breadcrumbs__toggle {
+  color: var(--foreground);
+}
+
+.ui-breadcrumbs:has(.ui-breadcrumbs__menu:popover-open) .ui-breadcrumbs__toggle { background: var(--muted); }
+
+.ui-breadcrumbs__menu {
+  width: 20rem;
+  max-width: calc(100vw - 3.2rem);
+  margin: auto;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 1.2rem;
+  background: var(--background);
+  box-shadow: var(--shadow-lg);
+  color: var(--foreground);
+}
+
+/* Under the … button where anchor positioning is supported, else in the middle of the screen. */
+@supports (position-anchor: --a) {
+  .ui-breadcrumbs__menu {
+    margin: 0.6rem 0 0;
+    inset: auto;
+    top: anchor(bottom);
+    left: anchor(left);
+    position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+  }
+}
+
+.ui-breadcrumbs__menu ul { display: flex; flex-direction: column; gap: 0.2rem; }
+
+.ui-breadcrumbs .ui-breadcrumbs__menu a {
+  display: block;
+  padding: 0.8rem 1rem;
+  border-radius: 0.8rem;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.ui-breadcrumbs .ui-breadcrumbs__menu a:hover,
+.ui-breadcrumbs .ui-breadcrumbs__menu a:focus-visible {
+  background: var(--muted);
+  text-decoration: none;
 }
 
 .ui-pill {
   display: inline-flex;
   align-items: center;
-  height: 3.4rem;
-  padding: 0 1.6rem;
-  border: 0.1rem solid #e3e3e0;
+  height: var(--spacing-9);
+  padding: 0 var(--spacing-4);
+  border: 0.1rem solid var(--border);
   border-radius: 999rem;
   font-family: var(--font-body-family);
-  font-size: 1.35rem;
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0;
-  color: #101012;
+  color: var(--foreground);
   text-decoration: none;
   transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
 }
@@ -136,53 +281,69 @@
 .ui-pill:hover,
 .ui-pill:focus-visible,
 .ui-pill--active {
-  border-color: #101012;
-  background: #101012;
-  color: #f7f7f5;
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--primary-foreground);
+}
+
+/* The compact chip, as in the reviews filters. A pressed chip looks active. */
+.ui-pill--sm {
+  height: auto;
+  padding: 0.8rem 1.4rem;
+  border-color: var(--input);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.3;
+}
+button.ui-pill { background-color: transparent; cursor: pointer; }
+.ui-pill[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .ui-pill--with-icon {
-  gap: 0.6rem;
-  padding-inline: 1.4rem;
+  gap: var(--spacing-1-5);
+  padding-inline: var(--spacing-3-5);
   font-weight: 600;
 }
 
 .ui-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.8rem;
+  gap: var(--spacing-2);
 }
 
 .ui-pagination {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 1rem;
-  margin-top: 3.2rem;
+  gap: var(--spacing-2-5);
+  margin-top: var(--spacing-8);
 }
 
 .ui-pagination__item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 4rem;
+  width: 4.4rem;
   height: 4.4rem;
-  border: 0.1rem solid #e3e3e0;
-  border-radius: 1.4rem;
+  border: 0.1rem solid var(--border);
+  border-radius: var(--radius-md);
   font-family: var(--font-body-family);
-  font-size: 1.4rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0;
-  color: #101012;
+  color: var(--foreground);
   text-decoration: none;
 }
 
 .ui-pagination__item:hover,
 .ui-pagination__item:focus-visible,
 .ui-pagination__item--current {
-  border-color: #101012;
-  background: #101012;
-  color: #f7f7f5;
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--primary-foreground);
 }
 
 .ui-pagination__ellipsis {
@@ -195,24 +356,24 @@
   align-items: center;
   justify-content: center;
   width: 13.3rem;
-  min-height: 4.6rem;
+  min-height: 4.4rem;
   padding: 0;
-  border: 0.1rem solid #e3e3e0;
-  border-radius: 1.4rem;
+  border: 0.1rem solid var(--border);
+  border-radius: var(--radius-md);
   font-family: var(--font-body-family);
-  font-size: 1.4rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0;
-  color: #101012;
+  color: var(--foreground);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .ui-pagination__next:hover,
 .ui-pagination__next:focus-visible {
-  border-color: #101012;
-  background: #101012;
-  color: #f7f7f5;
+  border-color: var(--foreground);
+  background: var(--foreground);
+  color: var(--primary-foreground);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -225,86 +386,628 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.2rem;
+  gap: var(--spacing-0-5);
   height: 1.9rem;
   padding: 0 0.7rem;
-  border: 0.1rem solid rgba(var(--color-foreground), 0.12);
+  border: 0.1rem solid var(--border);
   border-radius: 0.5rem;
-  background-color: rgb(var(--color-background));
+  background-color: var(--background);
   font-family: var(--font-body-family);
-  font-size: 1.1rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.06rem;
   line-height: 1;
   text-transform: uppercase;
-  color: rgba(var(--color-foreground), 0.68);
+  color: var(--muted-foreground);
 }
 
 .ui-kbd__label {
   transform: translateY(0.1rem);
 }
 
-.ui-kbd .fc-icon {
+.ui-kbd .ui-icon {
   display: block;
   width: 1.2rem;
   height: 1.2rem;
 }
 
+/* UI/Product card */
 .ui-product-card {
   position: relative;
   display: flex;
   flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
 }
 
 .ui-product-card__media {
   position: relative;
   display: block;
+  aspect-ratio: 1;
   overflow: hidden;
+  border-radius: 1.2rem;
+  background: var(--muted);
 }
 
-.ui-product-card__image,
-.ui-product-card__placeholder {
-  display: block;
+.ui-product-card__media:has(.ui-product-card__track:focus-visible) {
+  outline: 0.2rem solid var(--ring);
+  outline-offset: 0.2rem;
+}
+
+/* The track carries the tile color too: growing it on hover makes it a layer of its own, and the photos' multiply only
+   reaches colors inside that layer. */
+.ui-product-card__track {
+  display: flex;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  background: var(--muted);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  outline: none;
 }
 
-.ui-product-card__placeholder {
-  background: rgba(var(--color-foreground), 0.05);
+.ui-product-card__track::-webkit-scrollbar {
+  display: none;
+}
+
+/* A photo fits whole inside the square tile, so a tall or wide product shot isn't cut off. Multiplying lets photos shot on
+   white take the tile color, so every card shows the same tile. */
+.ui-product-card__image {
+  display: block;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  scroll-snap-align: start;
+  mix-blend-mode: multiply;
+}
+
+/* A later photo waiting for its source shows the bare tile, not its alt text. */
+.ui-product-card__image[data-src] {
+  visibility: hidden;
+}
+
+/* Until the card builds its later photos from their data, the track keeps their room, so a swipe can start on the
+   first touch. */
+.ui-product-card__media:has(> [data-card-photos]) .ui-product-card__track::after {
+  content: '';
+  flex: 0 0 calc((var(--photos) - 1) * 100%);
+}
+
+.ui-product-placeholder.ui-product-card__placeholder {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+}
+
+.ui-product-card--sold-out .ui-product-card__image {
+  opacity: 0.45;
+}
+
+.ui-product-card__top,
+.ui-product-card__bottom,
+.ui-product-card__arrows {
+  position: absolute;
+  inset-inline: 1rem;
+  display: flex;
+  pointer-events: none;
+}
+
+.ui-product-card__top {
+  top: 1rem;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.ui-product-card__bottom {
+  bottom: 1rem;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.ui-product-card__bottom-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.ui-product-card__bottom-row:empty {
+  display: none;
+}
+
+.ui-savings-badge,
+.ui-product-card__sold-out {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.8rem;
+  border-radius: 99.9rem;
+  background: #c10007; /* red-700, as the sale price */
+  font-family: var(--font-body-family);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.3;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.ui-product-card__sold-out {
+  background: #101012;
+}
+
+/* The sale or sold-out badge sits in the photo's top right, with or without a protection badge beside it. */
+.ui-product-card__top > .ui-savings-badge,
+.ui-product-card__top > .ui-product-card__sold-out {
+  margin-inline-start: auto;
+}
+
+.ui-product-card__brand {
+  display: inline-flex;
+  align-items: center;
+  height: 2.8rem;
+  padding: 0 0.8rem;
+  border-radius: 0.6rem;
+  background: #fff;
+}
+
+.ui-product-card__brand-logo {
+  display: block;
+  width: 5.2rem;
+  height: 1.8rem;
+  object-fit: contain;
+}
+
+.ui-product-card__quick-add {
+  margin-inline-start: auto;
+  pointer-events: auto;
+}
+
+.ui-product-card__action,
+.ui-product-card__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 99.9rem;
+  color: #101012;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.ui-product-card__action {
+  width: 3.2rem;
+  height: 3.2rem;
+  background: #fff;
+  box-shadow: 0 0.1rem 0.8rem rgb(16 16 18 / 0.12);
+}
+
+.ui-product-card__arrows {
+  top: 50%;
+  justify-content: space-between;
+  translate: 0 -50%;
+}
+
+.ui-product-card__arrow {
+  width: 3.2rem;
+  height: 3.2rem;
+  background: rgb(255 255 255 / 0.9);
+}
+
+.ui-product-card__quick-view {
+  margin-inline-start: auto;
+}
+
+/* Hovering a button over the photo turns it dark, which reads on any light photo. */
+.ui-product-card__action,
+.ui-product-card__arrow {
+  transition:
+    background-color var(--default-transition-duration) var(--ease-out),
+    color var(--default-transition-duration) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .ui-product-card__action:hover,
+  .ui-product-card__arrow:hover {
+    background: #101012;
+    color: #fff;
+  }
+}
+
+.ui-product-card__action:focus-visible,
+.ui-product-card__quick-view:focus-visible,
+.ui-product-card__arrow:focus-visible {
+  outline: 0.2rem solid var(--ring);
+  outline-offset: 0.2rem;
+}
+
+.ui-product-card__progress {
+  display: flex;
+  gap: 0.4rem;
+  height: 0.2rem;
+}
+
+.ui-product-card__segment {
+  flex: 1;
+  border-radius: 0.1rem;
+  background: rgb(16 16 18 / 0.2);
+}
+
+.ui-product-card__segment[data-current] {
+  background: #101012;
+}
+
+/* Pointers get arrows and the progress bar on hover, and quick view instead of quick add. Touch screens swipe. */
+@media (hover: hover) {
+  .ui-product-card__quick-add {
+    display: none;
+  }
+
+  /* The progress bar shows only once the logo has faded, so the logo leaves the bar's room and sits in the corner, as
+     far in as the badges. Touch screens always show the bar, with the logo above it. */
+  .ui-product-card__brand {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+  }
+}
+
+/* Hover motion, as the Pen's Hover motion panel lays it out. Hovering a card clears the way to its photo. After a 60ms
+   wait, so a pointer sweeping across the grid doesn't set off every card it crosses, the badges and the brand logo fade
+   and slide 4px away while the photo grows to 104% over 600ms. As they clear, a pointer over the photo brings the
+   arrows in from the sides and Quick view and the progress bar up from below. Leaving is quicker and runs the other
+   way: the controls go at once, the photo settles, and the badges come back last.
+
+   A rule's transition is the one that runs on the way into its state, so the hover rules hold the entering timing and
+   the plain rules the leaving timing. The track grows rather than each photo, so the photos' scroll positions stay
+   put. With reduced motion nothing moves or grows; things only fade. */
+@media (hover: hover) {
+  .ui-product-card {
+    --card-hover-wait: 60ms;
+    --card-controls-wait: 160ms;
+    --card-shift: 0.4rem;
+    --card-slide: 0.6rem;
+    --card-grow: 1.04;
+  }
+
+  .ui-product-card__top,
+  .ui-product-card__brand {
+    transition:
+      opacity var(--duration-default) var(--ease-out) var(--duration-short),
+      translate var(--duration-default) var(--ease-out) var(--duration-short);
+  }
+
+  /* Keyboard focus on the photo shows the progress bar too, so the logo makes way for it as on hover. */
+  .ui-product-card:hover .ui-product-card__top,
+  .ui-product-card:hover .ui-product-card__brand,
+  .ui-product-card__media:has(:focus-visible) .ui-product-card__brand {
+    opacity: 0;
+    transition-delay: var(--card-hover-wait);
+  }
+
+  .ui-product-card:hover .ui-product-card__top {
+    translate: 0 calc(-1 * var(--card-shift));
+  }
+
+  .ui-product-card:hover .ui-product-card__brand,
+  .ui-product-card__media:has(:focus-visible) .ui-product-card__brand {
+    translate: 0 var(--card-shift);
+  }
+
+  .ui-product-card__track {
+    transition: scale var(--duration-medium) var(--ease-out);
+  }
+
+  .ui-product-card--home:hover .ui-product-card__track {
+    scale: var(--card-grow);
+    transition: scale var(--duration-extra-long) var(--ease-out-slow) var(--card-hover-wait);
+  }
+
+  /* The controls over the photo wait out of sight, a little off their places. */
+  .ui-product-card__arrows,
+  .ui-product-card__progress,
+  .ui-product-card__quick-view {
+    opacity: 0;
+  }
+
+  .ui-product-card__arrow[data-step='-1'] {
+    translate: calc(-1 * var(--card-slide)) 0;
+  }
+
+  .ui-product-card__arrow[data-step='1'] {
+    translate: var(--card-slide) 0;
+  }
+
+  .ui-product-card__progress,
+  .ui-product-card__quick-view {
+    translate: 0 var(--card-shift);
+  }
+
+  .ui-product-card__arrows {
+    transition: opacity var(--duration-short) var(--ease-out);
+  }
+
+  .ui-product-card__arrow,
+  .ui-product-card__progress,
+  .ui-product-card__quick-view {
+    transition:
+      background-color var(--default-transition-duration) var(--ease-out),
+      color var(--default-transition-duration) var(--ease-out),
+      opacity var(--duration-short) var(--ease-out),
+      translate var(--duration-short) var(--ease-out);
+  }
+
+  .ui-product-card__media:hover .ui-product-card__arrows,
+  .ui-product-card__media:hover .ui-product-card__progress,
+  .ui-product-card__media:hover .ui-product-card__quick-view,
+  .ui-product-card__media:has(:focus-visible) .ui-product-card__progress,
+  .ui-product-card__quick-view:focus-visible {
+    opacity: 1;
+  }
+
+  .ui-product-card__media:hover .ui-product-card__arrow,
+  .ui-product-card__media:hover .ui-product-card__progress,
+  .ui-product-card__media:hover .ui-product-card__quick-view,
+  .ui-product-card__media:has(:focus-visible) .ui-product-card__progress,
+  .ui-product-card__quick-view:focus-visible {
+    translate: none;
+  }
+
+  .ui-product-card__media:hover .ui-product-card__arrows {
+    transition: opacity var(--duration-default) var(--ease-out) var(--card-controls-wait);
+  }
+
+  .ui-product-card__media:hover .ui-product-card__arrow,
+  .ui-product-card__media:hover .ui-product-card__progress,
+  .ui-product-card__media:hover .ui-product-card__quick-view {
+    transition:
+      background-color var(--default-transition-duration) var(--ease-out),
+      color var(--default-transition-duration) var(--ease-out),
+      opacity var(--duration-default) var(--ease-out) var(--card-controls-wait),
+      translate var(--duration-default) var(--ease-out) var(--card-controls-wait);
+  }
+
+  /* The name's underline draws in from the left. */
+  .ui-product-card__link {
+    transition: background-size var(--duration-medium) var(--ease-out);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .ui-product-card {
+    --card-shift: 0rem;
+    --card-slide: 0rem;
+    --card-grow: 1;
+  }
+
+  .ui-product-card__link {
+    transition: none;
+  }
+}
+
+@media (hover: none) {
+  .ui-product-card__quick-view {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  .ui-product-card__arrows {
+    display: none;
+  }
 }
 
 .ui-product-card__info {
   display: flex;
   flex-direction: column;
+  gap: 0.6rem;
 }
 
-.ui-product-card__tag,
+/* Names wrap to two lines, then cut off. A one-line name leaves no gap. */
 .ui-product-card__name {
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
+  font-family: var(--font-body-family);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0;
+  color: var(--foreground);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
+/* The hover underline is a background, so it runs under every line of a wrapped name. Chrome draws a line-clamped
+   name's text-decoration under its first line only. */
 .ui-product-card__link {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 0.1rem;
   color: inherit;
   text-decoration: none;
+}
+
+.ui-product-card__link:hover,
+.ui-product-card__link:focus-visible {
+  background-size: 100% 0.1rem;
+}
+
+.ui-product-card__price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.ui-product-card .ui-price__row {
+  flex-wrap: nowrap;
+  gap: 0.8rem;
+}
+
+.ui-product-card .ui-price__amount {
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ui-product-card .ui-price__compare {
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+
+.ui-product-card__price-label {
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--foreground);
+}
+
+.ui-product-card--sold-out .ui-product-card__name,
+.ui-product-card--sold-out .ui-price__amount {
+  color: var(--muted-foreground);
+}
+
+.ui-product-card__swatches {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.ui-product-card__swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+}
+
+button.ui-product-card__swatch {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* A 24px target around the 18px swatch. */
+button.ui-product-card__swatch::after {
+  position: absolute;
+  inset: -0.3rem;
+  content: '';
+}
+
+button.ui-product-card__swatch:focus-visible {
+  outline: 0.2rem solid var(--ring);
+  outline-offset: 0.1rem;
+}
+
+.ui-product-card__swatch .swatch {
+  --swatch-input--size: 1.2rem;
+  border-color: var(--border);
+}
+
+/* A color button keeps a clear ring, so its ring fades in rather than snapping on. */
+button.ui-product-card__swatch .swatch {
+  outline: 0.15rem solid transparent;
+  outline-offset: 0.15rem;
+  transition: outline-color var(--default-transition-duration) var(--ease-out);
+}
+
+/* The ring is drawn from the color dot itself, so both land on the same pixels at any display scale. */
+.ui-product-card__swatch[data-current] .swatch,
+.ui-product-card__swatch[aria-pressed='true'] .swatch {
+  outline: 0.15rem solid var(--foreground);
+  outline-offset: 0.15rem;
+}
+
+/* A color being pointed at, whose photo shows for now, gets a grey ring; the chosen color keeps the dark one. */
+@media (hover: hover) {
+  button.ui-product-card__swatch:hover:not([aria-pressed='true']) .swatch {
+    outline-color: var(--muted-foreground);
+  }
+}
+
+.ui-product-card__more-colors {
+  margin-inline-start: 0.2rem;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--muted-foreground);
+}
+
+@media screen and (max-width: 749px) {
+  .ui-product-card__media {
+    border-radius: 1rem;
+  }
+
+  .ui-product-card__top,
+  .ui-product-card__bottom {
+    inset-inline: 0.8rem;
+  }
+
+  .ui-product-card__top {
+    top: 0.8rem;
+  }
+
+  .ui-product-card__bottom {
+    bottom: 0.8rem;
+  }
+
+  .ui-product-card__brand {
+    height: 2.4rem;
+    padding: 0 0.6rem;
+  }
+
+  .ui-product-card__brand-logo {
+    width: 4.8rem;
+    height: 1.6rem;
+  }
+}
+
+/* UI/Protection badge */
+.ui-protection-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem 0.3rem 0.6rem;
+  border-radius: 99.9rem;
+  background: #101012;
+  font-family: var(--font-body-family);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02rem;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.ui-protection-badge .ui-icon {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
 }
 
 .ui-article-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: var(--spacing-5);
 }
 
 .ui-article-card__media {
   display: block;
   overflow: hidden;
   aspect-ratio: 397 / 236;
-  border-radius: 1.4rem;
+  border-radius: var(--radius-xl);
 }
 
 .ui-article-card__media:focus-visible {
-  outline: 0.2rem solid #101012;
+  outline: 0.2rem solid var(--foreground);
   outline-offset: 0.3rem;
 }
 
@@ -317,35 +1020,35 @@
 }
 
 .ui-article-card__placeholder {
-  background: #f4f4f2;
+  background: var(--muted);
 }
 
 .ui-article-card__body {
   display: flex;
   flex-direction: column;
-  gap: 1.2rem;
+  gap: var(--spacing-3);
 }
 
 .ui-article-card__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.8rem;
+  gap: var(--spacing-2);
   margin: 0;
   font-family: var(--font-body-family);
-  font-size: 1.2rem;
+  font-size: var(--text-xs);
   line-height: 1.25;
   letter-spacing: 0.04rem;
-  color: #5a5a60;
+  color: var(--muted-foreground);
 }
 
 .ui-article-card__title {
   margin: 0;
   font-family: var(--font-heading-family);
-  font-size: 2.2rem;
+  font-size: var(--text-xl);
   font-weight: 500;
   line-height: 1.15;
   letter-spacing: 0;
-  color: #101012;
+  color: var(--foreground);
 }
 
 .ui-article-card__title a {
@@ -356,16 +1059,15 @@
 .ui-article-card__title a:hover,
 .ui-article-card__title a:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 .ui-article-card__excerpt {
   margin: 0;
   font-family: var(--font-body-family);
-  font-size: 1.4rem;
+  font-size: var(--text-sm);
   line-height: 1.4;
   letter-spacing: 0;
-  color: #5a5a60;
+  color: var(--muted-foreground);
 }
 
 .ui-article-card__link {
@@ -375,12 +1077,12 @@
 .ui-page-link-card {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--spacing-2-5);
   min-height: 12.8rem;
-  padding: 2.4rem;
-  border: 0.1rem solid #e3e3e0;
-  border-radius: 1.4rem;
-  background: #ffffff;
+  padding: var(--spacing-6);
+  border: 0.1rem solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
   text-decoration: none;
 }
 
@@ -388,69 +1090,69 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.8rem;
-  color: #101012;
+  gap: var(--spacing-2);
+  color: var(--foreground);
 }
 
 .ui-page-link-card__title strong {
   font-family: var(--font-heading-family);
-  font-size: 1.8rem;
+  font-size: var(--text-lg);
   font-weight: 700;
   line-height: 1.1;
 }
 
 .ui-page-link-card__description {
-  font-size: 1.4rem;
+  font-size: var(--text-sm);
   line-height: 1.25;
-  color: #5a5a60;
+  color: var(--muted-foreground);
 }
 
 .ui-category-link-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 1.6rem;
+  gap: var(--spacing-4);
   min-height: 7rem;
-  padding: 2.4rem 2.6rem;
-  border: 0.1rem solid #e3e3e0;
-  border-radius: 1.4rem;
+  padding: var(--spacing-6) calc(var(--spacing) * 6.5);
+  border: 0.1rem solid var(--border);
+  border-radius: var(--radius-xl);
   font-family: var(--font-heading-family);
-  font-size: 1.8rem;
+  font-size: var(--text-lg);
   font-weight: 600;
   line-height: 1.1;
-  color: #101012;
+  color: var(--foreground);
   text-decoration: none;
 }
 
-.ui-category-link-card .fc-icon {
-  color: #5a5a60;
+.ui-category-link-card .ui-icon {
+  color: var(--muted-foreground);
 }
 
 .ui-page-link-card:hover,
 .ui-page-link-card:focus-visible,
 .ui-category-link-card:hover,
 .ui-category-link-card:focus-visible {
-  border-color: #101012;
+  border-color: var(--foreground);
 }
 
 :is(.ui-page-link-card, .ui-category-link-card) {
   transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
 }
-:is(.ui-page-link-card, .ui-category-link-card) .fc-icon { transition: transform 160ms ease; }
+:is(.ui-page-link-card, .ui-category-link-card) .ui-icon { transition: transform 160ms ease; }
 @media (hover: hover) {
-  :is(.ui-page-link-card, .ui-category-link-card):hover { background-color: #f7f7f5; border-color: #a7a7a4; }
-  .ui-category-link-card:hover .fc-icon { transform: translateX(2px); }
-  .ui-page-link-card:hover .fc-icon { transform: translate(2px, -2px); }
+  :is(.ui-page-link-card, .ui-category-link-card):hover { background-color: var(--accent); border-color: var(--input); }
+  .ui-category-link-card:hover .ui-icon { transform: translateX(2px); }
+  .ui-page-link-card:hover .ui-icon { transform: translate(2px, -2px); }
 }
 :is(.ui-page-link-card, .ui-category-link-card):active { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) {
-  :is(.ui-page-link-card, .ui-category-link-card), :is(.ui-page-link-card, .ui-category-link-card) .fc-icon { transition: none; transform: none !important; }
+  :is(.ui-page-link-card, .ui-category-link-card), :is(.ui-page-link-card, .ui-category-link-card) .ui-icon { transition: none; transform: none !important; }
 }
 
 .shop-contact-details {
   display: flex;
   flex-direction: column;
-  gap: 1.2rem;
+  gap: var(--spacing-3);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -459,7 +1161,7 @@
 .shop-contact-details__item {
   display: flex;
   align-items: flex-start;
-  gap: 1rem;
+  gap: var(--spacing-2-5);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -485,119 +1187,16 @@
 .shop-contact-details a:hover,
 .shop-contact-details a:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
-}
-
-.ui-product-card__link:hover,
-.ui-product-card__link:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 0.3rem;
-}
-
-.ui-product-card__price-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.2rem;
-}
-
-.ui-product-card--home {
-  gap: 1.6rem;
-}
-
-.ui-product-card--home .ui-product-card__media {
-  height: 30rem;
-  border-radius: 1.4rem;
-}
-
-.ui-product-card__badge {
-  position: absolute;
-  top: 1.4rem;
-  left: 1.4rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 10.7rem;
-  height: 2.5rem;
-  padding: 0.6rem 1.2rem;
-  border-radius: 10rem;
-  background: #101012;
-  font-family: var(--font-body-family);
-  font-size: 1.1rem;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: 0.1rem;
-  color: #f7f7f5;
-}
-
-.ui-product-card--home .ui-product-card__info {
-  gap: 0.6rem;
-}
-
-.ui-product-card--home .ui-product-card__tag {
-  font-family: var(--font-body-family);
-  font-size: 1.2rem;
-  font-weight: 500;
-  line-height: 1.25;
-  letter-spacing: 0.1rem;
-  color: #5a5a60;
-}
-
-.ui-product-card--home .ui-product-card__name {
-  font-family: var(--font-heading-family);
-  font-size: 1.9rem;
-  font-weight: 600;
-  line-height: normal;
-  letter-spacing: 0;
-  color: #101012;
-}
-
-.ui-product-card--home .ui-product-card__price-row {
-  min-height: 3.2rem;
-}
-
-.ui-product-card--home .ui-product-card__price {
-  font-family: var(--font-body-family);
-  font-size: 1.7rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: #101012;
-}
-
-.ui-product-card__add {
-  display: inline-flex;
-  gap: 0.6rem;
-  align-items: center;
-  justify-content: center;
-  padding: 0.8rem 1.4rem;
-  border: 0;
-  border-radius: 10rem;
-  background: #f4f4f2;
-  font-family: var(--font-body-family);
-  font-size: 1.3rem;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: 0;
-  color: #101012;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.ui-product-card__add:hover,
-.ui-product-card__add:focus-visible {
-  background: #101012;
-  color: #f7f7f5;
 }
 
 .ui-product-card--search {
-  gap: 0.8rem;
+  gap: var(--spacing-2);
 }
 
 .ui-product-card--search .ui-product-card__media {
   height: 12rem;
-  border-radius: 1rem;
-  background: rgba(var(--color-foreground), 0.05);
+  border-radius: var(--radius-lg);
+  background: var(--accent);
 }
 
 .ui-product-card--search .ui-product-card__info {
@@ -608,10 +1207,10 @@
   display: -webkit-box;
   overflow: hidden;
   font-family: var(--font-body-family);
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.25;
-  color: rgb(var(--color-foreground));
+  color: var(--foreground);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -620,16 +1219,16 @@
   min-height: 0;
 }
 
-.ui-product-card--search .ui-product-card__price {
+.ui-product-card--search .ui-price__amount {
   font-family: var(--font-body-family);
-  font-size: 1.2rem;
+  font-size: var(--text-xs);
   font-weight: normal;
-  color: rgba(var(--color-foreground), 0.68);
+  color: var(--muted-foreground);
 }
 
 @container (min-width: 1100px) {
   .ui-product-card--search {
-    gap: 1rem;
+    gap: var(--spacing-2-5);
   }
 
   .ui-product-card--search .ui-product-card__media {
@@ -638,17 +1237,11 @@
   }
 
   .ui-product-card--search .ui-product-card__name {
-    font-size: 1.4rem;
+    font-size: var(--text-sm);
   }
 
-  .ui-product-card--search .ui-product-card__price {
-    font-size: 1.3rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-product-card__add {
-    transition-duration: 1ms;
+  .ui-product-card--search .ui-price__amount {
+    font-size: var(--text-sm);
   }
 }
 
@@ -669,11 +1262,11 @@
   min-height: 4.4rem;
   min-width: 5.2rem;
   max-width: 100%;
-  padding: 0.8rem 1.8rem;
-  border: var(--variant-pills-border-width, 1px) solid rgba(var(--color-foreground), var(--variant-pills-border-opacity, 0.4));
-  border-radius: var(--variant-pills-radius, 40px);
-  background: rgb(var(--color-background));
-  color: rgb(var(--color-foreground));
+  padding: var(--spacing-2) calc(var(--spacing) * 4.5);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--foreground);
   font: 400 1.5rem/1.25 var(--font-body-family);
   letter-spacing: 0;
   text-align: center;
@@ -682,20 +1275,20 @@
   transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
 .ui-choice__input:checked + .ui-choice, .ui-choice[aria-pressed='true'] {
-  background: rgb(var(--color-foreground));
-  color: rgb(var(--color-background));
+  background: var(--foreground);
+  color: var(--background);
 }
 .ui-choice__text { display: block; min-width: 0; text-box-trim: trim-both; text-box-edge: cap alphabetic; }
 @media (hover: hover) {
-  .ui-choice__input:not(:disabled) + .ui-choice:hover, button.ui-choice:not(:disabled):hover { border-color: rgb(var(--color-foreground)); }
-  .ui-choice__input:not(:checked):not(:disabled) + .ui-choice:hover, .ui-choice[aria-pressed='false']:not(:disabled):hover { background: rgba(var(--color-foreground), 0.05); }
+  .ui-choice__input:not(:disabled) + .ui-choice:hover, button.ui-choice:not(:disabled):hover { border-color: var(--foreground); }
+  .ui-choice__input:not(:checked):not(:disabled) + .ui-choice:hover, .ui-choice[aria-pressed='false']:not(:disabled):hover { background: var(--accent); }
 }
 .ui-choice__input:not(:disabled) + .ui-choice:active, button.ui-choice:not(:disabled):active { transform: translateY(1px); }
 .ui-choice__input:disabled + .ui-choice, .ui-choice:disabled { opacity: 0.5; cursor: not-allowed; text-decoration: line-through; }
 .ui-choice__input:focus-visible + .ui-choice, .ui-choice:focus-visible {
-  outline: 2px solid var(--ui-focus-outer, #101012);
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
-  box-shadow: 0 0 0 3px var(--ui-focus-inner, #fff);
+  box-shadow: 0 0 0 3px var(--background);
 }
 .ui-segmented-control {
   position: relative;
@@ -703,10 +1296,10 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   width: 12rem;
-  padding: 0.4rem;
-  border: 1px solid #c9c9c4;
+  padding: var(--spacing-1);
+  border: 1px solid var(--input);
   border-radius: 3rem;
-  background: #f4f4f2;
+  background: var(--muted);
 }
 .ui-segmented-control::before {
   content: '';
@@ -714,16 +1307,17 @@
   inset: 0.4rem auto 0.4rem 0.4rem;
   width: calc((100% - 0.8rem) / 2);
   border-radius: 3rem;
-  background: #101012;
+  background: var(--foreground);
   transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
   z-index: -1;
 }
 .ui-segmented-control:has(label:last-child input:checked)::before { transform: translateX(100%); }
 .ui-segmented-control label { position: relative; cursor: pointer; border-radius: 3rem; }
 .ui-segmented-control input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
-.ui-segmented-control span { display: grid; place-items: center; min-height: 4.4rem; color: #5a5a60; font: 500 1.4rem/1.3 var(--font-body-family); letter-spacing: 0; transition: color 180ms ease; }
-.ui-segmented-control input:checked + span { color: #fff; }
-.ui-segmented-control label:has(input:focus-visible) { outline: 2px solid var(--ui-focus-outer, #101012); outline-offset: 3px; box-shadow: 0 0 0 3px var(--ui-focus-inner, #fff); }
+.ui-segmented-control span { display: grid; place-items: center; min-height: 4.4rem; color: var(--muted-foreground); font: 500 1.4rem/1.3 var(--font-body-family); letter-spacing: 0; transition: color 180ms ease; }
+.ui-segmented-control input:checked + span { color: var(--primary-foreground); }
+.ui-segmented-control label:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 3px; box-shadow: 0 0 0 3px var(--background); }
+.ui-segmented-control label:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   .ui-choice, .ui-segmented-control::before, .ui-segmented-control span { transition: none; }
   .ui-choice__input:not(:disabled) + .ui-choice:active, button.ui-choice:not(:disabled):active { transform: none; }
@@ -736,40 +1330,41 @@
 .ui-field {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: var(--spacing-1-5);
   min-width: 0;
   letter-spacing: 0;
 }
 
 .ui-field__label {
   font-family: var(--font-body-family);
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   font-weight: 400;
   line-height: 1.3;
-  color: #5a5a60;
+  color: var(--muted-foreground);
 }
 
 .ui-text-field__control {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--spacing-1);
   min-width: 0;
   min-height: 4.4rem;
-  padding: 1rem 1.2rem;
-  border: 1px solid #c9c9c4;
-  border-radius: 1rem;
-  background: #fff;
+  padding: var(--spacing-2-5) var(--spacing-3);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--background);
   transition: border-color 160ms ease;
 }
 
 .ui-text-field__prefix {
   flex: 0 0 auto;
-  color: #5a5a60;
+  color: var(--muted-foreground);
   font-family: var(--font-body-family);
-  font-size: 1.4rem;
+  font-size: var(--text-sm);
   line-height: 1.4;
 }
 
+/* As in shadcn's input, field text is 16px on phones, so iOS doesn't zoom into the field, and 14px from 750px. */
 .ui-text-field__input {
   width: 100%;
   min-width: 0;
@@ -777,12 +1372,15 @@
   margin: 0;
   border: 0;
   background: transparent;
-  color: #101012;
+  color: var(--foreground);
   font-family: var(--font-body-family);
-  font-size: 1.4rem;
+  font-size: var(--text-base);
   font-weight: 400;
   line-height: 1.4;
   letter-spacing: 0;
+}
+@media screen and (min-width: 750px) {
+  .ui-text-field__input { font-size: var(--text-sm); }
 }
 
 .ui-text-field__input:focus,
@@ -792,7 +1390,7 @@
 }
 
 .ui-text-field__input::placeholder {
-  color: #5a5a60;
+  color: var(--muted-foreground);
   opacity: 1;
 }
 
@@ -810,14 +1408,14 @@
   width: 100%;
   min-width: 0;
   min-height: 4.4rem;
-  padding: 0.9rem 4.2rem 0.9rem 1.4rem;
+  padding: 0.9rem calc(var(--spacing) * 10.5) 0.9rem var(--spacing-3-5);
   margin: 0;
-  border: 1px solid #c9c9c4;
-  border-radius: 1.4rem;
-  background: #fff;
-  color: #101012;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--foreground);
   font-family: var(--font-body-family);
-  font-size: 1.4rem;
+  font-size: var(--text-sm);
   font-weight: 400;
   line-height: 1.4;
   letter-spacing: 0;
@@ -825,7 +1423,7 @@
   transition: border-color 160ms ease;
 }
 
-.ui-select__control > .fc-icon {
+.ui-select__control > .ui-icon {
   position: absolute;
   top: 50%;
   right: 1.4rem;
@@ -833,57 +1431,190 @@
   height: 1.6rem;
   transform: translateY(-50%);
   pointer-events: none;
-  color: #101012;
+  color: var(--foreground);
 }
 
 .ui-text-field__control:has(.ui-text-field__input:focus-visible),
 .ui-select__input:focus-visible,
 .ui-select__trigger:focus-visible {
-  border-color: #101012;
-  outline: 2px solid var(--ui-focus-outer, #101012);
+  border-color: var(--foreground);
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
-  box-shadow: 0 0 0 3px var(--ui-focus-inner, #fff);
+  box-shadow: 0 0 0 3px var(--background);
 }
 
 @media (hover: hover) {
   .ui-text-field__control:not(:has(:disabled, [readonly])):hover,
   .ui-select__input:not(:disabled):hover,
   .ui-select__trigger:not(:disabled):hover {
-    border-color: #101012;
+    border-color: var(--foreground);
   }
 }
 
 .ui-text-field__control:has([readonly]) {
-  background: #f4f4f2;
+  background: var(--muted);
 }
 
-.ui-field--disabled {
+/* Every control shows its disabled state the same way, as shadcn does (disabled:opacity-50 disabled:cursor-not-allowed):
+   at half strength with a not-allowed cursor, read from the control itself, so it holds whether the control is drawn
+   disabled or a script disables it later. A field dims with its label. */
+.ui-field:has(:is(.ui-text-field__input, .ui-select__input):disabled) {
   opacity: 0.5;
 }
 
-.ui-field--disabled,
-.ui-field--disabled label,
-.ui-field--disabled input,
-.ui-field--disabled textarea,
-.ui-field--disabled select,
-.ui-field--disabled button {
+.ui-field:has(:is(.ui-text-field__input, .ui-select__input):disabled),
+.ui-field:has(:is(.ui-text-field__input, .ui-select__input):disabled) :is(label, input, textarea, select, button) {
   cursor: not-allowed;
 }
 
 .ui-text-field__control:has([aria-invalid='true']),
 .ui-select__input[aria-invalid='true'],
 .ui-select__trigger[aria-invalid='true'] {
-  border-color: #b42318;
+  border-color: var(--destructive);
 }
 
-.ui-price-fields {
+/* A wrong field keeps its error border while it has focus, as shadcn's input does. */
+.ui-text-field__control:has([aria-invalid='true']:focus-visible) { border-color: var(--destructive); }
+
+/* A field's error, under it: the Pen's UI/Text field Message, an alert icon and the text. */
+.ui-field__error {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  margin: 0;
+  color: var(--destructive);
+  font-family: var(--font-body-family);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.ui-field__error[hidden] { display: none; }
+.ui-field__error > .ui-icon { flex: none; }
+
+/* An icon before the value, such as a date field's calendar. */
+.ui-text-field__control > .ui-icon { flex: none; color: var(--muted-foreground); }
+.ui-text-field__control:has(> .ui-icon) { gap: var(--spacing-2); }
+
+/* A date field: the browser's own calendar button covers the field unseen, so a click anywhere opens the picker and
+   the field's icon is the only one drawn. While its script marks it data-empty, the date's blank parts give way to
+   the placeholder until the field takes focus. */
+.ui-text-field__control:has(> [type='date']) { position: relative; }
+.ui-text-field__input[type='date']::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+/* Chrome pads the date's parts, which made the field 2px taller than the others. */
+.ui-text-field__input[type='date']::-webkit-datetime-edit,
+.ui-text-field__input[type='date']::-webkit-datetime-edit-fields-wrapper { padding-block: 0; }
+.ui-text-field__placeholder {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--spacing-3);
+  align-items: center;
+  color: var(--muted-foreground);
+  font-family: var(--font-body-family);
+  font-size: var(--text-base);
+  line-height: 1.4;
+  pointer-events: none;
+}
+.ui-text-field__control:has(> .ui-icon) .ui-text-field__placeholder { inset-inline-start: calc(var(--spacing-3) + 1.8rem + var(--spacing-2)); }
+.ui-text-field__input[data-empty]:not(:focus) { color: transparent; }
+.ui-text-field__input[data-empty]:not(:focus) ~ .ui-text-field__placeholder { display: flex; }
+@media screen and (min-width: 750px) {
+  .ui-text-field__placeholder { font-size: var(--text-sm); }
+}
+
+/* Price filter: a two-handle slider over the lowest and highest price fields. --low and --high are each handle's
+   share of the range, from 0 to 1. */
+.ui-price-range {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.2rem;
+  gap: var(--spacing-3);
   width: 100%;
   min-width: 0;
   flex: 1 1 auto;
+  --thumb: 1.8rem;
 }
+
+.ui-price-range__slider { position: relative; height: 2rem; }
+
+.ui-price-range__slider::before,
+.ui-price-range__slider::after {
+  position: absolute;
+  top: 50%;
+  height: 0.4rem;
+  border-radius: 0.2rem;
+  content: '';
+  transform: translateY(-50%);
+}
+
+.ui-price-range__slider::before { inset-inline: 0; background: var(--border); }
+
+.ui-price-range__slider::after {
+  left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--low));
+  right: calc(var(--thumb) / 2 + (100% - var(--thumb)) * (1 - var(--high)));
+  background: var(--foreground);
+}
+
+.ui-price-range__thumb {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  pointer-events: none;
+  appearance: none;
+}
+
+.ui-price-range__thumb::-webkit-slider-runnable-track { height: 100%; background: none; }
+.ui-price-range__thumb::-moz-range-track { height: 100%; background: none; }
+
+.ui-price-range__thumb::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((2rem - var(--thumb)) / 2);
+  border: 2px solid var(--foreground);
+  border-radius: 50%;
+  background: var(--background);
+  cursor: grab;
+  pointer-events: auto;
+  appearance: none;
+}
+
+.ui-price-range__thumb::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 2px solid var(--foreground);
+  border-radius: 50%;
+  background: var(--background);
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.ui-price-range__thumb:focus-visible { outline: none; }
+.ui-price-range__thumb:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring); }
+.ui-price-range__thumb:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring); }
+
+.ui-price-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--spacing-2);
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.ui-price-fields__to { color: var(--muted-foreground); font-size: var(--text-sm); }
+.ui-price-fields .ui-text-field__control { gap: 0; min-height: 3.6rem; padding: 0 var(--spacing-3); border-radius: var(--radius-md); }
+.ui-price-fields .ui-text-field__prefix { color: var(--foreground); }
 
 @media (prefers-reduced-motion: reduce) {
   .ui-text-field__control, .ui-select__input, .ui-select__trigger { transition: none; }
@@ -907,27 +1638,30 @@
 .ui-search-form__field {
   display: flex;
   align-items: center;
-  min-height: 6.1rem;
-  padding: 0.9rem 0.9rem 0.9rem 1.8rem;
-  border: 0.1rem solid #767676;
-  border-radius: 1.4rem;
-  background: #fff;
+  min-height: 5.2rem;
+  padding: 0.3rem 0.3rem 0.3rem var(--spacing-4);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--background);
 }
 
 .ui-search-form__field:has(.ui-search-form__input:focus) {
-  border-color: #101012;
-  box-shadow: 0 0 0 0.1rem #101012;
+  border-color: var(--foreground);
+  box-shadow: 0 0 0 0.1rem var(--foreground);
 }
+
+.ui-search-form__field:has(.ui-search-form__input:disabled) { opacity: 0.5; }
+.ui-search-form__input:disabled { cursor: not-allowed; }
 
 .ui-search-form__icon {
   display: flex;
   flex: 0 0 auto;
   width: 2rem;
   height: 2rem;
-  color: #5a5a60;
+  color: var(--muted-foreground);
 }
 
-.ui-search-form__icon .fc-icon {
+.ui-search-form__icon .ui-icon {
   width: 100%;
   height: 100%;
 }
@@ -937,19 +1671,19 @@
 .ui-search-form__input:focus-visible {
   min-width: 0;
   flex: 1 1 auto;
-  padding: 0 1.2rem;
+  padding: 0 var(--spacing-3);
   border: 0;
   outline: 0;
   background: transparent;
   box-shadow: none;
   font: inherit;
-  font-size: 1.5rem;
-  color: #101012;
+  font-size: var(--text-base);
+  color: var(--foreground);
   appearance: none;
 }
 
 .ui-search-form__input::placeholder {
-  color: #5a5a60;
+  color: var(--muted-foreground);
   opacity: 1;
 }
 
@@ -965,33 +1699,34 @@
   justify-content: center;
   width: 3.6rem;
   height: 3.6rem;
-  margin-right: 0.8rem;
+  margin-right: var(--spacing-2);
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #5a5a60;
+  color: var(--muted-foreground);
   cursor: pointer;
 }
 
 .ui-search-form__clear:hover {
-  background: #f4f4f2;
-  color: #101012;
+  background: var(--muted);
+  color: var(--foreground);
 }
 
 .ui-search-form__clear:focus-visible {
-  outline: 0.2rem solid #101012;
+  outline: 0.2rem solid var(--foreground);
   outline-offset: 0.1rem;
 }
 
-.ui-search-form__clear .fc-icon {
+.ui-search-form__clear .ui-icon {
   width: 1.6rem;
   height: 1.6rem;
 }
 
 .ui-search-form__submit.ui-button {
   flex: 0 0 auto;
-  padding-inline: 2.2rem;
+  min-height: var(--spacing-11);
+  padding-inline: var(--spacing-4);
 }
 
 @media screen and (max-width: 749px) {
@@ -1010,7 +1745,7 @@
 
   .ui-search-form__icon {
     position: absolute;
-    top: 1.3rem;
+    top: 1.6rem;
     left: 1.6rem;
   }
 
@@ -1018,33 +1753,34 @@
   .ui-search-form__input:focus,
   .ui-search-form__input:focus-visible {
     width: 100%;
-    min-height: 4.6rem;
-    padding: 0 5.2rem 0 4.4rem;
-    border: 0.1rem solid #767676;
-    border-radius: 1.4rem;
-    background: #fff;
+    min-height: 5.2rem;
+    padding: 0 calc(var(--spacing) * 13) 0 var(--spacing-11);
+    border: 1px solid var(--input);
+    border-radius: var(--radius-md);
+    background: var(--background);
   }
 
   .ui-search-form__input:focus,
   .ui-search-form__input:focus-visible {
-    border-color: #101012;
-    box-shadow: 0 0 0 0.1rem #101012;
+    border-color: var(--foreground);
+    box-shadow: 0 0 0 0.1rem var(--foreground);
   }
 
   .ui-search-form__clear {
     position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
+    top: 0.8rem;
+    right: 0.8rem;
     margin-right: 0;
   }
 
   .ui-search-form__submit.ui-button {
     width: 100%;
-    margin-top: 1.4rem;
+    margin-top: var(--spacing-3-5);
   }
 }
 
-.ui-icon {
+/* Icons take their size from ui-icon's size attribute; buttons and links set their own. */
+:is(.ui-button, .ui-link) .ui-icon {
   width: 1.5rem;
   height: 1.5rem;
 }
@@ -1055,30 +1791,29 @@
 }
 
 .ui-link {
-  font-size: 1.3rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0;
-  color: rgb(var(--color-foreground));
+  color: var(--foreground);
   text-decoration: none;
 }
 
 .ui-link:hover,
 .ui-link:focus-visible {
   text-decoration: underline;
-  text-underline-offset: 0.3rem;
 }
 
 /* Keeps the label and its arrow on one line when the link sits inside running text. */
 .ui-link--with-icon {
   display: inline-flex;
-  gap: 0.4rem;
+  gap: var(--spacing-1);
   align-items: center;
 }
 
 .ui-link--with-icon .ui-icon {
   width: 1.4rem;
   height: 1.4rem;
-  transition: transform var(--ui-motion-fast) var(--ui-motion-ease);
+  transition: transform var(--default-transition-duration) var(--ease-out);
 }
 
 @media (hover: hover) {
@@ -1087,7 +1822,7 @@
 }
 
 :is(.ui-link, .ui-pill, .ui-pagination a, .ui-breadcrumbs a, .ui-product-card a, .ui-product-card button, .ui-article-card a):not(:disabled):not([aria-disabled='true']):active { transform: translateY(1px); }
-:is(.ui-link, .ui-pill) { transition: background-color var(--ui-motion-fast) var(--ui-motion-ease), color var(--ui-motion-fast) var(--ui-motion-ease), border-color var(--ui-motion-fast) var(--ui-motion-ease), transform var(--ui-motion-fast) var(--ui-motion-ease); }
+:is(.ui-link, .ui-pill) { transition: background-color var(--default-transition-duration) var(--ease-out), color var(--default-transition-duration) var(--ease-out), border-color var(--default-transition-duration) var(--ease-out), transform var(--default-transition-duration) var(--ease-out); }
 
 @media (prefers-reduced-motion: reduce) {
   :is(.ui-link, .ui-pill), .ui-link .ui-icon { transition: none; }
@@ -1100,32 +1835,42 @@
   transform: rotate(180deg);
 }
 
-.ui-badge {
-  padding: 0.1rem 0.8rem;
-  border-radius: 0.3rem;
-  background-color: rgba(var(--color-foreground), 0.06);
-  font-size: 1.1rem;
-  font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: 0;
-  color: rgba(var(--color-foreground), 0.72);
+/* A trust signal with a link (snippets/trust-signals.liquid) keeps its line's color and is underlined as a link. */
+.trust-signal__link {
+  color: inherit;
+  text-decoration: underline;
 }
+
+.ui-badge {
+  padding: var(--spacing-0-5) var(--spacing-2);
+  border-radius: 999px;
+  background-color: var(--secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--text-xs--line-height);
+  letter-spacing: 0;
+  color: var(--secondary-foreground);
+}
+.ui-badge--dark { display: inline-flex; gap: 0.4rem; align-items: center; padding: 0.3rem 0.8rem; border-radius: var(--radius-lg); background-color: var(--primary); color: var(--primary-foreground); font-size: var(--text-xs); font-weight: 400; }
+.ui-badge--dark .ui-icon { flex: none; }
 
 .ui-checkbox-field {
   position: relative;
   display: grid;
   grid-template-columns: 1.8rem minmax(0, 1fr) auto;
-  gap: 1.2rem;
+  gap: var(--spacing-3);
   align-items: center;
   min-width: 0;
   min-height: 4.4rem;
-  padding: 1rem;
-  border-radius: 0.8rem;
+  padding: var(--spacing-2-5);
+  border-radius: var(--radius-md);
   transition: background-color 160ms ease;
 }
 .ui-checkbox-field--radio { grid-template-columns: 2rem minmax(0, 1fr) auto; }
-.ui-checkbox-field + .ui-checkbox-field { margin-block-start: 0.6rem; }
-.ui-checkbox-field--filter:has(input:checked) { background: #f4f4f2; }
+.ui-checkbox-field + .ui-checkbox-field { margin-block-start: var(--spacing-1-5); }
+/* Filter rows sit close together, as in the collection page's filter panel, with the count at the end. */
+.ui-checkbox-field--filter { gap: 1rem; min-height: 2rem; padding: 0; border-radius: 0; }
+.ui-checkbox-field--filter .ui-checkbox-field__count { font-size: var(--text-xs); }
 
 /* Specificity must beat Dawn's base.css `input[type="checkbox"] { width: auto }`. */
 input.ui-checkbox,
@@ -1137,9 +1882,9 @@ input.ui-radio {
   width: 1.8rem;
   height: 1.8rem;
   margin: 0;
-  border: 1px solid #c9c9c4;
+  border: 1px solid var(--input);
   border-radius: 0.5rem;
-  background-color: rgb(var(--color-background));
+  background-color: var(--background);
   appearance: none;
   cursor: pointer;
   transition: border-color 160ms ease, background-color 160ms ease, transform 100ms ease;
@@ -1147,31 +1892,34 @@ input.ui-radio {
 input.ui-radio { width: 2rem; height: 2rem; border-radius: 50%; }
 
 input[type='checkbox'].ui-checkbox:checked {
-  border-color: rgb(var(--color-foreground));
-  background-color: rgb(var(--color-foreground));
+  border-color: var(--foreground);
+  background-color: var(--foreground);
 }
 
 input[type='checkbox'].ui-checkbox:checked::after {
   width: 0.5rem;
   height: 0.9rem;
   margin-bottom: 0.25rem;
-  border: solid rgb(var(--color-background));
+  border: solid var(--background);
   border-width: 0 0.2rem 0.2rem 0;
   transform: rotate(45deg);
   content: '';
 }
-input.ui-radio:checked { border: 2px solid rgb(var(--color-foreground)); }
-input.ui-radio:checked::after { content: ''; width: 1rem; height: 1rem; border-radius: 50%; background: rgb(var(--color-foreground)); }
+input.ui-radio:checked { border: 2px solid var(--foreground); }
+input.ui-radio:checked::after { content: ''; width: 1rem; height: 1rem; border-radius: 50%; background: var(--foreground); }
 
-.ui-checkbox-field:has(input:disabled) { opacity: 0.5; }
-.ui-checkbox-field--filter:has(input:disabled) { opacity: 1; }
-.ui-checkbox-field--filter > input:disabled,
-.ui-checkbox-field--filter > input:disabled + .ui-checkbox-field__copy { opacity: 0.5; }
-.ui-checkbox-field:has(input:disabled),
+/* A disabled checkbox or radio dims on its own, wherever it sits. In a checkbox field the whole row dims instead, once,
+   and a filter row dims its box and label but keeps its count. */
 input.ui-checkbox:disabled,
 input.ui-radio:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
+.ui-checkbox-field:has(> input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.ui-checkbox-field > input:disabled { opacity: 1; }
+.ui-checkbox-field--filter:has(> input:disabled) { opacity: 1; }
+.ui-checkbox-field--filter > input:disabled,
+.ui-checkbox-field--filter > input:disabled + .ui-checkbox-field__copy { opacity: 0.5; }
 
 .ui-checkbox-field__copy {
   display: flex;
@@ -1189,25 +1937,23 @@ input:disabled + .ui-checkbox-field__copy {
 /* Line height matches the 2rem checkbox so both align on their first line. */
 .ui-checkbox-field__label {
   display: flex;
-  gap: 1rem;
+  gap: var(--spacing-2-5);
   align-items: center;
   min-height: 2rem;
-  font-size: 1.4rem;
+  font-size: var(--text-sm);
   font-weight: 400;
   line-height: 1.35;
   letter-spacing: 0;
-  color: rgb(var(--color-foreground));
+  color: var(--foreground);
   overflow-wrap: anywhere;
 }
-.ui-checkbox-field__count { font-size: 1.4rem; line-height: 1.35; color: #5a5a60; }
+.ui-checkbox-field__count { font-size: var(--text-sm); line-height: 1.35; color: var(--muted-foreground); }
 
 @media (hover: hover) {
-  .ui-checkbox-field--filter:has(input:not(:disabled)):hover { background: #f4f4f2; }
-  .ui-checkbox-field:has(input:not(:disabled)):hover > input { border-color: rgb(var(--color-foreground)); }
+  .ui-checkbox-field:has(input:not(:disabled)):hover > input { border-color: var(--foreground); }
 }
-.ui-checkbox-field--filter:has(input:not(:disabled)):active { background: #e9e9e6; }
 .ui-checkbox-field:has(input:not(:disabled)):active > input { transform: scale(0.92); }
-.ui-checkbox-field:has(input[aria-invalid='true']) > input { border-color: #b42318; }
+.ui-checkbox-field:has(input[aria-invalid='true']) > input { border-color: var(--destructive); }
 @media (prefers-reduced-motion: reduce) {
   .ui-checkbox-field, input.ui-checkbox, input.ui-radio { transition: none; }
   .ui-checkbox-field:has(input:not(:disabled)):active > input { transform: none; }
@@ -1220,40 +1966,57 @@ input:disabled + .ui-checkbox-field__copy {
 }
 
 .ui-checkbox-field__description {
-  font-size: 1.3rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
   letter-spacing: 0;
-  color: rgba(var(--color-foreground), 0.72);
+  color: var(--muted-foreground);
 }
 
-:root {
-  --ui-focus-outer: #101012;
-  --ui-focus-inner: #ffffff;
+/* Trailing text, such as a price, sits at the row's end inside the label, so it's read with it. */
+.ui-checkbox-field:has(.ui-checkbox-field__trailing) > .ui-checkbox-field__copy {
+  grid-column: 2 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--spacing-3);
+  align-items: center;
 }
+.ui-checkbox-field__copy > .ui-checkbox-field__trailing { grid-row: 1; grid-column: 2; }
+.ui-checkbox-field__trailing {
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+/* Option rows: a bordered row per choice that darkens when ticked, such as a product's add-ons. */
+.ui-checkbox-field--option {
+  padding: 1.2rem 1.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  transition: border-color 160ms ease;
+}
+.ui-checkbox-field--option + .ui-checkbox-field--option { margin-block-start: 1rem; }
+.ui-checkbox-field--option .ui-checkbox-field__label { font-weight: 500; }
+.ui-checkbox-field--option:has(input:checked) { border-color: var(--foreground); }
+.ui-checkbox-field--option:has(input:checked) .ui-checkbox-field__trailing { font-weight: 600; color: var(--foreground); }
 
 :where(a, button, input, select, summary):focus-visible {
-  outline: 2px solid var(--ui-focus-outer);
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
-  box-shadow: 0 0 0 3px var(--ui-focus-inner);
+  box-shadow: 0 0 0 3px var(--background);
 }
 @media (forced-colors: active) {
   :where(a, button, input, select, summary):focus-visible { outline-color: Highlight; }
 }
 
-:is(.ui-button, .ui-link, .ui-checkbox, .ui-radio, .ui-pill, .ui-drawer__close, .ui-faq-item__question, .header__menu-item, .fc-mega a, .ui-product-card a, .ui-product-card button, .ui-article-card a, .ui-page-link-card, .ui-category-link-card, .ui-contact-intent-card):focus-visible {
-  outline: 0.2rem solid var(--ui-focus-outer);
+:is(.ui-button, .ui-link, .ui-checkbox, .ui-radio, .ui-pill, .ui-drawer__close, .ui-accordion__summary, .header__menu-item, .fc-mega a, .ui-product-card a, .ui-product-card button, .ui-article-card a, .ui-page-link-card, .ui-category-link-card, .ui-contact-intent-card):focus-visible {
+  outline: 0.2rem solid var(--ring);
   outline-offset: 0.3rem;
-  box-shadow: 0 0 0 0.3rem var(--ui-focus-inner);
-}
-
-:root .product-form__input--pill input[type='radio']:focus-visible + label {
-  outline: 0.2rem solid var(--ui-focus-outer);
-  outline-offset: 0.3rem;
-  box-shadow: 0 0 0 0.3rem var(--ui-focus-inner);
+  box-shadow: 0 0 0 0.3rem var(--background);
 }
 
 @media (forced-colors: active) {
-  :is(.ui-button, .ui-link, .ui-checkbox, .ui-radio, .ui-pill, .ui-drawer__close, .ui-faq-item__question, .header__menu-item):focus-visible {
+  :is(.ui-button, .ui-link, .ui-checkbox, .ui-radio, .ui-pill, .ui-drawer__close, .ui-accordion__summary, .header__menu-item):focus-visible {
     outline-color: Highlight;
   }
 }
@@ -1262,6 +2025,18 @@ input:disabled + .ui-checkbox-field__copy {
   display: block;
   width: 100%;
 }
+/* The compact sort, as on collection pages and over reviews: 36px, the input border, 13px semibold. */
+.ui-sort-dropdown .ui-field__label { margin: 0; }
+.ui-sort-dropdown .ui-select__trigger,
+.ui-sort-dropdown .ui-select__input {
+  min-height: 3.6rem;
+  padding-block: 0;
+  border-color: var(--input);
+  border-radius: 0.8rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.ui-sort-dropdown .ui-select__prefix { font-weight: 600; }
 
 .ui-select [hidden] { display: none !important; }
 .ui-select[data-enhanced] .ui-select__input {
@@ -1274,19 +2049,19 @@ input:disabled + .ui-checkbox-field__copy {
   clip-path: inset(50%);
   pointer-events: none;
 }
-.ui-select[data-enhanced] .ui-select__control > .fc-icon { display: none; }
+.ui-select[data-enhanced] .ui-select__control > .ui-icon { display: none; }
 .ui-select:has(.ui-select__menu:not([hidden])) { z-index: 5; }
 
 .ui-select__trigger {
   display: flex;
-  gap: 1.2rem;
+  gap: var(--spacing-3);
   align-items: center;
-  padding: 0.9rem 1.4rem;
+  padding: 0.9rem var(--spacing-3-5);
   text-align: start;
 }
 .ui-select__prefix { flex: 0 0 auto; }
-.ui-select__trigger:has(.ui-select__prefix) { gap: 0.4rem; }
-.ui-select__trigger:has(.ui-select__prefix) > .fc-icon { margin-inline-start: 0.8rem; }
+.ui-select__trigger:has(.ui-select__prefix) { gap: var(--spacing-1); }
+.ui-select__trigger:has(.ui-select__prefix) > .ui-icon { margin-inline-start: var(--spacing-2); }
 .ui-select__control:has(.dropdown-swatch) .ui-select__trigger { padding-inline-start: calc(2.4rem + var(--swatch-input--size)); }
 
 .ui-select__current {
@@ -1297,64 +2072,71 @@ input:disabled + .ui-checkbox-field__copy {
   white-space: nowrap;
 }
 
-.ui-select__trigger > .fc-icon {
+.ui-select__trigger > .ui-icon {
   flex: 0 0 1.6rem;
   width: 1.6rem;
   height: 1.6rem;
   transition: transform 150ms ease;
 }
 
-.ui-select__trigger[aria-expanded='true'] > .fc-icon {
+.ui-select__trigger[aria-expanded='true'] > .ui-icon {
   transform: rotate(180deg);
 }
 
+/* As shadcn's select: an 8px menu with 4px padding, so its 6px options sit concentric in its corners. */
 .ui-select__menu {
   display: grid;
-  gap: 0.6rem;
   position: absolute;
   z-index: 4;
   top: calc(100% + 0.6rem);
   right: 0;
+  /* Scrolls only up and down: a fraction of a pixel of rounding mustn't add a sideways scrollbar. */
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  width: 100%;
+  scrollbar-width: thin;
+  /* As wide as the longest option, and never narrower than the field. */
+  width: max-content;
+  min-width: 100%;
+  max-width: calc(100vw - 3.2rem);
   max-height: 32rem;
-  padding: 0.8rem;
-  border: 0.1rem solid #e3e3e0;
-  border-radius: 1.4rem;
-  background: #ffffff;
-  box-shadow: 0 1.4rem 3.2rem rgba(16, 16, 18, 0.14);
+  padding: var(--spacing-1);
+  border: 0.1rem solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--popover);
+  box-shadow: var(--shadow-lg);
 }
 .ui-sort-dropdown .ui-select__menu { width: max(100%, 22rem); max-width: calc(100vw - 3.2rem); }
 .ui-select[data-open-above] .ui-select__menu { top: auto; bottom: calc(100% + 0.6rem); }
-.ui-select__validation { margin: 0; color: #b42318; font-size: 1.3rem; }
+.ui-select__validation { margin: 0; color: var(--destructive); font-size: var(--text-sm); }
 
 .ui-select__option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.6rem;
+  gap: var(--spacing-4);
   width: 100%;
   min-height: 4.4rem;
-  padding: 0.8rem 1rem;
+  padding: var(--spacing-2) var(--spacing-2-5);
   border: 0;
-  border-radius: 0.8rem;
+  border-radius: var(--radius-sm);
   background: transparent;
   font: inherit;
-  font-size: 1.4rem;
+  font-size: var(--text-sm);
   line-height: 1.2;
-  color: #101012;
+  color: var(--foreground);
   text-align: left;
   cursor: pointer;
   overflow-wrap: anywhere;
 }
 
-.ui-select__option[aria-disabled='false']:hover {
-  background: #f4f4f2;
+/* The option under the pointer or the keyboard takes the accent; the chosen one shows its check. */
+.ui-select__option[aria-disabled='false']:hover,
+.ui-select__option[data-active] {
+  background: var(--accent);
+  color: var(--accent-foreground);
   outline: none;
 }
-
-.ui-select__option[data-active] { outline: 2px solid var(--ui-focus-outer, #101012); outline-offset: -2px; }
 .ui-select__option[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 
 .ui-select__check {
@@ -1363,18 +2145,810 @@ input:disabled + .ui-checkbox-field__copy {
   flex: 0 0 1.5rem;
 }
 
-.ui-select__option[aria-selected='true'] {
-  background: #f4f4f2;
-  font-weight: 600;
-}
-
 .ui-select__option[aria-selected='true'] .ui-select__check {
   visibility: visible;
 }
 
-@media (prefers-reduced-motion: reduce) { .ui-select__trigger > .fc-icon { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-select__trigger > .ui-icon { transition: none; } }
 @media (forced-colors: active) {
-  .ui-select__option[data-active] { outline-color: Highlight; }
+  .ui-select__option[data-active] { outline: 2px solid Highlight; outline-offset: -2px; }
   .ui-select__option[aria-selected='true'] { border: 1px solid Highlight; }
 }
 
+
+/* UI/Price: on sale, the sale price leads in red and the regular price follows it, struck through: to its right, or
+   above it, lined up on the right. Screen readers hear the sale price first either way. */
+.ui-price { display: flex; flex-direction: column; gap: var(--spacing-0-5); }
+.ui-price__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2-5); }
+.ui-price__amount {
+  color: var(--foreground);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--text-base--line-height);
+}
+.ui-price__amount--sale { color: #c10007; /* red-700 */ }
+.ui-price__compare {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+.ui-price__unit {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+}
+.ui-price--sm .ui-price__amount { font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+.ui-price--sm .ui-price__compare { font-size: var(--text-xs); line-height: var(--text-xs--line-height); }
+.ui-price--lg .ui-price__amount { font-size: var(--text-2xl); font-weight: 700; line-height: 1.15; letter-spacing: -0.04rem; }
+.ui-price--lg .ui-price__compare { font-size: var(--text-base); }
+/* The buy box spaces its price, unit price and shipping note evenly, as .product-page__price does. */
+.ui-price--lg { gap: var(--spacing-1); }
+.ui-price--lg .ui-price__unit { font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+@media screen and (min-width: 750px) { .ui-price--lg { gap: var(--spacing-1-5); } }
+@media screen and (min-width: 990px) {
+  .ui-price--lg .ui-price__amount { font-size: var(--text-3xl); }
+  .ui-price--lg .ui-price__compare { font-size: var(--text-lg); }
+}
+.ui-price--compare-above .ui-price__row { flex-direction: column-reverse; align-items: flex-end; gap: 0; }
+
+/* UI/Accordion: motion.js grows and fades the content. While it closes, [data-closing] keeps the icon closed. */
+.ui-accordion__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ui-accordion__summary::-webkit-details-marker { display: none; }
+
+.ui-accordion__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--muted-foreground);
+  transition: transform 150ms ease;
+}
+
+.ui-accordion[open]:not([data-closing]) > .ui-accordion__summary .ui-accordion__icon { transform: rotate(180deg); }
+.ui-accordion--plus > .ui-accordion__summary .ui-accordion__icon { color: var(--foreground); }
+.ui-accordion--plus[open]:not([data-closing]) > .ui-accordion__summary .ui-accordion__icon { transform: none; }
+.ui-accordion--plus > .ui-accordion__summary .ui-icon:last-child,
+.ui-accordion--plus[open]:not([data-closing]) > .ui-accordion__summary .ui-icon:first-child { display: none; }
+.ui-accordion--plus[open]:not([data-closing]) > .ui-accordion__summary .ui-icon:last-child { display: inline-flex; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-accordion__icon { transition-duration: 1ms; }
+}
+
+/* UI/Care symbol: a laundry symbol over what it means, on a muted tile. */
+.ui-care-symbol {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--spacing-2-5);
+  align-items: center;
+  padding: var(--spacing-4) var(--spacing-2);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  text-align: center;
+}
+.ui-care-symbol__glyph { flex: 0 0 auto; }
+
+/* UI/Skeleton: a placeholder bar while content loads. base.css hides empty divs, so skeletons are spans. */
+.ui-skeleton {
+  display: block;
+  border-radius: 0.6rem;
+  background: var(--accent);
+  animation: ui-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes ui-skeleton-pulse { 50% { opacity: 0.5; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton { animation: none; }
+}
+
+/* UI/Rating: two rows of stars, the dark one clipped to the rating's share. */
+.ui-rating { display: inline-flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; font-size: var(--text-sm); line-height: 1.4; }
+.ui-rating__stars { display: inline-flex; gap: 0.2rem; }
+.ui-rating__star { position: relative; display: inline-flex; color: var(--input); }
+.ui-rating__star .ui-icon { fill: currentColor; stroke: none; }
+/* The second star paints the star's share of the rating over the first. Lucide's star spans 2 to 22 of its 24 units,
+   so the share is measured across that width, not the box: 4.3 fills the fifth star's shape 30% of the way. */
+.ui-rating__star .ui-icon + .ui-icon {
+  position: absolute;
+  inset: 0;
+  color: var(--foreground);
+  clip-path: inset(0 calc(100% - (2 + clamp(0, var(--rating) - var(--star), 1) * 20) / 24 * 100%) 0 0);
+}
+.ui-rating__value { color: var(--foreground); font-weight: 600; }
+.ui-rating__count { color: var(--muted-foreground); }
+/* Secondary links, such as the brand and the review count: muted, with the font's own underline. The Pen can't
+   underline text, so it draws a line under the text box instead. */
+.product-brand,
+a.ui-rating__count {
+  color: var(--muted-foreground);
+  text-decoration: underline;
+}
+.product-brand:hover,
+a.ui-rating__count:hover { color: var(--foreground); }
+.ui-rating--md { gap: 0.8rem; font-size: var(--text-sm); }
+/* The reviews summary: the rating large on the left, the stars over the review count beside it. */
+.ui-rating--lg { display: inline-grid; grid-template-columns: auto auto; grid-template-areas: 'value stars' 'value count'; gap: 0.4rem 1.4rem; align-items: center; justify-content: start; font-size: var(--text-sm); }
+/* The stars keep their own width, or the filled row's clip would be measured against a wider box. */
+.ui-rating--lg .ui-rating__stars { grid-area: stars; align-self: end; justify-self: start; }
+.ui-rating--lg .ui-rating__value { grid-area: value; font-size: var(--text-5xl); font-weight: 700; line-height: 1; letter-spacing: -0.15rem; }
+.ui-rating--lg .ui-rating__count { grid-area: count; align-self: start; }
+
+/* Product stock line: where the chosen variant ships from, in quick view, quick add and on the product page. */
+.product-stock-line { display: flex; gap: 0.8rem; align-items: center; margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: 1.4; }
+.product-stock-line .ui-icon { flex: none; }
+/* The product page's version: a dot and the stock in bold, then the ships line. */
+.product-stock-line--in,
+.product-stock-line--low,
+.product-stock-line--out,
+.product-stock-line--preorder { color: var(--foreground); font-size: var(--text-sm); font-weight: 600; }
+.product-stock-line__dot { flex: none; width: 0.8rem; height: 0.8rem; border-radius: 999px; background: #008236; /* green-700 */ }
+.product-stock-line--low .product-stock-line__dot { background: #bb4d00; /* amber-700 */ }
+.product-stock-line--out .product-stock-line__dot { background: var(--destructive); }
+.product-stock-line--preorder .product-stock-line__dot { background: var(--muted-foreground); }
+
+/* The buy row the product page and quick view share: the quantity beside Add to cart. */
+/* The brand above a product's name, linking to everything from it: the product page and quick view. */
+.product-brand {
+  align-self: flex-start;
+  font-size: var(--text-sm);
+  line-height: normal;
+}
+
+/* A product without a photo, wherever its photo would be: a muted tile with an image icon in the middle. */
+.ui-product-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.ui-product-placeholder--gallery { height: auto; aspect-ratio: 1; border-radius: var(--radius-xl); }
+
+.product-buy-row { display: flex; gap: 1rem; }
+.product-buy-row .ui-quantity-stepper { flex: 0 0 12.4rem; }
+.ui-button.product-buy-row__add { flex: 1; min-width: 0; min-height: 5.2rem; font-size: var(--text-base); font-weight: 600; }
+.ui-button.product-buy-row__add[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+
+/* Quantity rules and volume pricing under the buy row, for a B2B buyer whose catalog sets them. */
+.product-quantity-rules { display: flex; flex-direction: column; gap: var(--spacing-4); }
+.product-quantity-rules__line,
+.product-quantity-rules__heading {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  color: var(--muted-foreground);
+}
+.product-quantity-rules__pricing { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.product-quantity-rules__heading { font-weight: var(--font-weight-medium); }
+.product-quantity-rules__breaks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.product-quantity-rules__break {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  padding: var(--spacing-2) var(--spacing-3);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+.product-quantity-rules__break + .product-quantity-rules__break { border-top: 1px solid var(--border); }
+.product-quantity-rules__quantity { font-weight: var(--font-weight-semibold); }
+
+/* UI/Filter chip: a filter in use, with an x that removes it. The text is trimmed to its capitals and baseline, so it
+   sits in the middle of the chip whatever the font's ascent and descent. */
+.ui-filter-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+  height: 3.2rem;
+  padding: 0 1rem 0 1.2rem;
+  border: 0.1rem solid transparent;
+  border-radius: 99.9rem;
+  background: var(--muted);
+  color: var(--foreground);
+  font: 500 1.3rem/1 var(--font-body-family);
+  letter-spacing: 0;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--default-transition-duration) var(--ease-out), border-color var(--default-transition-duration) var(--ease-out);
+}
+.ui-filter-chip:hover { background: var(--border); }
+.ui-filter-chip:focus-visible { outline: 0.2rem solid var(--ring); outline-offset: 0.2rem; }
+.ui-filter-chip__label,
+.ui-filter-chip__count { text-box: trim-both cap alphabetic; }
+.ui-filter-chip__count { color: var(--muted-foreground); font-size: var(--text-xs); font-weight: 400; }
+.ui-filter-chip__count:empty { display: none; }
+.ui-filter-chip .ui-icon { flex: none; width: 1.4rem; height: 1.4rem; }
+.ui-filter-chip--md { gap: 0.8rem; height: 3.6rem; padding: 0 1.2rem 0 1.4rem; font-size: var(--text-sm); }
+@media (prefers-reduced-motion: reduce) {
+  .ui-filter-chip { transition: none; }
+}
+
+/* UI/Message: an empty or failed area's icon, heading, text and next steps, centered. */
+.ui-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6rem;
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+  text-align: center;
+}
+.ui-message__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 7.2rem;
+  height: 7.2rem;
+  border-radius: 50%;
+  background: var(--muted);
+  color: var(--foreground);
+}
+.ui-message__title { margin: 0; color: var(--foreground); font: 600 2.4rem/1.2 var(--font-heading-family); letter-spacing: 0; }
+.ui-message__body { max-width: 36rem; margin: 0; color: var(--muted-foreground); font: 1.4rem/1.5 var(--font-body-family); }
+.ui-message__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem; padding-top: 0.8rem; }
+@media screen and (max-width: 749px) {
+  .ui-message__actions { gap: 1rem; }
+  .ui-message__actions .ui-button { padding: 0 var(--spacing-4); }
+}
+
+/* UI/Notice */
+.ui-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  color: var(--foreground);
+}
+.ui-notice > .ui-icon { flex: none; margin-block-start: var(--spacing-0-5); }
+.ui-notice__content { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--spacing-1); min-width: 0; }
+.ui-notice__title,
+.ui-notice__body { margin: 0; font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+.ui-notice__title { font-weight: var(--font-weight-semibold); }
+.ui-notice__body { color: var(--muted-foreground); }
+.ui-notice--destructive > .ui-icon { color: var(--destructive); }
+.ui-notice__dismiss { flex: none; margin: calc(var(--spacing-2) * -1) calc(var(--spacing-2) * -1) calc(var(--spacing-2) * -1) 0; }
+
+/* UI/Trust line: an icon beside a short reassurance. It takes its color from where it sits; the cart's small print is
+   muted. */
+.ui-trust-line {
+  display: flex;
+  gap: var(--spacing-2-5);
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.ui-trust-line > .ui-icon { flex: none; }
+.ui-trust-line__text { display: flex; flex-wrap: wrap; column-gap: var(--spacing-1-5); }
+.ui-trust-line__title { font-weight: var(--font-weight-semibold); }
+.ui-trust-line__detail { color: var(--muted-foreground); }
+.ui-trust-line--sm { gap: var(--spacing-1-5); font-size: var(--text-xs); }
+
+/* Trust signals (blocks/_trust-signals.liquid): the signals one block shows, a list of trust lines inside the list item
+   that the block's wrapper is. Each list it sits in sets its gap. */
+.trust-signals { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+
+/* UI/Reward progress: a green box, or a band across the cart drawer, with the message, a track whose markers sit at
+   each reward's share of the highest amount, and each amount centred under its marker. Hovering a marker names its
+   reward in the theme's tooltip. */
+.ui-reward-progress {
+  --marker: 3.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border-radius: var(--radius-xl);
+  background: #f0fdf4; /* green-50 */
+}
+.ui-reward-progress--band { padding: var(--spacing-4) var(--spacing-6); border-radius: 0; }
+@media screen and (max-width: 749px) {
+  .ui-reward-progress--band { padding-inline: var(--spacing-4); }
+}
+.ui-reward-progress__message {
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: flex-start;
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--text-sm--line-height);
+}
+/* The icon centres on the first line, so a gift name that wraps leaves it there. */
+.ui-reward-progress__message > .ui-icon {
+  flex: none;
+  margin-block: calc((var(--text-sm) * var(--text-sm--line-height) - 1.6rem) / 2);
+  color: #008236; /* green-700 */
+}
+.ui-reward-progress__head { display: flex; flex-direction: column; gap: var(--spacing-0-5); }
+/* The note on items that don't count toward gifts lines up with the message's text, past its icon. */
+.ui-reward-progress__note {
+  margin: 0;
+  padding-inline-start: calc(1.6rem + var(--spacing-2));
+  color: var(--muted-foreground);
+  font-size: 1.3rem;
+  line-height: 1.4;
+}
+.ui-reward-progress__meter { position: relative; height: var(--marker); }
+.ui-reward-progress__meter::before,
+.ui-reward-progress__fill {
+  position: absolute;
+  top: calc(50% - 0.3rem);
+  left: 0;
+  height: 0.6rem;
+  border-radius: 999px;
+}
+.ui-reward-progress__meter::before { right: 0; background: #b9f8cf; /* green-200 */ content: ''; }
+.ui-reward-progress__fill { background: #008236; /* green-700 */ transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.ui-reward-progress__stop {
+  position: absolute;
+  top: 0;
+  left: clamp(calc(var(--marker) / 2), var(--at), calc(100% - var(--marker) / 2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--marker);
+  height: var(--marker);
+  border: 0.15rem solid #b9f8cf; /* green-200 */
+  border-radius: 50%;
+  background: var(--background);
+  color: #008236; /* green-700 */
+  transform: translateX(-50%);
+}
+.ui-reward-progress__stop[data-reached] { border-color: #008236; /* green-700 */ background: #008236; /* green-700 */ color: var(--background); }
+.ui-reward-progress__stop:last-child { right: 0; left: auto; transform: none; }
+/* Amounts sit centred under their markers, so the same clamp keeps the first and last inside the box. */
+.ui-reward-progress__labels { position: relative; height: calc(var(--text-xs) * var(--leading-tight)); }
+.ui-reward-progress__amount {
+  position: absolute;
+  top: 0;
+  left: clamp(calc(var(--marker) / 2), var(--at), calc(100% - var(--marker) / 2));
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-reward-progress__fill { transition: none; }
+}
+
+/* UI/Toast: the toaster holds it at the edge and side the theme settings pick, bottom right by default. Phones show it
+   across that edge. It keeps clear of bars that carry data-toast-avoid, such as the header at the top and the buy bar
+   at the bottom, and stays over them and under the cart panel. Toasts share one grid cell, so a new one arrives over
+   the one leaving instead of pushing it. */
+.ui-toaster {
+  position: fixed;
+  right: var(--gutter);
+  bottom: calc(var(--toast-lift, 0px) + var(--gutter));
+  left: var(--gutter);
+  z-index: 900;
+  display: grid;
+  align-items: end;
+  justify-items: end;
+  pointer-events: none;
+}
+.ui-toaster[data-edge='top'] {
+  top: calc(var(--toast-drop, 0px) + var(--gutter));
+  bottom: auto;
+  align-items: start;
+}
+.ui-toaster[data-side='center'] { justify-items: center; }
+.ui-toaster[data-side='left'] { justify-items: start; }
+.ui-toast {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  width: 100%;
+  max-width: 36rem;
+  padding: var(--spacing-3);
+  /* The site is mostly white, so the card takes the input's darker edge and the panels' deeper shadow to stand off it. */
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--shadow-xl);
+  pointer-events: auto;
+  /* ui-toast.js follows a swipe itself, so the page doesn't scroll under the finger. */
+  touch-action: none;
+}
+.ui-toast__media { position: relative; flex: none; width: 4.4rem; height: 4.4rem; border-radius: var(--radius-md); background: var(--muted); }
+.ui-toast__photo { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: contain; mix-blend-mode: multiply; }
+.ui-toast__badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #008236; /* green-700 */
+  color: var(--primary-foreground);
+}
+/* On a photo the check sits over its top left corner, ringed in the card's white. */
+.ui-toast__media .ui-toast__badge { position: absolute; top: -0.6rem; left: -0.6rem; width: 1.8rem; height: 1.8rem; border: 2px solid var(--background); }
+.ui-toast__content { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--spacing-0-5); min-width: 0; }
+.ui-toast__title,
+.ui-toast__body { margin: 0; font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+.ui-toast__title { font-weight: var(--font-weight-semibold); }
+.ui-toast__body { display: -webkit-box; overflow: hidden; color: var(--muted-foreground); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.ui-toast__action { flex: none; }
+/* It rises into place, or drops in from the top, then its check pops in with a small overshoot. Reduced motion only
+   fades it in. ui-toast.js animates it away. */
+.ui-toast { animation: ui-toast-fade 150ms linear backwards; }
+@media (prefers-reduced-motion: no-preference) {
+  .ui-toast { transform-origin: bottom center; animation: ui-toast-enter 320ms cubic-bezier(0.2, 0, 0, 1) backwards; }
+  .ui-toaster[data-edge='top'] .ui-toast { transform-origin: top center; animation-name: ui-toast-enter-top; }
+  .ui-toast__badge { animation: ui-toast-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) 140ms backwards; }
+}
+@keyframes ui-toast-fade {
+  from { opacity: 0; }
+}
+@keyframes ui-toast-enter {
+  from { opacity: 0; transform: translateY(1.6rem) scale(0.96); }
+}
+@keyframes ui-toast-enter-top {
+  from { opacity: 0; transform: translateY(-1.6rem) scale(0.96); }
+}
+@keyframes ui-toast-pop {
+  from { transform: scale(0); }
+}
+
+/* UI/Quantity stepper */
+.ui-quantity-stepper {
+  display: inline-flex;
+  align-items: stretch;
+  height: var(--spacing-10);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--foreground);
+}
+.ui-quantity-stepper__button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-10);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.ui-quantity-stepper__button:disabled { color: var(--muted-foreground); cursor: not-allowed; opacity: 0.5; }
+.ui-quantity-stepper__button:focus-visible,
+.ui-quantity-stepper__input:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.ui-quantity-stepper__input {
+  width: var(--spacing-8);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  appearance: textfield;
+}
+.ui-quantity-stepper__input::-webkit-inner-spin-button,
+.ui-quantity-stepper__input::-webkit-outer-spin-button { margin: 0; appearance: none; }
+.ui-quantity-stepper__input:disabled { color: var(--muted-foreground); cursor: not-allowed; }
+/* A stepper disabled as a whole dims once, like a field; a button alone at its limit dims on its own. */
+.ui-quantity-stepper:has(.ui-quantity-stepper__input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.ui-quantity-stepper:has(.ui-quantity-stepper__input:disabled) .ui-quantity-stepper__button { opacity: 1; }
+@media (hover: hover) {
+  .ui-quantity-stepper__button:not(:disabled):hover { background: var(--accent); color: var(--accent-foreground); }
+}
+/* The large size matches a large button's height; its number takes whatever width the layout gives it. */
+.ui-quantity-stepper--lg { height: calc(var(--spacing) * 13); }
+.ui-quantity-stepper--lg .ui-quantity-stepper__button { width: var(--spacing-10); }
+.ui-quantity-stepper--lg .ui-quantity-stepper__input { flex: 1; font-size: var(--text-base); }
+@media (max-width: 749px) {
+  /* As in shadcn's input, field text is 16px on phones, so iOS doesn't zoom into the field. */
+  .ui-quantity-stepper__input { font-size: var(--text-base); }
+}
+
+/* UI/Variant picker and UI/Swatch */
+.ui-variant-picker { display: block; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ui-variant-picker[hidden] { display: none; }
+.ui-variant-picker__legend {
+  float: left;
+  display: flex;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.ui-variant-picker__name { color: var(--foreground); font-weight: 600; }
+.ui-variant-picker__name::after { content: ':'; }
+/* A label with no chosen value after it, such as a gift card's Amount, drops the colon. */
+.ui-variant-picker__name:last-child::after { content: none; }
+.ui-variant-picker__selected { color: var(--muted-foreground); }
+.ui-variant-picker__guide {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.ui-variant-picker__guide:is(:hover, :focus-visible) { text-decoration: underline; }
+/* Choices such as sizes fill the row in equal columns, so the row ends where Size guide does. Hand and color choices
+   keep their own width. */
+.ui-variant-picker__options {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(8.6rem, calc(var(--choice-chars, 2) * 1.2ch + 4rem)), 1fr));
+  gap: var(--spacing-1-5);
+}
+.ui-variant-picker--hand .ui-variant-picker__options,
+.ui-variant-picker--swatch .ui-variant-picker__options { display: flex; flex-wrap: wrap; }
+/* On phones Right and Left share the row in halves, as the Pen's phone board has them. */
+@media screen and (max-width: 749px) {
+  .ui-variant-picker--hand .ui-variant-picker__options { display: grid; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+}
+.ui-variant-picker .ui-choice { min-width: 8.6rem; min-height: 4.4rem; padding: 0 2rem; border-radius: var(--radius-md); font-size: var(--text-sm); font-weight: 500; }
+.ui-variant-picker .ui-choice__input[data-unavailable] + .ui-choice { border-color: var(--border); background: var(--muted); color: var(--muted-foreground); text-decoration: line-through; }
+.ui-variant-picker .ui-choice__input:checked + .ui-choice { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.ui-variant-picker .ui-choice__input[data-unavailable]:checked + .ui-choice { border-color: var(--foreground); background: var(--muted); color: var(--muted-foreground); }
+.ui-swatch__input[data-unavailable] + .ui-swatch { opacity: 0.5; }
+
+/* Long values, such as shoe sizes in US and cm, sit in rows that fill the width: two columns where each fits on one
+   line, otherwise one. */
+.ui-variant-picker--long .ui-variant-picker__options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); }
+.ui-variant-picker--long .ui-choice { justify-content: flex-start; width: 100%; min-width: 0; padding: 1rem 1.4rem; line-height: 1.35; text-align: start; }
+
+.ui-swatch__input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A 44px tap target around the color. A 1.5px ring, 2px out from the color, marks the chosen swatch, and a lighter one
+   a hovered swatch. A faint inset edge keeps white and pale colors apart from the page without outlining strong ones.
+   Its name shows in a tooltip (UI/Tooltip). */
+.ui-swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-11);
+  height: var(--spacing-11);
+  padding: var(--spacing-0-5);
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.ui-swatch__color {
+  flex: 1;
+  align-self: stretch;
+  border-radius: 999px;
+  background: var(--swatch--background, var(--muted));
+  background-position: center;
+  background-size: cover;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+.ui-swatch__input:checked + .ui-swatch { border-color: var(--foreground); }
+.ui-swatch__input:disabled + .ui-swatch { cursor: not-allowed; }
+.ui-swatch__input:disabled + .ui-swatch::after {
+  content: '';
+  position: absolute;
+  width: 2px;
+  height: calc(100% - var(--spacing-1));
+  border-radius: 999px;
+  background: var(--foreground);
+  box-shadow: 0 0 0 1px var(--background);
+  transform: rotate(45deg);
+}
+.ui-swatch__input:focus-visible + .ui-swatch { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (hover: hover) {
+  .ui-swatch__input:not(:checked):not(:disabled) + .ui-swatch:hover { border-color: var(--input); }
+}
+
+/* UI/Tooltip: shadcn's tooltip, a dark label naming what's under the pointer or keyboard focus. assets/ui-tooltip.js
+   shows it for any element with data-tooltip and sets its place, its side and where its arrow points. */
+.ui-tooltip {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  max-width: 20rem;
+  margin: 0;
+  padding: var(--spacing-1-5) var(--spacing-3);
+  overflow: visible;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--foreground);
+  color: var(--background);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  pointer-events: none;
+  transform-origin: var(--ui-tooltip-arrow, 50%) 100%;
+  transition:
+    opacity var(--default-transition-duration) var(--ease-out),
+    transform var(--default-transition-duration) var(--ease-out),
+    overlay var(--default-transition-duration) allow-discrete,
+    display var(--default-transition-duration) allow-discrete;
+}
+.ui-tooltip:not(:popover-open) { opacity: 0; transform: translateY(var(--spacing-2)) scale(0.95); }
+@starting-style {
+  .ui-tooltip:popover-open { opacity: 0; transform: translateY(var(--spacing-2)) scale(0.95); }
+}
+/* The arrow: a small rounded square turned on its corner, behind the text. */
+.ui-tooltip::before {
+  position: absolute;
+  z-index: -1;
+  top: 100%;
+  left: var(--ui-tooltip-arrow, 50%);
+  width: var(--spacing-2-5);
+  height: var(--spacing-2-5);
+  border-radius: 2px;
+  background: inherit;
+  content: '';
+  transform: translate(-50%, calc(-50% - 2px)) rotate(45deg);
+}
+.ui-tooltip[data-side='bottom'] { transform-origin: var(--ui-tooltip-arrow, 50%) 0; }
+.ui-tooltip[data-side='bottom']:not(:popover-open) { transform: translateY(calc(var(--spacing-2) * -1)) scale(0.95); }
+@starting-style {
+  .ui-tooltip[data-side='bottom']:popover-open { opacity: 0; transform: translateY(calc(var(--spacing-2) * -1)) scale(0.95); }
+}
+.ui-tooltip[data-side='bottom']::before { top: 0; transform: translate(-50%, calc(-50% + 2px)) rotate(45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .ui-tooltip { transition-property: opacity, overlay, display; }
+}
+
+/* UI/Dialog */
+.ui-dialog {
+  width: min(60rem, calc(100vw - var(--page-gutter) * 2));
+  max-height: calc(100dvh - var(--spacing-8));
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--popover);
+  color: var(--foreground);
+  box-shadow: var(--shadow-lg);
+}
+.ui-dialog::backdrop { background: color-mix(in srgb, var(--foreground) 40%, transparent); }
+.ui-dialog[open] { display: flex; flex-direction: column; }
+.ui-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-4);
+  padding: var(--spacing-7) var(--spacing-8) var(--spacing-5);
+}
+.ui-dialog__heading { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--spacing-1-5); min-width: 0; }
+.ui-dialog__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--text-2xl--line-height);
+}
+.ui-dialog__description { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+.ui-dialog__close { flex: none; margin: calc(var(--spacing-2) * -1) calc(var(--spacing-2) * -1) 0 0; }
+.ui-dialog__body { flex: 1 1 auto; padding: 0 var(--spacing-8); }
+.ui-dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-3);
+  margin-block-start: var(--spacing-6);
+  padding: var(--spacing-5) var(--spacing-8) var(--spacing-6);
+  border-top: 1px solid var(--border);
+  background: var(--secondary);
+}
+.ui-dialog__footer > :first-child:not(:only-child):not(.ui-button) { margin-inline-end: auto; }
+@media (max-width: 749px) {
+  .ui-dialog__header { padding: var(--spacing-6) var(--spacing-5) var(--spacing-4); }
+  .ui-dialog__body { padding: 0 var(--spacing-5); }
+  .ui-dialog__footer { padding: var(--spacing-4) var(--spacing-5) var(--spacing-5); }
+}
+
+/* UI/Banner. The strip sets the light-on-dark roles, so the link and icons inside follow. */
+.ui-banner {
+  --foreground: var(--primary-foreground);
+  --muted-foreground: var(--primary-foreground);
+  --ring: var(--primary-foreground);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--spacing-10);
+  padding: var(--spacing-2) var(--spacing-4);
+  background: var(--primary);
+  color: var(--foreground);
+}
+.ui-banner--sale { background: #c10007; /* red-700 */ }
+.ui-banner--event { background: #1d4ed8; /* blue-700 */ }
+.ui-banner--vacation { background: #b45309; /* amber-700 */ }
+.ui-banner__message {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1) var(--spacing-3);
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  text-align: center;
+}
+.ui-banner__title {
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+}
+.ui-banner__link { color: inherit; }
+
+/* UI/Newsletter signup */
+.ui-newsletter-signup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3-5);
+}
+.ui-newsletter-signup__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  align-items: center;
+}
+/* The huge grow factor keeps the spare width on the field, so the button stays at its label width beside it but fills
+   the row once it wraps below. */
+.ui-newsletter-signup__row > .ui-text-field {
+  flex: 999 1 calc(var(--spacing) * 55);
+  min-width: 0;
+}
+.ui-newsletter-signup__submit {
+  flex: 1 1 auto;
+}
+/* Phones stack the button under the field, both full width. */
+@media (max-width: 749px) {
+  .ui-newsletter-signup__row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ui-newsletter-signup__row > .ui-text-field {
+    flex-basis: auto;
+  }
+}
+.ui-newsletter-signup__message {
+  display: flex;
+  gap: var(--spacing-1-5);
+  align-items: center;
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+.ui-newsletter-signup__disclaimer {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}

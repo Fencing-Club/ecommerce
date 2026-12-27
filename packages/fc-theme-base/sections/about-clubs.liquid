@@ -1,0 +1,69 @@
+{{ 'section-about.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
+
+<div {% render 'section-shell-attributes', class: 'about-section about-clubs' %}>
+  {%- content_for 'block', type: 'group', id: 'header' -%}
+  <div class="about-clubs__grid">{%- content_for 'blocks' -%}</div>
+  {%- content_for 'block', type: '_clubs-callout', id: 'callout' -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.about_clubs.name",
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
+  "tag": "section",
+  "blocks": [{ "type": "_club" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.about_clubs.name",
+      "category": "t:categories.about",
+      "blocks": [
+        {
+          "type": "group",
+          "id": "header",
+          "static": true,
+          "settings": { "direction": "column", "gap": "md" },
+          "blocks": [
+            { "type": "text", "settings": { "text": "<p>USA Fencing Region 1</p>", "style": "eyebrow" } },
+            { "type": "heading", "settings": { "heading": "The clubs we call home", "size": "lg" } },
+            { "type": "text", "settings": { "text": "<p>Our team trains at these clubs most weeks.</p>", "style": "lead" } }
+          ]
+        },
+        { "type": "_clubs-callout", "id": "callout", "static": true },
+        { "type": "_club", "settings": { "discipline": "Épée", "name": "Club name", "location": "City, State" } },
+        { "type": "_club", "settings": { "discipline": "Foil", "name": "Club name", "location": "City, State" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

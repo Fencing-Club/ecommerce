@@ -1,0 +1,12 @@
+{% doc %}
+  The product's title, the page's level 1 heading.
+{% enddoc %}
+<h1 class="product-page__title" {{ block.shopify_attributes }}>{{ product.title | escape }}</h1>
+
+{% schema %}
+{
+  "name": "t:blocks.buy_title.name",
+  "settings": [{ "type": "paragraph", "content": "t:blocks.buy_title.settings.source.content" }],
+  "presets": [{ "name": "t:blocks.buy_title.name" }]
+}
+{% endschema %}

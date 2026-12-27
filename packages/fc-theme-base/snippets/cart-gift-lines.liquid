@@ -1,0 +1,123 @@
+{% doc %}
+  Free gift lines for the tiers in Merchant Kit's Rewards copy the cart has reached, after the product rows. A tier's
+  gift is its product gift's line (a `_reward` property, which cart-lines leaves to this snippet), else the custom
+  gift its cart attribute names while it's in stock, else, for a tier with only one gift, that gift, which cart-gifts
+  adds. Tiers are known by their amount in the cart's currency (`cart-gift-amount`). Gift lines have no quantity or
+  remove controls; Change gift opens the tier's radios when the tier has more than one gift.
+  @param {string} context - Unique cart view name.
+{% enddoc %}
+{%- liquid
+  capture tier_list
+    render 'cart-gift-tiers'
+  endcapture
+  assign tiers = tier_list | strip | split: ','
+  capture gift_text
+    render 'cart-gift-total'
+  endcapture
+  assign gift_total = gift_text | plus: 0
+  assign copy_tiers = shop.metafields['app--459324915713']['storefront-rewards'].value.gifts.tiers
+-%}
+{%- capture gift_lines -%}
+  {%- for tier_text in tiers -%}
+    {%- liquid
+      assign tier = tier_text | plus: 0
+      assign match = nil
+      if gift_total >= tier
+        for each in copy_tiers
+          capture each_amount
+            render 'cart-gift-amount', tier: each
+          endcapture
+          assign each_amount = each_amount | strip | plus: 0
+          if each_amount == tier
+            assign entry = each
+            break
+          endif
+        endfor
+        assign key = entry.attribute
+        assign chosen = cart.attributes[key]
+        for item in cart.items
+          if match == nil and item.properties['_reward'] == entry.id and item.variant.available
+            for gift in entry.gifts
+              assign variant_id = gift.variantId | plus: 0
+              if gift.type == 'product' and item.variant_id == variant_id
+                assign match = gift
+                break
+              endif
+            endfor
+          endif
+        endfor
+        if match == nil and chosen != blank
+          for gift in entry.gifts
+            if gift.type == 'custom' and gift.name == chosen
+              capture stocked
+                render 'cart-gift-stocked', gift: gift
+              endcapture
+              assign stocked = stocked | strip
+              if stocked == 'true'
+                assign match = gift
+              endif
+            endif
+          endfor
+        endif
+        if match == nil and entry.gifts.size == 1
+          assign match = entry.gifts.first
+        endif
+      endif
+    -%}
+    {%- if match -%}
+      {%- liquid
+        assign change_id = 'CartGiftChange-' | append: context | append: '-' | append: tier
+        capture gift_name
+          render 'cart-gift-name', gift: match
+        endcapture
+        assign gift_name = gift_name | strip
+        if match.type == 'product'
+          assign variant_id = match.variantId | plus: 0
+          assign gift_variant = all_products[match.handle].variants | where: 'id', variant_id | first
+          assign worth = gift_variant.price
+        elsif cart.currency.iso_code == shop.currency
+          comment
+            A custom gift's value is in the store's currency, which Liquid can't convert, so other currencies leave it out.
+          endcomment
+          assign worth = match.value | times: 100 | round
+        else
+          assign worth = 0
+        endif
+      -%}
+      <li class="fc-line fc-line--gift" data-gift-line data-gift-key="{{ key | escape }}">
+        <span class="fc-line__photo" aria-hidden="true">{% render 'cart-gift-photo', gift: match, size: 96 %}</span>
+        <div class="fc-line__body">
+          <div class="fc-line__summary">
+            <div class="fc-line__head">
+              <div class="fc-line__title"><p class="fc-line__name">{{ gift_name | escape }}</p></div>
+              <p class="fc-line__price">
+                {%- if worth > 0 -%}<s>{{ worth | money }}</s>{%- endif -%}
+                <span class="fc-line__free">{{ 'sections.cart.free' | t }}</span>
+              </p>
+            </div>
+            {%- if match.description != blank -%}<p class="fc-line__description">{{ match.description | escape }}</p>{%- endif -%}
+          </div>
+          {%- if entry.gifts.size > 1 -%}
+            {%- liquid
+              assign labelled_by = change_id | append: '-label'
+              assign change_label = 'sections.cart.gift_change' | t
+              capture change_summary
+                echo '<span id="' | append: labelled_by | append: '">' | append: change_label | append: '</span>'
+              endcapture
+              capture change_options
+                render 'cart-gift-options', tier: tier, key: key, context: context, labelled_by: labelled_by, layout: 'list'
+              endcapture
+              capture change_attributes
+                echo 'id="' | append: change_id | append: '"'
+              endcapture
+            -%}
+            {% render 'ui-accordion', summary: change_summary, content: change_options, class: 'fc-line__contents fc-gift-change', attributes: change_attributes %}
+          {%- endif -%}
+        </div>
+      </li>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- if gift_lines != blank -%}
+  <ul class="fc-lines fc-lines--gifts" role="list">{{ gift_lines }}</ul>
+{%- endif -%}

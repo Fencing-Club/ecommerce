@@ -1,0 +1,56 @@
+{% doc %}
+  The product page's back-in-stock form, shown under the buttons while the chosen variant is sold out. A shopper
+  leaves an email, and `<product-restock>` (`assets/product-restock.js`) signs it up with Merchant Kit for that
+  variant. A signed-in shopper's email is filled in.
+
+  @param {object} product - The product.
+  @param {object} variant - The sold-out variant.
+  @param {string} [placement] - The buy buttons block that owns this form.
+  @param {string} [size] - The chosen size, which the heading names.
+
+  @example
+  {% render 'product-restock', product: product, variant: current, size: chosen_size %}
+{% enddoc %}
+{%- liquid
+  assign key = section.id | append: '-' | append: placement | append: '-' | append: variant.id
+  assign field_id = 'RestockEmail-' | append: key
+  if size != blank
+    assign heading = 'products.restock.heading_size' | t: size: size
+  else
+    assign heading = 'products.restock.heading' | t
+  endif
+  assign email_label = 'products.restock.email_label' | t
+  assign placeholder = 'products.restock.placeholder' | t
+  assign button_label = 'products.restock.button' | t
+-%}
+<product-restock
+  class="product-restock"
+  data-mk-restock-native="{{ product.id }}"
+  data-proxy="{{ section.settings.restock_proxy_path | default: '/apps/merchant-kit' | strip | escape }}"
+  data-test="{{ 'products.restock.test' | t | escape }}"
+  data-tested="{{ 'products.restock.tested' | t | escape }}"
+  data-country="{{ localization.country.iso_code | escape }}"
+  data-variant-id="{{ variant.id }}"
+  data-invalid-message="{{ 'products.restock.invalid' | t | escape }}"
+  data-error-message="{{ 'products.restock.error' | t | escape }}"
+  data-success-message="{{ 'products.restock.success' | t | escape }}"
+>
+  <p class="product-restock__heading">{{ heading }}</p>
+  <p class="product-restock__text">{{ 'products.restock.text' | t }}</p>
+  <form class="product-restock__form" method="post" novalidate data-restock-form>
+    {%- render 'ui-text-field',
+      id: field_id,
+      name: '',
+      disabled: true,
+      type: 'email',
+      label: email_label,
+      hide_label: true,
+      placeholder: placeholder,
+      autocomplete: 'email',
+      value: customer.email,
+      required: true
+    -%}
+    {%- render 'ui-button', label: button_label, type: 'submit', variant: 'primary', size: 'md', spinner: true -%}
+  </form>
+  <p class="product-restock__message" id="RestockMessage-{{ key }}" role="status" tabindex="-1" data-restock-message></p>
+</product-restock>

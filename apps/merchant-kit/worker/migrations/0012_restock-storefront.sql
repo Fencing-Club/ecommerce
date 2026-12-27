@@ -1,0 +1,1 @@
+ALTER TABLE `restock_requests` ADD `storefront` text;

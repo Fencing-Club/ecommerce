@@ -1,0 +1,30 @@
+{% doc %}
+  Prints names as a list in words: one alone, two joined by the word (Sale and Clearance), and three or more with
+  commas and a comma before the word (Club Socks, Point Tape, or Grip Tape). The text isn't escaped.
+
+  Shopify puts a line break before a rendered snippet's output, so strip what you capture.
+
+  @param {string[]} items - The names, in order.
+  @param {string} word - The joining word, already translated, such as and or or.
+
+  @example
+  {% capture list %}{% render 'list-words', items: titles, word: and_word %}{% endcapture %}
+  {% assign list = list | strip %}
+{% enddoc %}
+{%- liquid
+  assign list = ''
+  for item in items
+    assign name = item | strip
+    if forloop.first
+      assign list = name
+    elsif forloop.last
+      if items.size > 2
+        assign list = list | append: ','
+      endif
+      assign list = list | append: ' ' | append: word | append: ' ' | append: name
+    else
+      assign list = list | append: ', ' | append: name
+    endif
+  endfor
+  echo list
+-%}

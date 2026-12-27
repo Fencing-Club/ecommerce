@@ -1,23 +1,51 @@
 {% doc %}
-  Shows the components of a native bundle without independent purchase controls.
+  Lists what's inside a line in an accordion under its name, as the Pen's kit contents: the items in a native bundle,
+  such as a starter kit, or the parts of a custom weapon. A custom weapon is a line with the hidden property _build;
+  each of its other properties is a part, named by the property, with the choice beside it. Contents have no purchase
+  controls of their own.
   @param {line_item} item - Cart line item.
   @param {string} context - Unique cart view name.
+  @param {boolean} [build] - The line is a custom weapon, so its properties are its parts.
 {% enddoc %}
-{%- if item.item_components.size > 0 -%}
-  <details class="fc-cart-contents" id="CartContents-{{ context }}-{{ item.key | replace: ':', '-' }}">
-    <summary>{{ 'sections.cart.included_items' | t }} {% render 'fc-icon', icon: 'chevron-down', size: 16 %}</summary>
-    <ul role="list">
+{%- liquid
+  assign count = 0
+  if build
+    for property in item.properties
+      assign initial = property.first | slice: 0
+      if property.last != blank and initial != '_'
+        assign count = count | plus: 1
+      endif
+    endfor
+    assign label = 'sections.cart.selected_parts' | t: count: count
+  else
+    assign count = item.item_components.size
+    assign label = 'sections.cart.included_items' | t: count: count
+  endif
+-%}
+{%- if count > 0 -%}
+  {%- capture rows -%}
+    {%- if build -%}
+      {%- for property in item.properties -%}
+        {%- assign initial = property.first | slice: 0 -%}
+        {%- if property.last != blank and initial != '_' -%}
+          <li>
+            {% render 'ui-icon', icon: 'check', size: 14 %}
+            <span class="fc-kit__name">{{ property.first | escape }}</span>
+            <span class="fc-kit__spec">{{ property.last | escape }}</span>
+          </li>
+        {%- endif -%}
+      {%- endfor -%}
+    {%- else -%}
       {%- for component in item.item_components -%}
         <li>
-          {%- if component.image -%}
-            {{ component.image | image_url: width: 120 | image_tag: loading: 'lazy', widths: '60, 120', sizes: '48px', class: 'fc-cart-contents__image' }}
-          {%- endif -%}
-          <div>
-            <span>{{ component.quantity }} &times; {{ component.product.title | escape }}</span>
-            {%- unless component.product.has_only_default_variant -%}<small>{{ component.variant.title | escape }}</small>{%- endunless -%}
-          </div>
+          {% render 'ui-icon', icon: 'check', size: 14 %}
+          <span class="fc-kit__name">{% if component.quantity > 1 %}{{ component.quantity }} &times; {% endif %}{{ component.product.title | escape }}</span>
+          {%- unless component.product.has_only_default_variant -%}<span class="fc-kit__spec">{{ component.variant.title | escape }}</span>{%- endunless -%}
         </li>
       {%- endfor -%}
-    </ul>
-  </details>
+    {%- endif -%}
+  {%- endcapture -%}
+  {%- capture content -%}<ul class="fc-kit" role="list">{{ rows }}</ul>{%- endcapture -%}
+  {%- capture attributes -%}id="CartContents-{{ context }}-{{ item.key | replace: ':', '-' }}"{%- endcapture -%}
+  {% render 'ui-accordion', summary: label, content: content, class: 'fc-line__contents', attributes: attributes %}
 {%- endif -%}

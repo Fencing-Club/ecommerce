@@ -1,0 +1,72 @@
+import { expect, within } from 'storybook/test';
+import { jacketPictures } from '../fixtures.js';
+import { snippet } from '../liquid.js';
+
+/**
+ * `snippets/review-card.liquid`: one review in the product page's Reviews, in one column: the reviewer's name,
+ * Verified purchase and the date, then the stars, title, text, the options bought, photos, Helpful and the store's
+ * reply. Three photos show, then a tile for the rest. The Reviews block's script turns the date into a relative one,
+ * shows Read more for long text and opens the photos.
+ */
+export default {
+  title: 'Components/Review card',
+  render: snippet('review-card', { stylesheets: ['section-product-details.css'] }),
+  args: {
+    id: 'review-1',
+    name: 'Daniel K.',
+    rating: 5,
+    title: "Finally a jacket that doesn't fight me",
+    body: 'I lunge a lot and my old jacket pulled across the shoulders. The Novus stretches with me and still feels solid. Five washes in, no issues.',
+    date: '2026-11-26T10:00:00Z',
+    verified: true,
+    product: { options_with_values: [{ name: 'Size' }, { name: 'Hand' }] },
+    variant: 'M / Right',
+    // The store's photos of the Novus jacket stand in for the reviewer's.
+    pictures: [2, 0, 1, 3, 5].map((index) => jacketPictures[index]),
+    helpful: 24,
+  },
+};
+
+export const Verified = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 3, name: "Finally a jacket that doesn't fight me" })).toBeVisible();
+    await expect(canvas.getByText('Verified purchase')).toBeVisible();
+    await expect(canvas.getByRole('img', { name: 'Rated 5.0 out of 5' })).toBeVisible();
+    // The options bought, each named.
+    await expect(canvas.getAllByRole('term').map((name) => name.textContent)).toEqual(['Size', 'Hand']);
+    await expect(canvas.getAllByRole('definition').map((value) => value.textContent)).toEqual(['M', 'Right']);
+    // Three photos, then a tile for the other two.
+    await expect(canvas.getAllByRole('img', { name: 'Photo from Daniel K.' })).toHaveLength(3);
+    await expect(canvas.getByRole('button', { name: '+2 more photos from Daniel K.' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Helpful (24)' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(canvas.getByText('Nov 26, 2026')).toHaveAttribute('datetime', '2026-11-26T10:00:00Z');
+  },
+};
+
+/** A review from someone the store can't match to an order, with only a rating and text. */
+export const Unverified = {
+  args: { name: 'Lena M.', rating: 3, title: '', verified: false, variant: '', pictures: [], helpful: 0, body: 'Does the job for training.' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Lena M.')).toBeVisible();
+    await expect(canvas.queryByText('Verified purchase')).not.toBeVisible();
+    await expect(canvas.queryByRole('heading')).toBeNull();
+    await expect(canvas.queryByRole('definition')).toBeNull();
+    await expect(canvas.queryByRole('img', { name: /Photo from/ })).toBeNull();
+    await expect(canvas.getByRole('button', { name: 'Helpful (0)' })).toBeVisible();
+  },
+};
+
+/** The store's reply sits under the review. */
+export const StoreReply = {
+  args: {
+    pictures: [jacketPictures[5]],
+    reply: 'Thanks, Daniel. Glad it moves with you.',
+    reply_from: 'Fencing Club',
+  },
+  play: async ({ canvas }) => {
+    const reply = within(canvas.getByText('Reply from Fencing Club').parentElement);
+    await expect(reply.getByText('Thanks, Daniel. Glad it moves with you.')).toBeVisible();
+    await expect(canvas.getAllByRole('img', { name: 'Photo from Daniel K.' })).toHaveLength(1);
+    await expect(canvas.queryByRole('button', { name: /more photos/ })).toBeNull();
+  },
+};

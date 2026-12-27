@@ -1,0 +1,26 @@
+{% doc %}
+  When a variant on pre-order ships, in words: Ships by Jan 15, from the variant's `custom.ships_by` date, or Ships
+  when it's back in stock with no date or a past one. Renders nothing for a variant that isn't on pre-order, so
+  capturing it also tells whether the variant is. A variant is on pre-order when Shopify tracks its stock, it has none
+  left and it keeps selling ("Continue selling when out of stock"). The stock line, ships row, buy buttons and the
+  cart line's Pre-order property all go by it.
+
+  @param {object} variant - The variant.
+
+  @example
+  {%- capture preorder -%}{% render 'product-preorder', variant: current %}{%- endcapture -%}
+  {%- assign preorder = preorder | strip -%}
+{% enddoc %}
+{%- if variant.available and variant.inventory_management == 'shopify' and variant.inventory_policy == 'continue' and variant.inventory_quantity <= 0 -%}
+  {%- liquid
+    assign due = variant.metafields.custom.ships_by.value
+    assign due_day = due | date: '%Y%m%d' | plus: 0
+    assign today = 'now' | date: '%Y%m%d' | plus: 0
+    if due != blank and due_day >= today
+      assign date = due | date: '%b %-d'
+      echo 'products.stock.ships_by' | t: date: date
+    else
+      echo 'products.stock.ships_when_back' | t
+    endif
+  -%}
+{%- endif -%}

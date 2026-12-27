@@ -1,0 +1,94 @@
+{{ 'section-about.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
+
+<div {% render 'section-shell-attributes', class: 'about-section about-section--phase about-closing' %}>
+  {%- content_for 'block', type: 'phase-heading', id: 'phase' -%}
+  <div class="about-closing__intro">{%- content_for 'block', type: 'group', id: 'intro' -%}</div>
+  <div class="about-closing__panel surface-inverted">
+    {%- content_for 'block', type: 'group', id: 'panel' -%}
+    {%- content_for 'block', type: 'group', id: 'actions' -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:sections.about_closing.name",
+  "limit": 1,
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
+  "tag": "section",
+  "settings": [
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info",
+      "default": "work-with-us"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.about_closing.name",
+      "category": "t:categories.about",
+      "blocks": [
+        {
+          "type": "phase-heading",
+          "id": "phase",
+          "static": true,
+          "settings": { "meaning": "The deciding touch", "word": "La belle" }
+        },
+        {
+          "type": "group",
+          "id": "intro",
+          "static": true,
+          "settings": { "direction": "column", "gap": "md" },
+          "blocks": [
+            { "type": "heading", "settings": { "heading": "We're just getting started.", "tag": "h3", "size": "lg" } },
+            { "type": "text", "settings": { "text": "<p>There's more to come, from new gear of our own to a platform for clubs, and we'd love to build it with the fencing community.</p>", "style": "lead" } }
+          ]
+        },
+        {
+          "type": "group",
+          "id": "panel",
+          "static": true,
+          "settings": { "direction": "column", "gap": "lg" },
+          "blocks": [
+            { "type": "heading", "settings": { "heading": "We back the people building this sport.", "tag": "h3", "size": "md" } },
+            { "type": "text", "settings": { "text": "<p>If you're making gear, building an app, or want to reach fencers through our sales channel, we can sell it in our store and ship it through our distribution network. Tell us what you're working on.</p>", "style": "lead" } }
+          ]
+        },
+        {
+          "type": "group",
+          "id": "actions",
+          "static": true,
+          "settings": { "direction": "row", "gap": "sm", "align": "center" },
+          "blocks": [
+            { "type": "button", "settings": { "label": "Get in touch", "link": "/pages/contact", "style": "primary", "size": "lg", "show_arrow": true } }
+          ]
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

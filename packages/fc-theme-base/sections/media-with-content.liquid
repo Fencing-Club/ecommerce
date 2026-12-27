@@ -1,0 +1,95 @@
+{%- comment -%}
+  An image beside a group of blocks, for building a new page: the general form of Why us, whose root
+  (`media-content-shell`) and CSS it shares. The image is a static Image block, so it takes a phone image and keeps
+  each image's focal point. The content is a static Group block that holds any blocks.
+{%- endcomment -%}
+{{ 'section-home.css' | asset_url | stylesheet_tag }}
+{{ 'section-shell.css' | asset_url | stylesheet_tag }}
+
+{%- capture media -%}{%- content_for 'block', type: 'image', id: 'image' -%}{%- endcapture -%}
+{%- capture content -%}{%- content_for 'block', type: 'group', id: 'content' -%}{%- endcapture -%}
+{%- render 'media-content-shell', media: media, content: content -%}
+
+{% schema %}
+{
+  "name": "t:sections.media_with_content.name",
+  "disabled_on": { "groups": ["header", "footer", "custom.overlays"] },
+  "tag": "section",
+  "settings": [
+    {
+      "type": "select",
+      "id": "image_position",
+      "label": "t:sections.media_with_content.settings.image_position.label",
+      "default": "left",
+      "options": [
+        { "value": "left", "label": "t:sections.media_with_content.settings.image_position.options.left" },
+        { "value": "right", "label": "t:sections.media_with_content.settings.image_position.options.right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "stack_first",
+      "label": "t:sections.media_with_content.settings.stack_first.label",
+      "default": "image",
+      "options": [
+        { "value": "image", "label": "t:sections.media_with_content.settings.stack_first.options.image" },
+        { "value": "text", "label": "t:sections.media_with_content.settings.stack_first.options.text" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "surface",
+      "label": "t:sections.all.surface.label",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "t:sections.all.surface.options.default" },
+        { "value": "muted", "label": "t:sections.all.surface.options.muted" },
+        { "value": "inverted", "label": "t:sections.all.surface.options.inverted" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:sections.all.spacing.label",
+      "default": "default",
+      "options": [
+        { "value": "compact", "label": "t:sections.all.spacing.options.compact" },
+        { "value": "default", "label": "t:sections.all.spacing.options.default" },
+        { "value": "loose", "label": "t:sections.all.spacing.options.loose" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "t:sections.all.anchor.label",
+      "info": "t:sections.all.anchor.info"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:sections.media_with_content.name",
+      "category": "t:categories.content",
+      "blocks": [
+        { "type": "image", "id": "image", "static": true, "settings": { "aspect_ratio": "landscape" } },
+        {
+          "type": "group",
+          "id": "content",
+          "static": true,
+          "settings": { "direction": "column", "gap": "lg" },
+          "blocks": [
+            { "type": "text", "settings": { "text": "<p>From Fencing Club</p>", "style": "eyebrow" } },
+            { "type": "heading", "settings": { "heading": "Tested on the piste", "size": "lg" } },
+            {
+              "type": "text",
+              "settings": {
+                "text": "<p>Competition-grade equipment, tested by fencers and trusted by clubs.</p>",
+                "style": "subtle"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

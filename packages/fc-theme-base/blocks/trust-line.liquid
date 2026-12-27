@@ -1,0 +1,77 @@
+{% doc %}
+  One line of reassurance through ui-trust-line: an icon and a short sentence with an optional detail, the free
+  shipping line, which reads the cart's free US shipping minimum and shows only to shoppers who get it, or a gift
+  card's email delivery line, which shows only on a gift card and follows its Send as a gift checkbox.
+{% enddoc %}
+{%- liquid
+  assign free_shipping = false
+  if block.settings.content == 'free_shipping'
+    assign free_shipping = true
+  endif
+  assign gift_delivery = false
+  if block.settings.content == 'gift_delivery'
+    assign gift_delivery = true
+  endif
+-%}
+{%- unless gift_delivery and product.gift_card? != true -%}
+  {%- render 'ui-trust-line',
+    text: block.settings.text,
+    detail: block.settings.detail,
+    icon: block.settings.icon,
+    free_shipping: free_shipping,
+    gift_delivery: gift_delivery,
+    additional_props: block.shopify_attributes
+  -%}
+{%- endunless -%}
+
+{% schema %}
+{
+  "name": "t:blocks.trust_line.name",
+  "settings": [
+    {
+      "type": "select",
+      "id": "content",
+      "label": "t:blocks.trust_line.settings.content.label",
+      "info": "t:blocks.trust_line.settings.content.info",
+      "default": "custom",
+      "options": [
+        { "value": "custom", "label": "t:blocks.trust_line.settings.content.options.custom" },
+        { "value": "free_shipping", "label": "t:blocks.trust_line.settings.content.options.free_shipping" },
+        { "value": "gift_delivery", "label": "t:blocks.trust_line.settings.content.options.gift_delivery" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "icon",
+      "label": "t:blocks.trust_line.settings.icon.label",
+      "default": "package-check",
+      "visible_if": "{{ block.settings.content != 'gift_delivery' }}",
+      "options": [
+        { "value": "truck", "label": "t:blocks.trust_line.settings.icon.options.truck" },
+        { "value": "package-check", "label": "t:blocks.trust_line.settings.icon.options.package" },
+        { "value": "users", "label": "t:blocks.trust_line.settings.icon.options.people" },
+        { "value": "shield-check", "label": "t:blocks.trust_line.settings.icon.options.shield" },
+        { "value": "rotate-ccw", "label": "t:blocks.trust_line.settings.icon.options.returns" },
+        { "value": "badge-check", "label": "t:blocks.trust_line.settings.icon.options.badge" },
+        { "value": "message-circle", "label": "t:blocks.trust_line.settings.icon.options.message" },
+        { "value": "infinity", "label": "t:blocks.trust_line.settings.icon.options.infinity" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "text",
+      "label": "t:blocks.trust_line.settings.text.label",
+      "default": "t:blocks.trust_line.settings.text.default",
+      "visible_if": "{{ block.settings.content == 'custom' }}"
+    },
+    {
+      "type": "text",
+      "id": "detail",
+      "label": "t:blocks.trust_line.settings.detail.label",
+      "info": "t:blocks.trust_line.settings.detail.info",
+      "visible_if": "{{ block.settings.content == 'custom' }}"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.trust_line.name", "category": "t:categories.products" }]
+}
+{% endschema %}

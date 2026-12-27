@@ -35,7 +35,11 @@ if (!customElements.get('localization-form')) {
           this.elements.resetButton.addEventListener('mousedown', (event) => event.preventDefault());
         }
 
-        this.querySelectorAll('a').forEach((item) => item.addEventListener('click', this.onItemClick.bind(this)));
+        // The country list renders on first open, so its links are handled here rather than one by one.
+        this.addEventListener('click', (event) => {
+          const item = event.target.closest('a[data-value]');
+          if (item) this.onItemClick(event, item);
+        });
       }
 
       hidePanel() {
@@ -63,13 +67,13 @@ if (!customElements.get('localization-form')) {
             event.preventDefault();
             itemToFocus =
               focusedItemIndex > 0 ? focusableItems[focusedItemIndex - 1] : focusableItems[focusableItems.length - 1];
-            itemToFocus.focus();
+            itemToFocus?.focus();
             break;
           case 'ARROWDOWN':
             event.preventDefault();
             itemToFocus =
               focusedItemIndex < focusableItems.length - 1 ? focusableItems[focusedItemIndex + 1] : focusableItems[0];
-            itemToFocus.focus();
+            itemToFocus?.focus();
             break;
         }
 
@@ -102,24 +106,26 @@ if (!customElements.get('localization-form')) {
         }
       }
 
-      onItemClick(event) {
+      onItemClick(event, item) {
         event.preventDefault();
         const form = this.querySelector('form');
-        this.elements.input.value = event.currentTarget.dataset.value;
+        this.elements.input.value = item.dataset.value;
         if (form) form.submit();
       }
 
       openSelector() {
-        // The mobile sheet is fixed, so it needs the header's live bottom edge. Same
-        // variable, and same source element, as HeaderDrawer uses.
+        // The mobile sheet is fixed, so it needs the header's live bottom edge. Same variable, and same source
+        // element, as HeaderDrawer uses, set on this form rather than the page so only the form restyles.
         const header = document.querySelector('.section-header');
         if (header) {
-          document.documentElement.style.setProperty(
+          this.style.setProperty(
             '--header-bottom-position',
             `${Math.round(header.getBoundingClientRect().bottom)}px`
           );
         }
         this.elements.button.focus();
+        const countryList = this.elements.panel.querySelector('template[data-country-list]');
+        if (countryList) countryList.replaceWith(countryList.content);
         this.elements.panel.toggleAttribute('hidden');
         this.elements.button.setAttribute(
           'aria-expanded',

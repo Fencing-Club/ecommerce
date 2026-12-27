@@ -1,0 +1,62 @@
+{% doc %}
+  One row of the buying guide's protection levels: the level's badge, what it means, where it's worn and a Shop link.
+  The guide lays its rows out as a table, so the row and its cells carry table roles. The link defaults to this
+  collection filtered to the level, built from its label, so 800N FIE adds both the rating and the FIE filter.
+{% enddoc %}
+{%- liquid
+  assign level_url = block.settings.link
+  if level_url == blank
+    assign level_url = collection.url
+    assign separator = '?'
+    assign parts = block.settings.label | split: ' '
+    for part in parts
+      if part == 'FIE'
+        assign level_url = level_url | append: separator | append: 'filter.p.m.custom.fie_status=FIE'
+      else
+        assign level_url = level_url | append: separator | append: 'filter.p.m.custom.protection_rating=' | append: part
+      endif
+      assign separator = '&'
+    endfor
+  endif
+-%}
+<div class="collection-guide__level" role="row" {{ block.shopify_attributes }}>
+  <div role="rowheader">{% render 'ui-protection-badge', label: block.settings.label %}</div>
+  <div class="collection-guide__meaning" role="cell">{{ block.settings.meaning | escape }}</div>
+  <div class="collection-guide__where" role="cell">{{ block.settings.where | escape }}</div>
+  <div class="collection-guide__shop" role="cell">
+    {%- if level_url != blank -%}
+      <a href="{{ level_url }}">
+        <span class="collection-guide__shop-label">{{ 'collections.guide.shop_level' | t: level: block.settings.label }}</span>
+        {%- render 'ui-icon', icon: 'arrow-right', size: 14 -%}
+      </a>
+    {%- endif -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:blocks.guide_level.name",
+  "settings": [
+    { "type": "text", "id": "label", "label": "t:blocks.guide_level.settings.label.label", "default": "350N" },
+    {
+      "type": "text",
+      "id": "meaning",
+      "label": "t:blocks.guide_level.settings.meaning.label",
+      "default": "Fabric resists 350 newtons."
+    },
+    {
+      "type": "text",
+      "id": "where",
+      "label": "t:blocks.guide_level.settings.where.label",
+      "default": "Club training and most domestic events."
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "t:blocks.guide_level.settings.link.label",
+      "info": "t:blocks.guide_level.settings.link.info"
+    }
+  ],
+  "presets": [{ "name": "t:blocks.guide_level.name" }]
+}
+{% endschema %}

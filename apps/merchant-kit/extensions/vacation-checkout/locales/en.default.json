@@ -1,0 +1,4 @@
+{
+  "name": "Vacation checkout rule",
+  "description": "While you're away with orders paused, closes checkout until you're back."
+}

@@ -1,0 +1,17 @@
+# FC Theme: Fencing Club's own app, which goes with the Fencing Club theme. It holds what only Fencing Club needs, such
+# as the theme's setup and sizing; features any store can use go in Merchant Kit. It has no extensions yet.
+# Custom-distribution app "FC Theme" in the Fencing Club organization on the Dev Dashboard. See docs/README.md.
+client_id = "476885f07df255b9d144ea84421221c9"
+name = "FC Theme"
+handle = "fc-theme"
+application_url = "https://shopify.dev/apps/default-app-home"
+embedded = true
+
+[webhooks]
+api_version = "2026-10"
+
+[access_scopes]
+scopes = ""
+
+[auth]
+redirect_urls = ["https://shopify.dev/apps/default-app-home/api/auth"]

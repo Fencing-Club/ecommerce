@@ -1,0 +1,19 @@
+{% doc %}
+  The buy box's heading: the brand, title, subtitle and rating, closer together than the buy box's other blocks.
+{% enddoc %}
+<div class="product-page__head" {{ block.shopify_attributes }}>
+  {%- content_for 'blocks' -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:blocks.buy_head.name",
+  "blocks": [{ "type": "_buy-brand" }, { "type": "_buy-title" }, { "type": "_buy-subtitle" }, { "type": "_buy-rating" }],
+  "presets": [
+    {
+      "name": "t:blocks.buy_head.name",
+      "blocks": [{ "type": "_buy-brand" }, { "type": "_buy-title" }, { "type": "_buy-subtitle" }, { "type": "_buy-rating" }]
+    }
+  ]
+}
+{% endschema %}

@@ -1,4 +1,12 @@
-<ui-select class="ui-select ui-field{% if disabled %} ui-field--disabled{% endif %}" data-label="{{ label | escape }}">
+{%- comment -%}
+  Only pages with a select load its script. It's safe to load more than once, so every select can bring it, but a
+  caller that renders several in a loop passes `script: false` and loads `ui-select.js` once itself.
+  `additional_props` adds trusted, template-owned attributes to the select.
+{%- endcomment -%}
+{%- unless script == false -%}
+  <script src="{{ 'ui-select.js' | asset_url }}" defer="defer"></script>
+{%- endunless -%}
+<ui-select class="ui-select ui-field" data-label="{{ label | escape }}">
   <label id="{{ id | escape }}-label" class="ui-field__label{% if hide_label %} visually-hidden{% endif %}" for="{{ id | escape }}">{{ label | escape }}</label>
   <div class="ui-select__control">
     {{ leading }}
@@ -11,15 +19,16 @@
       {% if invalid %}aria-invalid="true"{% endif %}
       {% if disabled %}disabled{% endif %}
       {% if required %}required{% endif %}
+      {{ additional_props }}
     >{{ options }}</select>
-    {% render 'fc-icon', icon: 'chevron-down', size: 16 %}
+    {% render 'ui-icon', icon: 'chevron-down', size: 16 %}
     <button id="{{ id | escape }}-trigger" class="ui-select__trigger" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="{{ id | escape }}-listbox" aria-labelledby="{{ id | escape }}-label {{ id | escape }}-value" data-select-trigger hidden>
       {% if prefix != blank %}<span class="ui-select__prefix" aria-hidden="true">{{ prefix | escape }}</span>{% endif %}
       <span id="{{ id | escape }}-value" class="ui-select__current" data-select-current></span>
-      {% render 'fc-icon', icon: 'chevron-down', size: 16 %}
+      {% render 'ui-icon', icon: 'chevron-down', size: 16 %}
     </button>
     <div id="{{ id | escape }}-listbox" class="ui-select__menu" role="listbox" aria-labelledby="{{ id | escape }}-label" data-select-menu hidden></div>
-    <template data-select-check>{% render 'fc-icon', icon: 'check', size: 15 %}</template>
+    <template data-select-check>{% render 'ui-icon', icon: 'check', size: 15 %}</template>
   </div>
   <p id="{{ id | escape }}-validation" class="ui-select__validation" data-select-validation hidden></p>
 </ui-select>

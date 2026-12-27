@@ -1,0 +1,1 @@
+ALTER TABLE `structured_data_checks` ADD `resumes_at` integer;

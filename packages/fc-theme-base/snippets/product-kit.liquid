@@ -1,0 +1,98 @@
+{% doc %}
+  Complete the kit, in a card under the rewards: the matching pieces from custom.sold_with, none ticked. A ticked piece
+  shows a picker for each of its options, such as Hand and Size, in the order the store lists them, as on the product
+  page (`snippets/product-option-selects.liquid`), and starts in the size already picked here when it has one. Its
+  button sends the buy row's form with the ticked pieces alone, and says how many; with nothing ticked it's off.
+  `<product-kit>` (`assets/product-modules.js`) keeps each piece on a variant in stock, its price, and the count
+  current. Prices use `snippets/ui-price.liquid`; on sale, the regular price, struck through, sits over the sale price,
+  as on cart lines, so every piece's price lines up on the right. Renders nothing without pieces that can be bought.
+
+  @param {object} product - The product.
+  @param {object} variant - The chosen variant of the product.
+  @param {string} form_id - The buy row's form, which adds everything.
+  @param {string} [size] - The size picked on this product.
+
+  @example
+  {% render 'product-kit', product: product, variant: current, form_id: form_id, size: chosen_size %}
+{% enddoc %}
+{%- assign pieces = product.metafields.custom.sold_with.value | where: 'available' -%}
+{%- if pieces.size > 0 -%}
+  {%- comment -%} One script for every piece's dropdowns. {%- endcomment -%}
+  <script src="{{ 'ui-select.js' | asset_url }}" defer="defer"></script>
+  {%- assign heading_id = 'Kit-' | append: product.id -%}
+  <product-kit
+    class="product-kit"
+    data-form="{{ form_id }}"
+    data-currency="{{ cart.currency.iso_code }}"
+    data-sale-label="{{ 'products.product.price.sale_price' | t | escape }}"
+    data-regular-label="{{ 'products.product.price.regular_price' | t | escape }}"
+    data-label="{{ 'products.kit.add' | t: count: '[count]' | escape }}"
+    data-empty-label="{{ 'products.product.add_to_cart' | t | escape }}"
+  >
+    <div class="product-kit__head">
+      <h2 class="product-kit__heading" id="{{ heading_id }}">{{ 'products.kit.heading' | t }}</h2>
+      <p class="product-kit__note">{{ 'products.kit.note' | t }}</p>
+    </div>
+    <ul class="product-kit__items list-unstyled" aria-labelledby="{{ heading_id }}">
+      {%- for piece in pieces -%}
+        {%- liquid
+          assign row_id = 'KitPiece-' | append: product.id | append: '-' | append: piece.id
+          assign start = piece.selected_or_first_available_variant
+          if size != blank
+            for candidate in piece.variants
+              if candidate.available and candidate.options contains size
+                assign start = candidate
+                break
+              endif
+            endfor
+          endif
+        -%}
+        <li class="product-kit__item" data-row>
+          <input
+            type="checkbox"
+            class="ui-checkbox"
+            id="{{ row_id }}"
+            form="{{ form_id }}"
+            value="{{ start.id }}"
+            data-extra="kit"
+            aria-label="{{ piece.title | escape }}"
+          >
+          <span class="product-kit__thumb">
+            {%- if piece.featured_image -%}
+              {{ piece.featured_image | image_url: width: 168 | image_tag: loading: 'lazy', alt: '', widths: '56, 112, 168', sizes: '56px' }}
+            {%- else -%}
+              {%- render 'ui-product-placeholder' -%}
+            {%- endif -%}
+          </span>
+          <span class="product-kit__info">
+            <a class="product-kit__name" href="{{ piece.url }}">{{ piece.title | escape }}</a>
+            {%- unless piece.has_only_default_variant -%}
+              {%- render 'product-option-selects', product: piece, variant: start, id_prefix: row_id, item: piece.title -%}
+              <script type="application/json" data-variants>
+                {%- render 'product-variants-json', product: piece -%}
+              </script>
+            {%- endunless -%}
+          </span>
+          <div class="product-kit__price" data-price>
+            {%- render 'ui-price', price: start.price, compare_at_price: start.compare_at_price, size: 'sm', compare_position: 'above' -%}
+          </div>
+        </li>
+      {%- endfor -%}
+    </ul>
+    {%- liquid
+      assign kit_label = 'products.product.add_to_cart' | t
+      assign kit_props = 'form="' | append: form_id | append: '" data-with-kit'
+    -%}
+    {%- render 'ui-button',
+      label: kit_label,
+      disabled: true,
+      type: 'submit',
+      variant: 'outline',
+      size: 'md',
+      full_width: true,
+      spinner: true,
+      class: 'product-kit__add',
+      additional_props: kit_props
+    -%}
+  </product-kit>
+{%- endif -%}

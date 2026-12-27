@@ -1,0 +1,50 @@
+{% doc %}
+  The mega menu's Cards layout: a card for each of a menu item's links, then the other blocks its Mega menu block
+  holds. A Card block whose title matches a link dresses that link's card, through `mega-menu-slot`: its slot holds the
+  block's attributes, photo and line of copy, split by `<!--fc-part-->`. A card's photo is the block's, then the
+  linked collection's image, then a placeholder. Its copy is the block's, then the start of the collection's
+  description.
+
+  @param {object} link - The top-level menu item.
+  @param {string} [cards] - The captured output of the Mega menu block's own blocks.
+  @param {string} [attributes] - Attributes for the row, such as the Mega menu block's `shopify_attributes`.
+
+  @example
+  {% render 'mega-menu-cards', link: link, cards: children, attributes: block.shopify_attributes %}
+{% enddoc %}
+{%- liquid
+  assign card_count = link.links | size
+  assign compact = false
+  if card_count > 3
+    assign compact = true
+  endif
+-%}
+<div class="fc-mega__cards" style="--fc-mega-columns: {{ card_count }};" {{ attributes }}>
+  {%- for childlink in link.links -%}
+    {%- liquid
+      assign key = childlink.title | handle
+      capture slot
+        render 'mega-menu-slot', blocks: cards, key: key
+      endcapture
+      assign parts = slot | split: '<!--fc-part-->'
+      assign card_attributes = parts[0]
+      assign image = parts[1] | strip
+      assign text = parts[2] | strip
+
+      if image == blank
+        if childlink.object.image
+          assign image = childlink.object.image | image_url: width: 600 | image_tag: loading: 'lazy', alt: ''
+        else
+          assign image = 'collection-1' | placeholder_svg_tag: 'ui-mega-card__placeholder'
+        endif
+      endif
+
+      if text == blank and childlink.object.description != blank
+        assign text = childlink.object.description | strip_html | truncatewords: 12 | escape
+      endif
+
+      render 'ui-mega-card', url: childlink.url, title: childlink.title, image: image, text: text, compact: compact, current: childlink.current, attributes: card_attributes
+    -%}
+  {%- endfor -%}
+  {%- render 'mega-menu-slot', blocks: cards -%}
+</div>

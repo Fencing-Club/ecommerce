@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router"
 import Page from "@/app/(portal)/partners/page"
 import { partnersSearch } from "@/lib/page-search"
 import { readPartners } from "@/partners-page.functions"
-import { PortalPage, PortalRouteError, pageHead, reloadOnEnter } from "./-page-route"
+import { pageHead, reloadOnEnter } from "./-page-options"
+import { PortalPage, PortalRouteError } from "./-portal-page"
 
 // The server lists the partners of the URL's type that match its search. ?add= only opens a dialog.
 export const Route = createFileRoute("/_portal/partners")({

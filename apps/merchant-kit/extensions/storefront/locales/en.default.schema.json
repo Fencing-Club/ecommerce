@@ -1,0 +1,131 @@
+{
+  "blocks": {
+    "restock": {
+      "name": "Back in stock",
+      "help": "Place below the buy buttons on a product template. Save, then run store checks in Back in Stock.",
+      "background": "Background",
+      "text": "Text",
+      "path": "App proxy path",
+      "path_help": "If you changed the app proxy URL in Shopify, enter the path here, including the prefix. For example, /tools/alerts."
+    },
+    "bundle": {
+      "name": "Bundle and save",
+      "heading": "Heading",
+      "labels": "Show pack labels",
+      "prices": "Show prices when all variants cost the same",
+      "link": "Let customers select a pack",
+      "preselect": "Start with the offer’s preselected pack",
+      "start_help": "Applies once to a linked quantity field that still has its initial value of 1.",
+      "help": "Place this block in the product section with the quantity selector. If the theme’s quantity field can’t be linked, customers can still see the discounts."
+    },
+    "vacation_announcement": { "name": "Vacation announcement" },
+    "vacation_notice": {
+      "name": "Vacation notice",
+      "settings": {
+        "edit_note": {
+          "content": "Shows while your vacation's notice runs. Set the dates, message and link in Vacation."
+        },
+        "background": { "label": "Background" },
+        "text": { "label": "Text" }
+      }
+    },
+    "vacation_ship_date": {
+      "name": "Ship date",
+      "settings": {
+        "note": {
+          "content": "Shows only while you're away, so it can stay on the page all year. Set the dates in Vacation."
+        }
+      }
+    },
+    "trust_signals": {
+      "name": "Trust signals",
+      "settings": {
+        "edit_note": {
+          "content": "Edit signals, their order and where they show in Trust Signals."
+        },
+        "place": {
+          "label": "Place",
+          "info": "\"This page\" shows signals for the template the block is on: product, collection or cart. Other templates show Home page signals.",
+          "options": {
+            "page": "This page",
+            "product": "Product pages",
+            "collection": "Collection pages",
+            "cart": "Cart",
+            "home": "Home page"
+          }
+        },
+        "layout": {
+          "label": "Layout",
+          "options": {
+            "list": "List",
+            "row": "Row",
+            "grid": "Grid"
+          }
+        },
+        "icons": {
+          "label": "Icons",
+          "options": {
+            "plain": "Plain",
+            "circle": "In a circle",
+            "hidden": "Hidden"
+          }
+        },
+        "details": {
+          "label": "Details",
+          "options": {
+            "beside": "Beside the sentence",
+            "below": "Under the sentence",
+            "hidden": "Hidden"
+          }
+        },
+        "alignment": {
+          "label": "Alignment",
+          "options": {
+            "start": "Left",
+            "center": "Center"
+          }
+        },
+        "icon_size": {
+          "label": "Icon size",
+          "options": {
+            "small": "Small",
+            "medium": "Medium",
+            "large": "Large"
+          }
+        },
+        "payment_icons": {
+          "label": "Show payment icons",
+          "info": "The payment methods your store accepts, from Shopify."
+        },
+        "padding_top": {
+          "label": "Top padding"
+        },
+        "padding_bottom": {
+          "label": "Bottom padding"
+        }
+      }
+    },
+    "embed": {
+      "name": "Rewards",
+      "help": "Shows the rewards bar and gift choice in your cart drawer and cart page. If rewards don't show in your cart, add the Rewards bar and Gift choice blocks to your cart page."
+    },
+    "bar": {
+      "name": "Rewards bar",
+      "help": "Shows how close the cart is to free shipping and free gifts. Use the same settings as the Rewards app embed."
+    },
+    "gift_choice": {
+      "name": "Gift choice",
+      "help": "Lets shoppers pick a free gift when a tier has more than one. Use the same settings as the Rewards app embed."
+    }
+  },
+  "settings": {
+    "drawer": "Show in cart drawer",
+    "page": "Show on cart page",
+    "panel": "Background",
+    "text": "Text",
+    "text_info": "Leave empty to use your theme's text color.",
+    "accent": "Accent",
+    "track": "Track",
+    "radius": "Corner radius"
+  }
+}

@@ -1,0 +1,234 @@
+{% comment %}
+  Portable price breaks. Only link to an unambiguous same-product quantity field in this section.
+  Never assume the theme's form id, variant picker, cart drawer or checkout markup.
+{% endcomment %}
+{%- liquid
+  assign product_key = product.id | append: ''
+  assign timestamp = 'now' | date: '%s' | plus: 0
+  assign offer = nil
+  assign found = false
+  assign exact_prices = block.settings.show_prices
+  assign variant = product.selected_or_first_available_variant
+  if product.price_varies or variant.available == false
+    assign exact_prices = false
+  endif
+  for candidate in shop.metafields['$app']['storefront-bundles'].value
+    if candidate.startsAt != blank
+      assign starts = candidate.startsAt | date: '%s' | plus: 0
+      if starts > timestamp
+        continue
+      endif
+    endif
+    if candidate.endsAt != blank
+      assign ends = candidate.endsAt | date: '%s' | plus: 0
+      if ends <= timestamp
+        continue
+      endif
+    endif
+    if candidate.exclude.products contains product_key
+      continue
+    endif
+    assign covered = false
+    if candidate.include.products contains product_key
+      assign covered = true
+    endif
+    for collection in product.collections
+      assign collection_key = collection.id | append: ''
+      if candidate.exclude.collections contains collection_key
+        assign covered = false
+        break
+      endif
+      if candidate.include.collections contains collection_key
+        assign covered = true
+      endif
+    endfor
+    if covered
+      # A missing, renamed or unpublished exclusion cannot be verified through product.collections.
+      for excluded in candidate.exclude.collections
+        assign excluded_handle = candidate.exclusionHandles[excluded]
+        assign visible_id = collections[excluded_handle].id | append: ''
+        if excluded_handle == blank or visible_id != excluded
+          assign covered = false
+          break
+        endif
+      endfor
+    endif
+    if covered
+      if found
+        assign exact_prices = false
+        break
+      endif
+      assign offer = candidate
+      assign found = true
+    endif
+  endfor
+  # Liquid prices have two implied decimal places. Avoid promising a rounded total in another precision.
+  assign other_precision = 'BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX VND VUV XAF XOF XPF BHD IQD JOD KWD LYD OMR TND' | split: ' '
+  if other_precision contains cart.currency.iso_code
+    assign exact_prices = false
+  endif
+  if product.selling_plan_groups.size > 0 or product.quantity_price_breaks_configured? or variant.quantity_price_breaks.size > 0
+    assign exact_prices = false
+  endif
+  if cart.cart_level_discount_applications.size > 0
+    assign exact_prices = false
+  endif
+  assign packs = offer.packs | sort: 'quantity'
+  assign show = product.available
+  if packs == blank or product_key == blank
+    assign show = false
+  endif
+  if packs.first.amount != blank and cart.currency.iso_code != shop.currency
+    assign show = false
+  endif
+  # An offer that doesn't combine with order discounts gives way at checkout to a bigger one, as the shopper gets
+  # whichever saves more. So it hides while the cart has an order discount, such as a code, that saves at least as much
+  # at this variant's price: a percentage against the pack that saves most on each item, a fixed amount off the order
+  # against the pack that saves most in all.
+  if product.price_varies and offer.combinesWithOrderDiscounts == false
+    for application in cart.cart_level_discount_applications
+      if application.target_type == 'line_item'
+        assign show = false
+      endif
+    endfor
+  elsif show and offer.combinesWithOrderDiscounts == false and cart.cart_level_discount_applications.size > 0
+    assign best_each = 0
+    assign best_total = 0
+    for pack in offer.packs
+      if pack.amount != blank
+        assign pack_off = pack.amount | times: 100 | round
+        if pack_off > product.price
+          assign pack_off = product.price
+        endif
+      else
+        assign pack_off = pack.percent | plus: 0 | times: product.price | divided_by: 100 | floor
+      endif
+      assign pack_total = pack.quantity | plus: 0 | times: pack_off
+      if pack_off > best_each
+        assign best_each = pack_off
+      endif
+      if pack_total > best_total
+        assign best_total = pack_total
+      endif
+    endfor
+    for application in cart.cart_level_discount_applications
+      if application.target_type == 'line_item'
+        if application.value_type == 'percentage'
+          assign order_off = product.price | times: application.value | divided_by: 100 | floor
+          if order_off >= best_each
+            assign show = false
+          endif
+        elsif application.value_type == 'fixed_amount' and cart.currency.iso_code == shop.currency
+          # Liquid gives a fixed amount in the store's currency, such as 20.0 for $20 off.
+          assign order_off = application.value | times: 100 | round
+          if order_off >= best_total
+            assign show = false
+          endif
+        endif
+      endif
+    endfor
+  endif
+
+  assign heading = block.settings.heading | strip
+  if heading == blank
+    assign heading = 'bundles.heading' | t
+  endif
+-%}
+{%- if show -%}
+  <mk-bundle-offers class="mk-bundle mk-bundle--app"
+    data-mk-bundle-slot="main" data-block="{{ block.id }}"
+    data-variants="{{ product.variants | map: 'id' | join: ',' }}"
+    data-unavailable="{{ product.variants | where: 'available', false | map: 'id' | join: ',' }}"
+    data-product="{{ product.id }}" data-variant="{{ product.selected_or_first_available_variant.id }}"
+    {% if block.settings.link_quantity %}data-link-quantity{% endif %}
+    {% if block.settings.preselect and offer.defaultQuantity != blank %}data-start-pack="{{ offer.defaultQuantity }}"{% endif %}
+    {{ block.shopify_attributes }}
+  >
+    <h2 class="mk-bundle__heading" id="BundleHeading-{{ block.id }}">{{ heading | escape }}</h2>
+    <div class="mk-bundle__packs" aria-labelledby="BundleHeading-{{ block.id }}" role="group" data-packs>
+      {%- for index in (0..packs.size) -%}
+        {%- liquid
+          assign count = 1
+          assign label = offer.singleLabel | strip
+          assign saving = 0
+          if index > 0
+            assign i = index | minus: 1
+            assign tier = packs[i]
+            assign count = tier.quantity | plus: 0
+            assign label = tier.label | strip
+            if label == blank and count == offer.popularQuantity
+              assign label = 'bundles.popular' | t
+            endif
+            if tier.amount != blank
+              assign saving = tier.amount | times: 100 | round
+              if product.price_varies
+                assign amount = saving | money
+              else
+                assign amount = saving | at_most: product.price | money
+              endif
+            else
+              assign saving = product.price | times: tier.percent | divided_by: 100 | floor
+            endif
+          endif
+          if block.settings.show_labels == false
+            assign label = ''
+          endif
+          assign each = product.price | minus: saving | at_least: 0
+        -%}
+        <div class="mk-bundle__pack{% if label != blank %} mk-bundle__pack--labeled{% endif %}" data-pack-quantity="{{ count }}">
+          <label class="mk-bundle__choice">
+            <input class="mk-bundle__radio" type="radio" name="mk-pack-{{ block.id }}" form="mk-pack-{{ block.id }}" value="{{ count }}" data-pack-input hidden disabled>
+            <span class="mk-bundle__text">
+              <span class="mk-bundle__line">
+                <span class="mk-bundle__name">{{ 'bundles.buy' | t: count: count }}</span>
+                {%- if index > 0 -%}
+                  <span class="mk-bundle__save">
+                    {%- if tier.amount != blank -%}
+                      {%- if product.price_varies -%}
+                        {{- 'bundles.up_to_amount' | t: amount: amount -}}
+                      {%- else -%}
+                        {{- 'bundles.amount' | t: amount: amount -}}
+                      {%- endif -%}
+                    {%- else -%}
+                      {{- 'bundles.percent' | t: percent: tier.percent -}}
+                    {%- endif -%}
+                  </span>
+                {%- endif -%}
+              </span>
+              {%- if exact_prices -%}
+                {%- assign unit_price = each | money -%}
+                <span class="mk-bundle__each">{{ 'bundles.each' | t: price: unit_price }}</span>
+              {%- endif -%}
+            </span>
+            {%- if exact_prices -%}
+              <span class="mk-bundle__total">{{ each | times: count | money }}</span>
+            {%- endif -%}
+            {%- if label != blank -%}
+              <bdi class="mk-bundle__label" dir="auto">{{ label | escape }}</bdi>
+            {%- endif -%}
+          </label>
+        </div>
+      {%- endfor -%}
+    </div>
+    <p class="mk-bundle__hint" data-quantity-hint>{{ 'bundles.hint' | t }}</p>
+  </mk-bundle-offers>
+{%- elsif request.design_mode -%}
+  <p {{ block.shopify_attributes }}>{{ 'bundles.empty' | t }}</p>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:blocks.bundle.name",
+  "target": "section",
+  "enabled_on": { "templates": ["product"] },
+  "stylesheet": "bundle-offers.css",
+  "javascript": "bundle-offers.js",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "t:blocks.bundle.heading" },
+    { "type": "checkbox", "id": "show_labels", "label": "t:blocks.bundle.labels", "default": true },
+    { "type": "checkbox", "id": "show_prices", "label": "t:blocks.bundle.prices", "default": true },
+    { "type": "checkbox", "id": "link_quantity", "label": "t:blocks.bundle.link", "info": "t:blocks.bundle.help", "default": true },
+    { "type": "checkbox", "id": "preselect", "label": "t:blocks.bundle.preselect", "info": "t:blocks.bundle.start_help", "default": false }
+  ]
+}
+{% endschema %}

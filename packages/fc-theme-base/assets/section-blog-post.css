@@ -1,17 +1,26 @@
-.article-template > *:first-child:not(.article-template__hero-container) {
+/* The article's blocks each sit in Shopify's block wrapper. The first one starts flush with the top of the page. */
+.article-template > .shopify-block:first-child > * {
   margin-top: 0;
+}
+
+/* A block a merchant adds between the article's own, such as a button, an image or a product card, sits in the
+   reading column with the content. The article's own blocks set their widths themselves, and a block that renders
+   nothing, such as the photo on an article without one, takes no room. */
+.article-template > .shopify-block:has(> *):not(:has(> :is(.article-template__header, .article-template__hero-container, .article-template__social-sharing, .article-template__content))) {
+  max-width: calc(72.6rem + 2 * var(--gutter));
+  margin-block: 3.2rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
 .article-template {
   background: #ffffff;
-  color: #101012;
+  color: var(--foreground);
 }
 
 .article-template__header,
 .article-template__hero-container {
-  width: calc(100% - 4rem);
-  max-width: 124.8rem;
-  margin-inline: auto;
+  margin-inline: var(--page-gutter);
 }
 
 .article-template__header {
@@ -31,12 +40,12 @@
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: 0.15rem;
-  color: #5a5a60;
+  color: var(--muted-foreground);
 }
 
 .article-template__hero-container {
   overflow: hidden;
-  border-radius: 1.4rem;
+  border-radius: var(--radius-xl);
 }
 
 .article-template__hero {
@@ -70,7 +79,7 @@
   font-size: 1.4rem;
   line-height: 1.25;
   letter-spacing: 0;
-  color: #5a5a60;
+  color: var(--muted-foreground);
 }
 
 .article-template__avatar {
@@ -80,14 +89,14 @@
   width: 4rem;
   height: 4rem;
   border-radius: 50%;
-  background: #101012;
+  background: var(--foreground);
   font-weight: 700;
   color: #ffffff;
 }
 
 .article-template__author {
   font-weight: 600;
-  color: #101012;
+  color: var(--foreground);
 }
 
 .article-template__link {
@@ -112,7 +121,7 @@
   font-size: 1.7rem;
   line-height: 1.7;
   letter-spacing: 0;
-  color: #101012;
+  color: var(--foreground);
 }
 
 .article-template__content > p:first-child {
@@ -145,25 +154,24 @@
 .article-template__content blockquote {
   margin: 3.2rem 0;
   padding: 0.4rem 0 0.4rem 2.4rem;
-  border-left: 0.3rem solid #101012;
+  border-left: 0.3rem solid var(--foreground);
   font-family: var(--font-heading-family);
   font-size: 2.4rem;
   font-weight: 500;
   line-height: 1.4;
   font-style: italic;
-  color: #101012;
+  color: var(--foreground);
 }
 
 .article-template__content img {
-  border-radius: 1.4rem;
+  border-radius: var(--radius-xl);
 }
 
 .article-template__social-sharing {
   margin-top: 3rem;
 }
 
-.article-template__social-sharing + header,
-.article-template__social-sharing + .article-template__content {
+.shopify-block:has(> .article-template__social-sharing) + .shopify-block > :is(.article-template__header, .article-template__content) {
   margin-top: 3.2rem;
 }
 
@@ -172,76 +180,14 @@
   margin-bottom: 6.4rem;
 }
 
-.article-template__discovery {
-  padding: 6.4rem max(2rem, calc((100% - 124.8rem) / 2));
-  background: #ffffff;
+/* Related articles: the section under the article that lists more to read. */
+.related-articles {
+  padding: 5.6rem var(--page-gutter) 6rem;
+  background: var(--background);
+  color: var(--foreground);
 }
 
-.article-template__discovery-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 2.8rem;
-}
-
-.article-template__discovery-header {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1.2rem;
-}
-
-.article-template__discovery-kicker {
-  margin: 0;
-  font-size: 1.2rem;
-  font-weight: 600;
-  letter-spacing: 0.15rem;
-  text-transform: uppercase;
-  color: #5a5a60;
-}
-
-.article-template__discovery h2 {
-  margin: 0;
-  font-family: var(--font-heading-family);
-  font-size: 3.2rem;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: 0;
-}
-
-.article-template__discovery-header p:not(.article-template__discovery-kicker) {
-  margin: 0;
-  font-size: 1.6rem;
-  color: #5a5a60;
-}
-
-.article-template__discovery-tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.6rem;
-}
-
-.article-template__categories {
-  display: flex;
-  flex-direction: column;
-  gap: 2.8rem;
-}
-
-.article-template__categories h2 {
-  font-size: 3rem;
-  font-weight: 700;
-}
-
-.article-template__category-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.6rem;
-}
-
-.article-template__related {
-  padding: 5.6rem max(2rem, calc((100% - 124.8rem) / 2)) 6rem;
-}
-
-.article-template__related > h2 {
+.related-articles > h2 {
   margin: 0 0 2.8rem;
   font-family: var(--font-heading-family);
   font-size: 2.8rem;
@@ -249,10 +195,16 @@
   letter-spacing: 0;
 }
 
-.article-template__related-grid {
+.related-articles__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2.8rem;
+}
+
+.related-articles__placeholder {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--muted-foreground);
 }
 
 .article-template__comment-wrapper {
@@ -268,28 +220,16 @@
 }
 
 @media screen and (max-width: 989px) {
-  .article-template__header,
-  .article-template__hero-container {
-    width: calc(100% - 8rem);
-  }
-
   .article-template__hero {
     height: 36rem;
   }
 
-  .article-template__discovery-tiles,
-  .article-template__category-grid,
-  .article-template__related-grid {
+  .related-articles__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media screen and (max-width: 749px) {
-  .article-template__header,
-  .article-template__hero-container {
-    width: calc(100% - 4rem);
-  }
-
   .article-template__header {
     gap: 1.8rem;
     padding-top: 3.2rem;
@@ -326,21 +266,11 @@
     font-size: 2.1rem;
   }
 
-  .article-template__discovery {
-    padding-block: 4.8rem;
-  }
-
-  .article-template__discovery h2 {
-    font-size: 2.8rem;
-  }
-
-  .article-template__discovery-tiles,
-  .article-template__category-grid,
-  .article-template__related-grid {
+  .related-articles__grid {
     grid-template-columns: 1fr;
   }
 
-  .article-template__related {
+  .related-articles {
     padding-block: 4.8rem;
   }
 }
@@ -378,6 +308,14 @@
 
 .article-template__comments-comment p {
   margin: 0 0 1rem;
+}
+
+/* The author and date sit apart, at the end of the comment. */
+.article-template__comment-byline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem 2.4rem;
 }
 
 .article-template__comment-fields > * {

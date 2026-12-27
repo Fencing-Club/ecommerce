@@ -4,37 +4,36 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="theme-color" content="">
     <link rel="canonical" href="{{ canonical_url }}">
+    {%- comment -%}
+      Shopify's automatic vendor and type pages have no description and compete with real collections, so search
+      engines follow their links but leave them out of results.
+    {%- endcomment -%}
+    {%- if request.page_type == 'collection' -%}
+      {%- if collection.handle == 'vendors' or collection.handle == 'types' -%}
+        <meta name="robots" content="noindex, follow">
+      {%- endif -%}
+    {%- endif -%}
 
+    {%- comment -%} Search results show the icon at 48px or more, and phones use 180px for their home screen. {%- endcomment -%}
     {%- if settings.favicon != blank -%}
-      <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 32, height: 32 }}">
+      <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 96, height: 96 }}">
+      <link rel="apple-touch-icon" href="{{ settings.favicon | image_url: width: 180, height: 180 }}">
+    {%- else -%}
+      <link rel="icon" type="image/png" href="{{ 'favicon.png' | asset_url }}">
+      <link rel="apple-touch-icon" href="{{ 'favicon.png' | asset_url }}">
     {%- endif -%}
 
-    {%- unless settings.type_header_font.system? and settings.type_body_font.system? -%}
-      <link rel="preconnect" href="https://fonts.shopifycdn.com" crossorigin>
-    {%- endunless -%}
+    {%- capture meta_title -%}{%- render 'meta-title' -%}{%- endcapture -%}
+    <title>{{ meta_title | strip }}</title>
 
-    <title>
-      {{ page_title }}
-      {%- if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
-      {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
-      {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
-    </title>
-
-    {% if page_description %}
-      <meta name="description" content="{{ page_description | escape }}">
-    {% endif %}
-
-    {% render 'meta-tags' %}
-    <script src="{{ 'ui-select.js' | asset_url }}" defer="defer"></script>
-
-    {%- if settings.structured_data_enabled
-      and request.page_type != 'collection'
-      and template.suffix != 'faq'
-    -%}
-      {%- render 'structured-data' -%}
+    {%- capture meta_description -%}{%- render 'meta-description' -%}{%- endcapture -%}
+    {%- assign meta_description = meta_description | strip -%}
+    {%- if meta_description != blank -%}
+      <meta name="description" content="{{ meta_description }}">
     {%- endif -%}
+
+    {% render 'meta-tags', description: meta_description %}
 
     <script type="module">
       import * as StandardEvents from 'https://cdn.shopify.com/storefront/standard-events.js';
@@ -60,36 +59,22 @@
     <script src="{{ 'constants.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'pubsub.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'global.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'cart-disclosure-modal.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'cart-disclosure-tooltip.js' | asset_url }}" defer="defer"></script>
+    <script src="{{ 'ui-tooltip.js' | asset_url }}" defer="defer"></script>
+    <script src="{{ 'ui-toast.js' | asset_url }}" defer="defer"></script>
+    <script src="{{ 'product-card-gallery.js' | asset_url }}" defer="defer"></script>
+    <script src="{{ 'motion.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'details-disclosure.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'details-modal.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'search-form.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'standard-actions-override.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'cookie-consent.js' | asset_url }}" defer="defer"></script>
-
-    {%- if settings.animations_reveal_on_scroll -%}
-      <script src="{{ 'animations.js' | asset_url }}" defer="defer"></script>
+    {%- comment -%} Only in the theme editor: the page follows what the merchant selects (docs/theme-editor.md). {%- endcomment -%}
+    {%- if request.design_mode -%}
+      <script src="{{ 'theme-editor.js' | asset_url }}" type="module"></script>
     {%- endif -%}
 
     {{ content_for_header }}
 
-    {%- liquid
-      assign body_font_bold = settings.type_body_font | font_modify: 'weight', 'bold'
-      assign body_font_italic = settings.type_body_font | font_modify: 'style', 'italic'
-      assign body_font_bold_italic = body_font_bold | font_modify: 'style', 'italic'
-      # Semibold carries the announcement bar link; without it the browser substitutes bold.
-      assign body_font_semibold = settings.type_body_font | font_modify: 'weight', '600'
-    %}
-
     {% style %}
-      {{ settings.type_body_font | font_face: font_display: 'swap' }}
-      {{ body_font_bold | font_face: font_display: 'swap' }}
-      {{ body_font_italic | font_face: font_display: 'swap' }}
-      {{ body_font_bold_italic | font_face: font_display: 'swap' }}
-      {{ body_font_semibold | font_face: font_display: 'swap' }}
-      {{ settings.type_header_font | font_face: font_display: 'swap' }}
-
       {% for scheme in settings.color_schemes -%}
         {% assign scheme_classes = scheme_classes | append: ', .color-' | append: scheme.id %}
         {% if forloop.index == 1 -%}
@@ -155,7 +140,6 @@
         min-height: 100%;
         margin: 0;
         font-size: 1.5rem;
-        letter-spacing: 0.06rem;
         line-height: calc(1 + 0.8 / var(--font-body-scale));
         font-family: var(--font-body-family);
         font-style: var(--font-body-style);
@@ -171,27 +155,7 @@
 
     {{ 'base.css' | asset_url | stylesheet_tag }}
     {{ 'component-ui.css' | asset_url | stylesheet_tag }}
-    {{ 'component-cookie-consent.css' | asset_url | stylesheet_tag }}
-    <link rel="stylesheet" href="{{ 'component-cart-items.css' | asset_url }}" media="print" onload="this.media='all'">
-
-    {%- if settings.cart_type == 'drawer' -%}
-      {{ 'component-cart-drawer.css' | asset_url | stylesheet_tag }}
-      {{ 'component-cart.css' | asset_url | stylesheet_tag }}
-      {{ 'component-totals.css' | asset_url | stylesheet_tag }}
-      {{ 'component-price.css' | asset_url | stylesheet_tag }}
-      {{ 'component-discounts.css' | asset_url | stylesheet_tag }}
-    {%- endif -%}
-
-    {%- unless settings.type_body_font.system? -%}
-      {% comment %}theme-check-disable AssetPreload{% endcomment %}
-      <link rel="preload" as="font" href="{{ settings.type_body_font | font_url }}" type="font/woff2" crossorigin>
-      {% comment %}theme-check-enable AssetPreload{% endcomment %}
-    {%- endunless -%}
-    {%- unless settings.type_header_font.system? -%}
-      {% comment %}theme-check-disable AssetPreload{% endcomment %}
-      <link rel="preload" as="font" href="{{ settings.type_header_font | font_url }}" type="font/woff2" crossorigin>
-      {% comment %}theme-check-enable AssetPreload{% endcomment %}
-    {%- endunless -%}
+    {{ 'component-swatch.css' | asset_url | stylesheet_tag }}
 
     {%- if localization.available_countries.size > 1 or localization.available_languages.size > 1 -%}
       {{ 'component-localization-form.css' | asset_url | stylesheet_tag: preload: true }}
@@ -214,16 +178,16 @@
     </script>
   </head>
 
-  <body class="gradient template-{{ request.page_type }}{% if settings.animations_hover_elements != 'none' %} animate--hover-{{ settings.animations_hover_elements }}{% endif %}">
+  <body class="gradient template-{{ request.page_type }}">
     <a class="skip-to-content-link button visually-hidden" href="#MainContent">
       {{ 'accessibility.skip_to_text' | t }}
     </a>
 
-    {%- if settings.cart_type == 'drawer' -%}
-      {%- render 'cart-drawer' -%}
-    {%- endif -%}
-
-    <div class="header-group{% if request.page_type == 'index' %} header-group--overlay{% endif %}">
+    {%- comment -%}
+      When the page opens on a hero with Header over this section on, section-header.css floats this group over its
+      photo. It finds the hero as the first section of the main element right after it.
+    {%- endcomment -%}
+    <div class="header-group">
       {% sections 'header-group' %}
     </div>
 
@@ -239,6 +203,7 @@
 
     {% sections 'footer-group' %}
 
+    {%- comment -%} Off until it ships: docs/shopify-cookie-banner.md says what to switch back on. {%- endcomment -%}
     {% comment %}{%- render 'cookie-consent' -%}{% endcomment %}
 
     <ul hidden>
@@ -253,41 +218,35 @@
         cart_change_url: '{{ routes.cart_change_url }}',
         cart_update_url: '{{ routes.cart_update_url }}',
         cart_url: '{{ routes.cart_url }}',
+        root_url: '{{ routes.root_url }}',
         predictive_search_url: '{{ routes.predictive_search_url }}',
         search_url: '{{ routes.search_url }}',
+        product_recommendations_url: '{{ routes.product_recommendations_url }}',
       };
 
       window.cartStrings = {
         error: `{{ 'sections.cart.cart_error' | t }}`,
         quantityError: `{{ 'sections.cart.cart_quantity_error_html' | t: quantity: '[quantity]' }}`,
-      };
-
-      window.variantStrings = {
-        addToCart: `{{ 'products.product.add_to_cart' | t }}`,
-        soldOut: `{{ 'products.product.sold_out' | t }}`,
-        unavailable: `{{ 'products.product.unavailable' | t }}`,
-        unavailable_with_option: `{{ 'products.product.value_unavailable' | t: option_value: '[value]' }}`,
-      };
-
-      window.quickOrderListStrings = {
-        itemsAdded: `{{ 'sections.quick_order_list.items_added.other' | t: quantity: '[quantity]' }}`,
-        itemAdded: `{{ 'sections.quick_order_list.items_added.one' | t: quantity: '[quantity]' }}`,
-        itemsRemoved: `{{ 'sections.quick_order_list.items_removed.other' | t: quantity: '[quantity]' }}`,
-        itemRemoved: `{{ 'sections.quick_order_list.items_removed.one' | t: quantity: '[quantity]' }}`,
-        viewCart: `{{- 'sections.quick_order_list.view_cart' | t -}}`,
-        each: `{{- 'sections.quick_order_list.each' | t: money: '[money]' }}`,
-        min_error: `{{- 'sections.quick_order_list.min_error' | t: min: '[min]' }}`,
-        max_error: `{{- 'sections.quick_order_list.max_error' | t: max: '[max]' }}`,
-        step_error: `{{- 'sections.quick_order_list.step_error' | t: step: '[step]' }}`,
+        quantityChangeError: `{{ 'sections.cart.quantity_error' | t }}`,
+        removeError: `{{ 'sections.cart.remove_error' | t }}`,
+        stockLimit: `{{ 'sections.cart.stock_limit' | t: count: '[count]' }}`,
+        removed: `{{ 'sections.cart.removed' | t: title: '[title]' }}`,
+        blockedNote: `{{ 'sections.cart.blocked_note' | t }}`,
+        blockedUnavailableOne: `{{ 'sections.cart.blocked_unavailable.one' | t: count: '[count]' }}`,
+        blockedUnavailableOther: `{{ 'sections.cart.blocked_unavailable.other' | t: count: '[count]' }}`,
+        checkoutFailed: `{{ 'sections.cart.checkout_failed' | t }}`,
+        minError: `{{ 'sections.cart.min_error' | t: min: '[min]' }}`,
+        maxError: `{{ 'sections.cart.max_error' | t: max: '[max]' }}`,
+        stepError: `{{ 'sections.cart.step_error' | t: step: '[step]' }}`,
+        added: `{{ 'products.product.added_to_cart' | t }}`,
+        addedCount: `{{ 'products.product.added_count' | t: quantity: '[quantity]' }}`,
+        addedMoreOne: `{{ 'products.product.added_more.one' | t: title: '[title]', count: '[count]' }}`,
+        addedMoreOther: `{{ 'products.product.added_more.other' | t: title: '[title]', count: '[count]' }}`,
+        viewCart: `{{ 'products.product.view_cart' | t }}`,
       };
 
       window.accessibilityStrings = {
-        imageAvailable: `{{ 'products.product.media.image_available' | t: index: '[index]' }}`,
         shareSuccess: `{{ 'general.share.success_message' | t }}`,
-        pauseSlideshow: `{{ 'sections.slideshow.pause_slideshow' | t }}`,
-        playSlideshow: `{{ 'sections.slideshow.play_slideshow' | t }}`,
-        recipientFormExpanded: `{{ 'recipient.form.expanded' | t }}`,
-        recipientFormCollapsed: `{{ 'recipient.form.collapsed' | t }}`,
         countrySelectorSearchCount: `{{ 'localization.country_results_count' | t: count: '[count]' }}`,
       };
     </script>
@@ -296,8 +255,23 @@
       <script src="{{ 'predictive-search.js' | asset_url }}" defer="defer"></script>
     {%- endif -%}
 
-    {%- if settings.cart_type == 'drawer' -%}
-      <script src="{{ 'cart-drawer.js' | asset_url }}" defer="defer"></script>
+    {%- liquid
+      assign toast_duration = settings.toast_duration | default: 5 | times: 1000
+      render 'ui-toaster', position: settings.toast_position, duration: toast_duration
+    -%}
+
+    {%- comment -%}
+      Layers that float over the page and start closed, such as the cart drawer, render last, so the page above them
+      doesn't wait for their markup. Each is a section in the Overlays group (docs/shopify-cart.md).
+    {%- endcomment -%}
+    {% sections 'overlay-group' %}
+
+    {%- comment -%}
+      Search engines read structured data anywhere on the page, so it comes last, out of the way of what the shopper
+      sees. Collection pages and the collection list render it from their sections, so it can list their items.
+    {%- endcomment -%}
+    {%- if settings.structured_data_enabled and request.page_type != 'collection' and request.page_type != 'list-collections' -%}
+      {%- render 'structured-data' -%}
     {%- endif -%}
   </body>
 </html>

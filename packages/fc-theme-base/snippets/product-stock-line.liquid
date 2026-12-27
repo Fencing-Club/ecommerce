@@ -1,0 +1,47 @@
+{% doc %}
+  The chosen variant's stock on the product page and in quick view: a dot, then where it's in stock, how many are left
+  when few are, that it's on pre-order (`snippets/product-preorder.liquid`), or that it's sold out. It's in stock at
+  our Woodinville store when the variant is available at our own location (`snippets/product-local-stock.liquid`),
+  otherwise at the partner warehouse. The product page's ships row is `snippets/product-ships-line.liquid`.
+
+  @param {object} variant - The chosen variant.
+  @param {string} [size] - The chosen size, which low stock and sold out name.
+
+  @example
+  {% render 'product-stock-line', variant: product.selected_or_first_available_variant %}
+{% enddoc %}
+{%- liquid
+  capture place
+    render 'product-local-stock', variant: variant
+  endcapture
+  assign place = place | strip
+  capture preorder
+    render 'product-preorder', variant: variant
+  endcapture
+  assign preorder = preorder | strip
+  assign state = 'in'
+  assign left = 0
+  if variant.available == false
+    assign state = 'out'
+  elsif preorder != blank
+    assign state = 'preorder'
+  elsif variant.inventory_management == 'shopify' and variant.inventory_policy == 'deny' and variant.inventory_quantity <= 5
+    assign state = 'low'
+    assign left = variant.inventory_quantity
+  endif
+-%}
+<p class="product-stock-line product-stock-line--{{ state }}">
+  <span class="product-stock-line__dot" aria-hidden="true"></span>
+  <span>
+    {%- case state -%}
+      {%- when 'out' -%}
+        {%- if size != blank -%}{{ 'products.stock.sold_out_size' | t: size: size }}{%- else -%}{{ 'products.stock.sold_out' | t }}{%- endif -%}
+      {%- when 'preorder' -%}
+        {{- 'products.stock.preorder' | t -}}
+      {%- when 'low' -%}
+        {%- if size != blank -%}{{ 'products.stock.low_size' | t: count: left, size: size }}{%- else -%}{{ 'products.stock.low' | t: count: left }}{%- endif -%}
+      {%- else -%}
+        {%- if place != blank -%}{{ 'products.stock.local' | t: place: place }}{%- else -%}{{ 'products.stock.partner_stock' | t }}{%- endif -%}
+    {%- endcase -%}
+  </span>
+</p>
