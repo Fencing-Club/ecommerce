@@ -81,14 +81,19 @@ const gifts: GiftSettings = {
   ]
 }
 
-const giftLine: ResultLine = { reward: "t1", variantId: "gid://shopify/ProductVariant/11", unitCost: 2.4, free: true }
+const giftLine: ResultLine = {
+  reward: "t1:g1",
+  variantId: "gid://shopify/ProductVariant/11",
+  unitCost: 2.4,
+  free: true
+}
 const jacket: ResultLine = { reward: null, variantId: "gid://shopify/ProductVariant/5", unitCost: 80, free: false }
 
 describe("orderGiftRewards", () => {
   const usd = { store: "USD", order: "USD" }
 
   it("finds a free gift line for its tier and a custom gift chosen for another, each at its cost", () => {
-    const attributes = [{ key: "Free gift at $275", value: "Club Socks" }]
+    const attributes = [{ key: "mk_rewards:t2", value: "g2" }]
     expect(orderGiftRewards(gifts, usd, attributes, [jacket, giftLine])).toEqual([
       { tierId: "t1", minimum: 175, presentmentMinimum: null, cost: { amount: 2.4 } },
       { tierId: "t2", minimum: 275, presentmentMinimum: null, cost: { amount: 4.5 } }
@@ -96,7 +101,7 @@ describe("orderGiftRewards", () => {
   })
 
   it("keeps a tier's own amount in the order's currency, when it has one", () => {
-    const attributes = [{ key: "Free gift at $275", value: "Club Socks" }]
+    const attributes = [{ key: "mk_rewards:t2", value: "g2" }]
     const rewards = orderGiftRewards(gifts, { store: "USD", order: "CAD" }, attributes, [giftLine])
     expect(rewards.map(({ minimum, presentmentMinimum }) => ({ minimum, presentmentMinimum }))).toEqual([
       { minimum: 175, presentmentMinimum: 230 },
@@ -105,7 +110,7 @@ describe("orderGiftRewards", () => {
   })
 
   it("says a gift's cost is unknown when it has no cost per item or entered cost", () => {
-    const attributes = [{ key: "Free gift at $275", value: "Sticker Pack" }]
+    const attributes = [{ key: "mk_rewards:t2", value: "g3" }]
     const unpriced = { ...giftLine, unitCost: null }
     expect(orderGiftRewards(gifts, usd, attributes, [unpriced]).map(({ cost }) => cost)).toEqual([
       { unknown: "gift-without-cost" },

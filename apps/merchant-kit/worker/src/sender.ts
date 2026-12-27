@@ -1,10 +1,11 @@
-import { eq } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 // Each shop's sending address: a domain the shop adds and verifies from the Settings page, and the name and mailbox
 // its email comes from, or the app's own address until then. A domain belongs to the shop that added it, so one shop
 // can never send as another. See docs/emails.md.
 import { isValidFromName, isValidMailbox, normalizeMailbox } from "../../shared/sender"
+import { appKey, owns } from "./apps"
 import { database } from "./db"
-import { senders } from "./db/schema"
+import { deliveryWindows, senders } from "./db/schema"
 import { createDomain, deleteDomain, getDomain, ResendError, verifyDomain } from "./resend"
 import type { Env } from "./shopify"
 
@@ -19,7 +20,14 @@ export class SenderError extends Error {
   }
 }
 
-export async function shopSender(env: Env, shop: string) {
+const sameClaim = (sender: Sender) =>
+  and(
+    eq(senders.shop, sender.shop),
+    eq(senders.domain, sender.domain),
+    eq(senders.resendDomainId, sender.resendDomainId),
+    eq(senders.createdAt, sender.createdAt)
+  )
+export async function storedSender(env: Env, shop: string) {
   return (await database(env).select().from(senders).where(eq(senders.shop, shop)).get()) ?? null
 }
 
@@ -28,12 +36,15 @@ export function normalizeDomain(value: unknown) {
   if (typeof value !== "string") {
     return null
   }
-  const domain = value
+  const input = value
     .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, "")
-    .replace(/\/.*$/, "")
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/$/, "")
     .replace(/\.$/, "")
+  if (!input || /[\s:/\\?#@%]/.test(input) || !URL.canParse("https://" + input)) {
+    return null
+  }
+  const domain = new URL("https://" + input).hostname.toLowerCase().replace(/\.$/, "")
   const labels = domain.split(".")
   const valid =
     domain.length <= 253 &&
@@ -54,33 +65,59 @@ export async function addSendingDomain(env: Env, shop: string, value: unknown, n
   if (!domain) {
     throw new SenderError("invalid-domain")
   }
-  if (await shopSender(env, shop)) {
-    throw new SenderError("has-domain")
+  const existing = await storedSender(env, shop)
+  if (existing) {
+    if (existing.domain === domain) {
+      const current = await sendingDomainStatus(env, shop)
+      if (current) {
+        return current
+      }
+    } else {
+      throw new SenderError("has-domain")
+    }
   }
   const db = database(env)
-  if (await db.select().from(senders).where(eq(senders.domain, domain)).get()) {
-    throw new SenderError("domain-taken")
+  const prior = await db.select().from(senders).where(eq(senders.domain, domain)).get()
+  if (prior) {
+    // Never adopt another tenant's DNS proof. Only a provider-confirmed missing record can release a stale claim.
+    if (prior.verified || now - prior.createdAt.getTime() < 30 * 86400000) {
+      throw new SenderError("domain-taken")
+    }
+    const absent = await getDomain(env, prior.resendDomainId).then(
+      () => false,
+      (error: unknown) => error instanceof ResendError && error.status === 404
+    )
+    if (!absent) {
+      throw new SenderError("domain-taken")
+    }
+    await db.delete(senders).where(and(sameClaim(prior), eq(senders.verified, false)))
   }
   const created = await createDomain(env, domain).catch((error: unknown) => {
     throw error instanceof ResendError && error.status < 500 && error.status !== 429
       ? new SenderError("domain-taken")
       : error
   })
+  if (!created.id || created.name !== domain || created.status === "verified") {
+    throw new SenderError("domain-taken")
+  }
   const [saved] = await db
     .insert(senders)
     .values({
       shop,
       domain,
       resendDomainId: created.id,
-      verified: created.status === "verified",
+      verified: false,
       createdAt: new Date(now)
     })
     .onConflictDoNothing()
     .returning()
   if (!saved) {
     // Another request for this shop or this domain got there first.
-    await deleteDomain(env, created.id)
-    throw new SenderError((await shopSender(env, shop)) ? "has-domain" : "domain-taken")
+    const bound = await db.select().from(senders).where(eq(senders.resendDomainId, created.id)).get()
+    if (!bound) {
+      await deleteDomain(env, created.id)
+    }
+    throw new SenderError((await storedSender(env, shop)) ? "has-domain" : "domain-taken")
   }
   return { sender: saved, status: created.status, records: created.records }
 }
@@ -91,7 +128,7 @@ export async function addSendingDomain(env: Env, shop: string, value: unknown, n
  * shop can add it again.
  */
 export async function sendingDomainStatus(env: Env, shop: string) {
-  const sender = await shopSender(env, shop)
+  const sender = await storedSender(env, shop)
   if (!sender) {
     return null
   }
@@ -102,20 +139,36 @@ export async function sendingDomainStatus(env: Env, shop: string) {
     throw error
   })
   if (!domain) {
-    await database(env).delete(senders).where(eq(senders.shop, shop))
+    await database(env).delete(senders).where(sameClaim(sender))
     return null
+  }
+  if (domain.id !== sender.resendDomainId || domain.name !== sender.domain) {
+    await database(env).update(senders).set({ verified: false }).where(sameClaim(sender))
+    throw new SenderError("domain-taken")
   }
   const verified = domain.status === "verified"
   if (verified !== sender.verified) {
-    await database(env).update(senders).set({ verified }).where(eq(senders.shop, shop))
+    await database(env).update(senders).set({ verified }).where(sameClaim(sender))
   }
-  return { sender: { ...sender, verified }, status: domain.status, records: domain.records }
+  const latest = await database(env).select().from(senders).where(sameClaim(sender)).get()
+  if (!latest) {
+    throw new SenderError("no-domain")
+  }
+  return { sender: latest, status: domain.status, records: domain.records }
+}
+
+/** Recheck the exact provider claim for every group. A provider outage must not silently switch senders. */
+export async function shopSender(env: Env, shop: string) {
+  return (await sendingDomainStatus(env, shop))?.sender ?? null
 }
 
 /** Asks Resend to check the domain's DNS records again, then gives where it stands. */
-export async function verifySendingDomain(env: Env, shop: string) {
+export async function verifySendingDomain(env: Env, shop: string, expected?: string) {
   const sender = await shopSender(env, shop)
   if (!sender) {
+    throw new SenderError("no-domain")
+  }
+  if (expected && sender.resendDomainId !== expected) {
     throw new SenderError("no-domain")
   }
   await verifyDomain(env, sender.resendDomainId)
@@ -123,31 +176,38 @@ export async function verifySendingDomain(env: Env, shop: string) {
 }
 
 /** Removes the shop's sending domain, from Resend too, so its email stops until it adds one again. */
-export async function removeSendingDomain(env: Env, shop: string) {
+export async function removeSendingDomain(env: Env, shop: string, expected?: string) {
   const sender = await shopSender(env, shop)
   if (!sender) {
     return
+  }
+  if (expected && sender.resendDomainId !== expected) {
+    throw new SenderError("no-domain")
   }
   await deleteDomain(env, sender.resendDomainId).catch((error: unknown) => {
     if (!(error instanceof ResendError && error.status === 404)) {
       throw error
     }
   })
-  await database(env).delete(senders).where(eq(senders.shop, shop))
+  await database(env).delete(senders).where(sameClaim(sender))
 }
 
 /** Sets the name shoppers see and the mailbox on the shop's domain, such as alerts@. */
-export async function saveSenderIdentity(env: Env, shop: string, input: { fromName?: unknown; mailbox?: unknown }) {
+export async function saveSenderIdentity(
+  env: Env,
+  shop: string,
+  input: { fromName?: unknown; mailbox?: unknown; resendDomainId?: unknown }
+) {
   const fromName = typeof input.fromName === "string" ? input.fromName.trim() : ""
   const mailbox = typeof input.mailbox === "string" ? normalizeMailbox(input.mailbox) : ""
   if (!isValidFromName(fromName) || !isValidMailbox(mailbox)) {
     throw new SenderError("invalid-address")
   }
-  const [saved] = await database(env)
-    .update(senders)
-    .set({ fromName, mailbox })
-    .where(eq(senders.shop, shop))
-    .returning()
+  const sender = await shopSender(env, shop)
+  if (!sender || (input.resendDomainId !== undefined && input.resendDomainId !== sender.resendDomainId)) {
+    throw new SenderError("no-domain")
+  }
+  const [saved] = await database(env).update(senders).set({ fromName, mailbox }).where(sameClaim(sender)).returning()
   if (!saved) {
     throw new SenderError("no-domain")
   }
@@ -159,7 +219,21 @@ export async function saveSenderIdentity(env: Env, shop: string, input: { fromNa
  * set, else the shop's.
  */
 export function fromHeader(env: Env, sender: Sender | null, shopName: string) {
-  const name = (sender?.fromName || shopName).replace(/["<>\r\n]/g, "")
+  const name = ((sender?.verified && sender.fromName) || shopName).replace(/["<>\r\n]/g, "")
   const address = sender?.verified ? `${sender.mailbox}@${sender.domain}` : env.DEFAULT_SENDER
   return name ? `"${name}" <${address}>` : address
+}
+
+export async function forgetDeliveryWindows(env: Env, shop: string) {
+  const windows = database(env).delete(deliveryWindows)
+  const owner = env.app
+  await windows.where(
+    and(
+      eq(deliveryWindows.shop, shop),
+      owner ? sql`substr(${deliveryWindows.feature},1,${appKey(env, "").length}) = ${appKey(env, "")}` : undefined
+    )
+  )
+  if (owns(env, "back-in-stock")) {
+    await env.TOKENS.delete("restock-cursor:" + shop)
+  }
 }

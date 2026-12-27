@@ -1,9 +1,9 @@
 # The storefront copy
 
-Product pages can't read discounts, so the app keeps a copy of every offer in the shop metafield
-`custom.bundle_offers`. The Fencing Club theme reads it to show Bundle and save; see its
-[buy box modules](../../../packages/fc-theme-base/docs/shopify-buy-box-modules.md). The theme's content pack defines the
-metafield as JSON with storefront access.
+The app declares a public, app-owned JSON shop metafield `$app.storefront-bundles` in `shopify.app.toml`.
+The [app block](bundle-storefront.md) reads the reserved namespace. The optional
+[Fencing Club module](../../../packages/fc-theme-base/docs/shopify-buy-box-modules.md) uses the full namespace
+for this app ID. No theme data pack or merchant-owned definition is required. Keep customer and internal data out of this list.
 
 ```json
 [
@@ -14,12 +14,12 @@ metafield as JSON with storefront access.
     "endsAt": null,
     "packs": [
       { "quantity": 3, "percent": 10 },
-      { "quantity": 5, "percent": 15 },
+      { "quantity": 5, "percent": 15, "label": "Most popular" },
       { "quantity": 10, "percent": 20 }
     ],
     "count": "product",
     "defaultQuantity": 5,
-    "popularQuantity": 5,
+    "popularQuantity": null,
     "combinesWithOrderDiscounts": false,
     "include": { "collections": ["123"], "products": ["456"] },
     "exclude": { "collections": [], "products": ["789"] }
@@ -31,8 +31,8 @@ metafield as JSON with storefront access.
   first one that covers the product.
 - `id` is the discount's ID. Collection and product IDs are numeric strings, as Liquid has them.
 - `count` is `variant`, `product` or `offer`; see [how items count](offers.md#how-items-count-toward-a-pack). 
-  `defaultQuantity` is the preselected pack's quantity and `popularQuantity` the Most popular pack's, each `null` for
-  none.
+  `defaultQuantity` sets the starting quantity for supporting themes. The optional `singleLabel` and `packs[].label`
+  provide plain text. Older offers use `popularQuantity` for a translated Most popular label until a merchant saves them.
 - `combinesWithOrderDiscounts` is the offer's Combinations setting for order discounts. When it's `false`, checkout
   gives the shopper whichever is bigger, so the theme hides the offer while a bigger order discount, such as a code,
   is in the cart.
@@ -42,12 +42,13 @@ metafield as JSON with storefront access.
 
 ## When it updates
 
-The app rebuilds the whole list from the discounts themselves, and writes it when it changed:
+The writer reads the current digest, rebuilds from automatic discounts and writes only a changed list with a
+matching digest. An empty shop needs no initial value. A conflict requires a fresh sync. Updates run
 
 - when anyone opens [the Offers page](app-home.md), and after each action there;
 - when anyone opens a Bundle and save discount;
 - after a save in the settings panel, once Shopify has the saved offer. The panel checks for up to half a minute;
-- when any discount changes anywhere, such as an offer deleted, paused or rescheduled from the Discounts list, through
+- after collection updates and deletions or discount changes, such as an offer deleted, paused or rescheduled from the Discounts list, through
   [the sync Worker](sync-worker.md), and once a day.
 
 If Shopify refuses the write, the page or panel shows a warning.
@@ -55,10 +56,12 @@ If Shopify refuses the write, the page or panel shows a warning.
 ## Collections on the Online Store
 
 The theme checks an offer's collections against `product.collections`, which lists only collections published to the
-Online Store. Checkout counts every collection. So an offer on an unpublished collection still takes its discount off
-at checkout, but product pages don't show it. Publish an offer's collections to the Online Store.
+Online Store. Checkout counts every collection. So the copy omits unpublished inclusions and withholds
+an entire offer with an unpublished exclusion. The optional `exclusionHandles` map lets Liquid confirm each excluded
+collection still resolves to the same published ID. A failed publication query leaves the last successful copy intact.
+Publish both included and excluded collections, then reload Offers. This does not change checkout eligibility.
 
 ## Products with their own module
 
-A product with `custom.buy_box_module` set shows that module in place of Bundle and save, but checkout still takes
+In the Fencing Club theme, a product with `custom.buy_box_module` set shows that module in place of Bundle and save, but checkout still takes
 the offer off.

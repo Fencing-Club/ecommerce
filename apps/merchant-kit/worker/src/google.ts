@@ -1,5 +1,4 @@
-// Google's side of Search Console: the sign-in staff go through to connect a Google account, the tokens it gives, and
-// the Search Console API calls the Worker makes with them. Every call is read-only. See docs/search-console.md.
+import type { Service } from "../../shared/googleComparisons"
 import {
   type ImpressionRow,
   type Inspection,
@@ -9,12 +8,15 @@ import {
   searchConsoleScope,
   type Site
 } from "../../shared/searchConsole"
+// Google's side of Search Console: the sign-in staff go through to connect a Google account, the tokens it gives, and
+// the Search Console API calls the Worker makes with them. Every call is read-only. See docs/search-console.md.
+import { isObject } from "../../shared/valueGuards"
 import type { Env } from "./shopify"
 
 const authorizeEndpoint = "https://accounts.google.com/o/oauth2/v2/auth"
 const tokenEndpoint = "https://oauth2.googleapis.com/token"
 const revokeEndpoint = "https://oauth2.googleapis.com/revoke"
-const sitesEndpoint = "https://www.googleapis.com/webmasters/v3/sites"
+export const sitesEndpoint = "https://www.googleapis.com/webmasters/v3/sites"
 const inspectEndpoint = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect"
 
 /** Google refused the refresh token: staff removed Merchant Kit's access, or the token expired. */
@@ -43,35 +45,50 @@ const base64Url = (bytes: Uint8Array) =>
 /** A random value for a state or a PKCE verifier. */
 export const randomToken = () => base64Url(crypto.getRandomValues(new Uint8Array(32)))
 
-/** The PKCE challenge for a verifier: its SHA-256, base64url. */
-async function challenge(verifier: string) {
-  return base64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))))
+/** Base64url of a SHA-256 digest, for PKCE and the service-specific login identifier. */
+async function digest(value: string) {
+  return base64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))))
 }
 
 /**
  * Google's sign-in for Search Console. It always asks which account, so staff can connect another one, and always
  * asks for consent, so Google gives a refresh token each time.
  */
-export async function authorizeUrl(env: Env, redirectUri: string, state: string, verifier: string) {
+type Client = Pick<Env, "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET">
+export async function authorizeUrl(
+  env: Client,
+  redirectUri: string,
+  state: string,
+  verifier: string,
+  scope = searchConsoleScope
+) {
   const url = new URL(authorizeEndpoint)
   url.search = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID,
     redirect_uri: redirectUri,
     response_type: "code",
-    scope: searchConsoleScope,
+    scope: `openid ${scope}`,
     access_type: "offline",
     prompt: "select_account consent",
     state,
-    code_challenge: await challenge(verifier),
+    code_challenge: await digest(verifier),
     code_challenge_method: "S256"
   }).toString()
   return url.href
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
+/** Workers only support follow and manual. Never forward credentials or parse a redirect as a Google response. */
+async function fetchGoogle(url: string, init: RequestInit) {
+  const response = await fetch(url, { ...init, redirect: "manual" })
+  if (response.status >= 300 && response.status < 400) {
+    throw new GoogleError(response.status, "Unexpected redirect")
+  }
+  return response
+}
 
-async function tokenRequest(env: Env, fields: Record<string, string>) {
-  const response = await fetch(tokenEndpoint, {
+async function tokenRequest(env: Client, fields: Record<string, string>) {
+  const response = await fetchGoogle(tokenEndpoint, {
+    signal: AbortSignal.timeout(12000),
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, ...fields })
@@ -81,7 +98,7 @@ async function tokenRequest(env: Env, fields: Record<string, string>) {
 }
 
 /** Trades the code Google's sign-in gave for tokens, and the scopes staff allowed. */
-export async function exchangeCode(env: Env, code: string, redirectUri: string, verifier: string) {
+export async function exchangeCode(env: Client, code: string, redirectUri: string, verifier: string, service: Service) {
   const { response, body } = await tokenRequest(env, {
     code,
     redirect_uri: redirectUri,
@@ -89,38 +106,53 @@ export async function exchangeCode(env: Env, code: string, redirectUri: string, 
     code_verifier: verifier
   })
   if (!response.ok || typeof body.access_token !== "string") {
-    throw new GoogleError(response.status, String(body.error ?? "no access token"))
+    throw new GoogleError(response.status, "Sign-in failed")
   }
+  const scopes = typeof body.scope === "string" ? body.scope.split(" ") : []
+  // Ask Google directly for the subject of this access token. Never decode an unverified ID token.
+  const user = scopes.includes("openid")
+    ? await googleRequest(body.access_token, "https://openidconnect.googleapis.com/v1/userinfo")
+    : null
+  const subjectHash =
+    isObject(user) && typeof user.sub === "string" && /^[!-~]{1,255}$/.test(user.sub)
+      ? await digest(`merchant-kit:\u0000${service}\u0000${user.sub}`)
+      : null
   return {
     accessToken: body.access_token,
     refreshToken: typeof body.refresh_token === "string" ? body.refresh_token : null,
-    scopes: typeof body.scope === "string" ? body.scope.split(" ") : []
+    scopes,
+    subjectHash
   }
 }
 
 /** A fresh access token from a refresh token. Throws GoogleAccessLostError when Google no longer takes it. */
-export async function accessFor(env: Env, refreshToken: string) {
+export async function accessFor(env: Client, refreshToken: string) {
   const { response, body } = await tokenRequest(env, { refresh_token: refreshToken, grant_type: "refresh_token" })
   if (body.error === "invalid_grant") {
     throw new GoogleAccessLostError()
   }
   if (!response.ok || typeof body.access_token !== "string") {
-    throw new GoogleError(response.status, String(body.error ?? "no access token"))
+    throw new GoogleError(response.status, "Refresh failed")
   }
   return body.access_token
 }
 
 /** Tells Google to drop a token, so Merchant Kit's access ends at Google too. */
 export async function revokeToken(token: string) {
-  await fetch(revokeEndpoint, {
+  const response = await fetchGoogle(revokeEndpoint, {
+    signal: AbortSignal.timeout(10000),
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ token })
   })
+  if (!response.ok) {
+    throw new GoogleError(response.status, "Revocation failed")
+  }
 }
 
-async function call(accessToken: string, url: string, body?: unknown) {
-  const response = await fetch(url, {
+export async function googleRequest(accessToken: string, url: string, body?: unknown) {
+  const response = await fetchGoogle(url, {
+    signal: AbortSignal.timeout(15000),
     method: body === undefined ? "GET" : "POST",
     headers: {
       authorization: `Bearer ${accessToken}`,
@@ -130,21 +162,21 @@ async function call(accessToken: string, url: string, body?: unknown) {
   })
   const answer: unknown = await response.json().catch(() => null)
   if (!response.ok) {
-    const error = isObject(answer) && isObject(answer.error) ? answer.error.message : undefined
-    throw new GoogleError(response.status, typeof error === "string" ? error : response.statusText)
+    throw new GoogleError(response.status, "Request failed")
   }
   return answer
 }
 
 /** The Search Console properties the account can see. */
 export async function listSites(accessToken: string): Promise<Site[]> {
-  return readSites(await call(accessToken, sitesEndpoint))
+  return readSites(await googleRequest(accessToken, sitesEndpoint))
 }
 
 /** What Google's index says about one page of a property, in English so its messages match Merchant Kit's rules. */
 export async function inspectUrl(accessToken: string, siteUrl: string, url: string): Promise<Inspection> {
   const inspection = readInspection(
-    await call(accessToken, inspectEndpoint, { inspectionUrl: url, siteUrl, languageCode: "en-US" })
+    await googleRequest(accessToken, inspectEndpoint, { inspectionUrl: url, siteUrl, languageCode: "en-US" }),
+    siteUrl
   )
   if (!inspection) {
     throw new GoogleError(200, "URL Inspection gave no result")
@@ -157,15 +189,25 @@ export async function appearanceImpressions(
   accessToken: string,
   siteUrl: string,
   appearance: string,
-  dates: { start: string; end: string }
+  dates: { start: string; end: string },
+  scope: string
 ): Promise<ImpressionRow[]> {
   return readImpressions(
-    await call(accessToken, `${sitesEndpoint}/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, {
+    await googleRequest(accessToken, `${sitesEndpoint}/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, {
       startDate: dates.start,
       endDate: dates.end,
       dimensions: ["date"],
       dimensionFilterGroups: [
-        { filters: [{ dimension: "searchAppearance", operator: "equals", expression: appearance }] }
+        {
+          filters: [
+            { dimension: "searchAppearance", operator: "equals", expression: appearance },
+            {
+              dimension: "page",
+              operator: "includingRegex",
+              expression: "^" + scope.replace(/[^a-zA-Z0-9:/_-]/g, "\\$&")
+            }
+          ]
+        }
       ],
       rowLimit: 100
     })

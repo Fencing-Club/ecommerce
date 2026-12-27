@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { adminCall, fakeWorld, otherShop, testEnv } from "./fakes"
+import { sendBatch, delayedFeatures } from "../src/resend"
+import { shopSender } from "../src/sender"
+import { adminCall, fakeWorld, shop, otherShop, testEnv } from "./fakes"
 
 let env: Awaited<ReturnType<typeof testEnv>>
 let world: ReturnType<typeof fakeWorld>
 
 beforeEach(async () => {
-  env = await testEnv()
+  env = await testEnv([shop, otherShop])
   world = fakeWorld()
   vi.stubGlobal("fetch", world.fetch)
 })
@@ -109,4 +111,103 @@ describe("a shop's sending domain", () => {
     const named = await adminCall(env, "/sender", { method: "PUT", body: { fromName: "Club", mailbox: "alerts" } })
     expect(await named.json()).toEqual({ error: "no-domain" })
   })
+})
+
+it("normalizes international names, permits siblings and rejects userinfo and network paths", async () => {
+  const answer = await addDomain("École.example")
+  expect((await answer.json()).sender.domain).toBe("xn--cole-9oa.example")
+  expect((await addDomain("mail.école.example", otherShop)).status).toBe(200)
+})
+it.each([
+  "shop@example.com",
+  "example.com:443",
+  "example.com/path",
+  "https://example.com?foo",
+  "example.com#fragment",
+  "x\\example.com"
+])("rejects %s", async (input) => {
+  expect((await addDomain(input)).status).toBe(400)
+})
+it("checks owner authority before reading sender records or changing them", async () => {
+  world.state.owner = false
+  for (const [method, path] of [
+    ["GET", ""],
+    ["POST", ""],
+    ["POST", "/verify"],
+    ["DELETE", ""],
+    ["PUT", ""],
+    ["GET", "/readiness"],
+    ["PUT", "/branding"]
+  ]) {
+    expect((await adminCall(env, "/sender" + path, { method })).status).toBe(403)
+  }
+  expect(world.state.domains.size).toBe(0)
+})
+it("keeps one provider claim during concurrent creation and refreshes drift before the next delivery", async () => {
+  const attempts = await Promise.all([addDomain("shop.example"), addDomain("shop.example", otherShop)])
+  expect(attempts.map((r) => r.status).sort()).toEqual([200, 409])
+  const owner = attempts[0].ok ? shop : otherShop
+  const sibling = owner === shop ? otherShop : shop
+  expect((await addDomain("other.example", sibling)).status).toBe(200)
+  for (const entry of world.state.domains.values()) {
+    entry.status = "verified"
+  }
+  expect((await shopSender(env, owner))?.verified).toBe(true)
+  for (const entry of world.state.domains.values()) {
+    if (entry.name === "shop.example") {
+      entry.status = "failed"
+    }
+  }
+  expect((await shopSender(env, owner))?.verified).toBe(false)
+  expect((await shopSender(env, sibling))?.verified).toBe(true)
+})
+it("never verifies, renames or deletes a mismatched provider record", async () => {
+  await addDomain("shop.example")
+  for (const record of world.state.domains.values()) {
+    record.name = "wrong.example"
+    record.status = "verified"
+  }
+  for (const [method, path] of [
+    ["GET", ""],
+    ["POST", "/verify"],
+    ["PUT", ""],
+    ["DELETE", ""]
+  ]) {
+    const response = await adminCall(env, "/sender" + path, {
+      method,
+      ...(method === "PUT" ? { body: { fromName: "Name", mailbox: "sales" } } : {})
+    })
+    expect(response.status).toBe(409)
+  }
+  expect(world.state.domains.size).toBe(1)
+})
+it("requires a new claim after an abandoned provider entry disappears", async () => {
+  await addDomain("old.example")
+  env.DATA.sqlite.prepare("update senders set created_at=? where shop=?").run(1, shop)
+  expect((await addDomain("old.example", otherShop)).status).toBe(409)
+  world.state.domains.clear()
+  const replacement = await addDomain("old.example", otherShop)
+  expect((await replacement.json()).sender.verified).toBe(false)
+  expect(await status()).toBeNull()
+})
+it("isolates volume limits and repeated outages by shop and message type", async () => {
+  const mail = { from: "Test <store@example.com>", to: "owner@example.com", subject: "Test", html: "<p>Example</p>" }
+  await sendBatch(
+    env,
+    shop,
+    "test",
+    Array.from({ length: 10 }, () => mail),
+    "first"
+  )
+  await expect(sendBatch(env, shop, "test", [mail], "second")).rejects.toMatchObject({ status: 429 })
+  world.state.resendStatus = 503
+  for (let i = 0; i < 5; i++) {
+    await expect(sendBatch(env, shop, "restock", [mail], String(i))).rejects.toMatchObject({ status: 503 })
+  }
+  world.state.resendStatus = null
+  expect(await delayedFeatures(env, shop)).toEqual(["restock", "test"])
+  expect(await delayedFeatures(env, shop, Date.now() + 61000)).toEqual([])
+  await expect(sendBatch(env, shop, "restock", [mail], "another")).rejects.toMatchObject({ status: 429 })
+  expect(await sendBatch(env, otherShop, "restock", [mail], "other")).toHaveLength(1)
+  expect(await sendBatch(env, shop, "vacation", [mail], "order")).toHaveLength(1)
 })

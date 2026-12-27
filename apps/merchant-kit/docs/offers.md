@@ -12,17 +12,26 @@ A pack is a quantity and a discount on each item: buy 3, save 10%, or buy 5, sav
 pack, each with a different quantity. Quantities are whole numbers from 2. The panel saves packs from smallest to
 biggest.
 
+Select the trash button beside a pack, product, or collection to take it out of the draft. Save the discount to apply the
+change, or discard your edits to keep the existing offer.
+
 **Discount type** sets the kind of discount for all of an offer's packs:
 
 - **Percentage**: a whole number from 1 to 99.
-- **Fixed amount off each item**: an amount in the store's currency, to the cent. It never takes an item below zero,
+- **Fixed amount off each item**: an amount in the store's currency with up to two decimal places.
+  Use whole amounts for currencies such as JPY. Checkout converts fixed discounts at the cart rate and rounds
+  to the cart currency’s smallest unit. It never takes an item below zero,
   and the panel warns about each pack whose amount makes any product the offer covers free, at that product's lowest
   price.
 
 Changing the discount type clears the packs' values, since a percentage and an amount don't convert.
+If a larger pack gives a smaller discount per item, the panel warns before saving. Checkout still uses the
+highest quantity the customer reaches. Existing offers keep their pack values.
 
-Packs have no names. **Preselected pack** picks the pack product pages select when they open, and **Most popular
-pack** the one they mark Most popular. Each is optional.
+Give any pack a short label, including **Buy 1**. A label can be a name like **Team pack** or a note like
+**Most popular**. Leave it empty to skip the bubble. Labels allow up to 40 characters on one line and have no
+effect on the discount. **Preselected pack** sets the starting choice on themes that support preselection.
+Each is optional.
 
 ## How items count toward a pack
 
@@ -44,15 +53,15 @@ its excluded collections or is one of its excluded products. So an offer can cov
 
 **Applies to** has two boxes: **Included**, every product in its collections plus its products, and **Excluded**,
 which never get the discount, even in an included collection. Above them, the panel says how many products get the
-discount, and warns when exclusions leave none. An offer needs at least one collection or product to apply to. A collection or product deleted from the store drops
-out of the offer the next time it's saved. The Excludes lists appear with **Add exclusions**, or by themselves once an
+discount, and warns when exclusions leave none. An offer needs at least one collection or product to apply to. If Shopify can’t return a product or collection, review the selection
+before saving. Publish included and excluded collections to the Online Store for storefront display. The Excludes lists appear with **Add exclusions**, or by themselves once an
 offer excludes something.
 
 ## Preview
 
-Under the packs, the panel prices each pack for the offer's first product, or the first product in its first
-collection, at that product's lowest price, before tax and other discounts. Checkout takes a percentage off each item
-and rounds it down to the cent, so the preview does too: **Each** is the item's price less its saving, and the total is
+Below the product selection, the panel prices each pack for the offer's first eligible product, or the first product in its first
+collection, at that product's lowest price, before tax and other discounts. The preview rounds the percentage saving down to the
+currency’s smallest unit per item. **Each** is the item's price less its saving, and the total is
 that times the pack's count.
 
 The first row, **Buy 1** in grey, is the regular price. Each pack's saving is in a green badge, or a red one when the
@@ -66,6 +75,8 @@ pack makes the item free.
   product lists. Use a collection for a long product list.
 
 The panel won't save an offer that breaks a limit or a rule above, and marks what to fix.
+If saved settings cannot be read, reload them before editing. The panel blocks saving until they load. A failed
+coverage check or a scan that reaches 2,000 products disables automatic removal of overlapping products.
 
 ## Codes and other order discounts
 
@@ -78,7 +89,8 @@ has an order discount that saves at least as much on the product as the offer's 
 
 Checkout runs every active offer. Two offers that don't combine on the same product give the customer the bigger
 discount, but product pages show only the newest offer that covers it, so the price can change at checkout. The app
-finds these products by reading each offer's collections and products, up to 2,000 products. Offers whose dates never
+finds these products by reading each offer's collections and products, up to 2,000 products. If coverage is incomplete, review the
+selection manually. Automatic fixes require a complete scan. Offers whose dates never
 meet, such as a sale that starts when a regular offer ends, don't count as overlapping.
 
 - [The Offers page](app-home.md) has a banner when offers share products. Its dialog asks which offer keeps each set

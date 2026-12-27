@@ -1,5 +1,3 @@
-// The Trust signals page's rules, apart from drawing: which values are set, each row's badge, the one banner the page
-// shows, first-visit suggestions, reordering, and dates in the store's time zone. See docs/trust-signals-page.md.
 import {
   checkoutTrustSignalValues,
   runsAt,
@@ -10,10 +8,10 @@ import {
   valueNames,
   isTrustSignalValue
 } from "../../../shared/trustSignals"
+// The Trust signals page's rules, apart from drawing: which values are set, each row's badge, the one banner the page
+// shows, first-visit suggestions, reordering, and dates in the store's time zone. See docs/trust-signals-page.md.
+import { isRecord } from "../../../shared/valueGuards"
 import { isThemePlace, type ThemePlace, type ThemeStatus, themeShowsAny } from "./themeStatus"
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
 
 /** Whether each store value is set at all. A value that's set can still be missing for some shoppers. */
 export type ValuesSet = Record<TrustSignalValue, boolean>
@@ -147,13 +145,13 @@ export const suggestions: readonly Suggestion[] = [
   {
     key: "shipping",
     icon: "truck",
-    text: "Free shipping over {free_shipping_minimum}",
+    text: "Free shipping on orders of {free_shipping_minimum} or more",
     needs: "free_shipping_minimum"
   },
   {
     key: "returns",
     icon: "rotate-ccw",
-    text: "Free {return_days}-day returns",
+    text: "{return_days}-day returns",
     needs: "return_days"
   },
   { key: "secure", icon: "shield-check", text: "Secure checkout", needs: undefined },
@@ -192,9 +190,20 @@ export const blankSignal = (id: string): TrustSignal => ({
 export const fromSuggestions = (keys: readonly Suggestion["key"][], taken: readonly TrustSignal[]) =>
   suggestions
     .filter(({ key }) => keys.includes(key))
-    .reduce<TrustSignal[]>((made, { icon, text }) => {
+    .reduce<TrustSignal[]>((made, { icon, text, key }) => {
       const id = newSignalId([...taken, ...made])
-      return [...made, { ...blankSignal(id), icon, text, places: ["product", "cart"] }]
+      return [
+        ...made,
+        {
+          ...blankSignal(id),
+          kind: (
+            { shipping: "free-shipping", secure: "secure-checkout", returns: "returns", email: "custom" } as const
+          )[key],
+          icon,
+          text,
+          places: ["product", "cart"]
+        }
+      ]
     }, [])
 
 /** The list with one signal moved to a new position. */

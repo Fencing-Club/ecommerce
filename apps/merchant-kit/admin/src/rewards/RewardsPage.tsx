@@ -1,49 +1,43 @@
-import { useEffect, useState } from "preact/hooks"
-import type { GiftStock, RewardsSettings } from "../../../shared/rewards"
+import "./rewards.css"
+import { useEffect, useRef, useState } from "preact/hooks"
 import {
+  assertCurrentRewards,
+  StaleRewardsError,
   enableCheckoutRule,
-  fetchRewards,
-  FreeShippingChangedError,
-  type GiftProduct,
   type RewardsState,
-  saveFreeShipping,
+  savedRewardsOn,
   saveGifts,
-  saveRewardsSettings,
-  StoreLimitError,
   syncStorefrontRewards
 } from "../../../shared/rewardsAdmin"
-import { type ResultPeriod, rewardedOrdersMeta, type RewardResults } from "../../../shared/rewardsResults"
-import { foundFreeRates, freeShippingZones, ratesFingerprint } from "../../../shared/rewardsShipping"
+import { type GiftProduct } from "../../../shared/rewardsCatalog"
+import { type ResultPeriod, type RewardResults } from "../../../shared/rewardsResults"
+import { ratesFingerprint } from "../../../shared/rewardsShipping"
 import type { AdminApi } from "../adminApi"
+import { SaveBar } from "../SaveBar"
+import { SectionSwitcher } from "../SectionSwitcher"
 import { createFormat, type Format } from "./format"
-import { FreeShippingSection, shippingSettingsUrl, type TakeOver } from "./FreeShippingSection"
+import { shippingSettingsUrl } from "./FreeShippingSection"
 import { GiftDialog, type GiftTarget } from "./GiftDialog"
 import { GiftsSection, ids, tierName } from "./GiftsSection"
 import { currencyFieldId, OtherCurrenciesSection } from "./OtherCurrenciesSection"
+import { Overview, type View } from "./Overview"
 import { DiscountList, dismiss, isDismissed } from "./parts"
 import { ResultsSection } from "./ResultsSection"
-import {
-  fetchCustomerTags,
-  fetchOtherDiscounts,
-  loadGiftStock,
-  loadResults,
-  type OtherDiscounts,
-  saveGiftStock
-} from "./rewardsApi"
+import { fetchOtherDiscounts, loadResults, type OtherDiscounts } from "./rewardsApi"
 import {
   checkForm,
-  freeShippingForm,
-  freeShippingSettings,
-  giftSettings,
+  giftName,
   type Problem,
   type ProblemField,
   productGiftCount,
   type RewardsForm,
-  stockChanges,
+  type TakeOver,
+  scheduleState,
   toForm
 } from "./rewardsForm"
-import { Summary } from "./Summary"
-import { loadThemeShowsRewards, rewardsEmbedHandle } from "./themeRewards"
+import { sameDraft, saveRewardsDraft, type SaveError, readRewards } from "./rewardsSave"
+import { ShippingEditor } from "./ShippingEditor"
+import { type Placement, loadThemeShowsRewards, rewardsEmbedHandle } from "./themeRewards"
 import { TierRulesDialog } from "./TierRulesDialog"
 
 const saveBarId = "rewards-save-bar"
@@ -54,13 +48,10 @@ const blockingBanner = "blocking-discounts"
 
 type Loaded = {
   state: RewardsState
-  tags: string[]
   others: OtherDiscounts
   /** The rates as the page read them, so a save stops when they changed in the shipping settings since. */
   fingerprint: string
 }
-
-type SaveError = "failed" | "giftsFailed" | "freeShippingFailed" | "changed" | "discountLimit" | "deliveryLimit"
 
 const noOthers: OtherDiscounts = { blockingGifts: [], freeShipping: [] }
 
@@ -85,6 +76,7 @@ function fieldId(field: ProblemField) {
     "freeShipping.tags": "free-shipping-tags",
     "freeShipping.dates": "free-shipping-end-date",
     "gifts.tags": "gifts-tags",
+    "gifts.exclusionTags": "gifts-exclusion-tags",
     "gifts.collections": "gifts-collections",
     "gifts.dates": "gifts-end-date",
     "gifts.tiers": ids.addTier
@@ -101,90 +93,17 @@ function focusLater(id: string) {
   })
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-
-/**
- * What a save's banner says: a store limit or changed rates get their own; otherwise which part failed, when the
- * other part saved.
- */
-function saveResult(
-  shipping: { changed: boolean; error: unknown },
-  gifts: { changed: boolean; error: unknown }
-): SaveError | null {
-  const special = saveErrorOf(shipping.error) ?? saveErrorOf(gifts.error)
-  if (special) {
-    return special
-  }
-  if (shipping.error && gifts.error) {
-    return "failed"
-  }
-  if (shipping.error) {
-    return gifts.changed ? "freeShippingFailed" : "failed"
-  }
-  if (gifts.error) {
-    return shipping.changed ? "giftsFailed" : "failed"
-  }
-  return null
-}
-
-/** The stock after a save's changes: a count, or null for a gift no longer tracked. */
-function withChanges(stock: GiftStock, changes: Record<string, number | null>): GiftStock {
-  const next = new Map(stock)
-  for (const [id, count] of Object.entries(changes)) {
-    if (count === null) {
-      next.delete(id)
-    } else {
-      next.set(id, count)
-    }
-  }
-  return next
-}
-
-/** Whether a reward is on in the saved settings, so shoppers should see it. */
-const rewardOn = ({ freeShipping, gifts }: RewardsSettings) => freeShipping.on || (gifts.on && gifts.tiers.length > 0)
-
-/**
- * The first of the store's problems that applies, so the page shows one at a time. `themeShows` is undefined until the
- * page has read the live theme.
- */
-function storeProblemOf(state: RewardsState, copyFailed: boolean, themeShows: boolean | undefined) {
-  const { discount, validation } = state.checkout
-  if (rewardOn(state.settings) && themeShows === false) {
-    return "themeHidden"
-  }
-  if (copyFailed) {
-    return "copyFailed"
-  }
-  if (state.settings.gifts.on && state.settings.gifts.tiers.length > 0 && discount === null) {
-    return "discountMissing"
-  }
-  return validation && !validation.enabled ? "ruleOff" : null
-}
-
-function saveErrorOf(error: unknown): SaveError | null {
-  if (error instanceof FreeShippingChangedError) {
-    return "changed"
-  }
-  if (error instanceof StoreLimitError) {
-    return error.limit === "automaticDiscounts" ? "discountLimit" : "deliveryLimit"
-  }
-  return null
-}
-
 /** A grey bar where text will be, while the page loads. */
 const Bar = ({ size }: { size: "small" | "large" }) => (
   <s-box background="subdued" borderRadius="base" blockSize={size === "small" ? "12px" : "32px"} />
 )
 
-/** Whether the Worker marked the page as served to a shop that has had a rewarded order. */
-const servedWithResults = () => document.querySelector(`meta[name="${rewardedOrdersMeta}"]`) !== null
-
-/** The page's shape while it reads the store: Results when the shop has had rewarded orders, its two sections and the Summary. */
 function Skeleton({ format }: { format: Format }) {
   const { t } = format
   const section = (heading: string) => (
-    <s-section heading={heading}>
+    <s-section>
       <s-stack gap="base">
+        <s-heading>{heading}</s-heading>
         <Bar size="small" />
         <Bar size="large" />
         <Bar size="large" />
@@ -192,17 +111,17 @@ function Skeleton({ format }: { format: Format }) {
     </s-section>
   )
   return (
-    <s-page heading={t("rewards.heading")}>
-      <s-box accessibilityRole="status">
-        <s-text accessibilityVisibility="exclusive">{t("rewards.skeleton")}</s-text>
-      </s-box>
-      <s-stack gap="base">
-        {servedWithResults() && section(t("rewards.results.heading"))}
-        {section(t("rewards.freeShipping.heading"))}
-        {section(t("rewards.gifts.heading"))}
-      </s-stack>
-      <s-box slot="aside">{section(t("rewards.summary.heading"))}</s-box>
-    </s-page>
+    <main className="rw" aria-busy="true">
+      <h1>{t("rewards.heading")}</h1>
+      <output className="rw-sub">{t("rewards.skeleton")}</output>
+      <div className="rw-layout">
+        <div className="rw-column">
+          {section(t("rewards.home.byAmount"))}
+          {section(t("rewards.home.test"))}
+        </div>
+        {section(t("rewards.home.checks"))}
+      </div>
+    </main>
   )
 }
 
@@ -211,6 +130,14 @@ function Skeleton({ format }: { format: Format }) {
  * rules, and saves them together through the admin's save bar. Opening it, and each save, rebuilds the storefront copy.
  */
 export function RewardsPage({ api }: { api: AdminApi }) {
+  const [view, setView] = useState<View>("overview")
+  const [selected, select] = useState("")
+  const [refresh, refreshResults] = useState(0)
+  const [checking, setChecking] = useState(false)
+  const [unchecked, setUnchecked] = useState(false)
+  const [refreshFailed, setRefreshFailed] = useState(false)
+  const themeRequest = useRef(0)
+  const savedToast = useRef<string | undefined>(undefined)
   const [loaded, setLoaded] = useState<Loaded>()
   const [loadFailed, setLoadFailed] = useState(false)
   const [products, setProducts] = useState<Map<string, GiftProduct>>(new Map())
@@ -233,23 +160,39 @@ export function RewardsPage({ api }: { api: AdminApi }) {
   const [results, setResults] = useState<RewardResults | null>()
   const [resultsLoading, setResultsLoading] = useState(true)
   /** Whether the live theme shows Rewards, or undefined until the page has read it or when it couldn't. */
-  const [themeShows, setThemeShows] = useState<boolean>()
+  const [themeShows, setThemeShows] = useState<Placement | null>()
 
   /** Reads the live theme again, once a reward is on, for the theme banner. */
-  const checkTheme = (settings: RewardsSettings) => {
-    if (rewardOn(settings)) {
-      loadThemeShowsRewards(api.query).then(setThemeShows, () => setThemeShows(undefined))
+  const checkTheme = (current: RewardsState) => {
+    const id = ++themeRequest.current
+    setThemeShows(undefined)
+    if (savedRewardsOn(current)) {
+      const complete = (result: Placement | null) => {
+        if (id === themeRequest.current) {
+          setThemeShows(result)
+        }
+      }
+      loadThemeShowsRewards(api.query).then(complete, () => complete(null))
     }
   }
 
   useEffect(() => {
+    if (view !== "results") {
+      return
+    }
     const controller = new AbortController()
+    setResults(undefined)
     setResultsLoading(true)
-    loadResults(api, period, controller.signal)
-      .then(setResults, () => !controller.signal.aborted && setResults(null))
-      .finally(() => !controller.signal.aborted && setResultsLoading(false))
+    const read = async () => {
+      const next = await loadResults(api, period, controller.signal).catch(() => null)
+      if (!controller.signal.aborted) {
+        setResults(next)
+        setResultsLoading(false)
+      }
+    }
+    void read()
     return () => controller.abort()
-  }, [api, period])
+  }, [api, period, refresh, view])
 
   const sync = (state: RewardsState) => {
     setCopyFailed(false)
@@ -262,40 +205,42 @@ export function RewardsPage({ api }: { api: AdminApi }) {
       timeZone: state.shop.timeZone,
       otherCurrencies: state.shop.otherCurrencies,
       collections: state.collections,
-      stock: state.stock
+      stock: state.stock,
+      model: state.model,
+      shippingBlocked: state.shippingBlocked
     })
     setLoaded((current) => ({
       state,
-      tags: current?.tags ?? [],
       others: current?.others ?? noOthers,
       fingerprint: ratesFingerprint(state.zones, state.settings.freeShipping.rateIds)
     }))
-    setProducts(new Map(state.products))
+    setProducts((current) => (keep.gifts ? new Map([...current, ...state.products]) : new Map(state.products)))
     setSaved(fresh)
     setForm({ ...fresh, ...keep })
   }
 
-  /** Reads the store, with the custom gifts' stock from the Worker. */
-  const readRewards = () => fetchRewards(api.query, () => loadGiftStock(api))
-
   const load = async () => {
     setLoadFailed(false)
+    setRefreshFailed(false)
+    setChecking(true)
     api.loading(true)
     try {
-      const [state, tags, others] = await Promise.all([
-        readRewards(),
-        fetchCustomerTags(api.query).catch(() => []),
-        fetchOtherDiscounts(api.query).catch(() => noOthers)
-      ])
+      const [state, others] = await Promise.all([readRewards(api), fetchOtherDiscounts(api.query).catch(() => null)])
       show(state)
-      setLoaded((current) => current && { ...current, tags, others })
-      setBlockingDismissed(isDismissed(blockingBanner, others.blockingGifts))
+      setUnchecked(!others)
+      setLoaded((current) => current && { ...current, others: others ?? noOthers })
+      setBlockingDismissed(isDismissed(blockingBanner, others?.blockingGifts ?? []))
       setTakeOver(null)
+      setSaveError(null)
+      setTried(false)
+      refreshResults((value) => value + 1)
       sync(state)
-      checkTheme(state.settings)
+      checkTheme(state)
     } catch {
       setLoadFailed(true)
+      setRefreshFailed(true)
     } finally {
+      setChecking(false)
       api.loading(false)
     }
   }
@@ -306,10 +251,13 @@ export function RewardsPage({ api }: { api: AdminApi }) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const dirty = Boolean(form && saved && (!same(form, saved) || takeOver !== null))
+  const dirty = Boolean(form && saved && (!sameDraft(form, saved) || takeOver !== null))
 
   useEffect(() => {
-    void (dirty ? api.saveBar.show(saveBarId) : api.saveBar.hide(saveBarId))
+    if (dirty && savedToast.current) {
+      api.toast.hide?.(savedToast.current)
+      savedToast.current = undefined
+    }
   }, [dirty, api])
 
   const timeZone = loaded?.state.shop.timeZone ?? "UTC"
@@ -331,7 +279,7 @@ export function RewardsPage({ api }: { api: AdminApi }) {
     )
   }
 
-  const { state, tags, others } = loaded
+  const { state, others } = loaded
   const sources = { timeZone, otherCurrencies: state.shop.otherCurrencies }
   const problems: Problem[] = tried ? checkForm(form, saved, sources) : []
   /** A problem's message, naming the lower tier's amount when a currency's amount isn't more than it. */
@@ -343,15 +291,45 @@ export function RewardsPage({ api }: { api: AdminApi }) {
         })
       : t(`rewards.checks.${message}`)
   const errors: Record<string, string | undefined> = Object.fromEntries(
-    problems.map((problem) => [problem.field, problemMessage(problem)])
+    problems.map((problem) => [
+      problem.field,
+      problem.message === "uniqueAmount" ? t("rewards.checks.amountUsed") : problemMessage(problem)
+    ])
   )
   const problemText = (problem: Problem) => {
     const message = problemMessage(problem)
     const tier = problem.tierId && form.gifts.tiers.find((each) => each.id === problem.tierId)
-    return tier ? t("rewards.checks.inTier", { tier: tierName(tier, format), problem: message }) : message
+    if (!tier) {
+      return message
+    }
+    const first = tier.gifts[0]
+    const label = problem.message === "uniqueAmount" && first ? giftName(first, products) : tierName(tier, format)
+    return t("rewards.checks.inTier", { tier: label, problem: message })
   }
 
+  const busy = saving || checking || fixing
+  const hasCurrencies = state.shop.otherCurrencies.length > 0 && form.gifts.tiers.length > 0
+  const active = view === "currencies" && !hasCurrencies ? "gifts" : view
+  const open = (next: View, id?: string) => {
+    setView(next)
+    if (id) {
+      focusLater(id)
+    } else {
+      window.scrollTo({ top: 0 })
+    }
+  }
+  const review = (field: ProblemField) => {
+    if (field.startsWith("currency.")) {
+      select(field.split(".")[1])
+      open("currencies", fieldId(field))
+      return
+    }
+    open(field.startsWith("freeShipping.") ? "shipping" : "gifts", fieldId(field))
+  }
   const save = async () => {
+    if (busy || !dirty || saveError === "stale") {
+      return
+    }
     setTried(true)
     if (checkForm(form, saved, sources).length > 0) {
       focusLater(problemsId)
@@ -360,65 +338,33 @@ export function RewardsPage({ api }: { api: AdminApi }) {
     setSaving(true)
     setSaveError(null)
     api.loading(true)
-    const shippingChanged = !same(form.freeShipping, saved.freeShipping) || takeOver !== null
-    const giftsChanged = !same(form.gifts, saved.gifts)
-    let settings: RewardsSettings = state.settings
-    let shippingError: unknown = null
-    let giftsError: unknown = null
-    if (shippingChanged) {
-      try {
-        const freeShipping = await saveFreeShipping(api.query, state, {
-          settings: freeShippingSettings(form.freeShipping, timeZone, state.settings.freeShipping.rateIds),
-          form: freeShippingForm(form.freeShipping),
-          takeOver: takeOver?.found.rateIds,
-          turnOff: takeOver?.turnOff,
-          fingerprint: loaded.fingerprint
-        })
-        settings = { ...settings, freeShipping }
-      } catch (error) {
-        shippingError = error
-      }
-    }
-    if (giftsChanged) {
-      const gifts = giftSettings(form.gifts, timeZone)
-      const changes = stockChanges(form.gifts, saved.gifts)
-      try {
-        // The Worker keeps the stock, so it's set first: checkout then leaves out a gift staff set to 0.
-        await saveGiftStock(api, changes)
-        await saveGifts(api.query, { ...state, products, stock: withChanges(state.stock, changes) }, gifts)
-        settings = { ...settings, gifts }
-      } catch (error) {
-        giftsError = error
-      }
-    }
     try {
-      if (settings !== state.settings) {
-        await saveRewardsSettings(api.query, state.shop.id, settings)
-      }
-      const next = await readRewards()
-      const changed = shippingError instanceof FreeShippingChangedError
-      show(next, {
-        ...(shippingError && !changed ? { freeShipping: form.freeShipping } : {}),
-        ...(giftsError ? { gifts: form.gifts } : {})
+      const result = await saveRewardsDraft({
+        api,
+        state,
+        form,
+        saved,
+        products,
+        takeOver,
+        fingerprint: loaded.fingerprint
       })
-      sync(next)
-      if (!shippingError || changed) {
-        setTakeOver(null)
+      if (result.next) {
+        show(result.next, result.keep)
+        sync(result.next)
+        if (!result.keep.freeShipping) {
+          setTakeOver(null)
+        }
+        checkTheme(result.next)
       }
-      const failed = saveResult(
-        { changed: shippingChanged, error: shippingError },
-        { changed: giftsChanged, error: giftsError }
-      )
-      setSaveError(failed)
-      if (failed) {
+      setSaveError(result.error)
+      if (result.error) {
         focusLater(saveErrorId)
       } else {
         setTried(false)
-        api.toast.show(t("rewards.saved"))
+        savedToast.current = api.toast.show(t("rewards.saved"))
       }
-      checkTheme(next.settings)
-    } catch {
-      setSaveError("failed")
+    } catch (error) {
+      setSaveError(error instanceof StaleRewardsError ? "stale" : "failed")
       focusLater(saveErrorId)
     } finally {
       setSaving(false)
@@ -430,6 +376,9 @@ export function RewardsPage({ api }: { api: AdminApi }) {
     setForm(saved)
     setTakeOver(null)
     setTried(false)
+    if (saveError === "stale") {
+      void load()
+    }
     setSaveError(null)
   }
 
@@ -438,8 +387,9 @@ export function RewardsPage({ api }: { api: AdminApi }) {
     setFixing(true)
     api.loading(true)
     try {
+      await assertCurrentRewards(api.query, state)
       await action()
-      const next = await readRewards()
+      const next = await readRewards(api)
       show(next, dirty ? { freeShipping: form.freeShipping, gifts: form.gifts } : {})
       sync(next)
     } catch {
@@ -451,15 +401,13 @@ export function RewardsPage({ api }: { api: AdminApi }) {
   }
 
   const { validation } = state.checkout
-  const storeProblem = storeProblemOf(state, copyFailed, themeShows)
+  const enabled = state.settings.gifts.on && state.settings.gifts.tiers.length > 0
+  const missing =
+    enabled &&
+    (!state.checkout.discount ||
+      !validation ||
+      (state.checkout.discount.status === "EXPIRED" && scheduleState(state.settings.gifts) !== "ended"))
   const embedLink = `shopify://admin/themes/current/editor?context=apps&activateAppId=${api.appId}/${rewardsEmbedHandle}`
-  // Results show once the shop has had a rewarded order, which the Worker also marks on the page it serves.
-  const showResults = results ? results.rewarded : results === undefined && servedWithResults()
-  // App Bridge reads the save bar's primary button and its busy state from these plain attributes.
-  const saveButton = { variant: "primary", loading: saving ? "" : undefined }
-  const rateIds = state.settings.freeShipping.rateIds
-  const rateDeleted =
-    state.settings.freeShipping.on && rateIds.length > 0 && freeShippingZones(state.zones, rateIds).length === 0
   const dialogTier = dialog ? form.gifts.tiers.find((tier) => tier.id === dialog.tierId) : undefined
   const rulesTier = form.gifts.tiers.find((tier) => tier.id === rulesTierId) ?? null
   const updateTier = (next: RewardsForm["gifts"]["tiers"][number]) =>
@@ -481,56 +429,102 @@ export function RewardsPage({ api }: { api: AdminApi }) {
   }
 
   return (
-    <s-page heading={t("rewards.heading")}>
-      <ui-save-bar id={saveBarId}>
-        <button {...saveButton} onClick={() => void save()}>
-          {t("rewards.save")}
-        </button>
-        <button disabled={saving} onClick={discard}>
-          {t("rewards.discard")}
-        </button>
-      </ui-save-bar>
+    <main className="rw">
+      <SaveBar
+        id={saveBarId}
+        api={api}
+        dirty={dirty}
+        saving={saving}
+        disabled={busy || saveError === "stale"}
+        onSave={() => void save()}
+        onDiscard={discard}
+      />
 
-      <s-stack gap="base">
-        {saveErrorText && (
-          <s-banner
-            id={saveErrorId}
-            tone={saveError === "changed" ? "warning" : "critical"}
-            heading={saveErrorText.heading}
-          >
-            {saveErrorText.body}
-            {saveError === "discountLimit" && (
-              <s-button slot="secondary-actions" href="shopify://admin/discounts">
-                {t("rewards.errors.discountLimit.action")}
-              </s-button>
-            )}
-            {saveError === "deliveryLimit" && (
-              <s-button slot="secondary-actions" href={shippingSettingsUrl}>
-                {t("rewards.errors.deliveryLimit.action")}
-              </s-button>
-            )}
+      <div className="rw-row">
+        <h1 className="rw-grow">{t("rewards.heading")}</h1>
+        {dirty && <s-badge>{t("rewards.home.draft")}</s-badge>}
+        <s-button icon="refresh" loading={checking} disabled={dirty || busy} onClick={() => void load()}>
+          {t("rewards.home.refresh")}
+        </s-button>
+      </div>
+      <div className="rw-nav">
+        <SectionSwitcher<View>
+          label={t("rewards.heading")}
+          selected={active}
+          selectedLabel={(section) => t("rewards.home.selected", { section })}
+          disabled={busy}
+          options={(["overview", "gifts", "shipping", "currencies", "results"] as const)
+            .filter((name) => name !== "currencies" || hasCurrencies)
+            .map((id) => ({ id, label: t("rewards.home." + id) }))}
+          onSelect={(name) => open(name)}
+        />
+      </div>
+      <div className="rw-column" inert={busy} aria-busy={busy}>
+        {refreshFailed && <s-banner tone="warning" heading={t("rewards.home.refreshFailed")} />}
+        {unchecked && (
+          <s-banner tone="warning" heading={t("rewards.home.unchecked")}>
+            {t("rewards.home.permissions")}
           </s-banner>
+        )}
+        {saveErrorText && (
+          <div tabIndex={-1} id={saveErrorId}>
+            <s-banner tone={saveError === "changed" ? "warning" : "critical"} heading={saveErrorText.heading}>
+              {saveErrorText.body}
+              {saveError === "discountLimit" && (
+                <s-button slot="secondary-actions" href="shopify://admin/discounts">
+                  {t("rewards.errors.discountLimit.action")}
+                </s-button>
+              )}
+              {saveError === "deliveryLimit" && (
+                <s-button slot="secondary-actions" href={shippingSettingsUrl}>
+                  {t("rewards.errors.deliveryLimit.action")}
+                </s-button>
+              )}
+            </s-banner>
+          </div>
         )}
         {problems.length > 0 && (
-          <s-banner id={problemsId} tone="critical" heading={t("rewards.checks.heading", { count: problems.length })}>
-            <s-unordered-list>
-              {problems.map((problem) => (
-                <s-list-item key={`${problem.field}-${problem.message}`}>
-                  <s-link onClick={() => focusLater(fieldId(problem.field))}>{problemText(problem)}</s-link>
-                </s-list-item>
-              ))}
-            </s-unordered-list>
-          </s-banner>
+          <div id={problemsId} tabIndex={-1}>
+            <s-banner tone="critical" heading={t("rewards.checks.heading", { count: problems.length })}>
+              <s-unordered-list>
+                {problems.map((problem) => (
+                  <s-list-item key={`${problem.field}-${problem.message}`}>
+                    <s-link onClick={() => review(problem.field)}>{problemText(problem)}</s-link>
+                  </s-list-item>
+                ))}
+              </s-unordered-list>
+            </s-banner>
+          </div>
         )}
-        {storeProblem === "themeHidden" && (
-          <s-banner tone="warning" heading={t("rewards.banners.themeHidden.heading")}>
-            {t("rewards.banners.themeHidden.body")}
-            <s-button slot="secondary-actions" href={embedLink}>
-              {t("rewards.banners.themeHidden.action")}
+        {enabled && validation && !validation.enabled && (
+          <s-banner tone="warning" heading={t("rewards.banners.ruleOff.heading")}>
+            {t("rewards.banners.ruleOff.body")}
+            <s-button
+              slot="secondary-actions"
+              loading={fixing}
+              disabled={dirty}
+              onClick={() => void fix(() => enableCheckoutRule(api.query, validation))}
+            >
+              {t("rewards.banners.ruleOff.action")}
             </s-button>
           </s-banner>
         )}
-        {storeProblem === "copyFailed" && (
+        {savedRewardsOn(state) &&
+          themeShows &&
+          (!themeShows.bar || (state.settings.gifts.on && !themeShows.choice)) && (
+            <s-banner tone="warning" heading={t("rewards.banners.themeHidden.heading")}>
+              {t("rewards.banners.themeHidden.body")}
+              <s-button slot="secondary-actions" href="shopify://admin/themes/current/editor?template=cart">
+                {t("rewards.banners.themeHidden.cart")}
+              </s-button>
+              {!themeShows.embed && (
+                <s-button slot="secondary-actions" href={embedLink}>
+                  {t("rewards.banners.themeHidden.action")}
+                </s-button>
+              )}
+            </s-banner>
+          )}
+        {copyFailed && (
           <s-banner tone="warning" heading={t("rewards.banners.copyFailed.heading")}>
             {t("rewards.banners.copyFailed.body")}
             <s-button slot="secondary-actions" onClick={() => sync(state)}>
@@ -538,99 +532,106 @@ export function RewardsPage({ api }: { api: AdminApi }) {
             </s-button>
           </s-banner>
         )}
-        {storeProblem === "discountMissing" && (
+        {missing && (
           <s-banner tone="critical" heading={t("rewards.banners.discountMissing.heading")}>
             {t("rewards.banners.discountMissing.body")}
             <s-button
               slot="secondary-actions"
               loading={fixing}
+              disabled={dirty}
               onClick={() => void fix(() => saveGifts(api.query, state, state.settings.gifts))}
             >
               {t("rewards.banners.discountMissing.action")}
             </s-button>
           </s-banner>
         )}
-        {storeProblem === "ruleOff" && validation && (
-          <s-banner tone="warning" heading={t("rewards.banners.ruleOff.heading")}>
-            {t("rewards.banners.ruleOff.body")}
-            <s-button
-              slot="secondary-actions"
-              loading={fixing}
-              onClick={() => void fix(() => enableCheckoutRule(api.query, validation))}
+        {form.gifts.on &&
+          form.gifts.tiers.some((tier) => tier.gifts.some((gift) => gift.type === "product" && gift.on)) &&
+          others.blockingGifts.length > 0 &&
+          !blockingDismissed && (
+            <s-banner
+              tone="warning"
+              dismissible
+              onDismiss={() => {
+                dismiss(blockingBanner, others.blockingGifts)
+                setBlockingDismissed(true)
+              }}
+              heading={t("rewards.banners.blocking.heading", { count: others.blockingGifts.length })}
             >
-              {t("rewards.banners.ruleOff.action")}
-            </s-button>
-          </s-banner>
-        )}
-        {form.gifts.on && others.blockingGifts.length > 0 && !blockingDismissed && (
-          <s-banner
-            tone="warning"
-            dismissible
-            onDismiss={() => {
-              dismiss(blockingBanner, others.blockingGifts)
-              setBlockingDismissed(true)
-            }}
-            heading={t("rewards.banners.blocking.heading", { count: others.blockingGifts.length })}
-          >
-            {t("rewards.banners.blocking.before")}{" "}
-            <DiscountList discounts={others.blockingGifts} join="disjunction" format={format} />{" "}
-            {t("rewards.banners.blocking.after")}
-          </s-banner>
-        )}
+              {t("rewards.banners.blocking.before")}{" "}
+              <DiscountList discounts={others.blockingGifts} join="disjunction" format={format} />{" "}
+              {t("rewards.banners.blocking.after")}
+            </s-banner>
+          )}
 
-        {showResults && (
-          <ResultsSection
-            results={results ?? undefined}
-            period={period}
-            onPeriod={setPeriod}
-            loading={resultsLoading}
+        {active === "overview" && (
+          <Overview
+            state={state}
+            form={form}
+            products={products}
             format={format}
+            dirty={dirty}
+            theme={themeShows}
+            open={open}
           />
         )}
-        <FreeShippingSection
-          field={form.freeShipping}
-          onChange={(freeShipping) => setForm({ ...form, freeShipping })}
-          zones={state.zones}
-          rateIds={rateIds}
-          found={foundFreeRates(state.zones, rateIds)}
-          takeOver={takeOver}
-          onTakeOver={setTakeOver}
-          rateDeleted={rateDeleted}
-          otherDiscounts={others.freeShipping}
-          errors={errors}
-          storeTags={tags}
-          timeZone={timeZone}
-          format={format}
-        />
-        <GiftsSection
-          field={form.gifts}
-          onChange={(gifts) => setForm({ ...form, gifts })}
-          products={products}
-          errors={errors}
-          storeTags={tags}
-          timeZone={timeZone}
-          format={format}
-          onAddGift={(tierId) => {
-            setOpener(ids.addGift(tierId))
-            setDialog({ tierId, gift: null })
-          }}
-          onEditGift={(tierId, giftId) => {
-            setOpener(ids.giftActions(giftId))
-            setDialog({
-              tierId,
-              gift:
-                form.gifts.tiers.find((tier) => tier.id === tierId)?.gifts.find((gift) => gift.id === giftId) ?? null
-            })
-          }}
-          onEditTierRules={(tierId, from) => {
-            setOpener(from)
-            setRulesTierId(tierId)
-          }}
-          onBrowseCollections={browseCollections}
-          focus={focusLater}
-        />
-        {state.shop.otherCurrencies.length > 0 && form.gifts.on && form.gifts.tiers.length > 0 && (
+        {active === "results" &&
+          (results === null ? (
+            <s-banner tone="warning" heading={t("rewards.home.resultsError")}>
+              <s-button slot="secondary-actions" onClick={() => refreshResults((i) => i + 1)}>
+                {t("rewards.tryAgain")}
+              </s-button>
+            </s-banner>
+          ) : (
+            <div className="rw-layout">
+              <ResultsSection
+                results={results ?? undefined}
+                period={period}
+                onPeriod={setPeriod}
+                loading={resultsLoading}
+                format={format}
+              />
+              <section className="rw-panel">
+                <h2>{t("rewards.home.about")}</h2>
+                <p>{t("rewards.home.salesHint")}</p>
+                <p>{t("rewards.home.costHint")}</p>
+              </section>
+            </div>
+          ))}
+        {active === "gifts" && (
+          <GiftsSection
+            field={form.gifts}
+            savedTags={saved.gifts.oncePerCustomer ? saved.gifts.exclusionTags : []}
+            onChange={(gifts) => setForm({ ...form, gifts })}
+            products={products}
+            errors={errors}
+            timeZone={timeZone}
+            format={format}
+            onAddGift={(tierId) => {
+              setOpener(ids.addGift(tierId))
+              setDialog({ tierId, gift: null })
+            }}
+            onEditGift={(tierId, giftId, from) => {
+              setOpener(from)
+              setDialog({
+                tierId,
+                gift:
+                  form.gifts.tiers.find((tier) => tier.id === tierId)?.gifts.find((gift) => gift.id === giftId) ?? null
+              })
+            }}
+            onEditTierRules={(tierId, from) => {
+              setOpener(from)
+              setRulesTierId(tierId)
+            }}
+            onBrowseCollections={browseCollections}
+            focus={focusLater}
+          />
+        )}
+        {active === "currencies" && (
           <OtherCurrenciesSection
+            products={products}
+            selected={selected}
+            select={select}
             tiers={form.gifts.tiers}
             currencies={state.shop.otherCurrencies}
             storeCurrency={state.shop.currency}
@@ -639,21 +640,25 @@ export function RewardsPage({ api }: { api: AdminApi }) {
             format={format}
           />
         )}
-      </s-stack>
-
-      <s-box slot="aside">
-        <Summary
-          form={form}
-          products={products}
-          zones={state.zones}
-          rateIds={rateIds}
-          currency={state.shop.currency}
-          otherCurrencies={state.shop.otherCurrencies}
-          timeZone={timeZone}
-          format={format}
-        />
-      </s-box>
-
+        {active === "shipping" && (
+          <ShippingEditor
+            api={api}
+            state={state}
+            form={form}
+            products={products}
+            format={format}
+            dirty={dirty}
+            busy={busy}
+            reload={load}
+            fix={fix}
+            takeOver={takeOver}
+            onTakeOver={setTakeOver}
+            errors={errors}
+            otherDiscounts={others.freeShipping}
+            onChange={(freeShipping) => setForm({ ...form, freeShipping })}
+          />
+        )}
+      </div>
       <GiftDialog
         api={api}
         target={dialog}
@@ -687,7 +692,7 @@ export function RewardsPage({ api }: { api: AdminApi }) {
           })
           setOpener(null)
           setDialog(null)
-          focusLater(ids.giftActions(gift.id))
+          focusLater(dialog.gift && opener ? opener : ids.giftActions(gift.id))
         }}
         onRemove={(gift) => {
           if (!dialog) {
@@ -720,7 +725,6 @@ export function RewardsPage({ api }: { api: AdminApi }) {
       <TierRulesDialog
         tier={rulesTier}
         tierName={rulesTier ? tierName(rulesTier, format) : ""}
-        storeTags={tags}
         timeZone={timeZone}
         onSave={(rules) => {
           if (!rulesTier) {
@@ -741,6 +745,6 @@ export function RewardsPage({ api }: { api: AdminApi }) {
         }}
         format={format}
       />
-    </s-page>
+    </main>
   )
 }

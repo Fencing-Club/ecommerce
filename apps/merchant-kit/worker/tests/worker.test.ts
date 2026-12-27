@@ -7,6 +7,7 @@ import {
   adminFiles,
   clientId,
   eventMessage,
+  suiteSource,
   fakeRateLimit,
   hour,
   memoryChecks,
@@ -26,7 +27,13 @@ const idToken = (claims: Record<string, unknown> = {}, signingSecret = secret) =
  * The live storefront's pages, as a visitor fetches them. A store behind a password sends each to /password, and
  * `busy` counts the requests Shopify answers with 429 before it answers again.
  */
-type Storefront = { password: boolean; home: string; product: string; busy: number }
+type Storefront = {
+  password: boolean
+  home: string
+  product: string
+  busy: number
+  catalog?: { handle: string; published_at?: null }[]
+}
 
 function storefrontPage(storefront: Storefront, url: string) {
   const { pathname } = new URL(url)
@@ -45,14 +52,22 @@ function storefrontPage(storefront: Storefront, url: string) {
     return served(storefront.home, url)
   }
   if (pathname === "/products.json") {
-    return served(JSON.stringify({ products: [{ handle: "mask" }] }), url)
+    return served(JSON.stringify({ products: storefront.catalog ?? [{ handle: "mask" }] }), url)
   }
   return pathname === "/products/mask" ? served(storefront.product, url) : served("", url, 404)
 }
 
+const publicStore = {
+  "@context": "https://schema.org",
+  "@type": "OnlineStore",
+  "@id": `https://${shop}/#organization`,
+  name: "Shop"
+}
 const embedScript =
   '<script>Shopify.theme = {"name":"Dawn","role":"main"};</script>' +
-  '<script type="application/ld+json" id="merchant-kit-structured-data">{"@type":"OnlineStore","name":"Shop"}</script>'
+  '<script type="application/ld+json" id="store-schema-publisher" data-store-schema="store-facts-v1">' +
+  JSON.stringify(publicStore) +
+  "</script>"
 
 const orderId = "gid://shopify/Order/8438"
 
@@ -104,13 +119,17 @@ function fakeShopify() {
     accessTokens: new Set<string>(),
     refreshTokens: new Set<string>(),
     issued: 0,
+    staffScopes: "write_discounts",
+    accountOwner: false,
     tokenRequests: [] as string[],
     discountTitle: "Small parts",
     storefrontCopy: undefined as unknown,
     storeFacts: undefined as unknown,
     storefront: { password: false, home: embedScript, product: "", busy: 0 } as Storefront,
     rewardsSettings: rewardsSettings(true) as unknown,
-    orderAttributes: [{ key: "Free gift at $175", value: "Club Socks" }],
+    settingsUpdated: "2026-11-01T00:00:00Z",
+    packingTags: new Set<string>(),
+    orderAttributes: [{ key: "mk_rewards:t1", value: "g1" }],
     orderLines: [
       { title: "Novus Men's Fencing Jacket", variant: { id: "gid://shopify/ProductVariant/1" } }
     ] as OrderLine[],
@@ -122,6 +141,7 @@ function fakeShopify() {
     rewardsCopy: undefined as unknown,
     /** The Rewards checkout rule's settings, once the store has the rule. */
     validationConfig: undefined as unknown,
+    shippingSave: null as unknown,
     freeRateActive: true,
     freeRateMinimum: "375.00"
   }
@@ -171,9 +191,10 @@ function fakeShopify() {
               zone: {
                 id: "gid://shopify/DeliveryZone/1",
                 name: "United States",
-                countries: [{ code: { countryCode: "US", restOfWorld: false } }]
+                countries: [{ code: { countryCode: "US", restOfWorld: false }, provinces: [] }]
               },
               methodDefinitions: {
+                pageInfo: { hasNextPage: false, endCursor: null },
                 nodes: [
                   {
                     id: freeRateId,
@@ -207,6 +228,13 @@ function fakeShopify() {
       state.tokenRequests.push(params.get("grant_type") ?? "")
       const known = params.get("client_id") === clientId && params.get("client_secret") === secret
       if (known && params.get("grant_type") === "urn:ietf:params:oauth:grant-type:token-exchange") {
+        if (params.get("requested_token_type") === "urn:shopify:params:oauth:token-type:online-access-token") {
+          return Response.json({
+            access_token: "online",
+            associated_user: { account_owner: state.accountOwner },
+            associated_user_scope: state.staffScopes
+          })
+        }
         return issue()
       }
       if (
@@ -223,6 +251,9 @@ function fakeShopify() {
         return new Response(null, { status: 401 })
       }
       const { query, variables } = JSON.parse(String(init?.body))
+      if (query.includes("query InstalledApp")) {
+        return Response.json({ data: { currentAppInstallation: { id: "installed" } } })
+      }
       if (query.includes("query BundleDiscounts")) {
         return Response.json({
           data: { discountNodes: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [discountNode()] } }
@@ -235,6 +266,12 @@ function fakeShopify() {
       if (query.includes("mutation SetBundleOffers")) {
         state.storefrontCopy = JSON.parse(variables.metafields[0].value)
         return Response.json({ data: { metafieldsSet: { userErrors: [] } } })
+      }
+      if (query.includes("query CheckZone")) {
+        return Response.json({ data: { shop: { ianaTimezone: "America/Los_Angeles" } } })
+      }
+      if (query.includes("query ShippingModel")) {
+        return Response.json({ data: { shop: { features: { marketDrivenShipping: false } } } })
       }
       if (query.includes("query StoreFactsSources")) {
         return Response.json({
@@ -265,8 +302,13 @@ function fakeShopify() {
         }
         return Response.json({
           data: {
-            shop: { currencyCode: "USD", rewardsSettings: { jsonValue: state.rewardsSettings } },
+            shop: {
+              currencyCode: "USD",
+              rewardsSettings: { updatedAt: state.settingsUpdated, jsonValue: state.rewardsSettings }
+            },
             order: {
+              createdAt: "2026-12-01T00:00:00Z",
+              cancelledAt: null,
               presentmentCurrencyCode: "USD",
               merchantEditable: state.uneditableReasons.length === 0,
               merchantEditableErrors: state.uneditableReasons,
@@ -279,8 +321,11 @@ function fakeShopify() {
       if (query.includes("query RewardsGiftStockOrder") && variables.id === orderId) {
         return Response.json({
           data: {
-            shop: { currencyCode: "USD", rewardsSettings: { jsonValue: state.rewardsSettings } },
-            order: { customAttributes: state.orderAttributes }
+            shop: {
+              currencyCode: "USD",
+              rewardsSettings: { updatedAt: state.settingsUpdated, jsonValue: state.rewardsSettings }
+            },
+            order: { createdAt: "2026-12-01T00:00:00Z", customAttributes: state.orderAttributes }
           }
         })
       }
@@ -288,7 +333,10 @@ function fakeShopify() {
         const none = { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } }
         return Response.json({
           data: {
-            shop: { currencyCode: "USD", rewardsSettings: { jsonValue: state.rewardsSettings } },
+            shop: {
+              currencyCode: "USD",
+              rewardsSettings: { updatedAt: state.settingsUpdated, jsonValue: state.rewardsSettings }
+            },
             order: {
               createdAt: "2026-12-01T00:00:00Z",
               cancelledAt: null,
@@ -299,11 +347,17 @@ function fakeShopify() {
               totalWeight: "0",
               customAttributes: state.orderAttributes,
               shippingAddress: null,
-              shippingLines: { nodes: [] },
+              shippingLines: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] },
               lineItems: none
             }
           }
         })
+      }
+      if (query.includes("mutation RewardsPackingReview")) {
+        for (const tag of variables.tags) {
+          state.packingTags.add(tag)
+        }
+        return Response.json({ data: { tagsAdd: { userErrors: [] } } })
       }
       if (query.includes("mutation BeginGiftEdit") && variables.id === orderId) {
         state.staged = []
@@ -328,6 +382,7 @@ function fakeShopify() {
               currencyCode: "USD",
               ianaTimezone: "America/Los_Angeles",
               enabledPresentmentCurrencies: ["USD"],
+              shippingSave: json(state.shippingSave),
               settings: json(state.rewardsSettings),
               copy: json(state.rewardsCopy)
             },
@@ -375,7 +430,11 @@ function fakeShopify() {
         return Response.json({ data: { validationUpdate: { userErrors: [] } } })
       }
       if (query.includes("mutation RewardsMetafieldsSet")) {
-        state.rewardsCopy = JSON.parse(variables.metafields[0].value)
+        if (variables.metafields[0].key === "rewards-shipping-save") {
+          state.shippingSave = JSON.parse(variables.metafields[0].value)
+        } else {
+          state.rewardsCopy = JSON.parse(variables.metafields[0].value)
+        }
         return Response.json({ data: { metafieldsSet: { userErrors: [] } } })
       }
     }
@@ -394,8 +453,10 @@ beforeEach(async () => {
     SIGNUP_LIMIT: fakeRateLimit(),
     CHECKS: memoryChecks(),
     SHOPIFY_CLIENT_ID: clientId,
+    SHOPIFY_EVENT_SOURCE: suiteSource,
     SHOPIFY_CLIENT_SECRET: secret,
     RESEND_API_KEY: "resend-key",
+    SERVICE_ORIGIN: "https://worker.example.test",
     DEFAULT_SENDER: "noreply@mail.app.test",
     GOOGLE_CLIENT_ID: "google-client",
     GOOGLE_CLIENT_SECRET: "google-secret",
@@ -445,6 +506,7 @@ describe("connecting a shop", () => {
 
   it("connects the shop again from any admin page once Shopify stops taking its refresh token", async () => {
     await connect(idToken())
+    shopify.state.accountOwner = true
     shopify.state.refreshTokens.clear()
     vi.useFakeTimers({ now: Date.now() + 2 * hour, toFake: ["Date"] })
     await event("discounts/update")
@@ -457,6 +519,7 @@ describe("connecting a shop", () => {
     expect(shopify.state.tokenRequests).toEqual([
       "urn:ietf:params:oauth:grant-type:token-exchange",
       "refresh_token",
+      "urn:ietf:params:oauth:grant-type:token-exchange",
       "urn:ietf:params:oauth:grant-type:token-exchange"
     ])
   })
@@ -488,7 +551,23 @@ const freeShippingSettings = (startsAt: string | null = null, endsAt: string | n
     addCustomGiftsToOrders: true,
     tiers: []
   },
-  freeShipping: { on: true, startsAt, endsAt, customers: null, rateIds: [freeRateId] }
+  freeShipping: {
+    on: true,
+    startsAt,
+    endsAt,
+    customers: null,
+    rateIds: [freeRateId],
+    bindings: {
+      [freeRateId]: JSON.stringify([
+        "gid://shopify/DeliveryProfile/1|gid://shopify/DeliveryLocationGroup/1|gid://shopify/DeliveryZone/1",
+        ["US"],
+        "Free shipping",
+        375,
+        "gid://shopify/DeliveryCondition/9",
+        "gid://shopify/DeliveryRateDefinition/9"
+      ])
+    }
+  }
 })
 
 const copiedMinimums = () =>
@@ -582,7 +661,7 @@ describe("reading the queue", () => {
     expect(queue.removed).toEqual(["handle-0", "handle-1"])
   })
 
-  it("leaves a message that fails in the queue, logs why, and handles the rest", async () => {
+  it("keeps a failed message and counts the failure without logging the payload or cause", async () => {
     const logged = vi.spyOn(console, "error").mockReturnValue()
     const queue = memoryQueue(["a", "fails", "c"])
     const cause = new Error("Shopify is down")
@@ -592,12 +671,13 @@ describe("reading the queue", () => {
       }
     })
     expect(queue.removed).toEqual(["handle-0", "handle-2"])
-    expect(logged).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.any(Error), cause)
+    expect(logged).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.objectContaining({ failed: 1 }))
+    expect(JSON.stringify(logged.mock.calls)).not.toContain("Shopify is down")
   })
 
-  it("reads a burst in batches, up to 100 messages a run", async () => {
-    const queue = memoryQueue(Array.from({ length: 105 }, (_, index) => String(index)))
-    expect(await readQueue(queue, handled)).toBe(100)
+  it("bounds a burst by the receive budget", async () => {
+    const queue = memoryQueue(Array.from({ length: 325 }, (_, index) => String(index)))
+    expect(await readQueue(queue, handled)).toBe(320)
     expect(queue.waiting).toHaveLength(5)
   })
 })
@@ -605,17 +685,52 @@ describe("reading the queue", () => {
 describe("new orders", () => {
   const customLines = () => shopify.state.orderLines.filter((line) => !line.variant)
 
+  it("skips gifts, rewards and customer messages on combined test shipments", async () => {
+    await connect(idToken())
+    const requests = vi.spyOn(globalThis, "fetch")
+    requests.mockClear()
+    await receiveEvent(
+      env,
+      eventMessage("orders/create", { admin_graphql_api_id: orderId, test: true, source_identifier: "om-test" })
+    )
+    expect(requests).not.toHaveBeenCalled()
+    expect(shopify.state.edits).toBe(0)
+  })
+
+  it("keeps a delayed choice for packing review without substituting a renamed gift or consuming stock", async () => {
+    await connect(idToken())
+    const updated = rewardsSettings(true)
+    updated.gifts.tiers[0].gifts[0].name = "Replacement"
+    shopify.state.rewardsSettings = updated
+    shopify.state.settingsUpdated = "2026-12-02T00:00:00Z"
+    await adminCall(env, "/rewards/stock", {
+      method: "PUT",
+      body: { stock: { g1: 2 }, expected: { g1: null } }
+    })
+    await event("orders/create")
+    updated.gifts.tiers = []
+    await event("orders/create")
+    expect(shopify.state.orderAttributes).toEqual([{ key: "mk_rewards:t1", value: "g1" }])
+    expect([...shopify.state.packingTags]).toEqual(["Rewards - review gift before packing"])
+    expect(customLines()).toEqual([])
+    expect(await (await adminCall(env, "/rewards/stock")).json()).toMatchObject({ stock: { g1: 2 } })
+    shopify.state.staffScopes = "read_orders"
+    expect(await (await adminCall(env, "/rewards/results")).json()).toMatchObject({ rewarded: false })
+  })
+
   it("adds the custom gift the shopper chose to the order, free", async () => {
     await connect(idToken())
     await event("orders/create")
-    expect(customLines()).toEqual([{ title: "Club Socks", variant: null, price: { amount: "0", currencyCode: "USD" } }])
+    expect(customLines()).toEqual([
+      { title: "Club Socks [mk_rewards:g1]", variant: null, price: { amount: "0", currencyCode: "USD" } }
+    ])
   })
 
   it("adds a gift once when the queue delivers the event again", async () => {
     await connect(idToken())
     await event("orders/create")
     await event("orders/create")
-    expect(customLines().map((line) => line.title)).toEqual(["Club Socks"])
+    expect(customLines().map((line) => line.title)).toEqual(["Club Socks [mk_rewards:g1]"])
     expect(shopify.state.edits).toBe(1)
   })
 
@@ -636,11 +751,42 @@ describe("new orders", () => {
     expect(warned).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Canceled orders can't be edited."))
   })
 
+  it("keeps inventory and order data within the signed-in staff member's permissions", async () => {
+    await connect(idToken())
+    shopify.state.staffScopes = "read_discounts"
+    expect((await adminCall(env, "/rewards/stock")).status).toBe(200)
+    const denied = await adminCall(env, "/rewards/stock", {
+      method: "PUT",
+      body: { stock: { g1: 5 }, expected: { g1: null } }
+    })
+    expect(denied.status).toBe(403)
+    expect((await adminCall(env, "/rewards/results")).status).toBe(403)
+    shopify.state.staffScopes = ""
+    expect((await adminCall(env, "/rewards/stock")).status).toBe(403)
+  })
+
+  it("omits a tracked gift from both the order edit and Results when another order got the last unit", async () => {
+    await connect(idToken())
+    const stock = await adminCall(env, "/rewards/stock", {
+      method: "PUT",
+      body: { stock: { g1: 0 }, expected: { g1: null } }
+    })
+    expect(stock.status).toBe(204)
+    await event("orders/create")
+    expect(customLines()).toEqual([])
+    shopify.state.staffScopes = "read_orders"
+    const results = await adminCall(env, "/rewards/results")
+    expect(await results.json()).toMatchObject({ rewarded: false })
+  })
+
   it("takes a tracked custom gift from its stock, and stops offering it once it runs out until an order is cancelled", async () => {
     await connect(idToken())
     shopify.state.validationConfig = {}
     const stock = async (count: number) => {
-      const response = await adminCall(env, "/rewards/stock", { method: "PUT", body: { stock: { g1: count } } })
+      const response = await adminCall(env, "/rewards/stock", {
+        method: "PUT",
+        body: { stock: { g1: count }, expected: { g1: null } }
+      })
       expect(response.status).toBe(204)
     }
     const left = async () => (await (await adminCall(env, "/rewards/stock")).json()).stock
@@ -650,12 +796,17 @@ describe("new orders", () => {
     await stock(1)
     await event("orders/create")
     await event("orders/create")
+    const stale = await adminCall(env, "/rewards/stock", {
+      method: "PUT",
+      body: { stock: { g1: 8 }, expected: { g1: 1 } }
+    })
+    expect(stale.status).toBe(409)
     expect(await left()).toEqual({ g1: 0 })
     expect(offered()).toEqual([])
 
     await event("orders/cancelled")
     expect(await left()).toEqual({ g1: 1 })
-    expect(offered()).toEqual(["Club Socks"])
+    expect(offered()).toEqual(["g1"])
   })
 
   it("leaves the event in the queue when Shopify fails to start the edit", async () => {
@@ -715,10 +866,15 @@ describe("the daily run", () => {
     })
     await Promise.all(pending)
     expect(shopify.state.storeFacts).toMatchObject({ version: 1, shipping: { fulfillmentDays: 1, zones: [] } })
+    expect(await env.TOKENS.get("schedule:daily", "json")).toMatchObject({ retry: [] })
   })
 })
 
 describe("checking the storefront", () => {
+  beforeEach(() => {
+    shopify.state.staffScopes = "read_themes"
+  })
+
   const check = async (token: string | null = idToken()) => {
     const response = await handle(
       new Request("https://sync.example/api/storefront-check", {
@@ -730,17 +886,56 @@ describe("checking the storefront", () => {
     return { status: response.status, body: response.status === 200 ? await response.json() : null }
   }
 
+  it("rechecks staff access before sampling pages", async () => {
+    expect((await check()).status).toBe(200)
+    shopify.state.staffScopes = "read_products"
+    expect((await check()).status).toBe(403)
+  })
+
   it("finds the embed on and nothing else describing the store", async () => {
-    expect(await check()).toEqual({
+    expect(await check()).toMatchObject({
       status: 200,
       body: {
         status: "checked",
-        embed: JSON.stringify({ "@type": "OnlineStore", name: "Shop" }, null, 2),
+        embed: JSON.stringify(publicStore, null, 2),
         theme: "Dawn",
         home: null,
         product: null
       }
     })
+  })
+
+  it("distinguishes an independent product embed from an approved store and from duplicate markers", async () => {
+    const marker =
+      '<meta name="store-schema-facts" content="v1" data-product-markup="v1" data-template="index" data-country="US" data-locale="en">'
+    shopify.state.storefront.home = marker
+    const { body } = await check()
+    expect(body).toMatchObject({ status: "checked", active: true, productMarkup: true, home: null })
+    expect(body).not.toHaveProperty("embed")
+    shopify.state.storefront.home = marker + marker
+    expect((await check()).body).toMatchObject({ active: false, productMarkup: false })
+  })
+
+  it("reports the actual template, market and failures for distinct published samples", async () => {
+    const store = shopify.state.storefront
+    store.catalog = [
+      { handle: "draft", published_at: null },
+      { handle: "mask" },
+      { handle: "mask" },
+      { handle: "removed" }
+    ]
+    store.product =
+      '<meta name="store-schema-facts" content="v1" data-country="CA" data-template="product.special" data-locale="fr-CA">'
+    expect((await check()).body).toMatchObject({
+      catalog: "sampled",
+      samples: [
+        { path: "/", loaded: true },
+        { path: "/products/mask", loaded: true, template: "product.special", country: "CA", locale: "fr-CA" },
+        { path: "/products/removed", loaded: false }
+      ]
+    })
+    store.catalog = []
+    expect((await check()).body).toMatchObject({ catalog: "empty", samples: [{ path: "/", loaded: true }] })
   })
 
   it("finds the embed off, a second store description and a product page's own return policy", async () => {
@@ -811,11 +1006,11 @@ describe("free shipping's dates", () => {
     expect(shopify.state.freeRateActive).toBe(true)
   })
 
-  it("leaves a shop whose free shipping has no dates alone", async () => {
+  it("renews the storefront claim without changing an undated rate", async () => {
     shopify.state.rewardsSettings = freeShippingSettings()
     await connect(idToken())
     await run()
     expect(shopify.state.freeRateActive).toBe(true)
-    expect(shopify.state.rewardsCopy).toBeUndefined()
+    expect(shopify.state.rewardsCopy).toMatchObject({ freeShipping: { validUntil: expect.any(Number) } })
   })
 })

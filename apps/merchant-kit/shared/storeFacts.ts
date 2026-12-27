@@ -1,3 +1,4 @@
+import { isRecord } from "./valueGuards"
 /**
  * Store facts: what search engines need to know about a store that Liquid can't read from Shopify. Its return policy,
  * when orders ship and how long they take, the days it's closed, when customers can reach it and when they can visit.
@@ -74,25 +75,57 @@ export type ReturnPolicy = {
   refunds: RefundType[]
 }
 
-/**
- * A flat rate of the store's cheapest shipping in a zone, which is 0 when it's free. A zone whose rates depend on
- * the order total has one for each range, from `minOrder` up to `maxOrder`. Rates a carrier calculates at checkout,
- * and rates that depend on weight, aren't listed.
- */
-export type Rate = { amount: string; currencyCode: string; minOrder?: Money; maxOrder?: Money }
+export type PackageWeight = { unitCode: "KGM" | "LBR"; minValue?: number; maxValue?: number }
+/** All bounds are inclusive. Only Shopify can supply rates and their eligibility evidence. */
+export type Rate = Money & {
+  minOrder?: Money
+  maxOrder?: Money
+  weight?: PackageWeight
+  transit?: DayRange
+}
+
+const shippingReasons = [
+  "markets",
+  "locations",
+  "customization",
+  "profiles",
+  "noDirectRate",
+  "carrier",
+  "coverage",
+  "checkout",
+  "unknown"
+] as const
+export type ShippingReason = (typeof shippingReasons)[number]
+function isReason(value: unknown): value is ShippingReason {
+  return shippingReasons.some((reason) => reason === value)
+}
 
 export type Zone = {
   id: string
   name: string
   countries: string[]
   rates: Rate[]
-  /** Whether some rates are worked out at checkout, by a carrier or from the order's weight. They aren't listed. */
+  /** Some methods can only be priced at checkout. */
   checkoutRates: boolean
+  /** A new check is required before conditional, regional or free rates can be published. */
+  verified?: true
+  marketId?: string
+  reason?: ShippingReason
+  withheld?: boolean
+  regions?: string[]
   transit?: DayRange
+}
+
+/** Explicit variant membership only. A missing key never implies the general profile. */
+export type ProductRates = {
+  byVariant: Record<string, string>
+  profiles: Record<string, { name: string; countries: Record<string, Money> }>
 }
 
 /** How orders ship: Shopify's zones, rates and fulfillment time, with the cutoff, days and transit times staff give. */
 export type Shipping = {
+  issue?: ShippingReason
+  productRates?: ProductRates
   /** Orders placed after this `HH:MM` time in the shop's time zone ship from the next shipping day. From staff. */
   cutoff?: string
   /** The days orders leave. From staff. */
@@ -112,7 +145,21 @@ export type Closure = { name: string; startsOn: string; endsOn: string; shipsOn?
 /** A team customers can contact besides the store's own email and phone, which Liquid reads from Shopify. */
 export type Contact = { type: ContactType; name?: string; email?: string; phone?: string; hours?: Hours[] }
 
+export type PublicIdentity = {
+  name: string
+  url: string
+  email: string
+  phone: string
+  timeZone: string
+  currency: string
+  address: string[]
+}
+
+/** Snapshot the merchant actually reviewed. A later change must not silently expand consent. */
+export type Publication = { identity: PublicIdentity; checkedOn: string }
+
 export type StoreFacts = {
+  publication?: Publication
   version: typeof storeFactsVersion
   returns?: ReturnPolicy
   shipping?: Shipping
@@ -140,9 +187,6 @@ export const maxReturnDays = 365
 export const maxDays = 99
 export const maxClosures = 50
 export const maxContacts = 10
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
 
 const isOneOf =
   <T extends string>(values: readonly T[]) =>
@@ -243,12 +287,57 @@ function parseReturns(value: unknown): ReturnPolicy | undefined {
   }
 }
 
-const isRate = (value: unknown): value is Rate =>
+export function isWeight(value: unknown): value is PackageWeight {
+  if (!isRecord(value) || (value.unitCode !== "KGM" && value.unitCode !== "LBR")) {
+    return false
+  }
+  const { minValue, maxValue } = value
+  return (
+    (minValue !== undefined || maxValue !== undefined) &&
+    (minValue === undefined || (typeof minValue === "number" && Number.isFinite(minValue) && minValue >= 0)) &&
+    (maxValue === undefined ||
+      (typeof maxValue === "number" && Number.isFinite(maxValue) && maxValue > (minValue ?? 0)))
+  )
+}
+
+export const isRate = (value: unknown): value is Rate =>
   isRecord(value) &&
   isAmount(value.amount) &&
+  Number.isFinite(Number(value.amount)) &&
   isCurrencyCode(value.currencyCode) &&
-  (value.minOrder === undefined || isMoney(value.minOrder)) &&
-  (value.maxOrder === undefined || isMoney(value.maxOrder))
+  (value.minOrder === undefined ||
+    (isMoney(value.minOrder) &&
+      value.minOrder.currencyCode === value.currencyCode &&
+      Number.isFinite(Number(value.minOrder.amount)))) &&
+  (value.maxOrder === undefined ||
+    (isMoney(value.maxOrder) &&
+      value.maxOrder.currencyCode === value.currencyCode &&
+      Number.isFinite(Number(value.maxOrder.amount)) &&
+      (!value.minOrder || Number(value.minOrder.amount) < Number(value.maxOrder.amount)))) &&
+  (value.weight === undefined || isWeight(value.weight)) &&
+  (value.transit === undefined || isDayRange(value.transit))
+
+function isProductRates(value: unknown): value is ProductRates {
+  if (!isRecord(value) || !isRecord(value.byVariant) || !isRecord(value.profiles)) {
+    return false
+  }
+  const { byVariant, profiles } = value
+  return (
+    Object.entries(profiles).every(
+      ([id, profile]) =>
+        /^\d+$/.test(id) &&
+        isRecord(profile) &&
+        typeof profile.name === "string" &&
+        isRecord(profile.countries) &&
+        Object.entries(profile.countries).every(
+          ([country, price]) => isCountryCode(country) && isRate(price) && Object.keys(price).length === 2
+        )
+    ) &&
+    Object.entries(byVariant).every(
+      ([id, profile]) => /^\d+$/.test(id) && typeof profile === "string" && Object.hasOwn(profiles, profile)
+    )
+  )
+}
 
 const isZone = (value: unknown): value is Zone =>
   isRecord(value) &&
@@ -257,11 +346,17 @@ const isZone = (value: unknown): value is Zone =>
   !!listOf(value.countries, isCountryCode)?.length &&
   Array.isArray(value.rates) &&
   value.rates.every(isRate) &&
+  (value.verified === undefined || value.verified === true) &&
+  (value.marketId === undefined || (typeof value.marketId === "string" && /^\d+$/.test(value.marketId))) &&
+  (value.reason === undefined || isReason(value.reason)) &&
+  (value.withheld === undefined || typeof value.withheld === "boolean") &&
+  (value.regions === undefined ||
+    (Array.isArray(value.regions) && value.regions.every((v: unknown) => typeof v === "string"))) &&
   typeof value.checkoutRates === "boolean" &&
   (value.transit === undefined || isDayRange(value.transit))
 
 function parseShipping(value: unknown): Shipping | undefined {
-  if (!isRecord(value)) {
+  if (!isRecord(value) || (value.issue !== undefined && !isReason(value.issue))) {
     return undefined
   }
   const days = value.days === undefined ? undefined : listOf(value.days, isWeekday)
@@ -275,6 +370,8 @@ function parseShipping(value: unknown): Shipping | undefined {
     return undefined
   }
   return {
+    ...(value.issue ? { issue: value.issue } : {}),
+    ...(isProductRates(value.productRates) ? { productRates: value.productRates } : {}),
     ...(value.cutoff === undefined ? {} : { cutoff: value.cutoff as string }),
     ...(days ? { days } : {}),
     ...(value.fulfillmentDays === undefined ? {} : { fulfillmentDays: value.fulfillmentDays as number }),
@@ -311,6 +408,25 @@ const isLocation = (value: unknown): value is { latitude: number; longitude: num
  * Reads stored store facts. A value of another version gives undefined. A group that isn't valid reads as missing,
  * and a list keeps only its valid entries, so one bad entry never hides the rest.
  */
+function approved(value: unknown): value is Publication {
+  if (!isRecord(value) || !isDate(value.checkedOn) || !isRecord(value.identity)) {
+    return false
+  }
+  const p = value.identity
+  return (
+    typeof p.name === "string" &&
+    p.name.trim().length > 0 &&
+    typeof p.url === "string" &&
+    /^https:\/\/[^/?#\s]+$/.test(p.url) &&
+    (p.email === "" || isEmail(p.email)) &&
+    (p.phone === "" || isPhone(p.phone)) &&
+    typeof p.timeZone === "string" &&
+    isCurrencyCode(p.currency) &&
+    Array.isArray(p.address) &&
+    p.address.every((v: unknown) => typeof v === "string")
+  )
+}
+
 export function parseStoreFacts(value: unknown): StoreFacts | undefined {
   if (!isRecord(value) || value.version !== storeFactsVersion) {
     return undefined
@@ -319,6 +435,7 @@ export function parseStoreFacts(value: unknown): StoreFacts | undefined {
   const shipping = parseShipping(value.shipping)
   return {
     version: storeFactsVersion,
+    ...(approved(value.publication) ? { publication: value.publication } : {}),
     ...(returns ? { returns } : {}),
     ...(shipping ? { shipping } : {}),
     closures: Array.isArray(value.closures) ? value.closures.filter(isClosure).slice(0, maxClosures) : [],

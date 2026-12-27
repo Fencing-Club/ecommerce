@@ -2,6 +2,7 @@
 // samples and the shop's own recent data, and the checks a template passes before it's saved or sent. Each kind in
 // shared/emailKinds.ts has an entry, so a new email can't be missed. See docs/emails.md.
 import { type EmailKind, emailKinds, type TemplateProblem } from "../../shared/emailKinds"
+import { mergeEmail } from "./orderMerge/samples"
 import { backInStockEmail } from "./restock"
 import type { Env } from "./shopify"
 import {
@@ -15,7 +16,7 @@ import {
 import { vacationEmail } from "./vacation"
 
 /** The shop's currency for `money`, and its name and owner's address, which test emails go to. */
-export type EmailContext = { currency: string; shopName: string; ownerEmail: string }
+export type EmailContext = { currency: string; shopName: string; ownerEmail: string; replyTo?: string }
 
 /** The values one email renders with, and who it would go to. */
 export type EmailSource = { values: Record<string, unknown>; to: string }
@@ -30,6 +31,7 @@ export type EmailKindData = {
 }
 
 export const emailData = {
+  "order-merge": mergeEmail,
   "back-in-stock": backInStockEmail,
   vacation: vacationEmail
 } satisfies Record<EmailKind, EmailKindData>

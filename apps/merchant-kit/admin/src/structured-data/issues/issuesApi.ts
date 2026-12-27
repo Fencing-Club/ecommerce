@@ -1,5 +1,5 @@
 // What the Issues page asks of the app's Worker, which runs the checks, keeps their results and connects Search
-// Console, and of Shopify: the store's email for alerts and the staff member's name for ignores. See
+// Console, and of Shopify: the store's email for alerts. See
 // docs/structured-data-issues-page.md.
 import { type AdminQuery, request } from "../../../../shared/adminApi"
 import {
@@ -58,10 +58,8 @@ export const startCheck = (api: Api, pageIds?: readonly number[]) =>
   call<CheckState>(api, "checks", { method: "POST", body: { pageIds: pageIds ?? null } })
 
 /** Ignores an issue on the given pages, or on every page when none are given. */
-export const ignoreIssue = (
-  api: Api,
-  issue: { rule: RuleId; key: string; pageIds: readonly number[] | null; ignoredBy: string }
-) => send(api, "ignores", { method: "POST", body: issue })
+export const ignoreIssue = (api: Api, issue: { rule: RuleId; key: string; pageIds: readonly number[] | null }) =>
+  send(api, "ignores", { method: "POST", body: issue })
 
 export const stopIgnoring = (api: Api, id: number) => send(api, `ignores/${id}`, { method: "DELETE" })
 
@@ -85,7 +83,6 @@ export const disconnectSearchConsole = (api: Api) => send(api, "search-console",
 export const fetchFindingCode = (api: Api, findingId: number) => call<FindingCode>(api, `code?finding=${findingId}`)
 
 type StoreQuery = { shop: { email: string; currencyCode: string } }
-type StaffQuery = { currentStaffMember: { name: string } | null }
 
 /** The store's own email, which alerts go to unless staff choose another, and its currency. */
 export async function fetchStore(query: AdminQuery) {
@@ -93,12 +90,4 @@ export async function fetchStore(query: AdminQuery) {
   return { email: shop.email, currency: shop.currencyCode }
 }
 
-/** The name of the staff member viewing the page, for the Ignored list, or an empty string when Shopify won't say. */
-export async function fetchStaffName(query: AdminQuery) {
-  try {
-    const { currentStaffMember } = await request<StaffQuery>(query, "query IssuesStaff { currentStaffMember { name } }")
-    return currentStaffMember?.name ?? ""
-  } catch {
-    return ""
-  }
-}
+export const removeStorePassword = (api: Api) => send(api, "password", { method: "DELETE" })

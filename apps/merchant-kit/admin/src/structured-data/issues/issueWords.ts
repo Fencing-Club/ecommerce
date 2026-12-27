@@ -1,6 +1,3 @@
-// How the Issues page words and links each issue: its title, how many pages it's on, where it comes from, and where
-// staff go to fix it. The words themselves are in admin/locales under structuredData.issues. See
-// docs/structured-data-issues-page.md.
 import {
   type FixedIssue,
   type Issue,
@@ -12,12 +9,21 @@ import {
 import { markupRules, type RuleId } from "../../../../shared/markupRules"
 import type { PageKind } from "../../../../shared/pageMarkup"
 import { type GoogleFinding, googleTally } from "../../../../shared/searchConsole"
+// How the Issues page words and links each issue: its title, how many pages it's on, where it comes from, and where
+// staff go to fix it. The words themselves are in admin/locales under structuredData.issues. See
+// docs/structured-data-issues-page.md.
+import type { Translate } from "../../../../shared/translate"
 import type { I18n } from "../../adminApi"
 
-type Translate = (name: string, options?: Record<string, string | number>) => string
-
 /** What an issue's words are made from: its rule, what its sources sent, and the kinds of page it's on. */
-type IssueWords = { rule: RuleId; sources: readonly SourceRow[]; pages: readonly Pick<IssuePage, "kind">[] }
+type IssueWords = {
+  rule: RuleId
+  sources: readonly SourceRow[]
+  pages: readonly (Pick<IssuePage, "kind"> & Partial<Pick<IssuePage, "sources">>)[]
+}
+
+export const propertyRule = (rule: RuleId) =>
+  rule === "matching-properties" || rule === "conflicting-properties" || rule === "duplicate-key"
 
 /** Rows an issue shows before Show all. */
 export const visibleRows = 10
@@ -30,18 +36,24 @@ export const appName = (handle: string) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ")
 
-/** A source as a sentence names it: your theme, the Judge Me Reviews app, or Merchant Kit. */
+/** Without a file match, storefront markup may come from the theme or an unmarked app. */
 export function sourceName(t: Translate, source: Pick<SourceRow, "kind" | "app">) {
   if (source.kind === "app") {
     return t("sources.app", { app: appName(source.app ?? "") })
   }
+  if (source.kind === "unknown") {
+    return t("sources.unconfirmed")
+  }
   return t(source.kind === "embed" ? "sources.embed" : "sources.theme")
 }
 
-/** A source as a short label beside its value: Theme, Judge Me Reviews or Merchant Kit. */
+/** A source as a short label beside its value. */
 export function sourceLabel(t: Translate, source: Pick<SourceRow, "kind" | "app">) {
   if (source.kind === "app") {
     return appName(source.app ?? "")
+  }
+  if (source.kind === "unknown") {
+    return t("sources.unknownLabel")
   }
   return t(source.kind === "embed" ? "sources.embedLabel" : "sources.themeLabel")
 }
@@ -59,7 +71,7 @@ export function distinctSources(sources: readonly SourceRow[]) {
   })
 }
 
-/** Your theme's own files, such as "your theme's sections/main-product.liquid", or "your theme" without them. */
+/** Name specific theme files only when the check located them. */
 export const themeName = (t: Translate, i18n: Pick<I18n, "formatList">, files: readonly string[]) =>
   files.length > 0 ? t("sources.themeFiles", { files: i18n.formatList(files) }) : t("sources.theme")
 
@@ -75,9 +87,14 @@ export function sourceLine(
   if (markupRules[issue.rule].fixIn === "data") {
     return undefined
   }
-  const names = distinctSources(issue.sources).map((source) =>
-    source.kind === "theme" ? themeName(t, i18n, issue.files) : sourceName(t, source)
-  )
+  const names = distinctSources(issue.sources).map((source) => {
+    if (source.kind !== "theme") {
+      return sourceName(t, source)
+    }
+    return (propertyRule(issue.rule) || issue.rule === "listing-image-gap") && !issue.files.length
+      ? t("sources.unconfirmed")
+      : themeName(t, i18n, issue.files)
+  })
   return names.length > 0 ? t("sources.from", { sources: i18n.formatList(names) }) : undefined
 }
 
@@ -135,14 +152,19 @@ export function whenPhrase(t: Translate, i18n: Pick<I18n, "formatDate">, time: n
 export function issueMeta(
   t: Translate,
   i18n: Pick<I18n, "formatDate">,
-  issue: Pick<Issue, "pages" | "firstFoundAt">,
+  issue: Pick<Issue, "pages" | "firstFoundAt"> & Partial<Pick<Issue, "rule">>,
   checkedOfKind: number,
   now: number,
   timeZone: string
 ) {
   const of = issue.pages.length > visibleRows && checkedOfKind > issue.pages.length ? checkedOfKind : undefined
   return t("meta", {
-    pages: pagesPhrase(t, issue.pages, of),
+    pages:
+      (issue.rule &&
+        propertyRule(issue.rule) &&
+        issue.pages.length === 1 &&
+        (issue.pages[0]?.title || issue.pages[0]?.path)) ||
+      pagesPhrase(t, issue.pages, of),
     date: dayPhrase(t, i18n, issue.firstFoundAt, now, timeZone)
   })
 }
@@ -180,6 +202,20 @@ export function issueBody(
   i18n: Pick<I18n, "formatCurrency" | "formatNumber" | "formatList">,
   issue: IssueWords
 ) {
+  if (propertyRule(issue.rule)) {
+    const fields = new Set<string>()
+    for (const page of issue.pages) {
+      for (const source of page.sources ?? issue.sources) {
+        if (source.value) {
+          source.value.split(", ").forEach((field) => fields.add(field))
+        }
+      }
+    }
+    if (!fields.size && issue.rule === "duplicate-key") {
+      return t("rules.duplicate-key.unknown")
+    }
+    return t(`rules.${issue.rule}.body`, { properties: i18n.formatList([...fields]) })
+  }
   const sources = distinctSources(issue.sources)
   const theirs = sources.find(({ kind }) => kind !== "embed") ?? sources[0]
   const names = sources.map((source) => sourceName(t, source))
@@ -237,7 +273,7 @@ export const codeEditorLink = (themeId: string | null | undefined, file = "layou
  * variant fields open through the products too.
  */
 export function bulkEditorLink(field: string, productIds: readonly string[]) {
-  return `shopify://admin/bulk?resource_name=Product&edit=${field}&ids=${productIds.slice(0, 250).join(",")}`
+  return `shopify://admin/bulk?resource_name=Product&edit=${field}&ids=${productIds.join(",")}`
 }
 
 /**
@@ -257,6 +293,12 @@ export function issueAction(
   const ids = resourceIds(issue.pages)
   const one = issue.pages.length === 1 ? issue.pages[0] : undefined
   const single = one ? resourceLink(one) : undefined
+  if (
+    ["price-zero", "no-barcode", "no-brand"].includes(issue.rule) &&
+    (ids.length !== issue.pages.length || ids.length > 250)
+  ) {
+    return { kind: "code", label: t("actions.viewCode") }
+  }
   const counted = (key: string) => t(`actions.${key}`, { count: issue.pages.length })
   switch (issue.rule) {
     case "price-zero":
@@ -362,7 +404,7 @@ export function rowValue(
   return undefined
 }
 
-/** "Found Nov 21 on 96 products. Fixed Nov 24 with Fencing Club 2.4.1.", or "Fixed on 3 products today." */
+/** "Found Nov 21 on 96 products. Fixed Nov 24 with Storefront 2.4.1.", or "Fixed on 3 products today." */
 export function fixedLine(
   t: Translate,
   i18n: Pick<I18n, "formatDate">,
@@ -381,7 +423,7 @@ export function fixedLine(
     : t("fixed.line", options)
 }
 
-/** A theme's name shortened against the one before it, such as 2.4.1 after Fencing Club 2.4. */
+/** A theme's name shortened against the one before it, such as 2.4.1 after Storefront 2.4. */
 export function shortThemeName(name: string, previous: string | undefined) {
   if (!previous) {
     return name

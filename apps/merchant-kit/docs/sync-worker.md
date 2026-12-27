@@ -12,14 +12,14 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
 
 - **Events:** `shopify.app.toml` subscribes it to `discounts/create`, `discounts/update` and `discounts/delete`, for
   every discount, and to `profiles/create`, `profiles/update` and `profiles/delete`, for the shipping profiles that
-  hold the free rate. Each rebuilds both copies within a minute or so, and writes a copy only when it changed. The
+  hold the free rate. Adjacent updates can share one rebuild, which writes only changed copies. The
   events reach it through a queue; see [events](events.md). A rebuild that fails leaves the event in the queue, to be
   tried again a minute later.
 - **New orders:** `orders/create` adds the custom gifts a shopper chose to the order as free items, so packing slips
   and invoices list them; see [custom gifts](rewards.md#custom-gifts). It also records the rewards the order got, and
   what they cost, for [results](rewards.md#results); an event delivered again replaces the record. It takes tracked
   custom gifts from their stock; see [custom gifts' stock](rewards.md#custom-gifts-stock). `orders/cancelled` drops
-  the record and puts the stock back. While the store is away, it emails the customer when the order ships; see
+  the record and puts the stock back. While the store is away, confirmed online shipments can get
   [the vacation email](vacation-email.md). The subscription's `include_fields` limits both events to the order's ID. A
   failure leaves the event in the queue, except an order Shopify won't edit, which gets a warning and no gift items.
 - **Refunds:** `refunds/create` updates a rewarded order's amounts for results, and tags the order
@@ -29,12 +29,23 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
   store's sales over the same days from Shopify's reports (`worker/src/storeSales.ts`), and `/api/rewards/stock` reads
   and sets custom gifts' stock. Serving the page itself, the Worker marks it when the shop has had a rewarded order, so
   its skeleton has a Results card.
-- **Daily run:** a cron trigger rebuilds every connected shop's copies each morning, which also catches an offer whose
+- **Daily run:** a morning cron starts a pass through connected shops, which also catches an offer whose
   start or end time passed. It also refreshes each shop's [store facts](store-facts.md) from its shipping settings.
 - **Reward dates:** every fifth minute, the cron trigger that reads the queue also turns free shipping's rates on when
   its start comes and off when its end passes, then rebuilds the Rewards copy. Shipping rates have no dates of their
-  own, so a rate changes at most five minutes late. The Rewards discount carries the gifts' own dates, but not a
+  own. A busy queue or slow provider can delay the change. The Rewards discount carries the gifts' own dates, but not a
   tier's, so the same run writes checkout's gift settings again when a tier's dates start or end.
+- **Resuming work** uses separate daily, restock, signup and reward date cursors in `TOKENS` under `schedule:`.
+  The minute cron continues unfinished passes before beginning another. Daily work takes up to eight pages of two
+  shops. Reward dates take up to 64 pages of three. Restock and signup checks each take up to four pages of two.
+  Each stops requesting new pages after 25 seconds. A failed or busy shop can get another turn on the next tick,
+  up to 12 shops per pass. Others wait for the next rotation. The cursor and retry list expire after 48 hours.
+  Credentials are always read separately. Check `Shop sweep behind schedule` and `Shop sweep needs attention` for
+  age, failures and unfinished passes. Queue events and these passes serialize work for each shop within the same
+  invocation. A running task excludes another in the same isolate.
+  [Workers KV](https://developers.cloudflare.com/kv/concepts/how-kv-works/) is eventually consistent. A stale read,
+  overlapping isolates or an interrupted checkpoint can repeat work. Verify timing and overlap on deployment
+  before promising a refresh interval.
 - **Back in stock:** `inventory_levels/update`, filtered to stock above zero, and an hourly cron trigger send the
   alerts that are due; see [back in stock](back-in-stock.md).
 - **Storefront check:** the Structured data page posts the admin's ID token to `/api/storefront-check`. The Worker fetches
@@ -45,7 +56,7 @@ the app's own code (`shared/storefrontOffers.ts` and `shared/rewardsAdmin.ts`).
 - **Structured data checks:** the hourly cron starts each shop's daily check at 6 AM in its time zone, and
   `themes/publish` checks one page of each kind when a theme goes live. The `CHECKS` queue reads the pages a few at a
   time. See [structured data checks](structured-data-issues.md).
-- **Uninstalling:** the `app/uninstalled` event drops the shop's tokens.
+- **Uninstalling:** the current `app/uninstalled` event drops the shop’s tokens and pauses pending work.
 - **Privacy events:** every public app answers Shopify's three. `shop/redact` erases everything the app holds for the
   shop, its results, stock and tokens too. `customers/redact` drops the customer's back-in-stock requests, see
   [back in stock](back-in-stock.md), and the Rewards results, stock takes and vacation emails of the orders it names.
@@ -58,8 +69,8 @@ The Worker acts for a shop with its expiring offline access token, which Shopify
 
 - **Connecting:** the settings panel posts the admin's ID token to `/connect` each time it opens, and every embedded
   admin page sends one with each call to `/api`. The Worker checks Shopify signed it for this app, then swaps it for
-  the shop's offline token by token exchange. A shop whose refresh token has more than 30 days left keeps the token it
-  has. The Offers page warns when it can't reach the Worker.
+  the shop's offline token by token exchange. A cached credential must pass an installation check. See
+  [reinstall and cleanup](installation.md#reinstall-and-cleanup) for the proof lifetime and concurrency limits. The Offers page warns when it can't reach the Worker.
 - **Renewing:** an access token lasts an hour and a refresh token 90 days. The Worker renews the access token before
   using it when it has expired, which brings a new refresh token too, so the daily run keeps a quiet shop connected.
   When Shopify turns a refresh token down, the Worker drops the shop's tokens, and the next admin page connects it
@@ -77,9 +88,9 @@ From `apps/merchant-kit`, signed in with `pnpm exec wrangler login`:
 1. Once: `pnpm exec wrangler kv namespace create merchant-kit-tokens`, and put the ID it prints in
    `worker/wrangler.jsonc`.
 2. `pnpm exec vite build`, which builds the embedded admin and the Worker into `dist/`, then `pnpm exec wrangler
-   deploy`, which serves both on the Worker's workers.dev address. That address is the app's `application_url` in
-   `shopify.app.toml`, and is in `shared/syncWorker.ts`; change both if it moves. The deploy also attaches the
-   custom domain `merchant-kit.betterapps.io`, where Google's sign-in runs; see [Search Console](search-console.md).
+   deploy`, which serves both on the Worker's custom domain, `merchantkit.io`. That address is the app's
+   `application_url` and app proxy target in `shopify.app.toml`, and `SERVICE_ORIGIN` in `worker/wrangler.jsonc`;
+   change them all if it moves. Google's sign-in runs there too; see [Search Console](search-console.md).
 3. Once: `pnpm exec wrangler secret put SHOPIFY_CLIENT_SECRET --config worker/wrangler.jsonc`, pasting the app's
    client secret from the Dev Dashboard or `pnpm exec shopify app env show`.
 4. Once: `pnpm exec wrangler secret put RESEND_API_KEY --config worker/wrangler.jsonc`, pasting a Resend API key with
@@ -92,3 +103,9 @@ From `apps/merchant-kit`, signed in with `pnpm exec wrangler login`:
 8. Before deploying a Worker whose database changed, apply its migrations; see [the database](database.md).
 
 Then release the app, which sends Shopify the event subscriptions and the app proxy; see [releasing](releasing.md).
+
+## Delivery origin
+
+The shared Resend callback uses the Worker’s SERVICE_ORIGIN setting, an HTTPS origin without a path.
+The suite also uses this origin for the Order Merge staff icon. A separate listing uses its registered
+origin for the icon. Admin authentication uses the current app or the selected Shopify manifest.

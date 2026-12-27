@@ -30,7 +30,7 @@
         "id": "gid://shopify/CartLine/2",
         "quantity": 1,
         "reward": {
-          "value": "t1"
+          "value": "t1:gift11"
         },
         "cost": {
           "subtotalAmount": {
@@ -48,9 +48,9 @@
       },
       {
         "id": "gid://shopify/CartLine/3",
-        "quantity": 2,
+        "quantity": 1,
         "reward": {
-          "value": "t2"
+          "value": "t2:gift21"
         },
         "cost": {
           "subtotalAmount": {
@@ -78,14 +78,28 @@
             "minimum": 175,
             "amounts": {},
             "customers": null,
-            "variantIds": ["gid://shopify/ProductVariant/11"]
+            "products": [
+              {
+                "id": "gift11",
+                "variantId": "gid://shopify/ProductVariant/11"
+              }
+            ]
           },
           {
             "id": "t2",
             "minimum": 275,
             "amounts": {},
             "customers": null,
-            "variantIds": ["gid://shopify/ProductVariant/21", "gid://shopify/ProductVariant/22"]
+            "products": [
+              {
+                "id": "gift21",
+                "variantId": "gid://shopify/ProductVariant/21"
+              },
+              {
+                "id": "gift22",
+                "variantId": "gid://shopify/ProductVariant/22"
+              }
+            ]
           }
         ],
         "match": null,

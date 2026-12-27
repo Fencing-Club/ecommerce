@@ -1,7 +1,8 @@
 // What the Issues page and the Structured data page's Issues card read and change: check results, checks, ignores,
 // alert settings, the storefront password and the Search Console connection. The admin calls it under
 // /api/structured-data. See docs/structured-data-issues.md and docs/search-console.md.
-import { and, asc, count, desc, eq, inArray, isNotNull, ne } from "drizzle-orm"
+import { and, asc, count, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm"
+import { request as queryShopify } from "../../shared/adminApi"
 import { nextCheckAt } from "../../shared/checkPlan"
 import {
   checkChanges,
@@ -26,7 +27,8 @@ import {
   readIgnoreRequest,
   readPassword
 } from "../../shared/issuesApi"
-import type { PageKind, ScriptSource } from "../../shared/pageMarkup"
+import { scriptEvidence, type PageKind, type ScriptSource } from "../../shared/pageMarkup"
+import { completeFacts, FactsChangedError, syncStoreFacts } from "../../shared/storeFactsSync"
 import { database } from "./db"
 import {
   structuredDataChecks as checks,
@@ -38,10 +40,17 @@ import {
   structuredDataScripts as scripts,
   structuredDataSettings as settings
 } from "./db/schema"
-import { connectTicket, forgetSearchConsole, searchConsoleView } from "./searchConsole"
-import type { Env } from "./shopify"
+import { coverageEvidence, googleRoute } from "./googleComparisons"
+import { cancelSelection } from "./googleGrants"
+import { coverageVariant } from "./merchantComparison"
+import { connectTicket, forgetSearchConsole, searchConsoleView, storefrontOrigin } from "./searchConsole"
+import { shopSender } from "./sender"
+import { adminQuery, type Env, installedAfter } from "./shopify"
+import { exchangeStaffToken } from "./staffSession"
+import { checkStorefront, coverageReader } from "./storefront"
 import {
   CheckRunningError,
+  CheckQueueError,
   NoPagesError,
   openStorefront,
   runningCheck,
@@ -73,21 +82,31 @@ async function checkState(env: Env, check: CheckRow): Promise<CheckState> {
     finishedAt: check.finishedAt?.getTime() ?? null,
     planned,
     done: planned - of("pending"),
+    successful: of("checked"),
     unreachable: of("unreachable"),
     theme: check.themeName,
     wrongPassword: check.wrongPassword
   }
 }
 
-/** The shop's first check, started the first time staff look, so results come without waiting for the morning. */
+/** An authorized first visit after interruption starts a new plan without scheduling a report. */
 async function firstCheck(env: Env, shop: string, now: number) {
-  const any = await database(env).select({ id: checks.id }).from(checks).where(eq(checks.shop, shop)).get()
-  if (!any) {
-    await startCheck(env, shop, "scheduled", null, now).catch((error: unknown) => {
-      if (!(error instanceof CheckRunningError)) {
-        throw error
-      }
-    })
+  const last = await latestWhere(env, eq(checks.shop, shop))
+  // Older installations recorded interruptions as generic failures. Never retry a current failure on every read.
+  if (
+    last &&
+    last.status !== "interrupted" &&
+    !(last.status === "failed" && (await installedAfter(env, shop, last.startedAt.getTime())))
+  ) {
+    return
+  }
+  try {
+    await startCheck(env, shop, last ? "manual" : "scheduled", null, now, last ? { id: last.id, origin: null } : null)
+  } catch (error) {
+    // A failed queue submission already has a terminal status. Keep the last good results accessible.
+    if (!(error instanceof CheckRunningError || error instanceof CheckQueueError)) {
+      throw error
+    }
   }
 }
 
@@ -96,13 +115,19 @@ const latestWhere = (env: Env, ...filters: Parameters<typeof and>) =>
     .select()
     .from(checks)
     .where(and(...filters))
-    .orderBy(desc(checks.startedAt))
+    .orderBy(desc(checks.startedAt), desc(checks.id))
     .get()
 
 const wholeStore = inArray(checks.trigger, ["scheduled", "manual"])
 
 /** Everything the Issues page shows, with the chart over the last `range` days. */
-export async function issuesView(env: Env, shop: string, range: ChartRange, now = Date.now()): Promise<IssuesView> {
+async function issuesView(
+  env: Env,
+  shop: string,
+  range: ChartRange,
+  canManage: boolean,
+  now = Date.now()
+): Promise<IssuesView> {
   await firstCheck(env, shop, now)
   const stored = await shopSettings(env, shop)
   const { timeZone } = stored
@@ -130,7 +155,15 @@ export async function issuesView(env: Env, shop: string, range: ChartRange, now 
   for (const page of live) {
     pagesByKind[page.kind] = (pagesByKind[page.kind] ?? 0) + 1
   }
-  const read = rows.pageChecks.filter(({ outcome }) => outcome === "checked").map(({ checkedAt }) => checkedAt)
+  const success = live.flatMap((p) => (p.lastCheckedAt ? [p.lastCheckedAt] : []))
+  const templates = new Map<string, number>()
+  for (const page of live) {
+    if (page.template && page.lastCheckedAt) {
+      templates.set(page.template, (templates.get(page.template) ?? 0) + 1)
+    }
+  }
+  const sender = await shopSender(env, shop)
+  const fallbackSender = env.DEFAULT_SENDER ? "default" : "unavailable"
   const embedOff = lastHome && lastHome.embedOn === false
   const publishedSince = embedOff
     ? rows.publishes.findLast(({ publishedAt }) => publishedAt > (lastOn?.startedAt.getTime() ?? 0))
@@ -141,10 +174,19 @@ export async function issuesView(env: Env, shop: string, range: ChartRange, now 
   }
   return {
     origin: withOrigin?.origin ?? null,
+    protectedStore: Boolean(stored.storefrontPassword) || latest?.status === "password",
     running: running ? await checkState(env, running) : null,
     latest: latest ? await checkState(env, latest) : null,
     lastEnded: ended ?? null,
-    resultsFrom: read.length > 0 ? Math.max(...read) : null,
+    resultsFrom: success.length ? success.reduce((a, b) => Math.max(a, b)) : null,
+    coverage: {
+      oldest: success.length ? success.reduce((a, b) => Math.min(a, b)) : null,
+      outstanding: live.length - success.length,
+      skipped: latest?.discovery?.skipped ?? 0,
+      complete: latest?.discovery?.complete === true,
+      templates: [...templates].map(([name, count]) => ({ name, count })),
+      unknown: live.filter((page) => page.lastCheckedAt && !page.template).length
+    },
     nextCheckAt: nextCheckAt(now, timeZone),
     pageCount: live.length,
     pagesByKind,
@@ -169,7 +211,10 @@ export async function issuesView(env: Env, shop: string, range: ChartRange, now 
     },
     settings: {
       alerts: stored.alerts,
-      email: stored.alertEmail,
+      frequency: stored.alertFrequency,
+      sender: sender?.verified ? "verified" : fallbackSender,
+      canManage,
+      email: canManage ? stored.alertEmail : null,
       hasPassword: stored.storefrontPassword !== null
     },
     searchConsole: await searchConsoleView(
@@ -208,7 +253,7 @@ export async function issuesSummary(env: Env, shop: string, now = Date.now()): P
   }
 }
 
-const scriptSource = (row: { kind: "theme" | "embed" | "app"; app: string | null }): ScriptSource =>
+const scriptSource = (row: { kind: "theme" | "embed" | "app" | "unknown"; app: string | null }): ScriptSource =>
   row.kind === "app" ? { kind: "app", app: row.app ?? "" } : { kind: row.kind }
 
 /** The scripts behind one of the shop's findings, as its page last sent them, or null when it isn't the shop's. */
@@ -240,7 +285,7 @@ export async function findingCode(env: Env, shop: string, findingId: number): Pr
   const shown = positions.length > 0 ? pageScripts.filter(({ position }) => positions.includes(position)) : pageScripts
   return {
     page: { path: found.path, title: found.title, resourceId: found.resourceId },
-    scripts: shown.map((row) => ({ source: scriptSource(row), body: row.body, file: row.file }))
+    scripts: shown.map((row) => ({ source: scriptSource(row), body: scriptEvidence(row.body), file: row.file }))
   }
 }
 
@@ -250,13 +295,55 @@ async function body(request: Request): Promise<unknown> {
   return request.json().catch(() => null)
 }
 
-/** Answers the admin's calls under /api/structured-data. `rest` is the path after it, such as `["ignores", "4"]`. */
-export async function structuredDataRoute(request: Request, env: Env, shop: string, url: URL, rest: string[]) {
+type Caller = { shop: string; idToken: string }
+
+/** handleApi already checked the signed session. Verify current staff access once per request, before
+ * reading any saved evidence, using protected storefront access or starting even an implicit first check. */
+export async function structuredDataRoute(request: Request, env: Env, caller: Caller, url: URL, rest: string[]) {
   const [section, id] = rest
+  const { shop } = caller
+  if (section === "facts" && request.method === "PUT") {
+    return saveFacts(request, env, caller)
+  }
+  const staff = await staffAccess(env, caller)
+  if (staff instanceof Response) {
+    return staff
+  }
+  if (!staff.themes) {
+    return problem("permission", 403)
+  }
+  if (section === "google") {
+    return googleRoute(request, env, shop, staff, id, url)
+  }
+  if ((section === "search-console" || section === "settings") && !staff.owner) {
+    return problem("owner", 403)
+  }
+  if (section === "storefront-check" && request.method === "POST") {
+    return json(await checkStorefront(env, shop))
+  }
+  if (section === "coverage" && request.method === "POST") {
+    const input = await body(request)
+    if (!input || typeof input !== "object" || !("path" in input) || typeof input.path !== "string") {
+      return problem("invalid", 400)
+    }
+    const inspect = coverageReader(env, shop)
+    const report = await inspect(input.path, "render" in input && input.render === true).catch(() => "unreachable")
+    if (!report) {
+      return problem("invalid", 400)
+    }
+    if (typeof report === "string") {
+      return Response.json({ error: report }, { status: 503 })
+    }
+    if (staff.products) {
+      await coverageVariant(adminQuery(shop, staff.token), report).catch(() => undefined)
+    }
+    report.google = await coverageEvidence(env, shop, staff.products, report).catch(() => undefined)
+    return Response.json(report, { headers: { "cache-control": "no-store" } })
+  }
   const db = database(env)
   if (section === "issues" && request.method === "GET") {
     const range = Number(url.searchParams.get("range") ?? 30)
-    return json(await issuesView(env, shop, isChartRange(range) ? range : 30))
+    return json(await issuesView(env, shop, isChartRange(range) ? range : 30, staff.owner))
   }
   if (section === "summary" && request.method === "GET") {
     return json(await issuesSummary(env, shop))
@@ -271,6 +358,9 @@ export async function structuredDataRoute(request: Request, env: Env, shop: stri
       const started = await db.select().from(checks).where(eq(checks.id, checkId)).get()
       return json(started ? await checkState(env, started) : null)
     } catch (error) {
+      if (error instanceof CheckQueueError) {
+        return problem("unavailable", 503)
+      }
       if (error instanceof CheckRunningError) {
         return problem("running", 409)
       }
@@ -285,26 +375,30 @@ export async function structuredDataRoute(request: Request, env: Env, shop: stri
     if (!input) {
       return problem("invalid", 400)
     }
-    const owned = input.pageIds
-      ? (
-          await db
-            .select({ id: pages.id })
-            .from(pages)
-            .where(and(eq(pages.shop, shop), inArray(pages.id, input.pageIds.slice(0, 90))))
-            .all()
-        ).map((page) => page.id)
-      : [null]
-    const ignoredAt = new Date()
-    for (const pageId of owned) {
-      await db.insert(ignores).values({
-        shop,
-        rule: input.rule,
-        sourceKey: input.key,
-        pageId,
-        ignoredBy: input.ignoredBy,
-        ignoredAt
-      })
+    const staffMember = await queryShopify<{ currentStaffMember: { name: string } | null }>(
+      adminQuery(shop, staff.token),
+      "query IssuesStaff { currentStaffMember { name } }"
+    ).catch(() => null)
+    const ignoredBy = staffMember?.currentStaffMember?.name?.trim().slice(0, 100) ?? ""
+    // A single statement keeps multi-page ignores atomic and idempotent even when a response is lost.
+    // json_each avoids D1's bound variable limit. Never apply only the subset belonging to this shop.
+    const targets = JSON.stringify(input.pageIds ?? [null])
+    const owned = await db
+      .select({ id: pages.id })
+      .from(pages)
+      .where(and(eq(pages.shop, shop), sql`${pages.id} in (select value from json_each(${targets}))`))
+      .all()
+    if (input.pageIds && owned.length !== input.pageIds.length) {
+      return problem("invalid", 400)
     }
+    await db.run(sql`insert into structured_data_ignores (shop,rule,source_key,page_id,ignored_by,ignored_at)
+      select ${shop},${input.rule},${input.key},target.value,${ignoredBy},${Date.now()}
+      from json_each(${targets}) as target
+      where not exists (
+        select 1 from structured_data_ignores as prior
+        where prior.shop=${shop} and prior.rule=${input.rule} and prior.source_key=${input.key}
+        and prior.page_id is target.value
+      )`)
     return new Response(null, { status: 204 })
   }
   if (section === "ignores" && id && request.method === "DELETE") {
@@ -324,9 +418,14 @@ export async function structuredDataRoute(request: Request, env: Env, shop: stri
       .update(settings)
       .set({
         ...(input.alerts === undefined ? {} : { alerts: input.alerts }),
+        ...(input.frequency === undefined ? {} : { alertFrequency: input.frequency }),
         ...(input.email === undefined ? {} : { alertEmail: input.email })
       })
       .where(eq(settings.shop, shop))
+    return new Response(null, { status: 204 })
+  }
+  if (section === "password" && request.method === "DELETE") {
+    await db.update(settings).set({ storefrontPassword: null, passwordOrigin: null }).where(eq(settings.shop, shop))
     return new Response(null, { status: 204 })
   }
   if (section === "password" && request.method === "PUT") {
@@ -334,7 +433,11 @@ export async function structuredDataRoute(request: Request, env: Env, shop: stri
     if (!password) {
       return problem("invalid", 400)
     }
-    const access = await openStorefront(shop, password)
+    const primary = await storefrontOrigin(env, shop)
+    if (!primary) {
+      return problem("unreachable", 502)
+    }
+    const access = await openStorefront(shop, password, undefined, new URL(primary).origin)
     if (access.status === "password") {
       return problem("wrong-password", 400)
     }
@@ -343,12 +446,21 @@ export async function structuredDataRoute(request: Request, env: Env, shop: stri
       return problem("unreachable", 502)
     }
     await shopSettings(env, shop)
-    await db.update(settings).set({ storefrontPassword: password }).where(eq(settings.shop, shop))
+    if (!access.storefront.cookie) {
+      return problem("invalid", 400)
+    }
+    await db
+      .update(settings)
+      .set({ storefrontPassword: password, passwordOrigin: access.storefront.origin })
+      .where(eq(settings.shop, shop))
     try {
       const checkId = await startCheck(env, shop, "manual")
       const started = await db.select().from(checks).where(eq(checks.id, checkId)).get()
       return json(started ? await checkState(env, started) : null)
     } catch (error) {
+      if (error instanceof CheckQueueError) {
+        return problem("unavailable", 503)
+      }
       if (error instanceof CheckRunningError) {
         return problem("running", 409)
       }
@@ -359,6 +471,7 @@ export async function structuredDataRoute(request: Request, env: Env, shop: stri
     return json({ url: await connectTicket(env, shop) })
   }
   if (section === "search-console" && request.method === "DELETE") {
+    await cancelSelection(env, shop, "search")
     await forgetSearchConsole(env, shop)
     return new Response(null, { status: 204 })
   }
@@ -368,4 +481,73 @@ export async function structuredDataRoute(request: Request, env: Env, shop: stri
     return code ? json(code) : new Response(null, { status: 404 })
   }
   return new Response(null, { status: 404 })
+}
+
+/** Write through the viewing staff member's permissions. Never put an online token in the shop's offline cache. */
+async function saveFacts(request: Request, env: Env, caller: Caller) {
+  const { shop } = caller
+  const input: unknown = await body(request)
+  if (!input || typeof input !== "object" || !("original" in input) || !("entered" in input)) {
+    return problem("invalid", 400)
+  }
+  const original = completeFacts(input.original)
+  const entered = completeFacts(input.entered)
+  if (!entered || !original) {
+    return problem("invalid", 400)
+  }
+  const policy = entered.returns
+  if (policy && policy.window !== "none" && (!policy.methods.length || !policy.refunds.length)) {
+    return problem("invalid", 400)
+  }
+  const staff = await staffAccess(env, caller)
+  if (staff instanceof Response) {
+    return staff
+  }
+  if (!staff.shipping || ("review" in input && input.review && !staff.themes)) {
+    return problem("permission", 403)
+  }
+  if ("review" in input && input.review) {
+    const check = await checkStorefront(env, shop)
+    if (
+      check.status !== "checked" ||
+      !check.active ||
+      check.home ||
+      typeof input.review !== "object" ||
+      !("url" in input.review) ||
+      input.review.url !== check.origin
+    ) {
+      return problem("changed", 409)
+    }
+  }
+  try {
+    return json(
+      await syncStoreFacts(adminQuery(shop, staff.token), {
+        entered,
+        original,
+        review: "review" in input ? input.review : undefined
+      })
+    )
+  } catch (error) {
+    if (error instanceof FactsChangedError) {
+      return problem("changed", 409)
+    }
+    throw error
+  }
+}
+
+async function staffAccess(env: Env, caller: Caller) {
+  const session = await exchangeStaffToken(env, caller)
+  if (session.status === "unavailable") {
+    return problem("authorization", 503)
+  }
+  if (session.status !== "ok" || !session.scopes) {
+    return problem("authorization", 403)
+  }
+  return {
+    token: session.token,
+    products: session.scopes.has("read_products") || session.scopes.has("write_products"),
+    themes: session.scopes.has("read_themes") || session.scopes.has("write_themes"),
+    shipping: session.scopes.has("read_shipping") || session.scopes.has("write_shipping"),
+    owner: session.user?.owner === true
+  }
 }

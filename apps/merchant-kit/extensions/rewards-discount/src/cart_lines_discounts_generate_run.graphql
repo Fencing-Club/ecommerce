@@ -17,7 +17,7 @@ query CartInput($tags: [String!], $collectionIds: [ID!]) {
     lines {
       id
       quantity
-      reward: attribute(key: "_reward") {
+      reward: attribute(key: "_mk_rewards") {
         value
       }
       cost {

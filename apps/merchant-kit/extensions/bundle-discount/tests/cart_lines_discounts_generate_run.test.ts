@@ -114,3 +114,41 @@ describe("cartLinesDiscountsGenerateRun", () => {
     expect(cartLinesDiscountsGenerateRun({ ...input, discount })).toEqual({ operations: [] })
   })
 })
+
+it("counts foreign and ordinary purchases while excluding only the chosen gift variant", () => {
+  const input = sampleInput("by-product")
+  const line = input.cart.lines[1]
+  line.quantity = 1
+  const gift = {
+    id: "g1",
+    on: true,
+    type: "product",
+    variantId: line.merchandise.__typename === "ProductVariant" ? line.merchandise.id : ""
+  }
+  input.shop = { rewards: { jsonValue: { gifts: { on: true, tiers: [{ id: "t1", gifts: [gift] }] } } } }
+  const ordinary = cartLinesDiscountsGenerateRun(input)
+  line.reward = { value: "other-program" }
+  expect(cartLinesDiscountsGenerateRun(input)).toEqual(ordinary)
+  line.reward = { value: "t1:g1" }
+  expect(cartLinesDiscountsGenerateRun(input)).not.toEqual(ordinary)
+  gift.on = false
+  expect(cartLinesDiscountsGenerateRun(input)).toEqual(ordinary)
+})
+
+it.each([
+  [CurrencyCode.Kwd, "0.3075", "0.308"],
+  [CurrencyCode.Jpy, "152.5", "153"],
+  [CurrencyCode.Usd, "1.005", "1.01"]
+])("rounds converted fixed packs in %s", (currencyCode, rate, amount) => {
+  const input = sampleInput("by-product")
+  const offer = {
+    ...parseOfferConfig(input.discount.metafield?.jsonValue),
+    packs: [{ quantity: 3, amount: 1 }],
+    popularQuantity: null,
+    defaultQuantity: null
+  }
+  const discount = { ...input.discount, metafield: { jsonValue: offer } }
+  const cart = { ...input.cart, cost: { subtotalAmount: { currencyCode } } }
+  const result = cartLinesDiscountsGenerateRun({ ...input, presentmentCurrencyRate: rate, cart, discount })
+  expect(result.operations[0]?.productDiscountsAdd?.candidates[0]?.value.fixedAmount?.amount).toBe(amount)
+})

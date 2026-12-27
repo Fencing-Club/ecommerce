@@ -17,6 +17,11 @@ import { syncStoreFacts } from "../../shared/storeFactsSync"
 import { syncStorefrontOffers } from "../../shared/storefrontOffers"
 import { handleApi } from "./api"
 import { handleAppProxy } from "./appProxy"
+import { forFeature, owns, registrations } from "./apps"
+import { consumeArchive, isArchiveMessage } from "./blogWriter/archive"
+import { consumeBlog, dispatchBlog, isBlogMessage } from "./blogWriter/jobs"
+import { dispatchMarkets } from "./blogWriter/marketResearch"
+import { eraseBlog } from "./blogWriter/storage"
 import { type ShopifyEvent, shopifyEvent } from "./events"
 import {
   forgetGiftTakes,
@@ -24,11 +29,28 @@ import {
   giftStockChanged,
   readGiftStock,
   returnGiftStock,
-  takeGiftStock
+  takeGiftStock,
+  unavailableForOrder
 } from "./giftStock"
+import { cancelSelection, expiredSelections } from "./googleGrants"
+import { isSetup, setupCallback, setupRedirect } from "./googleSetup"
+import { releaseInstallation } from "./installation"
+import { merchantClient } from "./merchantApi"
+import { forgetMerchant, merchantTick, startMerchantRefresh } from "./merchantSync"
 import { addCustomGiftsToOrder } from "./orderGifts"
+import { mergeTick, forgetMerges, fulfillmentChanged } from "./orderMerge/route"
 import { readQueue, sqsQueue } from "./queue"
-import { forgetCustomer, forgetShopRestock, hasWaitingFor, sendRestockAlerts, sweepRestock } from "./restock"
+import { connectDeliveryEvents, deliverySecret } from "./resend"
+import {
+  continueRounds,
+  forgetCustomer,
+  forgetShopRestock,
+  hasWaitingFor,
+  sendRestockAlerts,
+  sweepRestock
+} from "./restock"
+import { deliveryEvent } from "./restockAdmin"
+import { checkRestockShop } from "./restockChecks"
 import {
   forgetRewardOrders,
   forgetShopResults,
@@ -36,6 +58,7 @@ import {
   recordRefund,
   recordRewardOrder
 } from "./rewardResults"
+import { runScheduled, shopTasks, sweepShops } from "./schedule"
 import {
   callbackPath,
   connectPath,
@@ -46,18 +69,19 @@ import {
   searchConsoleShops,
   startSignIn
 } from "./searchConsole"
-import { removeSendingDomain } from "./sender"
+import { forgetDeliveryWindows, removeSendingDomain } from "./sender"
 import {
   accessToken,
   adminQuery,
-  connectedShops,
   connectShop,
   type Env,
-  forgetShop,
+  currentShopEvent,
+  endInstallation,
   idTokenShop,
   shopAdmin,
   shopDomain
 } from "./shopify"
+import { publicationStatus } from "./storefront"
 import {
   type CheckMessage,
   CheckRunningError,
@@ -69,7 +93,7 @@ import {
   startCheck,
   themePublished
 } from "./structuredDataChecks"
-import { forgetShopTemplates } from "./templates"
+import { forgetBranding, forgetShopTemplates } from "./templates"
 import { forgetShopVacations, forgetVacationEmails, sendVacationEmail } from "./vacation"
 
 export type { Env } from "./shopify"
@@ -87,12 +111,18 @@ const corsHeaders = {
  * the first failure is thrown. A shop that never connected has no token, so it's left alone.
  */
 async function syncShop(env: Env, shop: string) {
+  if (!owns(env, "offers") && !owns(env, "rewards")) {
+    return
+  }
   const admin = await shopAdmin(env, shop)
   if (!admin) {
     return
   }
   const rewards = async () => syncStorefrontRewards(admin, await fetchRewards(admin, () => readGiftStock(env, shop)))
-  const results = await Promise.allSettled([syncStorefrontOffers(admin), rewards()])
+  const results = await Promise.allSettled([
+    owns(env, "offers") && syncStorefrontOffers(admin),
+    owns(env, "rewards") && rewards()
+  ])
   const failed = results.find((result) => result.status === "rejected")
   if (failed) {
     throw failed.reason
@@ -106,7 +136,11 @@ async function connect(request: Request, env: Env) {
   if (!idToken || !shop) {
     return new Response(null, { status: 401, headers: corsHeaders })
   }
-  await connectShop(env, shop, idToken)
+  try {
+    await connectShop(env, shop, idToken)
+  } catch {
+    return new Response(null, { status: 503, headers: corsHeaders })
+  }
   return new Response(null, { status: 204, headers: corsHeaders })
 }
 
@@ -147,23 +181,32 @@ async function returnOrderGifts(env: Env, shop: string, orderId: string) {
 }
 
 /**
- * Adds the custom gifts a new order's shopper chose to it, takes them from their stock, records the rewards it got,
- * and sends the vacation email when the store was away. Each runs even when another fails, and then the first failure
- * is thrown. A shop that never connected has no token, so it's left alone.
+ * Reserve stock before editing the order or recording costs. A failed edit does not block reporting.
+ * Vacation runs independently. A shop that never connected has no token, so it's left alone.
  */
 async function orderCreated(env: Env, shop: string, payload: unknown) {
+  const event = fields(payload)
+  if (event.test === true && typeof event.source_identifier === "string" && event.source_identifier.startsWith("om-")) {
+    return
+  }
   const orderId = eventOrder(payload)
   const token = await accessToken(env, shop)
   if (!token) {
     return
   }
   const query = adminQuery(shop, token)
-  const results = await Promise.allSettled([
-    addCustomGiftsToOrder(query, orderId),
-    takeOrderGifts(env, shop, query, orderId),
-    recordRewardOrder(env, shop, query, orderId),
-    sendVacationEmail(env, shop, query, orderId)
-  ])
+  const work: Promise<unknown>[] = []
+  if (owns(env, "rewards")) {
+    const stock = takeOrderGifts(env, shop, query, orderId).then(() => unavailableForOrder(env, shop, orderId))
+    work.push(
+      stock.then((unavailable) => addCustomGiftsToOrder(query, orderId, unavailable)),
+      stock.then((unavailable) => recordRewardOrder(env, shop, query, orderId, unavailable))
+    )
+  }
+  if (owns(env, "vacation")) {
+    work.push(sendVacationEmail(env, shop, query, orderId))
+  }
+  const results = await Promise.allSettled(work)
   const failed = results.find((result) => result.status === "rejected")
   if (failed) {
     throw failed.reason
@@ -198,20 +241,36 @@ const syncTopics = new Set([
 /** What the Worker can hand work that outlasts the scheduled event. */
 type Context = { waitUntil(promise: Promise<unknown>): void }
 
-/**
- * Erases everything the app holds for a shop: its sending domain, in Resend too, its email, its rewarded orders, its
- * vacation emails, its structured data checks, its Search Console connection, at Google too, and its tokens.
- */
+/** Each registration owns its feature data. Only the last owner removes the shop's shared sender and profile. */
 async function eraseShop(env: Env, shop: string) {
-  await removeSendingDomain(env, shop)
-  await forgetShopRestock(env, shop)
+  if (owns(env, "order-merge")) {
+    await forgetMerges(env, shop)
+  }
+  if (owns(env, "blog-writer")) {
+    await eraseBlog(env, shop)
+  }
+  if (owns(env, "back-in-stock")) {
+    await forgetShopRestock(env, shop)
+  }
+  if (owns(env, "rewards")) {
+    await forgetShopResults(env, shop)
+    await forgetShopGiftStock(env, shop)
+  }
+  if (owns(env, "structured-data")) {
+    await cancelSelection(env, shop)
+    await forgetSearchConsole(env, shop)
+    await forgetMerchant(env, shop)
+    await forgetShopChecks(env, shop)
+  }
+  if (owns(env, "vacation")) {
+    await forgetShopVacations(env, shop)
+  }
+  await forgetDeliveryWindows(env, shop)
   await forgetShopTemplates(env, shop)
-  await forgetShopResults(env, shop)
-  await forgetSearchConsole(env, shop)
-  await forgetShopGiftStock(env, shop)
-  await forgetShopVacations(env, shop)
-  await forgetShopChecks(env, shop)
-  await forgetShop(env, shop)
+  await releaseInstallation(env, shop, async () => {
+    await removeSendingDomain(env, shop)
+    await forgetBranding(env, shop)
+  })
 }
 
 /**
@@ -255,34 +314,55 @@ async function stockChanged(env: Env, shop: string, payload: Record<string, unkn
  * emails, and the shop's redaction, two days after it uninstalls, erases all it had. A customer's data request needs
  * only an answer: staff find what the app holds for an address on the Back in stock page.
  */
-async function handleEvent(env: Env, { topic, shop, payload }: ShopifyEvent) {
+async function handleEvent(env: Env, { topic, shop, payload, triggeredAt }: ShopifyEvent) {
   if (topic === "app/uninstalled") {
-    await forgetShop(env, shop)
+    await endInstallation(env, shop, triggeredAt)
   } else if (topic === "shop/redact") {
-    await eraseShop(env, shop)
+    await endInstallation(env, shop, triggeredAt, () => eraseShop(env, shop))
   } else if (topic === "customers/redact") {
     const { customer, orders_to_redact } = fields(payload)
     const { email } = fields(customer)
-    if (typeof email === "string") {
+    if (owns(env, "back-in-stock") && typeof email === "string") {
       await forgetCustomer(env, shop, email)
     }
     const orderIds = redactedOrders(orders_to_redact)
-    await forgetRewardOrders(env, shop, orderIds)
-    await forgetGiftTakes(env, shop, orderIds)
-    await forgetVacationEmails(env, shop, orderIds)
-  } else if (topic === "inventory_levels/update") {
+    if (owns(env, "order-merge")) {
+      await forgetMerges(env, shop, orderIds)
+    }
+    if (owns(env, "rewards")) {
+      await forgetRewardOrders(env, shop, orderIds)
+    }
+    if (owns(env, "rewards")) {
+      await forgetGiftTakes(env, shop, orderIds)
+    }
+    if (owns(env, "vacation")) {
+      await forgetVacationEmails(env, shop, orderIds)
+    }
+  } else if (!(await currentShopEvent(env, shop, triggeredAt))) {
+    return
+  } else if (owns(env, "back-in-stock") && topic === "inventory_levels/update") {
     await stockChanged(env, shop, fields(payload))
+  } else if (owns(env, "offers") && (topic === "collections/update" || topic === "collections/delete")) {
+    const admin = await shopAdmin(env, shop)
+    if (admin) {
+      await syncStorefrontOffers(admin)
+    }
   } else if (syncTopics.has(topic)) {
     await syncShop(env, shop)
-  } else if (topic === "orders/create") {
+  } else if ((owns(env, "rewards") || owns(env, "vacation")) && topic === "orders/create") {
     await orderCreated(env, shop, payload)
-  } else if (topic === "refunds/create") {
+  } else if (owns(env, "order-merge") && (topic === "fulfillments/create" || topic === "fulfillments/update")) {
+    const id = fields(payload).order_id
+    if ((typeof id === "number" || typeof id === "string") && /^\d+$/.test(String(id))) {
+      await fulfillmentChanged(env, shop, "gid://shopify/Order/" + id)
+    }
+  } else if (owns(env, "rewards") && topic === "refunds/create") {
     await orderRefunded(env, shop, payload)
-  } else if (topic === "orders/cancelled") {
+  } else if (owns(env, "rewards") && topic === "orders/cancelled") {
     const orderId = eventOrder(payload)
     await forgetRewardOrders(env, shop, [orderId])
     await returnOrderGifts(env, shop, orderId)
-  } else if (topic === "themes/publish") {
+  } else if (owns(env, "structured-data") && topic === "themes/publish") {
     const { id, name } = fields(payload)
     await themePublished(env, shop, { id, name })
   }
@@ -299,7 +379,13 @@ export async function receiveEvent(env: Env, body: string) {
     return
   }
   try {
-    await handleEvent(env, event)
+    const registration = registrations(env).find(
+      (candidate) => !!event.source && candidate.SHOPIFY_EVENT_SOURCE === event.source
+    )
+    if (!registration) {
+      throw new Error("Unrecognized Shopify event source")
+    }
+    await handleEvent(registration, event)
   } catch (error) {
     throw new Error(`The ${event.topic} event for ${event.shop} failed`, { cause: error })
   }
@@ -312,12 +398,28 @@ export async function receiveEvent(env: Env, body: string) {
 async function markRewardedOrders(response: Response, url: URL, env: Env) {
   const idToken = url.searchParams.get("id_token")
   const shop = idToken ? await idTokenShop(idToken, env) : null
-  if (!shop || !response.body || !(await hasRewardedOrders(env, shop))) {
+  const rewarded = shop && owns(env, "rewards") && (await hasRewardedOrders(env, shop))
+  if (!response.body || (!rewarded && !env.app)) {
     return response
   }
-  const html = await response.text()
+  let html = await response.text()
+  if (env.app) {
+    const title = env.app.feature
+      .split("-")
+      .map((word) => (word === "in" ? word : word.charAt(0).toUpperCase() + word.slice(1)))
+      .join(" ")
+    html = html.replace("<title>Merchant Kit</title>", "<title>" + title + "</title>")
+    html = html.replace(
+      "</head>",
+      `<meta name="app-handle" content="${env.app.handle}"><meta name="app-feature" content="${env.app.feature}"></head>`
+    )
+    html = html.replace(
+      /(<meta name="shopify-api-key" content=")[^"]*"/,
+      (_, start: string) => start + env.SHOPIFY_CLIENT_ID + '"'
+    )
+  }
   const marked = new Response(
-    html.replace("</head>", `<meta name="${rewardedOrdersMeta}" content="true"></head>`),
+    rewarded ? html.replace("</head>", `<meta name="${rewardedOrdersMeta}" content="true"></head>`) : html,
     response
   )
   // The page is no longer the file as stored, so its length and tag no longer describe it.
@@ -345,12 +447,39 @@ async function adminFile(request: Request, env: Env) {
   return page
 }
 
-export async function handle(request: Request, env: Env): Promise<Response> {
+export async function handle(request: Request, root: Env): Promise<Response> {
+  const result = await route(request, root)
   const { pathname } = new URL(request.url)
+  if (
+    pathname.startsWith("/api/") ||
+    pathname.startsWith("/proxy/") ||
+    pathname === "/connect" ||
+    pathname === connectPath ||
+    pathname === callbackPath ||
+    result.headers.get("content-type")?.startsWith("text/html")
+  ) {
+    const response = new Response(result.body, result)
+    response.headers.set("cache-control", "no-store")
+    return response
+  }
+  return result
+}
+async function route(request: Request, root: Env): Promise<Response> {
+  const { pathname, origin } = new URL(request.url)
+  if (pathname === "/webhooks/resend" && request.method === "POST") {
+    return deliveryEvent(root, request)
+  }
+  const env = registrations(root).find((candidate) => !candidate.app || candidate.app.origin === origin)
+  if (!env) {
+    return new Response(null, { status: 404 })
+  }
   if (pathname.startsWith("/api/")) {
     return handleApi(request, env, pathname.slice("/api".length))
   }
   if (pathname.startsWith("/proxy/")) {
+    if (!owns(env, pathname === "/proxy/rewards-cart" ? "rewards" : "back-in-stock")) {
+      return new Response(null, { status: 403 })
+    }
     return handleAppProxy(request, env, pathname.slice("/proxy".length))
   }
   if (pathname === "/connect" && request.method === "OPTIONS") {
@@ -359,10 +488,18 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (pathname === "/connect" && request.method === "POST") {
     return connect(request, env)
   }
-  if (pathname === connectPath && request.method === "GET") {
+  if (owns(env, "structured-data") && pathname === connectPath && request.method === "GET") {
+    const url = new URL(request.url)
+    if (isSetup(url, "ticket")) {
+      return setupRedirect(env, url)
+    }
     return startSignIn(request, env)
   }
-  if (pathname === callbackPath && request.method === "GET") {
+  if (owns(env, "structured-data") && pathname === callbackPath && request.method === "GET") {
+    const url = new URL(request.url)
+    if (isSetup(url, "state")) {
+      return setupCallback(env, url)
+    }
     return searchConsoleCallback(request, env)
   }
   if (request.method === "GET" || request.method === "HEAD") {
@@ -375,60 +512,78 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 async function syncFacts(env: Env, shop: string) {
   const token = await accessToken(env, shop)
   if (token) {
-    await syncStoreFacts(adminQuery(shop, token))
+    await syncStoreFacts(adminQuery(shop, token), undefined, (url) => publicationStatus(env, shop, url))
   }
 }
 
-/**
- * Rebuilds every connected shop's copy and refreshes its store facts and time zone, which also renews each shop's
- * tokens, so a shop that goes 90 days without a discount change or an admin visit keeps its refresh token, and reads
- * what Search Console says for each shop that connected it. Then drops structured data checks and Search Console
- * impressions older than 90 days.
- */
-async function syncEveryShop(env: Env) {
-  const withSearchConsole = new Set(await searchConsoleShops(env))
-  for (const shop of await connectedShops(env)) {
-    await syncShop(env, shop).catch((error: unknown) => console.error(`The daily sync for ${shop} failed`, error))
-    await syncFacts(env, shop).catch((error: unknown) => console.error(`The store facts for ${shop} failed`, error))
-    await refreshTimeZone(env, shop).catch((error: unknown) => console.error(`The time zone for ${shop} failed`, error))
-    if (withSearchConsole.has(shop)) {
-      await refreshSearchConsole(env, shop).catch((error: unknown) =>
-        console.error(`Search Console for ${shop} failed`, error)
-      )
+/** Keep independent work moving even if one provider fails. The checkpoint
+ * retries an affected shop once, after the rest of the current page. */
+async function dailySweep(env: Env, tick: number, due: boolean, schedule: ReturnType<typeof shopTasks>) {
+  if (!owns(env, "offers") && !owns(env, "rewards") && !owns(env, "structured-data")) {
+    return
+  }
+  let connected: Promise<Set<string>> | undefined
+  async function sync(shop: string) {
+    // A retry may run after an uninstall. Resolve current access first.
+    if (!(await accessToken(env, shop))) {
+      return
+    }
+    let failed = false
+    const recordFailure = () => {
+      failed = true
+    }
+    if (!owns(env, "structured-data")) {
+      return syncShop(env, shop)
+    }
+    await syncShop(env, shop).catch(recordFailure)
+    await syncFacts(env, shop).catch(recordFailure)
+    await refreshTimeZone(env, shop).catch(recordFailure)
+    if (merchantClient(env)) {
+      await startMerchantRefresh(env, shop).catch(recordFailure)
+    }
+    connected ??= searchConsoleShops(env).then((shops) => new Set(shops))
+    if ((await connected).has(shop)) {
+      await refreshSearchConsole(env, shop).catch(recordFailure)
+    }
+    if (failed) {
+      throw new Error("Daily refresh incomplete")
     }
   }
-  await pruneChecks(env)
-  await pruneImpressions(env)
+  const scheduled = (shop: string) => schedule(shop, () => sync(shop))
+  await sweepShops(env, "daily", tick, due, scheduled, async () => {
+    if (!owns(env, "structured-data")) {
+      return
+    }
+    await pruneChecks(env)
+    await pruneImpressions(env)
+  })
 }
 
-/** Reads the events waiting in the queue, once it's set up. */
-async function readEvents(env: Env) {
+async function readEvents(env: Env, schedule: ReturnType<typeof shopTasks>) {
   const queue = sqsQueue(env)
   if (queue) {
-    await readQueue(queue, (body) => receiveEvent(env, body))
+    await readQueue(queue, (body, shop) => schedule(shop, () => receiveEvent(env, body)), syncTopics)
   }
 }
 
-/**
- * Turns each connected shop's free shipping rates on when its dates start and off when they end, rebuilding the copy
- * when it changed one, and writes checkout's gift settings again when a tier's own dates start or end. Each changes at
- * most five minutes late.
- */
-async function syncEveryShopDates(env: Env) {
-  for (const shop of await connectedShops(env)) {
-    try {
-      const admin = await shopAdmin(env, shop)
-      if (!admin) {
-        continue
-      }
-      const readStock = () => readGiftStock(env, shop)
-      if (await syncFreeShippingDates(admin)) {
-        await syncStorefrontRewards(admin, await fetchRewards(admin, readStock))
-      }
-      await syncGiftDates(admin, readStock)
-    } catch (error) {
-      console.error(`The reward dates for ${shop} failed`, error)
+async function syncShopDates(env: Env, shop: string) {
+  const admin = await shopAdmin(env, shop)
+  if (!admin) {
+    return
+  }
+  const readStock = () => readGiftStock(env, shop)
+  try {
+    if (await syncFreeShippingDates(admin, Date.now(), readStock)) {
+      await syncStorefrontRewards(admin, await fetchRewards(admin, readStock))
     }
+  } finally {
+    await syncGiftDates(admin, readStock)
+  }
+}
+
+async function checkDeliverySetup(env: Env) {
+  if (!(await deliverySecret(env))) {
+    await connectDeliveryEvents(env)
   }
 }
 
@@ -447,22 +602,82 @@ export const everyMinute = "* * * * *"
 /** What a cron trigger tells the Worker: which schedule fired, and the minute it was due. */
 type Controller = { cron: string; scheduledTime: number }
 
-/** The work a schedule starts, by its cron. */
-async function scheduledWork({ cron, scheduledTime }: Controller, env: Env) {
-  if (cron === dailyCron) {
-    return syncEveryShop(env)
-  }
+/** Run independent tasks immediately. Wait for all of them even when one provider fails. */
+async function scheduledWork({ cron, scheduledTime }: Controller, root: Env) {
+  const tasks: Promise<void>[] = []
+  const schedule = shopTasks()
+  const now = new Date(scheduledTime)
+  const minute = now.getUTCMinutes()
+  const due = minute % 5 === 0
+  const apps = registrations(root)
+  // Read the shared queue once. Each message selects its own registration.
   if (cron === sweepCron) {
-    return Promise.all([sweepRestock(env), scheduleChecks(env)])
+    tasks.push(runScheduled("delivery", () => connectDeliveryEvents(root)))
+  } else if (cron !== dailyCron) {
+    tasks.push(runScheduled("events", () => readEvents(root, schedule)))
+    if (due) {
+      tasks.push(runScheduled("delivery", () => checkDeliverySetup(root)))
+    }
   }
-  await readEvents(env)
-  if (new Date(scheduledTime).getUTCMinutes() % 5 === 0) {
-    await syncEveryShopDates(env)
+  for (const env of apps) {
+    if (cron === dailyCron) {
+      tasks.push(dailySweep(env, scheduledTime, true, schedule))
+      continue
+    }
+    // Leave the first tick of each sweep to the trigger that starts it.
+    if (owns(env, "back-in-stock") && (cron === sweepCron || minute !== 7)) {
+      tasks.push(
+        sweepShops(env, "restock", scheduledTime, cron === sweepCron, (shop) =>
+          schedule(shop, () => sweepRestock(env, shop, scheduledTime))
+        )
+      )
+    }
+    if (cron === sweepCron) {
+      if (owns(env, "structured-data")) {
+        tasks.push(
+          runScheduled("checks", () => scheduleChecks(env)),
+          runScheduled("google-setup", async () => {
+            await expiredSelections(env, scheduledTime)
+          })
+        )
+      }
+      continue
+    }
+    if (owns(env, "blog-writer")) {
+      if (due) {
+        tasks.push(runScheduled("blog-search", () => dispatchMarkets(env, scheduledTime)))
+      }
+      tasks.push(runScheduled("blog-writer", () => dispatchBlog(env, scheduledTime)))
+    }
+    if (owns(env, "order-merge")) {
+      tasks.push(runScheduled("order-merge", () => mergeTick(env, scheduledTime, schedule)))
+    }
+    if (owns(env, "structured-data")) {
+      tasks.push(runScheduled("merchant-center", () => merchantTick(env, scheduledTime)))
+    }
+    if (owns(env, "back-in-stock")) {
+      tasks.push(
+        runScheduled("rounds", () => continueRounds(env, scheduledTime)),
+        sweepShops(env, "signup", scheduledTime, minute % 15 === 1, (shop) =>
+          schedule(shop, () => checkRestockShop(env, shop, scheduledTime))
+        )
+      )
+    }
+    if (owns(env, "rewards")) {
+      tasks.push(sweepShops(env, "dates", scheduledTime, due, (shop) => schedule(shop, () => syncShopDates(env, shop))))
+    }
+    if (now.getUTCHours() !== 9 || minute !== 17) {
+      tasks.push(dailySweep(env, scheduledTime, false, schedule))
+    }
+  }
+  const results = await Promise.allSettled(tasks)
+  if (results.some((task) => task.status === "rejected")) {
+    throw new Error("A scheduled task failed")
   }
 }
 
 /** A queue message as the Worker gets it. */
-type QueueMessage = { body: unknown; ack(): void; retry(): void }
+type QueueMessage = { body: unknown; attempts?: number; ack(): void; retry(): void }
 
 const isCheckMessage = (body: unknown): body is CheckMessage =>
   typeof body === "object" &&
@@ -473,12 +688,25 @@ const isCheckMessage = (body: unknown): body is CheckMessage =>
 /** Carries each structured data check on by a few pages. A message that fails comes back, up to the retry limit. */
 export async function checkQueue(batch: { messages: readonly QueueMessage[] }, env: Env) {
   for (const message of batch.messages) {
+    if (isArchiveMessage(message.body) || isBlogMessage(message.body)) {
+      try {
+        if (isArchiveMessage(message.body)) {
+          await consumeArchive(forFeature(env, "blog-writer"), message.body)
+        } else {
+          await consumeBlog(forFeature(env, "blog-writer"), message.body)
+        }
+        message.ack()
+      } catch {
+        message.retry()
+      }
+      continue
+    }
     if (!isCheckMessage(message.body)) {
       message.ack()
       continue
     }
     try {
-      await continueCheck(env, message.body)
+      await continueCheck(forFeature(env, "structured-data"), message.body, (message.attempts ?? 1) > 1)
       message.ack()
     } catch (error) {
       console.error(`The structured data check ${message.body.checkId} failed a step`, error)

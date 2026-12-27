@@ -1,3 +1,13 @@
+import {
+  isNode,
+  type JsonLdNode,
+  list,
+  nodeTypes,
+  sourceKey,
+  type PageKind,
+  type PageScript,
+  type ScriptSource
+} from "./pageMarkup"
 /**
  * The structured data checks: what a page's JSON-LD must give for Google's rich results, from Google's documentation
  * for product snippets, merchant listings, articles, organizations, local businesses and breadcrumbs, plus Merchant
@@ -5,17 +15,16 @@
  * page's words all key on. See docs/structured-data-issues.md.
  */
 import {
-  isNode,
-  type JsonLdNode,
-  list,
-  nodeTypes,
-  type PageKind,
-  type PageScript,
-  type ScriptSource
-} from "./pageMarkup"
+  type CompareValues,
+  compatibleIdentifiers,
+  offerContext,
+  propertyFindings,
+  offerVariant
+} from "./repeatedProperties"
+import { articleTypes, organizationTypes, physicalTypes, productTypes } from "./schemaTypes"
 
-/** An error keeps the page out of a rich result; a warning leaves out a detail Google recommends. */
-export type Severity = "error" | "warning"
+/** Errors can prevent processing. Warnings flag missing details or overlapping sources to review. */
+export type Severity = "error" | "warning" | "info"
 
 /** The Google search features a rule affects, as Search Console names its reports. */
 export type Feature =
@@ -37,6 +46,12 @@ type Rule = { severity: Severity; features: readonly Feature[]; fixIn: FixIn }
 const product = ["merchantListings", "productSnippets"] as const
 
 export const markupRules = {
+  "duplicate-key": { severity: "error", features: [], fixIn: "code" },
+  "matching-properties": { severity: "info", features: [], fixIn: "code" },
+  "unresolved-organization": { severity: "warning", features: ["organization"], fixIn: "code" },
+  "unresolved-return-policy": { severity: "warning", features: ["merchantListings"], fixIn: "code" },
+  "unresolved-shipping": { severity: "warning", features: ["merchantListings"], fixIn: "code" },
+  "conflicting-properties": { severity: "warning", features: [], fixIn: "code" },
   /** A script that isn't valid JSON, so Google ignores all of it. Its features follow the page it's on. */
   "unreadable-script": { severity: "error", features: [], fixIn: "code" },
   /** A product page with no Product markup at all. */
@@ -47,6 +62,7 @@ export const markupRules = {
   "price-zero": { severity: "error", features: ["merchantListings"], fixIn: "data" },
   "no-currency": { severity: "error", features: ["merchantListings"], fixIn: "code" },
   "no-image": { severity: "error", features: ["merchantListings"], fixIn: "data" },
+  "listing-image-gap": { severity: "error", features: ["merchantListings"], fixIn: "code" },
   /** A rating without its average or count, or with a count of zero or an average off its scale. */
   "invalid-rating": { severity: "error", features: ["productSnippets"], fixIn: "code" },
   /** Two sources give the product prices that don't match. */
@@ -74,7 +90,8 @@ export const markupRules = {
 
 export type RuleId = keyof typeof markupRules
 
-export const isRuleId = (value: unknown): value is RuleId => typeof value === "string" && value in markupRules
+export const isRuleId = (value: unknown): value is RuleId =>
+  typeof value === "string" && Object.hasOwn(markupRules, value)
 
 /** The features a rule affects on the given kinds of page. */
 export function ruleFeatures(rule: RuleId, kinds: readonly PageKind[]): Feature[] {
@@ -100,26 +117,17 @@ export type FindingSource = { source: ScriptSource; value?: string; currency?: s
 /** A rule a page breaks, the sources responsible, and the page's scripts that show it, by their place on the page. */
 export type Finding = { rule: RuleId; sources: FindingSource[]; scripts: number[] }
 
-/** A key for a source, such as `theme` or `app:judge-me-reviews`. */
-export const sourceKey = (source: ScriptSource) => (source.kind === "app" ? `app:${source.app}` : source.kind)
-
 /** The key an issue groups its findings by: their sources, such as `app:judge-me-reviews+theme`. */
 export const findingKey = (sources: readonly FindingSource[]) =>
   [...new Set(sources.map(({ source }) => sourceKey(source)))].sort().join("+")
 
-type Scripted = { node: JsonLdNode; script: number; source: ScriptSource }
-
-const productTypes = new Set(["Product", "ProductGroup"])
-const articleTypes = new Set(["Article", "BlogPosting", "NewsArticle"])
-const organizationTypes = new Set(["Organization", "Corporation", "OnlineBusiness", "OnlineStore", "LocalBusiness"])
+export type Scripted = { node: JsonLdNode; script: number; source: ScriptSource }
 
 const isProduct = (node: JsonLdNode) => nodeTypes(node).some((type) => productTypes.has(type))
 const isArticle = (node: JsonLdNode) => nodeTypes(node).some((type) => articleTypes.has(type))
-const isStore = (node: JsonLdNode) =>
-  nodeTypes(node).some((type) => organizationTypes.has(type) || /(Store|Business)$/.test(type))
+const isStore = (node: JsonLdNode) => nodeTypes(node).some((type) => organizationTypes.has(type))
 /** A place customers visit: a LocalBusiness or one of its kinds, such as a Store, but not an online store. */
-const isLocalBusiness = (node: JsonLdNode) =>
-  nodeTypes(node).some((type) => type === "LocalBusiness" || (type.endsWith("Store") && type !== "OnlineStore"))
+const isLocalBusiness = (node: JsonLdNode) => nodeTypes(node).some((type) => physicalTypes.has(type))
 
 /** A node that describes something rather than only pointing at another by `@id`. */
 const describes = (node: JsonLdNode) => Object.keys(node).some((key) => key !== "@id" && key !== "@type")
@@ -134,23 +142,47 @@ const has = (value: unknown) => {
 const text = (value: unknown) => (typeof value === "string" || typeof value === "number" ? String(value).trim() : "")
 
 /** The price an offer gives, as written, and as a number when it is one. */
-function offerPrice(offer: JsonLdNode): { written: string; amount: number | undefined } | undefined {
-  const specification = list(offer.priceSpecification).filter(isNode)
-  const written = [offer.price, offer.lowPrice, ...specification.map((spec) => spec.price)].map(text).find(Boolean)
+function offerPrice(offer: JsonLdNode) {
+  // Never pair a member, former, time-limited or quantity price with another specification's currency.
+  const direct = text(offer.price) || text(offer.lowPrice)
+  const specs = direct
+    ? []
+    : list(offer.priceSpecification)
+        .filter(isNode)
+        .filter((spec) => !("priceType" in spec || "validForMemberTier" in spec) && text(spec.price))
+  const publicSpecs = specs.filter(
+    (spec) =>
+      ![
+        "eligibleQuantity",
+        "eligibleTransactionVolume",
+        "eligibleCustomerType",
+        "validFrom",
+        "validThrough",
+        "referenceQuantity",
+        "eligibleRegion",
+        "ineligibleRegion"
+      ].some((key) => key in spec)
+  )
+  // Scoped prices establish presence, but never a conflict with another publisher.
+  const spec = publicSpecs[0] ?? specs[0]
+  const comparable = Boolean(direct) || publicSpecs.length === 1
+  const written = direct || text(spec?.price)
+  const currency = text(spec?.priceCurrency) || text(offer.priceCurrency)
   if (!written) {
     return undefined
   }
-  const amount = Number(written.replace(/,/g, ""))
-  return { written, amount: Number.isFinite(amount) ? amount : undefined }
+  const amount = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(written) ? Number(written.replace(/,/g, "")) : Number.NaN
+  return {
+    node: spec ?? offer,
+    field: direct && !text(offer.price) ? "lowPrice" : "price",
+    written,
+    currency,
+    comparable,
+    amount: Number.isFinite(amount) ? amount : undefined
+  }
 }
 
-const offerCurrency = (offer: JsonLdNode) =>
-  text(offer.priceCurrency) ||
-  list(offer.priceSpecification)
-    .filter(isNode)
-    .map((spec) => text(spec.priceCurrency))
-    .find(Boolean) ||
-  ""
+const offerCurrency = (offer: JsonLdNode) => offerPrice(offer)?.currency ?? ""
 
 /** A product and its variants, each with its offers. A variant takes its group's name, image and brand. */
 function productUnits(node: JsonLdNode): JsonLdNode[] {
@@ -158,24 +190,98 @@ function productUnits(node: JsonLdNode): JsonLdNode[] {
   if (variants.length === 0) {
     return [node]
   }
-  return variants.map((variant) => ({ name: node.name, image: node.image, brand: node.brand, ...variant }))
+  return variants.map((variant) => ({
+    name: node.name,
+    brand: node.brand,
+    ...variant,
+    image: variant.image ?? node.image
+  }))
 }
 
 const offersOf = (unit: JsonLdNode) => list(unit.offers).filter(isNode)
 
-const gtinKeys = ["gtin", "gtin8", "gtin12", "gtin13", "gtin14", "isbn"]
+export const gtinKeys = ["gtin", "gtin8", "gtin12", "gtin13", "gtin14", "isbn"]
+export function hasBarcodeValue(value: unknown) {
+  return list(value).some((item) => {
+    if (!isNode(item)) {
+      return Boolean(text(item))
+    }
+    if (item["@type"] === "@json") {
+      return false
+    }
+    const id = item["@id"]
+    return (
+      Boolean(text(item["@value"])) || (typeof id === "string" && /^https?:\/\/[^/]+\/01\/\d{14}(?:[/?#]|$)/.test(id))
+    )
+  })
+}
+
+const hasBarcode = (node: JsonLdNode) => gtinKeys.some((key) => hasBarcodeValue(node[key]))
+
+/** A second listing can omit an existing barcode. Require the same variant URL and SKU before
+ * treating it as evidence that the merchant already supplied the product data. */
+function missingBarcode(primary: JsonLdNode[], catalog: Scripted[]) {
+  const key = (offer: JsonLdNode, unit: JsonLdNode) => {
+    const sku = text(offer.sku) || text(unit.sku)
+    return sku && offerVariant(offer, unit) && typeof offer.url === "string" ? JSON.stringify([offer.url, sku]) : null
+  }
+  const missing = new Set<string>()
+  for (const unit of primary) {
+    if (hasBarcode(unit)) {
+      continue
+    }
+    const offers = offersOf(unit)
+    if (!offers.length) {
+      return true
+    }
+    for (const offer of offers) {
+      if (!hasBarcode(offer)) {
+        const id = key(offer, unit)
+        if (!id) {
+          return true
+        }
+        missing.add(id)
+      }
+    }
+  }
+  if (!missing.size) {
+    return false
+  }
+  for (const { node } of catalog) {
+    for (const unit of productUnits(node)) {
+      const unitHasBarcode = hasBarcode(unit)
+      for (const offer of offersOf(unit)) {
+        if (unitHasBarcode || hasBarcode(offer)) {
+          const id = key(offer, unit)
+          if (id) {
+            missing.delete(id)
+          }
+        }
+      }
+    }
+  }
+  return missing.size > 0
+}
 
 /** Whether a rating gives its average and a count above zero, with the average on its scale. */
 function validRating(rating: JsonLdNode) {
-  const value = Number(text(rating.ratingValue))
-  const counts = [rating.ratingCount, rating.reviewCount].map(text).filter(Boolean).map(Number)
-  const best = Number(text(rating.bestRating) || 5)
-  const worst = Number(text(rating.worstRating) || 1)
+  const decimal = (value: unknown) => (/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(text(value)) ? Number(value) : Number.NaN)
+  const written = text(rating.ratingValue)
+  const scaled = /^(\d+(?:\.\d+)?)\s*(?:%|\/\s*(\d+(?:\.\d+)?))$/.exec(written)
+  const implied = scaled ? Number(scaled[2] ?? 100) : undefined
+  const value = decimal(scaled?.[1] ?? written)
+  const counts = [rating.ratingCount, rating.reviewCount].filter((count) => count !== undefined)
+  const best = rating.bestRating === undefined ? (implied ?? 5) : decimal(rating.bestRating)
+  const minimum = scaled ? 0 : 1
+  const worst = rating.worstRating === undefined ? minimum : decimal(rating.worstRating)
   return (
-    text(rating.ratingValue) !== "" &&
+    (implied === undefined || (implied > 0 && best === implied)) &&
     Number.isFinite(value) &&
     counts.length > 0 &&
-    counts.every((count) => Number.isFinite(count) && count > 0) &&
+    counts.every((count) => /^\d+$/.test(text(count)) && Number.isSafeInteger(Number(count)) && Number(count) > 0) &&
+    Number.isFinite(best) &&
+    Number.isFinite(worst) &&
+    worst < best &&
     value >= worst &&
     value <= best
   )
@@ -194,13 +300,39 @@ function samePhone(one: string, other: string) {
   return Boolean(shorter && longer) && shorter.length >= 7 && longer.endsWith(shorter)
 }
 
-function productFindings(products: Scripted[]): Finding[] {
+function productFindings(products: Scripted[], compare?: CompareValues): Finding[] {
   const findings: Finding[] = []
-  const primary = products.find(({ source }) => source.kind === "theme") ?? products[0]
+  // A review widget can describe the same @id as a ProductGroup in a separate Product
+  // script. Keep its rating diagnostics without treating it as a variant missing an offer.
+  const namedIds = new Set<unknown>()
+  const pricedIds = new Set<unknown>()
+  for (const { node } of products) {
+    const id = node["@id"]
+    if (typeof id !== "string" || !id) {
+      continue
+    }
+    if (text(node.name)) {
+      namedIds.add(id)
+    }
+    if (productUnits(node).some((unit) => offersOf(unit).length)) {
+      pricedIds.add(id)
+    }
+  }
+  const catalog = products.filter(
+    ({ node }) =>
+      !(
+        typeof node["@id"] === "string" &&
+        pricedIds.has(node["@id"]) &&
+        (has(node.aggregateRating) || has(node.review)) &&
+        !has(node.offers) &&
+        !has(node.hasVariant)
+      )
+  )
+  const primary = catalog.find(({ source }) => source.kind === "theme") ?? catalog[0]
   if (!primary) {
     return findings
   }
-  const primaryProducts = products.filter(({ source }) => sameSource(source, primary.source))
+  const primaryProducts = catalog.filter(({ source }) => sameSource(source, primary.source))
   const primaryUnits = primaryProducts.flatMap(({ node }) => productUnits(node))
   const primaryOffers = primaryUnits.flatMap(offersOf)
   const scriptsOf = (items: Scripted[]) => [...new Set(items.map(({ script }) => script))]
@@ -211,11 +343,11 @@ function productFindings(products: Scripted[]): Finding[] {
   })
 
   for (const item of products) {
-    if (!text(item.node.name)) {
+    if (!text(item.node.name) && !namedIds.has(item.node["@id"])) {
       findings.push({ rule: "no-name", sources: [{ source: item.source }], scripts: [item.script] })
     }
-    const rating = list(item.node.aggregateRating).find(isNode)
-    if (rating && !validRating(rating)) {
+    const ratings = [item.node, ...list(item.node.hasVariant).filter(isNode)].flatMap((n) => list(n.aggregateRating))
+    if (ratings.some((rating) => !isNode(rating) || !validRating(rating))) {
       findings.push({ rule: "invalid-rating", sources: [{ source: item.source }], scripts: [item.script] })
     }
   }
@@ -223,14 +355,39 @@ function productFindings(products: Scripted[]): Finding[] {
   const allNodes = products.flatMap(({ node }) => [node, ...productUnits(node)])
   if (!allNodes.some((node) => has(node.image))) {
     findings.push(fromPrimary("no-image"))
+  } else {
+    // Only compare actual listings. Review fragments need no offer or separate image.
+    // An image can complete a split node with the same ID, never an unrelated offer.
+    const imageIds = new Set(
+      allNodes
+        .filter((node) => has(node.image))
+        .map((node) => node["@id"])
+        .filter(Boolean)
+    )
+    const listings = catalog.flatMap((item) =>
+      productUnits(item.node)
+        .filter((unit) => offersOf(unit).length)
+        .map((unit) => ({ item, pictured: has(unit.image) || imageIds.has(unit["@id"]) }))
+    )
+    const gaps = listings.filter(({ pictured }) => !pictured).map(({ item }) => item)
+    if (gaps.length && gaps.length < listings.length) {
+      findings.push({
+        rule: "listing-image-gap",
+        sources: uniqueSources(gaps).map((source) => ({ source })),
+        scripts: scriptsOf(gaps)
+      })
+    }
   }
   if (!allNodes.some((node) => has(node.brand))) {
     findings.push(fromPrimary("no-brand"))
   }
-  if (primaryUnits.some((unit) => !gtinKeys.some((key) => text(unit[key])))) {
+  if (missingBarcode(primaryUnits, catalog)) {
     findings.push(fromPrimary("no-barcode"))
   }
-  if (primaryOffers.length === 0 || primaryOffers.some((offer) => !offerPrice(offer))) {
+  if (
+    primaryUnits.some((unit) => offersOf(unit).length === 0) ||
+    primaryOffers.some((offer) => offerPrice(offer)?.amount === undefined || (offerPrice(offer)?.amount ?? 0) < 0)
+  ) {
     findings.push(fromPrimary("no-price"))
   }
   const zero = products
@@ -246,7 +403,7 @@ function productFindings(products: Scripted[]): Finding[] {
     findings.push(fromPrimary("no-availability"))
   }
 
-  findings.push(...priceConflict(products))
+  findings.push(...priceConflict(products, compare))
 
   for (const policy of ["product-return-policy", "product-shipping"] as const) {
     const own = products.filter(({ node }) =>
@@ -281,39 +438,102 @@ function uniqueSources(items: Scripted[]) {
   return [...seen.values()]
 }
 
-/** Two sources whose prices for the product have none in common, such as a theme and a reviews app. */
-function priceConflict(products: Scripted[]): Finding[] {
-  const bySource = uniqueSources(products).map((source) => {
-    const items = products.filter((item) => sameSource(item.source, source))
-    const offers = items.flatMap(({ node }) => productUnits(node).flatMap(offersOf))
-    const prices = offers.flatMap((offer) => {
-      const amount = offerPrice(offer)?.amount
-      return amount === undefined ? [] : [{ amount: Math.round(amount * 100), offer }]
-    })
-    return { source, items, prices }
+/** Compare only like offers. Unidentified variant sets must not create a conflict just by overlapping. */
+function priceConflict(products: Scripted[], compare?: CompareValues): Finding[] {
+  const bySource = [...new Set(products.map((item) => item.script))].flatMap((script) => {
+    const items = products.filter((item) => item.script === script)
+    const source = items[0]?.source
+    if (!source) {
+      return []
+    }
+    const units = items.flatMap(({ node }) => productUnits(node))
+    const prices = units.flatMap((unit) =>
+      offersOf(unit).flatMap((offer) => {
+        const price = offerPrice(offer)
+        const context = offerContext(offer, price?.currency)
+        const variant = offerVariant(offer, unit)
+        return variant === null ||
+          price?.amount === undefined ||
+          !price.comparable ||
+          !context ||
+          price.field === "lowPrice" ||
+          nodeTypes(offer).includes("AggregateOffer")
+          ? []
+          : [
+              {
+                amount: price.amount,
+                currency: price.currency,
+                node: price.node,
+                field: price.field,
+                offer,
+                unit,
+                context,
+                variant
+              }
+            ]
+      })
+    )
+    // A range or an unidentified set cannot be compared to a single variant.
+    // Index exact variant links to avoid a quadratic scan across large catalogs.
+    const indexed = new Map<string, (typeof prices)[number] | null>()
+    for (const price of prices) {
+      if (!price.variant) {
+        continue
+      }
+      const key = JSON.stringify([price.context, price.variant])
+      indexed.set(key, indexed.has(key) ? null : price)
+    }
+    return [{ source, items, prices, indexed }]
   })
   const priced = bySource.filter(({ prices }) => prices.length > 0)
+  const findings: Finding[] = []
   for (const [index, one] of priced.entries()) {
     for (const other of priced.slice(index + 1)) {
-      const shared = one.prices.some(({ amount }) => other.prices.some((each) => each.amount === amount))
-      if (!shared) {
-        const lowest = (prices: typeof one.prices) =>
-          prices.reduce((low, each) => (each.amount < low.amount ? each : low))
-        const sources = [one, other].map(({ source, prices }) => {
-          const { amount, offer } = lowest(prices)
-          return { source, value: (amount / 100).toFixed(2), currency: offerCurrency(offer) }
+      const single = one.prices.length === 1 && other.prices.length === 1
+      for (const first of one.prices) {
+        const key = JSON.stringify([first.context, first.variant])
+        if (!single && one.indexed.get(key) !== first) {
+          continue
+        }
+        const second = single ? other.prices[0] : other.indexed.get(key)
+        if (
+          !second ||
+          first.context !== second.context ||
+          first.amount === second.amount ||
+          (first.variant && second.variant && first.variant !== second.variant) ||
+          !compatibleIdentifiers(first.unit, second.unit) ||
+          !compatibleIdentifiers(first.offer, second.offer)
+        ) {
+          continue
+        }
+        const side = ({ node, field, variant, amount, currency }: typeof first) => ({
+          node,
+          field,
+          variant,
+          value: String(amount),
+          currency
         })
-        return [
-          {
-            rule: "two-prices",
-            sources,
-            scripts: [...new Set([...one.items, ...other.items].map(({ script }) => script))]
-          }
-        ]
+        compare?.(side(first), side(second))
+        if (findings.length) {
+          continue
+        }
+        const sources = [first, second].map(({ amount, currency }, i) => ({
+          source: i === 0 ? one.source : other.source,
+          value: Number(amount.toFixed(2)) === amount ? amount.toFixed(2) : String(amount),
+          currency
+        }))
+        findings.push({
+          rule: "two-prices",
+          sources,
+          scripts: [...new Set([...one.items, ...other.items].map(({ script }) => script))]
+        })
+        if (!compare) {
+          return findings
+        }
       }
     }
   }
-  return []
+  return findings
 }
 
 function articleFindings(articles: Scripted[]): Finding[] {
@@ -344,6 +564,12 @@ function storeFindings(stores: Scripted[], embed: Scripted | undefined): Finding
     return findings
   }
   for (const store of stores.filter(({ node }) => describes(node))) {
+    if (store.node["@id"] && embed.node["@id"] && store.node["@id"] !== embed.node["@id"]) {
+      continue
+    }
+    if (store.node.url && embed.node.url && store.node.url !== embed.node.url && !store.node["@id"]) {
+      continue
+    }
     const conflicts = (
       [
         ["store-two-names", "name", (a: string, b: string) => a.toLowerCase() === b.toLowerCase()],
@@ -395,11 +621,69 @@ function breadcrumbFindings(trails: Scripted[]): Finding[] {
     .map(({ source, script }) => ({ rule: "invalid-breadcrumbs", sources: [{ source }], scripts: [script] }))
 }
 
-/** Every rule a page breaks, from its scripts. */
-export function pageFindings(kind: PageKind, scripts: readonly PageScript[]): Finding[] {
-  const findings: Finding[] = scripts.flatMap((script, index) =>
-    script.error ? [{ rule: "unreadable-script", sources: [{ source: script.source }], scripts: [index] }] : []
+/** Featured products can share the main section's source. Only exclude a different Shopify
+ * handle when the checked product is positively identified. Keep variants and split references. */
+function pageProducts(products: Scripted[], page?: URL) {
+  if (!page || products.length < 2) {
+    return products
+  }
+  const handle = (url: URL) => /\/products\/([^/]+)\/?$/.exec(url.pathname)?.[1]
+  const current = handle(page)
+  if (!current) {
+    return products
+  }
+  const candidates = products.map((item) => {
+    const url = item.node.url
+    const link = typeof url === "string" && url.trim() && URL.canParse(url, page) ? new URL(url, page) : null
+    return { item, product: link?.origin === page.origin ? handle(link) : undefined }
+  })
+  const main = candidates.filter(({ product }) => product === current)
+  if (!main.length) {
+    return products
+  }
+  const ids = new Set(
+    main
+      .flatMap(({ item }) => [item.node, ...productUnits(item.node)])
+      .map((node) => node["@id"])
+      .filter(Boolean)
   )
+  return candidates.flatMap(({ item, product }) =>
+    !product || product === current || ids.has(item.node["@id"]) ? [item] : []
+  )
+}
+
+/** Every rule a page breaks, from its scripts. */
+export function pageFindings(
+  kind: PageKind,
+  scripts: readonly PageScript[],
+  inlineProduct?: JsonLdNode,
+  page?: URL,
+  compare?: CompareValues
+): Finding[] {
+  const findings: Finding[] = []
+  for (const link of ["organization", "return-policy", "shipping"] as const) {
+    const positions = scripts.flatMap((script, index) => (script.unresolved?.includes(link) ? [index] : []))
+    if (positions.length) {
+      findings.push({
+        rule: `unresolved-${link}`,
+        sources: positions.flatMap((index) => (scripts[index] ? [{ source: scripts[index].source }] : [])),
+        scripts: positions
+      })
+    }
+  }
+  for (const [index, script] of scripts.entries()) {
+    if (!script.error) {
+      continue
+    }
+    const repeated = script.error.problem === "duplicate-key"
+    const key = script.error.key
+    const value = repeated && key && /^@?[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key) ? key : undefined
+    findings.push({
+      rule: repeated ? "duplicate-key" : "unreadable-script",
+      sources: [{ source: script.source, value }],
+      scripts: [index]
+    })
+  }
   const nodes: Scripted[] = scripts.flatMap((script, index) =>
     (script.nodes ?? []).map((node) => ({ node, script: index, source: script.source }))
   )
@@ -407,15 +691,21 @@ export function pageFindings(kind: PageKind, scripts: readonly PageScript[]): Fi
   const embed = nodes.find(({ source, node }) => source.kind === "embed" && isStore(node))
 
   if (kind === "product") {
-    const products = theirs.filter(({ node }) => isProduct(node))
+    const products = pageProducts(
+      nodes.filter(({ node }) => isProduct(node)),
+      page
+    )
     const unreadable = scripts.some((script) => script.error && script.source.kind !== "embed")
-    if (products.length === 0 && !unreadable) {
-      findings.push({ rule: "no-product-markup", sources: [{ source: { kind: "theme" } }], scripts: [] })
+    if (products.length === 0 && inlineProduct) {
+      const checks = productFindings([{ node: inlineProduct, source: { kind: "unknown" }, script: 0 }])
+      findings.push(...checks.map((check) => ({ ...check, scripts: [] })))
+    } else if (products.length === 0 && !unreadable) {
+      findings.push({ rule: "no-product-markup", sources: [{ source: { kind: "unknown" } }], scripts: [] })
     }
-    findings.push(...productFindings(products))
+    findings.push(...productFindings(products, compare))
   }
   if (kind === "article") {
-    findings.push(...articleFindings(theirs.filter(({ node }) => isArticle(node))))
+    findings.push(...articleFindings(nodes.filter(({ node }) => isArticle(node))))
   }
   if (kind === "home") {
     findings.push(
@@ -425,6 +715,13 @@ export function pageFindings(kind: PageKind, scripts: readonly PageScript[]): Fi
       )
     )
   }
-  findings.push(...breadcrumbFindings(theirs.filter(({ node }) => nodeTypes(node).includes("BreadcrumbList"))))
+  findings.push(...breadcrumbFindings(nodes.filter(({ node }) => nodeTypes(node).includes("BreadcrumbList"))))
+  findings.push(
+    ...propertyFindings(
+      nodes,
+      findings.find(({ rule }) => rule === "two-prices"),
+      compare
+    )
+  )
   return findings
 }

@@ -1,29 +1,28 @@
 // Structured data checks: the Worker reads a shop's storefront pages as a visitor would, through a queue a few pages at
 // a time, and keeps what each page's structured data got wrong. Each morning at 6 in the shop's time zone it reads up
 // to 250 pages, a theme publish reads one page of each kind, and staff can check now or check chosen pages. A check
-// that finds new errors emails staff, at most once a day. A shop that connected Search Console also gets Google's
+// can send a scheduled summary of open issues. A shop that connected Search Console also gets Google's
 // verdict on each page read. See docs/structured-data-issues.md and docs/search-console.md.
-import { and, asc, desc, eq, inArray, isNull, lt } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm"
 import { request } from "../../shared/adminApi"
 import {
   choosePages,
   isCheckHour,
   type ListedPage,
-  maxSitemaps,
-  ownSitemaps,
-  readSitemap,
+  pagesPerCheck,
+  sitemapDocument,
   templatePages
 } from "../../shared/checkPlan"
-import { checkChanges } from "../../shared/issueReport"
-import type { CheckTrigger } from "../../shared/issuesApi"
-import { type Finding, findingKey, pageFindings } from "../../shared/markupRules"
+import { type CheckStatus, type CheckTrigger, defaultReportFrequency, isCheckFailure } from "../../shared/issuesApi"
+import { findingKey, pageFindings } from "../../shared/markupRules"
 import {
   liveTheme,
   type PageKind,
   pageResource,
   type PageScript,
-  pageScripts,
   pageSummary,
+  safeEvidence,
+  scriptEvidence,
   type ScriptSource
 } from "../../shared/pageMarkup"
 import { sectionNames, writingScript } from "../../shared/themeScripts"
@@ -41,15 +40,15 @@ import {
   structuredDataSettings as settings,
   structuredDataThemePublishes as publishes
 } from "./db/schema"
-import { sendBatch } from "./resend"
 import { inspectPages } from "./searchConsole"
-import { fromHeader, shopSender } from "./sender"
-import { connectedShops, type Env, shopAdmin } from "./shopify"
-import { reportRows } from "./structuredDataRows"
+import { connectedShops, currentShopEvent, type Env, shopAdmin } from "./shopify"
+import { deliverCheckAlert } from "./structuredDataAlerts"
+import { storefrontGraph } from "./structuredDataGraph"
+import { readDocument, sitemapBytes, storefrontTimeout } from "./structuredDataResponse"
 import { type ThemeScripts, themeScripts } from "./themeScripts"
 
 /** What the checks queue carries: the check to carry on with. */
-export type CheckMessage = { shop: string; checkId: number }
+export type CheckMessage = Parameters<Env["CHECKS"]["send"]>[0]
 
 /** Pages one queue message reads, and how many at once. */
 const pagesPerMessage = 10
@@ -63,47 +62,52 @@ export const keepDays = 90
 
 const day = 24 * 60 * 60 * 1000
 
-/** Alerts go out at most this often, and daily checks start no closer together. */
-const alertEvery = 20 * 60 * 60 * 1000
+/** Allow a shorter local day when the shop changes clocks. */
+const minimumCheckInterval = 20 * 60 * 60 * 1000
 
-const userAgent = "Merchant Kit structured data check"
+/** One chance to finish a morning that timed out, three hours after it started. */
+const recoveryDelay = staleAfter + 60 * 60 * 1000
+
+const userAgent = "Structured Data check"
 
 /** A storefront page, fetched as a visitor would, with the password's cookie when the store is closed. */
-const load = (url: string, cookie: string | undefined) =>
-  fetch(url, { headers: { "user-agent": userAgent, ...(cookie ? { cookie } : {}) }, redirect: "follow" })
+const load = (url: string, cookie: string | undefined, direct = false) =>
+  fetch(url, {
+    signal: AbortSignal.timeout(storefrontTimeout),
+    headers: { "user-agent": userAgent, ...(cookie ? { cookie } : {}) },
+    redirect: cookie || direct ? "manual" : "follow"
+  })
 
 /** A closed store sends every page to /password. */
 const isPasswordPage = (response: Response) => new URL(response.url).pathname.startsWith("/password")
 
-/**
- * Logs why a check couldn't use a storefront address: the answer's status and the address it ended at, or the error the
- * request threw. Gives null, the read's result.
- */
-function unreadable(url: string, outcome: unknown): null {
-  const detail =
-    outcome instanceof Response
-      ? `it answered ${outcome.status} at ${outcome.url}`
-      : `the request failed: ${String(outcome)}`
-  console.warn(`A structured data check couldn't read ${url}: ${detail}`)
+type ReadStage = "home" | "password" | "preview" | "sitemap" | "page"
+
+/** Distinguish access failures from a busy page without logging URLs, responses or credentials. */
+function unreadable(stage: ReadStage, outcome: unknown): null {
+  console.warn("Storefront read failed", { stage, status: outcome instanceof Response ? outcome.status : "network" })
   return null
 }
 
-/** Seconds a check waits for a busy store when Shopify doesn't say, and the least and most it waits. */
-const busyWait = { usual: 120, least: 30, most: 15 * 60 }
+/** Seconds to wait for a busy store when Shopify doesn't say, and the least and most to wait. */
+export type BusyWait = { usual: number; least: number; most: number }
+
+/** A check's waits: it reads again later, from the queue. */
+const checkWait: BusyWait = { usual: 120, least: 30, most: 15 * 60 }
 
 /**
- * Shopify asking the check to slow down (429) or briefly down (503): the check reads again after `wait` seconds, the
- * answer's Retry-After within limits, instead of counting the store as unreachable.
+ * Shopify asking the visitor to slow down (429) or briefly down (503): read again after `wait` seconds, the answer's
+ * Retry-After within limits, instead of counting the store as unreachable.
  */
 type Busy = { status: "busy"; wait: number }
 
-function busy(url: string, response: Response, now = Date.now()): Busy | undefined {
+function busy(stage: ReadStage, response: Response, waits = checkWait): Busy | undefined {
   if (!isBusy(response)) {
     return undefined
   }
-  unreadable(url, response)
-  const wait = retryAfter(response, now) ?? busyWait.usual
-  return { status: "busy", wait: Math.min(busyWait.most, Math.max(busyWait.least, wait)) }
+  unreadable(stage, response)
+  const wait = retryAfter(response) ?? waits.usual
+  return { status: "busy", wait: Math.min(waits.most, Math.max(waits.least, wait)) }
 }
 
 /** The storefront's address, and the cookie its password gives, when the store is closed. */
@@ -117,39 +121,45 @@ export type StorefrontAccess =
 
 /**
  * Opens the storefront as a visitor: its own domain, from where the myshopify address sends visitors, and, for a store
- * behind a password, the cookie typing the password gives.
+ * behind a password, the cookie typing the password gives. A busy store's wait follows `waits`: a check's by default.
  */
-export async function openStorefront(shop: string, password: string | null): Promise<StorefrontAccess> {
+export async function openStorefront(
+  shop: string,
+  password: string | null,
+  waits = checkWait,
+  passwordOrigin?: string | null
+): Promise<StorefrontAccess> {
   const homeUrl = `https://${shop}/`
-  const home = await load(homeUrl, undefined).catch((error: unknown) => unreadable(homeUrl, error))
+  const home = await load(homeUrl, undefined).catch((error: unknown) => unreadable("home", error))
   if (!home) {
     return { status: "unreachable" }
   }
-  const homeBusy = busy(homeUrl, home)
+  const homeBusy = busy("home", home, waits)
   if (homeBusy) {
     return homeBusy
   }
   const { origin } = new URL(home.url)
   if (!isPasswordPage(home)) {
     if (!home.ok) {
-      unreadable(homeUrl, home)
+      unreadable("home", home)
       return { status: "unreachable" }
     }
     return { status: "open", storefront: { origin, cookie: undefined } }
   }
-  if (!password) {
+  if (!password || origin !== passwordOrigin || !origin.startsWith("https://")) {
     return { status: "password", wrong: false }
   }
   const login = await fetch(`${origin}/password`, {
     method: "POST",
+    signal: AbortSignal.timeout(storefrontTimeout),
     redirect: "manual",
     headers: { "user-agent": userAgent, "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ form_type: "storefront_password", utf8: "✓", password })
-  }).catch((error: unknown) => unreadable(`${origin}/password`, error))
+  }).catch((error: unknown) => unreadable("password", error))
   if (!login) {
     return { status: "unreachable" }
   }
-  const loginBusy = busy(`${origin}/password`, login)
+  const loginBusy = busy("password", login, waits)
   if (loginBusy) {
     return loginBusy
   }
@@ -163,53 +173,123 @@ export async function openStorefront(shop: string, password: string | null): Pro
     return { status: "password", wrong: true }
   }
   // Which cookie holds the password is Shopify's business, so the home page answers whether the cookies opened it.
-  const opened = await load(`${origin}/`, cookie).catch((error: unknown) => unreadable(`${origin}/`, error))
+  const opened = await load(`${origin}/`, cookie).catch((error: unknown) => unreadable("preview", error))
   if (!opened) {
     return { status: "unreachable" }
   }
-  const openedBusy = busy(`${origin}/`, opened)
+  const openedBusy = busy("preview", opened, waits)
   if (openedBusy) {
     return openedBusy
   }
-  return isPasswordPage(opened)
+  return !opened.ok || new URL(opened.url).origin !== origin || isPasswordPage(opened)
     ? { status: "password", wrong: true }
     : { status: "open", storefront: { origin, cookie } }
 }
 
-/**
- * The pages a store's sitemap lists, the home page first, null when the sitemap can't be read, or busy when Shopify
- * asks the check to wait.
- */
-export async function listPages({ origin, cookie }: Storefront): Promise<ListedPage[] | Busy | null> {
-  const indexUrl = `${origin}/sitemap.xml`
-  const index = await load(indexUrl, cookie).catch((error: unknown) => unreadable(indexUrl, error))
-  if (!index) {
+type Discovery = NonNullable<typeof checks.$inferSelect.discovery>
+const filesPerMessage = 10
+const listingsPerMessage = 480
+
+async function documentAt({ origin, cookie }: Storefront, url: string) {
+  const response = await load(url, cookie, true).catch((error: unknown) => unreadable("sitemap", error))
+  if (!response) {
     return null
   }
-  const indexBusy = busy(indexUrl, index)
-  if (indexBusy) {
-    return indexBusy
+  const retry = busy("sitemap", response)
+  if (retry) {
+    return retry
   }
-  if (!index.ok || isPasswordPage(index)) {
-    return unreadable(indexUrl, index)
+  if (response.status !== 200 || response.url !== url) {
+    return null
   }
-  const root = readSitemap(await index.text(), origin)
-  const listed = [...root.pages]
-  for (const location of ownSitemaps(root.sitemaps, origin).slice(0, maxSitemaps)) {
-    const file = await load(location, cookie).catch((error: unknown) => unreadable(location, error))
-    const fileBusy = file ? busy(location, file) : undefined
-    if (fileBusy) {
-      return fileBusy
+  const xml = await readDocument(response, sitemapBytes)
+  if (!xml) {
+    return null
+  }
+  const data = sitemapDocument(xml, origin)
+  if (!data) {
+    return null
+  }
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(origin + "\n" + xml))
+  return { ...data, digest: Array.from(new Uint8Array(digest)).join("-") }
+}
+
+/** A completed index is the retirement boundary. Each queue delivery can safely repeat its last window. */
+async function discover(env: Env, check: typeof checks.$inferSelect, store: Storefront, now: number) {
+  const db = database(env)
+  const { shop, id } = check
+  const state: Discovery = check.discovery ?? { root: "", file: 0, offset: 0, retries: 0, skipped: 0 }
+  const checkpoint = async (wait: number, throttled = false) => {
+    await db
+      .update(checks)
+      .set({ discovery: state })
+      .where(and(eq(checks.id, id), eq(checks.status, "running")))
+    return { wait, throttled }
+  }
+  const retry = async () => (++state.retries > 2 ? null : checkpoint(checkWait.least))
+  const root = await documentAt(store, store.origin + "/sitemap.xml")
+  if (!root) {
+    return retry()
+  }
+  if ("status" in root) {
+    return { wait: root.wait, throttled: true }
+  }
+  if (state.root && root.digest !== state.root) {
+    return null
+  }
+  state.root = root.digest
+  if (!state.file && root.index) {
+    state.skipped = root.skipped
+  }
+  const files = root.index ? root.files : [store.origin + "/sitemap.xml"]
+  let remaining = listingsPerMessage
+  if (!state.file && !state.offset) {
+    await syncPages(env, shop, id, [{ path: "/", kind: "home", title: undefined, image: undefined }], now)
+  }
+  for (let n = 0; n < filesPerMessage && remaining > 0 && state.file < files.length; n++) {
+    const url = files[state.file]
+    if (!url) {
+      return null
     }
-    if (file?.ok) {
-      listed.push(...readSitemap(await file.text(), origin).pages)
-    } else if (file) {
-      unreadable(location, file)
+    const doc = root.index ? await documentAt(store, url) : root
+    if (!doc) {
+      return retry()
     }
+    if ("status" in doc) {
+      return checkpoint(doc.wait, true)
+    }
+    if (doc.index || (state.digest && state.digest !== doc.digest)) {
+      return null
+    }
+    const part = doc.pages.slice(state.offset, state.offset + remaining)
+    await syncPages(env, shop, id, part, now)
+    remaining -= part.length
+    state.offset += part.length
+    state.retries = 0
+    if (state.offset < doc.pages.length) {
+      state.digest = doc.digest
+      return checkpoint(0)
+    }
+    state.skipped += doc.skipped
+    state.offset = 0
+    delete state.digest
+    state.file++
   }
-  const home: ListedPage = { path: "/", kind: "home", title: undefined, image: undefined }
-  const seen = new Set<string>()
-  return [home, ...listed].filter(({ path }) => !seen.has(path) && Boolean(seen.add(path)))
+  if (state.file < files.length) {
+    return checkpoint(0)
+  }
+  const missing = and(eq(pages.shop, shop), isNull(pages.removedAt), or(isNull(pages.seenIn), lt(pages.seenIn, id)))
+  const retired = await db
+    .update(pages)
+    .set({ removedAt: new Date(now) })
+    .where(inArray(pages.id, db.select({ id: pages.id }).from(pages).where(missing).limit(listingsPerMessage)))
+    .returning({ id: pages.id })
+  if (retired.length === listingsPerMessage) {
+    return checkpoint(0)
+  }
+  state.complete = true
+  await checkpoint(0)
+  return { complete: true }
 }
 
 /**
@@ -229,7 +309,14 @@ export async function shopSettings(env: Env, shop: string) {
   )
 }
 
-const defaultSettings = { alerts: true, alertEmail: null, storefrontPassword: null, lastAlertAt: null }
+const defaultSettings = {
+  alerts: true,
+  alertFrequency: defaultReportFrequency,
+  alertEmail: null,
+  storefrontPassword: null,
+  passwordOrigin: null,
+  lastAlertAt: null
+}
 
 async function shopTimeZone(env: Env, shop: string) {
   const admin = await shopAdmin(env, shop)
@@ -243,8 +330,10 @@ async function shopTimeZone(env: Env, shop: string) {
 /** Keeps a shop's time zone in step with Shopify's, for the daily check's 6 AM. */
 export async function refreshTimeZone(env: Env, shop: string) {
   const timeZone = await shopTimeZone(env, shop)
-  await shopSettings(env, shop)
-  await database(env).update(settings).set({ timeZone }).where(eq(settings.shop, shop))
+  await database(env)
+    .insert(settings)
+    .values({ shop, timeZone })
+    .onConflictDoUpdate({ target: settings.shop, set: { timeZone } })
 }
 
 /** A check that's running, after marking one that stopped somewhere as failed. */
@@ -256,8 +345,8 @@ export async function runningCheck(env: Env, shop: string, now = Date.now()) {
     .where(and(eq(checks.shop, shop), eq(checks.status, "running")))
     .orderBy(desc(checks.startedAt))
     .get()
-  if (running && running.startedAt.getTime() < now - staleAfter) {
-    await endCheck(env, running.id, "failed", now)
+  if (running && running.startedAt.getTime() <= now - staleAfter) {
+    await endCheck(env, running.id, "timeout", now)
     return undefined
   }
   return running
@@ -286,31 +375,58 @@ export async function startCheck(
   shop: string,
   trigger: CheckTrigger,
   pageIds: readonly number[] | null = null,
-  now = Date.now()
+  now = Date.now(),
+  retryOf?: Pick<typeof checks.$inferSelect, "id" | "origin"> | null
 ) {
   if (await runningCheck(env, shop, now)) {
     throw new CheckRunningError()
   }
   const live = pageIds && (await shopPages(env, shop, pageIds)).filter(({ removedAt }) => removedAt === null)
-  if (live?.length === 0) {
+  if (live && (live.length === 0 || live.length !== pageIds?.length)) {
     throw new NoPagesError()
   }
   await shopSettings(env, shop)
-  const created = await database(env)
-    .insert(checks)
-    .values({ shop, trigger, startedAt: new Date(now) })
-    .returning({ id: checks.id })
-    .get()
-  if (live) {
-    await planPages(
-      env,
-      created.id,
-      live.map(({ id }) => id)
-    )
+  // A second scheduler or a staff check can win while this one is reading the settings.
+  // Guard first visits (null) and restarts against a newer check, even if it already finished.
+  const recovery =
+    retryOf === undefined
+      ? sql``
+      : sql`and (
+    select id from structured_data_checks where shop=${shop} order by started_at desc, id desc limit 1
+  ) is ${retryOf?.id ?? null}`
+  // Only a pending-page retry reuses the original sitemap. Fresh attempts discover their own pages.
+  const discovery =
+    trigger === "scheduled" && live && retryOf?.origin
+      ? sql`(select discovery from structured_data_checks
+          where id=${retryOf.id} and shop=${shop} and origin=${retryOf.origin} and trigger='scheduled')`
+      : sql`null`
+  const [created] = await database(env).all<{ id: number }>(sql`
+    insert into structured_data_checks (shop, trigger, started_at, origin, discovery)
+    select ${shop}, ${trigger}, ${now}, ${retryOf?.origin ?? null}, ${discovery}
+    where not exists (select 1 from structured_data_checks where shop=${shop} and status='running')
+    ${recovery}
+    returning id
+  `)
+  if (!created) {
+    throw new CheckRunningError()
   }
-  await env.CHECKS.send({ shop, checkId: created.id })
-  return created.id
+  try {
+    if (live) {
+      await planPages(
+        env,
+        created.id,
+        live.map(({ id }) => id)
+      )
+    }
+    await env.CHECKS.send({ shop, checkId: created.id })
+    return created.id
+  } catch (error) {
+    await endCheck(env, created.id, "failed", now)
+    throw new CheckQueueError("Could not submit check", { cause: error })
+  }
 }
+
+export class CheckQueueError extends Error {}
 
 async function shopPages(env: Env, shop: string, ids: readonly number[]) {
   const db = database(env)
@@ -338,14 +454,10 @@ async function planPages(env: Env, checkId: number, pageIds: readonly number[]) 
   }
 }
 
-/** Brings the shop's pages in step with its sitemap: new pages added, missing ones removed, returning ones back. */
-async function syncPages(env: Env, shop: string, listed: readonly ListedPage[], now: number) {
+/** A returning URL retains its original page ID. */
+async function syncPages(env: Env, shop: string, id: number, listed: readonly ListedPage[], now: number) {
   const db = database(env)
-  const known = await db.select().from(pages).where(eq(pages.shop, shop)).all()
-  const byPath = new Map(known.map((page) => [page.path, page]))
-  const listedPaths = new Set(listed.map(({ path }) => path))
-  const added = listed.filter(({ path }) => !byPath.has(path))
-  for (const part of chunks(added, 12)) {
+  for (const part of chunks(listed, 12)) {
     await db
       .insert(pages)
       .values(
@@ -355,41 +467,40 @@ async function syncPages(env: Env, shop: string, listed: readonly ListedPage[], 
           kind: page.kind,
           title: page.title ?? null,
           imageUrl: page.image ?? null,
-          firstSeenAt: new Date(now)
+          firstSeenAt: new Date(now),
+          seenIn: id
         }))
       )
-      .onConflictDoNothing()
+      .onConflictDoUpdate({
+        target: [pages.shop, pages.path],
+        set: { seenIn: id, removedAt: null },
+        setWhere: or(isNull(pages.seenIn), lt(pages.seenIn, id))
+      })
   }
-  const gone = known.filter(({ path, removedAt }) => removedAt === null && !listedPaths.has(path)).map(({ id }) => id)
-  const back = known.filter(({ path, removedAt }) => removedAt !== null && listedPaths.has(path)).map(({ id }) => id)
-  for (const part of chunks(gone, 90)) {
-    await db
-      .update(pages)
-      .set({ removedAt: new Date(now) })
-      .where(inArray(pages.id, part))
-  }
-  for (const part of chunks(back, 90)) {
-    await db.update(pages).set({ removedAt: null }).where(inArray(pages.id, part))
-  }
-  return db
-    .select()
-    .from(pages)
-    .where(and(eq(pages.shop, shop), isNull(pages.removedAt)))
-    .all()
 }
 
-/** Ends a check: the time, how it ended, and, for a check of the whole store, the alert and the clean-up. */
+/** A late queue delivery cannot reopen a stopped check or finish the same check twice. */
 async function endCheck(
   env: Env,
   checkId: number,
-  status: "finished" | "failed" | "password",
+  status: Exclude<CheckStatus, "running">,
   now: number,
-  wrongPassword = false
+  { wrongPassword = false, requireComplete = false } = {}
 ) {
-  await database(env)
+  return database(env)
     .update(checks)
     .set({ status, finishedAt: new Date(now), wrongPassword })
-    .where(eq(checks.id, checkId))
+    .where(
+      and(
+        eq(checks.id, checkId),
+        eq(checks.status, "running"),
+        requireComplete
+          ? sql`not exists (select 1 from structured_data_page_checks where check_id=${checkId} and outcome='pending')`
+          : undefined
+      )
+    )
+    .returning()
+    .get()
 }
 
 /** What reading one page gave. */
@@ -397,8 +508,12 @@ type PageRead =
   | { outcome: "unreachable" | "gone" }
   | {
       outcome: "checked"
+      url: URL
+      template: string | null
+      active: boolean
       scripts: PageScript[]
-      findings: Finding[]
+      privateScripts: Set<number>
+      inlineProduct?: Record<string, unknown>
       title: string | undefined
       image: string | undefined
       resourceId: string | undefined
@@ -419,30 +534,58 @@ export async function readPage(
   page: { path: string; kind: PageKind }
 ): Promise<PageRead | Busy> {
   const url = `${storefront.origin}${page.path}`
-  const response = await load(url, storefront.cookie).catch((error: unknown) => unreadable(url, error))
+  const response = await load(url, storefront.cookie, true).catch((error: unknown) => unreadable("page", error))
   if (!response) {
     return { outcome: "unreachable" }
   }
-  const pageBusy = busy(url, response)
+  const pageBusy = busy("page", response)
   if (pageBusy) {
     return pageBusy
+  }
+  if (response.redirected || response.url !== url) {
+    return { outcome: "unreachable" }
   }
   if (response.status === 404 || response.status === 410) {
     return { outcome: "gone" }
   }
   if (!response.ok || isPasswordPage(response)) {
-    unreadable(url, response)
+    unreadable("page", response)
     return { outcome: "unreachable" }
   }
-  const html = await response.text()
-  const found = pageScripts(html)
+  const html = await readDocument(response)
+  if (!html) {
+    return { outcome: "unreachable" }
+  }
+  const graph = await storefrontGraph(html, url)
+  if (!graph.complete) {
+    return { outcome: "unreachable" }
+  }
+  const found = graph.scripts
+  if (
+    page.kind === "product" &&
+    !graph.inlineProduct &&
+    (graph.inline.has("Product") || graph.inline.has("ProductGroup")) &&
+    !graph.observations.some(
+      (o) =>
+        o.property === "@type" &&
+        Array.isArray(o.value) &&
+        o.value.some((t) => typeof t === "string" && /^https?:\/\/schema\.org\/Product(Group)?$/.test(t))
+    )
+  ) {
+    return { outcome: "unreachable" }
+  }
   const summary = pageSummary(html)
   const resource = pageResource(html)
   const type = resource ? resourceTypes[resource.type] : undefined
   return {
     outcome: "checked",
+    url: new URL(url),
+    template:
+      html.match(/<meta name="store-schema-facts" content="v1"[^>]*data-template="([\w.-]{1,128})"/i)?.[1] ?? null,
+    active: html.includes('<meta name="store-schema-facts" content="v1"'),
     scripts: found,
-    findings: pageFindings(page.kind, found),
+    privateScripts: new Set(graph.observations.filter((o) => graph.privateSubjects.has(o.entity)).map((o) => o.script)),
+    inlineProduct: graph.inlineProduct,
     title: summary.title,
     image: summary.image,
     resourceId: resource && type ? `gid://shopify/${type}/${resource.id}` : undefined,
@@ -465,8 +608,8 @@ function themeReader(env: Env, shop: string): ThemeReader {
       read.get(themeId) ??
       shopAdmin(env, shop)
         .then((admin) => (admin ? themeScripts(admin, themeId) : undefined))
-        .catch((error: unknown) => {
-          console.error(`Reading the theme files of ${shop} failed`, error)
+        .catch(() => {
+          console.error("Could not read the published theme files")
           return undefined
         })
     read.set(themeId, found)
@@ -474,36 +617,19 @@ function themeReader(env: Env, shop: string): ThemeReader {
   }
 }
 
-/**
- * The theme file that wrote each of a page's scripts, or null for another app's, the embed's, or one no file matches.
- * A script the page sent before, unchanged, keeps its file, so the theme's files are read only for new scripts.
- */
-async function scriptFiles(
-  env: Env,
-  pageId: number,
-  read: Extract<PageRead, { outcome: "checked" }>,
-  theme: ThemeReader
-) {
-  const before = await database(env)
-    .select({ position: scripts.position, body: scripts.body, file: scripts.file })
-    .from(scripts)
-    .where(eq(scripts.pageId, pageId))
-    .all()
-  return Promise.all(
-    read.scripts.map(async (script, position) => {
-      if (script.source.kind !== "theme") {
-        return null
-      }
-      const kept = before.find((row) => row.position === position && row.body === script.body)?.file
-      if (kept) {
-        return kept
-      }
-      const found = read.theme?.id ? await theme(read.theme.id) : undefined
-      return found
-        ? (writingScript(script.body, found.scripts, sectionNames(script.section, found.sections))?.file ?? null)
-        : null
-    })
-  )
+/** Revalidate even unchanged HTML. Different theme revisions can render the same script. */
+async function scriptFiles(read: Extract<PageRead, { outcome: "checked" }>, theme: ThemeReader) {
+  const found =
+    read.theme?.id && read.scripts.some((script) => script.source.kind === "unknown")
+      ? await theme(read.theme.id)
+      : undefined
+  return read.scripts.map((script) => {
+    if (!found || script.source.kind !== "unknown") {
+      return null
+    }
+    const match = writingScript(script.body, found.scripts, sectionNames(script.section, found.sections))
+    return match?.file ?? null
+  })
 }
 
 /** Keeps what one read of a page gave: its outcome, its scripts, and its findings opened, kept or closed. */
@@ -517,42 +643,40 @@ async function recordPage(
 ) {
   const db = database(env)
   const at = new Date(now)
-  await db.update(pageChecks).set({ outcome: read.outcome, checkedAt: at }).where(eq(pageChecks.id, pageCheck.id))
-  if (read.outcome === "gone") {
-    await db.update(pages).set({ removedAt: at }).where(eq(pages.id, pageCheck.pageId))
-    return
-  }
+  const complete = () =>
+    db.update(pageChecks).set({ outcome: read.outcome, checkedAt: at }).where(eq(pageChecks.id, pageCheck.id))
   if (read.outcome !== "checked") {
+    await db
+      .update(pages)
+      .set(read.outcome === "gone" ? { removedAt: at } : { lastAttemptAt: at })
+      .where(eq(pages.id, pageCheck.pageId))
+    await complete()
     return
   }
-  await db
-    .update(pages)
-    .set({
-      lastCheckedAt: at,
-      removedAt: null,
-      ...(read.title ? { title: read.title } : {}),
-      ...(read.image ? { imageUrl: read.image } : {}),
-      ...(read.resourceId ? { resourceId: read.resourceId } : {})
-    })
-    .where(eq(pages.id, pageCheck.pageId))
   if (read.theme && pageCheck.kind === "home") {
     await db
       .update(checks)
       .set({
         themeName: read.theme.name,
         themeId: read.theme.id ?? null,
-        embedOn: read.scripts.some(({ source }) => source.kind === "embed")
+        embedOn: read.active || read.scripts.some(({ source }) => source.kind === "embed")
       })
       .where(eq(checks.id, check.id))
   }
-  const files = await scriptFiles(env, pageCheck.pageId, read, theme)
+  const files = await scriptFiles(read, theme)
+  for (const [position, script] of read.scripts.entries()) {
+    if (files[position]) {
+      script.source = { kind: "theme" }
+    }
+  }
+  const verified = pageFindings(pageCheck.kind, read.scripts, read.inlineProduct, read.url)
   await db.delete(scripts).where(eq(scripts.pageId, pageCheck.pageId))
   for (const [position, script] of read.scripts.entries()) {
     await db.insert(scripts).values({
       pageId: pageCheck.pageId,
       position,
       ...sourceColumns(script.source),
-      body: script.body,
+      body: scriptEvidence(script.body, read.privateScripts.has(position)),
       file: files[position] ?? null
     })
   }
@@ -562,7 +686,7 @@ async function recordPage(
     .where(and(eq(findings.pageId, pageCheck.pageId), isNull(findings.closedAt)))
     .all()
   const kept = new Set<number>()
-  for (const finding of read.findings) {
+  for (const finding of verified) {
     const key = findingKey(finding.sources)
     const existing = open.find((each) => each.rule === finding.rule && each.sourceKey === key && !kept.has(each.id))
     const id =
@@ -582,7 +706,7 @@ async function recordPage(
         findingId: id,
         position,
         ...sourceColumns(source.source),
-        value: source.value ?? null,
+        value: source.value ? safeEvidence(source.value) : null,
         currency: source.currency ?? null
       })
     }
@@ -594,64 +718,105 @@ async function recordPage(
   for (const part of chunks(closed, 90)) {
     await db.update(findings).set({ closedAt: at }).where(inArray(findings.id, part))
   }
+  // A failed evidence write must leave this page pending for the queue retry.
+  await db
+    .update(pages)
+    .set({
+      lastCheckedAt: at,
+      lastAttemptAt: at,
+      template: read.template,
+      removedAt: null,
+      ...(read.title ? { title: read.title } : {}),
+      ...(read.image ? { imageUrl: read.image } : {}),
+      ...(read.resourceId ? { resourceId: read.resourceId } : {})
+    })
+    .where(eq(pages.id, pageCheck.pageId))
+  await complete()
 }
 
-/** Reads items a few at a time. */
-async function inTurns<Item, Result>(items: readonly Item[], atOnce: number, each: (item: Item) => Promise<Result>) {
-  const results: Result[] = []
-  for (const part of chunks(items, atOnce)) {
-    results.push(...(await Promise.all(part.map(each))))
+/** After a throttle, keep completed reads and leave any unstarted pages pending for the next message. */
+async function readPages(storefront: Storefront, pages: readonly { path: string; kind: PageKind }[]) {
+  const results: (PageRead | Busy)[] = []
+  for (const part of chunks(pages, pagesAtOnce)) {
+    const reads = await Promise.all(part.map((page) => readPage(storefront, page)))
+    results.push(...reads)
+    if (reads.some((read) => "status" in read)) {
+      break
+    }
   }
   return results
 }
 
 /**
  * Carries a check on by one queue message: chooses its pages the first time, then reads the next few, and sends
- * itself again until every page is read. A check that can't reach the store ends as failed, and one stopped by the
+ * itself again until every page is read. A check that can't reach the store ends as unreachable, and one stopped by the
  * store's password ends waiting for it.
  */
-export async function continueCheck(env: Env, message: CheckMessage, now = Date.now()) {
+export async function continueCheck(env: Env, message: CheckMessage, redelivered = false, now = Date.now()) {
   const db = database(env)
   const check = await db
     .select()
     .from(checks)
     .where(and(eq(checks.id, message.checkId), eq(checks.shop, message.shop)))
     .get()
+  if (message.alertRetry !== undefined) {
+    if (check && (message.alertRetry === 0 || message.alertRetry === 1 || message.alertRetry === 2)) {
+      await deliverCheckAlert(env, check, now, message, redelivered)
+    }
+    return
+  }
+  // Only the delivery message carries the destination fingerprints. Never re-prepare a finished crawl.
   if (!check || check.status !== "running") {
     return
   }
-  const { storefrontPassword } = await shopSettings(env, check.shop)
-  const access = await openStorefront(check.shop, storefrontPassword)
+  if (!(await currentShopEvent(env, check.shop, check.startedAt.getTime()))) {
+    await endCheck(env, check.id, "interrupted", now)
+    return
+  }
+  if (check.startedAt.getTime() <= now - staleAfter) {
+    await endCheck(env, check.id, "timeout", now)
+    return
+  }
+  const { storefrontPassword, passwordOrigin } = await shopSettings(env, check.shop)
+  const access = await openStorefront(check.shop, storefrontPassword, undefined, passwordOrigin)
   if (access.status === "busy") {
     await readLater(env, check, message, access.wait, now)
     return
   }
   if (access.status === "password") {
-    await endCheck(env, check.id, "password", now, access.wrong)
+    await endCheck(env, check.id, "password", now, { wrongPassword: access.wrong })
     return
   }
   if (access.status === "unreachable") {
-    await endCheck(env, check.id, "failed", now)
+    await endCheck(env, check.id, "unreachable", now)
     return
   }
   const { storefront } = access
+  if (check.origin && check.origin !== storefront.origin) {
+    await endCheck(env, check.id, "failed", now)
+    return
+  }
   // The first message chooses the pages, from the sitemap, unless the check was given them.
   if (!check.origin) {
     const given = await pendingPage(env, check.id)
     if (check.trigger === "scheduled" || check.trigger === "manual" || !given) {
-      const listed = await listPages(storefront)
+      const listed = await discover(env, check, storefront, now)
       if (!listed) {
         await endCheck(env, check.id, "failed", now)
         return
       }
-      if ("status" in listed) {
-        await readLater(env, check, message, listed.wait, now)
-        return
+      if ("wait" in listed) {
+        return readLater(env, check, message, listed.wait, now, listed.throttled)
       }
-      const known = (await syncPages(env, check.shop, listed, now)).map((page) => ({
-        ...page,
-        lastCheckedAt: page.lastCheckedAt?.getTime() ?? null
-      }))
+      const candidates = await db
+        .select({ id: pages.id, kind: pages.kind, template: pages.template, last: pages.lastAttemptAt })
+        .from(pages)
+        .where(and(eq(pages.shop, check.shop), isNull(pages.removedAt)))
+        .orderBy(asc(pages.lastAttemptAt), asc(pages.id))
+        .limit(pagesPerCheck)
+        .all()
+      const known = candidates.map((page) => ({ ...page, lastCheckedAt: page.last?.getTime() ?? null }))
+
       const chosen =
         check.trigger === "scheduled" || check.trigger === "manual" ? choosePages(known) : templatePages(known)
       await planPages(
@@ -670,10 +835,31 @@ export async function continueCheck(env: Env, message: CheckMessage, now = Date.
     .orderBy(asc(pageChecks.id))
     .limit(pagesPerMessage)
     .all()
-  const reads = await inTurns(next, pagesAtOnce, (page) => readPage(storefront, page))
+  const reads = await readPages(storefront, next)
+  // A pause, deletion or theme publish can invalidate a batch while the storefront responds.
+  const current = await db
+    .select({ id: pageChecks.id })
+    .from(pageChecks)
+    .innerJoin(checks, eq(checks.id, pageChecks.checkId))
+    .where(
+      and(
+        eq(checks.id, check.id),
+        eq(checks.status, "running"),
+        eq(pageChecks.outcome, "pending"),
+        inArray(
+          pageChecks.id,
+          next.map(({ id }) => id)
+        )
+      )
+    )
+    .all()
+  const pending = new Set(current.map(({ id }) => id))
   const theme = themeReader(env, check.shop)
   const waits: number[] = []
   for (const [index, page] of next.entries()) {
+    if (!pending.has(page.id)) {
+      continue
+    }
     const read = reads[index]
     // A page Shopify was too busy to send stays pending for the next message.
     if (read && "status" in read) {
@@ -683,12 +869,12 @@ export async function continueCheck(env: Env, message: CheckMessage, now = Date.
     }
   }
   // Google's verdict on the pages that loaded, for a shop that connected Search Console. It never fails the check.
-  const loaded = next.filter((_, index) => {
+  const loaded = next.filter((page, index) => {
     const read = reads[index]
-    return read !== undefined && !("status" in read) && read.outcome === "checked"
+    return pending.has(page.id) && read !== undefined && !("status" in read) && read.outcome === "checked"
   })
-  await inspectPages(env, check.shop, storefront.origin, loaded, now).catch((error: unknown) =>
-    console.error(`Search Console inspections for ${check.shop} failed`, error)
+  await inspectPages(env, check.shop, storefront.origin, loaded, now).catch(() =>
+    console.error(`Search Console inspections for ${check.shop} failed`)
   )
   if (waits.length > 0) {
     await readLater(env, check, message, Math.max(...waits), now)
@@ -703,18 +889,19 @@ export async function continueCheck(env: Env, message: CheckMessage, now = Date.
 }
 
 /**
- * Sends the check's message again once a busy store should answer. A check that has run past the two hours a check
- * gets ends as failed instead, so a store that stays busy doesn't keep it going.
+ * Sends the check's message again once a busy store should answer. Stop if the next attempt would exceed the
+ * time limit. A discovery checkpoint alone is not evidence of Shopify throttling.
  */
 async function readLater(
   env: Env,
   check: typeof checks.$inferSelect,
   message: CheckMessage,
   wait: number,
-  now: number
+  now: number,
+  throttled = true
 ) {
-  if (check.startedAt.getTime() < now - staleAfter) {
-    await endCheck(env, check.id, "failed", now)
+  if (now + wait * 1000 >= check.startedAt.getTime() + staleAfter) {
+    await endCheck(env, check.id, throttled ? "busy" : "timeout", now)
     return
   }
   await env.CHECKS.send(message, { delaySeconds: wait })
@@ -724,122 +911,128 @@ const pendingPage = (env: Env, checkId: number) =>
   database(env)
     .select({ id: pageChecks.id })
     .from(pageChecks)
-    .where(and(eq(pageChecks.checkId, checkId), eq(pageChecks.outcome, "pending")))
+    .innerJoin(checks, eq(checks.id, pageChecks.checkId))
+    .where(and(eq(pageChecks.checkId, checkId), eq(checks.status, "running"), eq(pageChecks.outcome, "pending")))
     .get()
 
-/** Ends a check once every page is read, as failed when none loaded, then alerts staff about new errors. */
+/** Ends a check once every page is read. Only a successful check can send a summary. */
 async function finishCheck(env: Env, check: typeof checks.$inferSelect, now: number) {
   const db = database(env)
   const outcomes = await db
-    .select({ outcome: pageChecks.outcome })
+    .selectDistinct({ outcome: pageChecks.outcome })
     .from(pageChecks)
     .where(eq(pageChecks.checkId, check.id))
     .all()
-  const failed = outcomes.length > 0 && outcomes.every(({ outcome }) => outcome === "unreachable")
-  await endCheck(env, check.id, failed ? "failed" : "finished", now)
+  const failed = outcomes.length === 1 && outcomes[0]?.outcome === "unreachable"
   if (!failed) {
-    await alertNewErrors(env, check.shop, check.startedAt.getTime(), now).catch((error: unknown) =>
-      console.error(`The structured data alert for ${check.shop} failed`, error)
-    )
+    await db.run(sql`delete from structured_data_ignores
+      where shop=${check.shop} and exists (
+        select 1 from structured_data_checks where id=${check.id} and status='running'
+      ) and not exists (
+        select 1 from structured_data_findings f join structured_data_pages p on p.id=f.page_id
+        where p.shop=${check.shop} and p.removed_at is null and f.closed_at is null
+        and f.rule=structured_data_ignores.rule and f.source_key=structured_data_ignores.source_key
+        and (structured_data_ignores.page_id is null or f.page_id=structured_data_ignores.page_id)
+      )`)
+  }
+  const ended = await endCheck(env, check.id, failed ? "failed" : "finished", now, { requireComplete: true })
+  if (ended?.status === "finished") {
+    await deliverCheckAlert(env, ended, now)
+  } else if (!ended && (await pendingPage(env, check.id))) {
+    await env.CHECKS.send({ shop: check.shop, checkId: check.id })
   }
 }
 
 /**
- * Emails staff when a check found errors that weren't open before it, from the shop's verified sending domain, at
- * most once a day. Ignored issues don't count. A shop without a verified domain gets no email.
- */
-export async function alertNewErrors(env: Env, shop: string, startedAt: number, now: number) {
-  const stored = await shopSettings(env, shop)
-  if (!stored.alerts || (stored.lastAlertAt && stored.lastAlertAt.getTime() > now - alertEvery)) {
-    return
-  }
-  const rows = await reportRows(env, shop, now)
-  const { newErrors } = checkChanges(rows.pages, rows.findings, rows.ignores, startedAt)
-  if (newErrors.length === 0) {
-    return
-  }
-  const admin = await shopAdmin(env, shop)
-  if (!admin) {
-    return
-  }
-  const { shop: details } = await request<{ shop: { name: string; email: string } }>(
-    admin,
-    "query CheckAlert { shop { name email } }"
-  )
-  const pageCount = new Set(newErrors.flatMap((issue) => issue.pages.map(({ pageId }) => pageId))).size
-  await sendBatch(
-    env,
-    [
-      {
-        from: fromHeader(env, await shopSender(env, shop), details.name),
-        to: stored.alertEmail ?? details.email,
-        subject: alertSubject(newErrors.length, details.name),
-        html: alertHtml(
-          newErrors.length,
-          pageCount,
-          `https://${shop}/admin/apps/${env.SHOPIFY_CLIENT_ID}/structured-data/issues`
-        )
-      }
-    ],
-    `structured-data-alert:${shop}:${new Date(now).toISOString().slice(0, 10)}`
-  )
-  await database(env)
-    .update(settings)
-    .set({ lastAlertAt: new Date(now) })
-    .where(eq(settings.shop, shop))
-}
-
-const plural = (count: number, one: string, other: string) => (count === 1 ? one : other.replace("#", String(count)))
-
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
-
-export const alertSubject = (errors: number, shopName: string) =>
-  `${plural(errors, "A new structured data error", "# new structured data errors")} on ${shopName}`
-
-/** The alert's body: how many new errors on how many pages, and a link to the Issues page. */
-export function alertHtml(errors: number, pageCount: number, link: string) {
-  const found = `Merchant Kit found ${plural(errors, "a new structured data error", "# new structured data errors")} on ${plural(pageCount, "1 of your store's pages", "# of your store's pages")}.`
-  const effect = "Errors can stop Google from showing price, stock or ratings for these pages in search."
-  return [
-    `<p style="font-family: sans-serif; font-size: 15px; line-height: 22px;">${escapeHtml(found)}</p>`,
-    `<p style="font-family: sans-serif; font-size: 15px; line-height: 22px;">${escapeHtml(effect)}</p>`,
-    `<p style="font-family: sans-serif; font-size: 15px;"><a href="${escapeHtml(link)}">Review the issues</a></p>`,
-    `<p style="font-family: sans-serif; font-size: 13px; color: #616161;">You get at most 1 of these emails a day. Turn them off on the Issues page.</p>`
-  ].join("\n")
-}
-
-/**
- * Starts the daily check of each connected shop that has looked at its structured data, in the hour it's due: 6 AM in
- * the shop's time zone, unless one already ran in the last day. The hourly schedule calls it.
+ * The hourly schedule starts checks at 6 AM for connected shops with a known time zone. The daily refresh
+ * initializes this setting even for shops whose staff have never opened the page.
  */
 export async function scheduleChecks(env: Env, now = Date.now()) {
   const connected = new Set(await connectedShops(env))
   const shops = await database(env).select({ shop: settings.shop, timeZone: settings.timeZone }).from(settings).all()
   for (const { shop, timeZone } of shops) {
-    if (!connected.has(shop) || !isCheckHour(now, timeZone)) {
-      continue
-    }
     try {
+      if (!connected.has(shop)) {
+        continue
+      }
+      const recovery = isCheckHour(now - recoveryDelay, timeZone)
+      if (!recovery && !isCheckHour(now, timeZone)) {
+        continue
+      }
+      if (recovery && (await runningCheck(env, shop, now))) {
+        continue
+      }
       const last = await database(env)
-        .select({ startedAt: checks.startedAt })
+        .select({
+          id: checks.id,
+          startedAt: checks.startedAt,
+          finishedAt: checks.finishedAt,
+          status: checks.status,
+          origin: checks.origin
+        })
         .from(checks)
         .where(and(eq(checks.shop, shop), eq(checks.trigger, "scheduled")))
-        .orderBy(desc(checks.startedAt))
+        .orderBy(desc(checks.startedAt), desc(checks.id))
         .get()
-      if (last && last.startedAt.getTime() > now - alertEvery) {
+      if (recovery) {
+        if (
+          last &&
+          isCheckFailure(last.status) &&
+          last.startedAt.getTime() > now - recoveryDelay - 60 * 60 * 1000 &&
+          isCheckHour(last.startedAt.getTime(), timeZone) &&
+          (await currentShopEvent(env, shop, last.startedAt.getTime()))
+        ) {
+          if (!last.origin) {
+            await startCheck(env, shop, "scheduled", null, now, last)
+          } else if (
+            last.status === "busy" ||
+            last.status === "timeout" ||
+            (last.finishedAt && last.finishedAt.getTime() - last.startedAt.getTime() >= staleAfter)
+          ) {
+            // Resume pending pages only when the time budget ran out. Keep its origin pinned and the old attempt terminal.
+            const remaining = await database(env)
+              .select({ id: pages.id })
+              .from(pageChecks)
+              .innerJoin(pages, eq(pages.id, pageChecks.pageId))
+              .where(
+                and(
+                  eq(pageChecks.checkId, last.id),
+                  eq(pageChecks.outcome, "pending"),
+                  eq(pages.shop, shop),
+                  isNull(pages.removedAt)
+                )
+              )
+              .orderBy(asc(pageChecks.id))
+              .limit(pagesPerCheck + 1)
+              .all()
+            if (remaining.length && remaining.length <= pagesPerCheck) {
+              await startCheck(
+                env,
+                shop,
+                "scheduled",
+                remaining.map(({ id }) => id),
+                now,
+                last
+              )
+            }
+          }
+        }
+        continue
+      }
+      if (last && last.startedAt.getTime() > now - minimumCheckInterval) {
         continue
       }
       await startCheck(env, shop, "scheduled", null, now)
     } catch (error) {
       if (!(error instanceof CheckRunningError)) {
-        console.error(`The structured data check for ${shop} didn't start`, error)
+        console.error("Structured data check could not start", { shop })
       }
     }
   }
 }
 
 /**
- * A theme published as the live theme, at a shop that has looked at its structured data: the chart marks it, and one
+ * A theme published as the live theme, at a shop with check settings: the chart marks it, and one
  * page of each kind is read straight away, so a break shows the same morning. A check already running takes those
  * pages too.
  */
@@ -857,24 +1050,39 @@ export async function themePublished(env: Env, shop: string, theme: { id: unknow
     themeName: theme.name,
     publishedAt: new Date(now)
   })
-  const known = await db
-    .select()
-    .from(pages)
-    .where(and(eq(pages.shop, shop), isNull(pages.removedAt)))
-    .all()
-  const templates = templatePages(
-    known.map((page) => ({ ...page, lastCheckedAt: page.lastCheckedAt?.getTime() ?? null }))
-  )
-  const running = await runningCheck(env, shop, now)
-  if (running) {
-    await planPages(
-      env,
-      running.id,
-      templates.map(({ id }) => id)
+  // Rank in SQLite so a large catalog never crosses the Worker boundary. Give each kind a turn first.
+  const templates = await db.all<{ id: number }>(sql`
+    with samples as (
+      select id, kind, last_checked_at,
+        row_number() over (partition by kind, coalesce(template, kind) order by last_checked_at, id) as sample
+      from structured_data_pages where shop=${shop} and removed_at is null
     )
+    select id from samples where sample=1
+    order by row_number() over (partition by kind order by last_checked_at, id), last_checked_at, id
+    limit ${pagesPerCheck}
+  `)
+  const ids = templates.map(({ id }) => id)
+  // A new theme may produce the same HTML from a different file.
+  await db
+    .update(scripts)
+    .set({ file: null })
+    .where(inArray(scripts.pageId, db.select({ id: pages.id }).from(pages).where(eq(pages.shop, shop))))
+  const running = await runningCheck(env, shop, now)
+  if (running && ids.length) {
+    // Replace the row IDs too. Reads already in flight for the old theme cannot complete the new work.
+    const queued = await db.all<{ id: number }>(sql`
+      insert or replace into structured_data_page_checks (check_id, page_id, outcome)
+      select structured_data_checks.id, value, 'pending' from structured_data_checks, json_each(${JSON.stringify(ids)})
+      where structured_data_checks.id=${running.id} and status='running'
+      returning id
+    `)
+    if (queued.length) {
+      return
+    }
+  } else if (running) {
     return
   }
-  await startCheck(env, shop, "theme", templates.length > 0 ? templates.map(({ id }) => id) : null, now)
+  await startCheck(env, shop, "theme", ids.length ? ids : null, now)
 }
 
 /**

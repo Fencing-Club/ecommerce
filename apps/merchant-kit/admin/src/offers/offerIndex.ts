@@ -12,7 +12,7 @@ export const automaticDiscountWarning = 20
 /** Offers whose config the function can't read take nothing off at checkout, whatever their status. */
 export type OfferStatus = "active" | "scheduled" | "expired" | "incomplete"
 
-export const statusFilters = ["all", "active", "scheduled", "expired"] as const
+export const statusFilters = ["all", "active", "scheduled", "expired", "incomplete"] as const
 export type StatusFilter = (typeof statusFilters)[number]
 
 export type OfferRow = { discount: BundleDiscount; offer: OfferConfig | undefined; status: OfferStatus }
@@ -40,8 +40,8 @@ export function offerRows(discounts: readonly BundleDiscount[]): OfferRow[] {
 export function filterRows(rows: readonly OfferRow[], search: string, filter: StatusFilter): OfferRow[] {
   const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
   return rows.filter(
-    ({ discount }) =>
-      (filter === "all" || discountStatuses[discount.status] === filter) &&
+    ({ discount, status }) =>
+      (filter === "all" || status === filter || discountStatuses[discount.status] === filter) &&
       words.every((word) => discount.title.toLowerCase().includes(word))
   )
 }

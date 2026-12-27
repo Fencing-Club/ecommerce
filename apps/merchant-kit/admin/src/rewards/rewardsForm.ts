@@ -9,24 +9,37 @@ import {
   localTime,
   type RewardDates,
   type RewardsSettings,
+  validExclusionTag,
+  validExclusionTags,
   withinDates
 } from "../../../shared/rewards"
-import type { GiftProduct } from "../../../shared/rewardsAdmin"
+import type { RewardsState } from "../../../shared/rewardsAdmin"
+import type { GiftProduct } from "../../../shared/rewardsCatalog"
 import { maxRuleTags, maxTiers, rewardedTag } from "../../../shared/rewardsCheckout"
-import { type FreeShippingForm, type FoundRate, readFreeShippingForm, type Zone } from "../../../shared/rewardsShipping"
+import { matchesMarketOption } from "../../../shared/rewardsMarkets"
+import {
+  type FreeShippingForm,
+  type FoundRate,
+  readFreeShippingForm,
+  zoneKey,
+  type Zone
+} from "../../../shared/rewardsShipping"
 
 /**
  * The Rewards page's form: what each field holds as typed, how it turns into settings, the checks Save runs and the
  * Summary. See docs/rewards-page.md.
  */
 
-/** Up to 20 product gifts across every tier: Liquid looks up at most 20 products by handle on a page. */
+/** Keep the gift picker limited to 20 product gifts across all tiers. */
 export const maxProductGifts = 20
 
-export type CustomersField = { match: "everyone" | "any" | "none"; tags: string[] }
+export type CustomersField = { match: "everyone" | "any" | "none"; tags: string[]; pendingTag?: string }
 
 /** Dates as the fields hold them: a date and a time in the store's time zone. */
 export type DatesField = { set: boolean; startDate: string; startTime: string; endDate: string; endTime: string }
+
+/** Existing free rates adopted or turned off on first setup. */
+export type TakeOver = { found: FoundRate; turnOff: string[] }
 
 export type FreeShippingField = {
   on: boolean
@@ -66,6 +79,8 @@ export type GiftsField = {
   counting: CountingField
   dates: DatesField
   oncePerCustomer: boolean
+  exclusionTags: string[]
+  pendingExclusionTag?: string
   addCustomGiftsToOrders: boolean
   tiers: TierField[]
   /** Each tracked custom gift's stock, by gift ID. A gift that isn't in it isn't tracked. */
@@ -87,8 +102,11 @@ export const amountField = (amount: number | null) => (amount === null ? "" : am
 
 /** An amount field's value, to the cent, or null when it's empty or not a number. */
 export function parseAmount(value: string) {
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$|^\.\d+$/.test(value.trim())) {
+    return null
+  }
   const amount = Number(value.replace(/,/g, "").trim())
-  return value.trim() === "" || !Number.isFinite(amount) ? null : Math.round(amount * 100) / 100
+  return value.trim() === "" || !Number.isSafeInteger(Math.round(amount * 100)) ? null : Math.round(amount * 100) / 100
 }
 
 export const noDates: DatesField = { set: false, startDate: "", startTime: "00:00", endDate: "", endTime: "00:00" }
@@ -134,7 +152,7 @@ export function rewardDates(field: DatesField, timeZone: string): RewardDates {
 }
 
 /** What the form shows beyond the settings and the rates. */
-export type FormSources = {
+export type FormSources = Pick<RewardsState, "model" | "shippingBlocked"> & {
   timeZone: string
   /** The other currencies the store sells in. Amounts for a currency it no longer sells in are dropped. */
   otherCurrencies: readonly string[]
@@ -149,25 +167,44 @@ const amountFields = (amounts: Record<string, number>, currencies: readonly stri
     currencies.flatMap((currency) => (currency in amounts ? [[currency, amountField(amounts[currency])]] : []))
   )
 
-/** The form for the saved settings and the rates as they are. */
-export function toForm(
-  settings: RewardsSettings,
+function shippingField(
+  settings: FreeShippingSettings,
   zones: readonly Zone[],
-  { timeZone, otherCurrencies, collections, stock }: FormSources
-): RewardsForm {
-  const { counting } = settings.gifts
-  const rates = readFreeShippingForm(zones, settings.freeShipping.rateIds)
+  { model, shippingBlocked, timeZone }: FormSources
+): FreeShippingField {
+  if (model === "markets") {
+    const market = settings.market
+    const selected = zones
+      .filter((zone) => market?.options.some((option) => matchesMarketOption(zone, option, market)))
+      .map(zoneKey)
+    return {
+      on: selected.length > 0 && !shippingBlocked,
+      minimum: amountField(market?.minimum ?? null),
+      name: "market",
+      customers: everyone,
+      zones: selected,
+      ownMinimums: [],
+      dates: datesField(market ?? { startsAt: null, endsAt: null }, timeZone)
+    }
+  }
+  const rates = readFreeShippingForm(zones, settings.rateIds)
   return {
-    freeShipping: {
-      // Deleting the rate from every zone in the shipping settings turns free shipping off.
-      on: settings.freeShipping.on && rates.zones.length > 0,
-      minimum: amountField(rates.minimum),
-      name: rates.name,
-      zones: rates.zones,
-      ownMinimums: rates.ownMinimums,
-      customers: customersField(settings.freeShipping.customers),
-      dates: datesField(settings.freeShipping, timeZone)
-    },
+    on: !shippingBlocked && settings.on && rates.zones.length > 0,
+    minimum: amountField(rates.minimum),
+    name: rates.name,
+    zones: rates.zones,
+    ownMinimums: rates.ownMinimums,
+    customers: customersField(settings.customers),
+    dates: datesField(settings, timeZone)
+  }
+}
+
+/** The form for the saved settings and the rates as they are. */
+export function toForm(settings: RewardsSettings, zones: readonly Zone[], sources: FormSources): RewardsForm {
+  const { timeZone, otherCurrencies, collections, stock } = sources
+  const { counting } = settings.gifts
+  return {
+    freeShipping: shippingField(settings.freeShipping, zones, sources),
     gifts: {
       on: settings.gifts.on,
       customers: customersField(settings.gifts.customers),
@@ -181,6 +218,7 @@ export function toForm(
       },
       dates: datesField(settings.gifts, timeZone),
       oncePerCustomer: settings.gifts.oncePerCustomer,
+      exclusionTags: settings.gifts.exclusionTags ?? [rewardedTag],
       addCustomGiftsToOrders: settings.gifts.addCustomGiftsToOrders,
       tiers: byMinimum(settings.gifts.tiers).map((tier) => ({
         id: tier.id,
@@ -237,8 +275,19 @@ const tierAmounts = (amounts: Record<string, string>) =>
     })
   )
 
+function exclusionSettings(field: GiftsField, saved?: GiftSettings) {
+  const tags = field.exclusionTags.map((tag) => tag.trim())
+  const selected = validExclusionTags(tags) ? tags : saved?.exclusionTags
+  return selected && !(selected.length === 1 && selected[0] === rewardedTag) ? { exclusionTags: selected } : {}
+}
+
 /** Gift settings from the form, tiers lowest first. Stock isn't part of them: the Worker keeps it. */
-export const giftSettings = (field: GiftsField, timeZone: string): GiftSettings => ({
+export const giftSettings = (
+  field: GiftsField,
+  timeZone: string,
+  saved?: GiftSettings,
+  currencies: readonly string[] = []
+): GiftSettings => ({
   on: field.on,
   ...rewardDates(field.dates, timeZone),
   customers: customerRule(field.customers),
@@ -247,12 +296,20 @@ export const giftSettings = (field: GiftsField, timeZone: string): GiftSettings 
       ? null
       : { mode: field.counting.mode, collectionIds: field.counting.collections.map(({ id }) => id) },
   oncePerCustomer: field.oncePerCustomer,
+  ...exclusionSettings(field, saved),
   addCustomGiftsToOrders: field.addCustomGiftsToOrders,
   tiers: byMinimum(
     field.tiers.map((tier) => ({
       id: tier.id,
       minimum: parseAmount(tier.minimum) ?? 0,
-      amounts: tierAmounts(tier.amounts),
+      amounts: {
+        ...Object.fromEntries(
+          Object.entries(saved?.tiers.find((item) => item.id === tier.id)?.amounts ?? {}).filter(
+            ([code]) => !currencies.includes(code)
+          )
+        ),
+        ...tierAmounts(tier.amounts)
+      },
       customers: customerRule(tier.customers),
       ...rewardDates(tier.dates, timeZone),
       gifts: tier.gifts
@@ -295,6 +352,7 @@ export type ProblemField =
   | "freeShipping.tags"
   | "freeShipping.dates"
   | "gifts.tags"
+  | "gifts.exclusionTags"
   | "gifts.collections"
   | "gifts.dates"
   | "gifts.tiers"
@@ -315,7 +373,26 @@ export type Problem = {
 }
 
 /** A customers and dates check's problem, before it's placed in a section, a tier or the tier dialog. */
-export type RuleProblem = { field: "tags" | "dates"; message: "enterTag" | "endAfterStart" | "endInFuture" }
+export type RuleProblem = {
+  field: "tags" | "dates"
+  message: "enterTag" | "pendingTag" | "duplicateTag" | "invalidTag" | "tagLimit" | "endAfterStart" | "endInFuture"
+}
+
+export function tagEntryError(tags: string[], entry: string) {
+  const tag = entry.trim()
+  if (!tag) {
+    return
+  }
+  if (!validExclusionTag(tag)) {
+    return "invalidTag"
+  }
+  if (tags.some((selected) => selected.toLowerCase() === tag.toLowerCase())) {
+    return "duplicateTag"
+  }
+  if (tags.length >= maxRuleTags) {
+    return "tagLimit"
+  }
+}
 
 /** The checks for customers and dates. Only changed dates must end in the future. */
 export function ruleChecks(
@@ -325,7 +402,12 @@ export function ruleChecks(
   now: number
 ): RuleProblem[] {
   const problems: RuleProblem[] = []
-  if (field.customers.match !== "everyone" && field.customers.tags.length === 0) {
+  if (field.customers.match !== "everyone" && field.customers.pendingTag?.trim()) {
+    problems.push({
+      field: "tags",
+      message: tagEntryError(field.customers.tags, field.customers.pendingTag) ?? "pendingTag"
+    })
+  } else if (field.customers.match !== "everyone" && field.customers.tags.length === 0) {
     problems.push({ field: "tags", message: "enterTag" })
   }
   const { startsAt, endsAt } = rewardDates(field.dates, timeZone)
@@ -379,7 +461,7 @@ function currencyProblems(tiers: readonly TierField[], currencies: readonly stri
 /** The problems Save stops for, in the order the page shows its fields. */
 /**
  * Every tag the gifts' customer rules name goes to checkout in one list, which holds 100 at most. The problem goes on
- * the rule whose tags take the list past that: the gifts' rule, with the tag one gift order per customer adds, or the
+ * the rule whose tags take the list past that: the gifts' rule, the recipient tags, or the
  * first tier's rule that does.
  */
 function tagLimitProblems(gifts: GiftsField): Problem[] {
@@ -392,11 +474,14 @@ function tagLimitProblems(gifts: GiftsField): Problem[] {
     }
   }
   add(gifts.customers)
-  if (gifts.oncePerCustomer) {
-    named.add(rewardedTag)
-  }
   if (named.size > maxRuleTags) {
     return [{ field: "gifts.tags", message: "tooManyTags" }]
+  }
+  if (gifts.oncePerCustomer) {
+    add({ match: "any", tags: gifts.exclusionTags })
+    if (named.size > maxRuleTags) {
+      return [{ field: "gifts.exclusionTags", message: "tooManyTags" }]
+    }
   }
   for (const tier of gifts.tiers) {
     add(tier.customers)
@@ -435,14 +520,30 @@ export function checkForm(
     if (gifts.tiers.length === 0) {
       problems.push({ field: "gifts.tiers", message: "addTier" })
     }
+    if (gifts.oncePerCustomer && gifts.pendingExclusionTag?.trim()) {
+      problems.push({
+        field: "gifts.exclusionTags",
+        message: tagEntryError(gifts.exclusionTags, gifts.pendingExclusionTag) ?? "pendingTag"
+      })
+    } else if (
+      gifts.oncePerCustomer &&
+      gifts.exclusionTags.length <= maxRuleTags &&
+      !validExclusionTags(gifts.exclusionTags)
+    ) {
+      problems.push({ field: "gifts.exclusionTags", message: "invalidExclusionTags" })
+    }
     problems.push(...tagLimitProblems(gifts))
   }
   const amounts = gifts.tiers.map((tier) => parseAmount(tier.minimum))
+  // Prefer the saved owner of an amount, even when it appears after the edited tier.
+  const owners = new Map(saved.gifts.tiers.map((tier) => [parseAmount(tier.minimum), tier.id]))
   gifts.tiers.forEach((tier, index) => {
     const amount = amounts[index]
+    const originalIndex = gifts.tiers.findIndex((each) => each.id === owners.get(amount))
+    const ownerIndex = amounts[originalIndex] === amount ? originalIndex : amounts.indexOf(amount)
     if (amount === null || amount <= 0) {
       problems.push({ field: `tier.${tier.id}.minimum`, message: "enterAmount", tierId: tier.id })
-    } else if (amounts.indexOf(amount) !== index) {
+    } else if (ownerIndex !== index) {
       problems.push({ field: `tier.${tier.id}.minimum`, message: "uniqueAmount", tierId: tier.id })
     }
     if (tier.gifts.length === 0) {
@@ -486,6 +587,23 @@ export function giftState(
     return "notOnOnlineStore"
   }
   return product.availableForSale ? null : "outOfStock"
+}
+
+/** Reasons the entire tier is hidden. A single available gift keeps it visible. */
+export function hiddenTierReasons(
+  tier: TierField,
+  products: ReadonlyMap<string, GiftProduct>,
+  stock: Record<string, number>
+) {
+  const counts = new Map<NonNullable<GiftState>, number>()
+  for (const gift of tier.gifts) {
+    const reason = giftState(gift, products, stock)
+    if (!reason) {
+      return null
+    }
+    counts.set(reason, (counts.get(reason) ?? 0) + 1)
+  }
+  return counts.size > 0 ? counts : null
 }
 
 /** A gift's name: a product gift's product title while it exists, or the name kept from when it was chosen. */

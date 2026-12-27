@@ -1,0 +1,108 @@
+{% doc %}
+  Builds inert structured data candidates from the current Shopify page.
+  @param {boolean} fresh - Whether the store's publication is current.
+  @param {boolean} inspect_offers - Whether to match existing offer IDs in the browser.
+  @param {boolean} native_offers - The theme already publishes products and the embed links offers.
+  @param {boolean} complete_variants - All variants fit in the unpaginated Liquid collection.
+{% enddoc %}
+{%- if canonical_url != blank and request.page_type != blank -%}
+  {%- capture candidate -%}
+    {%- case request.page_type -%}
+      {%- when 'product' -%}
+        {%- if native_offers or product.variants.size > 50 or complete_variants != true -%}
+          {%- comment -%}Keep review and content checks without serializing the entire catalog item twice.{%- endcomment -%}
+          {"@type":"{% if product.variants.size > 1 %}ProductGroup{% else %}Product{% endif %}","name":{{ product.title | json }},"url":{{ canonical_url | json }}}
+        {%- else -%}
+          {{ product | structured_data }}
+        {%- endif -%}
+      {%- when 'article' -%}
+        {{ article | structured_data }}
+      {%- when 'index' -%}
+        {"@type":"WebSite","name":{{ shop.name | json }},"url":{{ canonical_url | json }}}
+      {%- when 'collection', 'blog', 'page' -%}
+        {%- liquid
+          assign kind = 'WebPage'
+          assign title = page.title
+          if request.page_type == 'collection'
+            assign kind = 'CollectionPage'
+            assign title = collection.title
+          elsif request.page_type == 'blog'
+            assign kind = 'Blog'
+            assign title = blog.title
+          endif
+        -%}
+        {"@type":{{ kind | json }},"name":{{ title | json }},"url":{{ canonical_url | json }}}
+    {%- endcase -%}
+  {%- endcapture -%}
+  {%- if candidate != blank and candidate.size < 65536 -%}
+    {%- capture payload -%}
+      {"url":{{ canonical_url | json }},"node":{{ candidate }}
+        {%- if request.page_type == 'product' -%}
+          {%- assign fields = product.metafields -%}
+          {%- assign rating = fields.reviews.rating.value -%}
+          {%- assign okendo = fields['app--1576377--reviews'] -%}
+          {%- assign okendo_rating = okendo.average_rating.value -%}
+          {%- assign judge = fields['app--2519111--reviews'] -%}
+          {%- assign judge_rating = judge.review_average_rating.value -%}
+          {%- assign ryviu_info = fields.ryviu.product_reviews_info.value | default: fields.ryviu.product_reviews_info -%}
+          {%- assign air = fields.air_reviews_product -%}
+          {%- assign reviews_io = fields.reviewscouk -%}
+          ,"product":{{ product.id | append: '' | json }},"currency":{{ cart.currency.iso_code | json }}
+          {%- unless fresh -%},"productOnly":true{%- endunless -%}
+          {%- if inspect_offers -%},"inspectOffers":true{%- endif -%}
+          ,"variants":[
+          {%- if complete_variants and native_offers != true -%}
+            {%- assign subscription_variants = product.variants | where: 'requires_selling_plan', true -%}
+          {%- endif -%}
+          {%- if inspect_offers and product.variants.size > 50 and subscription_variants.size == 0 -%}
+            {%- assign last_batch = product.variants.size | minus: 1 | divided_by: 50 | floor -%}
+            {%- for batch in (0..last_batch) -%}
+              {%- assign start = batch | times: 50 -%}
+              {%- for variant in product.variants limit: 50 offset: start -%}
+                {%- unless start == 0 and forloop.first -%},{%- endunless -%}
+                {"id":{{ variant.id | append: '' | json }}{% if variant.requires_shipping == false %},"digital":true{% endif %}}
+              {%- endfor -%}
+            {%- endfor -%}
+          {%- elsif complete_variants and product.variants.size <= 50 -%}
+          {%- unless native_offers or customer.b2b? or product.requires_selling_plan or subscription_variants.size > 0 -%}
+            {%- for variant in product.variants -%}
+              {%- assign rules = variant.quantity_rule -%}
+              {"id":{{ variant.id | append: '' | json }},
+              {%- if variant.requires_shipping == false -%}"digital":true,{%- endif -%}
+              "condition":{{ variant.metafields.structured_data.condition.value | default: fields.structured_data.condition.value | default: '' | strip | downcase | json }},
+              "status":{{ variant.metafields.structured_data.lifecycle_status.value | default: fields.structured_data.lifecycle_status.value | default: '' | strip | downcase | json }},
+              "min":{{ rules.min | default: 1 | json }},"max":{{ rules.max | json | default: 'null' }},
+              "increment":{{ rules.increment | default: 1 | json }},"breaks":{{ variant.quantity_price_breaks.size | default: 0 | json }}}
+              {%- unless forloop.last -%},{%- endunless -%}
+            {%- endfor -%}
+          {%- endunless -%}
+          {%- endif -%}
+          ]
+          {%- if inspect_offers and product.variants.size > 50 -%},"variantCount":{{ product.variants.size }}{%- endif -%}
+          ,"ratings":[
+            [{{ rating.rating | json | default: 'null' }},{{ fields.reviews.rating_count.value | json | default: 'null' }},{{ rating.scale_min | json | default: 'null' }},{{ rating.scale_max | json | default: 'null' }}],
+            [{{ fields.loox.avg_rating.value | default: fields.loox.avg_rating | json | default: 'null' }},{{ fields.loox.num_reviews.value | default: fields.loox.num_reviews | json | default: 'null' }},1,5],
+            [{{ fields.stamped.reviews_average.value | json | default: 'null' }},{{ fields.stamped.reviews_count.value | json | default: 'null' }},1,5],
+            [{{ okendo_rating.rating | json | default: 'null' }},{{ okendo.review_count.value | json | default: 'null' }},{{ okendo_rating.scale_min | json | default: 'null' }},{{ okendo_rating.scale_max | json | default: 'null' }}],
+            [{{ judge_rating.rating | default: judge_rating | json | default: 'null' }},{{ judge.review_count.value | json | default: 'null' }},{{ judge_rating.scale_min | default: 1 | json }},{{ judge_rating.scale_max | default: 5 | json }}]
+            {%- if ryviu_info != blank -%}
+              {%- assign ryviu_parts = ryviu_info | split: ';' -%}
+              ,[{{ ryviu_parts[1] | json | default: 'null' }},{{ ryviu_parts[0] | json | default: 'null' }},1,5]
+            {%- endif -%}
+          ]
+          {%- if air.review_avg != blank or air.review_count != blank -%}
+            ,"airReviews":[{{ air.review_avg.value | default: air.review_avg | json | default: 'null' }},{{ air.review_count.value | default: air.review_count | json | default: 'null' }},1,5]
+          {%- endif -%}
+          {%- if reviews_io.rating != blank or reviews_io.total != blank -%}
+            ,"reviewsIo":[{{ reviews_io.rating.value | default: reviews_io.rating | json | default: 'null' }},{{ reviews_io.total.value | default: reviews_io.total | json | default: 'null' }},1,5]
+          {%- endif -%}
+        {%- endif -%}
+      }
+    {%- endcapture -%}
+    {%- capture escaped_lt -%}\u003c{%- endcapture -%}
+    {%- if payload.size < 65536 -%}
+      <script type="application/json" id="store-schema-candidates">{{ payload | replace: '<', escaped_lt }}</script>
+      <script src="{{ 'structured-data.js' | asset_url }}" defer></script>
+    {%- endif -%}
+  {%- endif -%}
+{%- endif -%}

@@ -17,9 +17,11 @@ said in a D1 database named `merchant-kit`, bound as `DATA`, through Drizzle. Ea
 - **Custom gifts' stock:** `custom_gift_stock` has one row per tracked custom gift, with how many are left, and
   `custom_gift_takes` one per order that took one, so a repeated event takes once and a cancellation puts back once.
   Untracking a gift deletes its takes. See [custom gifts' stock](rewards.md#custom-gifts-stock).
-- **Vacation emails:** `vacations` has one row per shop for its latest vacation that sent the email, by its first day,
+- **Vacation emails:** `vacations` has one row per shop and vacation start date that sent the email,
   and `vacation_emails` one per email sent, with the order's ID and name and when it went out. Deleting a vacation
   deletes its emails. See [the emails sent](vacation-email.md#the-emails-sent).
+- **Installation ownership** is recorded in `app_installations` by shop and client ID for independent listings.
+  Uninstall retains membership until redaction. The last entry holds the cleanup claim through provider retries.
 - **Migrations:** generated from the schema into `worker/migrations`, never written by hand and never changed once
   applied. After changing the schema, from `apps/merchant-kit`:
 

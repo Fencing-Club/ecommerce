@@ -103,6 +103,15 @@ describe("which file wrote a script", () => {
   it("matches Shopify's structured_data filter only weakly, to what it outputs for its object", () => {
     const filter = { body: "{{ product | structured_data }}" }
     expect(scriptMatch('{"@type":"ProductGroup","name":"Club glove"}', filter)).toBeGreaterThan(0)
+    expect(
+      writingScript(
+        sentProduct('"1"'),
+        liquidScripts({
+          filename: "sections/main-product.liquid",
+          content: '<script type="application/ld+json">{{ product | structured_data }}</script>'
+        })
+      )
+    ).toBeUndefined()
     expect(scriptMatch('{"@type":"Article","headline":"News"}', filter)).toBe(0)
     expect(scriptMatch(sentProduct('"1"'), filter)).toBeLessThan(
       scriptMatch(sentProduct('"1"'), liquidScripts(product)[0] ?? filter)

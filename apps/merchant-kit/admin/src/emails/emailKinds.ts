@@ -14,6 +14,7 @@ export type EditorKind = {
 }
 
 const adminKinds = {
+  "order-merge": { back: "/order-merge", pick: null },
   "back-in-stock": { back: "/back-in-stock", pick: "variant" },
   vacation: { back: "/vacation", pick: null }
 } satisfies Record<EmailKind, Pick<EditorKind, "back" | "pick">>

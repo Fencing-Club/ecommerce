@@ -10,12 +10,15 @@ import {
   storeProperty
 } from "../shared/searchConsole"
 
+const property = "sc-domain:store.example"
+const inspectionUrl =
+  "https://search.google.com/search-console/inspect?resource_id=sc-domain%3Astore.example&id=Abcd_1234-test"
 const crawled = Date.parse("2026-12-10T08:00:00Z")
 
 /** A URL Inspection answer for an indexed page, with its rich results' problems. */
 const answer = (detectedItems: unknown[] | null, verdict = "PASS") => ({
   inspectionResult: {
-    inspectionResultLink: "https://search.google.com/search-console/inspect?resource_id=sc-domain:fencing.club",
+    inspectionResultLink: inspectionUrl,
     indexStatusResult: { verdict, coverageState: "Submitted and indexed", lastCrawlTime: "2026-12-10T08:00:00Z" },
     ...(detectedItems ? { richResultsResult: { verdict: "FAIL", detectedItems } } : {})
   }
@@ -36,7 +39,8 @@ const inspection = (changes: Partial<Inspection> = {}): Inspection => ({
 
 describe("reading Google's answers", () => {
   it("reads whether a page is indexed, when Google crawled it, and each rich result problem", () => {
-    expect(readInspection(answer([merchantListing('Missing field "price" (in "offers")')]))).toEqual({
+    expect(readInspection(answer([merchantListing('Missing field "price" (in "offers")')]), property)).toEqual({
+      inspectionLink: inspectionUrl,
       indexVerdict: "PASS",
       lastCrawlAt: crawled,
       richVerdict: "FAIL",
@@ -44,12 +48,49 @@ describe("reading Google's answers", () => {
     })
   })
 
+  it("preserves only Google’s inspection ID for the connected property", () => {
+    const body = answer(null)
+    for (const link of [
+      inspectionUrl.replace("search.google.com", "search.google.com.example"),
+      inspectionUrl.replace("https:", "http:"),
+      inspectionUrl.replace("/inspect?", "/redirect?"),
+      inspectionUrl.replace("store.example", "other.example"),
+      inspectionUrl.replace("Abcd_1234-test", "https%3A%2F%2Fstore.example"),
+      inspectionUrl + "&id=second",
+      inspectionUrl + "&resource_id=other",
+      ""
+    ]) {
+      body.inspectionResult.inspectionResultLink = link
+      expect(readInspection(body, property)?.inspectionLink).toBeNull()
+    }
+    body.inspectionResult.inspectionResultLink = inspectionUrl + "&utm_source=api"
+    expect(readInspection(body, property)?.inspectionLink).toBe(inspectionUrl)
+  })
+
+  it("shows each page warning once even for 22 variants, keeping errors first", () => {
+    const body = answer([
+      {
+        richResultType: "Merchant listings",
+        items: Array.from({ length: 22 }, () => ({
+          issues: [
+            { severity: "WARNING", issueMessage: 'Missing field "shippingDetails"' },
+            { severity: "WARNING", issueMessage: 'Missing field "hasMerchantReturnPolicy"' }
+          ]
+        }))
+      },
+      merchantListing('Missing field "price"')
+    ])
+    const result = readInspection(body, property)
+    expect(result?.issues).toHaveLength(3)
+    expect(result?.issues[0]?.severity).toBe("error")
+  })
+
   it("gives no rich results verdict when Google found no rich result markup", () => {
-    expect(readInspection(answer(null))?.richVerdict).toBeNull()
+    expect(readInspection(answer(null), property)?.richVerdict).toBeNull()
   })
 
   it("refuses an answer that isn't an inspection", () => {
-    expect(readInspection({ error: { message: "Quota exceeded" } })).toBeNull()
+    expect(readInspection({ error: { message: "Quota exceeded" } }, property)).toBeNull()
   })
 
   it("reads the account's properties and leaves out malformed ones", () => {
@@ -76,10 +117,23 @@ describe("reading Google's answers", () => {
 describe("finding the store's property", () => {
   const owner = (siteUrl: string) => ({ siteUrl, permissionLevel: "siteOwner" })
 
-  it("prefers a domain property, which covers every address of the domain", () => {
+  it("prefers the verified storefront prefix to its parent domain", () => {
     expect(
       storeProperty("https://www.fencing.club", [owner("https://www.fencing.club/"), owner("sc-domain:fencing.club")])
-    ).toBe("sc-domain:fencing.club")
+    ).toBe("https://www.fencing.club/")
+  })
+
+  it("requires the same host, protocol and directory boundary, preferring the closest match", () => {
+    const sites = [
+      "https://shop.example/fr/",
+      "https://shop.example/",
+      "https://sibling.example/",
+      "sc-domain:example"
+    ].map(owner)
+    expect(storeProperty("https://shop.example/fr/products/", sites)).toBe("https://shop.example/fr/")
+    expect(storeProperty("https://shop.example/friday", sites)).toBe("https://shop.example/")
+    expect(storeProperty("https://shop.example.test", sites)).toBeNull()
+    expect(storeProperty("http://shop.example/", sites)).toBe("sc-domain:example")
   })
 
   it("takes the URL-prefix property for the storefront's address", () => {

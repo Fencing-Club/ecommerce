@@ -1,11 +1,12 @@
+import { type Feature, type RuleId, ruleFeatures } from "./markupRules"
+import type { PageKind } from "./pageMarkup"
 /**
  * Search Console: Google's own view of a store's structured data, for a store that connects its Google account. The
  * Worker asks Google's URL Inspection API about each page a check reads and Search Analytics for how often products
  * showed as rich results; this file reads Google's answers and turns them into what the Issues page shows. See
  * docs/search-console.md.
  */
-import { type Feature, type RuleId, ruleFeatures } from "./markupRules"
-import type { PageKind } from "./pageMarkup"
+import { isObject } from "./valueGuards"
 
 /** The one Google permission Merchant Kit asks for: reading Search Console. */
 export const searchConsoleScope = "https://www.googleapis.com/auth/webmasters.readonly"
@@ -27,6 +28,8 @@ export type GoogleIssue = {
 
 /** What URL Inspection says about a page, from the copy of it in Google's index. */
 export type Inspection = {
+  /** Google's own URL Inspection link, when available for the connected property. */
+  inspectionLink?: string | null
   /** PASS when the page is in Google's index. */
   indexVerdict: Verdict
   /** When Google last crawled the page. */
@@ -36,8 +39,6 @@ export type Inspection = {
   issues: GoogleIssue[]
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
-
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 
 const time = (value: unknown) => {
@@ -46,14 +47,15 @@ const time = (value: unknown) => {
 }
 
 /** A URL Inspection answer, or null when it isn't one. */
-export function readInspection(body: unknown): Inspection | null {
+export function readInspection(body: unknown, siteUrl: string): Inspection | null {
   const result = isObject(body) ? body.inspectionResult : undefined
   const index = isObject(result) ? result.indexStatusResult : undefined
   if (!isObject(result) || !isObject(index)) {
     return null
   }
   const rich = result.richResultsResult
-  const issues: GoogleIssue[] = []
+  // One page can repeat the same warning for every variant. Keep each distinct problem once.
+  const issues = new Map<string, GoogleIssue>()
   for (const detected of isObject(rich) ? listOf(rich.detectedItems) : []) {
     if (!isObject(detected) || typeof detected.richResultType !== "string") {
       continue
@@ -61,21 +63,23 @@ export function readInspection(body: unknown): Inspection | null {
     for (const item of listOf(detected.items)) {
       for (const issue of isObject(item) ? listOf(item.issues) : []) {
         if (isObject(issue) && typeof issue.issueMessage === "string") {
-          issues.push({
+          const problem: GoogleIssue = {
             type: detected.richResultType,
             severity: issue.severity === "ERROR" ? "error" : "warning",
             message: issue.issueMessage
-          })
+          }
+          issues.set(JSON.stringify(problem), problem)
         }
       }
     }
   }
   const verdict = (value: unknown) => (isVerdict(value) ? value : "VERDICT_UNSPECIFIED")
   return {
+    inspectionLink: inspectionLink(siteUrl, result.inspectionResultLink),
     indexVerdict: verdict(index.verdict),
     lastCrawlAt: time(index.lastCrawlTime),
     richVerdict: isObject(rich) ? verdict(rich.verdict) : null,
-    issues
+    issues: [...issues.values()].sort((a, b) => Number(b.severity === "error") - Number(a.severity === "error"))
   }
 }
 
@@ -91,24 +95,35 @@ export function readSites(body: unknown): Site[] {
   )
 }
 
-/**
- * The property that holds a storefront's pages: a domain property for its domain or a parent of it, else the
- * URL-prefix property for its address. A property the account hasn't verified can't be read. Null when there's none.
- */
+/** Normalize the path boundary before comparing properties or querying Google. */
+export function searchScope(address: string) {
+  const url = new URL(address)
+  return url.origin + url.pathname.replace(/\/?$/, "/")
+}
+
+/** Prefer the narrowest verified URL prefix covering the scope. A parent domain needs the same page filter. */
 export function storeProperty(origin: string, sites: readonly Site[]): string | null {
   const { hostname } = new URL(origin)
-  const readable = sites.filter(({ permissionLevel }) => permissionLevel !== "siteUnverifiedUser")
-  const domains = readable
-    .map(({ siteUrl }) => siteUrl)
-    .filter((siteUrl) => {
-      const domain = siteUrl.startsWith("sc-domain:") ? siteUrl.slice("sc-domain:".length) : undefined
-      return domain !== undefined && (hostname === domain || hostname.endsWith(`.${domain}`))
-    })
-  const prefixes = readable
-    .map(({ siteUrl }) => siteUrl)
-    .filter((siteUrl) => !siteUrl.startsWith("sc-domain:") && `${origin}/`.startsWith(siteUrl))
-  const longestFirst = (a: string, b: string) => b.length - a.length
-  return domains.sort(longestFirst)[0] ?? prefixes.sort(longestFirst)[0] ?? null
+  const scope = searchScope(origin)
+  const readable = sites
+    .filter(({ permissionLevel }) => ["siteOwner", "siteFullUser", "siteRestrictedUser"].includes(permissionLevel))
+    .map((site) => site.siteUrl)
+  const domains = readable.filter((site) => {
+    if (!site.startsWith("sc-domain:")) {
+      return false
+    }
+    const domain = site.slice(10).toLowerCase()
+    return hostname === domain || hostname.endsWith("." + domain)
+  })
+  const prefixes = readable.filter((site) => {
+    if (!URL.canParse(site)) {
+      return false
+    }
+    const url = new URL(site)
+    return !url.search && !url.hash && !url.username && !url.password && scope.startsWith(searchScope(site))
+  })
+  const longest = (a: string, b: string) => b.length - a.length
+  return prefixes.sort(longest)[0] ?? domains.sort(longest)[0] ?? null
 }
 
 /** Search Console's own page for a property, or its start page without one. */
@@ -117,9 +132,31 @@ export const searchConsoleLink = (siteUrl?: string | null) =>
     ? `https://search.google.com/search-console?resource_id=${encodeURIComponent(siteUrl)}`
     : "https://search.google.com/search-console"
 
-/** Search Console's URL Inspection for one page, where staff can ask Google to crawl it again. */
-export const inspectionLink = (siteUrl: string, url: string) =>
-  `https://search.google.com/search-console/inspect?resource_id=${encodeURIComponent(siteUrl)}&id=${encodeURIComponent(url)}`
+/** Search Console's page for adding a property, for a store whose connected account has none for it. */
+export const addSiteLink = "https://search.google.com/search-console/welcome"
+
+/** Google issues an opaque inspection ID. A storefront URL in its place gives a 404. */
+export function inspectionLink(siteUrl: string, candidate: unknown): string | null {
+  if (typeof candidate !== "string" || candidate.length > 4096 || !URL.canParse(candidate)) {
+    return null
+  }
+  const url = new URL(candidate)
+  const properties = url.searchParams.getAll("resource_id")
+  const ids = url.searchParams.getAll("id")
+  if (
+    url.origin !== "https://search.google.com" ||
+    url.pathname !== "/search-console/inspect" ||
+    url.username ||
+    url.password ||
+    properties.length !== 1 ||
+    properties[0] !== siteUrl ||
+    ids.length !== 1 ||
+    !/^[\w-]{1,512}={0,2}$/.test(ids[0])
+  ) {
+    return null
+  }
+  return url.origin + url.pathname + "?" + new URLSearchParams({ resource_id: siteUrl, id: ids[0] })
+}
 
 /**
  * The search appearances that are products shown as rich results, as Search Analytics names them: product snippets
@@ -254,12 +291,17 @@ export type SearchConsoleView =
   | {
       status: "connected"
       siteUrl: string
+      scope?: string
+      impressionsAt?: number | null
       /** When Google last answered about the store. */
       updatedAt: number | null
       /** Times the store's products showed as rich results in the last 30 days, or null before Google answers. */
       impressions: number | null
+      byAppearance?: { snippets: number; listings: number }
       /** The store's pages by Google's verdict, from each page's latest inspection. */
       pages: GooglePages
+      /** URL Inspection links for pages with closed findings, keyed by page ID. */
+      inspectionLinks?: Record<number, string>
       /** What Google says about each open finding's page, when it can say. */
       findings: { findingId: number; result: GoogleFinding }[]
     }

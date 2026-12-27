@@ -3,7 +3,7 @@
 import { Fragment } from "preact"
 import { useState } from "preact/hooks"
 import { variableName } from "../../../shared/emailKinds"
-import type { Translate } from "../../../shared/PackPriceTable"
+import type { Translate } from "../../../shared/translate"
 import { type EditorKind, variableKey } from "./emailKinds"
 
 /** How many variables phones show before Show all. */

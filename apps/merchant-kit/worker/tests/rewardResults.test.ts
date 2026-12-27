@@ -49,7 +49,14 @@ const rewardsSettings = {
       }
     ]
   },
-  freeShipping: { on: true, startsAt: null, endsAt: null, customers: null, rateIds: [freeRateId] }
+  freeShipping: {
+    on: true,
+    startsAt: null,
+    endsAt: null,
+    customers: null,
+    rateIds: [freeRateId],
+    profileVersions: { [profileId]: 3 }
+  }
 }
 
 const money = (amount: number) => ({ shopMoney: { amount: amount.toFixed(2) } })
@@ -93,6 +100,8 @@ function fakeShopify() {
     collectionReads: 0,
     refunds: [] as { id: string }[],
     cancelledAt: null as string | null,
+    marketDrivenShipping: false as boolean | null,
+    profileVersion: 3,
     shippingTitle: "Free shipping",
     shippingPrice: 0,
     giftCost: 2.4 as number | null,
@@ -119,6 +128,7 @@ function fakeShopify() {
     id: `gid://shopify/LineItem/${id}`,
     requiresShipping: true,
     isGiftCard: false,
+    quantity,
     currentQuantity: quantity,
     customAttributes: attributes,
     originalUnitPriceSet: moneyBag(price),
@@ -130,13 +140,36 @@ function fakeShopify() {
     }
   })
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+    if ([shop, otherShop].some((domain) => String(input) === `https://${domain}/admin/oauth/access_token`)) {
+      if (String(init?.body).includes("offline-access-token")) {
+        return Response.json({
+          access_token: "offline",
+          expires_in: 3600,
+          refresh_token: "refresh",
+          refresh_token_expires_in: 86400
+        })
+      }
+      return Response.json({ access_token: "online", associated_user_scope: "read_orders,read_reports" })
+    }
+    if (
+      [shop, otherShop].some((domain) => String(input) === `https://${domain}/admin/api/2026-10/graphql.json`) &&
+      String(init?.body).includes("query InstalledApp")
+    ) {
+      return Response.json({ data: { currentAppInstallation: { id: "installed" } } })
+    }
     if (String(input) !== `https://${shop}/admin/api/2026-10/graphql.json`) {
       return new Response(null, { status: 404 })
     }
     const { query, variables } = JSON.parse(String(init?.body))
+    if (query.includes("query ShippingModel")) {
+      return Response.json({ data: { shop: { features: { marketDrivenShipping: state.marketDrivenShipping } } } })
+    }
     const tiers = rewardsSettings.gifts.tiers.map((tier) => ({ ...tier, amounts: state.tierAmounts }))
     const settings = { ...rewardsSettings, gifts: { ...rewardsSettings.gifts, tiers, counting: state.counting } }
-    const shopData = { currencyCode: "USD", rewardsSettings: { jsonValue: settings } }
+    const shopData = {
+      currencyCode: "USD",
+      rewardsSettings: { updatedAt: "2020-01-01T00:00:00Z", jsonValue: settings }
+    }
     if (query.includes("query VacationOrderCheck(")) {
       // A store that isn't away, so its orders get no vacation email.
       return Response.json({ data: { shop: { ianaTimezone: "UTC", vacation: null }, order: null } })
@@ -166,6 +199,9 @@ function fakeShopify() {
       })
     }
     if (query.includes("query RewardsOrder(") && variables.id === orderId) {
+      if (state.marketDrivenShipping !== false && variables.profiles) {
+        throw new Error("Profile access")
+      }
       state.orderReads += 1
       const lines = [
         orderLine(1, "gid://shopify/ProductVariant/5", state.jacket, 0, [], 80, state.jacketsLeft),
@@ -174,7 +210,7 @@ function fakeShopify() {
           giftVariant,
           { store: 9, customer: 9 },
           state.giftFree ? 9 : 0,
-          [{ key: "_reward", value: "t1" }],
+          [{ key: "_mk_rewards", value: "t1:g1" }],
           state.giftCost
         ),
         ...(state.masksLeft > 0
@@ -195,6 +231,7 @@ function fakeShopify() {
             customAttributes: state.attributes,
             shippingAddress: { countryCodeV2: "US", provinceCode: "WA" },
             shippingLines: {
+              pageInfo: { hasNextPage: false, endCursor: null },
               nodes: [
                 { title: state.shippingTitle, carrierIdentifier: null, originalPriceSet: money(state.shippingPrice) }
               ]
@@ -239,6 +276,7 @@ function fakeShopify() {
           countries: [{ code: { countryCode: "US", restOfWorld: false }, provinces: [] }]
         },
         methodDefinitions: {
+          pageInfo: { hasNextPage: false, endCursor: null },
           nodes: rates.map(({ id, name, price, conditions }) => ({
             id,
             name,
@@ -252,6 +290,7 @@ function fakeShopify() {
       return Response.json({
         data: {
           deliveryProfile: {
+            version: state.profileVersion,
             profileLocationGroups: [
               { locationGroupZones: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [zone] } }
             ]
@@ -285,6 +324,29 @@ const results = async (days: number, forShop = shop) => {
 }
 
 describe("recording rewarded orders", () => {
+  it.each([true, null])("keeps gifts and skips unsupported shipping costs for model %j", async (model) => {
+    shopify.state.marketDrivenShipping = model
+    await orderEvent("orders/create")
+    expect((await results(30)).rows).toEqual([{ reward: "tier", minimum: 175, orders: 1, sales: 420, cost: 2.4 }])
+    expect(shopify.state.zoneReads).toBe(0)
+  })
+  it("withholds ambiguous same-name rates and changed profiles", async () => {
+    shopify.state.giftFree = false
+    shopify.state.rates.push({ id: "foreign", name: "Free shipping", price: 10 })
+    await orderEvent("orders/create")
+    expect((await results(30)).rewarded).toBe(false)
+    shopify.state.rates.pop()
+    shopify.state.profileVersion++
+    await orderEvent("orders/create")
+    expect((await results(30)).rewarded).toBe(false)
+  })
+  it("retains the initial gift cost when an order event arrives again after a cost edit", async () => {
+    await orderEvent("orders/create")
+    const original = await results(30)
+    shopify.state.giftCost = 24
+    await orderEvent("orders/create")
+    expect(await results(30)).toEqual(original)
+  })
   it("records free shipping and the tier's gift, each at its cost, and Results add them up", async () => {
     await orderEvent("orders/create")
     expect(await results(30)).toEqual({
@@ -572,11 +634,11 @@ describe("serving the page", () => {
   }
 
   it("marks the page for a shop that has had a rewarded order, from the ID token in its address", async () => {
-    expect(await (await page(`id_token=${idToken()}`)).text()).not.toContain("merchant-kit-rewarded-orders")
+    expect(await (await page(`id_token=${idToken()}`)).text()).not.toContain("rewards-has-orders")
     await orderEvent("orders/create")
     expect(await (await page(`id_token=${idToken()}`)).text()).toContain(
-      '<meta name="merchant-kit-rewarded-orders" content="true">'
+      '<meta name="rewards-has-orders" content="true">'
     )
-    expect(await (await page("id_token=forged")).text()).not.toContain("merchant-kit-rewarded-orders")
+    expect(await (await page("id_token=forged")).text()).not.toContain("rewards-has-orders")
   })
 })

@@ -1,0 +1,1 @@
+ALTER TABLE `blog_documents` ADD `signature` text;

@@ -5,9 +5,11 @@ import {
   forgetShopGiftStock,
   parseStockChanges,
   readGiftStock,
+  replaceGiftStock,
   returnGiftStock,
   setGiftStock,
-  takeGiftStock
+  takeGiftStock,
+  unavailableForOrder
 } from "../src/giftStock"
 import { otherShop, shop, testEnv } from "./fakes"
 
@@ -32,13 +34,13 @@ const rewardsSettings = {
 }
 
 const order = (number: number) => `gid://shopify/Order/${number}`
-const socksChosen = { "Free gift at $175": "Club Socks" }
+const socksChosen = { "mk_rewards:t1": "g1" }
 
 /** The gifts each order's shopper chose, by order ID. */
 const chosen: Record<string, Record<string, string>> = {
   [order(1)]: socksChosen,
   [order(2)]: socksChosen,
-  [order(3)]: { ...socksChosen, "Free gift at $275": "Club Hat" },
+  [order(3)]: { ...socksChosen, "mk_rewards:t2": "g2" },
   [order(4)]: { "Free gift at $175": "Club Hat" }
 }
 
@@ -50,9 +52,15 @@ const query: AdminQuery = async (_document, options) => {
   reads += 1
   const attributes = chosen[String(options?.variables?.id)]
   const order = attributes
-    ? { customAttributes: Object.entries(attributes).map(([key, value]) => ({ key, value })) }
+    ? {
+        createdAt: "2026-12-01T00:00:00Z",
+        customAttributes: Object.entries(attributes).map(([key, value]) => ({ key, value }))
+      }
     : null
-  const data = { shop: { currencyCode: "USD", rewardsSettings: { jsonValue: rewardsSettings } }, order }
+  const data = {
+    shop: { currencyCode: "USD", rewardsSettings: { updatedAt: "2026-11-01T00:00:00Z", jsonValue: rewardsSettings } },
+    order
+  }
   return Response.json({ data }).json()
 }
 
@@ -66,6 +74,28 @@ beforeEach(async () => {
 const left = async (forShop = shop) => Object.fromEntries(await readGiftStock(env, forShop))
 
 describe("custom gifts' stock", () => {
+  it("only allows the order with the reservation to add the last tracked item", async () => {
+    await setGiftStock(env, shop, { g1: 1 })
+    await Promise.all([1, 2].map((id) => takeGiftStock(env, shop, query, order(id))))
+    const misses = await Promise.all([1, 2].map((id) => unavailableForOrder(env, shop, order(id))))
+    expect(misses.filter((ids) => ids.has("g1"))).toHaveLength(1)
+    expect(await left()).toEqual({ g1: 0 })
+  })
+  it("compares all counts in the same transaction and never overwrites a concurrent take", async () => {
+    await setGiftStock(env, otherShop, { g1: 22 })
+    expect(await replaceGiftStock(env, shop, { g1: 3, g2: 4 }, { g1: null, g2: null })).toBe(true)
+    await takeGiftStock(env, shop, query, order(1))
+    expect(await replaceGiftStock(env, shop, { g1: 5, g2: null }, { g1: 3, g2: 4 })).toBe(false)
+    expect(await left()).toEqual({ g1: 2, g2: 4 })
+    expect(await replaceGiftStock(env, shop, { g1: 5, g2: null }, { g1: 2, g2: 4 })).toBe(true)
+    expect(await left()).toEqual({ g1: 5 })
+    expect(await left(otherShop)).toEqual({ g1: 22 })
+  })
+  it("rejects unsafe, oversized and mismatched stock input", async () => {
+    expect(parseStockChanges({ constructor: 0 })).toBeNull()
+    expect(parseStockChanges({ ["x".repeat(100)]: 1 })).toBeNull()
+    expect(await replaceGiftStock(env, shop, { g1: 100 }, { g2: 0 })).toBe(false)
+  })
   it("takes one of each tracked gift an order chose, never below 0, and gives the gifts that ran out", async () => {
     await setGiftStock(env, shop, { g1: 1 })
     expect(await takeGiftStock(env, shop, query, order(3))).toEqual(["g1"])

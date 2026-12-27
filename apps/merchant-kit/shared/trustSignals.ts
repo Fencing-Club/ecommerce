@@ -1,7 +1,18 @@
+import {
+  expressionPattern,
+  invalidExpression,
+  needsProduct,
+  pathsIn,
+  readOptions,
+  type SignalOptions,
+  supportedPath,
+  variableName
+} from "./trustBindings"
+import { isRecord, isStringList } from "./valueGuards"
 /**
  * Trust signals: the store's promises, such as free shipping or free returns, kept in one list that every storefront
  * surface reads. The list lives in the app-owned shop metafield below, which `shopify.app.toml` declares with
- * storefront access, so the app's theme blocks, its Thank you page block and the Fencing Club theme read the same JSON.
+ * storefront access, so the app's theme blocks, its Thank you page block and compatible themes read the same JSON.
  * See docs/trust-signals.md.
  */
 
@@ -68,7 +79,7 @@ export type TrustSignalIcon = (typeof trustSignalIcons)[number]
  */
 export type TrustSignalTranslation = { text: string; detail: string; sourceText: string; sourceDetail: string }
 
-export type TrustSignal = {
+export type TrustSignal = SignalOptions & {
   /** The app's own ID, which stays the same through edits. */
   id: string
   /** Off keeps a signal in the list without showing it anywhere. */
@@ -95,12 +106,6 @@ export type TrustSignals = { version: typeof trustSignalsVersion; signals: Trust
 export const maxSignals = 30
 export const maxTextLength = 120
 export const maxDetailLength = 160
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-
-const isStringList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === "string")
 
 export const isTrustSignalPlace = (value: unknown): value is TrustSignalPlace =>
   trustSignalPlaces.some((place) => place === value)
@@ -143,6 +148,7 @@ function parseSignal(value: unknown): TrustSignal | undefined {
     return undefined
   }
   const { id, enabled, icon, text, detail, link, places, countries, startsAt, endsAt } = value
+  const options = readOptions(value)
   const translations = parseTranslations(value.translations)
   if (
     typeof id !== "string" ||
@@ -156,12 +162,14 @@ function parseSignal(value: unknown): TrustSignal | undefined {
     !countries.every(isCountryCode) ||
     !isTime(startsAt) ||
     !isTime(endsAt) ||
-    !translations
+    !translations ||
+    !options
   ) {
     return undefined
   }
   // A place this code doesn't know is left out, so the signal still shows in the others and a save keeps it.
   return {
+    ...options,
     id,
     enabled,
     icon,
@@ -198,13 +206,14 @@ export const toStoredTrustSignals = (signals: readonly TrustSignal[]): TrustSign
   signals: [...signals]
 })
 
-const valuePattern = /\{([a-z0-9_]+)\}/g
+const valuePattern = expressionPattern
 
 /** The value names a sentence or detail uses, in order, including ones that aren't store values. */
-export const valueNames = (text: string): string[] => [...text.matchAll(valuePattern)].map((match) => match[1])
+export const valueNames = (text: string): string[] =>
+  [...text.matchAll(valuePattern)].map((match) => (match[1] ? variableName(match[1]) : match[2]))
 
 /** A store value as a shopper sees it, such as "$375" or "30". Missing when it isn't set or doesn't apply to them. */
-export type StoreValues = Partial<Record<TrustSignalValue, string>>
+export type StoreValues = Partial<Record<TrustSignalValue, string>> & Record<string, string | undefined>
 
 /**
  * The text with its store values filled in, or undefined when it uses one the shopper doesn't have. Braces that don't
@@ -212,12 +221,13 @@ export type StoreValues = Partial<Record<TrustSignalValue, string>>
  */
 export function fillValues(text: string, values: StoreValues): string | undefined {
   let missing = false
-  const filled = text.replace(valuePattern, (match, name: string) => {
-    if (!isTrustSignalValue(name)) {
+  const filled = text.replace(valuePattern, (match, path: string | undefined, token: string) => {
+    const name = path ? variableName(path) : token
+    if (path ? !supportedPath(path) : !isTrustSignalValue(name)) {
       return match
     }
-    const value = values[name]
-    if (value === undefined) {
+    const value = Object.hasOwn(values, name) ? values[name] : undefined
+    if (value === undefined || value.trim() === "") {
       missing = true
       return ""
     }
@@ -267,14 +277,18 @@ export function signalsFor(signals: readonly TrustSignal[], place: TrustSignalPl
     ) {
       return []
     }
-    const translation =
-      translationState(signal, shopper.locale) === "current" ? signal.translations[shopper.locale] : undefined
+    const language = shopper.locale.toLowerCase().replaceAll("_", "-")
+    const locales = Object.keys(signal.translations)
+    const match = [language, language.split("-")[0]]
+      .map((key) => locales.find((locale) => locale.toLowerCase() === key))
+      .find((locale) => locale && translationState(signal, locale) === "current")
+    const translation = match ? signal.translations[match] : undefined
     const text = fillValues(translation?.text || signal.text, shopper.values)
     const detail = fillValues(translation?.detail || signal.detail, shopper.values)
-    if (text === undefined || detail === undefined) {
+    if (text === undefined || (detail === undefined && !signal.hideMissingDetail)) {
       return []
     }
-    return [{ id: signal.id, icon: signal.icon, text, detail, link: signal.link }]
+    return [{ id: signal.id, icon: signal.icon, text, detail: detail ?? "", link: signal.link }]
   })
 }
 
@@ -284,13 +298,13 @@ export type SignalProblem =
   | { field: "text" | "detail"; problem: "unknownValue"; name: string }
   | { field: "detail"; problem: "tooLong" }
   | { field: "link"; problem: "notALink" }
-  | { field: "places"; problem: "missing" }
+  | { field: "places"; problem: "missing" | "unsupported" }
   | { field: "countries"; problem: "missing" }
   | { field: "endsAt"; problem: "beforeStart" }
 
 /**
  * A link as staff meant it: a bare path such as `policies/refund-policy` becomes `/policies/refund-policy`, and a web
- * address typed without its scheme, such as `fencing.club/pages/faq`, gets `https://`, as does one starting `http://`.
+ * address typed without its scheme, such as `example.com/pages/faq`, gets `https://`, as does one starting `http://`.
  */
 export function normalizeSignalLink(link: string): string {
   const trimmed = link.trim()
@@ -300,12 +314,15 @@ export function normalizeSignalLink(link: string): string {
   if (trimmed.startsWith("http://")) {
     return `https://${trimmed.slice("http://".length)}`
   }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+    return trimmed
+  }
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$)/i.test(trimmed) ? `https://${trimmed}` : `/${trimmed}`
 }
 
 /** Whether a link is a page on the store or a secure web address with a host, with no spaces. */
 export function isSignalLink(link: string): boolean {
-  if (/\s/.test(link)) {
+  if (link.length > 2048 || /[\s\\]/.test(link) || [...link].some((c) => c.charCodeAt(0) < 32)) {
     return false
   }
   if (link.startsWith("/")) {
@@ -315,13 +332,14 @@ export function isSignalLink(link: string): boolean {
     return false
   }
   try {
-    return new URL(link).hostname.includes(".")
+    const url = new URL(link)
+    return !url.username && !url.password && url.hostname.includes(".") && !link.startsWith("https:///")
   } catch {
     return false
   }
 }
 
-const unknownValue = (text: string) => valueNames(text).find((name) => !isTrustSignalValue(name))
+const unknownValue = (text: string) => invalidExpression(text, isTrustSignalValue)
 
 /**
  * Checks a signal before it's saved. `someCountries` is whether the merchant chose "Shoppers in some countries",
@@ -345,10 +363,17 @@ export function signalProblems(signal: TrustSignal, someCountries: boolean): Sig
     problems.push({ field: "detail", problem: "unknownValue", name: detailUnknown })
   }
   const link = normalizeSignalLink(signal.link)
-  if (link !== "" && !isSignalLink(link)) {
+  if ((link !== "" && !isSignalLink(link)) || (signal.kind === "local-delivery" && !link)) {
     problems.push({ field: "link", problem: "notALink" })
   }
-  if (signal.places.length === 0) {
+  if (
+    (needsProduct(signal) && signal.places.some((place) => place !== "product")) ||
+    (signal.places.includes("thank_you") &&
+      (signal.kind === "payment-methods" ||
+        pathsIn(signal.text + " " + signal.detail).some((path) => path !== "mk.return_days")))
+  ) {
+    problems.push({ field: "places", problem: "unsupported" })
+  } else if (signal.places.length === 0) {
     problems.push({ field: "places", problem: "missing" })
   }
   if (someCountries && signal.countries.length === 0) {
@@ -374,7 +399,10 @@ export function translationProblems(signal: TrustSignal, translation: TrustSigna
     }
     const expected = valueNames(signal[field])
     const used = valueNames(translation[field])
-    const name = expected.find((value) => !used.includes(value)) ?? used.find((value) => !expected.includes(value))
+    const name =
+      expected.find((value) => !used.includes(value)) ??
+      unknownValue(translation[field]) ??
+      used.find((value) => !expected.includes(value))
     return name === undefined ? [] : [{ field, name }]
   })
 }

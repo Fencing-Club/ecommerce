@@ -1,0 +1,54 @@
+{% doc %}
+  Joins the exact offer IDs emitted by compatible product templates to this embed's policies.
+  @param {string} home - The confirmed store URL.
+  @param {boolean} publish_returns - The store node defines its return policy.
+  @param {boolean} publish_shipping - The store node defines shipping in this currency.
+  @param {object} [product_rates] - Verified flat rates indexed by variant and country.
+{% enddoc %}
+{%- capture shared -%}
+  ,"seller":{"@id":{{ home | append: '/#organization' | json }}}
+  {%- if publish_returns -%}
+    ,"hasMerchantReturnPolicy":{"@id":{{ home | append: '/#return-policy' | json }}}
+  {%- endif -%}
+{%- endcapture -%}
+{%- capture shipping -%}
+  {%- if publish_shipping -%}
+    ,"shippingDetails":{"@type":"OfferShippingDetails","hasShippingService":{"@id":{{ home | append: '/#shipping' | json }}}}
+  {%- endif -%}
+{%- endcapture -%}
+{%- capture links -%}
+  {%- assign separator = '' -%}
+  {%- assign prefix = canonical_url | append: '?variant=' -%}
+  {%- assign country = localization.country.iso_code -%}
+  {%- assign last_batch = product.variants.size | minus: 1 | divided_by: 50 | floor -%}
+  {%- for batch in (0..last_batch) -%}
+    {%- assign start = batch | times: 50 -%}
+    {%- for variant in product.variants limit: 50 offset: start -%}
+      {%- if variant.requires_selling_plan or variant.id == blank -%}{%- continue -%}{%- endif -%}
+      {%- liquid
+        assign price = nil
+        if product_rates and country != blank and variant.requires_shipping
+          assign id = variant.id | append: ''
+          assign profile = product_rates.byVariant[id]
+          assign price = product_rates.profiles[profile].countries[country]
+          if price.currencyCode != cart.currency.iso_code or price.amount == blank
+            assign price = nil
+          endif
+        endif
+        unless publish_returns or publish_shipping or price
+          continue
+        endunless
+      -%}
+      {{- separator -}}{"@id":{{ prefix | append: variant.id | append: '#offer' | json }}{{ shared }}
+      {%- if price -%}
+        ,"shippingDetails":{"@type":"OfferShippingDetails","shippingDestination":{"@type":"DefinedRegion","addressCountry":{{ country | json }}},"shippingRate":{"@type":"MonetaryAmount","currency":{{ price.currencyCode | json }},"value":{{ price.amount | plus: 0 }}}}
+      {%- elsif variant.requires_shipping != false -%}{{ shipping }}{%- endif -%}}
+      {%- assign separator = ',' -%}
+    {%- endfor -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- if links != blank -%}
+  <script type="application/ld+json" id="store-schema-offer-links" data-store-schema-references="v1">
+    {"@context":"https://schema.org","@graph":[{{ links | replace: '<', '\u003c' }}]}
+  </script>
+{%- endif -%}

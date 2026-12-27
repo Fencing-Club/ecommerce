@@ -7,6 +7,6 @@
   - days: days to add, such as 1 for the day after (optional)
 {%- endcomment -%}
 {%- liquid
-  assign seconds = days | default: 0 | times: 86400 | plus: 43200
-  echo date | date: '%s' | plus: seconds | date: '%b %-d'
+  assign seconds = days | default: 0 | times: 86400
+  echo date | append: ' 12:00:00' | date: '%s' | plus: seconds | date: '%b %-d'
 -%}

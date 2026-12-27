@@ -53,9 +53,9 @@ export function GiftThumbnail({ src }: { src: string | null }) {
   return src ? (
     <s-thumbnail src={src} alt="" size="small" />
   ) : (
-    <s-box background="subdued" borderRadius="base" padding="small-200">
-      <s-icon type="image" tone="neutral" />
-    </s-box>
+    <span className="rw-thumb">
+      <s-icon type="product" />
+    </span>
   )
 }
 
@@ -107,23 +107,15 @@ export function DiscountList({
   )
 }
 
-/** The key a dismissed discount banner is kept under, so it stays dismissed until its list changes. */
-const dismissedKey = (banner: string) => `merchant-kit:rewards:${banner}`
+// A dismissal lives only in this embedded page. Another session never reads its discount IDs.
+const dismissed = new Map<string, string>()
 
 /** Whether a discount banner was dismissed for exactly these discounts. */
 export function isDismissed(banner: string, discounts: readonly LinkedDiscount[]) {
-  try {
-    return localStorage.getItem(dismissedKey(banner)) === discounts.map(({ id }) => id).join(",")
-  } catch {
-    return false
-  }
+  return dismissed.get(banner) === discounts.map(({ id }) => id).join(",")
 }
 
 /** Keeps a discount banner dismissed until its list of discounts changes. */
 export function dismiss(banner: string, discounts: readonly LinkedDiscount[]) {
-  try {
-    localStorage.setItem(dismissedKey(banner), discounts.map(({ id }) => id).join(","))
-  } catch {
-    // Without storage the banner comes back on the next visit.
-  }
+  dismissed.set(banner, discounts.map(({ id }) => id).join(","))
 }

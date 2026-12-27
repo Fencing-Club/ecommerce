@@ -15,6 +15,8 @@ export type PageRow = {
   image: string | null
   /** The Shopify resource's ID, such as a product's, which the admin links to. */
   resourceId: string | null
+  template?: string | null
+  lastCheckedAt?: number | null
   removedAt: number | null
 }
 
@@ -23,7 +25,7 @@ export type PageCheckRow = { pageId: number; checkedAt: number; outcome: "checke
 
 /** One source of a finding, and the value it gave, such as a price, when the value is the point. */
 export type SourceRow = {
-  kind: "theme" | "embed" | "app"
+  kind: "theme" | "embed" | "app" | "unknown"
   app: string | null
   value: string | null
   currency: string | null
@@ -89,14 +91,14 @@ export type FixedIssue = {
 
 export type IgnoredIssue = IgnoreRow & { page: Pick<PageRow, "kind" | "path" | "title"> | undefined }
 
-export type Result = Severity | "clean"
+export type Result = Exclude<Severity, "info"> | "clean"
 
 const day = 24 * 60 * 60 * 1000
 
 /** How long fixed issues stay in their group. */
 export const fixedDays = 30
 
-const rank: Record<Result, number> = { clean: 0, warning: 1, error: 2 }
+const rank: Record<Result | Severity, number> = { clean: 0, info: 0, warning: 1, error: 2 }
 
 const isIgnored = (ignores: readonly IgnoreRow[], finding: Pick<FindingRow, "rule" | "key" | "pageId">) =>
   ignores.some(
@@ -111,7 +113,7 @@ function worst(findings: readonly Pick<FindingRow, "rule">[]): Result {
   let result: Result = "clean"
   for (const { rule } of findings) {
     const severity = markupRules[rule].severity
-    if (rank[severity] > rank[result]) {
+    if (severity !== "info" && rank[severity] > rank[result]) {
       result = severity
     }
   }
@@ -202,7 +204,13 @@ export function fixedIssues(
   for (const finding of findings) {
     const page = known.get(finding.pageId)
     const id = issueId(finding)
-    if (!page || finding.closedAt === null || finding.closedAt < now - fixedDays * day || stillOpen.has(id)) {
+    if (
+      !page ||
+      markupRules[finding.rule].severity === "info" ||
+      finding.closedAt === null ||
+      finding.closedAt < now - fixedDays * day ||
+      stillOpen.has(id)
+    ) {
       continue
     }
     const issue = fixed.get(id) ?? {
@@ -355,7 +363,9 @@ export function checkChanges(
   const before = new Set(
     openIssues(
       pages,
-      findings.filter(openBefore).map((finding) => ({ ...finding, closedAt: null })),
+      findings
+        .filter((finding) => openBefore(finding) && markupRules[finding.rule].severity !== "info")
+        .map((finding) => ({ ...finding, closedAt: null })),
       ignores
     ).map(issueId)
   )

@@ -1,12 +1,23 @@
+import { createHmac } from "node:crypto"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { readEmailColors, withEmailColors } from "../../shared/emailColors"
+import { defaults, type Shipment, validSettings } from "../../shared/orderMerge"
+import { database } from "../src/db"
+import { emailIdentities, emailTemplates, mergePolicies, mergeShipments } from "../src/db/schema"
+import { emailIdentity } from "../src/emailIdentity"
 import { handle } from "../src/index"
-import { adminCall, defaultSender, fakeWorld, otherShop, proxyCall, testEnv, variant } from "./fakes"
+import { staffPreferences } from "../src/orderMerge/alerts"
+import { deliveryHistory } from "../src/orderMerge/delivery"
+import { mergeTick } from "../src/orderMerge/route"
+import { shopDefault, shopTemplate, renderTemplate } from "../src/templates"
+import { unsubscribePage } from "../src/unsubscribe"
+import { adminCall, defaultSender, fakeWorld, shop, otherShop, proxyCall, testEnv, variant } from "./fakes"
 
 let env: Awaited<ReturnType<typeof testEnv>>
 let world: ReturnType<typeof fakeWorld>
 
 beforeEach(async () => {
-  env = await testEnv()
+  env = await testEnv([shop, otherShop])
   world = fakeWorld()
   world.state.variants.set("gid://shopify/ProductVariant/11", variant(11, { productTitle: "Mask <Pro> & Bib" }))
   world.state.variants.set(
@@ -53,11 +64,76 @@ async function verifiedDomain() {
 }
 
 describe("an email's template", () => {
+  it.each(["back-in-stock", "order-merge", "vacation"] as const)(
+    "resolves the current logo after a subject-only save for %s",
+    async (kind) => {
+      const path = "/templates/" + kind
+      const changeLogo = async (logo: string, revision: string | null, background: string) => {
+        const response = await adminCall(env, "/sender/branding", {
+          method: "PUT",
+          body: { logo, revision, background, foreground: "#ffffff" }
+        })
+        expect(response.status).toBe(200)
+        return (await response.json()).revision
+      }
+      const first = "https://assets.example/one.png"
+      const next = "https://assets.example/two.png?v=2&size=40"
+      const revision = await changeLogo(first, null, "#112233")
+      const loaded = await (await adminCall(env, path)).json()
+      expect(loaded.template).not.toHaveProperty("logo")
+      const draft = { ...loaded.template, subject: "A new subject", updatedAt: null }
+      expect((await adminCall(env, path, { method: "PUT", body: draft })).status).toBe(200)
+      expect(await database(env).select().from(emailTemplates)).toMatchObject([{ subject: draft.subject, html: "" }])
+      const updated = await changeLogo(next, revision, "#224488")
+      const current = await shopTemplate(env, shop, kind)
+      expect(current.template.subject).toBe(draft.subject)
+      expect(current.template.logo).toBe(next)
+      expect(current.template.html).toContain("#224488")
+      expect((await shopDefault(env, otherShop, kind)).logo).toBeUndefined()
+      // The open editor can still have the previous logo. Neither preview nor sending trusts its copy.
+      const body = { ...draft, logo: first, source: "sample", testRecipient: "owner@fencing.test" }
+      const sample = await adminCall(env, path + "/preview", { method: "POST", body })
+      expect(sample.status).toBe(200)
+      const sent = await adminCall(env, path + "/test", { method: "POST", body })
+      expect(sent.status).toBe(200)
+      for (const html of [(await sample.json()).html, world.state.sent.at(-1)?.html]) {
+        expect(html).not.toContain(first)
+        expect(html).toContain('src="https://assets.example/two.png?v=2&amp;size=40"')
+      }
+      await changeLogo("", updated, "#224488")
+      const removed = await (await adminCall(env, path + "/preview", { method: "POST", body })).json()
+      expect(removed.html).not.toContain("assets.example")
+      expect(removed.html).not.toContain('src=""')
+    }
+  )
+
+  it("keeps custom colors, text and hand-authored images independent of the managed logo", async () => {
+    const db = database(env)
+    await db
+      .insert(emailIdentities)
+      .values({ shop, profile: { logo: "https://assets.example/first.png" }, revision: "1" })
+    const loaded = await (await template()).json()
+    const colors = {
+      light: { background: "#224488", foreground: "#ffffff" },
+      dark: { background: "#eeeeee", foreground: "#111111" }
+    }
+    const authored = '<p>Custom copy</p><img src="https://assets.example/handmade.png">'
+    const html = withEmailColors(loaded.template.html, colors) + authored
+    expect((await save("Mine", html)).status).toBe(200)
+    await db.update(emailIdentities).set({ profile: { logo: "https://assets.example/replacement.png" } })
+    const current = await shopTemplate(env, shop, "back-in-stock")
+    expect(readEmailColors(current.template.html)).toEqual(colors)
+    const rendered = await (await preview({ ...current.template, source: "sample" })).json()
+    expect(rendered.html).toContain(authored)
+    expect(rendered.html).toContain("https://assets.example/replacement.png")
+    expect(rendered.html).not.toContain("first.png")
+  })
+
   it("is the app's default until the shop saves its own", async () => {
     const answer = await (await template()).json()
     expect(answer).toMatchObject({ custom: false, updatedAt: null })
     expect(answer.template).toEqual(answer.default)
-    expect(answer.template.subject).toBe("It’s back: {{ product.title }}")
+    expect(answer.template.subject).toBe("Back in stock — {{ product.title }}")
   })
 
   it("keeps the shop's own once saved, with when it was saved", async () => {
@@ -250,10 +326,10 @@ describe("previewing an email", () => {
   it("renders the default email with the variant's image, or the product's", async () => {
     const { default: defaults } = await (await template()).json()
     const rendered = await (await preview({ ...defaults, source: "variant:gid://shopify/ProductVariant/11" })).json()
-    expect(rendered.subject).toBe("It’s back: Mask <Pro> & Bib")
+    expect(rendered.subject).toBe("Back in stock — Mask <Pro> & Bib")
     expect(rendered.html).toContain('alt="Mask &lt;Pro&gt; &amp; Bib"')
     expect(rendered.html).toContain("https://cdn.test/sword.jpg")
-    expect(rendered.snippet).toMatch(/^Mask <Pro> & Bib is available again\./)
+    expect(rendered.snippet).toMatch(/Check availability at Fencing Test/)
   })
 
   it("passes the default email's own checks", async () => {
@@ -263,10 +339,83 @@ describe("previewing an email", () => {
 })
 
 describe("sending a test email", () => {
+  it("previews all Order Merge starters without saving or sending a template", async () => {
+    const path = "/templates/order-merge"
+    const {
+      starters,
+      template
+    }: { starters: { subject: string; html: string }[]; template: { subject: string; html: string } } = await (
+      await adminCall(env, path)
+    ).json()
+    expect(starters).toHaveLength(3)
+    expect(starters[0]).toEqual(template)
+    for (const draft of starters) {
+      const response = await adminCall(env, path + "/preview", { method: "POST", body: { ...draft, source: "sample" } })
+      expect(response.status).toBe(200)
+      const preview = await response.json()
+      expect(preview).toMatchObject({ subject: draft.subject, html: expect.stringContaining("#1041, #1048") })
+      expect(draft.html).toContain("{{ order_url }}")
+      expect(preview.html).toContain("View order #1041")
+      expect(preview.html).toContain("View order #1048")
+    }
+    expect((await (await adminCall(env, path)).json()).template).toEqual(template)
+  })
+  it("delivers the Order Merge sample only to the internal test address shown in the preview", async () => {
+    const draft = await shopDefault(env, shop, "order-merge")
+    const body = { ...draft, source: "three" }
+    const path = "/templates/order-merge"
+    const sample = await adminCall(env, path + "/preview", { method: "POST", body })
+    expect(await sample.json()).toMatchObject({ testRecipient: "owner@fencing.test" })
+    const send = (testRecipient: string) =>
+      adminCall(env, path + "/test", { method: "POST", body: { ...body, testRecipient } })
+    expect((await send("someone-else@example.com")).status).toBe(409)
+    expect(world.state.sent).toHaveLength(0)
+    expect(await (await send("owner@fencing.test")).json()).toEqual({ to: "owner@fencing.test" })
+    expect(world.state.sent).toEqual([
+      expect.objectContaining({
+        to: ["owner@fencing.test"],
+        from: `"Fencing Test" <${defaultSender}>`,
+        subject: "[Test] Your orders are shipping together",
+        html: expect.stringContaining("#1041, #1048, #1054")
+      })
+    ])
+    expect(world.state.sent[0]?.html).toContain("https://fencing.test/account")
+    expect(await deliveryHistory(env, shop, "Test")).toMatchObject([{ status: "Submitted" }])
+    expect(await deliveryHistory(env, otherShop, "Test")).toEqual([])
+    const event = (type: string, secret = "sample-secret") => {
+      const time = String(Math.floor(Date.now() / 1000))
+      const payload = JSON.stringify({
+        type,
+        created_at: new Date().toISOString(),
+        data: { email_id: "email-0-0", tags: { order_merge: "Test" } }
+      })
+      const signature = createHmac("sha256", secret)
+        .update("msg." + time + "." + payload)
+        .digest("base64")
+      return handle(
+        new Request("https://example.test/webhooks/resend", {
+          method: "POST",
+          body: payload,
+          headers: { "svix-id": "msg", "svix-timestamp": time, "svix-signature": "v1," + signature }
+        }),
+        { ...env, RESEND_WEBHOOK_SECRET: "whsec_" + btoa("sample-secret") }
+      )
+    }
+    expect((await event("email.delivered", "incorrect")).status).toBe(401)
+    expect(await deliveryHistory(env, shop, "Test")).toMatchObject([{ status: "Submitted" }])
+    expect((await event("email.delivered")).status).toBe(204)
+    expect(await deliveryHistory(env, shop, "Test")).toMatchObject([{ status: "Delivered" }])
+    await event("email.bounced")
+    await event("email.delivered")
+    expect(await deliveryHistory(env, shop, "Test")).toMatchObject([{ status: "Failed" }])
+    expect(world.state.sent).toHaveLength(1)
+  })
+
   const sendTest = (body: Record<string, unknown> = {}) =>
     adminCall(env, "/templates/back-in-stock/test", {
       method: "POST",
       body: {
+        testRecipient: "owner@fencing.test",
         subject: "Back: {{ product.title }}",
         html: `<p>{{ shop.name }}</p>${unsubscribe}`,
         source: "variant:gid://shopify/ProductVariant/11",
@@ -371,7 +520,7 @@ describe("the vacation email", () => {
     const withName = await previewVacation(template.html)
     const withoutName = await previewVacation(template.html, "sample-no-name")
     expect(withName.html).toContain("Thanks for your order, Alex.")
-    expect(withoutName.html).toContain("Thanks for your order. Shipping")
+    expect(withoutName.html).toContain("Thanks for your order. Your order ships on")
   })
 
   it("keeps an edit of the default, and refuses one without the order's status link", async () => {
@@ -389,4 +538,289 @@ describe("the vacation email", () => {
       { part: "html", code: "required", name: "order.order_status_url" }
     ])
   })
+})
+
+it("isolates the monochrome profile, keeps safe links and ignores invalid saved fields", async () => {
+  const neutral = await shopDefault(env, otherShop, "back-in-stock")
+  await database(env)
+    .insert(emailIdentities)
+    .values([
+      {
+        shop,
+        revision: "one",
+        profile: {
+          style: "monochrome",
+          contact: "/help",
+          privacy: "/privacy",
+          logo: "https://assets.example/logo.png",
+          address: "Example Street",
+          showAddress: true,
+          background: "#000000",
+          foreground: "#ffffff"
+        }
+      },
+      {
+        shop: otherShop,
+        revision: "two",
+        profile: {
+          logo: "javascript:bad",
+          contact: "//different.example",
+          privacy: "/x{{shop.name}}",
+          background: "#ffffff",
+          foreground: "#ffffff"
+        }
+      }
+    ])
+  const branded = await shopDefault(env, shop, "back-in-stock")
+  expect(branded.html).not.toContain("https://assets.example/logo.png")
+  expect(branded.html).not.toContain("Example Street")
+  expect(branded.address).toBe("Example Street")
+  expect(branded.html).toContain("{{ shop.url }}/help")
+  expect(await shopDefault(env, otherShop, "back-in-stock")).toEqual(neutral)
+  const page = await unsubscribePage("confirm", await emailIdentity(env, shop)).text()
+  expect(page).toContain("routes.root_url")
+  expect(page).toContain("/privacy")
+  const { html } = await renderTemplate(
+    branded,
+    {
+      shop: { url: "https://example.ca/fr", name: "Example" },
+      product: { title: "مثال" },
+      variant: { image: null, title: "Default Title", url: "https://example.ca/fr/item", price: null },
+      unsubscribe_url: "https://example.ca/fr/unsubscribe"
+    },
+    "XYZ"
+  )
+  expect(html).toContain("Example Street")
+  expect(html).not.toContain(">Price<")
+  expect(html).not.toContain('class="product" src=')
+  expect(html).toContain("https://assets.example/logo.png")
+  expect(html).toContain("https://example.ca/fr/help")
+  expect(html).toContain("مثال")
+})
+
+it("ignores stale deployment branding for a shop with no saved profile and a locked storefront", async () => {
+  const profile = {
+    style: "monochrome",
+    logo: "https://assets.example/foreign-logo.png",
+    address: "99 Example Road",
+    contact: "/foreign-contact",
+    privacy: "/foreign-privacy",
+    background: "#224466",
+    foreground: "#ffffff"
+  }
+  const saved = await adminCall(env, "/sender/branding", {
+    method: "PUT",
+    body: { ...profile, revision: null }
+  })
+  expect(saved.status).toBe(200)
+  const stale = { ...env, EMAIL_IDENTITIES: { [otherShop]: profile } }
+  const lookup = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async () =>
+      Response.json({ errors: [{ message: "Online Store channel is locked." }] }, { status: 400 })
+    )
+  vi.stubGlobal("fetch", lookup)
+  const own = await shopDefault(stale, shop, "order-merge")
+  expect(own.logo).toBe(profile.logo)
+  expect(lookup).not.toHaveBeenCalled()
+  const identity = await emailIdentity(stale, otherShop)
+  const merge = await shopDefault(stale, otherShop, "order-merge")
+  const restock = await shopDefault(stale, otherShop, "back-in-stock")
+  const page = await unsubscribePage("confirm", identity).text()
+  expect(lookup).toHaveBeenCalledTimes(1)
+  expect(lookup).toHaveBeenCalledWith(expect.stringContaining(`https://${otherShop}/api/`), expect.anything())
+  expect(merge.html).toContain("{{ shop.name }}")
+  expect(readEmailColors(merge.html)?.light).toEqual({ background: "#1a2025", foreground: "#ffffff" })
+  for (const html of [merge.html, restock.html, page]) {
+    for (const field of [profile.logo, profile.address, profile.contact, profile.privacy, profile.background]) {
+      expect(html).not.toContain(field)
+    }
+  }
+})
+
+it("declines an obsolete test destination and denies a read-only save", async () => {
+  const draft = { subject: "Test", html: unsubscribe, testRecipient: "different@example.com" }
+  const answer = await adminCall(env, "/templates/back-in-stock/test", { method: "POST", body: draft })
+  expect(answer.status).toBe(409)
+  world.state.owner = false
+  world.state.staffScopes = "read_inventory,read_orders,read_products"
+  const readOnly = await preview({ ...draft, source: "sample" })
+  expect(readOnly.status).toBe(200)
+  expect(readOnly.headers.get("cache-control")).toBe("no-store")
+  expect(await readOnly.json()).not.toHaveProperty("testRecipient")
+  expect((await save("Test", unsubscribe)).status).toBe(403)
+  expect((await adminCall(env, "/templates/back-in-stock/test", { method: "POST", body: draft })).status).toBe(403)
+  world.state.staffScopes = "read_products"
+  expect((await template("/recent")).status).toBe(403)
+  expect((await preview(draft)).status).toBe(403)
+  expect(world.state.sent).toEqual([])
+})
+
+it("lets an unrelated store set its identity without changing another shop or overwriting saved templates", async () => {
+  const settings = {
+    logo: "https://example.ca/logo.png",
+    contact: "/fr/assistance",
+    privacy: "/privacy",
+    background: "#152531",
+    foreground: "#ffffff",
+    revision: null
+  }
+  const saveBrand = (body: Record<string, unknown>) =>
+    adminCall(env, "/sender/branding", { method: "PUT", body }, otherShop)
+  expect((await saveBrand({ ...settings, logo: "https://example.ca/{{ shop.name }}" })).status).toBe(400)
+  expect((await saveBrand(settings)).status).toBe(200)
+  expect((await saveBrand(settings)).status).toBe(409)
+  expect((await shopDefault(env, otherShop, "back-in-stock")).logo).toBe(settings.logo)
+  expect((await shopDefault(env, shop, "back-in-stock")).logo).not.toBe(settings.logo)
+  expect(await unsubscribePage("confirm", await emailIdentity(env, otherShop)).text()).toContain(settings.contact)
+  await save("Custom", unsubscribe)
+  expect((await adminCall(env, "/sender/branding", { method: "PUT", body: settings })).status).toBe(200)
+  expect((await (await template()).json()).template.subject).toBe("Custom")
+})
+
+describe("Order Merge staff alerts", () => {
+  const now = Date.parse("2026-12-21T17:02:00Z")
+  const options = { email: "ops@example.com", failures: true, successes: true, weekly: true }
+  const zone = "America/Los_Angeles"
+  const staff = staffPreferences({ ...options, since: 1, zone: "UTC" }, defaults.staff, now - 86400000, zone)
+
+  it("uses the store clock and a single operations address", () => {
+    expect(staff).toEqual({ ...options, since: now - 86400000, zone })
+    expect(staffPreferences(options, staff, now, zone)).toEqual(staff)
+    expect(staffPreferences({ ...options, email: "new@example.com" }, staff, now, zone).since).toBe(now)
+    expect(staffPreferences(defaults.staff, staff, now, zone)).toEqual(defaults.staff)
+    for (const email of ["", "invalid", "x@y.com,other", "other;ops@example.com", "<ops@example.com>"]) {
+      expect(validSettings({ ...defaults, staff: { ...staff, email } })).toBe(false)
+    }
+  })
+
+  async function start() {
+    const db = database(env)
+    await db.insert(mergePolicies).values({
+      shop,
+      revision: 1,
+      active: 0,
+      settings: { ...defaults, staff },
+      reviewed: false,
+      dismissed: [],
+      queue: {}
+    })
+    async function add(id: string, stage: Shipment["stage"], created: number, extra: Partial<Shipment> = {}) {
+      const job: Shipment = {
+        id,
+        stage,
+        created,
+        updated: created,
+        settings: defaults,
+        orders: [
+          { id: "1", name: "Private", refund: 0 },
+          { id: "2", name: "Private", refund: 0 }
+        ],
+        events: [],
+        version: 1,
+        delivery: "off",
+        automatic: false,
+        fingerprint: "test",
+        ...extra
+      }
+      await db.insert(mergeShipments).values({ shop, id, record: job, version: job.version, updated: job.updated })
+    }
+    await add("old", "repair", now - 2 * 86400000)
+    await add("hold", "reserving", now - 15 * 60000)
+    await add("busy", "reserving", now - 1000, { busyUntil: Date.now() + 600000 })
+    await add("complete", "shipped", now - 15 * 3600000, {
+      shippingOrder: { id: "gid://shopify/Order/12", name: "#12" }
+    })
+    return db
+  }
+
+  it("sends once per event and local week in manual mode, without customer details or backfill", async () => {
+    const db = await start()
+    await mergeTick(env, now - 180000)
+    expect(world.state.sent).toHaveLength(0)
+    await verifiedDomain()
+    await mergeTick(env, now - 180000)
+    expect(world.state.sent).toHaveLength(2)
+    await mergeTick(env, now)
+    await mergeTick(env, now + 60000)
+    expect(world.state.sent.map((row) => row.subject).sort()).toEqual([
+      "A merge needs attention",
+      "A merged order was fulfilled",
+      "Your weekly Order Merge summary"
+    ])
+    for (const message of world.state.sent) {
+      expect(message.to).toEqual(["ops@example.com"])
+      expect(message.html).not.toContain("Private")
+      expect(message.html).toContain("/order-merge?view=staff-alerts")
+      expect(message.html).toContain("Better Apps")
+      expect(message.html).toContain("https://worker.example.test/order-merge.png")
+      expect(message.from).toContain("Order Merge")
+    }
+    expect(world.state.sent.at(-1)?.html).toContain("Ready or shipped (1)")
+    const activity = await deliveryHistory(env, shop, "Staff")
+    expect(activity).toHaveLength(3)
+    expect(activity.every((a) => a.status === "Submitted")).toBe(true)
+    expect(JSON.stringify(activity)).not.toContain("@")
+    expect((await db.select().from(mergePolicies).get())?.active).toBe(0)
+  })
+  it("stops retrying after the owner disables delivery", async () => {
+    const db = await start()
+    await verifiedDomain()
+    world.state.resendStatus = 503
+    await mergeTick(env, now)
+    expect(await deliveryHistory(env, shop, "Staff")).toMatchObject([{ status: "Unconfirmed" }])
+    world.state.resendStatus = null
+    await db.update(mergePolicies).set({ settings: defaults, revision: 2 })
+    await mergeTick(env, now + 60000)
+    expect(world.state.sent).toHaveLength(0)
+  })
+})
+
+it.each(["back-in-stock", "vacation", "order-merge"] as const)(
+  "separates the public reply address from the private test destination for %s",
+  async (kind) => {
+    const draft = await shopDefault(env, shop, kind)
+    const sample = async () =>
+      (
+        await adminCall(env, "/templates/" + kind + "/preview", {
+          method: "POST",
+          body: { ...draft, source: "sample" }
+        })
+      ).json()
+    expect(await sample()).toMatchObject({ replyTo: "help@fencing.test", testRecipient: "owner@fencing.test" })
+    world.state.contactEmail = ""
+    const absent = await sample()
+    expect(absent).not.toHaveProperty("replyTo")
+    expect(absent.html).not.toContain("owner@fencing.test")
+    const saveReply = (replyTo: string, revision: string | null) =>
+      adminCall(env, "/sender/branding", { method: "PUT", body: { replyTo, revision } })
+    expect((await saveReply("test@example.org\r\nBcc: other@example.org", null)).status).toBe(400)
+    const override = await saveReply("support@example.org", null)
+    expect(await sample()).toMatchObject({ replyTo: "support@example.org", testRecipient: "owner@fencing.test" })
+    world.state.contactEmail = "changed@example.org"
+    expect((await saveReply("", (await override.json()).revision)).status).toBe(200)
+    expect(await sample()).toMatchObject({ replyTo: "changed@example.org" })
+  }
+)
+it("follows the store after a copy edit while preserving the explicit dark colors", async () => {
+  const db = database(env)
+  const profile = {
+    background: "#112244",
+    foreground: "#ffffff",
+    address: "Example Street",
+    style: "monochrome" as const
+  }
+  await db.insert(emailIdentities).values({ shop, profile, revision: "1" })
+  expect((await emailIdentity(env, shop)).address).toBeUndefined()
+  const loaded = await shopDefault(env, shop, "back-in-stock")
+  const dark = { background: "#cccccc", foreground: "#111111" }
+  const html = withEmailColors(loaded.html, { light: profile, dark }) + "<p>Thanks</p>"
+  expect((await save("Custom", html)).status).toBe(200)
+  await db.update(emailIdentities).set({ profile: { ...profile, background: "#123456", showAddress: true } })
+  const { template: updated } = await shopTemplate(env, shop, "back-in-stock")
+  expect(updated.address).toBe(profile.address)
+  expect(updated.html).toContain("<p>Thanks</p>")
+  expect(updated.background).toBe("#123456")
+  expect(updated.html).not.toContain("#112244")
+  expect(readEmailColors(updated.html)).toEqual({ light: { background: "#123456", foreground: "#ffffff" }, dark })
 })

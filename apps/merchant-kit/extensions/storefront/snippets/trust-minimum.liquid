@@ -1,0 +1,67 @@
+{%- liquid
+  assign valid_until = free_shipping.validUntil | default: 0
+  if free_shipping and valid_until > now and country != blank and shop.currency != blank and cart.currency.iso_code == shop.currency and free_shipping.minimums.size <= 50
+    assign offered = true
+    if free_shipping.startsAt
+      assign starts = free_shipping.startsAt | date: '%s' | plus: 0
+      if starts > now
+        assign offered = false
+      endif
+    endif
+    if free_shipping.endsAt
+      assign ends = free_shipping.endsAt | date: '%s' | plus: 0
+      if ends <= now
+        assign offered = false
+      endif
+    endif
+    if free_shipping.customers
+      if free_shipping.customers.tags.size > 50
+        assign offered = false
+      endif
+      assign tagged = false
+      for tag in free_shipping.customers.tags
+        if customer.tags contains tag
+          assign tagged = true
+        endif
+      endfor
+      if free_shipping.customers.match == 'none'
+        if tagged
+          assign offered = false
+        endif
+      elsif free_shipping.customers.match != 'any' or tagged == false
+        assign offered = false
+      endif
+    endif
+    if offered
+      assign exact = 0
+      assign fallback = 0
+      assign minimum = nil
+      for zone in free_shipping.minimums
+        if zone.countries contains country
+          assign exact = exact | plus: 1
+          assign minimum = zone.minimum
+          assign matched = zone
+        elsif zone.countries contains '*'
+          assign fallback = fallback | plus: 1
+          assign rest = zone
+        endif
+      endfor
+      if exact == 0 and fallback == 1
+        assign matched = rest
+        assign minimum = matched.minimum
+        assign exact = 1
+      endif
+      if free_shipping.markets
+        assign market_key = localization.market.id | append: ''
+        assign minimum = free_shipping.markets[market_key]
+        assign exact = 1
+      endif
+      if free_shipping.withheld or matched.withheld or free_shipping.methods != blank or free_shipping.restricted or matched.methods != blank or matched.restricted or matched.provinces != blank or matched.regions != blank or matched.profileId != blank
+        assign exact = 0
+      endif
+      if exact == 1 and minimum != nil and minimum >= 0
+        echo minimum | times: 100 | round | money_without_trailing_zeros | strip_html
+      endif
+    endif
+  endif
+-%}

@@ -1,5 +1,12 @@
 import { render } from "preact"
-import { type BlockSignal, type Details, detailsFrom, type MetafieldEntry, thankYouSignals } from "./thankYouSignals"
+import {
+  type OrderTarget,
+  type BlockSignal,
+  type Details,
+  detailsFrom,
+  type MetafieldEntry,
+  thankYouSignals
+} from "./thankYouSignals"
 
 type Signal<T> = { readonly value: T; subscribe: (listener: (value: T) => void) => () => void }
 type Address = Signal<{ countryCode?: string } | undefined>
@@ -22,9 +29,8 @@ export type BlockApi = {
  * It subscribes to those few values itself rather than importing `@shopify/ui-extensions/preact`, which would only hand
  * them over as Preact signals and add the `@preact/signals` package they come from.
  */
-export function renderTrustSignals(api: BlockApi, root: Element) {
-  const now = new Date()
-  const draw = () => render(<TrustSignalsBlock api={api} now={now} />, root)
+export function renderTrustSignals(api: BlockApi, root: Element, target: OrderTarget) {
+  const draw = () => render(<TrustSignalsBlock api={api} target={target} now={new Date()} />, root)
   draw()
   const { appMetafields, settings, localization, shippingAddress, billingAddress } = api
   for (const value of [appMetafields, settings, localization.language, localization.country]) {
@@ -35,11 +41,12 @@ export function renderTrustSignals(api: BlockApi, root: Element) {
 }
 
 /**
- * The trust signals set to the Thank you page, in checkout's own components. Schedules are as of when the page opened.
+ * The trust signals set to the Thank you page, in checkout's own components. Schedules are evaluated when checkout data changes.
  * Renders nothing when none show.
  */
-export function TrustSignalsBlock({ api, now }: { api: BlockApi; now: Date }) {
+export function TrustSignalsBlock({ api, now, target }: { api: BlockApi; now: Date; target: OrderTarget }) {
   const signals = thankYouSignals({
+    target,
     metafields: api.appMetafields.value,
     shippingCountry: api.shippingAddress?.value?.countryCode,
     billingCountry: api.billingAddress?.value?.countryCode,

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest"
 import type { AdminQuery } from "../../shared/adminApi"
 import type { TrustSignal } from "../../shared/trustSignals"
+import {
+  replaceSignals,
+  BindingError,
+  editableSignals,
+  validSubmission,
+  saveTrustSignals,
+  StaleListError
+} from "../../shared/trustSignalWrite"
 import { createI18n } from "../src/adminApi"
 import {
   checkedSuggestions,
@@ -18,15 +26,18 @@ import {
   typedValues,
   valuesSet
 } from "../src/trustSignals/signalRules"
-import { countryName, freeShippingZones, returnWindow, sampleValues } from "../src/trustSignals/storeValues"
-import { type ThemeStatus, themeStatus } from "../src/trustSignals/themeStatus"
+import { publishedPages } from "../src/trustSignals/sources"
 import {
-  loadThemeStatus,
-  loadTrustSignals,
-  StaleListError,
-  saveTrustSignals,
-  type TrustSignalsData
-} from "../src/trustSignals/trustSignalsApi"
+  reviewReturns,
+  returnCostNote,
+  countryName,
+  freeShippingZones,
+  returnWindow,
+  sampleValues,
+  shippingExample
+} from "../src/trustSignals/storeValues"
+import { type ThemeStatus, themeStatus } from "../src/trustSignals/themeStatus"
+import { loadThemeStatus, loadTrustSignals, type TrustSignalsData } from "../src/trustSignals/trustSignalsApi"
 
 /**
  * An Admin API that answers each call with `answer`. The client is generic over the data a query asks for, which a
@@ -67,8 +78,13 @@ const appBlock = (handle: string, place?: string) => ({
   type: `shopify://apps/merchant-kit/blocks/${handle}/abc-123`,
   settings: place ? { place } : {}
 })
+const section = {
+  filename: "sections/main.liquid",
+  content:
+    '{% for block in section.blocks %}{% render block %}{% endfor %}{% schema %}{"blocks":[{"type":"@app"}]}{% endschema %}'
+}
 const placesOf = (files: { filename: string; content: string }[]) => {
-  const status = themeStatus("Dawn", files)
+  const status = themeStatus("Dawn", [section, ...files])
   if (status.kind !== "places") {
     throw new Error(`Expected a theme that can show places, got ${status.kind}`)
   }
@@ -80,14 +96,15 @@ describe("what the live theme shows", () => {
     const places = placesOf([
       template("index"),
       template("product"),
+      template("cart"),
       { filename: "snippets/trust-signals.liquid", content: "{% assign list = app.trust_signals.value %}" },
       {
-        filename: "sections/main-product.liquid",
-        content: "{%- render 'trust-signals', place: 'product', limit: 1 -%}"
+        filename: "sections/main.liquid",
+        content: '<ul data-mk-trust-native="product"></ul>{% render "cart-summary" %}'
       },
       {
         filename: "snippets/cart-summary.liquid",
-        content: "{% render 'trust-signals', style: 'cart', place: \"cart\" %}"
+        content: '<ul data-mk-trust-native="cart"></ul>'
       }
     ])
     expect(places.product).toEqual({ kind: "theme" })
@@ -95,11 +112,34 @@ describe("what the live theme shows", () => {
     expect(places.home).toEqual({ kind: "missing", template: "index" })
   })
 
-  it("trusts code that reads the list without naming places to show every one", () => {
+  it("recognizes renamed integrations only through an active explicit declaration", () => {
+    const unrelated = placesOf([
+      template("product", { b: { type: "_trust-signals", settings: { place: "product" } } }),
+      { filename: "blocks/_trust-signals.liquid", content: "{% render 'trust-signals', place: 'product' %}" },
+      {
+        filename: "snippets/trust-signals.liquid",
+        content: "{% assign trust_signals = section.settings.slogans %}{{ trust_signals }}"
+      }
+    ])
+    expect(unrelated.product.kind).toBe("missing")
+    const block = { type: "merchant-promise", settings: { place: "product" } }
+    const native = {
+      filename: "blocks/merchant-promise.liquid",
+      content: '<aside data-mk-trust-native="{{ block.settings.place }}"></aside>'
+    }
+    const shop = placesOf([
+      native,
+      template("product", { b: block }),
+      template("product.sale", { b: { ...block, disabled: true } })
+    ])
+    expect(shop.product).toEqual({ kind: "partial", missing: ["sale"], templates: ["product.sale"] })
+  })
+  it("does not treat an unrelated metafield reference as a placement", () => {
     const places = placesOf([
+      template("product"),
       { filename: "layout/theme.liquid", content: "{{ shop.metafields.custom.trust_signals }}" }
     ])
-    expect(Object.values(places)).toEqual(Array(4).fill({ kind: "theme" }))
+    expect(Object.values(places).every((p) => p.kind === "missing")).toBe(true)
   })
 
   it("knows a theme without JSON templates can't hold app blocks", () => {
@@ -145,9 +185,12 @@ describe("what the live theme shows", () => {
     expect(places.collection).toEqual({ kind: "missing", template: "collection" })
   })
 
-  it("counts a This page block in a section group as every page", () => {
+  it("counts a mounted group only on templates using that layout", () => {
     const places = placesOf([
       template("product"),
+      template("index"),
+      { ...template("cart"), content: '{"layout":"other","sections":{}}' },
+      { filename: "layout/theme.liquid", content: "{% sections 'footer-group' %}" },
       {
         filename: "sections/footer-group.json",
         content: `/* Shopify writes this comment */ ${JSON.stringify({
@@ -157,8 +200,39 @@ describe("what the live theme shows", () => {
     ])
     expect(places.product).toEqual({ kind: "added" })
     expect(places.home).toEqual({ kind: "added" })
+    expect(places.cart.kind).toBe("missing")
   })
 
+  it("ignores orphan groups, disabled ancestors, inactive orders, foreign blocks and unsupported sections", () => {
+    const block = appBlock("trust-signals")
+    const unused = {
+      filename: "sections/orphan.json",
+      content: JSON.stringify({ sections: { apps: { type: "apps", blocks: { block } } } })
+    }
+    const layout = { filename: "layout/theme.liquid", content: "{% comment %}{% sections 'orphan' %}{% endcomment %}" }
+    const disabled = { type: "nested", disabled: true, blocks: { block } }
+    const foreign = { type: block.type.replace("merchant-kit", "some-app") }
+    const ignored = placesOf([
+      unused,
+      layout,
+      template("product", { disabled, foreign }),
+      template("index"),
+      template("collection"),
+      template("cart")
+    ])
+    expect(Object.values(ignored).every((p) => p.kind === "missing")).toBe(true)
+    expect(placesOf([template("product", { block }), { ...section, content: "" }]).product.kind).toBe("missing")
+    const file = template("product", { block })
+    expect(
+      placesOf([{ ...file, content: file.content.replace('"type":"main"', '"type":"main","block_order":[]') }]).product
+        .kind
+    ).toBe("missing")
+    expect(placesOf([{ ...file, content: "unreadable" }]).product).toEqual({
+      kind: "partial",
+      missing: [],
+      templates: []
+    })
+  })
   it("reads every page of the theme's files", async () => {
     const pages = [
       { files: [template("product", { a: appBlock("trust-signals") })], next: "cursor-1" },
@@ -169,12 +243,17 @@ describe("what the live theme shows", () => {
       asked.push(variables.after)
       const page = variables.after === "cursor-1" ? pages[1] : pages[0]
       const templates = String(variables.filenames).includes("templates/*")
-      const files = templates ? page.files : []
+      const files = templates ? page.files : [section]
       return {
         themes: {
           nodes: [
             {
               name: "Dawn",
+              id: "gid://shopify/OnlineStoreTheme/2",
+              updatedAt: "2026-12-10T00:00:00Z",
+              role: "MAIN",
+              processing: false,
+              processingFailed: false,
               files: {
                 nodes: files.map(({ filename, content }) => ({ filename, body: { content } })),
                 pageInfo: { hasNextPage: templates && page.next !== null, endCursor: page.next }
@@ -232,6 +311,16 @@ describe("store values", () => {
       countries: ["CA", "US"],
       locales: []
     }
+    const now = new Date("2026-12-12T00:00:00Z")
+    expect(shippingExample(data, now)).toBe("US")
+    const minimums = [
+      { minimum: 375, countries: ["US"] },
+      { minimum: 600, countries: ["CA"] }
+    ]
+    const market = (rules: object) => ({ ...data, rewards: { freeShipping: { ...rules, minimums } } })
+    expect(shippingExample(market({}), now)).toBe("CA")
+    expect(shippingExample(market({ customers: { match: "any", tags: ["VIP"] } }), now)).toBeUndefined()
+    expect(shippingExample(market({ endsAt: "2026-12-01T00:00:00Z" }), now)).toBeUndefined()
     expect(sampleValues(data, "CA", "en-US", new Date("2026-12-12T00:00:00Z"))).toEqual({
       free_shipping_minimum: "$375",
       return_days: "30",
@@ -385,7 +474,7 @@ describe("first visit", () => {
   it("makes the chosen ones on product pages and the cart, with IDs of their own", () => {
     const made = fromSuggestions(["shipping", "secure"], [signal("taken")])
     expect(made.map(({ text, places }) => ({ text, places }))).toEqual([
-      { text: "Free shipping over {free_shipping_minimum}", places: ["product", "cart"] },
+      { text: "Free shipping on orders of {free_shipping_minimum} or more", places: ["product", "cart"] },
       { text: "Secure checkout", places: ["product", "cart"] }
     ])
     expect(new Set([...made.map(({ id }) => id), "taken"]).size).toBe(3)
@@ -473,6 +562,24 @@ describe("schedule days in the store's time zone", () => {
 })
 
 describe("saving and loading", () => {
+  it("searches published pages with the current cursor and excludes unpublished results", async () => {
+    let sent: Record<string, unknown> = {}
+    const page = { title: "Our locations", handle: "locations", isPublished: true }
+    const query = adminApi((variables) => {
+      sent = variables
+      return {
+        pages: {
+          nodes: [page, { ...page, handle: "hidden", isPublished: false }],
+          pageInfo: { hasNextPage: true, endCursor: "more" }
+        }
+      }
+    })
+    const result = await publishedPages(query, 'Our "locations"', "cursor")
+    expect(sent).toEqual({ after: "cursor", search: 'published_status:published title:"Our \\"locations\\""' })
+    expect(result.nodes).toEqual([page])
+    expect(result.pageInfo.endCursor).toBe("more")
+  })
+
   it("saves the whole list against the digest it loaded, and gives the new one", async () => {
     let sent: Record<string, unknown> = {}
     const query = adminApi((variables) => {
@@ -499,6 +606,7 @@ describe("saving and loading", () => {
       shop: {
         id: "gid://shopify/Shop/1",
         contactEmail: null,
+        shopPolicies: [],
         shopAddress: { phone: null, countryCodeV2: "US" },
         currencyCode: "USD",
         ianaTimezone: "America/Los_Angeles",
@@ -513,5 +621,109 @@ describe("saving and loading", () => {
     expect(data.signals).toBeUndefined()
     expect(data.countries).toEqual(["US"])
     expect(data.shopEmail).toBe("")
+  })
+})
+
+describe("claim and placement checks", () => {
+  it("does not infer free postage from a return window", () => {
+    expect(fromSuggestions(["returns"], [])[0].text).toBe("{return_days}-day returns")
+    const settings = {
+      version: 1,
+      returns: { ...facts.returns, fee: "customer", defectsFree: true, label: "customer" }
+    }
+    const t = (key: string) => key
+    expect(reviewReturns(signal("a", { text: "Free {return_days}-day returns" }), settings, t)).toBe(true)
+    expect(returnCostNote(signal("a", { text: "{return_days}-day returns" }), settings, t)).toBe(
+      "edit.customer edit.label edit.defects"
+    )
+    expect(reviewReturns(signal("a", { text: "Free shipping" }), settings, t)).toBe(false)
+  })
+  it("distinguishes a reusable block definition from placement in enabled templates", () => {
+    const block = { type: "_trust-signals", settings: { place: "product" } }
+    const status = placesOf([
+      { filename: "snippets/trust-signals.liquid", content: "app.trust_signals.value" },
+      {
+        filename: "blocks/_trust-signals.liquid",
+        content: '<ul data-mk-trust-native="{{ block.settings.place }}"></ul>'
+      },
+      template("product", { block }),
+      template("product.gift-card", { block: { ...block, disabled: true } })
+    ])
+    expect(status.product).toEqual({ kind: "partial", missing: ["gift-card"], templates: ["product.gift-card"] })
+    expect(status.collection.kind).toBe("missing")
+  })
+  it("keeps ambiguous or rolled-over dates out of the storefront schedule", () => {
+    const withStart = (startsAt: string) => validSubmission({ version: 1, signals: [{ ...signal("dates"), startsAt }] })
+    expect(withStart("2026-02-30T12:00:00Z")).toBeUndefined()
+    expect(withStart("2026-05-12")).toBeUndefined()
+    expect(withStart("2026-05-12T08:00:00")).toBeUndefined()
+    expect(withStart("2026-05-12T08:00:00-07:00")).toHaveLength(1)
+    expect(withStart("2026-05-12T15:00:00.000Z")).toHaveLength(1)
+  })
+  it("keeps unrecognized data read-only and rejects unsafe or stale translations on submission", () => {
+    const base = signal("a")
+    for (const bad of [
+      [base, base],
+      [{ ...base, places: ["product", "popup"] }],
+      [{ ...base, newField: true }],
+      [{ ...base, icon: "bad" }]
+    ]) {
+      expect(editableSignals({ version: 1, signals: bad })).toBeUndefined()
+    }
+    for (const link of ["javascript:alert(1)", "/\\external.org", "https://pass@example.org", "//external.org"]) {
+      expect(validSubmission({ version: 1, signals: [{ ...base, link }] })).toBeUndefined()
+    }
+    const translation = { sourceText: "Price {return_days}", sourceDetail: "", text: "Prix", detail: "" }
+    expect(validSubmission({ version: 1, signals: [{ ...base, translations: { fr: translation } }] })).toBeUndefined()
+    expect(
+      validSubmission({
+        version: 1,
+        signals: [{ ...base, translations: { fr: { ...translation, text: "Prix {return_days}" } } }]
+      })
+    ).toHaveLength(1)
+  })
+})
+describe("Trust signal save checks", () => {
+  const current = { shop: { id: "gid://shopify/Shop/1", current: null, features: { marketDrivenShipping: false } } }
+  it("rejects missing, private and non-scalar definitions before writing", async () => {
+    const row = signal("material", { text: "{{ product.metafields.custom.material.value }}" })
+    for (const metafieldDefinition of [
+      null,
+      { access: { storefront: "NONE" }, type: { name: "single_line_text_field" } },
+      { access: { storefront: "PUBLIC_READ" }, type: { name: "rich_text_field" } }
+    ]) {
+      const query = adminApi((variables) => (variables.identifier ? { metafieldDefinition } : current))
+      await expect(replaceSignals(query, [row], null)).rejects.toBeInstanceOf(BindingError)
+    }
+    await expect(replaceSignals(async () => ({ errors: [{ message: "Access denied" }] }), [row], null)).rejects.toThrow(
+      "Access denied"
+    )
+  })
+  it("verifies every assigned variant in batches and requires an active fulfillment location", async () => {
+    const row = signal("shipping", {
+      origins: [{ location: "7", display: "name", variants: Array.from({ length: 301 }, (_, i) => String(i + 1)) }]
+    })
+    const batches: number[] = []
+    const query = (active: boolean, general: boolean) =>
+      adminApi((vars) => {
+        if (Array.isArray(vars.ids)) {
+          batches.push(vars.ids.length)
+          return {
+            nodes: vars.ids.map((id: string) =>
+              id.includes("/Location/")
+                ? { id, isActive: true, fulfillsOnlineOrders: active }
+                : { id, deliveryProfile: { default: general } }
+            )
+          }
+        }
+        if (vars.metafields) {
+          return { metafieldsSet: { metafields: [{ compareDigest: "saved" }], userErrors: [] } }
+        }
+        return current
+      })
+    await expect(replaceSignals(query(true, true), [row], null)).resolves.toBe("saved")
+    expect(batches).toEqual([100, 100, 100, 2])
+    await expect(replaceSignals(query(false, true), [row], null)).rejects.toBeInstanceOf(BindingError)
+    await expect(replaceSignals(query(true, false), [row], null)).rejects.toBeInstanceOf(BindingError)
   })
 })

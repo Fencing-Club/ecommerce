@@ -42,6 +42,20 @@ const pages = (count: number, kind: IssuePage["kind"] = "product") =>
   Array.from({ length: count }, (_, index) => page(index + 1, kind))
 
 describe("an issue's words", () => {
+  it("directs a partial image gap to code without blaming an unconfirmed source", () => {
+    const issue = { rule: "listing-image-gap" as const, sources: [theme], files: [], pages: pages(1) }
+    expect(issueBody(t, i18n, issue)).toContain("product records")
+    expect(sourceLine(t, i18n, issue)).toContain("no confirmed source")
+    expect(issueAction(t, issue, "123")).toMatchObject({ kind: "code" })
+    expect(rowAction(t, issue.rule, page(1))).toBeUndefined()
+  })
+  it("names conflicting fields and distinguishes unmarked storefront code from identified app blocks", () => {
+    const sources = [theme, reviews].map((source) => ({ ...source, value: "aggregateRating.ratingValue" }))
+    const issue = { rule: "conflicting-properties" as const, sources, files: [], pages: [{ ...page(1), sources }] }
+    expect(issueBody(t, i18n, issue)).toContain("aggregateRating.ratingValue")
+    expect(sourceLine(t, i18n, issue)).toContain("no confirmed source")
+    expect(sourceLine(t, i18n, issue)).toContain("Judge Me Reviews")
+  })
   it("names the price a zero-price issue is about, in its currency", () => {
     const zero: SourceRow = { kind: "theme", app: null, value: "0.00", currency: "USD" }
     expect(issueTitle(t, i18n, { rule: "price-zero", sources: [zero], pages: pages(2) })).toContain("$0.00")
@@ -54,6 +68,12 @@ describe("an issue's words", () => {
         sources: i18n.formatList([t("sources.theme"), t("sources.app", { app: "Judge Me Reviews" })])
       })
     )
+  })
+
+  it("does not attribute an unmarked store description to the theme alone", () => {
+    const issue = { rule: "store-described-twice" as const, sources: [theme], files: [], pages: pages(1, "home") }
+    expect(sourceLine(t, i18n, issue)).toContain("your theme or another app")
+    expect(issueBody(t, i18n, issue)).not.toContain("your theme")
   })
 
   it("names the theme files behind an issue", () => {
@@ -94,6 +114,16 @@ describe("how many pages an issue is on", () => {
     const meta = (count: number) => issueMeta(t, i18n, { pages: pages(count), firstFoundAt: now }, 96, now, timeZone)
     expect(meta(3)).toContain(pagesPhrase(t, pages(3)))
     expect(meta(12)).toContain(pagesPhrase(t, pages(12), 96))
+    expect(
+      issueMeta(
+        t,
+        i18n,
+        { pages: [{ ...page(1), title: "Training socks" }], firstFoundAt: now, rule: "conflicting-properties" },
+        96,
+        now,
+        timeZone
+      )
+    ).toContain("Training socks")
   })
 })
 

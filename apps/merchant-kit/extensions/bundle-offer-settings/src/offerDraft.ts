@@ -1,7 +1,9 @@
+import { currencyPrecision } from "../../../shared/bundleMoney"
 import {
   type DiscountType,
   discountTypeOf,
   isAmountPack,
+  isPackLabel,
   isValidPackAmount,
   isValidPackPercent,
   isValidPackQuantity,
@@ -19,21 +21,18 @@ export type Resource = { id: string; title: string }
  * A pack row as staff type it. `value` is the percentage or the amount off, as the offer's discount type says. `key`
  * keeps a row's fields in place while rows are added and removed.
  */
-export type PackRow = { key: number; quantity: string; value: string }
+export type PackRow = { key: number; quantity: string; value: string; label?: string }
 
 export const resourceLists = ["includeCollections", "includeProducts", "excludeCollections", "excludeProducts"] as const
 export type ResourceList = (typeof resourceLists)[number]
 
-/**
- * The offer as the settings panel edits it. `defaultKey` is the row product pages preselect and `popularKey` the row
- * they mark Most popular, each null for none.
- */
+/** Keep preselection attached to its row even when the merchant changes the quantity. */
 export type OfferDraft = {
   discountType: DiscountType
   packs: PackRow[]
   count: PackCount
   defaultKey: number | null
-  popularKey: number | null
+  singleLabel?: string
 } & Record<ResourceList, Resource[]>
 
 /** Each problem names its message in the panel's locale file, under `errors`. */
@@ -41,13 +40,15 @@ export type DraftError =
   | "packQuantity"
   | "packPercent"
   | "packAmount"
+  | "wholeAmount"
+  | "packLabel"
   | "packRepeated"
   | "noPacks"
   | "noTargets"
   | "tooManyCollections"
   | "tooLarge"
 
-export type PackErrors = { quantity?: DraftError; value?: DraftError }
+export type PackErrors = { quantity?: DraftError; value?: DraftError; label?: DraftError }
 
 export type DraftProblems = {
   /** By pack row key. */
@@ -67,7 +68,6 @@ export const emptyDraft = (): OfferDraft => ({
   packs: [emptyRow(0)],
   count: "product",
   defaultKey: null,
-  popularKey: null,
   includeCollections: [],
   includeProducts: [],
   excludeCollections: [],
@@ -75,7 +75,11 @@ export const emptyDraft = (): OfferDraft => ({
 })
 
 /** Builds the draft for a saved offer. `titles` holds what the Admin API returned for its IDs; IDs it lacks were deleted. */
-export function draftFromConfig(config: OfferConfig, titles: ReadonlyMap<string, string>): OfferDraft {
+export function draftFromConfig(
+  config: OfferConfig,
+  titles: ReadonlyMap<string, string>,
+  popularLabel: string
+): OfferDraft {
   const resources = (ids: readonly string[]) =>
     ids.flatMap((id) => {
       const title = titles.get(id)
@@ -89,12 +93,13 @@ export function draftFromConfig(config: OfferConfig, titles: ReadonlyMap<string,
     discountType: discountTypeOf(config.packs),
     packs: config.packs.map((pack, key) => ({
       key,
+      label: pack.label ?? (config.popularQuantity === pack.quantity ? popularLabel : undefined),
       quantity: String(pack.quantity),
       value: isAmountPack(pack) ? pack.amount.toFixed(2) : String(pack.percent)
     })),
     count: config.count,
     defaultKey: keyOf(config.defaultQuantity),
-    popularKey: keyOf(config.popularQuantity),
+    singleLabel: config.singleLabel,
     includeCollections: resources(config.includeCollectionIds),
     includeProducts: resources(config.includeProductIds),
     excludeCollections: resources(config.excludeCollectionIds),
@@ -116,12 +121,11 @@ export const addPackRow = (draft: OfferDraft): OfferDraft => ({
   packs: [...draft.packs, emptyRow(Math.max(-1, ...draft.packs.map((row) => row.key)) + 1)]
 })
 
-/** Removing the preselected or Most popular row leaves no pack preselected or marked. */
+/** Removing a row also removes its own label. */
 export const removePackRow = (draft: OfferDraft, key: number): OfferDraft => ({
   ...draft,
   packs: draft.packs.filter((row) => row.key !== key),
-  defaultKey: draft.defaultKey === key ? null : draft.defaultKey,
-  popularKey: draft.popularKey === key ? null : draft.popularKey
+  defaultKey: draft.defaultKey === key ? null : draft.defaultKey
 })
 
 const wholeNumber = (value: string) => (/^\d+$/.test(value.trim()) ? Number(value) : Number.NaN)
@@ -131,23 +135,26 @@ const money = (value: string) => (/^\d+(\.\d{1,2})?$/.test(value.trim()) ? Numbe
 
 /** The pack a row describes, valid or not: checkDraft reports what's wrong with it. */
 function rowPack(row: PackRow, discountType: DiscountType): Pack {
-  const quantity = wholeNumber(row.quantity)
+  const label = row.label?.trim()
+  const details = { quantity: wholeNumber(row.quantity), ...(label ? { label } : {}) }
   return discountType === "amount"
-    ? { quantity, amount: money(row.value) }
-    : { quantity, percent: wholeNumber(row.value) }
+    ? { ...details, amount: money(row.value) }
+    : { ...details, percent: wholeNumber(row.value) }
 }
 
-const isValidPackValue = (pack: Pack) =>
-  isAmountPack(pack) ? isValidPackAmount(pack.amount) : isValidPackPercent(pack.percent)
+const isValidPackValue = (pack: Pack, currency: string) =>
+  isAmountPack(pack)
+    ? isValidPackAmount(pack.amount) && (currencyPrecision(currency) !== 0 || Number.isInteger(pack.amount))
+    : isValidPackPercent(pack.percent)
 
 /** The packs a draft's rows already describe, so the preview can show them before the offer is complete. */
-export function previewPacks(draft: OfferDraft): Pack[] {
+export function previewPacks(draft: OfferDraft, currency = ""): Pack[] {
   const packs: Pack[] = []
   for (const row of draft.packs) {
     const pack = rowPack(row, draft.discountType)
     if (
       isValidPackQuantity(pack.quantity) &&
-      isValidPackValue(pack) &&
+      isValidPackValue(pack, currency) &&
       !packs.some((p) => p.quantity === pack.quantity)
     ) {
       packs.push(pack)
@@ -157,7 +164,7 @@ export function previewPacks(draft: OfferDraft): Pack[] {
 }
 
 /** Checks a draft and, when it's a complete offer, gives the config to save, with packs from smallest to biggest. */
-export function checkDraft(draft: OfferDraft): DraftCheck {
+export function checkDraft(draft: OfferDraft, currency = ""): DraftCheck {
   const problems: DraftProblems = { packs: new Map(), offer: [], lists: {} }
 
   const packs = draft.packs.map((row) => rowPack(row, draft.discountType))
@@ -170,10 +177,14 @@ export function checkDraft(draft: OfferDraft): DraftCheck {
     } else if (packs.findIndex((pack) => pack.quantity === quantity) !== index) {
       errors.quantity = "packRepeated"
     }
-    if (!isValidPackValue(pack)) {
-      errors.value = draft.discountType === "amount" ? "packAmount" : "packPercent"
+    if (!isValidPackValue(pack, currency)) {
+      const amountError = currencyPrecision(currency) === 0 ? "wholeAmount" : "packAmount"
+      errors.value = draft.discountType === "amount" ? amountError : "packPercent"
     }
-    if (errors.quantity || errors.value) {
+    if (pack.label && !isPackLabel(pack.label)) {
+      errors.label = "packLabel"
+    }
+    if (errors.quantity || errors.value || errors.label) {
       problems.packs.set(row.key, errors)
     }
   })
@@ -193,11 +204,16 @@ export function checkDraft(draft: OfferDraft): DraftCheck {
     const index = draft.packs.findIndex((row) => row.key === key)
     return index === -1 ? null : packs[index].quantity
   }
+  const singleLabel = draft.singleLabel?.trim()
+  if (singleLabel && !isPackLabel(singleLabel)) {
+    problems.offer.push("packLabel")
+  }
   const config: OfferConfig = {
     packs: [...packs].sort((a, b) => a.quantity - b.quantity),
     count: draft.count,
     defaultQuantity: quantityOf(draft.defaultKey),
-    popularQuantity: quantityOf(draft.popularKey),
+    popularQuantity: null,
+    ...(singleLabel ? { singleLabel } : {}),
     includeCollectionIds: draft.includeCollections.map(({ id }) => id),
     includeProductIds: draft.includeProducts.map(({ id }) => id),
     excludeCollectionIds: draft.excludeCollections.map(({ id }) => id),

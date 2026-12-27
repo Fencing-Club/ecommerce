@@ -2,7 +2,7 @@
 // the variant picker, Shopify's own forms, the ID token and the app's client ID. Each page takes it as `api`, so pages
 // never reach for App Bridge's `shopify` global.
 import { type AdminQuery, adminApiVersion } from "../../shared/adminApi"
-import type { Translate } from "../../shared/PackPriceTable"
+import type { Translate } from "../../shared/translate"
 import defaultMessages from "../locales/en.default.json"
 
 type Messages = { [key: string]: string | Messages }
@@ -28,11 +28,16 @@ export type I18n = {
 }
 
 export type AdminApi = {
+  requestReview?: typeof shopify.reviews.request
+  scopes?: typeof shopify.scopes
   query: AdminQuery
   i18n: I18n
   /** Shows the admin's loading bar, or hides it with `false`. */
   loading(isLoading?: boolean): void
-  toast: { show(message: string, options?: { isError?: boolean; action?: string; onAction?: () => void }): void }
+  toast: {
+    show(message: string, options?: { isError?: boolean; action?: string; onAction?: () => void }): string | undefined
+    hide?(id: string): void
+  }
   /** Opens Shopify's own forms in place, such as the discount form with the app's settings panel. */
   intents: { invoke?: typeof shopify.intents.invoke }
   /** The admin's ID token, which the app's Worker checks to know the shop. */
@@ -45,6 +50,7 @@ export type AdminApi = {
   saveBar: { show(id: string): Promise<void>; hide(id: string): Promise<void>; leaveConfirmation(): Promise<void> }
   /** Opens Shopify's variant picker, and gives the variant chosen, or null when staff close it. */
   pickVariant(): Promise<{ id: string; title: string } | null>
+  pickOrderProducts?: (ids: string[]) => Promise<string[] | null>
   /**
    * Opens the admin's collection picker with these collections chosen, up to `most`. Gives the collections chosen, or
    * null when the picker was closed without choosing.
@@ -53,9 +59,6 @@ export type AdminApi = {
   /** The app's client ID, which deep links to the theme editor name the app embed and blocks by. */
   appId: string
 }
-
-/** What App Bridge reads from a save bar's main button, which Preact's button type doesn't list. */
-export const saveBarAttributes = (saving: boolean) => ({ variant: "primary", ...(saving ? { loading: "" } : {}) })
 
 /** A translation file's entry, such as `prices.each`, or undefined. */
 function lookup(messages: Messages, key: string) {
@@ -123,15 +126,30 @@ const query: AdminQuery = async (document, options) => {
 export function appBridgeApi(): AdminApi {
   return {
     query,
+    requestReview: () => shopify.reviews.request(),
     i18n: createI18n(shopify.config.locale ?? "en"),
     loading: (isLoading) => shopify.loading(isLoading),
-    toast: { show: (message, options) => void shopify.toast.show(message, options) },
+    toast: {
+      show: (message, options) => shopify.toast.show(message, options),
+      hide: (id) => shopify.toast.hide(id)
+    },
     intents: { invoke: shopify.intents.invoke?.bind(shopify.intents) },
+    scopes: shopify.scopes,
     idToken: () => shopify.idToken(),
     saveBar: {
       show: (id) => shopify.saveBar.show(id),
       hide: (id) => shopify.saveBar.hide(id),
       leaveConfirmation: () => shopify.saveBar.leaveConfirmation()
+    },
+    pickOrderProducts: async (ids) => {
+      const selected = await shopify.resourcePicker({
+        type: "product",
+        action: "select",
+        multiple: 10,
+        selectionIds: ids.map((id) => ({ id })),
+        filter: { variants: false }
+      })
+      return selected?.map((p) => p.id) ?? null
     },
     pickVariant: async () => {
       const [variant] = (await shopify.resourcePicker({ type: "variant", action: "select", multiple: false })) ?? []

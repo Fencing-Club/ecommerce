@@ -14,7 +14,6 @@ type Draft = { customers: CustomersField; dates: DatesField }
 export function TierRulesDialog({
   tier,
   tierName,
-  storeTags,
   timeZone,
   onSave,
   onClose,
@@ -23,7 +22,6 @@ export function TierRulesDialog({
   /** The tier being edited, or null when the dialog is closed. */
   tier: TierField | null
   tierName: string
-  storeTags: readonly string[]
   timeZone: string
   onSave: (draft: Draft) => void
   onClose: () => void
@@ -71,7 +69,6 @@ export function TierRulesDialog({
             id="tier-rules"
             value={draft.customers}
             onChange={(customers) => setDraft({ ...draft, customers })}
-            storeTags={storeTags}
             tagsError={error("tags")}
             everyoneLabel={t("rewards.tierRules.sameAsAll")}
             format={format}

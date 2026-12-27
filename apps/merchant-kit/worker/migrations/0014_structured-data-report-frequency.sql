@@ -1,0 +1,1 @@
+ALTER TABLE `structured_data_settings` ADD `alert_frequency` text DEFAULT 'weekly' NOT NULL;

@@ -1,69 +1,111 @@
-// Whether the live theme shows Rewards, read from its files, for the Rewards page's theme banner. See
-// docs/rewards-page.md#banners.
 import type { AdminQuery } from "../../../shared/adminApi"
-import { parseThemeJson, type ThemeFile } from "../../../shared/themeFiles"
-import { liveThemeFiles } from "../themeFiles"
+import {
+  activeThemeBlocks,
+  activeThemeChildren,
+  liveThemeFiles,
+  merchantKitBlock,
+  parseThemeJson,
+  type ThemeFile
+} from "../../../shared/themeFiles"
+import { isRecord } from "../../../shared/valueGuards"
 
-/** The Rewards app embed's handle, which the theme editor's link turns on. */
 export const rewardsEmbedHandle = "rewards"
-
-/** The Rewards app embed, and the Rewards bar and Gift choice blocks, by their files in the theme app extension. */
-const embedPattern = /\/blocks\/rewards\//
-const blockPattern = /\/blocks\/(rewards-bar|gift-choice)\//
-
-/** A theme's own Rewards code reads the storefront copy, or marks the cart it draws so the extension stays out. */
-const ownCodePattern = /storefront-rewards|data-rewards-theme/
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-
-/** Whether a block, or a block inside it, has a type matching the pattern and isn't hidden in the theme editor. */
-function hasBlock(value: unknown, pattern: RegExp): boolean {
-  if (!isRecord(value) || value.disabled === true) {
-    return false
-  }
-  if (typeof value.type === "string" && pattern.test(value.type)) {
-    return true
-  }
-  return isRecord(value.blocks) && Object.values(value.blocks).some((block) => hasBlock(block, pattern))
+export type Placement = {
+  bar: boolean
+  choice: boolean
+  drawer: boolean | null
+  drawerBar: boolean | null
+  embed: boolean
 }
 
-/** Whether the theme's settings have the Rewards app embed on. Older themes keep their settings in a named preset. */
-function embedOn(settingsData: unknown) {
-  if (!isRecord(settingsData)) {
-    return false
-  }
-  const { current, presets } = settingsData
-  const settings = typeof current === "string" && isRecord(presets) ? presets[current] : current
-  return isRecord(settings) && isRecord(settings.blocks)
-    ? Object.values(settings.blocks).some((block) => hasBlock(block, embedPattern))
-    : false
+const clean = (text: string) =>
+  text.replace(
+    /{%-?\s*(comment|doc|raw)\b[\s\S]*?end\1\s*-?%}|<!--[\s\S]*?-->|{%-?\s*#[\s\S]*?%}|{%-?\s*if\s+false\s*-?%}[\s\S]*?{%-?\s*endif\s*-?%}/gi,
+    ""
+  )
+function nativeSlots(liquid: string) {
+  return Array.from(
+    liquid.matchAll(
+      /<[\w-]+\s[^>]*?\s?data-mk-rewards-slot=["'](page|drawer)-(bar|choice)["'][^>]*>\s*{%-?\s*render\s+["']([\w-]+)["'][^%]*-?%}/g
+    ),
+    ([tag, surface, feature, file]) => ({ tag, surface, feature, file: "snippets/" + file + ".liquid" })
+  )
 }
 
-/**
- * Whether the live theme shows Rewards: with the Rewards app embed on, a Rewards bar or Gift choice block in a template
- * or section group, or code of its own that reads the storefront copy or marks its cart with `data-rewards-theme`.
- */
-export function themeShowsRewards(files: readonly ThemeFile[]) {
-  return files.some(({ filename, content }) => {
+/** Report configured surfaces, never promise runtime visibility from a theme file. */
+export function themeShowsRewards(files: readonly ThemeFile[]): Placement {
+  const source = new Map(files.map(({ filename, content }) => [filename, content]))
+  const code = (file: string) => clean(source.get(file) ?? "")
+  const layout = code("layout/theme.liquid")
+  const result: Placement = { bar: false, choice: false, drawer: null, drawerBar: null, embed: false }
+  const config = parseThemeJson(source.get("config/settings_data.json") ?? "{}")
+  const settings = isRecord(config) ? config : {}
+  const current =
+    typeof settings.current === "string" && isRecord(settings.presets)
+      ? settings.presets[settings.current]
+      : settings.current
+  for (const { filename, content } of files) {
     if (filename === "config/settings_data.json") {
-      return embedOn(parseThemeJson(content))
+      result.embed =
+        isRecord(current) &&
+        activeThemeBlocks(current).some((block) => merchantKitBlock(block.type, rewardsEmbedHandle))
+      continue
     }
-    if (filename.endsWith(".json")) {
-      const json = parseThemeJson(content)
-      return isRecord(json) && isRecord(json.sections)
-        ? Object.values(json.sections).some((section) => hasBlock(section, blockPattern))
-        : false
+    const cart = filename === "templates/cart.json"
+    const group = /^sections\/([\w-]+)\.json$/.exec(filename)?.[1]
+    if (!cart && (!group || !new RegExp(`{%-?\\s*sections\\s+['"]${group}['"]`).test(layout))) {
+      continue
     }
-    return filename.endsWith(".liquid") && ownCodePattern.test(content)
-  })
+    const json = parseThemeJson(content)
+    if (!isRecord(json)) {
+      continue
+    }
+    for (const { type, node } of activeThemeChildren(json, "sections")) {
+      const liquid = code(`sections/${type}.liquid`)
+      const gate = /\bdata-mk-rewards-if=["']([\w-]+):([\w-]+)["']/.exec(liquid)
+      if (gate && (!isRecord(current) || current[gate[1]] !== gate[2])) {
+        continue
+      }
+      const slots = nativeSlots(liquid).filter(
+        (slot) =>
+          slot.surface === (cart ? "page" : "drawer") &&
+          !/\s(?:hidden|disabled)\b/.test(slot.tag) &&
+          code(slot.file).trim()
+      )
+      if (!cart && !slots.length && !/<(?:cart-drawer(?:-component)?\b|[^>]+\bdata-cart-drawer\b)/.test(liquid)) {
+        continue
+      }
+      const blocks = activeThemeBlocks(node)
+      const choice =
+        blocks.some((b) => merchantKitBlock(b.type, "gift-choice")) || slots.some((slot) => slot.feature === "choice")
+      const bar =
+        blocks.some((b) => merchantKitBlock(b.type, "rewards-bar")) || slots.some((slot) => slot.feature === "bar")
+      if (cart) {
+        result.bar ||= bar
+        result.choice ||= choice
+      } else {
+        result.drawer ||= choice
+        result.drawerBar ||= bar
+      }
+    }
+  }
+  return result
 }
 
-/** Reads the live theme's settings, templates, section groups and code, and tells whether it shows Rewards. */
 export async function loadThemeShowsRewards(query: AdminQuery) {
-  const [settings, code] = await Promise.all([
-    liveThemeFiles(query, ["config/settings_data.json", "templates/*.json", "sections/*.json"]),
-    liveThemeFiles(query, ["snippets/*.liquid", "sections/*.liquid", "blocks/*.liquid"])
+  const settings = await liveThemeFiles(query, [
+    "config/settings_data.json",
+    "templates/cart.json",
+    "sections/*.json",
+    "layout/theme.liquid"
   ])
-  return themeShowsRewards([...settings.files, ...code.files])
+  const sections = await liveThemeFiles(query, ["sections/*.liquid"], settings)
+  const snippets = [
+    ...new Set(sections.files.flatMap((section) => nativeSlots(clean(section.content)).map((slot) => slot.file)))
+  ]
+  const files = [...settings.files, ...sections.files]
+  for (let start = 0; start < snippets.length; start += 50) {
+    files.push(...(await liveThemeFiles(query, snippets.slice(start, start + 50), settings)).files)
+  }
+  return themeShowsRewards(files)
 }

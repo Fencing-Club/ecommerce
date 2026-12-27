@@ -1,22 +1,25 @@
-/**
- * What the Worker's structured data checks API answers and takes, which the Issues page and the Structured data page
- * read. See docs/structured-data-issues.md.
- */
 import type { ChartDay, FixedIssue, IgnoredIssue, Issue, PublishRow, summary } from "./issueReport"
 import { isRuleId, type RuleId } from "./markupRules"
 import type { PageKind, ScriptSource } from "./pageMarkup"
 import type { SearchConsoleView } from "./searchConsole"
+/**
+ * What the Worker's structured data checks API answers and takes, which the Issues page and the Structured data page
+ * read. See docs/structured-data-issues.md.
+ */
+import { isObject } from "./valueGuards"
 
 /** What started a check: the daily run, Check now, staff checking chosen pages, or a theme publish. */
 export const checkTriggers = ["scheduled", "manual", "pages", "theme"] as const
 export type CheckTrigger = (typeof checkTriggers)[number]
 
-/**
- * Where a check stands. A check `failed` when it couldn't reach the store at all, and stopped at `password` when the
- * store is behind a password Merchant Kit doesn't have, or has a wrong one.
- */
-export const checkStatuses = ["running", "finished", "failed", "password"] as const
+/** Interrupted work belongs to a previous installation. Only these failures need a warning. */
+const checkFailures = ["failed", "timeout", "busy", "unreachable"] as const
+export const checkStatuses = ["running", "finished", "password", "interrupted", ...checkFailures] as const
 export type CheckStatus = (typeof checkStatuses)[number]
+
+export function isCheckFailure(status: CheckStatus): status is (typeof checkFailures)[number] {
+  return checkFailures.some((failure) => failure === status)
+}
 
 export type CheckState = {
   id: number
@@ -28,6 +31,7 @@ export type CheckState = {
   planned: number
   /** Pages read so far, whatever they gave. */
   done: number
+  successful?: number
   /** Pages that didn't load, which keep their last result. */
   unreachable: number
   /** The live theme, when the check read the home page. */
@@ -52,7 +56,8 @@ export type EmbedState = {
 }
 
 export type IssuesView = {
-  /** The storefront's address, such as https://fencing.club, which pages' paths sit under. */
+  protectedStore: boolean
+  /** The storefront's address, such as https://example.com, which pages' paths sit under. */
   origin: string | null
   running: CheckState | null
   /** The latest check of the whole store that ended. */
@@ -65,6 +70,14 @@ export type IssuesView = {
   nextCheckAt: number
   /** Pages the store has, and how many of each kind, for "38 of 96 products". */
   pageCount: number
+  coverage?: {
+    oldest: number | null
+    outstanding: number
+    complete: boolean
+    skipped: number
+    templates: { name: string; count: number }[]
+    unknown: number
+  }
   pagesByKind: Partial<Record<PageKind, number>>
   /** The shop's time zone, which days and times are given in. */
   timeZone: string
@@ -76,13 +89,24 @@ export type IssuesView = {
   chart: { days: ChartDay[]; publishes: PublishRow[]; daysWithResults: number }
   /** The alert settings, whether the store password is saved, and whether alerts can go out: they're sent from the
    * shop's own sending domain once it's verified. */
-  settings: AlertSettings & { hasPassword: boolean }
+  settings: AlertSettings & {
+    canManage: boolean
+    hasPassword: boolean
+    sender?: "verified" | "default" | "unavailable"
+  }
   /** Google's own view of the store's pages, for a store that connected Search Console. */
   searchConsole: SearchConsoleView
 }
 
-/** Whether staff get an email when new errors appear, and where it goes. Null sends it to the store's own email. */
-export type AlertSettings = { alerts: boolean; email: string | null }
+export const reportFrequencies = ["daily", "weekly", "monthly"] as const
+export type ReportFrequency = (typeof reportFrequencies)[number]
+export const defaultReportFrequency: ReportFrequency = "weekly"
+export const isReportFrequency = (value: unknown): value is ReportFrequency =>
+  reportFrequencies.some((frequency) => frequency === value)
+export const emailReportsSection = "email-reports"
+
+/** A null address uses the store's own email. Pausing leaves the schedule intact. */
+export type AlertSettings = { alerts: boolean; email: string | null; frequency: ReportFrequency }
 
 /** The few numbers the Structured data page shows in its Issues card. */
 export type IssuesSummary = {
@@ -104,7 +128,15 @@ export type FindingCode = {
 }
 
 /** Why a request to the checks API was refused. */
-export const issuesProblems = ["running", "invalid", "wrong-password", "unreachable"] as const
+export const issuesProblems = [
+  "running",
+  "invalid",
+  "wrong-password",
+  "permission",
+  "authorization",
+  "owner",
+  "unreachable"
+] as const
 export type IssuesProblem = (typeof issuesProblems)[number]
 
 export const isIssuesProblem = (value: unknown): value is IssuesProblem =>
@@ -113,10 +145,12 @@ export const isIssuesProblem = (value: unknown): value is IssuesProblem =>
 export const chartRanges = [7, 30, 90] as const
 export type ChartRange = (typeof chartRanges)[number]
 
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
-
 const isIdList = (value: unknown): value is number[] =>
-  Array.isArray(value) && value.length > 0 && value.length <= 250 && value.every((id) => Number.isInteger(id) && id > 0)
+  Array.isArray(value) &&
+  value.length > 0 &&
+  value.length <= 250 &&
+  new Set(value).size === value.length &&
+  value.every((id) => Number.isSafeInteger(id) && id > 0)
 
 /** A request to check now, or to check chosen pages. */
 export function readCheckRequest(body: unknown): { pageIds: number[] | null } | null {
@@ -130,9 +164,7 @@ export function readCheckRequest(body: unknown): { pageIds: number[] | null } | 
 }
 
 /** A request to ignore an issue on chosen pages, or on every page when `pageIds` is null. */
-export function readIgnoreRequest(
-  body: unknown
-): { rule: RuleId; key: string; pageIds: number[] | null; ignoredBy: string } | null {
+export function readIgnoreRequest(body: unknown): { rule: RuleId; key: string; pageIds: number[] | null } | null {
   if (!isObject(body) || !isRuleId(body.rule) || typeof body.key !== "string" || body.key.length > 200) {
     return null
   }
@@ -140,8 +172,7 @@ export function readIgnoreRequest(
   if (pageIds !== null && !isIdList(pageIds)) {
     return null
   }
-  const ignoredBy = typeof body.ignoredBy === "string" ? body.ignoredBy.trim().slice(0, 100) : ""
-  return { rule: body.rule, key: body.key, pageIds, ignoredBy }
+  return { rule: body.rule, key: body.key, pageIds }
 }
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -155,6 +186,12 @@ export function readAlertSettings(body: unknown): Partial<AlertSettings> | null 
     return null
   }
   const settings: Partial<AlertSettings> = {}
+  if (body.frequency !== undefined) {
+    if (!isReportFrequency(body.frequency)) {
+      return null
+    }
+    settings.frequency = body.frequency
+  }
   if (body.alerts !== undefined) {
     if (typeof body.alerts !== "boolean") {
       return null
@@ -171,7 +208,7 @@ export function readAlertSettings(body: unknown): Partial<AlertSettings> | null 
     }
     settings.email = email === "" ? null : email
   }
-  return settings
+  return Object.keys(settings).length ? settings : null
 }
 
 /** The storefront password staff enter, which Merchant Kit uses only to load the store's pages. */

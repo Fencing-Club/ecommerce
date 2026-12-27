@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 import { getByText, queryByText } from "@testing-library/dom"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import type { TrustSignal } from "../../../shared/trustSignals"
+import orderStatus from "../src/OrderStatusBlock"
+import thankYou from "../src/ThankYouBlock"
 import type { MetafieldEntry } from "../src/thankYouSignals"
 import { type BlockApi, renderTrustSignals } from "../src/TrustSignalsBlock"
 
@@ -58,8 +60,8 @@ function openPage() {
     i18n: { translate: () => "Our promises" }
   }
   const root = document.createElement("div")
-  renderTrustSignals(api, root)
-  return { root, appMetafields, shippingAddress }
+  renderTrustSignals(api, root, "thank_you")
+  return { api, root, appMetafields, shippingAddress }
 }
 
 describe("renderTrustSignals", () => {
@@ -75,5 +77,43 @@ describe("renderTrustSignals", () => {
     appMetafields.change([list])
     shippingAddress.change({ countryCode: "CA" })
     expect(queryByText(root, "Fencers on support")).toBeNull()
+  })
+})
+describe("Shopify post-order entry points", () => {
+  it.each([
+    ["Thank you", thankYou, true],
+    ["Order status", orderStatus, false]
+  ] as const)("renders %s independently", async (_, open, showWindow) => {
+    const { api, appMetafields, shippingAddress } = openPage()
+    vi.stubGlobal("shopify", api)
+    try {
+      await open()
+      const stored = {
+        ...list.metafield,
+        value: JSON.stringify({
+          version: 1,
+          signals: [
+            support,
+            { ...support, id: "returns", text: "{return_days}-day returns", detail: "", kind: "returns" }
+          ]
+        })
+      }
+      const facts = {
+        ...list.metafield,
+        key: "store_facts",
+        value: JSON.stringify({ version: 1, returns: { window: "days", days: 30, countries: ["US"] } })
+      }
+      appMetafields.change([
+        { ...list, metafield: stored },
+        { ...list, metafield: facts }
+      ])
+      expect(document.body.querySelector("s-section s-text")?.textContent).toBe(support.text)
+      expect(document.body.textContent?.includes("30-day returns")).toBe(showWindow)
+      shippingAddress.change(undefined)
+      expect(document.body.textContent).not.toContain("30-day returns")
+    } finally {
+      vi.unstubAllGlobals()
+      document.body.replaceChildren()
+    }
   })
 })

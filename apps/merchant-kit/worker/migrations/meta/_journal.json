@@ -71,6 +71,97 @@
       "when": 1797121189195,
       "tag": "0009_search_console",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797126978661,
+      "tag": "0010_restock-rounds",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797281275096,
+      "tag": "0011_structured-data-coverage",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797281341484,
+      "tag": "0012_restock-storefront",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797283646011,
+      "tag": "0013_email-settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1797397186805,
+      "tag": "0014_structured-data-report-frequency",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1797408698923,
+      "tag": "0015_blog-writer-workspaces",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797427668800,
+      "tag": "0016_blog-source-archive",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797428058602,
+      "tag": "0017_blog-vector-signatures",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797458111675,
+      "tag": "0018_google-comparisons",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797479068155,
+      "tag": "0019_google-grants-and-inspections",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797574771566,
+      "tag": "0020_blog_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1797842601242,
+      "tag": "0021_order_merge",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1798178947535,
+      "tag": "0022_app_installations",
+      "breakpoints": true
     }
   ]
 }

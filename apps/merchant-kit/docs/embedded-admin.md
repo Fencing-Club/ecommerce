@@ -11,7 +11,9 @@ headed for the App Store.
 - `admin/src/App.tsx` lists the pages. The first is the app's home, which the app's name in the admin's menu also
   opens. Every page with a `nav` key is listed under the app's name, in `s-app-nav`, the home page included. A path
   part such as `:kind` takes any value, which the page gets in `params`. App Bridge moves between pages without
-  reloading, so `admin/src/router.ts` follows the address.
+  reloading, so `admin/src/router.ts` follows the address. The home page ships with the menu. Other routes use
+  `deferredPage` to load their module on first visit. Only the component is reused. Parameters, drafts and merchant
+  data belong to the current visit. A failed download offers a reload of the current address to get the latest build.
 - Every page takes one `api` prop (`admin/src/adminApi.ts`) and uses nothing else of the admin:
   - Admin API calls go through App Bridge, as the staff member viewing the page, with that person's permissions. This
     is `[access.admin]` in `shopify.app.toml`.
@@ -29,8 +31,9 @@ headed for the App Store.
 3. Call the app's own Worker with `callWorker` or `workerJson` from `admin/src/workerApi.ts`. They send the admin's ID
    token, which the Worker checks, and throw a `WorkerError` with the Worker's word for a refusal. See
    [the sync Worker](sync-worker.md).
-4. A form saves with the admin's save bar: render a `ui-save-bar` and show it with `api.saveBar` while the form has
-   changes. The save bar keeps staff from leaving with them. The email editor and the Settings page show how.
+4. Use `SaveBar` with a unique ID, the page API and the form’s dirty and saving states. It owns App Bridge
+   visibility, cleanup and retry. The editor owns validation, discard confirmation and the outcome of each save.
+   The router waits for leave confirmation before changing pages. Views within a page handle their own transitions.
 
 ## The email editor
 

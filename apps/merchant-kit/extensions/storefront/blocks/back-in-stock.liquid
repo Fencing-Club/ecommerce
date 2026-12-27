@@ -1,0 +1,83 @@
+{%- liquid
+  assign current = product.selected_or_first_available_variant
+  assign selection = current.title
+  if product.has_only_default_variant
+    assign selection = product.title
+  endif
+  assign sold_out = false
+  if current and current.available == false and current.inventory_management != blank and current.inventory_policy == 'deny'
+    assign sold_out = true
+  endif
+-%}
+<mk-restock
+  class="mk-restock"
+  data-generic="{{ 'restock.generic' | t | escape }}"
+  data-product-title="{{ product.title | escape }}"
+  data-product="{{ product.id }}"
+  data-variant="{{ current.id }}"
+  data-label="{{ selection | escape }}"
+  data-excluded="{% for option in product.variants %}{% if option.inventory_management == blank or option.inventory_policy == 'continue' %}{{ option.id }},{% endif %}{% endfor %}"
+  data-country="{{ localization.country.iso_code | escape }}"
+  data-locale="{{ request.locale.iso_code | escape }}"
+  data-root="{{ routes.root_url | escape }}"
+  data-proxy="{{ block.settings.proxy_path | default: '/apps/merchant-kit' | strip | escape }}"
+  data-heading="{{ 'restock.heading' | t: selection: '__variant__' | escape }}"
+  data-invalid="{{ 'restock.invalid' | t | escape }}"
+  data-error="{{ 'restock.error' | t | escape }}"
+  data-unavailable="{{ 'restock.unavailable' | t | escape }}"
+  data-throttled="{{ 'restock.throttled' | t | escape }}"
+  data-success="{{ 'restock.success' | t | escape }}"
+  data-test="{{ 'restock.test' | t | escape }}"
+  data-tested="{{ 'restock.tested' | t | escape }}"
+  {% if sold_out %}data-sold-out{% endif %}
+  {% if product.has_only_default_variant %}data-single{% endif %}
+  {% if request.design_mode %}data-editor="{{ 'restock.preview' | t | escape }}"{% endif %}
+  style="--mk-restock-editor-bg: {{ block.settings.background | default: '#f4f4f2' | escape }}; --mk-restock-editor-fg: {{ block.settings.text | default: '#101012' | escape }};"
+  {{ block.shopify_attributes }}
+  hidden
+>
+  <template>
+    <p class="mk-restock__heading" data-heading>{{ 'restock.heading' | t: selection: selection }}</p>
+    <p class="mk-restock__description" data-description>{{ 'restock.description' | t }}</p>
+    <form class="mk-restock__form" data-signup novalidate method="post">
+      <label class="mk-restock__choice" data-choice hidden>
+        {{ 'restock.choose' | t }}
+        <select class="mk-restock__field" data-picker>
+          <option value="">{{ 'restock.select' | t }}</option>
+          {%- if sold_out -%}
+            <option value="{{ current.id }}">{{ selection | escape }}</option>
+          {%- endif -%}
+          {%- paginate product.variants by 250 -%}
+          {%- for item in product.variants -%}
+            {%- if item.id != current.id and item.available == false and item.inventory_management != blank and item.inventory_policy == 'deny' -%}
+              <option value="{{ item.id }}">{{ item.title | escape }}</option>
+            {%- endif -%}
+          {%- endfor -%}
+          {%- endpaginate -%}
+        </select>
+      </label>
+      <label class="mk-restock__label">
+        {{ 'restock.email' | t }}
+        <input class="mk-restock__field" data-email type="email" maxlength="254" required autocomplete="email" placeholder="{{ 'restock.placeholder' | t | escape }}" value="{% unless request.design_mode %}{{ customer.email | escape }}{% endunless %}">
+      </label>
+      <button class="mk-restock__button" type="submit" data-submit>{{ 'restock.submit' | t }}</button>
+    </form>
+    <p class="mk-restock__feedback" role="status" aria-live="polite" tabindex="-1" data-feedback></p>
+  </template>
+</mk-restock>
+
+{% schema %}
+{
+  "name": "t:blocks.restock.name",
+  "target": "section",
+  "enabled_on": { "templates": ["product"] },
+  "stylesheet": "back-in-stock.css",
+  "javascript": "back-in-stock.js",
+  "settings": [
+    { "type": "paragraph", "content": "t:blocks.restock.help" },
+    { "type": "color", "id": "background", "label": "t:blocks.restock.background", "default": "#f4f4f2" },
+    { "type": "color", "id": "text", "label": "t:blocks.restock.text", "default": "#101012" },
+    { "type": "text", "id": "proxy_path", "label": "t:blocks.restock.path", "default": "/apps/merchant-kit", "info": "t:blocks.restock.path_help" }
+  ]
+}
+{% endschema %}

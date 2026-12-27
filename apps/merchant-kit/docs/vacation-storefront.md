@@ -1,39 +1,43 @@
 # Vacation on the storefront
 
-The app's theme app extension, `extensions/storefront`, gives any Online Store 2.0 theme two vacation blocks. Both read
-the vacation metafield in Liquid, so they need no script, and both render nothing outside their phases. Staff add them
-in the theme editor; the Vacation page's setup guide links there.
+**Vacation announcement** is a section block. Put it where the notice belongs in the theme editor. Existing
+**Vacation notice** embeds keep their saved colors and remain a sitewide option. Both use
+`snippets/vacation-announcement.liquid`, the saved message and link, and the store's calendar. Inactive dates show
+a labeled preview only in the theme editor. During the notice period, the message explains when shipping resumes or
+when checkout for physical items pauses. Digital-only purchases remain available.
 
-## The notice
+## One announcement per page
 
-`blocks/vacation-notice.liquid` is an app embed: a bar at the top of every page while the notice runs, from
-`notice.daysBefore` days before the first day through the last day away. It can't be closed, so every visitor sees it.
+A native announcement marked `data-mk-vacation-notice="native"` takes priority. Otherwise the first placed
+announcement wins, followed by the optional embed. The embed keeps a marker in its original wrapper so removing the
+block also removes its positioned notice. Only the embed moves. Without JavaScript the embed stays at its source.
+Check placement on themes with fixed or unusual headers. A custom renderer without the native marker should leave
+the app notice off. Fencing Club's carousel supplies the marker and keeps its own title, link and rotation.
 
-| Orders | Before the first day | While away |
-| --- | --- | --- |
-| Keep taking orders | "Orders placed Dec 24 to Jan 4 ship Jan 6." | "Orders placed now ship Jan 6." |
-| Pause orders | "Checkout closes Dec 24 to Jan 4." | "We're closed. Checkout opens again Jan 5." |
+Override `--mk-vacation-background` and `--mk-vacation-text` together for readable contrast. They take priority over
+the saved background and text settings. Existing `.mk-vacation-notice` and `.mk-vacation-ship-date` classes remain
+available. The ship date also accepts `--mk-vacation-ship-background` and `--mk-vacation-ship-text`.
 
-`notice.message` shows before the line, and `notice.link` adds **Learn more**. Its background and text colors are the
-embed's settings.
+## Product and cart
 
-## The Ship date block
+Place **Ship date** separately in product and cart templates. While away, it applies to a shippable selected variant
+or a cart requiring shipping, including mixed carts. A gift card or digital item alone needs no ship date. A paused
+checkout shows the reopening day. A conflicting dispatch calendar shows a delay without guessing a replacement date.
+On mixed products the block follows Shopify selection events or a matching product form's variant ID changes.
+It hides a date for an unlisted selection. Themes with custom selectors that emit neither event need a section
+refresh. Check those selectors on the storefront. A shipping day does not determine when an individual pickup location will be ready.
 
-`blocks/vacation-ship-date.liquid` is an app block for product pages and the cart page. While the store is away it says
-"Ships Jan 6 / We're closed", or "Checkout opens Jan 5 / We're closed. You can add to your cart now." when orders
-are paused. It takes the theme's font and text color, so it can stay on the page all year.
+## Store checks
 
-## Dates in Liquid
+Vacation reads the current live theme revision, enabled sections and nested blocks, including alternate templates.
+A placed notice covers only the templates or groups listed. **Add announcement to header** requires a referenced
+header group. Otherwise the link opens the home page for a new app section. The sitewide embed stays optional.
+Vacation lists saved notice placements and checks product and cart separately. It ignores unreferenced section groups.
+A missing or unreadable theme is unknown. Review the live page after saving, especially with conditional theme code.
+Use **Check again** after publishing. Returning to the page also rechecks the theme without resetting the draft.
 
-`snippets/vacation-phase.liquid` gives the phase as one word, and `snippets/vacation-date.liquid` writes a date the
-short way, "Jan 6". Liquid reads dates in the store's time zone, as `shared/vacation.ts` does. Both count from noon, so
-a daylight saving change can't move a date to the day before.
-
-## Themes that draw their own
-
-A theme can read the metafield and draw vacation with its own parts, and leave the embed off. Fencing Club's theme
-(`packages/fc-theme-base`, its `docs/shopify-vacation.md`) does: its announcement block has a vacation source, which
-leads the bar before the store is away and is its only announcement while away; its product page's ships row counts
-from `shipsOn`; and its cart's Shipping row reads "Shipping, ships Jan 6". The Vacation page's setup guide has **Use
-your theme's notice** and **Use your theme's ship date** for these themes, which count the embed's and the block's
-steps as done. See [the page](vacation.md#the-page).
+Native declarations are per live theme ID and surface. The old shop-wide booleans no longer count as proof.
+Confirm each native placement in the published theme. Existing schedules and saved editor settings are unaffected.
+When a target doesn't support app blocks, use a compatible section in the editor or the optional notice embed.
+Shopify translations drive storefront text with English as the default. Dates follow shop-local calendar days.
+The notice and return calculations use noon to cross ordinary daylight saving changes safely.

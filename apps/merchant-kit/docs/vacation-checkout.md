@@ -13,6 +13,10 @@ shipping, pickup point and local delivery option to say when it happens:
 | Shipping and pickup points | "USPS Ground Advantage, ships Jan 6" |
 | Local delivery | "Local delivery, from Jan 6" |
 
+The label applies to one shippable group with a compatible dispatch calendar. Split groups keep their original
+names. Renaming uses the original option handle, leaves the amount alone and cannot change native delivery
+estimates, warehouse operations, cutoff times or pickup readiness. Confirm each location before relying on a date.
+
 Prices stay the carrier's. Checkout puts the carrier's name in front of the new name.
 
 Store pickup keeps Shopify's own wording: the location's name and its expected pickup date, such as "Usually ready in
@@ -33,8 +37,8 @@ nothing.
 ## Closing checkout
 
 When orders are paused, `extensions/vacation-checkout`, a checkout validation function, stops checkout for any cart with
-something to ship: "We're closed. Checkout opens again Jan 5." Every way of ordering
-online runs it, including Buy it now and Shop Pay. Carts with nothing to ship, such as gift cards, check out.
+something to ship: "Checkout for physical items reopens Jan 5." The rule covers regular and express checkout, including Shop Pay. It does not cover POS, Create Order API or Shopify’s
+unsupported pre-order flows. See [validation support](https://shopify.dev/docs/api/functions/latest/cart-and-checkout-validation). Carts with nothing to ship, such as gift cards, check out.
 
 Shopify also runs the rule when items are added to or removed from the cart, and an error there would stop the change.
 The rule skips those, so customers can still fill their cart, and the storefront notice and the Ship date block say when

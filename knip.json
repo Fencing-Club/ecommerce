@@ -52,8 +52,9 @@
     },
     "apps/merchant-kit": {
       "entry": [
-        "extensions/*/src/index.ts",
-        "extensions/bundle-offer-settings/src/index.tsx",
+        "scripts/blogWriterExtraction.ts",
+        "scripts/blogWriterReview.ts",
+        "extensions/*/src/index.{ts,tsx}",
         "extensions/trust-signals-checkout/src/{ThankYouBlock,OrderStatusBlock}.tsx",
         "extensions/storefront/assets/*.js",
         "admin/src/main.tsx",

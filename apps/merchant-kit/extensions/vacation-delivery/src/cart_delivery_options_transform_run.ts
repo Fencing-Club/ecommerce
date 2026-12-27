@@ -1,4 +1,5 @@
 import { parseVacation, shortDate, vacationPhase } from "../../../shared/vacation"
+import { dispatchConflict } from "../../../shared/vacationDispatch"
 import {
   type CartDeliveryOptionsTransformRunResult,
   type CartInput,
@@ -27,21 +28,31 @@ export function cartDeliveryOptionsTransformRun(input: CartInput): CartDeliveryO
   if (!vacation || vacation.orders !== "keep" || vacationPhase(vacation, input.shop.localTime.date) !== "away") {
     return { operations: [] }
   }
+  // A single date cannot describe split fulfillment. Do not assert which location fulfills a group.
+  const [group] = input.cart.deliveryGroups
+  if (
+    input.cart.deliveryGroups.length !== 1 ||
+    !group ||
+    !group.cartLines.some(
+      ({ merchandise }) => merchandise.__typename === "ProductVariant" && merchandise.requiresShipping
+    ) ||
+    dispatchConflict(vacation.shipsOn, input.shop.storeFacts?.jsonValue)
+  ) {
+    return { operations: [] }
+  }
   const shipsOn = shortDate(vacation.shipsOn)
-  const operations: Operation[] = input.cart.deliveryGroups.flatMap((group) =>
-    group.deliveryOptions.flatMap((option) => {
-      const words = waitWords[option.deliveryMethodType]
-      return option.title && words
-        ? [
-            {
-              deliveryOptionRename: {
-                deliveryOptionHandle: option.handle,
-                title: `${option.title}, ${words} ${shipsOn}`
-              }
+  const operations: Operation[] = group.deliveryOptions.flatMap((option) => {
+    const words = waitWords[option.deliveryMethodType]
+    return option.title && words && !option.title.endsWith(", " + words + " " + shipsOn)
+      ? [
+          {
+            deliveryOptionRename: {
+              deliveryOptionHandle: option.handle,
+              title: `${option.title}, ${words} ${shipsOn}`
             }
-          ]
-        : []
-    })
-  )
+          }
+        ]
+      : []
+  })
   return { operations }
 }

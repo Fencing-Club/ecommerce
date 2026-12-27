@@ -1,6 +1,6 @@
 import type { RewardDates } from "../../../shared/rewards"
-import type { GiftProduct } from "../../../shared/rewardsAdmin"
-import { type Zone, zoneMinimum } from "../../../shared/rewardsShipping"
+import type { GiftProduct } from "../../../shared/rewardsCatalog"
+import { type Zone, zoneMinimum, zoneLabel } from "../../../shared/rewardsShipping"
 import type { Format } from "./format"
 import { ScheduleBadge } from "./parts"
 import {
@@ -72,12 +72,17 @@ function tierDates({ startsAt, endsAt }: RewardDates, format: Format) {
 }
 
 /** Free shipping's zones by minimum: the page's, and each own minimum a zone keeps from the shipping settings. */
-function zonesByMinimum(form: RewardsForm["freeShipping"], minimum: number, zones: readonly Zone[], rateIds: string[]) {
+export function zonesByMinimum(
+  form: RewardsForm["freeShipping"],
+  minimum: number,
+  zones: readonly Zone[],
+  rateIds: string[]
+) {
   const byMinimum = new Map<number, string[]>()
   for (const name of form.zones) {
     const own = form.ownMinimums.includes(name) ? zoneMinimum(zones, rateIds, name, minimum) : undefined
     const amount = typeof own === "number" ? own : minimum
-    byMinimum.set(amount, [...(byMinimum.get(amount) ?? []), name])
+    byMinimum.set(amount, [...(byMinimum.get(amount) ?? []), zoneLabel(zones, name)])
   }
   return [...byMinimum].toSorted(([a], [b]) => a - b)
 }
@@ -144,30 +149,31 @@ export function Summary({
   const giftsRule = ruleLine(gifts.customers, gifts.dates, timeZone, format)
   const shippingRule = ruleLine(freeShipping.customers, freeShipping.dates, timeZone, format)
   const group = (heading: string, dates: DatesField, rule: string | null, lines: readonly string[]) => (
-    <s-stack gap="small-200">
+    <div className="rw-summary">
       <s-stack direction="inline" gap="small-200" alignItems="center">
-        <s-text type="strong">{heading}</s-text>
+        <h3>{heading}</h3>
         <ScheduleBadge schedule={scheduleState(rewardDates(dates, timeZone))} format={format} />
       </s-stack>
-      {rule && <s-text color="subdued">{rule}</s-text>}
-      <s-unordered-list>
+      {rule && <p className="rw-sub">{rule}</p>}
+      <ul className="rw-sub">
         {lines.map((line) => (
-          <s-list-item key={line}>{line}</s-list-item>
+          <li key={line}>{line}</li>
         ))}
-      </s-unordered-list>
-    </s-stack>
+      </ul>
+    </div>
   )
   return (
-    <s-section heading={t("rewards.summary.heading")}>
+    <s-section>
       <s-stack gap="base">
+        <s-heading>{t("rewards.summary.heading")}</s-heading>
         {tierLines.length === 0 && shippingLines.length === 0 && (
           <s-text color="subdued">{t("rewards.summary.empty")}</s-text>
         )}
-        {tierLines.length > 0 && group(t("rewards.summary.gifts"), gifts.dates, giftsRule, tierLines)}
         {shippingLines.length > 0 &&
           group(t("rewards.summary.freeShipping"), freeShipping.dates, shippingRule, shippingLines)}
-        <s-divider />
-        <s-text color="subdued">
+        {shippingLines.length > 0 && tierLines.length > 0 && <s-divider />}
+        {tierLines.length > 0 && group(t("rewards.summary.gifts"), gifts.dates, giftsRule, tierLines)}
+        <p className="rw-sub">
           {ownAmounts.length > 0
             ? t("rewards.summary.ownAmounts", {
                 count: ownAmounts.length,
@@ -175,7 +181,7 @@ export function Summary({
                 currency
               })
             : t("rewards.summary.currency", { currency })}
-        </s-text>
+        </p>
       </s-stack>
     </s-section>
   )

@@ -1,3 +1,4 @@
+import { currencyPrecision, bundleUnits } from "../../../shared/bundleMoney"
 import {
   isAmountPack,
   type OfferConfig,
@@ -6,6 +7,7 @@ import {
   packFor,
   parseOfferConfig
 } from "../../../shared/offer"
+import { bundleGift } from "../../../shared/rewardsCheckout"
 import {
   type CartInput,
   type CartLinesDiscountsGenerateRunResult,
@@ -33,7 +35,7 @@ const countKey: Record<PackCount, (variant: Variant) => string> = {
 
 /**
  * What a pack takes off each item and how checkout names it. An amount is in the store's currency, so it's converted
- * to the cart's currency at the rate checkout uses, to the cent.
+ * to the cart's currency at the rate checkout uses, to the cart currency’s minor unit.
  */
 function packDiscount(
   pack: Pack,
@@ -41,7 +43,9 @@ function packDiscount(
   currencyCode: string
 ): Pick<ProductDiscountCandidate, "message" | "value"> {
   if (isAmountPack(pack)) {
-    const amount = (Math.round(pack.amount * rate * 100) / 100).toFixed(2)
+    const precision = currencyPrecision(currencyCode)
+    const scale = 10 ** precision
+    const amount = (bundleUnits(pack.amount * rate, scale) / scale).toFixed(precision)
     return {
       message: `Buy ${pack.quantity}, save ${amount} ${currencyCode} each`,
       value: { fixedAmount: { amount, appliesToEachItem: true } }
@@ -56,7 +60,7 @@ function packDiscount(
 /**
  * Bundle and save: counts the cart lines the offer covers, per variant, per product or all together as the offer
  * says, and takes the discount of the biggest pack each count reaches off the lines in that count. A Rewards gift's
- * line, marked with the `_reward` line property, never counts, so a free gift never completes a pack.
+ * line, verified against Rewards settings, never counts, so a free gift never completes a pack.
  */
 export function cartLinesDiscountsGenerateRun(input: CartInput): CartLinesDiscountsGenerateRunResult {
   const offer = parseOfferConfig(input.discount.metafield?.jsonValue)
@@ -67,8 +71,8 @@ export function cartLinesDiscountsGenerateRun(input: CartInput): CartLinesDiscou
   const groups = new Map<string, { count: number; lineIds: string[] }>()
   for (const line of input.cart.lines) {
     if (
-      line.reward?.value ||
       line.merchandise.__typename !== "ProductVariant" ||
+      (line.quantity === 1 && bundleGift(input.shop?.rewards?.jsonValue, line.reward?.value, line.merchandise.id)) ||
       !covers(offer, line.merchandise.product)
     ) {
       continue

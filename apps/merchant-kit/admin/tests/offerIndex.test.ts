@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest"
-import type { BundleDiscount } from "../../shared/adminApi"
+import type { AdminQuery, BundleDiscount } from "../../shared/adminApi"
 import type { OfferConfig } from "../../shared/offer"
 import { liveOffers } from "../../shared/storefrontOffers"
+import {
+  assertCurrent,
+  fetchCombinations,
+  fetchProductCollections,
+  saveScopes,
+  StaleOfferError
+} from "../src/offers/homeApi"
 import {
   filterRows,
   groupConflicts,
@@ -48,6 +55,7 @@ const discount = (id: number, changes: Partial<BundleDiscount> = {}): BundleDisc
 describe("offerRows", () => {
   it("lists offers newest first and marks one the function can't read", () => {
     const rows = offerRows([discount(1), discount(3, { config: { packs: [] } }), discount(2, { status: "EXPIRED" })])
+    expect(filterRows(rows, "", "incomplete").map((row) => row.discount.title)).toEqual(["Offer 3"])
     expect(rows.map(({ discount: { title }, status }) => [title, status])).toEqual([
       ["Offer 3", "incomplete"],
       ["Offer 2", "expired"],
@@ -178,5 +186,110 @@ describe("shippingBlockers", () => {
       discount(3)
     ])
     expect(shippingBlockers(rows).map(({ discount: { title } }) => title)).toEqual(["Offer 1"])
+  })
+})
+function shopify(...responses: unknown[]) {
+  const calls: Record<string, unknown>[] = []
+  const query: AdminQuery = async (_document, options) => {
+    calls.push(options?.variables ?? {})
+    return Response.json(responses.shift()).json()
+  }
+  return { query, calls }
+}
+
+describe("offer mutations", () => {
+  const stored = discount(1)
+  const current = {
+    id: stored.id,
+    automaticDiscount: stored,
+    configuration: { compareDigest: "before", jsonValue: stored.config }
+  }
+  const live = { discount: stored, offer: config() }
+  const scope = { ...live.offer, excludeProductIds: ["gid://shopify/Product/2"] }
+  it("protects save and undo against another tab changing the metafield", async () => {
+    const { query, calls } = shopify(
+      { data: { nodes: [current] } },
+      { data: { metafieldsSet: { userErrors: [], metafields: [{ compareDigest: "after" }] } } },
+      { data: { metafieldsSet: { userErrors: [{ message: "conflict" }], metafields: null } } }
+    )
+    const undo = await saveScopes(query, [{ live, scope }])
+    expect(calls[1]).toMatchObject({
+      metafields: [
+        {
+          compareDigest: "before",
+          ownerId: stored.id
+        }
+      ]
+    })
+    await expect(saveScopes(query, undo)).rejects.toThrow(StaleOfferError)
+    expect(calls[2]).toMatchObject({
+      metafields: [
+        {
+          compareDigest: "after",
+          value: JSON.stringify(live.offer)
+        }
+      ]
+    })
+  })
+  it("checks an unchanged keeper before removing products from another offer", async () => {
+    const kept = discount(2)
+    const { query, calls } = shopify({ data: { nodes: [current, null] } })
+    await expect(saveScopes(query, [{ live, scope }], [kept, kept])).rejects.toThrow(StaleOfferError)
+    expect(calls[0]).toEqual({ ids: [stored.id, kept.id] })
+    expect(calls).toHaveLength(1)
+  })
+  it("checks the Rewards side of product combinations even when the offer opts in", async () => {
+    const node = (id: string, productDiscounts: boolean) => ({ id, discount: { combinesWith: { productDiscounts } } })
+    const { query } = shopify({
+      data: {
+        discountNodes: {
+          nodes: [node(stored.id, true), { ...node("gift", false), rewards: { id: "present" } }],
+          pageInfo: { hasNextPage: false, endCursor: null }
+        }
+      }
+    })
+    const result = await fetchCombinations(query)
+    expect(result.blockedByRewards).toBe(true)
+    expect(result.products.get(stored.id)).toBe(true)
+  })
+  it("blocks direct actions if the stored version is stale", async () => {
+    const { query, calls } = shopify({
+      data: { nodes: [{ ...current, configuration: { compareDigest: "new", jsonValue: scope } }] }
+    })
+    await expect(assertCurrent(query, stored)).rejects.toThrow(StaleOfferError)
+    expect(calls).toHaveLength(1)
+  })
+  it("rejects changed lifetimes, missing nodes and unversioned configurations before bulk updates", async () => {
+    for (const node of [
+      null,
+      { ...current, configuration: null },
+      { ...current, automaticDiscount: { ...stored, status: "EXPIRED" } }
+    ]) {
+      const { query, calls } = shopify({ data: { nodes: [node] } })
+      await expect(saveScopes(query, [{ live, scope }])).rejects.toThrow(StaleOfferError)
+      expect(calls).toHaveLength(1)
+    }
+  })
+  it("never sends a partial or oversized change set", async () => {
+    const { query, calls } = shopify()
+    await expect(saveScopes(query, [{ live, scope: { ...scope, includeCollectionIds: [] } }])).rejects.toThrow(
+      StaleOfferError
+    )
+    await expect(
+      saveScopes(
+        query,
+        Array.from({ length: 26 }, () => ({ live, scope }))
+      )
+    ).rejects.toThrow(StaleOfferError)
+    expect(calls).toHaveLength(0)
+  })
+  it("checks every collection and surfaces failed reads", async () => {
+    const page = (id: string, hasNextPage: boolean) => ({
+      data: { product: { collections: { nodes: [{ id }], pageInfo: { hasNextPage, endCursor: id } } } }
+    })
+    const { query, calls } = shopify(page("a", true), page("b", false), { data: { product: null } })
+    expect(await fetchProductCollections(query, "p")).toEqual(new Set(["a", "b"]))
+    expect(calls[1]?.after).toBe("a")
+    await expect(fetchProductCollections(query, "p")).rejects.toThrow("Missing product")
   })
 })

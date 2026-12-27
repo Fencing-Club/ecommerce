@@ -1,9 +1,11 @@
+import { isRecord, isStringList } from "./valueGuards"
 /**
  * A pack: buying this many takes a discount off each item in those cart lines, either a `percent` of its price or a
  * fixed `amount` in the store's currency. Every pack in an offer takes the same kind.
  */
-export type PercentPack = { quantity: number; percent: number }
-export type AmountPack = { quantity: number; amount: number }
+type PackDetails = { quantity: number; label?: string }
+export type PercentPack = PackDetails & { percent: number }
+export type AmountPack = PackDetails & { amount: number }
 export type Pack = PercentPack | AmountPack
 
 /** How an offer's packs take money off: a percentage of each item's price, or a fixed amount off each item. */
@@ -35,7 +37,9 @@ export type OfferConfig = {
   count: PackCount
   /** The pack product pages select at first, by its quantity, or null to select none. */
   defaultQuantity: number | null
-  /** The pack product pages mark Most popular, by its quantity, or null to mark none. */
+  /** Merchandising only. A single item is never a discounted pack. */
+  singleLabel?: string
+  /** Existing offers may use the theme’s translated Most popular label. */
   popularQuantity: number | null
   includeCollectionIds: string[]
   includeProductIds: string[]
@@ -82,11 +86,9 @@ export const isDiscountType = (value: unknown): value is DiscountType => discoun
 
 export const isPackCount = (value: unknown): value is PackCount => packCounts.some((count) => count === value)
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-
-const isIdList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((id) => typeof id === "string")
+export const maxPackLabelLength = 40
+export const isPackLabel = (value: unknown): value is string =>
+  typeof value === "string" && value.trim().length > 0 && value.length <= maxPackLabelLength && !/[\r\n]/.test(value)
 
 const isPercentPack = (value: unknown): value is PercentPack =>
   isRecord(value) && isValidPackQuantity(value.quantity) && isValidPackPercent(value.percent) && !("amount" in value)
@@ -95,7 +97,9 @@ const isAmountPackValue = (value: unknown): value is AmountPack =>
   isRecord(value) && isValidPackQuantity(value.quantity) && isValidPackAmount(value.amount) && !("percent" in value)
 
 /** Every pack takes a percentage, or every pack takes an amount. */
-const isPackList = (packs: unknown[]): packs is Pack[] => packs.every(isPercentPack) || packs.every(isAmountPackValue)
+const isPackList = (packs: unknown[]): packs is Pack[] =>
+  (packs.every(isPercentPack) || packs.every(isAmountPackValue)) &&
+  packs.every((pack) => pack.label === undefined || isPackLabel(pack.label))
 
 /** Each pack is a different size, so a count reaches exactly one highest pack. */
 const hasDistinctQuantities = (packs: readonly Pack[]) =>
@@ -111,12 +115,16 @@ export function parseOfferConfig(value: unknown): OfferConfig | undefined {
     count,
     defaultQuantity,
     popularQuantity,
+    singleLabel,
     includeCollectionIds,
     includeProductIds,
     excludeCollectionIds,
     excludeProductIds
   } = value
   if (!Array.isArray(packs) || packs.length === 0 || !isPackList(packs) || !hasDistinctQuantities(packs)) {
+    return undefined
+  }
+  if (singleLabel !== undefined && !isPackLabel(singleLabel)) {
     return undefined
   }
   if (!isPackCount(count)) {
@@ -130,10 +138,10 @@ export function parseOfferConfig(value: unknown): OfferConfig | undefined {
     return undefined
   }
   if (
-    !isIdList(includeCollectionIds) ||
-    !isIdList(includeProductIds) ||
-    !isIdList(excludeCollectionIds) ||
-    !isIdList(excludeProductIds)
+    !isStringList(includeCollectionIds) ||
+    !isStringList(includeProductIds) ||
+    !isStringList(excludeCollectionIds) ||
+    !isStringList(excludeProductIds)
   ) {
     return undefined
   }
@@ -142,6 +150,7 @@ export function parseOfferConfig(value: unknown): OfferConfig | undefined {
     count,
     defaultQuantity,
     popularQuantity,
+    ...(singleLabel ? { singleLabel } : {}),
     includeCollectionIds,
     includeProductIds,
     excludeCollectionIds,

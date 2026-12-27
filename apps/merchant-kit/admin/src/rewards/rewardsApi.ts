@@ -1,10 +1,11 @@
 import { type AdminQuery, assertNoUserErrors, numericId, request } from "../../../shared/adminApi"
 import type { GiftStock } from "../../../shared/rewards"
+import { StaleRewardsError } from "../../../shared/rewardsAdmin"
 import type { ResultPeriod, RewardResults } from "../../../shared/rewardsResults"
 import type { AdminApi } from "../adminApi"
-import { callWorker, sendJson, workerJson } from "../workerApi"
+import { callWorker, sendJson, workerJson, WorkerError } from "../workerApi"
 
-/** What only the Rewards page reads: customer tags, other discounts, custom gift photos, results and gift stock. */
+/** What only the Rewards page reads: other discounts, custom gift photos, results and gift stock. */
 
 /** The period's results, from the app's Worker, which records each order that got a reward. */
 export const loadResults = (api: Pick<AdminApi, "idToken">, days: ResultPeriod, signal?: AbortSignal) =>
@@ -17,28 +18,22 @@ export async function loadGiftStock(api: Pick<AdminApi, "idToken">): Promise<Gif
 }
 
 /** Sets the counts staff changed, and stops tracking a gift with null. */
-export async function saveGiftStock(api: Pick<AdminApi, "idToken">, changes: Record<string, number | null>) {
+export async function saveGiftStock(
+  api: Pick<AdminApi, "idToken">,
+  changes: Record<string, number | null>,
+  stock: GiftStock
+) {
   if (Object.keys(changes).length > 0) {
-    await callWorker(api, "/api/rewards/stock", sendJson("PUT", { stock: changes }))
-  }
-}
-
-const customerTagsQuery = `#graphql
-  query RewardsCustomerTags {
-    shop {
-      customerTags(first: 250) {
-        nodes
+    const expected = Object.fromEntries(Object.keys(changes).map((key) => [key, stock.get(key) ?? null]))
+    try {
+      await callWorker(api, "/api/rewards/stock", sendJson("PUT", { stock: changes, expected }))
+    } catch (error) {
+      if (error instanceof WorkerError && error.status === 409) {
+        throw new StaleRewardsError()
       }
+      throw error
     }
   }
-`
-
-type CustomerTagsData = { shop: { customerTags: { nodes: string[] } } }
-
-/** The store's customer tags, which the tags fields suggest and check typed tags against. */
-export async function fetchCustomerTags(query: AdminQuery) {
-  const { shop } = await request<CustomerTagsData>(query, customerTagsQuery)
-  return shop.customerTags.nodes
 }
 
 const otherDiscountsQuery = `#graphql

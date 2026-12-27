@@ -2,6 +2,7 @@
   "cart": {
     "deliveryGroups": [
       {
+        "cartLines": [{ "merchandise": { "__typename": "ProductVariant", "requiresShipping": true } }],
         "deliveryOptions": [
           {
             "handle": "usps-ground",

@@ -26,15 +26,28 @@ const wideResults = "(min-width: 490px)"
 const Bar = () => <s-box background="subdued" borderRadius="base" blockSize="32px" />
 
 /** One of the figures above the table: a label, a large value, and a line under it. */
-function Figure({ label, value, children }: { label: string; value: string; children?: ComponentChildren }) {
+function Figure({
+  label,
+  value,
+  caption,
+  children
+}: {
+  label: string
+  value: string
+  caption: string | null
+  children?: ComponentChildren
+}) {
   return (
-    <s-box border="base" borderRadius="large" padding="small-100 base">
-      <s-stack gap="small-500">
-        <s-text color="subdued">{label}</s-text>
-        <s-heading accessibilityRole="none" fontSize="large-200">
-          {value}
-        </s-heading>
-        {children}
+    <s-box border="base" borderRadius="large" padding="large">
+      <s-stack gap="small-100">
+        <s-text type="strong">{label}</s-text>
+        <s-stack direction="inline" alignItems="center" gap="small-100">
+          <s-heading accessibilityRole="none" fontSize="large-200">
+            {value}
+          </s-heading>
+          {children}
+        </s-stack>
+        {caption && <span className="rw-sub">{caption}</span>}
       </s-stack>
     </s-box>
   )
@@ -48,37 +61,26 @@ function Figures({
   store,
   rows,
   period,
-  wide,
   format
 }: {
   store: StoreFigures
   rows: readonly ResultRow[]
   period: ResultPeriod
-  wide: boolean
   format: Format
 }) {
   const { t, money } = format
   const line = orderValueLine(store, period, format)
   const cost = rewardCost(rows, store.period.netSales, format)
   return (
-    <s-grid gridTemplateColumns={wide ? "1fr 1fr" : "1fr"} gap="small-100">
-      <Figure label={t("rewards.results.averageOrderValue")} value={money(store.period.averageOrderValue)}>
-        {line.trend ? (
-          <s-grid gridTemplateColumns="auto 1fr" alignItems="center" gap="small-400">
-            <s-icon
-              type={line.trend === "up" ? "arrow-up" : "arrow-down"}
-              tone={line.trend === "up" ? "success" : "critical"}
-              size="small"
-            />
-            <s-text tone={line.trend === "up" ? "success" : "critical"}>{line.text}</s-text>
-          </s-grid>
-        ) : (
-          <s-text color="subdued">{line.text}</s-text>
-        )}
+    <s-grid gridTemplateColumns="repeat(auto-fit,minmax(min(280px,100%),1fr))" gap="base">
+      <Figure
+        label={t("rewards.results.averageOrderValue")}
+        value={money(store.period.averageOrderValue)}
+        caption={line.text}
+      >
+        {line.trend && <s-badge tone={line.trend === "up" ? "success" : "critical"}>{line.change}</s-badge>}
       </Figure>
-      <Figure label={t("rewards.results.rewardCost")} value={cost.cost}>
-        {cost.share && <s-text color="subdued">{cost.share}</s-text>}
-      </Figure>
+      <Figure label={t("rewards.results.rewardCost")} value={cost.cost} caption={cost.share} />
     </s-grid>
   )
 }
@@ -151,7 +153,7 @@ export function ResultsSection({
       return (
         <s-box background="subdued" borderRadius="base" padding="large">
           <s-stack gap="small-200" alignItems="center">
-            <s-icon type="chart-vertical" color="subdued" />
+            <s-icon type="chart-vertical" tone="neutral" />
             <s-text color="subdued">{t("rewards.results.empty", { days: period })}</s-text>
           </s-stack>
         </s-box>
@@ -219,7 +221,10 @@ export function ResultsSection({
     <s-section>
       <s-stack gap="base">
         <SectionHeader heading={t("rewards.results.heading")} schedule={null} action={periodMenu} format={format} />
-        {results?.store && <Figures store={results.store} rows={rows} period={period} wide={wide} format={format} />}
+        {results?.store && <Figures store={results.store} rows={rows} period={period} format={format} />}
+        {results && !results.store && rows.length > 0 && (
+          <s-text color="subdued">{t("rewards.home.reportsUnavailable")}</s-text>
+        )}
         {content()}
         {(note || below) && (
           <s-stack gap="small-300">

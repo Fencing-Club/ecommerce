@@ -11,7 +11,7 @@ const embed = script(
     "@id": "https://shop.example/#organization",
     name: "Shop"
   },
-  ' id="merchant-kit-structured-data"'
+  ' id="store-schema-publisher" data-store-schema="store-facts-v1"'
 )
 
 describe("reading a page's JSON-LD", () => {
@@ -50,6 +50,14 @@ describe("reading a page's JSON-LD", () => {
 })
 
 describe("finding another description of the store", () => {
+  it("does not claim another app's script by id or flag a distinct business", () => {
+    const foreign = script(
+      { "@type": "OnlineStore", "@id": "https://second.example/#organization", name: "Other" },
+      ' id="store-schema-publisher"'
+    )
+    expect(embedCode(foreign)).toBeUndefined()
+    expect(otherStoreMarkup(embed + foreign)).toBeNull()
+  })
   it("finds an Organization a theme or app writes, with its return window", () => {
     const html =
       embed +
@@ -118,4 +126,34 @@ describe("finding a product page's own policies", () => {
     })
     expect(productPolicyMarkup(html)).toBeNull()
   })
+})
+
+it("does not verify two owned scripts, a missing context or the wrong identity", () => {
+  expect(embedCode(embed + embed)).toBeUndefined()
+  expect(otherStoreMarkup(embed + embed)).not.toBeNull()
+  expect(embedCode(embed, "https://other.test/#organization")).toBeUndefined()
+  expect(embedCode(embed.replace("@context", "other"))).toBeUndefined()
+  expect(
+    otherStoreMarkup(embed + script({ "@type": "Organization", "@id": "#organization", name: "Another" }))
+  ).not.toBeNull()
+  expect(
+    otherStoreMarkup(embed + script({ "@type": "Organization", url: "https://publisher.example/", name: "Another" }))
+  ).toBeNull()
+})
+
+it("recognizes another store publisher with a different fragment but the same store URL", () => {
+  expect(
+    otherStoreMarkup(
+      embed + script({ "@type": "Organization", "@id": "#store", url: "https://shop.example/", name: "Same shop" })
+    )
+  ).not.toBeNull()
+})
+
+it("withholds review data from store and product policy code samples", () => {
+  const review = { author: { "@type": "Person", name: "Private reviewer" }, reviewBody: "Private text" }
+  const offer = { hasMerchantReturnPolicy: { merchantReturnDays: 30 } }
+  const product = productPolicyMarkup(script({ "@type": "Product", name: "Shirt", review, offers: offer }))
+  const store = otherStoreMarkup(script({ "@type": "Organization", name: "Store", review }))
+  expect(product?.code).toBe("[redacted]")
+  expect(store?.code).toBe("[redacted]")
 })

@@ -3,17 +3,28 @@
 A store can connect its Google Search Console to [the Issues page](structured-data-issues-page.md), which then shows
 Google's own verdict beside what [structured data checks](structured-data-issues.md) found: how many pages Google says
 are valid, have errors or aren't indexed, how often products showed as rich results, and, under each issue, whether
-Google found the same problem. Access is read-only: the app asks only for Search Console's `webmasters.readonly`
-scope, and never changes anything in the account.
+Google found the same problem. The app requests `webmasters.readonly` to read Search Console and `openid`
+to protect stores that share a Google login. It requests neither profile nor email access.
+
+## Staff permissions
+
+The store owner needs Themes access to start a connection, replace it or disconnect it. The Worker checks
+the current staff token before issuing a short-lived sign-in ticket or revoking access. Other staff with
+Themes access can view the results. Removing their permission blocks the next report request.
 
 ## Connecting
+
+The [Google section](google-comparisons.md) in Structured data uses this same connection. There the owner
+confirms the matching property in Shopify before replacing a connection. Pending credentials expire after
+ten minutes. Switching properties clears the previous results. In-flight reads cannot restore them after a
+disconnect. The steps below cover the existing Issues entry point.
 
 Google's sign-in can't load in the admin's frame, so **Connect Search Console** opens it in a new window:
 
 1. The admin asks the Worker for a one-time ticket (`POST /api/structured-data/search-console`), which names the shop
    its ID token proved and lasts as long as a sign-in can.
 2. The new window opens `/google/connect?ticket=…` on the sign-in address (see [Google's setup](#googles-setup)). The
-   Worker takes the ticket once, keeps a state and a PKCE verifier in the `TOKENS` KV namespace, and sends the window
+   Worker takes the ticket once, keeps a state and a PKCE verifier in D1, and sends the window
    to Google's sign-in.
 3. Google sends it back to `/google/callback`. The Worker takes the state once, swaps the code for a refresh token,
    finds the store's property, and starts a check of the whole store so Google's verdicts arrive. The window closes
@@ -22,19 +33,28 @@ Google's sign-in can't load in the admin's frame, so **Connect Search Console** 
 The admin watches for the connection while the window is open, every few seconds and whenever staff come back to the
 tab. Nothing passes between the windows, and no cookie is set.
 
-A sign-in that's cancelled, refused, or allows no Search Console access leaves the store unconnected, and gives back
-what Google issued. Connecting another account replaces the old one and revokes its token. **Disconnect** revokes
-the token at Google and deletes everything the app kept from Search Console.
+Cancelling or refusing a connection preserves the existing one. **Disconnect** removes the store’s pending
+sign-in, credentials, inspections and impressions. Google can revoke other stores’ tokens for the same login.
+The Worker checks for shared access [before revoking a grant](google-comparisons.md#shared-google-logins).
 
 ## The store's property
 
-The Worker reads the store's primary domain from Shopify and picks the property it belongs to from the account's
-list: a domain property (`sc-domain:`) first, then the longest URL-prefix property the storefront's address starts
-with. Properties the account can't read are skipped. When none fits, the Issues page says the store isn't in the
+The Worker checks Shopify's primary URL and prefers the longest readable URL prefix on the same host and protocol
+that covers the full directory. Otherwise it uses the most specific verified domain for that host.
+Every [Search Analytics request](https://developers.google.com/webmaster-tools/v1/searchanalytics/query)
+filters the page by an anchored, escaped host and path prefix. It includes nested directories under that prefix.
+The Issues page shows that scope alongside the property and the time impressions were refreshed.
+Stored inspections and impressions are scoped to the primary URL. Changing it hides previous results immediately
+on the next confirmed read. Shopify verification failures withhold Google results until the scope can be confirmed.
+When none fits, the Issues page says the store isn't in the
 account's Search Console, and looks again at most once a minute while staff have it open, so a property they just
 added shows up.
 
 ## What Google is asked
+
+The Issues card breaks down reported product impressions by product snippets and merchant listings.
+Both use the same property, storefront scope and date window. Inspect the refresh date before acting.
+Impressions measure appearances, not unique shoppers or confirmation of feed acceptance.
 
 - **Each page a check reads**, through URL Inspection, at most once every 20 hours and five at once. Google's answer
   gives whether the page is indexed, when Google last crawled it, and the rich results it found with their problems.
@@ -42,6 +62,8 @@ added shows up.
   Google failing never fails a check.
 - **Rich result impressions** for products (Product snippets and Merchant listings), day by day, from Search
   Analytics. The daily run reads the last month again, since Google's numbers settle over a few days.
+  If Google throttles the request, the previous total and refresh time remain until both reports succeed.
+  Inspecting a page does not advance the impressions timestamp.
 
 ## Matching Google to Merchant Kit
 
@@ -52,8 +74,10 @@ problems and the rich result types of the features it affects. For an open findi
 - **Not found**: Google crawled the page after the finding opened and didn't report one.
 - **Not crawled**: Google hasn't crawled the page since the finding opened, so it can't have seen the problem.
 
-Rules Google doesn't check, and pages Google hasn't indexed, show no verdict. Fixed issues offer **Request indexing**
-for each page, which opens URL Inspection in Search Console, since the API can't request indexing.
+Rules Google doesn't check, and pages Google hasn't indexed, show no verdict. **Open URL Inspection** opens the report
+Google linked to the fixed page. When the link is missing or belongs to another property, **Open Search Console**
+opens the current property. Paste the page URL in Google’s inspection field to check that page. Only staff
+can request indexing there. Repeated warnings across variants appear once per page, type and severity.
 
 ## Losing access
 
@@ -73,7 +97,7 @@ Search Console API turned on and an OAuth client of the Web application type:
 - **Client ID:** `GOOGLE_CLIENT_ID` in `worker/wrangler.jsonc`. **Client secret:** the Worker secret
   `GOOGLE_CLIENT_SECRET`; see [deploying](sync-worker.md#deploying).
 - **Consent screen:** External, named Merchant Kit, with the privacy policy on the sign-in address, betterapps.io as
-  the authorized domain, and the `webmasters.readonly` scope.
+  the authorized domain, and the `webmasters.readonly` and `openid` scopes.
 
 Google lists `webmasters.readonly` as a non-sensitive scope. The app stays in Testing until it's published: only the
 test users listed on the consent screen can connect, anyone else sees Google's "Access blocked", and test users'
@@ -84,14 +108,14 @@ Console by the project's owner, a home page and the privacy policy on it, and Go
 
 Normalized tables in [the database](database.md):
 
-- `search_console_connections`: each shop's refresh token, its property, when it connected and last refreshed, and
+- `search_console_connections`: each shop's refresh token, service-specific account hash, property, when it connected and last refreshed, and
   when access was lost.
-- `search_console_inspections` and `search_console_issues`: each page's latest inspection and the problems Google
+- `search_console_inspections` and `search_console_issues`: each page's latest inspection, validated report link and the problems Google
   found in its rich results. Deleting a page deletes them.
 - `search_console_impressions`: product rich result impressions by day and appearance. The daily run drops days older
   than 90.
 
-Disconnecting and `shop/redact` delete all of it and revoke the token at Google.
+Disconnecting and `shop/redact` delete these local records. Shared Google access stays available to other stores.
 
 ## Where things are
 

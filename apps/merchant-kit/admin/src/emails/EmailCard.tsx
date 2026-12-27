@@ -5,14 +5,21 @@ import type { ComponentChildren } from "preact"
 import { useEffect, useState } from "preact/hooks"
 import type { EmailKind } from "../../../shared/emailKinds"
 import { emailKinds } from "../../../shared/emailKinds"
-import type { Translate } from "../../../shared/PackPriceTable"
+import type { Translate } from "../../../shared/translate"
 import type { AdminApi } from "../adminApi"
 import { WorkerError } from "../workerApi"
-import { type EmailTemplate, loadTemplate, previewTemplate, type Rendered, sendTestEmail } from "./emailsApi"
+import {
+  type EmailTemplate,
+  type LoadedTemplate,
+  loadTemplate,
+  previewTemplate,
+  type Rendered,
+  sendTestEmail
+} from "./emailsApi"
 
-type Shown = { template: EmailTemplate; rendered: Rendered | null }
+type Shown = { brand?: LoadedTemplate["brandStatus"]; template: EmailTemplate; rendered: Rendered | null }
 
-/** The address in a From header, such as `alerts@fencing.club` in `"Fencing Club" <alerts@fencing.club>`. */
+/** The address in a From header, such as `alerts@example.com` in `"Example Store" <alerts@example.com>`. */
 const fromAddress = (from: string) => /<([^<>]+)>\s*$/.exec(from)?.[1] ?? from
 
 export function EmailCard({
@@ -35,10 +42,10 @@ export function EmailCard({
   useEffect(() => {
     let current = true
     loadTemplate(api, kind)
-      .then(async ({ template }) => {
+      .then(async ({ template, brandStatus }) => {
         const rendered = await previewTemplate(api, kind, template, sample).catch(() => null)
         if (current) {
-          setShown({ template, rendered })
+          setShown({ template, rendered, brand: brandStatus })
         }
       })
       .catch(() => {
@@ -52,12 +59,12 @@ export function EmailCard({
   }, [api, kind, sample])
 
   async function sendTest() {
-    if (!shown || sending) {
+    if (!shown?.rendered?.testRecipient || sending) {
       return
     }
     setSending(true)
     try {
-      const { to } = await sendTestEmail(api, kind, shown.template, sample)
+      const { to } = await sendTestEmail(api, kind, shown.template, sample, shown.rendered.testRecipient)
       api.toast.show(t("emails.editor.test.sent", { email: to }))
     } catch (error) {
       const tooMany = error instanceof WorkerError && error.code === "too-many"
@@ -74,25 +81,52 @@ export function EmailCard({
       <s-stack gap="base">
         <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small">
           <s-heading>{t(`${words}.name`)}</s-heading>
-          <s-button onClick={() => void sendTest()} disabled={!shown} loading={sending}>
+          <s-button onClick={() => void sendTest()} disabled={!shown?.rendered?.testRecipient} loading={sending}>
             {t("emails.card.sendTest")}
           </s-button>
         </s-stack>
+        {shown?.rendered?.testRecipient && (
+          <s-text color="subdued">{t("emails.editor.test.recipient", { email: shown.rendered.testRecipient })}</s-text>
+        )}
         {children}
+        {shown?.brand && (
+          <s-stack gap="small-500">
+            <s-text type="strong">Default template branding</s-text>
+            <s-text>{shown.brand.logo}</s-text>
+            <s-text>{shown.brand.colors}</s-text>
+          </s-stack>
+        )}
         <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small">
           <s-text color="subdued">{from ? t(`${words}.sentFrom`, { address: fromAddress(from) }) : null}</s-text>
+          {shown?.rendered && (
+            <s-text color="subdued">
+              {shown.rendered.replyTo
+                ? t("settings.delivery.reply", { email: shown.rendered.replyTo })
+                : t("settings.delivery.senderReply")}
+            </s-text>
+          )}
           <s-link href="/settings">{t("emails.card.settings")}</s-link>
         </s-stack>
         {failed ? <s-banner tone="critical" heading={t("emails.card.loadFailed")} /> : null}
         <s-box padding="base" border="base" borderRadius="base">
           <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
-            <s-stack direction="inline" alignItems="start" gap="small">
-              <s-icon type="email" />
+            <s-grid
+              gridTemplateColumns={kind === "order-merge" ? "40px minmax(0, 1fr)" : "16px minmax(0, 1fr)"}
+              alignItems={kind === "order-merge" ? "center" : "start"}
+              gap="small"
+            >
+              {kind === "order-merge" ? (
+                <span className="tile">
+                  <s-icon type="email" />
+                </span>
+              ) : (
+                <s-icon type="email" size="small" tone="neutral" />
+              )}
               <s-stack gap="small-500">
                 <s-text type="strong">{shown?.rendered?.subject ?? t(`${words}.name`)}</s-text>
                 {shown?.rendered ? <s-text color="subdued">{shown.rendered.snippet}</s-text> : null}
               </s-stack>
-            </s-stack>
+            </s-grid>
             <s-button href={`/emails/${kind}`}>{t("emails.card.edit")}</s-button>
           </s-stack>
         </s-box>

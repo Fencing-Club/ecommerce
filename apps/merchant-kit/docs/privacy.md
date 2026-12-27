@@ -16,23 +16,25 @@ stops being true:
   data checks, shoppers' back-in-stock requests, for each order that got a Rewards reward its ID, date, subtotals
   after refunds, whether it was refunded, and rewards with the amounts they needed and their costs, for each vacation
   email sent the order's ID and name and when it went out, with nothing that names the customer, and, for a store that
-  connects Search Console, its Google refresh token and what Google said about its pages ([the database](database.md)).
-  The shop's name and contact email, its sales totals from Shopify's reports, and every other order detail are read
-  from Shopify when needed and never stored by the app. That includes the orders Rewards adds custom gifts to or tags,
-  and the customer tags the Rewards page suggests.
+  connects Google services, each grant, a service-specific account hash and the [comparison data](google-comparisons.md)
+  for the connected service.
+  Order Merge stores shipment, order, refund, hold, tracking and alert history. Blog Writer saves drafts,
+  source material and activity. Shared email settings include owner overrides and cached store branding.
+  The public reply address and internal test recipient are resolved separately.
+  Rewards uses the tags staff enter in the rules without requesting the store’s customer tag list.
 - **No tracking.** No cookies, analytics, advertising, tracking or error reporting tools, and no payment details
-  seen. Browser storage holds only staff choices with no personal data, such as which Rewards banners staff dismissed.
+  seen. Browser storage holds only staff choices with no personal data, such as a dismissed notice.
 - **Use.** Data is used only to run the app's features. It isn't sold, shared for advertising, or used for decisions
   with legal or similarly significant effects, and a shopper's address is used only for their alerts.
-- **Providers.** Shopify, Cloudflare, Resend, Amazon Web Services and, for stores that connect Search Console, Google,
+- **Providers.** Shopify, Cloudflare, Resend, Amazon Web Services Google for connected accounts, OpenRouter and selected model providers for Blog Writer, and Langfuse when evaluations are enabled,
   each for what the policy says. Adding one means updating the policy first, since its terms promise stores that.
 - **Google's data.** The policy states that the app's use of data from Google APIs follows Google's API Services User
-  Data Policy, including its Limited Use requirements. Keep it true: Search Console data only feeds the Issues page,
-  and disconnecting deletes it.
+  Data Policy, including its Limited Use requirements. Keep it true: Google data supports the store's own connections and comparisons
+  on the Structured data and Issues pages, and disconnecting deletes it for that store.
 - **How long things are kept.** Requests stay until the shopper unsubscribes, staff delete them, or a
   `customers/redact` or `shop/redact` webhook erases them. A rewarded order stays until it's cancelled or a
-  `customers/redact` names it. A vacation email sent stays until the shop's next vacation sends its first email, or a
-  `customers/redact` names its order. Tokens go when the app is uninstalled, and the rest at `shop/redact`. Workers
+  `customers/redact` names it. Vacation receipts survive schedule changes until
+  `customers/redact` names the order or the shop is erased. Tokens go when the app is uninstalled, and the rest at `shop/redact`. Workers
   Logs keep 7 days, and the event queue's dead-letter queue 14 days. Any new retention limit, such as an age limit on
   requests, goes in the policy too.
 - **Incidents.** Stores hear about an incident affecting their data without undue delay, and no later than 72 hours

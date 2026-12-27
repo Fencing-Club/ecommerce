@@ -1,30 +1,15 @@
 import type { ComponentChildren } from "preact"
 import { useEffect, useRef, useState } from "preact/hooks"
-import type { Translate } from "../../../shared/PackPriceTable"
 import { connectSyncWorker } from "../../../shared/syncWorker"
+import type { Translate } from "../../../shared/translate"
 import {
   addDays,
-  isIsoDate,
   localDate,
   type Vacation,
   type VacationEmailPage,
+  vacationEmailsPerPage,
   vacationPhase
 } from "../../../shared/vacation"
-import type { AdminApi } from "../adminApi"
-import { EmailCard } from "../emails/EmailCard"
-import { SaveBar } from "../SaveBar"
-import {
-  clearVacation,
-  emailedVacation,
-  emailsSent,
-  enableCheckoutRule,
-  enableShipDates,
-  fetchVacationEmails,
-  fetchVacationSettings,
-  saveThemeDraws,
-  saveVacation,
-  type VacationSettings
-} from "./vacationApi"
 import {
   type DateField,
   type Draft,
@@ -32,544 +17,860 @@ import {
   draftErrors,
   draftOf,
   emptyDraft,
-  endedToday,
   sameDraft,
-  vacationOf,
   withDate
-} from "./vacationDraft"
+} from "../../../shared/vacationDraft"
+import { vacationState } from "../../../shared/vacationState"
+import type { AdminApi } from "../adminApi"
+import { EmailCard } from "../emails/EmailCard"
+import { SaveBar } from "../SaveBar"
+import { WorkerError, sendJson, workerJson } from "../workerApi"
+import {
+  emailedVacation,
+  emailsSent,
+  fetchOrdersWhileAway,
+  fetchTheme,
+  fetchVacationEmails,
+  orderSearch,
+  saveThemeDraws,
+  type VacationSettings
+} from "./vacationApi"
 import { VacationEmails } from "./VacationEmails"
-import { noticeEditorUrl, type SetupStep, setupSteps, shipDateEditorUrl, type ThemePart } from "./vacationSetup"
+import { noticeEditorUrl, setupSteps, placementUrl, themeDraws, type ThemePart } from "./vacationSetup"
 
 const saveBarId = "vacation-save-bar"
-const cancelModalId = "cancel-vacation"
-const endModalId = "end-vacation"
-const ordersUrl = "shopify://admin/orders"
+const timelineIcons = {
+  notice: "megaphone",
+  start: "calendar",
+  back: "store",
+  reopen: "store",
+  ship: "delivery"
+} as const
+const checkoutIcons = { shipping: "delivery", local: "location", pickup: "store" } as const
 const shippingUrl = "shopify://admin/settings/shipping"
-
-/** The form's fields in the order they appear, which is the order Save moves focus through to the first error. */
-const fieldOrder = ["startsOn", "endsOn", "shipsOn", "daysBefore"] as const
-
-/** The settings, and today's date in the store's time zone when they loaded. */
+const ordersUrl = (v: Vacation, zone: string) =>
+  `shopify://admin/orders?query=${encodeURIComponent(orderSearch(v, zone))}`
+const fieldOrder = ["startsOn", "endsOn", "shipsOn", "daysBefore", "message", "link"] as const
 type Loaded = VacationSettings & { today: string }
+type Action = "save" | "cancel" | "end"
+type Failure = "conflict" | "denied" | "saveFailed" | "invalid"
+const accessError = (e: unknown) =>
+  e instanceof Error && /access denied|permission|forbidden|not authorized|answered 403/i.test(e.message)
 
-/** The store's time zone as people say it, such as "Pacific Time". */
-function zoneName(timeZone: string) {
-  const parts = new Intl.DateTimeFormat(undefined, { timeZone, timeZoneName: "longGeneric" }).formatToParts()
-  return parts.find((part) => part.type === "timeZoneName")?.value ?? timeZone
-}
-
-/**
- * The Vacation page: the days the store is away, what happens to orders placed then, and the storefront notice, with a
- * setup guide for the parts staff turn on outside the app. See docs/vacation.md.
- */
 export function VacationPage({ api }: { api: AdminApi }) {
   const t: Translate = (key, options) => api.i18n.translate(`vacation.${key}`, options)
-  /** Dates are calendar days, so they're formatted as written, in UTC, whatever the admin's own time zone. */
-  const day = (iso: string) =>
-    api.i18n.formatDate(new Date(`${iso}T00:00:00Z`), { month: "short", day: "numeric", timeZone: "UTC" })
-
+  const day = (iso: string, year = false) =>
+    api.i18n
+      .formatDate(new Date(iso + "T00:00:00Z"), {
+        month: "short",
+        day: "numeric",
+        year: year ? "numeric" : undefined,
+        timeZone: "UTC"
+      })
+      .replaceAll(" ", "\u00a0")
   const [loaded, setLoaded] = useState<Loaded>()
-  const [loadFailed, setLoadFailed] = useState(false)
+  const [loadError, setLoadError] = useState<"denied" | "loadFailed">()
   const [connectFailed, setConnectFailed] = useState(false)
   const [reloads, setReloads] = useState(0)
   const [draft, setDraft] = useState<Draft>(emptyDraft)
-  /** Whether staff chose to plan a vacation when the store has none coming. */
   const [planning, setPlanning] = useState(false)
-  /** Errors show once staff try to save, and follow their edits after that. */
   const [checked, setChecked] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [saveFailed, setSaveFailed] = useState(false)
   const [busy, setBusy] = useState(false)
-  /** The emails the vacation under way or over sent, a page at a time, when it kept taking orders. */
+  const [failure, setFailure] = useState<Failure>()
   const [emails, setEmails] = useState<VacationEmailPage | "failed">()
   const [emailPage, setEmailPage] = useState(1)
   const [emailsLoading, setEmailsLoading] = useState(false)
-  const cancelModal = useRef<HTMLElementTagNameMap["s-modal"]>(null)
-  const endModal = useRef<HTMLElementTagNameMap["s-modal"]>(null)
-
+  const [themeLoading, setThemeLoading] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const [dialog, setDialog] = useState<Action>()
+  const modal = useRef<HTMLElementTagNameMap["s-modal"]>(null)
+  const form = useRef<HTMLDivElement>(null)
+  const generationRef = useRef(0)
+  const inflightRef = useRef(false)
   const vacation = loaded?.vacation ?? null
   const phase = loaded && vacation ? vacationPhase(vacation, loaded.today) : undefined
-  /** The vacation still to come or under way. One that's over only shows how it went. */
   const active = phase && phase !== "over" ? vacation : null
+  const away = phase === "away"
   const editing = active !== null || planning
   const baseline = active ? draftOf(active) : emptyDraft
   const dirty = editing && !sameDraft(draft, baseline)
-
+  const reload = () => {
+    setLoadError(undefined)
+    setLoaded(undefined)
+    setFailure(undefined)
+    setPlanning(false)
+    setReloads((n) => n + 1)
+  }
   useEffect(() => {
-    let current = true
+    const ticket = ++generationRef.current
+    let mounted = true
+    const current = () => mounted && ticket === generationRef.current
     api.loading(true)
-    void Promise.all([
-      fetchVacationSettings(api.query, (timeZone) => localDate(new Date(), timeZone))
-        .then(async (settings) => {
-          const today = localDate(new Date(), settings.timeZone)
-          const emailedFrom = emailedVacation(settings.vacation, today)
-          const sent = emailedFrom ? await fetchVacationEmails(api, emailedFrom, 1) : undefined
-          if (current) {
-            const upcoming = settings.vacation && vacationPhase(settings.vacation, today) !== "over"
-            setLoaded({ ...settings, today })
-            setEmails(sent)
-            setEmailPage(1)
-            setDraft(draftOf(upcoming ? settings.vacation : null))
-            setPlanning(false)
-            setChecked(false)
-            setLoadFailed(false)
+    setThemeLoading(true)
+    setEmails(undefined)
+    setEmailPage(1)
+    setEmailsLoading(false)
+    void connectSyncWorker(api.idToken, "")
+      .then(() => current() && setConnectFailed(false))
+      .catch(() => current() && setConnectFailed(true))
+    void vacationState(api.query)
+      .then((state) => {
+        if (!current()) {
+          return
+        }
+        const today = localDate(new Date(), state.timeZone)
+        const v = state.vacation
+        setLoaded({ ...state, today, ordersWhileAway: null, theme: null })
+        setDraft(draftOf(v && vacationPhase(v, today) !== "over" ? v : null))
+        setChecked(false)
+        void fetchTheme(api.query).then((theme) => {
+          if (current()) {
+            setLoaded((s) => s && { ...s, theme })
+            setThemeLoading(false)
           }
         })
-        .catch(() => {
-          if (current) {
-            setLoadFailed(true)
-          }
-        }),
-      // The vacation email comes from the Worker, which needs the store's token to read its orders.
-      connectSyncWorker(api.idToken, "")
-        .then(() => current && setConnectFailed(false))
-        .catch(() => current && setConnectFailed(true))
-    ]).finally(() => api.loading(false))
+        if (v && v.startsOn <= today) {
+          void fetchOrdersWhileAway(api.query, v, state.timeZone).then((ordersWhileAway) => {
+            if (current()) {
+              setLoaded((s) => s && { ...s, ordersWhileAway })
+            }
+          })
+        }
+        const first = emailedVacation(v, today)
+        if (first) {
+          void fetchVacationEmails(api, first, 1).then((rows) => {
+            if (current()) {
+              setEmails(rows)
+            }
+          })
+        }
+      })
+      .catch((e: unknown) => {
+        if (current()) {
+          setLoadError(accessError(e) ? "denied" : "loadFailed")
+        }
+      })
+      .finally(() => {
+        if (current()) {
+          api.loading(false)
+        }
+      })
     return () => {
-      current = false
+      mounted = false
+      api.loading(false)
     }
   }, [api, reloads])
-
-  // The admin's save bar shows while the form differs from what's saved, and keeps staff from leaving with it.
   useEffect(() => {
-    if (dirty) {
-      api.saveBar.show(saveBarId)
-    } else {
-      api.saveBar.hide(saveBarId)
-    }
-  }, [api, dirty])
-  useEffect(() => () => api.saveBar.hide(saveBarId), [api])
-
-  const reload = () => setReloads((count) => count + 1)
-
-  /** Shows a page of the vacation's emails: another one, or the same one again after it failed. */
-  async function showEmails(page: number) {
-    const emailedFrom = loaded ? emailedVacation(loaded.vacation, loaded.today) : null
-    if (!emailedFrom) {
-      return
-    }
-    setEmailPage(page)
-    setEmailsLoading(true)
-    setEmails(await fetchVacationEmails(api, emailedFrom, page))
-    setEmailsLoading(false)
-  }
-
-  const emailList = (timeZone: string) =>
-    emails ? (
-      <VacationEmails
-        api={api}
-        t={t}
-        timeZone={timeZone}
-        emails={emails}
-        page={emailPage}
-        loading={emailsLoading}
-        onPage={(page) => void showEmails(page)}
-      />
-    ) : null
-
-  if (loadFailed) {
-    return (
-      <s-page heading={t("heading")}>
-        <s-banner tone="critical" heading={t("loadFailed.heading")}>
-          <s-button slot="secondary-actions" onClick={reload}>
-            {api.i18n.translate("tryAgain")}
-          </s-button>
-        </s-banner>
-      </s-page>
-    )
-  }
-  if (!loaded) {
-    return <s-page heading={t("heading")} />
-  }
-
-  const errors: DraftErrors = checked ? draftErrors(draft, { today: loaded.today, savedStart: active?.startsOn }) : {}
-
-  async function save() {
     if (!loaded) {
       return
     }
-    setChecked(true)
-    const found = draftErrors(draft, { today: loaded.today, savedStart: active?.startsOn })
-    const first = fieldOrder.find((field) => found[field])
-    if (first) {
-      document.querySelector<HTMLElement>(`[name="${first}"]`)?.focus()
-      return
-    }
-    const next = vacationOf(draft, loaded.timeZone)
-    if (!next) {
-      return
-    }
-    setSaving(true)
-    try {
-      await saveVacation(api.query, loaded, next)
-      setSaveFailed(false)
-      api.toast.show(t("saved"))
-      reload()
-    } catch {
-      setSaveFailed(true)
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  function discard() {
-    setDraft(baseline)
-    setChecked(false)
-    setSaveFailed(false)
-    if (!active) {
-      setPlanning(false)
-    }
-  }
-
-  /** Runs an action that changes the store right away, then reloads what the page shows. */
-  async function run(action: () => Promise<void>, done?: string, modal?: HTMLElementTagNameMap["s-modal"] | null) {
-    setBusy(true)
-    try {
-      await action()
-      modal?.hideOverlay()
-      if (done) {
-        api.toast.show(t(done))
+    const refresh = () => {
+      if (busy || localDate(new Date(), loaded.timeZone) === loaded.today) {
+        return
       }
-      reload()
-    } catch {
-      api.toast.show(t("actionFailed"), { isError: true })
-    } finally {
-      setBusy(false)
+      if (dirty || dialog) {
+        setFailure("conflict")
+      } else {
+        reload()
+      }
     }
-  }
+    const timer = setInterval(refresh, 15000)
+    document.addEventListener("visibilitychange", refresh)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener("visibilitychange", refresh)
+    }
+  }, [loaded, dirty, dialog, busy])
+  // A merchant can publish a different theme in another tab without reloading this form.
+  // Refresh only theme evidence. Keep their unsaved schedule, validation and focus.
+  useEffect(() => {
+    if (!loaded || busy || checking || themeLoading) {
+      return
+    }
+    let live = true
+    let pending = false
+    const refresh = async () => {
+      if (document.visibilityState === "hidden" || pending) {
+        return
+      }
+      pending = true
+      const theme = await fetchTheme(api.query)
+      if (live) {
+        setLoaded((s) => s && { ...s, theme })
+      }
+      pending = false
+    }
+    const onReturn = () => void refresh()
+    window.addEventListener("focus", onReturn)
+    document.addEventListener("visibilitychange", onReturn)
+    const timer = setInterval(onReturn, 120000)
+    return () => {
+      live = false
+      clearInterval(timer)
+      window.removeEventListener("focus", onReturn)
+      document.removeEventListener("visibilitychange", onReturn)
+    }
+  }, [loaded, api, busy, checking, themeLoading])
 
-  const settings = loaded
-
-  if (!editing) {
+  useEffect(() => {
+    if (dialog) {
+      modal.current?.showOverlay()
+    }
+  }, [dialog])
+  useEffect(() => {
+    if (failure) {
+      document.getElementById("vacation-problem")?.focus()
+    }
+  }, [failure])
+  if (!loaded) {
     return (
       <s-page heading={t("heading")}>
-        {vacation && phase === "over" ? (
-          <LastVacation
-            api={api}
-            t={t}
-            day={day}
-            settings={settings}
-            vacation={vacation}
-            emailsSent={emailsSent(vacation, emails)}
-            emailList={emailList(settings.timeZone)}
-            onPlan={() => setPlanning(true)}
-          />
+        {loadError ? (
+          <s-banner tone="critical" heading={t(loadError + ".heading")}>
+            {t(loadError + ".body")}
+            <s-button slot="secondary-actions" onClick={reload}>
+              {api.i18n.translate("tryAgain")}
+            </s-button>
+          </s-banner>
         ) : (
-          <s-section accessibilityLabel={t("empty.heading")}>
-            <s-empty-state heading={t("empty.heading")}>
-              <s-icon slot="graphic" type="calendar" />
-              <s-text slot="subheading">{t("empty.body")}</s-text>
-              <s-button slot="primary-action" variant="primary" onClick={() => setPlanning(true)}>
-                {t("empty.action")}
-              </s-button>
-            </s-empty-state>
+          <s-section>
+            <s-stack direction="inline" gap="small" alignItems="center">
+              <s-spinner accessibilityLabel={t("loading")} />
+              <s-text>{t("loading")}</s-text>
+            </s-stack>
           </s-section>
         )}
       </s-page>
     )
   }
-
+  const settings = loaded
+  const zone = api.i18n.formatTimeZone(settings.timeZone)
+  const context = { today: settings.today, savedStart: active?.startsOn, storeFacts: settings.storeFacts }
+  const found = draftErrors(draft, context)
+  const valid = !Object.keys(found).length
+  const priorErrors = active ? draftErrors(baseline, context) : {}
+  const nativeNotice = themeDraws(settings, settings.theme, "notice")
+  const repairNotice = nativeNotice && Boolean(priorErrors.message || priorErrors.link)
   const keep = draft.orders === "keep"
-  const datesSet = isIsoDate(draft.startsOn) && isIsoDate(draft.endsOn) && !errors.endsOn
-  const back = datesSet ? addDays(draft.endsOn, 1) : ""
-  const away = phase === "away"
-  const steps = setupSteps({
-    saved: active !== null,
-    orders: draft.orders,
-    theme: settings.theme,
-    themeDraws: settings.themeDraws,
-    deliveryDatesEnabled: settings.deliveryDatesEnabled
-  })
-
-  const dateError = (field: DateField) => {
-    const error = errors[field]
-    if (!error) {
-      return undefined
+  const errors: DraftErrors = checked || repairNotice || found.shipsOn === "closed" ? found : {}
+  const datesValid = !found.startsOn && !found.endsOn && !found.shipsOn
+  const timelineValid = datesValid && !found.daysBefore
+  const back = datesValid ? addDays(draft.endsOn, 1) : ""
+  const startNotice = timelineValid ? addDays(draft.startsOn, -Number(draft.daysBefore)) : ""
+  const blocked = busy || checking
+  const disabled = blocked || dirty
+  const update = (change: Partial<Draft>) => {
+    setDraft((current) => ({ ...current, ...change }))
+    if (failure !== "conflict") {
+      setFailure(undefined)
     }
-    const date = error === "beforeStart" ? draft.startsOn : draft.endsOn
-    return t(`errors.${error}`, { date: isIsoDate(date) ? day(date) : "" })
   }
-
-  const dateField = (field: DateField) => (
-    <s-date-field
-      key={field}
-      name={field}
-      label={t(`dates.${field}`)}
-      value={draft[field]}
-      disabled={field === "startsOn" && away}
-      error={dateError(field)}
-      onChange={(event) => setDraft((current) => withDate(current, field, event.currentTarget.value))}
+  const showEmails = async (page: number) => {
+    const first = emailedVacation(settings.vacation, settings.today)
+    if (!first || emailsLoading) {
+      return
+    }
+    const ticket = generationRef.current
+    setEmailsLoading(true)
+    let rows = await fetchVacationEmails(api, first, page)
+    if (rows !== "failed" && !rows.emails.length && page > 1 && ticket === generationRef.current) {
+      page = Math.max(1, Math.ceil(rows.total / vacationEmailsPerPage))
+      rows = await fetchVacationEmails(api, first, page)
+      if (rows !== "failed" && rows.total > 0 && !rows.emails.length) {
+        rows = "failed"
+      }
+    }
+    if (ticket === generationRef.current) {
+      setEmailPage(page)
+      setEmails(rows)
+      setEmailsLoading(false)
+    }
+  }
+  const history = emails ? (
+    <VacationEmails
+      api={api}
+      t={t}
+      timeZone={settings.timeZone}
+      emails={emails}
+      page={emailPage}
+      loading={emailsLoading}
+      onPage={(page) => void showEmails(page)}
     />
+  ) : (
+    <s-section heading={t("sentEmails.heading")}>
+      <s-spinner accessibilityLabel={t("sentEmails.loading")} />
+    </s-section>
   )
-
-  function datesHelp() {
-    if (away && active) {
-      return t("dates.started")
+  const emailList = emailedVacation(vacation, settings.today) ? history : null
+  async function apply(action: Action, confirmed = false) {
+    if (inflightRef.current || checking || failure === "conflict") {
+      return
     }
-    if (!datesSet) {
-      return t("dates.pickHelp")
+    if (action === "save") {
+      setChecked(true)
+      const first = fieldOrder.find((field) => found[field])
+      if (first) {
+        requestAnimationFrame(() => form.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus())
+        return
+      }
+      if (!keep && !confirmed) {
+        setDialog("save")
+        return
+      }
     }
-    const values = { start: day(draft.startsOn), back: day(back), zone: zoneName(settings.timeZone) }
-    return t(keep ? "dates.keepHelp" : "dates.pauseHelp", values)
-  }
-
-  function badge() {
-    if (!active) {
-      return null
-    }
-    if (!away) {
-      return (
-        <s-badge slot="accessory" tone="info">
-          {t("badge.scheduled")}
-        </s-badge>
+    inflightRef.current = true
+    setBusy(true)
+    try {
+      await workerJson(
+        api,
+        "/api/vacation/schedule",
+        sendJson("PUT", {
+          action,
+          draft: action === "save" ? draft : undefined,
+          confirmPause: confirmed,
+          digest: settings.digest,
+          timeZone: settings.timeZone,
+          today: settings.today
+        })
       )
+      api.toast.show(t(action === "save" ? "saved" : action + ".done"))
+      reload()
+    } catch (error) {
+      const code = error instanceof WorkerError ? error.code : ""
+      if (code === "changed") {
+        setFailure("conflict")
+      } else if (code === "forbidden") {
+        setFailure("denied")
+      } else if (code === "invalid") {
+        setFailure("invalid")
+      } else {
+        setFailure("saveFailed")
+      }
+    } finally {
+      modal.current?.hideOverlay()
+      setDialog(undefined)
+      inflightRef.current = false
+      setBusy(false)
     }
-    const paused = active.orders === "pause"
+  }
+  function discard() {
+    if (busy) {
+      return
+    }
+    setDraft(baseline)
+    setChecked(false)
+    setFailure(undefined)
+    if (!active) {
+      setPlanning(false)
+    }
+    if (failure === "conflict") {
+      reload()
+    }
+  }
+  async function checkStore() {
+    if (checking) {
+      return
+    }
+    setChecking(true)
+    try {
+      const [state, theme] = await Promise.all([vacationState(api.query), fetchTheme(api.query)])
+      if (
+        state.digest !== settings.digest ||
+        state.timeZone !== settings.timeZone ||
+        state.shopId !== settings.shopId
+      ) {
+        setFailure("conflict")
+        return
+      }
+      setLoaded((s) => s && { ...s, ...state, theme })
+      api.toast.show(t("checked"))
+    } catch {
+      api.toast.show(t("actionFailed"), { isError: true })
+    } finally {
+      setChecking(false)
+    }
+  }
+  async function changeSource(part: ThemePart) {
+    if (disabled) {
+      return
+    }
+    setBusy(true)
+    try {
+      await saveThemeDraws(api.query, settings, part, !themeDraws(settings, settings.theme, part))
+      await checkStore()
+    } catch {
+      setLoaded((s) => s && { ...s, theme: null })
+      api.toast.show(t("actionFailed"), { isError: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (!editing) {
     return (
-      <s-badge slot="accessory" tone={paused ? "warning" : "success"}>
-        {t(paused ? "badge.paused" : "badge.away")}
-      </s-badge>
+      <s-page heading={t("heading")}>
+        {vacation ? (
+          <LastVacation
+            t={t}
+            day={(iso) => day(iso, true)}
+            settings={settings}
+            vacation={vacation}
+            emailsSent={emailsSent(vacation, emails)}
+            emailList={emailList}
+            onPlan={() => setPlanning(true)}
+          />
+        ) : (
+          <s-section>
+            <s-stack alignItems="center" gap="small">
+              <s-icon type="calendar-time" tone="neutral" />
+              <s-empty-state heading={t("empty.heading")}>
+                <s-text slot="subheading">{t("empty.body")}</s-text>
+                <s-button slot="primary-action" variant="primary" onClick={() => setPlanning(true)}>
+                  {t("empty.action")}
+                </s-button>
+              </s-empty-state>
+            </s-stack>
+          </s-section>
+        )}
+      </s-page>
     )
   }
-
+  const dateField = (field: DateField) => {
+    const error = errors[field]
+    const date = error === "beforeStart" ? draft.startsOn : draft.endsOn
+    return (
+      <div key={field} style={{ minWidth: 0, scrollMarginTop: "72px" }}>
+        <s-date-field
+          name={field}
+          label={t("dates." + field)}
+          value={draft[field]}
+          disabled={field === "startsOn" && away}
+          error={error ? t("errors." + error, { date: date ? day(date) : "" }) : undefined}
+          onChange={(e) => {
+            const value = e.currentTarget.value
+            update(withDate(draft, field, value))
+          }}
+        />
+      </div>
+    )
+  }
+  const steps = setupSteps({
+    saved: !!active,
+    orders: draft.orders,
+    theme: settings.theme,
+    native: settings.native,
+    deliveryDatesEnabled: settings.deliveryDatesEnabled
+  })
+  const missing = active && (active.orders === "keep" ? !settings.shipDates?.enabled : !settings.checkoutRule?.enabled)
+  const themeIssue =
+    !themeLoading &&
+    steps.some(({ step, done }) => (step === "notice" || step === "shipDate" || step === "cart") && !done)
+  const pauseNow = valid && draft.startsOn <= settings.today
+  const words = dialog === "save" ? "confirm" : dialog
+  const badge = vacationBadge(active, away)
+  const themeName = settings.theme ? t("guide.live", { theme: settings.theme.name }) : t("guide.unknown")
+  const endCopy = active?.orders === "pause" ? "end.pauseBody" : "end.keepBody"
+  const checkoutEnabled = (keep ? settings.shipDates : settings.checkoutRule)?.enabled
+  const summaryRow = (icon: HTMLElementTagNameMap["s-icon"]["type"], label: string, value: string) => (
+    <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small">
+      <s-grid gridTemplateColumns="16px minmax(0, 1fr)" gap="small" alignItems="center">
+        <s-icon type={icon} size="small" tone="neutral" />
+        <s-text>{label}</s-text>
+      </s-grid>
+      <s-text type="strong">{value}</s-text>
+    </s-stack>
+  )
+  const timeline = (key: keyof typeof timelineIcons, value: string) =>
+    summaryRow(timelineIcons[key], t("timeline." + key), value)
+  const checkout = (key: keyof typeof checkoutIcons, value: string) =>
+    summaryRow(checkoutIcons[key], t("checkout." + key), value)
   return (
     <s-page heading={t("heading")}>
-      {badge()}
-      {active ? (
-        <s-button slot="secondary-actions" commandFor={away ? endModalId : cancelModalId} command="--show">
+      <s-badge slot="accessory" tone={badge.tone}>
+        {t(badge.label)}
+      </s-badge>
+      {active && !dirty ? (
+        <s-button slot="secondary-actions" disabled={blocked} onClick={() => setDialog(away ? "end" : "cancel")}>
           {t(away ? "end.button" : "cancel.button")}
         </s-button>
       ) : null}
-      <SaveBar id={saveBarId} t={api.i18n.translate} saving={saving} onSave={() => void save()} onDiscard={discard} />
-
-      {saveFailed ? <s-banner tone="critical" heading={t("saveFailed.heading")} /> : null}
-      {active?.orders === "keep" && settings.shipDates && !settings.shipDates.enabled ? (
-        <s-banner tone="warning" heading={t("shipDatesOff.heading")}>
-          {t("shipDatesOff.body")}
-          <s-button
-            slot="secondary-actions"
-            loading={busy}
-            onClick={() => {
-              const { shipDates } = settings
-              if (shipDates) {
-                void run(() => enableShipDates(api.query, shipDates), "shipDatesOff.done")
+      <SaveBar
+        id={saveBarId}
+        api={api}
+        dirty={dirty}
+        saving={busy}
+        onSave={() => void apply("save")}
+        onDiscard={discard}
+      />
+      <div
+        ref={form}
+        inert={busy}
+        style={{
+          display: "grid",
+          minWidth: 0,
+          gridTemplateColumns: "minmax(0, 1fr)",
+          gap: "16px",
+          overflowWrap: "anywhere"
+        }}
+      >
+        {failure ? (
+          <div id="vacation-problem" style={{ minWidth: 0, scrollMarginTop: "72px" }} tabIndex={-1} role="alert">
+            <s-banner tone="critical" heading={t(failure + ".heading")}>
+              {t(failure + ".body")}
+              {failure === "conflict" ? (
+                <s-button slot="secondary-actions" onClick={reload}>
+                  {t("conflict.reload")}
+                </s-button>
+              ) : null}
+            </s-banner>
+          </div>
+        ) : null}
+        {missing && active ? (
+          <s-banner tone="warning" heading={t(active.orders === "keep" ? "shipDatesOff.heading" : "ruleOff.heading")}>
+            {t(active.orders === "keep" ? "shipDatesOff.body" : "ruleOff.body")}
+            <s-button slot="secondary-actions" disabled={disabled} onClick={() => void apply("save")}>
+              {t("shipDatesOff.action")}
+            </s-button>
+          </s-banner>
+        ) : null}
+        {connectFailed && keep && draft.email ? (
+          <s-banner tone="warning" heading={t("connect.heading")}>
+            {t("connect.body")}
+            <s-button
+              slot="secondary-actions"
+              onClick={() =>
+                void connectSyncWorker(api.idToken, "")
+                  .then(() => setConnectFailed(false))
+                  .catch(() => api.toast.show(t("actionFailed"), { isError: true }))
               }
-            }}
-          >
-            {t("shipDatesOff.action")}
-          </s-button>
-        </s-banner>
-      ) : null}
-      {active?.orders === "pause" && settings.checkoutRule && !settings.checkoutRule.enabled ? (
-        <s-banner tone="warning" heading={t("ruleOff.heading")}>
-          {t("ruleOff.body")}
-          <s-button
-            slot="secondary-actions"
-            loading={busy}
-            onClick={() => {
-              const { checkoutRule } = settings
-              if (checkoutRule) {
-                void run(() => enableCheckoutRule(api.query, checkoutRule), "ruleOff.done")
-              }
-            }}
-          >
-            {t("ruleOff.action")}
-          </s-button>
-        </s-banner>
-      ) : null}
-      {connectFailed && keep && draft.email ? (
-        <s-banner tone="warning" heading={t("connect.heading")}>
-          {t("connect.body")}
-          <s-button slot="secondary-actions" onClick={reload}>
-            {api.i18n.translate("tryAgain")}
-          </s-button>
-        </s-banner>
-      ) : null}
-
-      {away && active ? (
-        <>
+            >
+              {api.i18n.translate("tryAgain")}
+            </s-button>
+          </s-banner>
+        ) : null}
+        {away && active ? (
           <WhileAway
             t={t}
             day={day}
             vacation={active}
             orders={settings.ordersWhileAway}
             emailsSent={emailsSent(active, emails)}
+            zone={settings.timeZone}
           />
-          {emailList(settings.timeZone)}
-        </>
-      ) : null}
-
-      <s-section heading={t("dates.heading")}>
-        <s-stack gap="base">
-          <s-query-container>
-            <s-grid
-              gridTemplateColumns={
-                keep
-                  ? "@container (inline-size > 560px) 1fr 1fr 1fr, 1fr"
-                  : "@container (inline-size > 560px) 1fr 1fr, 1fr"
-              }
-              gap="base"
-            >
-              {dateField("startsOn")}
-              {dateField("endsOn")}
-              {keep ? dateField("shipsOn") : null}
-            </s-grid>
-          </s-query-container>
-          <s-text color="subdued">{datesHelp()}</s-text>
-        </s-stack>
-      </s-section>
-
-      <s-section heading={t("orders.heading")}>
-        <s-choice-list
-          name="orders"
-          label={t("orders.heading")}
-          labelAccessibilityVisibility="exclusive"
-          values={[draft.orders]}
-          onChange={(event) => {
-            const [value] = event.currentTarget.values
-            if (value === "keep" || value === "pause") {
-              setDraft((current) => ({ ...current, orders: value }))
-            }
-          }}
-        >
-          <s-choice value="keep">
-            {t("orders.keep")}
-            <s-text slot="details">{t("orders.keepDetails")}</s-text>
-          </s-choice>
-          <s-choice value="pause">
-            {t("orders.pause")}
-            <s-text slot="details">{t("orders.pauseDetails")}</s-text>
-          </s-choice>
-        </s-choice-list>
-      </s-section>
-
-      <NoticeSection
-        t={t}
-        day={day}
-        settings={settings}
-        draft={draft}
-        errors={errors}
-        datesSet={datesSet}
-        busy={busy}
-        onChange={(change) => setDraft((current) => ({ ...current, ...change }))}
-        onUseAppNotice={() => void run(() => saveThemeDraws(api.query, settings, "notice", false))}
-      />
-
-      <s-section heading={t("checkout.heading")}>
-        {keep ? (
+        ) : null}
+        <s-section heading={t("dates.heading")}>
           <s-stack gap="base">
-            <s-text color="subdued">{t("checkout.keepIntro")}</s-text>
-            {datesSet && isIsoDate(draft.shipsOn) && !errors.shipsOn ? (
-              <s-table>
-                <s-table-header-row>
-                  <s-table-header listSlot="primary">{t("checkout.rateHeader")}</s-table-header>
-                  <s-table-header listSlot="inline" format="numeric">
-                    {t("checkout.priceHeader")}
-                  </s-table-header>
-                </s-table-header-row>
-                <s-table-body>
-                  {[
-                    {
-                      rate: t("checkout.rate", { rate: t("checkout.sampleGround"), date: day(draft.shipsOn) }),
-                      price: 8.4
-                    },
-                    {
-                      rate: t("checkout.rate", { rate: t("checkout.sampleUps"), date: day(draft.shipsOn) }),
-                      price: 12.15
-                    }
-                  ].map(({ rate, price }) => (
-                    <s-table-row key={rate}>
-                      <s-table-cell>{rate}</s-table-cell>
-                      <s-table-cell>{api.i18n.formatCurrency(price, { currency: settings.currencyCode })}</s-table-cell>
-                    </s-table-row>
-                  ))}
-                </s-table-body>
-              </s-table>
+            <s-query-container>
+              <s-grid gridTemplateColumns="@container (inline-size > 702px) 1fr 1fr 1fr, 1fr" gap="small">
+                {dateField("startsOn")}
+                {dateField("endsOn")}
+                {keep ? dateField("shipsOn") : null}
+              </s-grid>
+            </s-query-container>
+            <s-text color="subdued">
+              {t("dates.zone", { zone, id: settings.timeZone })} {away ? t("dates.started") : ""}
+            </s-text>
+            {datesValid ? (
+              <s-text type="strong">
+                {t(keep ? "dates.keepHelp" : "dates.pauseHelp", {
+                  back: day(back, true),
+                  ships: keep ? day(draft.shipsOn, true) : ""
+                })}
+              </s-text>
             ) : null}
-            <s-text color="subdued">{t("checkout.keepHelp")}</s-text>
+            <s-divider />
+            <s-choice-list
+              name="orders"
+              label={t("orders.heading")}
+              labelAccessibilityVisibility="exclusive"
+              values={[draft.orders]}
+              onChange={(event) => {
+                const [value] = event.currentTarget.values
+                if (value === "keep" || value === "pause") {
+                  update({ orders: value })
+                }
+              }}
+            >
+              {(["keep", "pause"] as const).map((value) => (
+                <s-choice key={value} value={value}>
+                  {t("orders." + value)}
+                  <s-text slot="details">{t("orders." + value + "Details")}</s-text>
+                </s-choice>
+              ))}
+            </s-choice-list>
           </s-stack>
-        ) : (
+        </s-section>
+        {keep && settings.deliveryDatesEnabled ? (
+          <s-banner tone="warning" heading={t("guide.deliveryDates.titleAway")}>
+            {t("guide.deliveryDates.bodyUndated")}
+            <s-button slot="secondary-actions" href={shippingUrl} target="_top">
+              {t("back.action")}
+            </s-button>
+          </s-banner>
+        ) : null}
+        <s-section heading={t("notice.heading")}>
           <s-stack gap="base">
-            <s-text color="subdued">{t("checkout.pauseIntro")}</s-text>
-            {datesSet ? <s-banner tone="critical">{t("checkout.pauseMessage", { back: day(back) })}</s-banner> : null}
+            {themeIssue ? (
+              <s-banner tone="warning" heading={t(settings.theme ? "guide.missing" : "guide.unknown")}>
+                {t("guide.verify")}
+                <s-button
+                  slot="secondary-actions"
+                  onClick={() => {
+                    const el = document.getElementById("vacation-checks")
+                    el?.focus()
+                    el?.scrollIntoView({ block: "start" })
+                  }}
+                >
+                  {t("guide.review")}
+                </s-button>
+              </s-banner>
+            ) : null}
+            <s-box maxInlineSize="180px">
+              <s-number-field
+                name="daysBefore"
+                label={t("notice.days")}
+                min={0}
+                max={30}
+                step={1}
+                value={draft.daysBefore}
+                error={errors.daysBefore ? t("errors.days") : undefined}
+                onInput={(e) => update({ daysBefore: e.currentTarget.value })}
+              />
+            </s-box>
+            {nativeNotice && !repairNotice ? (
+              <s-paragraph>{t("notice.theme")}</s-paragraph>
+            ) : (
+              <>
+                {repairNotice ? <s-paragraph>{t("notice.repair")}</s-paragraph> : null}
+                <s-query-container>
+                  <s-grid gridTemplateColumns="@container (inline-size > 460px) 1fr 1fr, 1fr" gap="base">
+                    <s-text-field
+                      name="message"
+                      label={t("notice.message")}
+                      value={draft.message}
+                      error={errors.message ? t("errors.message") : undefined}
+                      onInput={(e) => update({ message: e.currentTarget.value })}
+                    />
+                    <s-text-field
+                      name="link"
+                      label={t("notice.link")}
+                      value={draft.link}
+                      error={errors.link ? t("errors.link") : undefined}
+                      onInput={(e) => update({ link: e.currentTarget.value })}
+                    />
+                  </s-grid>
+                </s-query-container>
+                {!repairNotice &&
+                  (valid ? (
+                    <>
+                      {Number(draft.daysBefore) > 0 && !away ? (
+                        <s-stack gap="small-200">
+                          <s-text color="subdued">{t("notice.from", { date: day(startNotice) })}</s-text>
+                          <NoticePreview
+                            t={t}
+                            message={draft.message.trim()}
+                            link={draft.link.trim()}
+                            line={t(keep ? "notice.keepSoon" : "notice.pausedSoon", {
+                              start: day(draft.startsOn),
+                              end: day(draft.endsOn),
+                              ships: keep ? day(draft.shipsOn) : ""
+                            })}
+                          />
+                        </s-stack>
+                      ) : null}
+                      <s-stack gap="small-200">
+                        <s-text color="subdued">
+                          {t("notice.during", { start: day(draft.startsOn), end: day(draft.endsOn) })}
+                        </s-text>
+                        <NoticePreview
+                          t={t}
+                          message={draft.message.trim()}
+                          link={draft.link.trim()}
+                          line={t(keep ? "notice.keepAway" : "notice.pausedAway", {
+                            ships: keep ? day(draft.shipsOn) : "",
+                            back: day(back)
+                          })}
+                        />
+                      </s-stack>
+                    </>
+                  ) : (
+                    <s-text color="subdued">{t("timeline.incomplete")}</s-text>
+                  ))}
+              </>
+            )}
           </s-stack>
-        )}
-      </s-section>
-
-      {keep ? (
-        <EmailCard api={api} t={api.i18n.translate} kind="vacation">
-          <s-checkbox
-            name="email"
-            label={t("email.label")}
-            details={t("email.details")}
-            checked={draft.email}
-            onChange={(event) => {
-              const { checked: email } = event.currentTarget
-              setDraft((current) => ({ ...current, email }))
-            }}
-          />
-        </EmailCard>
-      ) : null}
-
-      <SetupGuide
-        api={api}
-        t={t}
-        day={day}
-        steps={steps}
-        settings={settings}
-        draft={draft}
-        away={away}
-        busy={busy}
-        onThemeDraws={(part, draws) => void run(() => saveThemeDraws(api.query, settings, part, draws))}
-      />
-
-      {active ? (
-        <>
-          <s-modal id={cancelModalId} ref={cancelModal} heading={t("cancel.heading")}>
-            <s-paragraph>{t("cancel.body")}</s-paragraph>
-            <s-button
-              slot="primary-action"
-              variant="primary"
-              tone="critical"
-              loading={busy}
-              onClick={() => void run(() => clearVacation(api.query, settings), "cancel.done", cancelModal.current)}
-            >
-              {t("cancel.button")}
-            </s-button>
-            <s-button slot="secondary-actions" commandFor={cancelModalId} command="--hide">
-              {t("keepVacation")}
-            </s-button>
-          </s-modal>
-          <s-modal id={endModalId} ref={endModal} heading={t("end.heading")}>
-            <s-paragraph>{t(active.orders === "pause" ? "end.pauseBody" : "end.keepBody")}</s-paragraph>
-            <s-button
-              slot="primary-action"
-              variant="primary"
-              tone="critical"
-              loading={busy}
-              onClick={() =>
-                void run(
-                  async () => {
-                    const ended = endedToday(active, settings.today)
-                    await (ended ? saveVacation(api.query, settings, ended) : clearVacation(api.query, settings))
-                  },
-                  "end.done",
-                  endModal.current
-                )
-              }
-            >
-              {t("end.button")}
-            </s-button>
-            <s-button slot="secondary-actions" commandFor={endModalId} command="--hide">
-              {t("keepVacation")}
-            </s-button>
-          </s-modal>
-        </>
+        </s-section>
+        <s-section heading={t("checkout.heading")}>
+          <s-stack gap="base">
+            {keep ? (
+              <>
+                {checkout(
+                  "shipping",
+                  datesValid ? t("checkout.ships", { date: day(draft.shipsOn) }) : t("empty.action")
+                )}
+                {checkout("local", datesValid ? t("checkout.from", { date: day(draft.shipsOn) }) : t("empty.action"))}
+                {checkout("pickup", t("checkout.setting"))}
+                <s-text color="subdued">{t("checkout.keepHelp")}</s-text>
+              </>
+            ) : (
+              <>
+                <s-text color="subdued">{t("checkout.pauseIntro")}</s-text>
+                {datesValid ? (
+                  <s-banner tone="critical">{t("checkout.pauseMessage", { back: day(back) })}</s-banner>
+                ) : null}
+              </>
+            )}
+          </s-stack>
+        </s-section>
+        {keep ? (
+          <EmailCard api={api} t={api.i18n.translate} kind="vacation">
+            <s-checkbox
+              name="email"
+              label={t("email.label")}
+              details={t("email.details")}
+              checked={draft.email}
+              onChange={(e) => update({ email: e.currentTarget.checked })}
+            />
+            {dirty || !active ? <s-text color="subdued">{t("email.sample")}</s-text> : null}
+          </EmailCard>
+        ) : null}
+        {emailList}
+      </div>
+      <s-stack slot="aside" gap="base">
+        <s-box background="base" padding="base" borderRadius="large" border="base">
+          <s-stack gap="base">
+            <s-heading>{t(dirty ? "timeline.draft" : "timeline.heading")}</s-heading>
+            <s-stack gap="base">
+              {timelineValid ? (
+                <>
+                  {timeline("notice", day(startNotice, true))}
+                  {timeline("start", day(draft.startsOn, true))}
+                  {timeline(keep ? "back" : "reopen", day(back, true))}
+                  {keep ? timeline("ship", day(draft.shipsOn, true)) : null}
+                </>
+              ) : (
+                <s-text color="subdued">{t("timeline.incomplete")}</s-text>
+              )}
+              <s-divider />
+              <s-text color="subdued">{t(keep ? "timeline.rate" : "timeline.cart")}</s-text>
+            </s-stack>
+          </s-stack>
+        </s-box>
+        <div id="vacation-checks" tabIndex={-1} style={{ scrollMarginTop: "72px" }}>
+          <s-box background="base" padding="base" borderRadius="large" border="base">
+            <s-stack gap="base">
+              <s-heading>{t("guide.heading")}</s-heading>
+              <s-stack gap="base">
+                <s-text color="subdued">{themeLoading ? t("guide.loading") : themeName}</s-text>
+                {(["notice", "shipDate", "cart"] as const).map((part) => {
+                  const custom = themeDraws(settings, settings.theme, part)
+                  const notice = part === "notice"
+                  const missingTemplate = notice ? undefined : settings.theme?.missing[part][0]
+                  const placed = notice && settings.theme?.placed.length ? settings.theme.placed : []
+                  const present = steps.find((step) => step.step === part)?.done === true
+                  const info = themeCheck(custom, themeLoading, !!settings.theme, present)
+                  return (
+                    <s-stack key={part} gap="small-200">
+                      <s-grid gridTemplateColumns="16px minmax(0, 1fr)" gap="small" alignItems="center">
+                        <s-icon type={info.icon} size="small" tone={info.tone} />
+                        <s-text type="strong">{t("guide." + part + ".label")}</s-text>
+                      </s-grid>
+                      <s-text color="subdued">{t(info.label)}</s-text>
+                      {notice && settings.theme?.embed ? <s-text color="subdued">{t("guide.embed")}</s-text> : null}
+                      {placed.length ? (
+                        <s-text color="subdued">
+                          {t(settings.theme?.embed ? "guide.placed" : "guide.limited", {
+                            places: placed.slice(0, 3).join(", ") + (placed.length > 3 ? "…" : "")
+                          })}
+                        </s-text>
+                      ) : null}
+                      {missingTemplate && !custom ? (
+                        <s-text color="subdued">{t("guide.template", { template: missingTemplate })}</s-text>
+                      ) : null}
+                      {!custom && settings.theme && (!present || (notice && !settings.theme.embed)) && !themeLoading ? (
+                        <s-link
+                          href={notice ? noticeEditorUrl(api.appId) : placementUrl(api.appId, missingTemplate ?? part)}
+                          target="_top"
+                        >
+                          {t("guide." + part + ".action")}
+                        </s-link>
+                      ) : null}
+                      {notice && settings.theme && !custom && !placed.length && !themeLoading ? (
+                        <s-link href={placementUrl(api.appId, "index", settings.theme)} target="_top">
+                          {t(settings.theme.header ? "guide.addNotice" : "guide.addHomeNotice")}
+                        </s-link>
+                      ) : null}
+                      {custom || (!present && settings.theme && !themeLoading) ? (
+                        <s-stack direction="inline">
+                          <s-button
+                            variant="tertiary"
+                            disabled={disabled || themeLoading}
+                            onClick={() => void changeSource(part)}
+                          >
+                            {t("guide." + part + (custom ? ".useApp" : ".theme"))}
+                          </s-button>
+                        </s-stack>
+                      ) : null}
+                    </s-stack>
+                  )
+                })}
+                <s-divider />
+                <s-grid gridTemplateColumns="16px minmax(0, 1fr)" alignItems="center" gap="small">
+                  <s-icon
+                    type={checkoutEnabled ? "check-circle" : "alert-circle"}
+                    tone={checkoutEnabled ? "success" : "warning"}
+                    size="small"
+                  />
+                  <s-text>
+                    {t(keep ? "guide.shipDates" : "guide.rule")}{" "}
+                    {t(checkoutEnabled ? "guide.enabled" : "guide.disabled")}
+                  </s-text>
+                </s-grid>
+                {keep ? (
+                  <>
+                    <s-text color="subdued">{t("guide.pickup")}</s-text>
+                    <s-link href={shippingUrl} target="_top">
+                      {t("back.action")}
+                    </s-link>
+                  </>
+                ) : null}
+                <s-stack direction="inline">
+                  <s-button disabled={busy || themeLoading} loading={checking} onClick={() => void checkStore()}>
+                    {t("guide.refresh")}
+                  </s-button>
+                </s-stack>
+              </s-stack>
+            </s-stack>
+          </s-box>
+        </div>
+      </s-stack>
+      {dialog && words ? (
+        <s-modal ref={modal} heading={t(words + ".heading")} onAfterHide={() => setDialog(undefined)}>
+          <s-paragraph>
+            {dialog === "save"
+              ? t(pauseNow ? "confirm.now" : "confirm.body", {
+                  start: day(draft.startsOn, true),
+                  back: day(back, true),
+                  zone
+                })
+              : t(dialog === "end" ? endCopy : "cancel.body")}
+          </s-paragraph>
+          <s-button
+            slot="primary-action"
+            variant="primary"
+            tone="critical"
+            loading={busy}
+            onClick={() => void apply(dialog, true)}
+          >
+            {t(dialog === "save" && pauseNow ? "confirm.immediate" : words + ".button")}
+          </s-button>
+          <s-button slot="secondary-actions" disabled={busy} onClick={() => modal.current?.hideOverlay()}>
+            {t(dialog === "save" ? "confirm.edit" : "keepVacation")}
+          </s-button>
+        </s-modal>
       ) : null}
     </s-page>
   )
 }
-
 type Day = (iso: string) => string
 
 /** What's happened since the store left: orders placed, emails sent, and the day it's back. */
@@ -578,9 +879,11 @@ function WhileAway({
   day,
   vacation,
   orders,
-  emailsSent
+  emailsSent,
+  zone
 }: {
   t: Translate
+  zone: string
   day: Day
   vacation: Vacation
   orders: number | null
@@ -593,7 +896,7 @@ function WhileAway({
         <s-stack gap="base">
           <s-paragraph>{t("away.paused", { back })}</s-paragraph>
           <s-stack direction="inline">
-            <s-button href={ordersUrl} target="_top">
+            <s-button href={ordersUrl(vacation, zone)} target="_top">
               {t("away.viewOrders")}
             </s-button>
           </s-stack>
@@ -613,7 +916,7 @@ function WhileAway({
             <s-stack gap="small-200">
               <s-text color="subdued">{t("away.orders")}</s-text>
               <s-heading>{String(orders)}</s-heading>
-              <s-link href={ordersUrl} target="_top">
+              <s-link href={ordersUrl(vacation, zone)} target="_top">
                 {t("away.viewOrders")}
               </s-link>
             </s-stack>
@@ -639,7 +942,6 @@ function WhileAway({
  * leaving.
  */
 function LastVacation(props: {
-  api: AdminApi
   t: Translate
   day: Day
   settings: Loaded
@@ -648,20 +950,17 @@ function LastVacation(props: {
   emailList: ComponentChildren
   onPlan(): void
 }) {
-  const { api, t, day, settings, vacation, emailsSent, emailList, onPlan } = props
+  const { t, day, settings, vacation, emailsSent, emailList, onPlan } = props
+  const zone = settings.timeZone
   const orders = settings.ordersWhileAway
-  function outcome() {
-    if (orders === null) {
-      return emailsSent === null ? "" : t("last.emailed", { count: emailsSent })
-    }
-    return emailsSent === null
-      ? api.i18n.translate("vacation.last.orders", { count: orders })
-      : t("last.ordersEmailed", { count: orders, emailed: emailsSent })
-  }
-  const summary = [t("last.dates", { start: day(vacation.startsOn), end: day(vacation.endsOn) }), outcome()]
+  const summary = [
+    t("last.dates", { start: day(vacation.startsOn), end: day(vacation.endsOn) }),
+    orders === null ? "" : t("last.orders", { count: orders }),
+    emailsSent === null ? "" : t("last.emailed", { count: emailsSent })
+  ]
   return (
     <s-stack gap="base">
-      {vacation.orders === "keep" && !settings.deliveryDatesEnabled ? (
+      {vacation.orders === "keep" ? (
         <s-banner tone="info" heading={t("back.heading")}>
           {t("back.body", { end: day(vacation.endsOn) })}
           <s-button slot="secondary-actions" href={shippingUrl} target="_top">
@@ -677,7 +976,7 @@ function LastVacation(props: {
               {t("last.plan")}
             </s-button>
             {orders ? (
-              <s-button href={ordersUrl} target="_top">
+              <s-button href={ordersUrl(vacation, zone)} target="_top">
                 {t("last.viewOrders")}
               </s-button>
             ) : null}
@@ -686,116 +985,6 @@ function LastVacation(props: {
       </s-section>
       {emailList}
     </s-stack>
-  )
-}
-
-/** The storefront notice's settings, with how it looks before and during the vacation. */
-function NoticeSection(props: {
-  t: Translate
-  day: Day
-  settings: Loaded
-  draft: Draft
-  errors: DraftErrors
-  datesSet: boolean
-  busy: boolean
-  onChange(change: Partial<Draft>): void
-  onUseAppNotice(): void
-}) {
-  const { t, day, settings, draft, errors, datesSet, busy, onChange, onUseAppNotice } = props
-  const { theme } = settings
-  const themeNotice = settings.themeDraws.notice
-  const keep = draft.orders === "keep"
-  const days = Number(draft.daysBefore)
-  const values = {
-    start: datesSet ? day(draft.startsOn) : "",
-    end: datesSet ? day(draft.endsOn) : "",
-    ships: isIsoDate(draft.shipsOn) ? day(draft.shipsOn) : "",
-    back: datesSet ? day(addDays(draft.endsOn, 1)) : ""
-  }
-  const previews =
-    datesSet && !errors.daysBefore
-      ? [
-          {
-            label: t("notice.from", { date: day(addDays(draft.startsOn, -days)) }),
-            line: t(keep ? "notice.keepSoon" : "notice.pausedSoon", values)
-          },
-          { label: t("notice.during", values), line: t(keep ? "notice.keepAway" : "notice.pausedAway", values) }
-        ]
-      : []
-
-  /** Whether the live theme shows the notice, or that the store's theme draws its own. */
-  function status() {
-    if (themeNotice) {
-      return (
-        <s-stack gap="small-200">
-          <s-paragraph>{t("notice.theme")}</s-paragraph>
-          <s-stack direction="inline">
-            <s-button variant="tertiary" loading={busy} onClick={onUseAppNotice}>
-              {t("notice.useApp")}
-            </s-button>
-          </s-stack>
-        </s-stack>
-      )
-    }
-    if (!theme) {
-      return null
-    }
-    return (
-      <s-stack direction="inline" gap="small-200" alignItems="center">
-        <s-icon type={theme.notice ? "check-circle" : "alert-circle"} tone={theme.notice ? "success" : "warning"} />
-        <s-text>{t(theme.notice ? "notice.on" : "notice.off", { theme: theme.name })}</s-text>
-      </s-stack>
-    )
-  }
-
-  return (
-    <s-section heading={t("notice.heading")}>
-      <s-stack gap="base">
-        {status()}
-        {themeNotice
-          ? null
-          : previews.map(({ label, line }) => (
-              <s-stack key={label} gap="small-200">
-                <s-text color="subdued">{label}</s-text>
-                <NoticePreview t={t} message={draft.message} line={line} link={draft.link} />
-              </s-stack>
-            ))}
-        {themeNotice ? null : (
-          <s-query-container>
-            <s-grid gridTemplateColumns="@container (inline-size > 480px) 1fr 1fr, 1fr" gap="base">
-              <s-text-field
-                name="message"
-                label={t("notice.message")}
-                details={t("notice.messageHelp")}
-                value={draft.message}
-                onInput={(event) => onChange({ message: event.currentTarget.value })}
-              />
-              <s-text-field
-                name="link"
-                label={t("notice.link")}
-                details={t("notice.linkHelp")}
-                value={draft.link}
-                onInput={(event) => onChange({ link: event.currentTarget.value })}
-              />
-            </s-grid>
-          </s-query-container>
-        )}
-        <s-box maxInlineSize="320px">
-          <s-number-field
-            name="daysBefore"
-            label={t("notice.days")}
-            suffix={t("notice.daysSuffix")}
-            details={t(themeNotice ? "notice.daysHelpTheme" : "notice.daysHelp")}
-            min={0}
-            max={30}
-            step={1}
-            value={draft.daysBefore}
-            error={errors.daysBefore ? t("errors.days") : undefined}
-            onInput={(event) => onChange({ daysBefore: event.currentTarget.value })}
-          />
-        </s-box>
-      </s-stack>
-    </s-section>
   )
 }
 
@@ -818,10 +1007,10 @@ function NoticePreview({ t, message, line, link }: { t: Translate; message: stri
         <span style={{ fontWeight: 650, letterSpacing: "0.06em", textTransform: "uppercase", marginInlineEnd: "8px" }}>
           {message}
         </span>
-      ) : null}
-      <span>{line}</span>
+      ) : null}{" "}
+      <span>{line}</span>{" "}
       {link ? (
-        <span style={{ fontWeight: 650, marginInlineStart: "8px", textDecoration: "underline" }}>
+        <span style={{ fontWeight: 650, marginInlineStart: "6px", whiteSpace: "nowrap", textDecoration: "underline" }}>
           {t("notice.learnMore")}
         </span>
       ) : null}
@@ -829,133 +1018,27 @@ function NoticePreview({ t, message, line, link }: { t: Translate; message: stri
   )
 }
 
-/** The steps staff take outside the app before they leave, each checked against the store as it is. */
-function SetupGuide(props: {
-  api: AdminApi
-  t: Translate
-  day: Day
-  steps: { step: SetupStep; done: boolean }[]
-  settings: Loaded
-  draft: Draft
-  /** Whether the vacation is under way. */
-  away: boolean
-  busy: boolean
-  /** Saves whether the theme draws a part itself. */
-  onThemeDraws(part: ThemePart, draws: boolean): void
-}) {
-  const { api, t, day, steps, settings, draft, away, busy, onThemeDraws } = props
-  const done = steps.filter((step) => step.done).length
-  const next = steps.find((step) => !step.done)?.step
-  const dates = isIsoDate(draft.startsOn) && isIsoDate(draft.endsOn)
-  const values = {
-    start: dates ? day(draft.startsOn) : "",
-    back: dates ? day(addDays(draft.endsOn, 1)) : "",
-    theme: settings.theme?.name ?? ""
+function vacationBadge(active: Vacation | null, away: boolean) {
+  if (!active) {
+    return { tone: "neutral", label: "badge.draft" } as const
   }
-
-  /**
-   * A step's title. The Ship date step says so when the theme draws its own. Delivery dates are due by the first day
-   * away, which a vacation under way has passed.
-   */
-  function title(step: SetupStep) {
-    if (step === "shipDate" && settings.themeDraws.shipDate) {
-      return "guide.shipDate.themeTitle"
-    }
-    if (step !== "deliveryDates") {
-      return `guide.${step}.title`
-    }
-    if (away) {
-      return "guide.deliveryDates.titleAway"
-    }
-    return dates ? "guide.deliveryDates.title" : "guide.deliveryDates.titleUndated"
+  if (!away) {
+    return { tone: "info", label: "badge.scheduled" } as const
   }
+  return active.orders === "pause"
+    ? ({ tone: "warning", label: "badge.paused" } as const)
+    : ({ tone: "success", label: "badge.away" } as const)
+}
 
-  function body(step: SetupStep) {
-    switch (step) {
-      case "dates":
-        return null
-      case "notice":
-        return (
-          <>
-            <s-text color="subdued">{t("guide.notice.body")}</s-text>
-            <s-stack direction="inline" gap="small" alignItems="center">
-              <s-button variant="primary" href={noticeEditorUrl(api.appId)} target="_top">
-                {t("guide.notice.action")}
-              </s-button>
-              <s-button variant="tertiary" loading={busy} onClick={() => onThemeDraws("notice", true)}>
-                {t("guide.notice.theme")}
-              </s-button>
-            </s-stack>
-          </>
-        )
-      case "shipDate":
-        return (
-          <>
-            <s-text color="subdued">{t("guide.shipDate.body")}</s-text>
-            <s-stack direction="inline" gap="small" alignItems="center">
-              <s-button variant="primary" href={shipDateEditorUrl(api.appId)} target="_top">
-                {t("guide.shipDate.action")}
-              </s-button>
-              <s-button variant="tertiary" loading={busy} onClick={() => onThemeDraws("shipDate", true)}>
-                {t("guide.shipDate.theme")}
-              </s-button>
-            </s-stack>
-          </>
-        )
-      case "deliveryDates":
-        return (
-          <>
-            <s-text color="subdued">
-              {t(dates ? "guide.deliveryDates.body" : "guide.deliveryDates.bodyUndated", values)}
-            </s-text>
-            <s-stack direction="inline">
-              <s-button variant="primary" href={shippingUrl} target="_top">
-                {t("guide.deliveryDates.action")}
-              </s-button>
-            </s-stack>
-          </>
-        )
-    }
+function themeCheck(custom: boolean, loading: boolean, available: boolean, present: boolean) {
+  const info = { icon: "info", tone: "info" } as const
+  if (custom) {
+    return { ...info, label: "guide.manual" }
   }
-
-  return (
-    <s-section slot="aside" heading={t("guide.heading")}>
-      <s-stack gap="base">
-        <s-stack gap="small-200">
-          <s-text color="subdued">{t("guide.progress", { done, total: steps.length })}</s-text>
-          <s-progress value={done} max={steps.length} accessibilityLabel={t("guide.heading")} />
-        </s-stack>
-        <s-stack gap="small">
-          {steps.map(({ step, done: complete }) => (
-            <s-box
-              key={step}
-              padding="small"
-              borderRadius="base"
-              background={step === next ? "subdued" : "transparent"}
-            >
-              <s-grid gridTemplateColumns="auto 1fr" gap="small" alignItems="start">
-                <s-icon type={complete ? "check-circle-filled" : "circle"} />
-                <s-stack gap="small">
-                  <s-text type={step === next ? "strong" : undefined} color={complete ? "subdued" : undefined}>
-                    {t(title(step), values)}
-                    <s-text accessibilityVisibility="exclusive">
-                      {` ${t(complete ? "guide.done" : "guide.notDone")}`}
-                    </s-text>
-                  </s-text>
-                  {step === next ? body(step) : null}
-                  {step === "shipDate" && settings.themeDraws.shipDate ? (
-                    <s-stack direction="inline">
-                      <s-button variant="tertiary" loading={busy} onClick={() => onThemeDraws("shipDate", false)}>
-                        {t("guide.shipDate.useApp")}
-                      </s-button>
-                    </s-stack>
-                  ) : null}
-                </s-stack>
-              </s-grid>
-            </s-box>
-          ))}
-        </s-stack>
-      </s-stack>
-    </s-section>
-  )
+  if (loading || !available) {
+    return { ...info, label: loading ? "guide.loading" : "guide.unknown" }
+  }
+  return present
+    ? ({ icon: "check-circle", tone: "success", label: "guide.on" } as const)
+    : ({ icon: "alert-circle", tone: "warning", label: "guide.off" } as const)
 }

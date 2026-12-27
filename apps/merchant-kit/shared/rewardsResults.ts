@@ -26,10 +26,10 @@ export type RewardCost = { amount: number } | { unknown: UnknownCostReason }
 export const freeShippingReward = "free-shipping"
 
 /** The line property that names a product gift's tier, which the storefront sets and checkout reads. */
-export const rewardProperty = "_reward"
+export const rewardProperty = "_mk_rewards"
 
 /** The HTML mark the Worker adds to the page it serves a shop that has had a rewarded order. */
-export const rewardedOrdersMeta = "merchant-kit-rewarded-orders"
+export const rewardedOrdersMeta = "rewards-has-orders"
 
 /** An amount to the cent. */
 export const cents = (amount: number) => Math.round(amount * 100) / 100
@@ -75,13 +75,16 @@ export function orderGiftRewards(
       cost
     })
     const isGift = (line: ResultLine) =>
-      tier.gifts.some((gift) => gift.type === "product" && gift.variantId === line.variantId)
-    const line = lines.find((each) => each.free && each.reward === tier.id && isGift(each))
+      tier.gifts.some(
+        (gift) =>
+          gift.type === "product" && gift.variantId === line.variantId && line.reward === `${tier.id}:${gift.id}`
+      )
+    const line = lines.find((each) => each.free && isGift(each))
     if (line) {
       return [reward(giftCost(line.unitCost))]
     }
-    const name = chosen.get(giftAttribute(tier.minimum, currencies.store))
-    const custom = tier.gifts.find((gift) => gift.type === "custom" && gift.name === name)
+    const name = chosen.get(giftAttribute(tier.id))
+    const custom = tier.gifts.find((gift) => gift.type === "custom" && gift.id === name)
     return custom?.type === "custom" ? [reward(giftCost(custom.cost))] : []
   })
 }
