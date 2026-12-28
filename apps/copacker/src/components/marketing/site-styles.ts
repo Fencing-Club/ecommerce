@@ -57,9 +57,9 @@ export const field =
 export const select =
   "appearance-none bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2216%22%20height=%2216%22%20fill=%22none%22%20stroke=%22%2317181a%22%20stroke-width=%221.8%22%3E%3Cpath%20d=%22m3%206%205%205%205-5%22/%3E%3C/svg%3E')] bg-[position:right_16px_center] bg-no-repeat pe-11 rtl:bg-[position:left_16px_center]"
 
-// Rises into place as the page loads, after its animation delay.
+// Slides up into place as the page loads. It's solid from the first frame, so the first view is complete right away.
 export const arrive =
-  "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-[22px] motion-safe:duration-900 motion-safe:ease-(--out) motion-safe:fill-mode-both"
+  "motion-safe:animate-in motion-safe:slide-in-from-bottom-[22px] motion-safe:duration-900 motion-safe:ease-(--out) motion-safe:fill-mode-both"
 
 // The maintenance page's dark stage, its orange lit from above, and how its words come in.
 export const stage = "dark bg-(--ink) text-foreground [color-scheme:dark]"

@@ -4,12 +4,12 @@ import { Headline } from "./headline"
 import { arrive, card } from "./site-styles"
 import { useDir } from "./use-dir"
 
-// How the hero's cards sit over the picture, and when each comes in.
+// How the hero's cards sit over the picture. They slide in together: a solid card that waited its turn would jump.
 const place = {
   order: "col-start-1 row-span-2 row-start-1 max-[861px]:row-auto",
-  trip: "col-start-1 max-w-[344px] [animation-delay:.75s] max-[861px]:max-w-none",
-  papers: "col-start-1 max-w-[390px] [animation-delay:.75s] max-[861px]:max-w-none",
-  date: "col-start-2 row-start-1 justify-self-end px-[18px] py-3.5 whitespace-nowrap [animation-delay:1.5s] max-[1181px]:p-3.5 max-[861px]:absolute max-[861px]:px-[18px] max-[861px]:py-3.5 max-[861px]:bottom-3.5 max-[861px]:left-3.5 max-[861px]:[grid-area:auto]"
+  trip: "col-start-1 max-w-[344px] max-[861px]:max-w-none",
+  papers: "col-start-1 max-w-[390px] max-[861px]:max-w-none",
+  date: "col-start-2 row-start-1 justify-self-end px-[18px] py-3.5 whitespace-nowrap max-[1181px]:p-3.5 max-[861px]:absolute max-[861px]:px-[18px] max-[861px]:py-3.5 max-[861px]:bottom-3.5 max-[861px]:left-3.5 max-[861px]:[grid-area:auto]"
 }
 
 // One of the cards over the hero's picture (HeroStage).
@@ -23,7 +23,6 @@ export function HeroCard({ spot, children }: { spot: keyof typeof place; childre
         card,
         arrive,
         "self-start shadow-[0_1px_2px_rgb(60_14_0/0.2),0_24px_44px_-18px_rgb(60_14_0/0.55)]",
-        spot === "order" && "[animation-delay:.15s]",
         place[spot]
       )}
     >
