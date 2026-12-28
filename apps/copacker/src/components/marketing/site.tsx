@@ -19,7 +19,14 @@ export function Site({ page = "other", children }: { page?: SitePage; children: 
     setCookieSettings(false)
   }
   return (
-    <div className={cn(frame, "relative min-h-svh overflow-x-clip")}>
+    <div
+      className={cn(
+        frame,
+        "relative min-h-svh overflow-x-clip",
+        // Without a footer to scroll past, the cookie banner would sit on the form's Send button on a phone.
+        page === "contact" && "max-[861px]:has-[[aria-labelledby=cookie-banner-title]]:pb-64"
+      )}
+    >
       <CookieBanner page={page} reopened={cookieSettings} onClose={closeCookies} />
       <Nav page={page} />
       {children}
