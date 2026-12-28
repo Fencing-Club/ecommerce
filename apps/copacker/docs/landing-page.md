@@ -84,6 +84,8 @@ Their parts live in `src/components/marketing/`:
   The first view has to be drawn by then, so keep what's slow for a graphics card out of it: masks, and photos rounded
   with CSS. `stage-phone.webp` has its fade in the file, `ridge.webp` its rounded corners, and the headline's mask waits
   for the first turn.
+- The hero's cards slide in together and are solid from the first frame. A card that fades in, or comes in later, leaves
+  the first view unfinished for as long as it takes.
 - Work the first view doesn't need waits until the page has loaded and is idle (`use-page-idle.ts`). The contact form's
   schema uses Zod Mini.
 - Animations move only transform and opacity where they can, so the compositor runs them off the main thread.

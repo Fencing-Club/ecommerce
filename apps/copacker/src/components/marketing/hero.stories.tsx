@@ -45,6 +45,22 @@ export const Default = meta.story({
   }
 })
 
+// The cards slide in, solid from the first frame. With reduced motion they're simply in place.
+export const CardsSlideIn = meta.story({
+  play: async ({ canvas }) => {
+    const cards = [canvas.getByText("PO-1048"), canvas.getByText("Pickup").parentElement!]
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches
+    for (const card of cards) {
+      // Test runs end every animation at once, so this reads the frame it starts from.
+      const starts = card.getAnimations().map((slide) => (slide.effect as KeyframeEffect).getKeyframes()[0])
+      await expect(starts).toHaveLength(still ? 0 : 1)
+      for (const start of starts) {
+        await expect(start).toMatchObject({ opacity: "1", transform: expect.stringContaining("22px") })
+      }
+    }
+  }
+})
+
 // The picture keeps its cartons on the right in a language read from the right, and the cards' words turn.
 export const RightToLeft = meta.story({
   globals: { locale: "ur" },
