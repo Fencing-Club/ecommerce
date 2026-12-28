@@ -27,7 +27,7 @@ Their parts live in `src/components/marketing/`:
 | `footer.tsx`, `footer-name.tsx`, `footer-letters.ts`, `letter-physics.ts` | The links, above Copacker's name in solid letters to throw about and pack into a carton. |
 | `contact.tsx`, `contact-form.tsx`, `contact-label.tsx` | The contact page, its form, which posts to `/api/contact`, and the carton label that fills in with it. |
 | `film.tsx`, `film-dialog.tsx` | The button that plays the ad, and its dialog, loaded once the page is idle or on the first click. |
-| `cookie-banner.tsx` | Asks before Google Analytics sets cookies. "Cookie settings" in the footer opens it again. |
+| `cookie-banner.tsx` | Asks before Google Analytics sets cookies. "Cookie settings" in the footer opens it again. On a legal page it takes the other corner, clear of the contents. |
 | `legal.tsx`, `unsubscribe.tsx` | The privacy policy's and terms' document, and the unsubscribe page. |
 | `demo.ts`, `prep-files.ts`, `parts.tsx`, `packed.ts` | The sample order every section follows, its files, the small pieces the sections share and the logo. |
 

@@ -82,7 +82,7 @@ export function Legal({
     timeZone: "UTC"
   })
   return (
-    <Site>
+    <Site page="legal">
       <main
         id="main-content"
         className="mx-auto max-w-6xl px-6 pt-32 pb-28 sm:pt-42 sm:pb-36 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-20"

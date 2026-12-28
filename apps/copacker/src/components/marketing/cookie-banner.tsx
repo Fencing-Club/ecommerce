@@ -34,7 +34,11 @@ export function CookieBanner({ page, reopened, onClose }: { page: SitePage; reop
       ref={banner}
       aria-labelledby="cookie-banner-title"
       tabIndex={-1}
-      className="fixed start-6 bottom-6 z-40 w-[420px] overflow-hidden rounded-2xl border border-[#d3d8db] bg-white shadow-[0_18px_44px_-10px_rgb(23_24_26/0.3)] outline-none max-[861px]:inset-x-3 max-[861px]:bottom-3 max-[861px]:w-auto"
+      className={cn(
+        "fixed start-6 bottom-6 z-40 w-[420px] overflow-hidden rounded-2xl border border-[#d3d8db] bg-white shadow-[0_18px_44px_-10px_rgb(23_24_26/0.3)] outline-none max-[861px]:inset-x-3 max-[861px]:bottom-3 max-[861px]:w-auto",
+        // The contents of a legal page stay in that corner, where the banner would cover their last links.
+        page === "legal" && "lg:start-auto lg:end-6"
+      )}
     >
       <div className="px-5 pt-5 pb-4">
         <h2

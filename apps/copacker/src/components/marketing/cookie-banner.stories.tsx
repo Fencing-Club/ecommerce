@@ -31,6 +31,17 @@ export const Reopened = meta.story({
   }
 })
 
+// A legal page keeps its contents in the usual corner, so there the banner takes the other one.
+export const OnALegalPage = meta.story({
+  args: { page: "legal" },
+  play: async ({ canvas }) => {
+    const banner = canvas.getByRole("region", { name: "Can we use analytics cookies?" }).getBoundingClientRect()
+    if (matchMedia("(width >= 64rem)").matches) {
+      await expect(banner.left).toBeGreaterThan(document.documentElement.clientWidth - banner.right)
+    }
+  }
+})
+
 // Away from the live site nothing is counted, so it doesn't ask on its own.
 export const NothingCounted = meta.story({
   args: { reopened: false },
