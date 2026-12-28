@@ -55,6 +55,8 @@ export default defineConfig(({ mode }) => ({
       }
     },
     ssr: {
+      // A new copy of the Worker reads the whole server file before its first answer. Its source map keeps errors readable.
+      build: { minify: "oxc" },
       optimizeDeps: {
         include: ["react", "react-dom", "react-dom/server", "react/jsx-runtime", "react/jsx-dev-runtime"]
       }
