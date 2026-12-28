@@ -169,7 +169,6 @@ export function playTalk(
   }
   const watch = new ResizeObserver(draw)
   watch.observe(stage)
-  draw()
   motion.signal.addEventListener("abort", () => {
     watch.disconnect()
     for (const left of stage.querySelectorAll(".talk-packet")) {

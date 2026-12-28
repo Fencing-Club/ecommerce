@@ -150,7 +150,12 @@ export function playSplit(
   const motion = createMotion(stage, play)
   const watch = new ResizeObserver(draw)
   watch.observe(stage)
-  void document.fonts.ready.then(draw)
+  void document.fonts.ready.then(() => {
+    // Measuring a picture the browser isn't drawing yet would have it laid out now. It's drawn as it comes near.
+    if (stage.checkVisibility({ contentVisibilityAuto: true })) {
+      draw()
+    }
+  })
   narrow.addEventListener(
     "change",
     () => {

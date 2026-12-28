@@ -19,10 +19,10 @@ export function Item({ className }: { className?: string }) {
       <img
         src="/marketing/ridge.webp"
         width={328}
-        height={400}
+        height={385}
         alt=""
         loading="lazy"
-        className="h-[54px] w-[46px] flex-none rounded-[9px] object-cover max-[351px]:h-[46px] max-[351px]:w-[38px]"
+        className="h-[54px] w-[46px] flex-none max-[351px]:h-[46px] max-[351px]:w-[38px]"
       />
       <span>
         <span className="block text-[18px] font-medium tracking-[-0.02em] max-[861px]:whitespace-nowrap max-[351px]:text-base">

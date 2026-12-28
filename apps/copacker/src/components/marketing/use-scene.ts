@@ -64,7 +64,8 @@ export function useScene<Scene extends { dispose: () => void }>(
       },
       { rootMargin: margin }
     )
-    const settled = () => near.observe(canvas)
+    // A part of the page the browser isn't drawing yet (Below, in ./parts) hides what's in it from the observer.
+    const settled = () => near.observe(canvas.closest("[data-below]") ?? canvas)
     if (document.readyState === "complete") {
       settled()
     } else {

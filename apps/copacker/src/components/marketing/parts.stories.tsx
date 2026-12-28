@@ -1,7 +1,7 @@
-import { expect, fn, userEvent } from "storybook/test"
+import { expect, fn, userEvent, waitFor } from "storybook/test"
 import preview from "#.storybook/preview"
 import { cn } from "@/lib/utils"
-import { Facts, HoldButton, Ticks } from "./parts"
+import { Below, Facts, HoldButton, Ticks } from "./parts"
 import { frame } from "./site-styles"
 
 // Small pieces the pages share.
@@ -67,5 +67,24 @@ export const Pause = meta.story({
     await expect(canvas.getByRole("button", { name: "Play the animation" })).toBeVisible()
     await userEvent.click(canvas.getByRole("button", { name: "Pause the animation" }))
     await expect(toggled).toHaveBeenCalledOnce()
+  }
+})
+
+// A part of the page far below the screen is there to find and read, but isn't drawn until the reader gets near it.
+export const BelowTheFirstView = meta.story({
+  render: () => (
+    <>
+      <div className="h-[600vh]" />
+      <Below tall={[400, 300]}>
+        <p>Read further down</p>
+      </Below>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const part = canvas.getByText("Read further down")
+    const drawn = () => part.checkVisibility({ contentVisibilityAuto: true })
+    await waitFor(() => expect(drawn()).toBe(false))
+    part.scrollIntoView()
+    await waitFor(() => expect(drawn()).toBe(true))
   }
 })
