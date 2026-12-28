@@ -27,8 +27,9 @@ Every request other than GET or HEAD must come from the app: the browser's `Sec-
 cross-site on purpose and skip it; they check their own signatures or tokens.
 
 A route's handlers live in `server/http`, one module per path, exporting a function per HTTP method that takes the
-request and `{ params }`. Its file in `src/routes` is only `server: { handlers: apiHandlers(handlers) }`, which serves
-each exported method through `httpResponse` in `server/http-response.ts`. A response is `private, no-store` unless the
+request and `{ params }`. Its file in `src/routes` is only
+`server: { handlers: apiHandlers(["GET"], () => import("@/server/http/...")) }`, which names the methods the module
+exports and serves each through `httpResponse` in `server/http-response.ts`. A response is `private, no-store` unless the
 route set its own `Cache-Control` (product photos are immutable), and always `nosniff`. Failures a route throws are
 answered there too, with `{ error }` in the person's language: an `AccessError` is 403, a missing record 404, a
 `StatusError` its own status, and request input that doesn't parse or a refusal with a message for the person (a

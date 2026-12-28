@@ -1,6 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks"
-import { S3Client, DeleteObjectCommand, GetObjectCommand, PutObjectCommand, NoSuchKey } from "@aws-sdk/client-s3"
-import { PDFDocument, PDFDict, PDFName } from "pdf-lib"
+import type { S3Client } from "@aws-sdk/client-s3"
 import { LocalizedError } from "@/i18n/errors"
 
 export type StoredFile = { body: ReadableStream<Uint8Array>; size?: number; contentType?: string }
@@ -63,26 +62,31 @@ function s3FileStorage(): FileStorage {
   if (!S3_ENDPOINT || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY || !S3_BUCKET) {
     throw new Error("Document storage is not configured")
   }
-  const connect = () =>
-    new S3Client({
+  const connect = async () => {
+    const s3 = await import("@aws-sdk/client-s3")
+    const client = new s3.S3Client({
       endpoint: S3_ENDPOINT,
       region: "auto",
       credentials: { accessKeyId: S3_ACCESS_KEY_ID, secretAccessKey: S3_SECRET_ACCESS_KEY },
       forcePathStyle: true
     })
+    return { s3, client }
+  }
   return {
     async put(key, bytes, contentType) {
-      const client = connect()
+      const { s3, client } = await connect()
       try {
-        await client.send(new PutObjectCommand({ Bucket: S3_BUCKET, Key: key, Body: bytes, ContentType: contentType }))
+        await client.send(
+          new s3.PutObjectCommand({ Bucket: S3_BUCKET, Key: key, Body: bytes, ContentType: contentType })
+        )
       } finally {
         client.destroy()
       }
     },
     async get(key) {
-      const client = connect()
+      const { s3, client } = await connect()
       try {
-        const result = await client.send(new GetObjectCommand({ Bucket: S3_BUCKET, Key: key }))
+        const result = await client.send(new s3.GetObjectCommand({ Bucket: S3_BUCKET, Key: key }))
         if (!result.Body) {
           client.destroy()
           return null
@@ -91,16 +95,16 @@ function s3FileStorage(): FileStorage {
         return { body, size: result.ContentLength, contentType: result.ContentType }
       } catch (error) {
         client.destroy()
-        if (error instanceof NoSuchKey) {
+        if (error instanceof s3.NoSuchKey) {
           return null
         }
         throw error
       }
     },
     async delete(key) {
-      const client = connect()
+      const { s3, client } = await connect()
       try {
-        await client.send(new DeleteObjectCommand({ Bucket: S3_BUCKET, Key: key }))
+        await client.send(new s3.DeleteObjectCommand({ Bucket: S3_BUCKET, Key: key }))
       } finally {
         client.destroy()
       }
@@ -148,6 +152,7 @@ export async function validatePdf(bytes: Uint8Array) {
   if (bytes.length < 5 || bytes.length > 32 * 1024 * 1024 || Buffer.from(bytes.subarray(0, 5)).toString() !== "%PDF-") {
     throw new LocalizedError("uploadPdfUnder32")
   }
+  const { PDFDocument, PDFDict, PDFName } = await import("pdf-lib")
   const doc = await PDFDocument.load(bytes)
   if (doc.getPageCount() < 1 || doc.getPageCount() > 1000) {
     throw new LocalizedError("pdfPageCount")

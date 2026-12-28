@@ -74,19 +74,24 @@ export async function httpResponse(request: Request, run: () => Response | Promi
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
 }
 
-const methods = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const
-type Method = (typeof methods)[number]
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
 type Handler<P> = (request: Request, context: { params: P }) => Response | Promise<Response>
 
-// A route's server handlers: each HTTP method its handler module exports, answered through httpResponse. A route file
-// is `server: { handlers: apiHandlers(handlers) }`, with `import * as handlers` from its module in `server/http`.
-export function apiHandlers<P extends Record<string, string>>(module: Partial<Record<Method, Handler<P>>>) {
+// A route's server handlers: the HTTP methods it serves, answered through httpResponse. A route file is
+// `server: { handlers: apiHandlers(["GET"], () => import("@/server/http/...")) }`, and naming a method its module
+// doesn't export, or leaving one out, is a type error. Every page loads every route file, so the module is loaded by
+// the route's own first request instead.
+export function apiHandlers<M extends Method, P extends Record<string, string>>(
+  methods: readonly M[],
+  load: () => Promise<Record<M, Handler<P>> & Partial<Record<Exclude<Method, M>, never>>>
+) {
   const handlers: Partial<Record<Method, (route: { request: Request; params: P }) => Promise<Response>>> = {}
   for (const method of methods) {
-    const handler = module[method]
-    if (handler) {
-      handlers[method] = ({ request, params }) => httpResponse(request, () => handler(request, { params }))
-    }
+    handlers[method] = ({ request, params }) =>
+      httpResponse(request, async () => {
+        const module: Record<M, Handler<P>> = await load()
+        return await module[method](request, { params })
+      })
   }
   return handlers
 }

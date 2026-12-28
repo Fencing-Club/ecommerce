@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { cliTransfer } from "@/server/operation-transfers"
 export const Route = createFileRoute("/api/cli/transfers/$id")({
   server: {
     handlers: {
-      GET: ({ request, params }) => cliTransfer(request, params.id),
-      PUT: ({ request, params }) => cliTransfer(request, params.id)
+      GET: async ({ request, params }) =>
+        (await import("@/server/operation-transfers")).cliTransfer(request, params.id),
+      PUT: async ({ request, params }) => (await import("@/server/operation-transfers")).cliTransfer(request, params.id)
     }
   }
 })

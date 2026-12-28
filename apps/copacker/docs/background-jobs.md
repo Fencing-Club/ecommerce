@@ -60,8 +60,8 @@ that reset the retry counter still create distinct instances. An ambiguous Workf
 recovery rather than dispatching a concurrent attempt. The initial Workflow read rejects stale claim timestamps.
 
 `consumeJobSignals` in `src/server/cloudflare-jobs.ts` is the executor queue's handler; `src/server.ts` only supplies
-its bindings. `wakeSignal(queue, delaySeconds)` publishes a wake on a native queue binding, and `wakeForNextJob` publishes
-one for the next due job. Each delivery acknowledges only after processing and publishing its next wake. Queue failures
+its bindings. `wakeSignal(queue, delaySeconds)` in `src/server/job-delivery.ts` publishes a wake on a native queue
+binding, and `wakeForNextJob` publishes one for the next due job. Each delivery acknowledges only after processing and publishing its next wake. Queue failures
 retry five times, then enter the executor DLQ. Monitor `job_failed`, `job_signal_failed`, Workflow errors and executor/AWS DLQs. Native delivery
 has a five-second minimum retry wake to avoid busy polling when all SQL slots are occupied.
 

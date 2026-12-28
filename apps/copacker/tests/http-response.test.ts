@@ -135,14 +135,18 @@ describe("HTTP boundary", () => {
 })
 
 describe("API route handlers", () => {
-  it("serves each HTTP method its module exports through the boundary, with the route's params", async () => {
-    const handlers = apiHandlers({
+  it("serves each HTTP method it names through the boundary, with the route's params", async () => {
+    const module = {
       GET: (route: Request, { params }: { params: { id: string } }) => Response.json({ id: params.id, url: route.url }),
-      DELETE: () => {
+      DELETE: (): Response => {
         throw new NotFoundError()
       }
-    })
+    }
+    const load = vi.fn<() => Promise<typeof module>>(async () => module)
+    const handlers = apiHandlers(["GET", "DELETE"], load)
     expect(Object.keys(handlers)).toEqual(["GET", "DELETE"])
+    // Every page builds every route, so a route's module waits for the route's own request.
+    expect(load).not.toHaveBeenCalled()
     const read = await handlers.GET!({ request, params: { id: "1" } })
     expect(await read.json()).toEqual({ id: "1", url: request.url })
     expect(read.headers.get("Cache-Control")).toBe("private, no-store")

@@ -7,11 +7,10 @@ import { profiles } from "@/db/schema"
 import { timeZoneCookie } from "@/lib/time-zone"
 import { signedInUser } from "@/server/auth"
 import { withAuthentication } from "@/server/auth-session"
-import { consumeJobSignals, wakeForNextJob, wakeSignal } from "@/server/cloudflare-jobs"
-import { withJobPublisher } from "@/server/job-delivery"
+import { wakeSignal, withJobPublisher } from "@/server/job-delivery"
 import { resolveLocalization, withLocalization } from "@/server/localization"
 import { closedForMaintenance, underMaintenance } from "@/server/maintenance"
-import { runClaimedJob, type JobClaim } from "@/server/queue"
+import type { JobClaim } from "@/server/queue"
 import { maintenanceResponse } from "@/server/start-maintenance"
 import { r2FileStorage, withFileStorage } from "@/server/storage"
 
@@ -42,13 +41,17 @@ export class JobWorkflow extends WorkflowEntrypoint<Cloudflare.Env, JobClaim> {
   async run(event: WorkflowEvent<JobClaim>, step: WorkflowStep) {
     try {
       await step.do("execute claimed job", { retries: { limit: 0, delay: "1 second" }, timeout: "24 hours" }, () =>
-        withWorkerServices(this.env, () => runClaimedJob(event.payload))
+        withWorkerServices(this.env, async () => {
+          const { runClaimedJob } = await import("@/server/queue")
+          await runClaimedJob(event.payload)
+        })
       )
     } finally {
       await step.do("wake next job", () =>
         withWorkerServices(this.env, async () => {
           const queue = jobQueue(this.env)
           if (queue) {
+            const { wakeForNextJob } = await import("@/server/cloudflare-jobs")
             await wakeForNextJob(queue, 1)
           }
         })
@@ -63,6 +66,7 @@ export default {
     if (!queue) {
       throw new Error("Cloudflare job execution is not enabled")
     }
+    const { consumeJobSignals } = await import("@/server/cloudflare-jobs")
     await withWorkerServices(env, () => consumeJobSignals(batch.messages, { queue, workflow: env.JOB_WORKFLOW }))
   },
   async fetch(request, env) {

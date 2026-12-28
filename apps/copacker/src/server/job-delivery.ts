@@ -28,6 +28,16 @@ export async function withDeferredJobWake<T>(run: () => Promise<T>): Promise<T> 
   return result
 }
 
+// The call a wake signal makes on the Worker's queue binding. Node tests don't load the Workers types, so it's spelled out.
+export type SignalQueue = {
+  send: (body: string, options: { contentType: "text"; delaySeconds: number }) => Promise<unknown>
+}
+
+// Publishes a wake signal: once the delay has passed, the executor runs the next job that's due.
+export async function wakeSignal(queue: SignalQueue, delaySeconds: number) {
+  await queue.send(JSON.stringify({ kind: "wake" }), { contentType: "text", delaySeconds })
+}
+
 // Each Worker invocation owns its binding. Administrative producers use the scoped HTTP credentials below.
 export function withJobPublisher<T>(publish: (delaySeconds: number) => Promise<void>, run: () => T): T {
   return publisher.run(publish, run)
