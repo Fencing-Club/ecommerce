@@ -32,6 +32,8 @@ some requests need is therefore imported where it's used, with `await import(...
 - **API routes**: each route's module in `server/http`, by `apiHandlers` ([API](api-contract.md)).
 - **PDF and S3 libraries**: in the functions of `server/storage.ts` that use them.
 
+The build is one file, minified (`ssr.build.minify` in `vite.config.ts`) because the copy reads all of it first.
+
 Before adding an import to `src/server.ts`, `src/router.tsx`, a route file or a module they import, check what it brings.
 `cf workers check --prebuilt` profiles the startup of the last build.
 
