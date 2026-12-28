@@ -75,6 +75,15 @@ Their parts live in `src/components/marketing/`:
   modules import, so one that gathers npm packages by name puts the app's libraries on these pages.
 - `e2e/public/landing.spec.ts` fails when a public page's scripts grow past its limit. Find what joined them before
   raising it.
+- Each section below the first view goes in `Below` (`parts.tsx`). React starts it apart from the others, so no one task
+  holds the page up, and the browser lays it out and draws it only as it comes near the screen. Give it about the height
+  it has on a phone and on a wide screen, which keeps the scrollbar steady and links to later sections on target. The
+  journey sets its own height, so it does the same without it. A section's words and formatting belong in its own
+  component, not the page's, or they all run in the page's first task.
+- Chrome closes the last page's drawing a second after a visit begins, and the page stops until its graphics are free.
+  The first view has to be drawn by then, so keep what's slow for a graphics card out of it: masks, and photos rounded
+  with CSS. `stage-phone.webp` has its fade in the file, `ridge.webp` its rounded corners, and the headline's mask waits
+  for the first turn.
 - Work the first view doesn't need waits until the page has loaded and is idle (`use-page-idle.ts`). The contact form's
   schema uses Zod Mini.
 - Animations move only transform and opacity where they can, so the compositor runs them off the main thread.
@@ -123,6 +132,13 @@ Their parts live in `src/components/marketing/`:
   a page under `(portal)` isn't closed.
 
 ## Assets
+
+`stage-phone.webp` is the right side of `stage.webp` with its top faded out, and is what phones show. When the picture
+changes, make it again from `apps/copacker/public/marketing`:
+
+```sh
+ffmpeg -y -i stage.webp -vf "crop=1567:1536:257:0,format=yuva420p,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='255*min(1,(Y+0.5)/(0.3*H))'" -c:v libwebp -quality 80 -compression_level 6 stage-phone.webp
+```
 
 The film, at 1080p and 60 fps with its sound at -14 LUFS, is in the `copacker-media` R2 bucket, named for the first 8
 characters of its SHA-256 (`film-8d8a1b1d.mp4`), and `film-dialog.tsx` plays it from `https://media.copacker.ai/`.

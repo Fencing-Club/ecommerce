@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils"
 import { CookieBanner } from "./cookie-banner"
 import { Footer } from "./footer"
 import { Nav } from "./nav"
+import { Below } from "./parts"
 import type { SitePage } from "./site-links"
 import { frame } from "./site-styles"
 import "./stylesheet"
@@ -31,7 +32,9 @@ export function Site({ page = "other", children }: { page?: SitePage; children: 
       <Nav page={page} />
       {children}
       {page !== "contact" && (
-        <Footer page={page} cookieButton={cookieButton} onCookieSettings={() => setCookieSettings(true)} />
+        <Below tall={[850, 600]}>
+          <Footer page={page} cookieButton={cookieButton} onCookieSettings={() => setCookieSettings(true)} />
+        </Below>
       )}
     </div>
   )

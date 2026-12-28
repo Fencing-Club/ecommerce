@@ -86,8 +86,13 @@ export function Headline({ id, turns, end }: { id: string; turns: string[]; end:
         </span>
         <span
           aria-hidden
-          // The lines slip out of sight at the top and bottom edges, which stand clear of the letters' own height.
-          className="-mx-[0.1em] -mt-[0.16em] -mb-[0.18em] grid px-[0.1em] pt-[0.16em] pb-[0.22em] [mask-image:linear-gradient(transparent,#000_0.16em,#000_calc(100%-0.12em),transparent)]"
+          // The lines slip out of sight at the top and bottom edges, which stand clear of the letters' own height, so the
+          // mask that fades them there waits for the first turn: drawing one is among the slowest parts of a first view.
+          // Urdu's letters stand taller and reach further, so there the box does too.
+          className={cn(
+            "-mx-[0.1em] -mt-[0.16em] -mb-[0.18em] grid px-[0.1em] pt-[0.16em] pb-[0.22em] urdu:-mx-[0.4em] urdu:-mt-[0.6em] urdu:-mb-[0.62em] urdu:px-[0.4em] urdu:pt-[0.6em] urdu:pb-[0.66em]",
+            last >= 0 && "[mask-image:linear-gradient(transparent,#000_0.16em,#000_calc(100%-0.12em),transparent)]"
+          )}
         >
           {turns.map((words, index) => (
             <Line key={words} words={words} state={stateOf(index)} />

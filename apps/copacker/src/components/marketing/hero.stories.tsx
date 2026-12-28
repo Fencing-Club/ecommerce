@@ -1,7 +1,7 @@
 import { expect } from "storybook/test"
 import preview from "#.storybook/preview"
 import { cn } from "@/lib/utils"
-import { Hero, HeroCard, HeroDate } from "./hero"
+import { Hero, HeroCard, HeroDate, HeroStage } from "./hero"
 import { cta, frame } from "./site-styles"
 
 // The top of a page: what it's for, beside cards over a picture of packed cartons.
@@ -17,12 +17,11 @@ const meta = preview.meta({
         Join the waitlist
       </a>
     ),
-    alt: "Cartons with Amazon FBA labels, ready for pickup",
     children: (
-      <>
+      <HeroStage alt="Cartons with Amazon FBA labels, ready for pickup">
         <HeroDate label="Pickup" date="Sep 7" detail="Bayline Freight" />
         <HeroCard spot="order">PO-1048</HeroCard>
-      </>
+      </HeroStage>
     )
   },
   parameters: { layout: "fullscreen" },

@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { useTranslations } from "use-intl"
 import { cn } from "@/lib/utils"
 import { productName } from "./demo"
@@ -19,6 +20,23 @@ export function PackedMark({ className }: { className?: string }) {
     <svg viewBox={`0 0 ${packedMark.width} ${packedMark.height}`} aria-hidden className={className}>
       <path fill="currentColor" d={packedMark.path} />
     </svg>
+  )
+}
+
+// A part of the page below its first view. React starts it by itself, so no one task holds the page up, and the browser
+// lays it out and paints it only as it comes near the screen. Until then it takes up `tall`, about its height in pixels
+// on a phone and then on a wider screen, and from then on its own.
+export function Below({ tall: [phone, wide], children }: { tall: [number, number]; children: React.ReactNode }) {
+  return (
+    <Suspense>
+      <div
+        data-below=""
+        style={{ "--phone": `${phone}px`, "--wide": `${wide}px` }}
+        className="[contain-intrinsic-block-size:auto_var(--wide)] [content-visibility:auto] max-[861px]:[contain-intrinsic-block-size:auto_var(--phone)]"
+      >
+        {children}
+      </div>
+    </Suspense>
   )
 }
 
@@ -173,10 +191,11 @@ export function ProductLine({ detail, end, className }: { detail: string; end?: 
       <img
         src="/marketing/ridge.webp"
         width={328}
-        height={400}
+        height={385}
         alt=""
         loading="lazy"
-        className="h-[54px] w-[46px] flex-none rounded-[9px] object-cover"
+        // Its corners are rounded in the file: rounding a photo here is one of the slowest things a first view can draw.
+        className="h-[54px] w-[46px] flex-none"
       />
       <p>
         <span className="block font-medium">{productName}</span>

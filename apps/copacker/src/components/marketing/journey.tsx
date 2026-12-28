@@ -95,10 +95,12 @@ export function Journey({ audience }: { audience: "sellers" | "suppliers" }) {
     <section
       ref={section}
       id={id}
+      data-below=""
       aria-labelledby={`${id}-title`}
       data-scene={still ? "still" : "live"}
       data-tone={atSea ? "light" : undefined}
-      className="relative z-2 mt-(--space) motion-safe:h-[710svh] motion-safe:scroll-mt-[-1px] motion-safe:max-[861px]:h-[700svh] motion-reduce:scroll-mt-20"
+      // With its height set, the browser can leave what's in it for when it comes near.
+      className="relative z-2 mt-(--space) motion-safe:[content-visibility:auto] motion-safe:h-[710svh] motion-safe:scroll-mt-[-1px] motion-safe:max-[861px]:h-[700svh] motion-reduce:scroll-mt-20"
     >
       <div
         ref={deck}
