@@ -17,10 +17,14 @@ const meta = preview.meta({
 
 // The bar and the footer around a page's own content.
 export const Default = meta.story({
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole("banner")).toBeVisible()
     await expect(canvas.getByRole("main")).toBeVisible()
     await expect(canvas.getByRole("contentinfo")).toBeVisible()
+    // The footer opens the cookie banner, and gets the focus back after the answer.
+    await userEvent.click(canvas.getByRole("button", { name: "Cookie settings" }))
+    await userEvent.click(canvas.getByRole("button", { name: "Decline" }))
+    await expect(canvas.getByRole("button", { name: "Cookie settings" })).toHaveFocus()
   }
 })
 

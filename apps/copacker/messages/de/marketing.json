@@ -15,10 +15,17 @@
       "label": "Fußzeile",
       "privacy": "Datenschutz",
       "terms": "AGB",
+      "cookies": "Cookie-Einstellungen",
       "packed": "{count, number} von {total, number} gepackt",
       "packedIn": "Gepackt in {count, plural, one {# Sekunde} other {# Sekunden}}.",
       "unpack": "Auspacken"
     }
+  },
+  "cookies": {
+    "title": "Dürfen wir Analyse-Cookies verwenden?",
+    "text": "Sie zeigen uns, welche Seiten besucht werden. Für Werbung nutzen wir sie nicht.",
+    "accept": "Akzeptieren",
+    "decline": "Ablehnen"
   },
   "topics": {
     "purchaseOrders": "Bestellungen",

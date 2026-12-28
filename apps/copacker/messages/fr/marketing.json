@@ -15,10 +15,17 @@
       "label": "Pied de page",
       "privacy": "Confidentialité",
       "terms": "Conditions",
+      "cookies": "Paramètres des cookies",
       "packed": "{count, number} sur {total, number} emballés",
       "packedIn": "Emballé en {count, plural, one {# seconde} other {# secondes}}.",
       "unpack": "Déballer"
     }
+  },
+  "cookies": {
+    "title": "Pouvons-nous utiliser des cookies d’analyse ?",
+    "text": "Ils nous montrent quelles pages sont consultées. Nous ne les utilisons pas pour la publicité.",
+    "accept": "Accepter",
+    "decline": "Refuser"
   },
   "topics": {
     "purchaseOrders": "Bons de commande",

@@ -15,10 +15,17 @@
       "label": "Footer",
       "privacy": "Privacy",
       "terms": "Terms",
+      "cookies": "Cookie settings",
       "packed": "{count, number} of {total, number} packed",
       "packedIn": "Packed in {count, plural, one {# second} other {# seconds}}.",
       "unpack": "Unpack"
     }
+  },
+  "cookies": {
+    "title": "Can we use analytics cookies?",
+    "text": "They show us which pages people visit. We don’t use them for ads.",
+    "accept": "Accept",
+    "decline": "Decline"
   },
   "topics": {
     "purchaseOrders": "Purchase orders",
