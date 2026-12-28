@@ -1,21 +1,13 @@
-import { jobSignal } from "./job-delivery"
+import { jobSignal, wakeSignal, type SignalQueue } from "./job-delivery"
 import { readNotifications } from "./notification-reader"
 import { nextJobDelay, runNextJob, type JobClaim } from "./queue"
 import { queueReconciliation } from "./reconcile"
 
 // The calls this module makes on the Worker's queue and Workflow bindings. It's also tested in Node, which doesn't load
 // the Workers types, so they're spelled out here.
-type SignalQueue = {
-  send: (body: string, options: { contentType: "text"; delaySeconds: number }) => Promise<unknown>
-}
 type JobWorkflows = {
   create: (options: { id: string; params: JobClaim }) => Promise<unknown>
   get: (id: string) => Promise<{ status: () => Promise<unknown> }>
-}
-
-// Publishes a wake signal: once the delay has passed, the executor runs the next job that's due.
-export async function wakeSignal(queue: SignalQueue, delaySeconds: number) {
-  await queue.send(JSON.stringify({ kind: "wake" }), { contentType: "text", delaySeconds })
 }
 
 // Wakes the executor when the next job is due, if one is waiting, and no sooner than `minimumSeconds`.

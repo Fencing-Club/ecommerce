@@ -22,6 +22,19 @@ Restock search survives report replacement while order selections reset. Authent
 Start's import protection rejects server dependencies in browser bundles. Client environment variables use the `VITE_`
 prefix only for deliberately public values, currently the restricted Google Maps browser key.
 
+### What a new Worker loads
+
+Cloudflare starts a new copy of the Worker after a deploy, after a quiet spell and in each new location. Its first
+visitor waits while the copy runs `src/server.ts` and everything that imports, then the whole route tree. Code that only
+some requests need is therefore imported where it's used, with `await import(...)`:
+
+- **Jobs** (`server/queue.ts`, `server/cloudflare-jobs.ts`): in the queue handler and `JobWorkflow`.
+- **API routes**: each route's module in `server/http`, by `apiHandlers` ([API](api-contract.md)).
+- **PDF and S3 libraries**: in the functions of `server/storage.ts` that use them.
+
+Before adding an import to `src/server.ts`, `src/router.tsx`, a route file or a module they import, check what it brings.
+`cf workers check --prebuilt` profiles the startup of the last build.
+
 ## Configuration
 
 Use the pinned `cf` CLI and `cloudflare.config.ts`; there is no Wrangler configuration. `pnpm typegen` regenerates route
