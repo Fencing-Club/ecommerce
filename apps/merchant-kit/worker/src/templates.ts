@@ -2,6 +2,7 @@
 // that never edited one gets the app's default. See docs/emails.md.
 import { and, eq } from "drizzle-orm"
 import { Liquid, LiquidError } from "liquidjs"
+import { readEmailColors, readableColors, storeTemplateColors, resolveTemplateColors } from "../../shared/emailColors"
 import {
   type EmailKind,
   emailKinds,
@@ -14,18 +15,79 @@ import {
   variableName
 } from "../../shared/emailKinds"
 import { database } from "./db"
-import { emailTemplates } from "./db/schema"
+import { emailTemplates, emailIdentities } from "./db/schema"
+import { emailIdentity, brandKey } from "./emailIdentity"
 import type { Env } from "./shopify"
 import { backInStockTemplate } from "./templates/backInStock"
+import {
+  refundReceiptTemplate,
+  orderMergeTemplate,
+  shortMergeTemplate,
+  returnsMergeTemplate
+} from "./templates/orderMerge"
+import { customerTheme, type CustomerTheme } from "./templates/theme"
 import { vacationTemplate } from "./templates/vacation"
 
-export type EmailTemplate = { subject: string; html: string }
+/** Only subject and HTML are editable. The Worker supplies the current shop's logo for each render. */
+export type EmailTemplate = {
+  subject: string
+  html: string
+  logo?: string
+  address?: string
+  background?: string
+  foreground?: string
+}
+
+function withBrand(
+  template: EmailTemplate,
+  profile: Pick<EmailTemplate, "logo" | "address" | "background" | "foreground">
+): EmailTemplate {
+  const { subject, html } = template
+  return {
+    subject,
+    html,
+    ...(profile.logo && html.includes("email_logo") ? { logo: profile.logo.replaceAll("&amp;", "&") } : {}),
+    ...(profile.background && profile.foreground && html.includes("email_header_")
+      ? { background: profile.background, foreground: profile.foreground }
+      : {}),
+    ...(profile.address && html.includes("email_address") ? { address: profile.address } : {})
+  }
+}
+
+export async function editorTemplate(env: Env, shop: string, template: EmailTemplate) {
+  if (!/email_(?:logo|address|header_)/.test(template.html)) {
+    return template
+  }
+  return withBrand(template, await emailIdentity(env, shop))
+}
 
 /** Each email's default template, which a shop gets until it saves its own. */
-export const defaultTemplates = {
+const defaultTemplates = {
+  "order-merge": orderMergeTemplate,
   "back-in-stock": backInStockTemplate,
   vacation: vacationTemplate
-} satisfies Record<EmailKind, EmailTemplate>
+} satisfies Record<EmailKind, (theme: CustomerTheme) => EmailTemplate>
+
+export async function shopDefault(env: Env, shop: string, kind: EmailKind) {
+  const identity = await emailIdentity(env, shop)
+  return withBrand(defaultTemplates[kind](customerTheme(identity)), identity)
+}
+
+export async function refundReceipt(env: Env, shop: string) {
+  const identity = await emailIdentity(env, shop)
+  return withBrand(refundReceiptTemplate(customerTheme(identity)), identity)
+}
+
+export async function emailDefaults(env: Env, shop: string, kind: EmailKind) {
+  const identity = await emailIdentity(env, shop)
+  const theme = customerTheme(identity)
+  const initial = withBrand(defaultTemplates[kind](theme), identity)
+  const starters =
+    kind === "order-merge"
+      ? [initial, withBrand(shortMergeTemplate(theme), identity), withBrand(returnsMergeTemplate(theme), identity)]
+      : undefined
+  return { default: initial, starters, brandStatus: identity.brandStatus }
+}
 
 export type TemplateKind = EmailKind
 
@@ -87,7 +149,7 @@ function liquidProblem(part: TemplatePart, error: unknown): TemplateProblem {
  * a template asks for `| raw`, so a product title can't break the markup. `money` formats an amount in cents in the
  * shop's currency, as Shopify's own templates expect.
  */
-function engine(currency: string, outputEscape?: "escape") {
+function engine(currency: string, outputEscape?: "escape", locale: unknown = "en") {
   const liquid = new Liquid({
     ownPropertyOnly: true,
     strictFilters: true,
@@ -99,8 +161,17 @@ function engine(currency: string, outputEscape?: "escape") {
     timezoneOffset: 0,
     outputEscape
   })
-  const format = new Intl.NumberFormat("en", { style: "currency", currency })
-  liquid.registerFilter("money", (cents: unknown) => format.format(Number(cents) / 100))
+  let format: Intl.NumberFormat | undefined
+  if (/^[A-Z]{3}$/.test(currency) && Intl.supportedValuesOf("currency").includes(currency)) {
+    try {
+      format = new Intl.NumberFormat(typeof locale === "string" ? locale : "en", { style: "currency", currency })
+    } catch {
+      format = new Intl.NumberFormat("en", { style: "currency", currency })
+    }
+  }
+  liquid.registerFilter("money", (cents: unknown) =>
+    typeof cents === "number" && Number.isFinite(cents) && format ? format.format(cents / 100) : ""
+  )
   return liquid
 }
 
@@ -114,6 +185,12 @@ export function templateProblems(template: EmailTemplate): TemplateProblem[] {
     }
     if (tooLong) {
       return part === "html" ? [{ part, code: "too-long" }] : []
+    }
+    if (part === "html") {
+      const colors = readEmailColors(template.html)
+      if (colors && (!readableColors(colors.light) || !readableColors(colors.dark))) {
+        return [{ part, code: "contrast" }]
+      }
     }
     try {
       liquid.parse(template[part])
@@ -140,9 +217,16 @@ export async function renderPart(
   currency: string
 ) {
   try {
-    const rendered = await engine(currency, part === "html" ? "escape" : undefined).parseAndRender(
+    const rendered = await engine(currency, part === "html" ? "escape" : undefined, values.locale).parseAndRender(
       template[part],
-      values
+      {
+        ...values,
+        email_logo: template.logo ?? null,
+        email_address: template.address ?? null,
+        email_header_background: template.background ?? "#000000",
+        email_header_text: template.foreground ?? "#ffffff",
+        email_year: new Date().getUTCFullYear()
+      }
     )
     return part === "subject" ? rendered.replace(/\s+/g, " ").trim() : rendered
   } catch (error) {
@@ -255,15 +339,27 @@ const isShopTemplate = (shop: string, kind: TemplateKind) =>
   and(eq(emailTemplates.shop, shop), eq(emailTemplates.kind, kind))
 
 /** The shop's template for an email, whether it's the shop's own, and when the shop saved it; null for the default. */
-export async function shopTemplate(env: Env, shop: string, kind: TemplateKind) {
+export async function shopTemplate(env: Env, shop: string, kind: TemplateKind, initial?: EmailTemplate) {
   const stored = await database(env)
     .select({ subject: emailTemplates.subject, html: emailTemplates.html, updatedAt: emailTemplates.updatedAt })
     .from(emailTemplates)
     .where(isShopTemplate(shop, kind))
     .get()
-  return stored
-    ? { template: { subject: stored.subject, html: stored.html }, custom: true, updatedAt: stored.updatedAt.getTime() }
-    : { template: defaultTemplates[kind], custom: false, updatedAt: null }
+
+  if (!stored) {
+    return { template: initial ?? (await shopDefault(env, shop, kind)), custom: false, updatedAt: null }
+  }
+  // A blank stored body means the merchant changed only the subject.
+  // Rebuild that body from the current profile and default, including links and colors.
+  let template: EmailTemplate
+  if (!stored.html) {
+    template = { ...(initial ?? (await shopDefault(env, shop, kind))), subject: stored.subject }
+  } else {
+    const defaults = initial ?? (await shopDefault(env, shop, kind))
+    const custom = { subject: stored.subject, html: resolveTemplateColors(stored.html, defaults.html) }
+    template = withBrand(custom, defaults)
+  }
+  return { template, custom: true, updatedAt: stored.updatedAt.getTime() }
 }
 
 /**
@@ -281,16 +377,21 @@ export async function saveTemplate(
   now = Date.now()
 ) {
   checkTemplate(template)
-  const current = await shopTemplate(env, shop, kind)
+  const initial = await shopDefault(env, shop, kind)
+  const current = await shopTemplate(env, shop, kind, initial)
   if (current.updatedAt !== base) {
     throw new TemplateChangedError(current.updatedAt)
   }
   const db = database(env)
-  if (sameTemplate(template, defaultTemplates[kind])) {
+  if (sameTemplate(template, initial)) {
     await db.delete(emailTemplates).where(isShopTemplate(shop, kind))
     return { custom: false, updatedAt: null }
   }
-  const values = { subject: template.subject, html: template.html, updatedAt: new Date(now) }
+  const values = {
+    subject: template.subject,
+    html: template.html === initial.html ? "" : storeTemplateColors(template.html, initial.html),
+    updatedAt: new Date(now)
+  }
   await db
     .insert(emailTemplates)
     .values({ shop, kind, ...values })
@@ -300,5 +401,16 @@ export async function saveTemplate(
 
 /** Drops a shop's own templates, for Shopify's shop redaction. */
 export async function forgetShopTemplates(env: Env, shop: string) {
-  await database(env).delete(emailTemplates).where(eq(emailTemplates.shop, shop))
+  const kind = env.app?.feature
+  if (kind && !isEmailKind(kind)) {
+    return
+  }
+  await database(env)
+    .delete(emailTemplates)
+    .where(kind ? isShopTemplate(shop, kind) : eq(emailTemplates.shop, shop))
+}
+
+export async function forgetBranding(env: Env, shop: string) {
+  await env.TOKENS.delete(brandKey(shop))
+  await database(env).delete(emailIdentities).where(eq(emailIdentities.shop, shop))
 }

@@ -51,6 +51,21 @@ const check = (pageId: number, checkedAt: number, outcome: PageCheckRow["outcome
   outcome
 })
 
+it("shows matching markup without inflating warnings, alerts or fixes", () => {
+  const pages = [page(1)]
+  const rows = [finding(1, "matching-properties", on(1))]
+  const issues = openIssues(pages, rows, [])
+  expect(issues[0]?.severity).toBe("info")
+  expect(summary(pageResults(pages, [check(1, on(2))], rows, []), issues)).toMatchObject({
+    clean: 1,
+    warnings: { pages: 0, issues: 0 }
+  })
+  expect(checkChanges(pages, rows, [], on(1))).toEqual({ newWarnings: [], newErrors: [], fixed: 0 })
+  const closed = [finding(1, "matching-properties", on(1), on(3))]
+  expect(checkChanges(pages, closed, [], on(2)).fixed).toBe(0)
+  expect(fixedIssues(pages, closed, [], [], on(4))).toEqual([])
+})
+
 const ignore = (rule: IgnoreRow["rule"], pageId: number | null): IgnoreRow => ({
   id: 1,
   rule,

@@ -1,0 +1,57 @@
+{%- comment -%} One eligible signal. Only resolved text, policy links and Shopify-supplied details reach the shopper. {%- endcomment -%}
+<li class="mk-trust__item mk-trust__item--{{ kind | escape }}" data-signal-id="{{ signal.id | escape }}"{% if dynamic or signal.startsAt or signal.endsAt or both contains 'selected_or_first_available_variant' or both contains 'free_shipping_minimum' %} data-trust-dynamic{% endif %}{% if dates[2] != blank and both contains 'mk.cutoff_countdown' %} data-trust-timed{% endif %}>
+  {%- if icons != 'hidden' and signal.icon != blank -%}
+    <span class="mk-trust__icon-wrap">
+      {%- render 'trust-signal-icon', icon: signal.icon, size: icon_size -%}
+    </span>
+  {%- endif -%}
+  <span class="mk-trust__text">
+    {%- if href != blank -%}
+      <a class="mk-trust__sentence mk-trust__link" href="{{ href | escape }}">{{ text | escape }}</a>
+    {%- else -%}
+      <span class="mk-trust__sentence">{{ text | escape }}</span>
+    {%- endif -%}
+    {%- if details != 'hidden' and detail != blank -%}
+      <span class="mk-trust__detail">{{ detail | escape }}</span>
+    {%- endif -%}
+  </span>
+  {%- if kind == 'payment-methods' -%}
+    <span class="mk-trust__payments">
+      {%- for method in shop.enabled_payment_types -%}
+        <span class="mk-trust__payment">{{ method | payment_type_svg_tag }}</span>
+      {%- endfor -%}
+    </span>
+  {%- endif -%}
+  {%- if signal.pickupDetails and pickup -%}
+    <details class="mk-trust__pickup" data-close="{{ 'trust_signals.close' | t | escape }}">
+      <summary data-trust-pickup-toggle class="mk-trust__pickup-toggle">{{ 'trust_signals.details' | t }}</summary>
+      <div class="mk-trust__location">
+        {%- assign pickup_image = variant.featured_image | default: product.featured_image -%}
+        <div class="mk-trust__product">
+          {%- if pickup_image != blank -%}
+            <img class="mk-trust__photo" src="{{ pickup_image | image_url: width: 112 | escape }}" alt="" width="56" height="56" loading="lazy">
+          {%- endif -%}
+          <div>
+            {{- product.title | escape -}}
+            {%- unless product.has_only_default_variant -%}
+              <span class="mk-trust__variant">{{ variant.title | escape }}</span>
+            {%- endunless -%}
+          </div>
+        </div>
+        <div class="mk-trust__store">
+          {%- render 'trust-signal-icon', icon: 'store', size: 18 -%}
+          <div>
+            <strong class="mk-trust__store-name">{{ pickup.location.name | escape }}</strong>
+            <div class="mk-trust__ready">{{ pickup_time | escape }}</div>
+            {%- if pickup.location.address != blank -%}
+              <div class="mk-trust__address">{{ pickup.location.address | format_address }}</div>
+              {%- assign address_query = pickup.location.address | format_address | replace: '<br>', ', ' | strip_html | url_encode -%}
+              <a class="mk-trust__link mk-trust__directions" href="https://www.google.com/maps/search/?api=1&amp;query={{ address_query }}" target="_blank" rel="noopener noreferrer">{{ 'trust_signals.directions' | t }} <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+            {%- endif -%}
+          </div>
+        </div>
+        <p class="mk-trust__instructions">{{ 'trust_signals.pickup_instructions' | t }}</p>
+      </div>
+    </details>
+  {%- endif -%}
+</li>

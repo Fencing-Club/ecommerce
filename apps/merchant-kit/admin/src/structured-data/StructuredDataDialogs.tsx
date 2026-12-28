@@ -1,5 +1,3 @@
-// The Structured data page's dialogs: return countries, a closure, a contact, and markup to read. Each takes a
-// `session` number, which the page bumps as it opens the dialog, so the form inside starts again from what it was given.
 import { useRef, useState } from "preact/hooks"
 import {
   type Closure,
@@ -9,6 +7,9 @@ import {
   type Weekday,
   type Zone
 } from "../../../shared/storeFacts"
+// The Structured data page's dialogs: return countries, a closure, a contact, and markup to read. Each takes a
+// `session` number, which the page bumps as it opens the dialog, so the form inside starts again from what it was given.
+import type { Translate } from "../../../shared/translate"
 import type { AdminApi } from "../adminApi"
 import {
   closureErrors,
@@ -29,7 +30,6 @@ export const dialogIds = {
   code: "markup-code"
 } as const
 
-type Translate = (name: string, options?: Record<string, string | number>) => string
 type Modal = HTMLElementTagNameMap["s-modal"]
 
 const translator =

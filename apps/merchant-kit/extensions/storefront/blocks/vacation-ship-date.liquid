@@ -1,46 +1,78 @@
-{%- comment -%}
-  Ship date, an app block for product pages and the cart page: while the store is away it says when orders ship, or
-  when checkout opens again if orders are paused. The rest of the year it renders nothing, so it can stay on the page.
-  It takes the theme's font and text color. See docs/vacation.md.
-{%- endcomment -%}
 {%- liquid
   assign vacation = shop.metafields['$app'].vacation.value
   capture phase
     render 'vacation-phase', vacation: vacation
   endcapture
   assign phase = phase | strip
+  assign ships = false
+  if request.page_type == 'cart'
+    assign ships = cart.requires_shipping
+  elsif request.page_type == 'product'
+    assign variant = product.selected_or_first_available_variant
+    if product.gift_card? != true
+      assign ships = variant.requires_shipping
+      assign physical = product.variants | where: 'requires_shipping', true | map: 'id'
+      if physical.size > 0 or ships
+        if physical.size < product.variants.size or product.variants_count > product.variants.size
+          assign watch_variant = true
+        endif
+      endif
+    endif
+  endif
+  assign preview = false
+  if request.design_mode
+    if phase != 'away' or ships != true and watch_variant != true
+      assign preview = true
+    endif
+  endif
 -%}
-{%- if phase == 'away' -%}
+{%- if phase != 'away' or preview -%}
+  {%- assign watch_variant = false -%}
+{%- endif -%}
+{%- if preview or watch_variant or phase == 'away' and ships -%}
   {%- liquid
-    if vacation.orders == 'pause'
+    if preview
+      assign title = 'vacation.ship_date.preview' | t
+      assign detail = 'vacation.ship_date.preview_detail' | t
+      assign icon = 'delivery'
+    elsif vacation.orders == 'pause'
       capture opens
         render 'vacation-date', date: vacation.endsOn, days: 1
       endcapture
       assign title = 'vacation.ship_date.opens' | t: date: opens
       assign detail = 'vacation.ship_date.paused_detail' | t
-      assign icon = 'calendar'
+      assign icon = 'calendar-time'
     else
-      capture ships
-        render 'vacation-date', date: vacation.shipsOn
+      capture dispatch_date
+        render 'vacation-dispatch', vacation: vacation
       endcapture
-      assign title = 'vacation.ship_date.ships' | t: date: ships
+      if dispatch_date == blank
+        assign title = 'vacation.notice.delay' | t
+      else
+        assign title = 'vacation.ship_date.ships' | t: date: dispatch_date
+      endif
       assign detail = 'vacation.ship_date.away_detail' | t
-      assign icon = 'truck'
+      assign icon = 'delivery'
     endif
   -%}
-  <div class="mk-vacation-ship-date" {{ block.shopify_attributes }}>
+  {% if watch_variant %}
+    <mk-vacation-product data-product="{{ product.id }}" data-physical="{{ physical | join: ',' }}{% if ships %},{{ variant.id }}{% endif %}"{% unless ships %} hidden{% endunless %}>
+  {% endif %}
+  <div class="mk-vacation-ship-date" data-mk-vacation-ship-date="{{ request.page_type }}" data-phase="{{ phase | default: 'inactive' }}" {{ block.shopify_attributes }}>
     {%- render 'vacation-icon', icon: icon -%}
     <p class="mk-vacation-ship-date__text">
       <strong class="mk-vacation-ship-date__title">{{ title }}</strong>
       <span class="mk-vacation-ship-date__detail">{{ detail }}</span>
     </p>
   </div>
+  {% if watch_variant %}</mk-vacation-product>{% endif %}
 {%- endif -%}
 
 {% schema %}
 {
   "name": "t:blocks.vacation_ship_date.name",
   "target": "section",
+  "javascript": "vacation.js",
   "stylesheet": "vacation.css",
   "templates": ["product", "cart"],
   "settings": [

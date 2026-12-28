@@ -1,7 +1,7 @@
-import { z } from "zod"
+import * as z from "zod/mini"
 
 const scalar = z.union([z.string(), z.number(), z.boolean()])
-const searchValue = z.union([scalar, z.array(scalar)]).nullish()
+const searchValue = z.nullish(z.union([scalar, z.array(scalar)]))
 
 // Keep the existing HTTP URL contract: repeated keys are repeated values, and opaque strings (IDs, search text and
 // provider state) are never interpreted as JSON. Each route validates only the keys it owns.

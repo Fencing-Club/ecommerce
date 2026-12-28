@@ -13,9 +13,12 @@
     assign starts = vacation.startsOn | remove: '-' | plus: 0
     assign ends = vacation.endsOn | remove: '-' | plus: 0
     assign days_before = vacation.notice.daysBefore | default: 7 | at_least: 0 | at_most: 30
-    assign back = days_before | times: 86400 | minus: 43200
-    assign notice_from = vacation.startsOn | date: '%s' | minus: back | date: '%Y%m%d' | plus: 0
-    if today > ends
+    assign back = days_before | times: 86400
+    assign notice_from = vacation.startsOn | append: ' 12:00:00' | date: '%s' | minus: back | date: '%Y%m%d' | plus: 0
+    assign ship = vacation.shipsOn | remove: '-' | plus: 0
+    if starts <= 0 or starts > ends or ship <= ends
+      echo ''
+    elsif today > ends
       echo 'over'
     elsif today >= starts
       echo 'away'

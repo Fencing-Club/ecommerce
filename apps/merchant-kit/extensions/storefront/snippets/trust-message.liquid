@@ -1,0 +1,78 @@
+{%- comment -%} Resolve the supported output paths once. Caller escapes the complete result. Never evaluate values as templates. {%- endcomment -%}
+{%- liquid
+  assign opening = '{' | append: '{'
+  assign closing = '}' | append: '}'
+  assign words = words | replace: '{return_days}', '{{ mk.return_days }}'
+  assign words = words | replace: '{free_shipping_minimum}', '{{ mk.free_shipping_minimum }}'
+  assign words = words | replace: '{support_phone}', '{{ mk.support_phone }}'
+  assign words = words | replace: '{support_email}', '{{ mk.support_email }}'
+  assign source = '!' | append: words
+  assign parts = source | split: opening
+  assign resolved = parts.first | remove_first: '!'
+  for part in parts offset: 1
+    unless part contains closing
+      assign resolved = ''
+      break
+    endunless
+    assign value_parts = part | split: closing
+    assign path = value_parts.first | strip
+    assign value = nil
+    case path
+      when 'mk.arrival_range'
+        assign value = dates[1]
+      when 'mk.ship_day'
+        assign value = dates[0]
+      when 'mk.cutoff_countdown'
+        assign value = dates[2]
+      when 'mk.origin'
+        assign value = origin
+      when 'mk.pickup_name'
+        assign value = pickup.location.name
+      when 'mk.pickup_time'
+        assign value = pickup_time
+      when 'product.title'
+        assign value = product.title
+      when 'product.vendor'
+        assign value = product.vendor
+      when 'product.selected_or_first_available_variant.title'
+        assign value = variant.title
+      when 'shop.name'
+        assign value = shop.name
+      when 'localization.country.name'
+        assign value = localization.country.name
+      when 'mk.return_days'
+        assign value = returns
+      when 'mk.free_shipping_minimum'
+        assign value = minimum
+      when 'mk.support_email'
+        assign value = shop.email
+      when 'mk.support_phone'
+        assign value = shop.phone
+      else
+        assign tokens = path | split: '.'
+        assign field = nil
+        if tokens.first == 'product' and tokens.last == 'value'
+          if tokens.size == 5 and tokens[1] == 'metafields'
+            assign namespace = tokens[2]
+            assign key = tokens[3]
+            assign field = product.metafields[namespace][key]
+          elsif tokens.size == 6 and tokens[1] == 'selected_or_first_available_variant' and tokens[2] == 'metafields'
+            assign namespace = tokens[3]
+            assign key = tokens[4]
+            assign field = variant.metafields[namespace][key]
+          endif
+        endif
+        if field.type == 'single_line_text_field' or field.type == 'number_integer' or field.type == 'number_decimal'
+          assign value = field.value
+        endif
+    endcase
+    assign visible = value | append: '' | strip
+    if value == nil or visible == ''
+      assign resolved = ''
+      break
+    endif
+    assign resolved = resolved | append: value | append: value_parts[1]
+  endfor
+  # Protect literal angle brackets while the caller strips Shopify's app snippet comments.
+  echo resolved | url_encode
+-%}

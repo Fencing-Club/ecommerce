@@ -1,11 +1,16 @@
-// Measures a 48 kHz WAV's integrated loudness (ITU-R BS.1770: K-weighted, gated, in LUFS) and its sample peak, for
-// normalizing the ad's mixes. Usage: node scripts/loudness.ts <file.wav>
+// Measures a 48 kHz stereo WAV's integrated loudness (ITU-R BS.1770: K-weighted, gated, in LUFS) and its sample peak.
+// Given somewhere to write to, it writes the mix there at the loudness the web plays, with its highest peaks held down.
+// Usage: node scripts/loudness.ts <file.wav> [levelled.wav]
 import { readFile } from "node:fs/promises"
+import { writeWav } from "./audio/dsp.ts"
 
-const [path] = process.argv.slice(2)
+const [path, levelled] = process.argv.slice(2)
 if (!path) {
-  throw new Error("Usage: node scripts/loudness.ts <file.wav>")
+  throw new Error("Usage: node scripts/loudness.ts <file.wav> [levelled.wav]")
 }
+// In LUFS and dBFS.
+const target = -14
+const ceiling = -1.5
 
 // The channels of a PCM or float WAV, as numbers from -1 to 1.
 const decode = (file: Buffer) => {
@@ -65,29 +70,81 @@ const { rate, channels } = decode(await readFile(path))
 if (rate !== 48000) {
   throw new Error(`${path} is ${rate} Hz; decode it at 48 kHz`)
 }
-const filtered = channels.map(weighted)
-const length = filtered[0]?.length ?? 0
 
-// Mean square in 400 ms blocks overlapping by 75%, summed over the channels.
-const block = 0.4 * rate
-const blocks: number[] = []
-for (let start = 0; start + block <= length; start += block / 4) {
-  let power = 0
-  for (const channel of filtered) {
-    let sum = 0
-    for (let i = start; i < start + block; i++) {
-      sum += channel[i]! ** 2
-    }
-    power += sum / block
-  }
-  blocks.push(power)
-}
 const loudness = (power: number) => -0.691 + 10 * Math.log10(power)
 const mean = (powers: readonly number[]) => powers.reduce((sum, power) => sum + power, 0) / Math.max(1, powers.length)
-const audible = blocks.filter((power) => loudness(power) > -70)
-const gated = audible.filter((power) => loudness(power) > loudness(mean(audible)) - 10)
-const peak = Math.max(
-  ...channels.map((channel) => channel.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0))
-)
-process.stdout.write(`Integrated loudness: ${loudness(mean(gated)).toFixed(1)} LUFS\n`)
-process.stdout.write(`Sample peak: ${(20 * Math.log10(peak)).toFixed(1)} dBFS\n`)
+
+// The loudness of a mix: its mean square in 400 ms blocks overlapping by 75%, summed over the channels, without the
+// quiet ones.
+const integrated = (mix: readonly Float32Array[]) => {
+  const filtered = mix.map(weighted)
+  const length = filtered[0]?.length ?? 0
+  const block = 0.4 * rate
+  const blocks: number[] = []
+  for (let start = 0; start + block <= length; start += block / 4) {
+    let power = 0
+    for (const channel of filtered) {
+      let sum = 0
+      for (let i = start; i < start + block; i++) {
+        sum += channel[i]! ** 2
+      }
+      power += sum / block
+    }
+    blocks.push(power)
+  }
+  const audible = blocks.filter((power) => loudness(power) > -70)
+  return loudness(mean(audible.filter((power) => loudness(power) > loudness(mean(audible)) - 10)))
+}
+
+const report = (name: string, mix: readonly Float32Array[]) => {
+  const peak = Math.max(...mix.map((channel) => channel.reduce((most, x) => Math.max(most, Math.abs(x)), 0)))
+  process.stdout.write(
+    `${name}: ${integrated(mix).toFixed(1)} LUFS, sample peak ${(20 * Math.log10(peak)).toFixed(1)} dBFS\n`
+  )
+}
+
+// Turns a mix up or down, easing the gain down just before a peak that would pass the ceiling, and back up after it.
+const limited = (mix: readonly Float32Array[], gain: number) => {
+  const most = 10 ** (ceiling / 20)
+  const ahead = Math.round(0.004 * rate)
+  const back = Math.exp(-1 / (0.09 * rate))
+  const length = mix[0]?.length ?? 0
+  const needed = Float32Array.from({ length }, (_, i) => {
+    const high = Math.max(...mix.map((channel) => Math.abs(channel[i]!))) * gain
+    return high > most ? most / high : 1
+  })
+  const out = mix.map(() => new Float32Array(length))
+  let held = 1
+  let sum = ahead
+  const recent = new Float32Array(ahead).fill(1)
+  for (let i = 0; i < length + ahead; i++) {
+    // The least gain any sample in the window ahead needs, let go of slowly, then averaged over that same window.
+    let least = 1
+    for (let j = Math.max(0, i - ahead); j <= Math.min(length - 1, i); j++) {
+      least = Math.min(least, needed[j]!)
+    }
+    held = Math.min(least, 1 - (1 - held) * back)
+    sum += held - recent[i % ahead]!
+    recent[i % ahead] = held
+    if (i >= ahead) {
+      for (const [n, channel] of out.entries()) {
+        channel[i - ahead] = Math.max(-most, Math.min(most, mix[n]![i - ahead]! * gain * (sum / ahead)))
+      }
+    }
+  }
+  return out
+}
+
+report(path, channels)
+if (levelled) {
+  // Holding the peaks down takes a little loudness with it, so the gain is set twice.
+  let gain = 10 ** ((target - integrated(channels)) / 20)
+  gain *= 10 ** ((target - integrated(limited(channels, gain))) / 20)
+  const mix = limited(channels, gain)
+  report(levelled, mix)
+  const [left, right] = mix
+  if (!left || !right) {
+    throw new Error(`${path} isn't in stereo`)
+  }
+  await writeWav(levelled, { left, right }, rate)
+}

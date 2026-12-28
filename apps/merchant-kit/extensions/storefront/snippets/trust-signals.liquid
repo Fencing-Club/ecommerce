@@ -17,71 +17,33 @@
   assign locale = request.locale.iso_code
   assign now = 'now' | date: '%s' | plus: 0
 
-  assign free_shipping_minimum = ''
   assign free_shipping = shop.metafields['$app']['storefront-rewards'].value.freeShipping
-  if free_shipping and cart.currency.iso_code == shop.currency
-    assign offered = true
-    if free_shipping.startsAt
-      assign starts = free_shipping.startsAt | date: '%s' | plus: 0
-      if starts > now
-        assign offered = false
-      endif
-    endif
-    if free_shipping.endsAt
-      assign ends = free_shipping.endsAt | date: '%s' | plus: 0
-      if ends <= now
-        assign offered = false
-      endif
-    endif
-    if free_shipping.customers
-      assign tagged = false
-      for tag in free_shipping.customers.tags
-        if customer.tags contains tag
-          assign tagged = true
-        endif
-      endfor
-      if free_shipping.customers.match == 'none'
-        if tagged
-          assign offered = false
-        endif
-      elsif tagged == false
-        assign offered = false
-      endif
-    endif
-    if offered
-      assign minimum = nil
-      assign rest_of_world = nil
-      for zone in free_shipping.minimums
-        if minimum == nil and zone.countries contains country
-          assign minimum = zone.minimum
-        endif
-        if rest_of_world == nil and zone.countries contains '*'
-          assign rest_of_world = zone.minimum
-        endif
-      endfor
-      if minimum == nil
-        assign minimum = rest_of_world
-      endif
-      if minimum != nil
-        assign free_shipping_minimum = minimum | times: 100 | round | money_without_trailing_zeros
-      endif
-    endif
-  endif
+  capture amount
+    render 'trust-minimum', free_shipping: free_shipping, country: country, now: now
+  endcapture
+  assign free_shipping_minimum = amount | strip_html | strip
 
   assign return_days = ''
   assign facts = shop.metafields['$app'].store_facts.value
   if facts.version == 1 and facts.returns.window == 'days' and facts.returns.countries contains country
     assign return_days = facts.returns.days | append: ''
   endif
-  assign support_email = shop.email | strip | escape
-  assign support_phone = shop.phone | strip | escape
 
   assign root = routes.root_url
   if root == '/'
     assign root = ''
   endif
 
-  assign shown = 0
+  assign vacation = shop.metafields['$app'].vacation.value
+  assign today = 'now' | date: '%Y-%m-%d'
+  assign away = false
+  if vacation.version == 1 and vacation.startsOn <= today and today <= vacation.endsOn
+    assign away = true
+  endif
+  assign variant = product.selected_or_first_available_variant
+  assign variant_id = variant.id | append: ''
+  assign calendar_checked = false
+    assign shown = 0
 -%}
 {%- capture items -%}
   {%- if list.version == 1 -%}
@@ -113,65 +75,190 @@
         assign text = signal.text
         assign detail = signal.detail
         assign translation = signal.translations[locale]
+        unless translation and translation.sourceText == signal.text and translation.sourceDetail == signal.detail
+          assign language = locale | split: '-' | first
+          assign translation = signal.translations[language]
+        endunless
         if translation and translation.sourceText == signal.text and translation.sourceDetail == signal.detail
           assign text = translation.text | default: signal.text
           assign detail = translation.detail | default: signal.detail
         endif
-        assign text = text | escape
-        assign detail = detail | escape
+        assign kind = signal.kind | default: 'custom'
+        assign kinds = '|shipping-and-arrival|ship-from|local-delivery|pickup|returns|free-shipping|secure-checkout|payment-methods|guarantee|custom|'
+        assign marker = '|' | append: kind | append: '|'
+        unless kinds contains marker
+          continue
+        endunless
         assign both = text | append: detail
-        if both contains '{free_shipping_minimum}'
-          if free_shipping_minimum == blank
+        assign dynamic = false
+        if kind == 'shipping-and-arrival' or kind == 'ship-from' or kind == 'local-delivery' or kind == 'pickup' or both contains 'mk.ship_day' or both contains 'mk.arrival_range' or both contains 'mk.cutoff_countdown' or both contains 'mk.pickup_' or both contains 'mk.origin'
+          assign dynamic = true
+          unless place == 'product' and variant.available and variant.requires_shipping
+            continue
+          endunless
+          if variant.inventory_management and variant.inventory_policy == 'continue' and variant.inventory_quantity <= 0
             continue
           endif
-          assign text = text | replace: '{free_shipping_minimum}', free_shipping_minimum
-          assign detail = detail | replace: '{free_shipping_minimum}', free_shipping_minimum
         endif
-        if both contains '{return_days}'
-          if return_days == blank
-            continue
-          endif
-          assign text = text | replace: '{return_days}', return_days
-          assign detail = detail | replace: '{return_days}', return_days
+        if kind == 'payment-methods' and shop.enabled_payment_types.size == 0
+          continue
         endif
-        if both contains '{support_email}'
-          if support_email == blank
-            continue
-          endif
-          assign text = text | replace: '{support_email}', support_email
-          assign detail = detail | replace: '{support_email}', support_email
-        endif
-        if both contains '{support_phone}'
-          if support_phone == blank
-            continue
-          endif
-          assign text = text | replace: '{support_phone}', support_phone
-          assign detail = detail | replace: '{support_phone}', support_phone
-        endif
-
         assign href = signal.link
+        if kind == 'local-delivery' and href == blank
+          continue
+        endif
+        if kind == 'local-delivery' and href == '/policies/shipping-policy'
+          if shop.shipping_policy.body == blank or shop.shipping_policy.url == blank
+            continue
+          endif
+          assign href = shop.shipping_policy.url
+          assign prefix = href | slice: 0, root.size
+          if root != '' and prefix == root
+            assign href = href | remove_first: root
+          endif
+        endif
+        assign origin = ''
+        assign dates = nil
+        assign pickup = nil
+        assign pickup_time = ''
+        assign override = false
+        if dynamic
+          if away and vacation.orders == 'pause'
+            if kind != 'shipping-and-arrival'
+              continue
+            endif
+            assign reopen = vacation.endsOn | date: '%s' | plus: 129600 | date: '%b %-d'
+            assign text = 'trust_signals.reopens' | t: day: reopen
+            assign detail = ''
+            assign override = true
+          elsif kind == 'pickup' or both contains 'mk.pickup_'
+            assign pickup_known = false
+            assign choices = 0
+            for option in variant.store_availabilities
+              assign key = option.location.id | append: ''
+              unless signal.pickupLocation == blank or signal.pickupLocation == key
+                continue
+              endunless
+              if option.pick_up_enabled
+                assign pickup_known = true
+                if option.available and option.location.name != blank
+                  assign choices = choices | plus: 1
+                  assign pickup = option
+                endif
+              endif
+            endfor
+            if choices > 1 or variant.store_availabilities.size > 50
+              continue
+            endif
+            if pickup == nil
+              if pickup_known and signal.pickupUnavailable and kind == 'pickup'
+                assign text = 'trust_signals.pickup_unavailable' | t
+                assign detail = ''
+                assign override = true
+              else
+                continue
+              endif
+            else
+              assign pickup_time = pickup.pick_up_time
+              if away
+                assign resume = vacation.shipsOn | date: '%b %-d'
+                assign pickup_time = 'trust_signals.pickup_after' | t: day: resume
+              endif
+            endif
+          elsif kind != 'local-delivery'
+            assign found = 0
+            for assignment in signal.origins
+              if assignment.variants contains variant_id
+                assign found = found | plus: 1
+                assign selected = assignment
+              endif
+            endfor
+            if found != 1
+              continue
+            endif
+            for option in variant.store_availabilities
+              assign key = option.location.id | append: ''
+              # Routing is the merchant's exact variant assignment. Read only a public label here.
+              if key == selected.location
+                assign address = option.location.address
+                if selected.display == 'name'
+                  assign origin = option.location.name
+                elsif address.city != blank
+                  assign origin = address.city
+                  if selected.display == 'region' and address.province_code != blank
+                    assign origin = origin | append: ', ' | append: address.province_code
+                  endif
+                endif
+                break
+              endif
+            endfor
+            if origin == blank and kind == 'ship-from'
+              continue
+            endif
+            unless calendar_checked
+              capture calendar
+                render 'trust-calendar', facts: facts, vacation: vacation, country: country
+              endcapture
+              assign calendar_checked = true
+            endunless
+            assign dates = calendar | strip_html | strip | split: '|'
+            if dates[1] == blank and dates[0] and dates[0] != blank and signal.dispatchOnly and text contains 'mk.arrival_range'
+              assign text = 'trust_signals.dispatch' | t: day: dates[0]
+              assign detail = ''
+              assign override = true
+            endif
+          endif
+        endif
+        unless override
+          capture sentence_value
+            render 'trust-message', words: text, variant: variant, dates: dates, origin: origin, pickup: pickup, pickup_time: pickup_time, returns: return_days, minimum: free_shipping_minimum
+          endcapture
+          assign text = sentence_value | strip_html | strip | url_decode | strip
+          if text == blank
+            continue
+          endif
+          if detail != blank
+            capture detail_value
+              render 'trust-message', words: detail, variant: variant, dates: dates, origin: origin, pickup: pickup, pickup_time: pickup_time, returns: return_days, minimum: free_shipping_minimum
+            endcapture
+            assign detail = detail_value | strip_html | strip | url_decode | strip
+            if detail == blank and signal.hideMissingDetail != true
+              continue
+            endif
+          endif
+          if signal.autoCountdown and dates[2] and dates[2] != blank
+            unless both contains 'mk.cutoff_countdown'
+              assign detail = 'trust_signals.countdown' | t: time: dates[2]
+            endunless
+          endif
+          if signal.showOrigin and origin != blank
+            if detail != blank
+              assign detail = detail | append: ', '
+            endif
+            assign detail = detail | append: origin
+          endif
+        endunless
         assign first = href | slice: 0
         if first == '/'
           assign href = root | append: href
         endif
       -%}
-      <li class="mk-trust__item">
-        {%- if icons != 'hidden' and signal.icon != blank -%}
-          <span class="mk-trust__icon-wrap">
-            {%- render 'trust-signal-icon', icon: signal.icon, size: icon_size -%}
-          </span>
-        {%- endif -%}
-        <span class="mk-trust__text">
-          {%- if href != blank -%}
-            <a class="mk-trust__sentence" href="{{ href | escape }}">{{ text }}</a>
-          {%- else -%}
-            <span class="mk-trust__sentence">{{ text }}</span>
-          {%- endif -%}
-          {%- if details != 'hidden' and detail != blank -%}
-            <span class="mk-trust__detail">{{ detail }}</span>
-          {%- endif -%}
-        </span>
-      </li>
+      {%- render 'trust-signal-row',
+        signal: signal,
+        kind: kind,
+        text: text,
+        detail: detail,
+        details: details,
+        href: href,
+        dates: dates,
+        dynamic: dynamic,
+        both: both,
+        icons: icons,
+        icon_size: icon_size,
+        pickup: pickup,
+        pickup_time: pickup_time,
+        variant: variant
+      -%}
       {%- assign shown = shown | plus: 1 -%}
     {%- endfor -%}
   {%- endif -%}
@@ -186,7 +273,7 @@
   <ul
     class="mk-trust mk-trust--{{ layout | default: 'list' }} mk-trust--icons-{{ icons | default: 'plain' }} mk-trust--details-{{ details | default: 'beside' }}"
     role="list"
-    style="--mk-count: {{ shown }}; --mk-columns: {{ columns }}; --mk-icon: {{ icon_size | default: 16 }}px;"
+    style="--mk-count: {{ shown }}; --mk-default-columns: {{ columns }}; --mk-default-icon: {{ icon_size | default: 16 }}px;"
   >
     {{- items -}}
   </ul>

@@ -1,9 +1,10 @@
 import { createElement } from "preact"
+import { useState } from "preact/hooks"
+import type { Translate } from "../../../shared/translate"
 // Pieces the Trust signals page draws in several places: a signal's icon, its sentence with store values marked, and
 // a place's signals as a shopper sees them.
 import type { ShownSignal, StoreValues, TrustSignalIcon } from "../../../shared/trustSignals"
 import { isTrustSignalValue } from "../../../shared/trustSignals"
-import type { T } from "./copy"
 import { iconShapes } from "./icons"
 
 /** A signal's Lucide icon, drawn in the text color. Decorative: the sentence beside it says what it means. */
@@ -58,19 +59,22 @@ export function Sentence({
 }) {
   const parts = text.split(/(\{[a-z0-9_]+\})/)
   return (
-    <s-text color={color}>
+    <span className={color ? "trust-detail" : "trust-name"}>
       {parts.map((part, index) => {
         const name = /^\{([a-z0-9_]+)\}$/.exec(part)?.[1]
         if (name === undefined || !isTrustSignalValue(name)) {
           return part
         }
+        if (values[name] !== undefined) {
+          return values[name]
+        }
         return (
-          <s-chip key={index} color={values[name] === undefined ? "subdued" : "base"}>
-            {values[name] ?? valueName(name)}
+          <s-chip key={index} color="subdued">
+            {valueName(name)}
           </s-chip>
         )
       })}
-    </s-text>
+    </span>
   )
 }
 
@@ -82,7 +86,9 @@ export function ShownSignals({ signals }: { signals: readonly ShownSignal[] }) {
         <s-grid key={signal.id} gridTemplateColumns="auto 1fr" gap="small-200" alignItems="start">
           <s-box accessibilityVisibility="hidden">{signal.icon ? <SignalIcon icon={signal.icon} /> : null}</s-box>
           <s-stack gap="small-500">
-            <s-text type="strong">{signal.text}</s-text>
+            <s-text type="strong">
+              {signal.link ? <span style={{ textDecoration: "underline" }}>{signal.text}</span> : signal.text}
+            </s-text>
             {signal.detail ? <s-text color="subdued">{signal.detail}</s-text> : null}
           </s-stack>
         </s-grid>
@@ -91,24 +97,56 @@ export function ShownSignals({ signals }: { signals: readonly ShownSignal[] }) {
   )
 }
 
+export type SaveFailure = "failed" | "stale" | "denied" | "invalid" | "tooLarge"
+
 /** A failed save. When someone else saved first, Reload loads their list. */
 export function SaveFailedBanner({
   t,
   error,
   heading,
-  onReload
+  onReload,
+  onRetry,
+  draft
 }: {
-  t: T
-  error: "failed" | "stale"
+  t: Translate
+  error: SaveFailure
   heading: string
+  onRetry?(): void
+  draft?: unknown
   onReload(): void
 }) {
+  const [failed, fail] = useState(false)
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(draft, null, 2))
+      onReload()
+    } catch {
+      fail(true)
+    }
+  }
   return (
-    <s-banner tone="critical" heading={heading}>
-      {error === "stale" ? t("saveFailed.stale") : null}
+    <s-banner
+      tone={error === "failed" || error === "invalid" ? "critical" : "warning"}
+      heading={error === "stale" ? t("dynamic.stale") : heading}
+    >
+      {failed ? t("dynamic.clipboard") : t("saveFailed." + error)}
+      {error === "failed" && onRetry ? (
+        <s-button slot="secondary-actions" onClick={onRetry}>
+          {t("dynamic.retry")}
+        </s-button>
+      ) : null}
       {error === "stale" ? (
-        <s-button slot="secondary-actions" onClick={onReload}>
-          {t("saveFailed.reload")}
+        <s-button
+          slot="secondary-actions"
+          onClick={() => {
+            if (draft) {
+              void copy()
+            } else {
+              onReload()
+            }
+          }}
+        >
+          {t(draft ? "dynamic.copy" : "saveFailed.reload")}
         </s-button>
       ) : null}
     </s-banner>

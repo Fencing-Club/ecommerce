@@ -14,13 +14,12 @@ const product = (id: number) => ({ id: `gid://shopify/Product/${id}`, title: `Pr
 const smallParts: OfferDraft = {
   discountType: "percentage",
   packs: [
-    { key: 0, quantity: "10", value: "20" },
+    { key: 0, quantity: "10", value: "20", label: " Club box " },
     { key: 1, quantity: "3", value: "10" },
     { key: 2, quantity: " 5 ", value: "15" }
   ],
   count: "offer",
   defaultKey: 2,
-  popularKey: 0,
   includeCollections: [collection(1)],
   includeProducts: [product(2)],
   excludeCollections: [],
@@ -40,11 +39,11 @@ describe("checkDraft", () => {
         packs: [
           { quantity: 3, percent: 10 },
           { quantity: 5, percent: 15 },
-          { quantity: 10, percent: 20 }
+          { quantity: 10, percent: 20, label: "Club box" }
         ],
         count: "offer",
         defaultQuantity: 5,
-        popularQuantity: 10,
+        popularQuantity: null,
         includeCollectionIds: ["gid://shopify/Collection/1"],
         includeProductIds: ["gid://shopify/Product/2"],
         excludeCollectionIds: [],
@@ -53,9 +52,33 @@ describe("checkDraft", () => {
     })
   })
 
-  it("saves no preselected or Most popular pack when none is chosen", () => {
-    const check = checkDraft({ ...smallParts, defaultKey: null, popularKey: null })
-    expect(check.ok && [check.config.defaultQuantity, check.config.popularQuantity]).toEqual([null, null])
+  it("keeps custom and single-item labels with their quantities and trims whitespace", () => {
+    const result = checkDraft({
+      ...smallParts,
+      singleLabel: " Sample ",
+      packs: [{ key: 2, quantity: "7", value: "10", label: "  " }, ...smallParts.packs.slice(0, 2)],
+      defaultKey: null
+    })
+    expect(result.ok && result.config).toMatchObject({
+      singleLabel: "Sample",
+      popularQuantity: null,
+      defaultQuantity: null
+    })
+    expect(result.ok && result.config.packs).toEqual([
+      { quantity: 3, percent: 10 },
+      { quantity: 7, percent: 10 },
+      { quantity: 10, percent: 20, label: "Club box" }
+    ])
+  })
+
+  it("reports invalid labels, including the regular price option", () => {
+    const problems = problemsOf({
+      ...smallParts,
+      singleLabel: "a".repeat(41),
+      packs: [{ key: 0, quantity: "2", value: "5", label: "Two\nlines" }]
+    })
+    expect(problems?.offer).toContain("packLabel")
+    expect(problems?.packs.get(0)?.label).toBe("packLabel")
   })
 
   it.each(["", "1", "2.5", "-3", "three"])("rejects a pack quantity of %j", (quantity) => {
@@ -113,9 +136,9 @@ describe("pack rows", () => {
     expect(removePackRow(smallParts, 0).defaultKey).toBe(2)
   })
 
-  it("marks no pack Most popular once that row is removed", () => {
-    expect(removePackRow(smallParts, 0).popularKey).toBeNull()
-    expect(removePackRow(smallParts, 2).popularKey).toBe(0)
+  it("drops only the label on the row that is removed", () => {
+    expect(previewPacks(removePackRow(smallParts, 0)).some((p) => p.label)).toBe(false)
+    expect(previewPacks(removePackRow(smallParts, 2))[0]?.label).toBe("Club box")
   })
 })
 
@@ -139,17 +162,17 @@ describe("draftFromConfig", () => {
         excludeCollectionIds: [],
         excludeProductIds: ["gid://shopify/Product/3"]
       },
-      titles
+      titles,
+      "Most popular"
     )
     expect(draft).toEqual({
       discountType: "percentage",
       packs: [
-        { key: 0, quantity: "3", value: "10" },
+        { key: 0, quantity: "3", value: "10", label: "Most popular" },
         { key: 1, quantity: "5", value: "15" }
       ],
       count: "variant",
       defaultKey: 1,
-      popularKey: 0,
       includeCollections: [{ id: "gid://shopify/Collection/1", title: "Points" }],
       includeProducts: [],
       excludeCollections: [],
@@ -169,7 +192,8 @@ describe("draftFromConfig", () => {
         excludeCollectionIds: [],
         excludeProductIds: []
       },
-      new Map()
+      new Map(),
+      "Most popular"
     )
     expect(draft).toMatchObject({ discountType: "amount", packs: [{ quantity: "3", value: "2.50" }] })
   })
@@ -184,4 +208,19 @@ describe("previewPacks", () => {
     ]
     expect(previewPacks({ ...smallParts, discountType: "amount", packs })).toEqual([{ quantity: 3, amount: 2 }])
   })
+})
+
+it("rejects ambiguous amounts and fractional yen without changing the two-place offer format", () => {
+  const amount = (value: string): OfferDraft => ({
+    ...smallParts,
+    defaultKey: null,
+    discountType: "amount",
+    packs: [{ key: 0, quantity: "2", value }]
+  })
+  for (const value of ["1,000", "2,55", "1.234", "1e2", "1 250"]) {
+    expect(checkDraft(amount(value), "USD").ok).toBe(false)
+  }
+  expect(checkDraft(amount("2.5"), "JPY").ok).toBe(false)
+  expect(checkDraft(amount("2.00"), "JPY").ok).toBe(true)
+  expect(previewPacks(amount("2.5"), "JPY")).toEqual([])
 })

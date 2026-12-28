@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks"
 import { numericId } from "../../../shared/adminApi"
-import { type CustomGift, type Gift, maxGiftStock, type ProductGift } from "../../../shared/rewards"
-import type { GiftProduct } from "../../../shared/rewardsAdmin"
-import { fetchGiftProducts } from "../../../shared/rewardsAdmin"
+import { type CustomGift, type Gift, maxGiftCount, maxGiftStock, type ProductGift } from "../../../shared/rewards"
+import { fetchGiftProducts, type GiftProduct } from "../../../shared/rewardsCatalog"
 import type { AdminApi } from "../adminApi"
 import type { Format } from "./format"
 import { GiftThumbnail } from "./parts"
@@ -122,18 +121,24 @@ export function GiftDialog({
   const canAddProduct = editing?.type === "product" || productGifts < maxProductGifts
   const [draft, setDraft] = useState<Draft>(() => toDraft(editing, canAddProduct, stock))
   const [upload, setUpload] = useState<Upload>({ state: "idle" })
+  const chooser = useRef(0)
   const lastFile = useRef<File | null>(null)
   /** Add gift was pressed during an upload, so the gift is added once the photo is in. */
   const [saveAfterUpload, setSaveAfterUpload] = useState(false)
-  const [errors, setErrors] = useState<{ product?: string; name?: string; photo?: string; inStock?: string }>({})
+  const [errors, setErrors] = useState<{ product?: string; photo?: string }>({})
+  const [tried, setTried] = useState(false)
   const [picking, setPicking] = useState(false)
 
   useEffect(() => {
+    chooser.current += 1
+    lastFile.current = null
+    setPicking(false)
     if (target) {
       setDraft(toDraft(target.gift, canAddProduct, stock))
       setUpload({ state: "idle" })
       setSaveAfterUpload(false)
       setErrors({})
+      setTried(false)
       modal.current?.showOverlay()
     } else {
       modal.current?.hideOverlay()
@@ -147,6 +152,7 @@ export function GiftDialog({
   const shownName = draft.type === "product" ? (product?.productTitle ?? draft.productName) : draft.name.trim()
 
   const pick = async () => {
+    const session = chooser.current
     setPicking(true)
     try {
       const picked = await api.pickVariant()
@@ -155,10 +161,13 @@ export function GiftDialog({
       }
       const variantId = picked.id
       const found = (await fetchGiftProducts(api.query, [variantId])).get(variantId)
+      if (session !== chooser.current) {
+        return
+      }
       if (found) {
         onProduct(found)
       }
-      setDraft({ ...draft, variantId, productName: found?.productTitle ?? "" })
+      setDraft((current) => ({ ...current, variantId, productName: found?.productTitle ?? "" }))
       setErrors({ ...errors, product: undefined })
     } catch {
       api.toast.show(t("rewards.errors.failed.heading"), { isError: true })
@@ -176,13 +185,20 @@ export function GiftDialog({
       return
     }
     setErrors({ ...errors, photo: undefined })
+    const session = chooser.current
     lastFile.current = file
     setUpload({ state: "uploading", file: file.name })
     try {
       const photo = await uploadPhoto(api.query, file)
+      if (session !== chooser.current) {
+        return
+      }
       setDraft((current) => ({ ...current, imageId: photo.id, image: photo.url }))
       setUpload({ state: "idle" })
     } catch {
+      if (session !== chooser.current) {
+        return
+      }
       setUpload({ state: "failed", file: file.name })
       setSaveAfterUpload(false)
     }
@@ -197,12 +213,37 @@ export function GiftDialog({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [saveAfterUpload, upload.state, draft.image])
 
+  const inStock = draft.trackStock ? parseStock(draft.inStock) : null
+  const duplicateName = tierGifts.some(
+    (gift) => gift.id !== editing?.id && gift.type === "custom" && gift.name === draft.name.trim()
+  )
+  const invalidPrice = (value: string) => value.trim() !== "" && (parseAmount(value) ?? -1) < 0
+  const missingName = draft.name.trim() === "" ? t("rewards.dialog.enterName") : undefined
+  const issues = {
+    name: duplicateName ? t("rewards.home.duplicate") : missingName,
+    count:
+      !/^\d+$/.test(draft.count) || Number(draft.count) !== count || count > maxGiftCount
+        ? t("rewards.home.countError", { max: maxGiftCount })
+        : undefined,
+    value: invalidPrice(draft.value) ? t("rewards.home.priceError") : undefined,
+    cost: invalidPrice(draft.cost) ? t("rewards.home.priceError") : undefined,
+    inStock: draft.trackStock && inStock === null ? t("rewards.dialog.enterStock") : undefined
+  }
+  function focusProblem(name: string) {
+    requestAnimationFrame(() => modal.current?.querySelector<HTMLElement>(`#gift-field-${name}`)?.focus())
+  }
+
   function save() {
     if (!target) {
       return
     }
-    if (upload.state === "uploading") {
+    if (draft.type === "custom" && upload.state === "uploading") {
       setSaveAfterUpload(true)
+      return
+    }
+    setTried(true)
+    if (issues.count) {
+      focusProblem("count")
       return
     }
     const id = editing?.id ?? newId("g")
@@ -211,7 +252,8 @@ export function GiftDialog({
       const duplicate = tierGifts.some(
         (gift) => gift.id !== id && gift.type === "product" && gift.variantId === draft.variantId
       )
-      if (!draft.variantId || duplicate) {
+      if (!draft.variantId || !product || duplicate) {
+        focusProblem("product")
         setErrors({ product: t(duplicate ? "rewards.dialog.duplicate" : "rewards.dialog.chooseProductError") })
         return
       }
@@ -225,12 +267,9 @@ export function GiftDialog({
       onSave(gift, null)
       return
     }
-    const inStock = draft.trackStock ? parseStock(draft.inStock) : null
-    if (draft.name.trim() === "" || (draft.trackStock && inStock === null)) {
-      setErrors({
-        name: draft.name.trim() === "" ? t("rewards.dialog.enterName") : undefined,
-        inStock: draft.trackStock && inStock === null ? t("rewards.dialog.enterStock") : undefined
-      })
+    const invalid = Object.entries(issues).find(([, message]) => message)
+    if (invalid) {
+      focusProblem(invalid[0])
       return
     }
     const gift: CustomGift = {
@@ -254,6 +293,7 @@ export function GiftDialog({
     ].join(", ")
   const wording = shownName
     ? [
+        t("rewards.dialog.countHelp"),
         t(count === 1 ? "rewards.dialog.wordingOne" : "rewards.dialog.wordingMore", { name: shownName }),
         ...(count > 1 && draft.type === "custom" ? [t("rewards.dialog.plural")] : [])
       ].join(" ")
@@ -270,12 +310,14 @@ export function GiftDialog({
       <s-stack gap="base">
         {!editing && (
           <s-choice-list
+            name="reward-gift-type"
             label={t("rewards.dialog.type")}
             values={[draft.type]}
             onChange={(event) => {
               const type = event.currentTarget.values[0] === "custom" ? "custom" : "product"
               setDraft({ ...draft, type })
               setErrors({})
+              setTried(false)
             }}
           >
             <s-choice value="product" disabled={!canAddProduct}>
@@ -322,7 +364,7 @@ export function GiftDialog({
                   {product && <s-text color="subdued">{productDetails(product)}</s-text>}
                   {product?.cost === null && <s-text color="subdued">{t("rewards.dialog.noCostHelp")}</s-text>}
                 </s-stack>
-                <s-button loading={picking} onClick={pick}>
+                <s-button id="gift-field-product" loading={picking} onClick={pick}>
                   {t(product ? "rewards.dialog.change" : "rewards.dialog.chooseProduct")}
                 </s-button>
               </s-grid>
@@ -330,7 +372,7 @@ export function GiftDialog({
             </s-stack>
           ) : (
             <s-stack gap="small-200" alignItems="start">
-              <s-button loading={picking} onClick={pick}>
+              <s-button id="gift-field-product" loading={picking} onClick={pick}>
                 {t("rewards.dialog.chooseProduct")}
               </s-button>
               {errors.product && <s-text tone="critical">{errors.product}</s-text>}
@@ -343,7 +385,8 @@ export function GiftDialog({
               label={t("rewards.dialog.name")}
               details={t("rewards.dialog.nameHelp")}
               value={draft.name}
-              error={errors.name}
+              id="gift-field-name"
+              error={tried ? issues.name : undefined}
               onInput={(event) => setDraft({ ...draft, name: event.currentTarget.value })}
             />
             <s-stack gap="small-200">
@@ -399,29 +442,42 @@ export function GiftDialog({
           value={draft.description}
           onInput={(event) => setDraft({ ...draft, description: event.currentTarget.value })}
         />
-        <s-number-field
-          label={t("rewards.dialog.count")}
-          details={wording}
-          min={1}
-          step={1}
-          value={draft.count}
-          onInput={(event) => setDraft({ ...draft, count: event.currentTarget.value })}
-        />
+        <s-stack gap="small-300">
+          <s-box maxInlineSize="160px">
+            <s-number-field
+              label={t("rewards.dialog.count")}
+              min={1}
+              step={1}
+              max={maxGiftCount}
+              id="gift-field-count"
+              error={tried ? issues.count : undefined}
+              value={draft.count}
+              onInput={(event) => setDraft({ ...draft, count: event.currentTarget.value })}
+            />
+          </s-box>
+          <s-text color="subdued">{wording}</s-text>
+        </s-stack>
 
         {draft.type === "custom" && (
           <>
-            <s-grid gridTemplateColumns="@container (inline-size > 400px) 1fr 1fr, 1fr" gap="base">
+            <s-grid gridTemplateColumns="repeat(auto-fit,minmax(min(180px,100%),1fr))" gap="base">
               <s-money-field
+                currencyCode={format.currency}
                 label={t("rewards.dialog.value")}
                 details={t("rewards.dialog.valueHelp")}
                 min={0}
+                id="gift-field-value"
+                error={tried ? issues.value : undefined}
                 value={draft.value}
                 onInput={(event) => setDraft({ ...draft, value: event.currentTarget.value })}
               />
               <s-money-field
+                currencyCode={format.currency}
                 label={t("rewards.dialog.giftCost")}
                 details={t("rewards.dialog.giftCostHelp")}
                 min={0}
+                id="gift-field-cost"
+                error={tried ? issues.cost : undefined}
                 value={draft.cost}
                 onInput={(event) => setDraft({ ...draft, cost: event.currentTarget.value })}
               />
@@ -432,11 +488,10 @@ export function GiftDialog({
                 checked={draft.trackStock}
                 onChange={(event) => {
                   setDraft({ ...draft, trackStock: event.currentTarget.checked })
-                  setErrors({ ...errors, inStock: undefined })
                 }}
               />
               {draft.trackStock && (
-                <s-box paddingInlineStart="large-100">
+                <s-box maxInlineSize="220px" paddingInlineStart="large-100">
                   <s-number-field
                     label={t("rewards.dialog.inStock")}
                     details={t("rewards.dialog.inStockHelp")}
@@ -444,7 +499,8 @@ export function GiftDialog({
                     max={maxGiftStock}
                     step={1}
                     value={draft.inStock}
-                    error={errors.inStock}
+                    id="gift-field-inStock"
+                    error={tried ? issues.inStock : undefined}
                     onInput={(event) => setDraft({ ...draft, inStock: event.currentTarget.value })}
                   />
                 </s-box>

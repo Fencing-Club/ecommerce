@@ -9,7 +9,7 @@ test.describe("site routes", () => {
     await expect(page.getByText("Check the address and try again")).toBeVisible()
     await page.getByRole("button", { name: "Go to Copacker" }).click()
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Restocking, handled.")
+    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Restock FBA in fewer steps.")
   })
 
   test("an unsubscribe link that isn't Copacker's says so", { tag: "@smoke" }, async ({ page }) => {
@@ -49,7 +49,7 @@ test.describe("site routes", () => {
     const locations = [...(await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       ([, url]) => new URL(url!).pathname
     )
-    expect(locations).toEqual(["/", "/contact", "/privacy", "/terms"])
+    expect(locations).toEqual(["/", "/suppliers", "/contact", "/privacy", "/terms"])
   })
 
   test("the health check answers", { tag: "@smoke" }, async ({ request }) => {

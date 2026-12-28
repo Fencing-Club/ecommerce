@@ -10,6 +10,7 @@
     "./amazon-marketplaces": "./src/amazon-marketplaces.ts",
     "./shopify": "./src/shopify.ts",
     "./shopify-auth": "./src/shopify-auth.ts",
+    "./variant-id": "./src/variant-id.ts",
     "./sales": "./src/sales.ts",
     "./shopify-economics": "./src/shopify-economics.ts",
     "./ledger": "./src/ledger.ts",

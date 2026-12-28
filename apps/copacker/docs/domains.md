@@ -163,14 +163,16 @@ live integration task; never reuse another project's tunnel.
 
 Trusted same-repository PRs receive an isolated Neon branch copied from staging, with the PR's migrations applied.
 See [Neon previews](neon.md) for provisioning, expiry, cleanup, and secrets. Cloudflare hosting uses
-`copacker-pr-<number>.hoa-preview.workers.dev` and `copacker-stories-pr-<number>.hoa-preview.workers.dev`;
+`copacker-pr-<number>.<name>.workers.dev` and `copacker-stories-pr-<number>.<name>.workers.dev`, where `<name>` is
+the Cloudflare account's workers.dev name, the `subdomain` in GitHub's `CLOUDFLARE_PREVIEW_CONFIG` variable;
 documents use only that PR's prefix in private R2. No new Railway preview infrastructure is created.
 
 Automatic PR environment creation is disabled in both Copacker Railway projects. Existing fixture-only Storybook
 previews for open PRs remain until those PRs close; they contain no application credentials. The
 `pr-*.preview.copacker.ai` namespace remains reserved and is not provisioned. Before enabling Cloudflare previews,
-register `https://copacker-pr-*.hoa-preview.workers.dev/callback` and the corresponding sign-out origin
-`https://copacker-pr-*.hoa-preview.workers.dev` in the staging WorkOS environment. Preserve existing/default entries.
+register `https://copacker-pr-*.<name>.workers.dev/callback` and the corresponding sign-out origin
+`https://copacker-pr-*.<name>.workers.dev` in the staging WorkOS environment. Preserve existing/default entries.
+When the account's workers.dev name changes, change the variable and both WorkOS entries, then rerun open previews.
 WorkOS supports prefixed subdomain wildcards; these patterns cover only this account's Copacker preview Workers.
 They are shared configuration, not per-PR registrations. Do not add `*.up.railway.app` to any origin allowlist.
 
@@ -194,6 +196,7 @@ requires exact matching. `H` means the public webhook origin. Local `H` must nev
 | Google direct OAuth / future integrations | Exact redirect URIs and, if browser OAuth is used, exact authorized JavaScript origins; no wildcard redirects | Preregister a bounded set of integration origins or register each exact worktree | Register exact staging/production and intended aliases | OAuth state/PKCE and matching token-exchange redirect |
 | Google Maps/Places / Google Cloud | Separate `VITE_GOOGLE_MAPS_API_KEY` per environment; API restrictions: Maps JavaScript API and Places API (New) | Website restrictions `https://local.copacker.ai/*` and `https://*.local.copacker.ai/*`; add origin-only patterns if required by console/browser behavior; test E2E scope only when live APIs needed | `https://staging.copacker.ai/*`, `https://copacker.ai/*` on their respective keys; add exact aliases only when used | Autocomplete works on intended origins; unauthorized origin rejected; billing/quota enabled |
 | Google Maps/Places / build pipeline | `VITE_GOOGLE_MAPS_API_KEY` must exist before the Vite build | Loaded from local `.env` | GitHub release environment's `GOOGLE_MAPS_BROWSER_KEY` variable supplies the build; rebuild after key changes | Inspect browser network for successful Places calls, without logging keys |
+| Google Analytics / property "Copacker" | Web stream for `https://copacker.ai`; its public measurement ID and the live origin are in `src/lib/analytics.ts`; keep "Page changes based on browser history events" off | Never loads | Never loads on staging; production loads it on the marketing pages once a visitor accepts cookies | No request to Google before Accept; one `page_view` per page after it; none from the app or sign-in |
 | Microsoft OAuth / Microsoft and WorkOS | Exact upstream redirect URI supplied by auth provider, credentials, tenant/audience/scopes | Current WorkOS environment uses demo credentials | Own provider app when moving to production auth environment | Microsoft login and tenant restrictions |
 | Shopify / Dev Dashboard | App URL `A`; allowed redirect `A/api/connections/shopify`; scopes; app client ID/secret | Register exact local worktree callbacks in Copacker Dev; no automatic dashboard mutation | Development app for staging, production app for production; `shopify.app.toml` configures production only | Connect and reconnect return to same origin |
 | Amazon SP-API / Solution Provider Portal | Exact callback `A/api/connections/amazon`; `AMAZON_APPLICATION_ID`, client credentials, draft setting | Self-authorization remains available; register exact local HTTPS callback if exercising public OAuth | Separate Aisle Dev / Aisle configuration | Seller consent, state and token exchange |

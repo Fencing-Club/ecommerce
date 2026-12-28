@@ -1,3 +1,4 @@
+import { isObject } from "./valueGuards"
 /**
  * A store's vacation: from `startsOn` through `endsOn` the store is away, and orders placed then ship on `shipsOn`.
  * Each is a calendar date, `YYYY-MM-DD`, in the store's time zone, `timeZone`. The Vacation page saves it as JSON in
@@ -71,12 +72,11 @@ export function vacationErrors(vacation: Partial<VacationDates>): VacationErrors
   return errors
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
 const text = (value: unknown) => (typeof value === "string" ? value : "")
 
 /** The notice a metafield holds, with anything missing or out of range left at its default. */
 function parseNotice(value: unknown): VacationNotice {
-  const notice = isRecord(value) ? value : {}
+  const notice = isObject(value) ? value : {}
   const days = typeof notice.daysBefore === "number" && Number.isInteger(notice.daysBefore) ? notice.daysBefore : 7
   return {
     daysBefore: Math.min(Math.max(days, 0), maxNoticeDays),
@@ -87,7 +87,7 @@ function parseNotice(value: unknown): VacationNotice {
 
 /** The vacation a metafield holds, or null when it holds none, its version is unknown or its dates don't make sense. */
 export function parseVacation(value: unknown): Vacation | null {
-  if (!isRecord(value) || value.version !== 1) {
+  if (!isObject(value) || value.version !== 1) {
     return null
   }
   const dates = { startsOn: text(value.startsOn), endsOn: text(value.endsOn), shipsOn: text(value.shipsOn) }

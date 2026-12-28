@@ -1,7 +1,5 @@
 {%- comment -%}
-  Trust signals block, for product, collection, cart and home pages: the signals staff set to the place on Merchant
-  Kit's Trust signals page, in the theme's fonts and colors. Its defaults match Fencing Club's trust items. See
-  docs/trust-signals.md.
+  Shows the signals chosen for this page in the theme's fonts and colors. See docs/trust-signals.md.
 {%- endcomment -%}
 {%- liquid
   assign place = block.settings.place
@@ -9,8 +7,10 @@
     case template.name
       when 'product', 'collection', 'cart'
         assign place = template.name
-      else
+      when 'index'
         assign place = 'home'
+      else
+        assign place = ''
     endcase
   endif
   assign icon_size = 16
@@ -29,30 +29,59 @@
     details: block.settings.details,
     icon_size: icon_size
   -%}
-  {%- if block.settings.payment_icons and shop.enabled_payment_types.size > 0 -%}
+{%- endcapture -%}
+{%- capture content -%}
+  {{- signals -}}
+  {%- unless signals contains 'mk-trust__item--payment-methods' -%}
+  {%- if place != blank and block.settings.payment_icons and shop.enabled_payment_types.size > 0 -%}
     <ul class="mk-trust__payments" role="list">
       {%- for type in shop.enabled_payment_types -%}
         <li class="mk-trust__payment">{{ type | payment_type_svg_tag }}</li>
       {%- endfor -%}
     </ul>
   {%- endif -%}
+  {%- endunless -%}
 {%- endcapture -%}
-{%- comment -%} Shopify starts a rendered snippet's output with a line break, so a place with no signals isn't blank until it's stripped. {%- endcomment -%}
-{%- assign signals = signals | strip -%}
-{%- if signals != blank -%}
+{%- comment -%} A rendered snippet can contain Shopify comments even with no visible content. {%- endcomment -%}
+{%- assign signals = content | strip -%}
+{%- if place == 'product' and product != blank -%}
+  {%- liquid
+    assign refresh = false
+    assign clock = false
+    for item in shop.metafields['$app'].trust_signals.value.signals
+      unless item.enabled and item.places contains place
+        continue
+      endunless
+      assign words = item.text | append: item.detail
+      assign translation = item.translations[request.locale.iso_code]
+      assign words = words | append: translation.text | append: translation.detail
+      if item.kind == 'shipping-and-arrival' or item.kind == 'ship-from' or item.kind == 'pickup' or item.kind == 'local-delivery' or words contains 'selected_or_first_available_variant' or words contains 'mk.origin' or words contains 'mk.pickup_'
+        assign refresh = true
+      endif
+      if item.startsAt or item.endsAt or item.kind == 'shipping-and-arrival' or words contains 'mk.arrival_range' or words contains 'mk.ship_day' or words contains 'mk.cutoff_countdown' or words contains 'free_shipping_minimum'
+        assign clock = true
+        assign refresh = true
+      endif
+    endfor
+  -%}
+  <mk-trust-signals data-product-id="{{ product.id }}"{% if refresh %} data-trust-refresh{% endif %}{% if clock %} data-trust-clock{% endif %} data-block="{{ block.id | escape }}" data-section="{{ section.id | escape }}" data-variant="{{ product.selected_or_first_available_variant.id }}" data-product="{{ product.url | escape }}">
+{%- endif -%}
+{%- if signals contains 'mk-trust__' -%}
   <div
     class="mk-trust-block mk-trust-block--{{ block.settings.alignment }}"
-    style="--mk-pad-top: {{ block.settings.padding_top }}px; --mk-pad-bottom: {{ block.settings.padding_bottom }}px;"
+    style="--mk-default-pad-top: {{ block.settings.padding_top }}px; --mk-default-pad-bottom: {{ block.settings.padding_bottom }}px;"
     {{ block.shopify_attributes }}
   >
     {{- signals -}}
   </div>
 {%- endif -%}
 
+{%- if place == 'product' and product != blank -%}</mk-trust-signals>{%- endif -%}
 {% schema %}
 {
   "name": "t:blocks.trust_signals.name",
   "target": "section",
+  "javascript": "trust-signals.js",
   "stylesheet": "trust-signals.css",
   "settings": [
     {

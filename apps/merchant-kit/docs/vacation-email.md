@@ -1,20 +1,21 @@
 # The vacation email
 
-When the store keeps taking orders while it's away, each order that has something to ship gets an email saying when it
-ships. Shopify tells the sync Worker about every new order through the `orders/create` event, which carries only the
-order's ID (see [the sync Worker](sync-worker.md)). The Worker first reads the store's vacation, its time zone and when
-the order was placed, and reads the order's email address, name and total only when the store was away that day. It
-emails the order when:
+The Worker reads the store's saved schedule and the order's eligibility from Shopify on an
+`orders/create` event. It checks again with the recipient details before sending. It uses the order's presentment
+currency. Only orders meeting all of these conditions receive the update.
 
-- the store has the email turned on,
-- the order was placed on a day away, in the store's time zone,
-- it has an email address, and
-- something in it needs shipping.
+- The shop accepts orders and enabled the email. Both placement and processing fall within the same active vacation
+  in the shop's time zone. The dispatch date agrees with known closures and shipping weekdays.
+- The order came from the web, requires shipping, remains unfulfilled and has an email address.
+- It is neither a test nor cancelled. One active shipping line identifies shipping or a shipped pickup-point parcel.
+  Local delivery, store pickup, POS, multiple lines and unknown classifications are excluded. A shipping line cannot
+  prove the warehouse of origin. Verify native promises for each location before using the store-wide schedule.
 
 It comes from the store's verified domain, or the app's address until the store has one; see [emails](emails.md).
 `sendVacationEmail` in `worker/src/vacation.ts` decides and sends. Orders placed before the store connected to the
 Worker, by opening any Merchant Kit page, get no email. The email's idempotency key is the order's ID, so an event
-that comes again within a day sends nothing new. An address Resend refuses drops the email; any other failure leaves
+that comes again within a day sends nothing new. The Worker also checks retained order receipts before reading
+customer details. It checks the schedule again with the order details, including a switch to paused orders. An address Resend refuses drops the email; any other failure leaves
 the event in the queue, to be tried again.
 
 ## The emails sent
@@ -26,9 +27,10 @@ or address. A repeated event keeps the first time. The tables are `vacations` an
 
 - **The page:** while away and after, a vacation that kept taking orders shows how many emails went out, and lists
   them newest first, 25 at a time, each linked to its order in the admin, at its time in the store's time zone.
-  `VacationEmails` in `admin/src/vacation/` draws it from the Worker's `GET /api/vacation/emails?startsOn=&page=`.
-- **How long:** a shop keeps only its latest vacation's emails. The next vacation's first email deletes the ones
-  before. `customers/redact` drops the orders it names, and `shop/redact` drops them all.
+  `VacationEmails` in `admin/src/vacation/` draws it from the Worker's `GET /api/vacation/emails?startsOn=&page=`. The Worker requires online order access for that shop.
+  Sent means the provider accepted the message. A temporary failure can be retried without reloading the schedule.
+- **Retention.** Later schedules preserve earlier receipts for duplicate detection. Customer redaction drops
+  the named orders and shop redaction drops all receipts for that shop.
 
 ## The template
 
@@ -40,7 +42,7 @@ store's five latest orders, each with the store's vacation dates, or dates a wee
 
 | Value | Holds |
 | --- | --- |
-| `shop.name`, `shop.url`, `shop.email` | The store's name, address and customer contact email, or its own email when it has none. |
+| `shop.name`, `shop.url`, `shop.email` | The store's name, address and public reply address. The email field is blank if the store has no reply address or public contact. |
 | `order.name` | The order's name, such as `#1001`. |
 | `order.order_status_url` | The order's status page. Required, as a link. |
 | `order.total_price` | The total in cents, in the currency the customer paid in; `{{ order.total_price \| money }}` formats it. |

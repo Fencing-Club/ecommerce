@@ -13,6 +13,7 @@ import {
 import { fetchRewards, syncGiftsCheckout, syncStorefrontRewards } from "../../shared/rewardsAdmin"
 import { database } from "./db"
 import { customGiftStock, customGiftTakes } from "./db/schema"
+import { settingsAtOrder, claimedChoices } from "./rewardHistory"
 import type { Env } from "./shopify"
 
 /** A shop's tracked custom gifts and how many of each are left. */
@@ -22,6 +23,23 @@ export async function readGiftStock(env: Env, shop: string): Promise<GiftStock> 
     .from(customGiftStock)
     .where(eq(customGiftStock.shop, shop))
   return new Map(rows.map(({ giftId, inStock }) => [giftId, inStock]))
+}
+
+/** An order that lost a race for the last unit must not get an unreserved item in the order edit. */
+export async function unavailableForOrder(env: Env, shop: string, orderId: string) {
+  const rows = await database(env)
+    .select({ id: customGiftStock.giftId })
+    .from(customGiftStock)
+    .leftJoin(
+      customGiftTakes,
+      and(
+        eq(customGiftTakes.shop, customGiftStock.shop),
+        eq(customGiftTakes.giftId, customGiftStock.giftId),
+        eq(customGiftTakes.orderId, orderId)
+      )
+    )
+    .where(and(eq(customGiftStock.shop, shop), sql`${customGiftTakes.giftId} IS NULL`))
+  return new Set(rows.map((row) => row.id))
 }
 
 /** A stock change from the Rewards page: each gift's count, or null to stop tracking it. */
@@ -36,9 +54,56 @@ export function parseStockChanges(value: unknown): StockChanges | null {
     return null
   }
   const entries = Object.entries(value)
-  return entries.every(([giftId, count]) => giftId !== "" && (count === null || isCount(count)))
+  return entries.length <= 250 &&
+    entries.every(
+      ([giftId, count]) =>
+        /^[a-zA-Z0-9_-]{1,80}$/.test(giftId) &&
+        !Object.hasOwn(Object.prototype, giftId) &&
+        (count === null || isCount(count))
+    )
     ? Object.fromEntries(entries)
     : null
+}
+
+/**
+ * One D1 transaction compares all original counts before changing any. A null count is temporarily zero
+ * in the upsert and removed by the second statement only if the whole first statement matched.
+ * JSON parameters keep even a full page of changes under D1's bind limit.
+ */
+export async function replaceGiftStock(env: Env, shop: string, changes: StockChanges, expected: StockChanges) {
+  const keys = Object.keys(changes)
+  if (
+    keys.length === 0 ||
+    keys.length !== Object.keys(expected).length ||
+    keys.some((key) => !Object.hasOwn(expected, key))
+  ) {
+    return false
+  }
+  const input = JSON.stringify(changes)
+  const write = env.DATA.prepare(`
+    INSERT INTO custom_gift_stock (shop, gift_id, in_stock)
+    SELECT ?, patch.key, coalesce(patch.value, 0)
+    FROM json_each(?) AS patch
+    WHERE NOT EXISTS (
+      SELECT 1 FROM json_each(?) AS before
+      LEFT JOIN custom_gift_stock AS saved ON saved.shop = ? AND saved.gift_id = before.key
+      WHERE saved.in_stock IS NOT before.value
+    )
+    ON CONFLICT(shop, gift_id) DO UPDATE SET in_stock = excluded.in_stock
+    RETURNING gift_id
+  `).bind(shop, input, JSON.stringify(expected), shop)
+  const clear = env.DATA.prepare(`
+    DELETE FROM custom_gift_stock WHERE shop = ? AND changes() = ?
+    AND gift_id IN (SELECT key FROM json_each(?) WHERE value IS NULL)
+  `).bind(shop, keys.length, input)
+  const [answer] = await env.DATA.batch([write, clear])
+  return (
+    typeof answer === "object" &&
+    answer !== null &&
+    "results" in answer &&
+    Array.isArray(answer.results) &&
+    answer.results.length === keys.length
+  )
 }
 
 /**
@@ -66,10 +131,13 @@ const orderAttributesQuery = `#graphql
     shop {
       currencyCode
       rewardsSettings: metafield(namespace: "$app", key: "rewards-settings") {
+        updatedAt
         jsonValue
       }
     }
     order(id: $id) {
+      createdAt
+      cancelledAt
       customAttributes {
         key
         value
@@ -79,8 +147,8 @@ const orderAttributesQuery = `#graphql
 `
 
 type OrderAttributesData = {
-  shop: { currencyCode: string; rewardsSettings: { jsonValue: unknown } | null }
-  order: { customAttributes: OrderAttribute[] } | null
+  shop: { currencyCode: string; rewardsSettings: { updatedAt: string; jsonValue: unknown } | null }
+  order: { createdAt: string; cancelledAt: string | null; customAttributes: OrderAttribute[] } | null
 }
 
 /**
@@ -99,11 +167,15 @@ export async function takeGiftStock(env: Env, shop: string, query: AdminQuery, o
     return []
   }
   const { shop: store, order } = await request<OrderAttributesData>(query, orderAttributesQuery, { id: orderId })
-  if (!order) {
+  if (!order || order.cancelledAt || !settingsAtOrder(store.rewardsSettings, order.createdAt)) {
     return []
   }
   const settings = parseRewardsSettings(store.rewardsSettings?.jsonValue)
-  const chosen = chosenCustomGifts(settings.gifts, store.currencyCode, order.customAttributes)
+  const claims = claimedChoices(order.customAttributes)
+  const chosen = chosenCustomGifts(settings.gifts, store.currencyCode, claims)
+  if (!settings.gifts.on || chosen.length !== claims.length || chosen.some((gift) => !gift.on)) {
+    return []
+  }
   const statements = chosen.flatMap((gift) => {
     const stockRow = and(eq(customGiftStock.shop, shop), eq(customGiftStock.giftId, gift.id))
     return [

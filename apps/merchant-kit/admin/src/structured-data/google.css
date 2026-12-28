@@ -1,0 +1,335 @@
+.sg-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-content: start;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+.sg-row,
+.sg-actions,
+.sg-identity,
+.sg-metrics span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sg-row,
+.sg-actions {
+  flex-wrap: wrap;
+}
+.sg-row {
+  justify-content: space-between;
+}
+.sg-identity {
+  min-width: 0;
+  gap: 10px;
+}
+.sg-identity s-icon,
+.sg-identity .sd-thumbnail {
+  flex: none;
+}
+.sg-identity .sd-thumbnail {
+  inline-size: 40px;
+  block-size: 40px;
+}
+.sg-identity .sd-thumbnail:has(s-icon) {
+  background: #f5f5f5;
+  border-radius: 8px;
+}
+.sg-stack small,
+.sg-card-note {
+  display: block;
+  color: #616161;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.sg-stack strong,
+.sg-table th {
+  font-weight: 600;
+}
+.sg-stack h2:focus {
+  outline: none;
+}
+.sg-inset,
+.sg-table thead {
+  background: #f6f6f6;
+}
+.sg-inset {
+  border-radius: 9px;
+  padding: 12px;
+}
+.sg-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
+  gap: 14px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.sg-metrics button,
+.sg-link {
+  border: 0;
+  padding: 0;
+  text-align: start;
+  color: inherit;
+  font: inherit;
+  background: none;
+  cursor: pointer;
+  border-radius: 5px;
+}
+.sg-metrics button:hover span,
+.sg-link:hover {
+  text-decoration: underline;
+}
+.sg-link {
+  color: #005bd3;
+}
+.sg-metrics button:focus-visible,
+.sg-link:focus-visible {
+  outline: 2px solid #005bd3;
+  outline-offset: 3px;
+}
+.sg-metrics span {
+  font-size: 12px;
+  color: #525252;
+  gap: 5px;
+}
+.sg-metrics strong {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 660;
+  letter-spacing: -0.4px;
+  display: block;
+  margin-top: 3px;
+}
+.sg-controls,
+.sg-tools {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.sg-tools {
+  grid-template-columns: minmax(0, 1fr) minmax(155px, 20%);
+  align-items: end;
+}
+.sg-tools:has(s-select + s-select) {
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(175px, 20%));
+}
+.sg-line {
+  border-bottom: 1px solid #e7e7e7;
+  padding: 8px 0;
+}
+.sg-table {
+  border-spacing: 0;
+  width: 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  line-height: 1.48;
+  text-align: start;
+}
+.sg-table tr > * {
+  padding: 12px 10px;
+  text-align: start;
+  border-bottom: 1px solid #e7e7e7;
+}
+.sg-table thead th {
+  padding-block: 8px;
+  font-size: 12px;
+  color: #505050;
+}
+.sg-table thead th:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.sg-table thead th:last-child {
+  border-radius: 0 8px 8px 0;
+}
+.sg-table td:not([data-label]):last-child {
+  text-align: end;
+}
+.sg-table .sg-expanded td:last-child {
+  text-align: start;
+  padding: 0 0 12px;
+}
+.sg-table tbody th {
+  min-width: 125px;
+  max-width: 300px;
+}
+.sg-table td {
+  max-width: 240px;
+}
+.sg-table .sg-expanded td {
+  max-width: none;
+}
+.sg-steps {
+  padding-inline-start: 20px;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.sg-stack pre {
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sg-account-options {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.sg-account {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+  background: #f6f6f6;
+}
+.sg-account:has(input) {
+  cursor: pointer;
+  background: white;
+}
+.sg-account:has(input:checked) {
+  border-color: #005bd3;
+  background: #f1f6ff;
+}
+.sg-account:has(input:focus-visible) {
+  outline: 2px solid #005bd3;
+  outline-offset: 2px;
+}
+.sg-account input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: #262626;
+}
+.sg-snippet,
+.sg-pick {
+  border-top: 1px solid #e3e3e3;
+  padding-top: 14px;
+  gap: 12px;
+}
+.sg-pick {
+  border-bottom: 1px solid #e3e3e3;
+  padding-bottom: 14px;
+}
+.sg-snippet dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(76px, auto) 1fr;
+  gap: 12px 14px;
+}
+.sg-snippet dt {
+  color: #616161;
+}
+.sg-snippet dd {
+  margin: 0;
+  font-weight: 500;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/IBMPlexMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+.sg-snippet .sg-json {
+  background: #212121;
+  color: #fafafa;
+  border-radius: 9px;
+  margin: 0;
+  padding: 10px 0;
+  font:
+    400 12px/18px "IBM Plex Mono",
+    ui-monospace,
+    monospace;
+}
+.sg-json code {
+  color: inherit;
+  font: inherit;
+  display: grid;
+  row-gap: 1px;
+}
+.sg-json code > span {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  padding: 2px 10px;
+}
+.sg-json code > span > span {
+  color: #ddd;
+  font-family: Inter, system-ui, sans-serif;
+  user-select: none;
+}
+.sg-json .sg-highlight {
+  background: #694209;
+  color: #fff2d9;
+  box-shadow: inset 3px 0 #ffb43a;
+}
+@container (max-width:810px) {
+  .sg-tools:has(s-select + s-select) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sg-tools:has(s-select + s-select) s-text-field {
+    grid-column: 1/-1;
+  }
+  .sg-table,
+  .sg-table tbody,
+  .sg-table tr {
+    display: block;
+  }
+  .sg-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sg-table tr {
+    padding: 14px 0;
+    display: grid;
+    gap: 8px;
+    border-bottom: 1px solid #dedede;
+  }
+  .sg-table tr > *,
+  .sg-table tbody th,
+  .sg-table td {
+    border: none;
+    max-width: none;
+    min-width: 0;
+    display: block;
+    padding: 0;
+    text-align: start;
+  }
+  .sg-table td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    text-align: end;
+    gap: 10px;
+    align-items: baseline;
+  }
+  .sg-table td[data-label]::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: #616161;
+    text-align: start;
+    flex: 0 0 35%;
+  }
+  .sg-table td:not([data-label]):last-child {
+    text-align: start;
+  }
+  .sg-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:500px) {
+  .sg-tools,
+  .sg-controls,
+  .sg-tools:has(s-select + s-select) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

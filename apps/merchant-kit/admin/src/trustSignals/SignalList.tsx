@@ -1,23 +1,24 @@
+import { useLayoutEffect, useRef, useState } from "preact/hooks"
 // The Signals card: one row per signal in the list's order, which each place shows them in. Rows reorder by dragging
 // their handle, by keyboard on the handle, or from their actions menu. See docs/trust-signals-page.md#the-list.
-import { useLayoutEffect, useRef, useState } from "preact/hooks"
+import type { Translate } from "../../../shared/translate"
 import type { StoreValues, TrustSignal } from "../../../shared/trustSignals"
 import { maxSignals } from "../../../shared/trustSignals"
-import { plainSentence, type T } from "./copy"
+import { plainSentence } from "./copy"
 import { IconTile, Sentence } from "./SignalParts"
 import type { RowBadge } from "./signalRules"
 
 type Props = {
-  t: T
+  t: Translate
   signals: readonly TrustSignal[]
   values: StoreValues
   badge(signal: TrustSignal): RowBadge | undefined
   /** A row's countries and dates, such as "United States, Dec 1 to Dec 18", or "" for everyone with no dates. */
+  placeNames(signal: TrustSignal): string
   conditions(signal: TrustSignal): string
   /** A badge's reason, such as "Ended Dec 18" or "Free shipping minimum isn't set". */
   reason(badge: RowBadge): string
   onOpen(id: string): void
-  onAdd(): void
   onDuplicate(id: string): void
   onMove(from: number, to: number): void
   onToggle(id: string): void
@@ -32,8 +33,8 @@ const badgeTones = {
 } as const
 
 /** A signal's name in labels and announcements: its sentence as shoppers read it, or "No sentence". */
-const signalName = (signal: TrustSignal, values: StoreValues, t: T) =>
-  signal.text.trim() === "" ? t("list.noText") : plainSentence(signal.text, values, t)
+const signalName = (signal: TrustSignal, values: StoreValues, t: Translate) =>
+  signal.name?.trim() || (signal.text.trim() === "" ? t("list.noText") : plainSentence(signal.text, values))
 
 /** How rows slide aside during a drag and into their places after a reorder. */
 const slide = { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" }
@@ -215,17 +216,82 @@ export function SignalList(props: Props) {
   }
 
   const full = signals.length >= maxSignals
+  const [search, setSearch] = useState("")
+  const [filter, setFilter] = useState("")
+  const term = filter || search.trim().toLocaleLowerCase()
+  const matches = signals.filter(
+    (signal) =>
+      (!filter || signal.places.some((place) => place === filter)) &&
+      [
+        signalName(signal, values, t),
+        signal.detail,
+        signal.text,
+        props.conditions(signal),
+        ...signal.places.map((place) => t("places." + place))
+      ]
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(search.trim().toLocaleLowerCase())
+  )
 
   return (
-    <s-section heading={t("list.heading")}>
-      <s-paragraph color="subdued">{full ? t("list.limit", { max: maxSignals }) : t("list.help")}</s-paragraph>
+    <section className="trust-card">
+      <div className="trust-toolbar">
+        <h2>{t("list.heading", { count: signals.length })}</h2>
+        <div className="trust-filter">
+          <s-select
+            label={t("preview.place")}
+            labelAccessibilityVisibility="exclusive"
+            value={filter}
+            onChange={(e) => setFilter(e.currentTarget.value)}
+          >
+            <s-option value="">{t("dynamic.all")}</s-option>
+            {["product", "collection", "cart", "home", "thank_you"].map((place) => (
+              <s-option key={place} value={place}>
+                {t("places." + place)}
+              </s-option>
+            ))}
+          </s-select>
+        </div>
+      </div>
+      {full ? <s-paragraph color="subdued">{t("list.limit", { max: maxSignals })}</s-paragraph> : null}
+      {term ? <s-paragraph color="subdued">{t("list.filteredHelp")}</s-paragraph> : null}
+      {!term && signals.length > 1 ? (
+        <s-query-container>
+          <s-box display="@container (inline-size <= 500px) none, auto">
+            <s-paragraph color="subdued">{t("list.help")}</s-paragraph>
+          </s-box>
+          <s-box display="@container (inline-size <= 500px) auto, none">
+            <s-paragraph color="subdued">{t("list.phoneHelp")}</s-paragraph>
+          </s-box>
+        </s-query-container>
+      ) : null}
+      {signals.length > 6 || search ? (
+        <s-search-field label={t("list.search")} value={search} onInput={(e) => setSearch(e.currentTarget.value)} />
+      ) : null}
+      {term ? (
+        <output>
+          <s-stack gap="small-200" direction="inline" alignItems="center">
+            <s-text>{matches.length ? t("list.found", { count: matches.length }) : t("list.noResults")}</s-text>
+            <s-button
+              variant="tertiary"
+              onClick={() => {
+                setSearch("")
+                setFilter("")
+              }}
+            >
+              {t("list.clear")}
+            </s-button>
+          </s-stack>
+        </output>
+      ) : null}
       <div aria-live="assertive">
         <s-text accessibilityVisibility="exclusive">{announcement}</s-text>
       </div>
       {/* On narrow screens rows drop their drag handle, as the actions menu moves them there. */}
       <s-query-container>
         <ul aria-label={t("list.label")} style={{ listStyle: "none", margin: 0, padding: 0 }}>
-          {signals.map((signal, index) => {
+          {matches.map((signal, index) => {
             const name = signalName(signal, values, t)
             const badge = props.badge(signal)
             const conditions = props.conditions(signal)
@@ -267,12 +333,14 @@ export function SignalList(props: Props) {
                 ) : null}
                 <s-box paddingBlock="small-200" background={background} borderRadius={lifted ? "large" : "none"}>
                   <s-grid
-                    gridTemplateColumns="@container (inline-size <= 500px) 1fr auto, auto 1fr auto"
+                    gridTemplateColumns={
+                      term ? "1fr auto" : "@container (inline-size <= 500px) 1fr auto, auto 1fr auto"
+                    }
                     gap="small-200"
                     alignItems="center"
                   >
                     {/* A plain button rather than s-button, whose own pointer cursor would hide the grab cursor. */}
-                    <s-box display="@container (inline-size <= 500px) none, auto">
+                    <s-box display={term ? "none" : "@container (inline-size <= 500px) none, auto"}>
                       <button
                         type="button"
                         ref={(element) => {
@@ -309,40 +377,43 @@ export function SignalList(props: Props) {
                     </s-box>
                     {/* No label of its own: screen readers read the whole row, its status and places too. */}
                     <s-clickable onClick={() => props.onOpen(signal.id)} padding="small-200" borderRadius="base">
-                      <s-grid gridTemplateColumns="auto 1fr" gap="small-300" alignItems="start">
+                      <div className="trust-row">
                         <IconTile icon={signal.icon} />
-                        <s-stack gap="small-300">
-                          <s-stack gap="small-500">
-                            <s-stack direction="inline" gap="small-300" alignItems="center">
-                              <Sentence
-                                text={signal.text || name}
-                                values={values}
-                                valueName={(value) => t(`valuesLower.${value}`)}
-                              />
-                              {badge ? (
-                                <s-badge tone={badgeTones[badge.kind]}>{t(`badge.${badge.kind}`)}</s-badge>
-                              ) : null}
-                            </s-stack>
-                            {signal.detail ? (
-                              <Sentence
-                                text={signal.detail}
-                                values={values}
-                                valueName={(value) => t(`valuesLower.${value}`)}
-                                color="subdued"
-                              />
-                            ) : null}
-                            {badge && badge.kind !== "off" ? (
-                              <s-text color="subdued">{props.reason(badge)}</s-text>
-                            ) : null}
-                          </s-stack>
-                          <s-stack direction="inline" gap="small-300">
-                            {signal.places.map((place) => (
-                              <s-chip key={place}>{t(`places.${place}`)}</s-chip>
-                            ))}
-                          </s-stack>
-                          {conditions ? <s-text color="subdued">{conditions}</s-text> : null}
-                        </s-stack>
-                      </s-grid>
+                        <div className="trust-row-copy">
+                          <Sentence
+                            text={signal.name || signal.text || name}
+                            values={values}
+                            valueName={(value) => t("valuesLower." + value)}
+                          />
+                          {signal.kind && signal.name ? (
+                            <span className="trust-detail trust-description">
+                              {t("dynamic.descriptions." + signal.kind)}
+                            </span>
+                          ) : null}
+                          {(!signal.kind || !signal.name) && signal.detail ? (
+                            <Sentence
+                              text={signal.detail}
+                              values={values}
+                              valueName={(value) => t("valuesLower." + value)}
+                              color="subdued"
+                            />
+                          ) : null}
+                          {badge && badge.kind !== "off" ? (
+                            <span className="trust-detail">{props.reason(badge)}</span>
+                          ) : null}
+                        </div>
+                        <div className="trust-row-pages">
+                          {props.placeNames(signal)}
+                          {conditions ? <div className="trust-detail">{conditions}</div> : null}
+                        </div>
+                        <div className="trust-status">
+                          {badge ? (
+                            <s-badge tone={badgeTones[badge.kind]}>{t("badge." + badge.kind)}</s-badge>
+                          ) : (
+                            <s-badge tone="success">{t("edit.on")}</s-badge>
+                          )}
+                        </div>
+                      </div>
                     </s-clickable>
                     <s-button
                       variant="tertiary"
@@ -357,25 +428,22 @@ export function SignalList(props: Props) {
                       <s-button icon="duplicate" disabled={full} onClick={() => props.onDuplicate(signal.id)}>
                         {t("menu.duplicate")}
                       </s-button>
-                      {index > 0 ? (
-                        <s-button icon="arrow-up" onClick={() => move(index, 0)}>
+                      {!term && index > 1 ? (
+                        <s-button icon="rank-top" onClick={() => move(index, 0)}>
                           {t("menu.moveTop")}
                         </s-button>
                       ) : null}
-                      {index > 0 ? (
-                        <s-button icon="chevron-up" onClick={() => move(index, index - 1)}>
+                      {!term && index > 0 ? (
+                        <s-button icon="arrow-up" onClick={() => move(index, index - 1)}>
                           {t("menu.moveUp")}
                         </s-button>
                       ) : null}
-                      {index < signals.length - 1 ? (
-                        <s-button icon="chevron-down" onClick={() => move(index, index + 1)}>
+                      {!term && index < signals.length - 1 ? (
+                        <s-button icon="arrow-down" onClick={() => move(index, index + 1)}>
                           {t("menu.moveDown")}
                         </s-button>
                       ) : null}
-                      <s-button
-                        icon={signal.enabled ? "disabled" : "enabled"}
-                        onClick={() => props.onToggle(signal.id)}
-                      >
+                      <s-button icon={signal.enabled ? "hide" : "view"} onClick={() => props.onToggle(signal.id)}>
                         {t(signal.enabled ? "menu.turnOff" : "menu.turnOn")}
                       </s-button>
                       <s-button icon="delete" tone="critical" onClick={() => props.onDelete(signal.id)}>
@@ -391,11 +459,6 @@ export function SignalList(props: Props) {
       </s-query-container>
       {/* Keeps the grabbing cursor wherever the pointer goes during a drag. */}
       {dragging ? <div style={{ position: "fixed", inset: 0, zIndex: 2, cursor: "grabbing" }} /> : null}
-      <s-box paddingBlockStart="small-200">
-        <s-button icon="plus" variant="tertiary" disabled={full} onClick={props.onAdd}>
-          {t("list.addRow")}
-        </s-button>
-      </s-box>
-    </s-section>
+    </section>
   )
 }

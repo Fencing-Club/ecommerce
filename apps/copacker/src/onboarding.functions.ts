@@ -1,13 +1,14 @@
 import { createServerFn } from "@tanstack/react-start"
-import { z } from "zod"
+import * as z from "zod/mini"
+import { searchParam } from "@/lib/search-param"
 import { readNewWorkspaceData } from "@/server/new-workspace-page"
 import { readOnboardingData } from "@/server/onboarding-page"
 import { titleFor } from "@/server/page-result"
 
 export const onboardingSearch = z.object({
-  next: z.string().max(4096).optional().catch(undefined),
-  invite: z.string().max(1024).optional().catch(undefined),
-  kind: z.string().max(30).optional().catch(undefined)
+  next: searchParam(z.string().check(z.maxLength(4096))),
+  invite: searchParam(z.string().check(z.maxLength(1024))),
+  kind: searchParam(z.string().check(z.maxLength(30)))
 })
 export const readOnboarding = createServerFn()
   .validator(onboardingSearch)

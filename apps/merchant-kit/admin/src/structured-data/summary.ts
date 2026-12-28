@@ -1,8 +1,17 @@
 // How the Structured data page words store facts: times, dates, days, countries, rates, and the summary of what
 // search engines see.
-import type { ContactType, Rate, StoreFacts, Weekday, Zone } from "../../../shared/storeFacts"
+import type {
+  Contact,
+  ContactType,
+  Hours,
+  ProductRates,
+  PublicIdentity,
+  Rate,
+  StoreFacts,
+  Weekday,
+  Zone
+} from "../../../shared/storeFacts"
 import { weekdays } from "../../../shared/storeFacts"
-import { type Vacation } from "../../../shared/vacation"
 import type { I18n } from "../adminApi"
 import { closureShipsOn, dayRuns, midnight, todayIn } from "./factsForm"
 import type { ShopDetails } from "./structuredDataApi"
@@ -61,17 +70,64 @@ const money = (i18n: I18n, { amount, currencyCode }: { amount: string; currencyC
   i18n.formatCurrency(Number(amount), { currency: currencyCode })
 
 function rateLabel(i18n: I18n, rate: Rate) {
-  const price = Number(rate.amount) === 0 ? i18n.translate(key("rates.free")) : money(i18n, rate)
-  if (rate.minOrder) {
-    return i18n.translate(key("rates.over"), { price, total: money(i18n, rate.minOrder) })
+  let price = Number(rate.amount) === 0 ? i18n.translate(key("rates.free")) : money(i18n, rate)
+  const range = (min: string | undefined, max: string | undefined) => {
+    if (min && max) {
+      return i18n.translate(key("rates.between"), { price, min, max })
+    }
+    if (min) {
+      return i18n.translate(key("rates.over"), { price, total: min })
+    }
+    if (max) {
+      return i18n.translate(key("rates.under"), { price, total: max })
+    }
+    return price
   }
-  if (rate.maxOrder) {
-    return i18n.translate(key("rates.under"), { price, total: money(i18n, rate.maxOrder) })
+  price = range(rate.minOrder && money(i18n, rate.minOrder), rate.maxOrder && money(i18n, rate.maxOrder))
+  if (rate.weight) {
+    const unit = rate.weight.unitCode === "KGM" ? "kilogram" : "pound"
+    const weight = (value: number | undefined) =>
+      value === undefined ? undefined : i18n.formatNumber(value, { style: "unit", unit, maximumFractionDigits: 12 })
+    price = range(weight(rate.weight.minValue), weight(rate.weight.maxValue))
+  } else if (!rate.minOrder && !rate.maxOrder && Number(rate.amount) > 0) {
+    price = i18n.translate(key("rates.flat"), { price })
   }
-  return Number(rate.amount) === 0 ? price : i18n.translate(key("rates.flat"), { price })
+  if (!rate.transit) {
+    return price
+  }
+  const { min, max } = rate.transit
+  return min === max
+    ? i18n.translate(key("rates.duration"), {
+        price,
+        duration: i18n.translate(key("summary.businessDays"), { count: min })
+      })
+    : i18n.translate(key("rates.transit"), { price, min, max })
 }
 
-/** A zone's rates as search engines see them, such as "Free over $375.00. Rates worked out at checkout aren't shared". */
+export function productRateDetails(i18n: I18n, prices: ProductRates) {
+  const counts = new Map<string, number>()
+  for (const id of Object.values(prices.byVariant)) {
+    counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  return Object.entries(prices.profiles).map(([id, profile]) => {
+    const groups = new Map<string, string[]>()
+    for (const [country, price] of Object.entries(profile.countries)) {
+      const label = rateLabel(i18n, price)
+      groups.set(label, [...(groups.get(label) ?? []), country])
+    }
+    return {
+      id,
+      label: i18n.translate(key("shipping.productRate"), { name: profile.name, count: counts.get(id) ?? 0 }),
+      value: i18n.formatList(
+        [...groups].map(([price, countries]) =>
+          i18n.translate(key("shipping.destinationRate"), { price, countries: countriesLabel(i18n, countries) })
+        )
+      )
+    }
+  })
+}
+
+/** Rates and bounds shown to staff during review. */
 export function ratesLabel(i18n: I18n, zone: Pick<Zone, "rates" | "checkoutRates">) {
   const rates = zone.rates.map((rate) => rateLabel(i18n, rate))
   const listed = rates.length > 0 ? i18n.formatList(rates) : ""
@@ -82,141 +138,278 @@ export function ratesLabel(i18n: I18n, zone: Pick<Zone, "rates" | "checkoutRates
   return listed ? `${listed}. ${atCheckout}` : atCheckout
 }
 
-export type SummaryLine = { icon: string; text: string }
+type Detail = { label: string; value: string; zoneId?: string }
+export type SummaryGroup = {
+  icon: "store" | "return" | "delivery" | "calendar" | "chat" | "location"
+  title: string
+  details: Detail[]
+}
 
 /** The store's own details the embed reads from Shopify, beyond its facts. */
 export type StoreSeen = { socialProfiles: number | undefined; logo: boolean | undefined }
 
-function storeLine(i18n: I18n, shop: ShopDetails, seen: StoreSeen) {
-  const parts = [
-    ...(seen.logo ? [i18n.translate(key("summary.logo"))] : []),
-    ...(seen.socialProfiles ? [i18n.translate(key("summary.social"), { count: seen.socialProfiles })] : []),
-    ...(shop.email ? [i18n.translate(key("summary.email"))] : []),
-    ...(shop.address.phone ? [i18n.translate(key("summary.phone"))] : [])
-  ]
-  return parts.length > 0
-    ? i18n.translate(key("summary.store"), { name: shop.name, details: i18n.formatList(parts) })
-    : `${shop.name}.`
+/** These are standalone option labels. Keep the first capital when combining English options. */
+function optionList(i18n: I18n, items: string[], options?: Intl.ListFormatOptions) {
+  const labels = i18n.locale.startsWith("en")
+    ? items.map((item, index) => (index === 0 ? item : item.toLocaleLowerCase(i18n.locale)))
+    : items
+  return i18n.formatList(labels, options)
 }
 
-function returnsLine(i18n: I18n, facts: StoreFacts, currencyCode: string) {
-  const { returns } = facts
-  if (!returns) {
-    return undefined
+function scheduleDetails(i18n: I18n, hours: readonly Hours[], support: boolean): Detail[] {
+  const first = hours[0]
+  if (!first) {
+    return []
   }
-  if (returns.window === "none") {
-    return i18n.translate(key("summary.noReturns"))
+  const range = ({ opens, closes }: Hours) =>
+    i18n.translate(key("span"), { from: timeLabel(i18n, opens), to: timeLabel(i18n, closes) })
+  if (hours.every(({ opens, closes }) => opens === first.opens && closes === first.closes)) {
+    return [
+      {
+        label: i18n.translate(key(support ? "summary.supportDays" : "summary.open")),
+        value: daysLabel(
+          i18n,
+          hours.map(({ day }) => day)
+        )
+      },
+      { label: i18n.translate(key(support ? "summary.supportHours" : "summary.hours")), value: range(first) }
+    ]
   }
-  const methods = i18n.formatList(
-    returns.methods.map((method) => i18n.translate(key(`summary.methods.${method}`))),
-    {
-      type: "disjunction"
-    }
+  return weekdays.flatMap((day) => {
+    const ranges = hours.filter((entry) => entry.day === day).map(range)
+    return ranges.length ? [{ label: dayName(i18n, day), value: i18n.formatList(ranges) }] : []
+  })
+}
+
+export function returnWindow(i18n: I18n, policy: StoreFacts["returns"]) {
+  if (!policy) {
+    return i18n.translate(key("unset"))
+  }
+  return policy.window === "days" && policy.days !== undefined
+    ? i18n.translate(key("summary.windowDays"), { count: policy.days })
+    : i18n.translate(key(`returns.windows.${policy.window}`))
+}
+
+function returnDetails(i18n: I18n, policy: NonNullable<StoreFacts["returns"]>) {
+  const details = [{ label: i18n.translate(key("summary.window")), value: returnWindow(i18n, policy) }]
+  if (policy.window === "none") {
+    return details
+  }
+  const methods = policy.methods.map((method) => i18n.translate(key(`returns.methodOptions.${method}`)))
+  const fee =
+    policy.fee === "flat" && policy.flatFee
+      ? money(i18n, policy.flatFee)
+      : i18n.translate(key(`returns.fees.${policy.fee}`))
+  details.push(
+    { label: i18n.translate(key("summary.methods")), value: optionList(i18n, methods, { type: "disjunction" }) },
+    { label: i18n.translate(key("summary.postage")), value: fee }
   )
-  const window =
-    returns.window === "days"
-      ? i18n.translate(key("summary.returnsWithin"), { count: returns.days ?? 0, methods })
-      : i18n.translate(key("summary.returnsAnyTime"), { methods })
-  const fee = {
-    free: i18n.translate(key("summary.feeFree")),
-    flat: i18n.translate(key("summary.feeFlat"), {
-      price: returns.flatFee ? money(i18n, returns.flatFee) : money(i18n, { amount: "0", currencyCode })
-    }),
-    customer: i18n.translate(returns.defectsFree ? key("summary.feeCustomerExceptFaulty") : key("summary.feeCustomer"))
-  }[returns.fee]
-  return `${window} ${fee}`
+  if (policy.defectsFree && policy.fee !== "free") {
+    details.push({ label: i18n.translate(key("summary.faulty")), value: i18n.translate(key("summary.freePostage")) })
+  }
+  if (policy.refunds.length) {
+    details.push({
+      label: i18n.translate(key("returns.refunds")),
+      value: optionList(
+        i18n,
+        policy.refunds.map((refund) => i18n.translate(key(`returns.refundOptions.${refund}`)))
+      )
+    })
+  }
+  return details
 }
 
-function shippingLine(i18n: I18n, facts: StoreFacts, shop: ShopDetails) {
-  const { shipping } = facts
-  const days = shipping?.days
-  let when = ""
+function shippingDetails(i18n: I18n, shipping: StoreFacts["shipping"], timeZone: string) {
+  const details: Detail[] = []
   if (shipping?.cutoff) {
-    const cutoff = { time: timeLabel(i18n, shipping.cutoff), zone: i18n.formatTimeZone(shop.timeZone) }
-    when = days
-      ? i18n.translate(key("summary.orderBy"), { ...cutoff, days: daysLabel(i18n, days) })
-      : i18n.translate(key("summary.orderByAnyDay"), cutoff)
-  } else if (days) {
-    when = i18n.translate(key("summary.shipsOn"), { days: daysLabel(i18n, days) })
+    details.push({
+      label: i18n.translate(key("shipping.cutoff")),
+      value: i18n.translate(key("summary.cutoff"), {
+        time: timeLabel(i18n, shipping.cutoff),
+        zone: i18n.formatTimeZone(timeZone)
+      })
+    })
   }
-  const zone = shipping?.zones.find(({ transit }) => transit)
-  const arrives = zone?.transit ? { min: zone.transit.min, max: zone.transit.max, zone: zone.name } : undefined
-  const fulfillment = shipping?.fulfillmentDays
-  let then = ""
-  if (fulfillment !== undefined && arrives) {
-    then = i18n.translate(key("summary.shipsInArrives"), { count: fulfillment, ...arrives })
-  } else if (fulfillment !== undefined) {
-    then = i18n.translate(key("summary.shipsIn"), { count: fulfillment })
-  } else if (arrives) {
-    then = i18n.translate(key("summary.arrives"), arrives)
+  if (shipping?.days?.length) {
+    details.push({ label: i18n.translate(key("shipping.days")), value: daysLabel(i18n, shipping.days) })
   }
-  return [when, then].filter(Boolean).join(" ") || undefined
+  if (shipping?.fulfillmentDays !== undefined) {
+    details.push({
+      label: i18n.translate(key("summary.fulfillment")),
+      value: i18n.translate(key("summary.businessDays"), { count: shipping.fulfillmentDays })
+    })
+  }
+  for (const zone of shipping?.zones ?? []) {
+    if (zone.transit && !zone.withheld && (!zone.rates.length || zone.rates.some((rate) => !rate.transit))) {
+      const { min, max } = zone.transit
+      details.push({
+        zoneId: zone.id,
+        label: i18n.translate(key("summary.transit"), { zone: zone.name }),
+        value:
+          min === max
+            ? i18n.translate(key("summary.businessDays"), { count: min })
+            : i18n.translate(key("summary.range"), { min, max })
+      })
+    }
+  }
+  return details
 }
 
-function closureLine(i18n: I18n, facts: StoreFacts, vacation: Vacation | null, today: string) {
-  const upcoming = [
-    ...facts.closures.map(({ name, startsOn, endsOn }) => ({ name, startsOn, endsOn })),
-    ...(vacation ? [{ name: i18n.translate(key("closures.vacation")), ...vacation }] : [])
+/** Show the actual contact values being approved, including each extra contact's own hours. */
+export function publicationGroups(i18n: I18n, facts: StoreFacts, identity: PublicIdentity) {
+  const t = (name: string) => i18n.translate(key(name))
+  const groups: { title: string; details: Detail[]; note?: string }[] = [
+    {
+      title: identity.name,
+      details: [
+        { label: t("publish.identifier"), value: identity.url + "/#organization" },
+        { label: t("publish.timeZone"), value: identity.timeZone }
+      ]
+    }
   ]
-    .filter(({ endsOn }) => endsOn >= today)
-    .sort((a, b) => (a.startsOn < b.startsOn ? -1 : 1))
-  const [next] = upcoming
-  if (!next) {
-    return undefined
+  function contactGroup(contact: Contact) {
+    const details: Detail[] = []
+    if (contact.name) {
+      details.push({ label: t("contactDialog.name"), value: contact.name })
+    }
+    if (contact.email) {
+      details.push({ label: t("summary.email"), value: contact.email })
+    }
+    if (contact.phone) {
+      details.push({ label: t("summary.phone"), value: contact.phone })
+    }
+    details.push(...scheduleDetails(i18n, contact.hours ?? [], true))
+    groups.push({ title: t("contactTypes." + contact.type), details })
   }
-  const dates =
-    next.startsOn === next.endsOn
-      ? dateLabel(i18n, next.startsOn, { weekday: undefined, month: "long" })
-      : i18n.translate(key("span"), {
-          from: dateLabel(i18n, next.startsOn, { weekday: undefined, month: "long" }),
-          to: dateLabel(i18n, next.endsOn, { weekday: undefined, month: "long" })
-        })
-  return i18n.translate(key("summary.closed"), { dates, name: next.name })
+  if (identity.email || identity.phone) {
+    contactGroup({ type: "customerService", email: identity.email, phone: identity.phone, hours: facts.supportHours })
+  }
+  facts.contacts.forEach(contactGroup)
+  if (identity.address.length) {
+    const details = [{ label: t("summary.address"), value: identity.address.filter(Boolean).join(", ") }]
+    if (facts.location) {
+      details.push({
+        label: t("publish.coordinates"),
+        value: `${facts.location.latitude}, ${facts.location.longitude}`
+      })
+    }
+    details.push(...scheduleDetails(i18n, facts.hours, false))
+    groups.push({ title: t("summary.visits"), details })
+  }
+  if (facts.returns) {
+    groups.push({
+      title: t("sections.returns"),
+      details: [
+        {
+          label: t("publish.returnCountries"),
+          value: i18n.formatList(facts.returns.countries.map((code) => i18n.formatCountry(code)))
+        },
+        ...returnDetails(i18n, facts.returns)
+      ]
+    })
+  }
+  if (facts.shipping) {
+    const zones = facts.shipping.zones.filter((zone) => !zone.withheld)
+    const omitted = facts.shipping.zones.filter((zone) => zone.withheld)
+    const details = zones.length ? shippingDetails(i18n, { ...facts.shipping, zones }, identity.timeZone) : []
+    for (const zone of zones) {
+      const rates = ratesLabel(i18n, zone)
+      if (rates) {
+        details.push({ label: zone.name, value: rates })
+      }
+    }
+    if (facts.shipping.productRates) {
+      details.push(...productRateDetails(i18n, facts.shipping.productRates))
+    }
+    if (omitted.length) {
+      details.push({ label: t("publish.omitted"), value: i18n.formatList(omitted.map((zone) => zone.name)) })
+    }
+    if (details.length) {
+      groups.push({
+        title: t("sections.shipping"),
+        details,
+        ...(omitted.length ? { note: t("shipping.withheld") } : {})
+      })
+    }
+  }
+  if (facts.closures.length) {
+    groups.push({
+      title: t("closures.heading"),
+      details: facts.closures.map((c) => ({
+        label: c.name,
+        value: c.startsOn === c.endsOn ? c.startsOn : `${c.startsOn} – ${c.endsOn}`
+      }))
+    })
+  }
+  return groups
 }
 
-function contactsLine(i18n: I18n, facts: StoreFacts, shop: ShopDetails) {
-  const types = new Set<ContactType>(facts.contacts.map(({ type }) => type))
-  if (shop.email || shop.address.phone) {
-    types.add("customerService")
-  }
-  if (types.size === 0) {
-    return undefined
-  }
-  const names = [...types].map((type) => i18n.translate(key(`contactTypes.${type}`)))
-  return i18n.translate(key("summary.contacts"), { types: i18n.formatList(names) })
-}
-
-function visitLine(i18n: I18n, facts: StoreFacts, shop: ShopDetails) {
-  if (facts.hours.length === 0) {
-    return i18n.translate(key("summary.noVisits"))
-  }
-  const days = new Set(facts.hours.map(({ day }) => day)).size
-  return shop.address.city
-    ? i18n.translate(key("summary.visitsIn"), { count: days, city: shop.address.city })
-    : i18n.translate(key("summary.visits"), { count: days })
-}
-
-/** What search engines learn about the store from the embed, one line for each part, in plain words. */
-export function summaryLines(
+/** Keep each value separate so a merchant can scan their saved settings and compare an unsaved draft. */
+export function summaryGroups(
   i18n: I18n,
   facts: StoreFacts,
   shop: ShopDetails,
   seen: StoreSeen,
   now = new Date()
-): SummaryLine[] {
+): SummaryGroup[] {
+  const t = (name: string) => i18n.translate(key(name))
+  const store: Detail[] = []
+  if (seen.logo) {
+    store.push({ label: t("summary.logo"), value: t("summary.included") })
+  }
+  if (seen.socialProfiles) {
+    store.push({ label: t("summary.profiles"), value: i18n.formatNumber(seen.socialProfiles) })
+  }
+  const channels = [...(shop.email ? [t("summary.email")] : []), ...(shop.address.phone ? [t("summary.phone")] : [])]
+  if (channels.length) {
+    store.push({ label: t("summary.contact"), value: optionList(i18n, channels) })
+  }
+  const groups: SummaryGroup[] = [{ icon: "store", title: shop.name, details: store }]
+  if (facts.returns) {
+    groups.push({ icon: "return", title: t("sections.returns"), details: returnDetails(i18n, facts.returns) })
+  }
+  const shipping = shippingDetails(i18n, facts.shipping, shop.timeZone)
+  if (shipping.length) {
+    groups.push({ icon: "delivery", title: t("sections.shipping"), details: shipping })
+  }
   const today = todayIn(shop.timeZone, now)
-  const lines: (SummaryLine | undefined)[] = [
-    { icon: "store", text: storeLine(i18n, shop, seen) },
-    lineOf("return", returnsLine(i18n, facts, shop.currencyCode)),
-    lineOf("delivery", shippingLine(i18n, facts, shop)),
-    lineOf("calendar", closureLine(i18n, facts, shop.vacation, today)),
-    lineOf("chat", contactsLine(i18n, facts, shop)),
-    { icon: "location", text: visitLine(i18n, facts, shop) }
+  const next = [...facts.closures, ...(shop.vacation ? [{ name: t("closures.vacation"), ...shop.vacation }] : [])]
+    .filter(({ endsOn }) => endsOn >= today)
+    .sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0]
+  if (next) {
+    groups.push({
+      icon: "calendar",
+      title: t("summary.closure"),
+      details: [{ label: next.name, value: dateSpanLabel(i18n, next.startsOn, next.endsOn) }]
+    })
+  }
+  const types = new Set<ContactType>(facts.contacts.map(({ type }) => type))
+  if (channels.length) {
+    types.add("customerService")
+  }
+  if (types.size) {
+    const names = [...types].map((type) => t(`contactTypes.${type}`))
+    groups.push({
+      icon: "chat",
+      title: t("summary.contacts"),
+      details: [
+        { label: t("summary.teams"), value: optionList(i18n, names) },
+        ...(channels.length ? scheduleDetails(i18n, facts.supportHours, true) : [])
+      ]
+    })
+  }
+  const visits: Detail[] = [
+    { label: t("summary.address"), value: t(facts.hours.length ? "summary.public" : "summary.private") }
   ]
-  return lines.filter((line) => line !== undefined)
+  if (facts.hours.length) {
+    if (shop.address.city) {
+      visits.push({ label: t("summary.city"), value: shop.address.city })
+    }
+    visits.push(...scheduleDetails(i18n, facts.hours, false))
+  }
+  groups.push({ icon: "location", title: t("summary.visits"), details: visits })
+  return groups
 }
-
-const lineOf = (icon: string, text: string | undefined) => (text ? { icon, text } : undefined)
 
 /** "Orders placed during the closure ship Mon, Dec 28". */
 export function shipsOnLabel(

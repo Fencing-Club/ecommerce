@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { type CustomGift, emptyRewardsSettings, type ProductGift } from "../../shared/rewards"
-import type { GiftProduct } from "../../shared/rewardsAdmin"
+import type { GiftProduct } from "../../shared/rewardsCatalog"
 import type { Zone } from "../../shared/rewardsShipping"
 import {
   checkForm,
@@ -9,6 +9,7 @@ import {
   giftSettings,
   giftState,
   newTier,
+  hiddenTierReasons,
   offeredList,
   parseAmount,
   type RewardsForm,
@@ -106,6 +107,18 @@ const messages = (form: RewardsForm, saved = blank, otherCurrencies: string[] = 
   checkForm(form, saved, { timeZone, otherCurrencies }, now).map(({ field, message }) => `${field} ${message}`)
 
 describe("amounts", () => {
+  it("preserves inactive market overrides by tier id and permits clearing an active one", () => {
+    const field = toForm(emptyRewardsSettings, [], sources).gifts
+    field.tiers = [tier("t1", "175", [socks], { amounts: { CAD: "", JPY: "30000" } })]
+    const saved = giftSettings(field, timeZone)
+    field.tiers[0].amounts = { CAD: "" }
+    expect(giftSettings(field, timeZone, saved, ["CAD"]).tiers[0].amounts).toEqual({ JPY: 30000 })
+  })
+  it("rejects ambiguous or exponential threshold input", () => {
+    for (const value of ["1,23", "1e3", "0xff", "1,2,3", "Infinity"]) {
+      expect(parseAmount(value)).toBeNull()
+    }
+  })
   it("reads an amount to the cent, with or without thousands separators", () => {
     expect(parseAmount("1,234.567")).toBe(1234.57)
     expect(parseAmount(" 175 ")).toBe(175)
@@ -136,7 +149,7 @@ describe("the form", () => {
       on: true,
       minimum: "375.00",
       name: "Free shipping",
-      zones: ["United States"]
+      zones: ["profile-1|group-1|us"]
     })
   })
 
@@ -267,6 +280,13 @@ describe("checks before saving", () => {
     expect(messages(withGifts({}))).toEqual(["gifts.tiers addTier"])
   })
 
+  it("links duplicate amounts to the edited tier even if the unchanged one comes last", () => {
+    const saved = withGifts({ tiers: [tier("a", "175", [socks]), tier("b", "275", [journal])] })
+    const form = withGifts({ tiers: [tier("a", "275.00", [socks]), tier("b", "275", [journal])] })
+    expect(messages(form, saved)).toEqual(["tier.a.minimum uniqueAmount"])
+    expect(messages({ ...form, gifts: { ...form.gifts, on: false } }, saved)).toEqual(["tier.a.minimum uniqueAmount"])
+  })
+
   it("asks each tier for an amount of its own and a gift", () => {
     const form = withGifts({
       tiers: [tier("a", "175", [socks]), tier("b", "175.00", [journal]), tier("c", "", [])]
@@ -329,13 +349,44 @@ describe("checks before saving", () => {
     expect(messages(withGifts({ ...form.gifts, tiers: [club("a", tags(30, 40)), club("b", tags(0, 31))] }))).toEqual([])
   })
 
-  it("counts the tag one gift order per customer adds toward the 100", () => {
+  it("keeps all selected recipient tags and rejects empty, duplicate and invalid choices", () => {
+    const form = withGifts({ oncePerCustomer: true, tiers: [tier("a", "175", [socks])] })
+    expect(form.gifts.exclusionTags).toEqual(["Rewards gift"])
+    for (const exclusionTags of [[], [" "], ["VIP", "vip"], ["a,b"], ["x".repeat(256)]]) {
+      expect(messages(withGifts({ ...form.gifts, exclusionTags }))).toEqual([
+        "gifts.exclusionTags invalidExclusionTags"
+      ])
+    }
+    const selected = ["Rewards gift", "Club recipient"]
+    const gifts = giftSettings({ ...form.gifts, exclusionTags: selected }, timeZone)
+    expect(gifts.exclusionTags).toEqual(selected)
+    expect(toForm({ ...emptyRewardsSettings, gifts }, [], sources).gifts.exclusionTags).toEqual(selected)
+  })
+
+  it("blocks unfinished tags even when the merchant already selected a valid tag", () => {
+    const form = withGifts({
+      customers: { match: "any", tags: ["Member"], pendingTag: "Partner" },
+      oncePerCustomer: true,
+      pendingExclusionTag: "Unfinished,",
+      tiers: [tier("a", "175", [socks])]
+    })
+    expect(messages(form)).toEqual(["gifts.tags pendingTag", "gifts.exclusionTags invalidTag"])
+    expect(messages(withGifts({ ...form.gifts, pendingExclusionTag: " rewards GIFT " }))).toEqual([
+      "gifts.tags pendingTag",
+      "gifts.exclusionTags duplicateTag"
+    ])
+    expect(ruleChecks(form.gifts, form.gifts.dates, timeZone, now)).toEqual([{ field: "tags", message: "pendingTag" }])
+  })
+
+  it("counts each distinct recipient tag toward the 100", () => {
     const form = withGifts({
       customers: { match: "any", tags: Array.from({ length: 100 }, (_, index) => `Tag ${index}`) },
       tiers: [tier("a", "175", [socks])]
     })
     expect(messages(form)).toEqual([])
-    expect(messages({ ...form, gifts: { ...form.gifts, oncePerCustomer: true } })).toEqual(["gifts.tags tooManyTags"])
+    expect(messages({ ...form, gifts: { ...form.gifts, oncePerCustomer: true } })).toEqual([
+      "gifts.exclusionTags tooManyTags"
+    ])
   })
 
   it("leaves blank currency amounts alone, since they convert", () => {
@@ -362,6 +413,29 @@ describe("gifts", () => {
     const many = [socks, { ...socks, id: "g3", name: "Stickers" }, { ...socks, id: "g4", name: "Lanyard" }, journal]
     expect(offeredList({ ...pair, gifts: many }, products(), {})).toEqual({ kind: "count", count: 4 })
     expect(offeredList({ ...pair, gifts: [journal] }, new Map(), {})).toBeNull()
+  })
+
+  it("reports every cause only while the whole tier is unavailable", () => {
+    const pair = tier("a", "175", [socks, journal])
+    expect(hiddenTierReasons(pair, new Map(), {})).toBeNull()
+    expect(hiddenTierReasons(tier("a", "175", []), products(), {})).toBeNull()
+    expect(hiddenTierReasons(pair, new Map(), { g2: 0 })).toEqual(
+      new Map([
+        ["outOfStock", 1],
+        ["deleted", 1]
+      ])
+    )
+    expect(hiddenTierReasons(pair, products({ availableForSale: false }), { g2: 0 })).toEqual(
+      new Map([["outOfStock", 2]])
+    )
+    expect(
+      hiddenTierReasons(tier("a", "175", [{ ...socks, on: false }, journal]), products({ onlineStore: false }), {})
+    ).toEqual(
+      new Map([
+        ["off", 1],
+        ["notOnOnlineStore", 1]
+      ])
+    )
   })
 
   it("counts a custom gift that ran out as not offered", () => {

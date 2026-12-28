@@ -450,6 +450,8 @@
       "delivery_recipient": "On your send date, or right after checkout"
     },
     "restock": {
+      "test": "Test signup. Use the sample address below. No one will join the waitlist or receive an email.",
+      "tested": "Test received. Return to Merchant Kit and run checks to see the result.",
       "heading": "Email me when it’s back",
       "heading_size": "Email me when size {{ size }} is back",
       "text": "We’ll send one email when it’s back.",

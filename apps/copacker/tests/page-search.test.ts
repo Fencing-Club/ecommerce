@@ -83,6 +83,7 @@ describe("documents and titles", () => {
     expect(documentKey("/workspaces")).toBe("app")
     expect(documentKey("/login")).toBe("public")
     expect(documentKey("/workspaces/new")).toBe("public")
+    expect(documentKey("/suppliers")).toBe("/suppliers")
     expect(documentKey("/contact")).toBe("/contact")
     expect(documentKey("/setup")).toBe("/setup")
   })

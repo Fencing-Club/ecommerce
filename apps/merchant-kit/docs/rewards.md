@@ -15,36 +15,24 @@ zone, gift and word comes from the store.
 
 ## Free shipping
 
-Free shipping is a $0 rate in **Settings > Shipping and delivery**, with a minimum order price, in each zone it covers.
-The Rewards page edits that rate, and a change made in the shipping settings shows on the Rewards page, so the two
-never disagree.
+With market-driven shipping, staff select existing delivery options. Rewards manages only their free delivery
+minimum. See [market access, scheduling and recovery](rewards-release.md#market-driven-shipping).
 
-- **Minimum order total:** the rate's price condition. Shopify compares it with the cart total after discounts and
-  before tax, so a code can take a cart below it.
-- **Rate name:** what shoppers see at checkout, such as Free shipping.
-- **Shipping zones:** the zones in the store's shipping profiles, each with its countries.
+### Shipping profiles
 
-A store can have more than one shipping profile. Rewards puts the rate, with the same name, in the chosen zones of
-every profile. Shopify adds rates with the same name together across profiles, so a cart with products from two
-profiles still ships free. A price condition compares the whole cart's total.
+Each selected row identifies a profile, location group and zone. Staff can explicitly adopt a particular free
+method with a minimum or create a new one. A shared title never establishes ownership. Saves compare the current
+methods with the reviewed plan, reserve the operation, write each affected profile and verify the result.
+See [shipping recovery and rollout](rewards-release.md) for interrupted saves and existing customer restrictions.
 
-### Keeping in step
-
-- The page reads the rates from the shipping profiles each time it opens. A minimum, name or zone changed in the
-  shipping settings shows there.
-- A zone whose minimum was changed in the shipping settings keeps it. Its row on the page shows the difference and
-  offers the page's minimum instead.
-- Deleting the rate from every zone in the shipping settings turns free shipping off on the page, with a note saying
-  why.
-- On first visit, the page looks for $0 rates with a minimum already in the shipping settings. Turning free shipping
-  on takes them over instead of adding a second free rate.
-- Turning free shipping off makes the rates inactive, keeping their minimum and zones for next time.
+The public copy advertises only destinations with a consistent active managed minimum across location groups.
+A province-specific method cannot support a countrywide claim. The copy also withholds a wildcard that could cover an excluded country. The shopper's market is an estimate of the
+destination. Shopify decides the final shipping options for the address, cart and fulfillment groups.
 
 ## Gifts
 
 A tier is an amount and the gifts a shopper can choose from once the cart reaches it. Each tier the cart reaches earns
-one gift, so a cart past two tiers gets two. A tier with one gift needs no choice; with two or more, the shopper picks
-one.
+the option to choose one gift. Even a single gift requires a selection. Removing one leaves the tier unselected.
 
 Each gift is either a product or a custom gift, and has:
 
@@ -65,7 +53,7 @@ A product given only as a gift must still be published to the Online Store, or t
 offered until it is. A gift whose product is deleted isn't offered either; the app keeps the gift's name so the page
 can still say which one it was.
 
-The storefront adds a product gift to the cart as its own line, with the line property `_reward` set to the tier's ID.
+The storefront adds a product gift to the cart as its own line, with `_mk_rewards` set to `<tier-id>:<gift-id>`.
 Checkout makes that line free, so the order shows the gift and its stock goes down. A unit of the same product without
 the property is a normal purchase.
 
@@ -75,10 +63,10 @@ A gift that isn't a product, such as a sticker pack, has a name, a photo, which 
 a value, shown struck through beside Free, and what the whole gift costs, for [results](#results). Only the name is
 required. Its name reads like a product title, such as Club Socks, since the cart shows names as typed.
 
-The storefront saves the shopper's choice as a cart attribute named for the tier, and the order shows it under
+The storefront saves the shopper's choice as the gift ID in `mk_rewards:<tier-id>`. The order shows it under
 Additional details. Packing slips and invoices don't show Additional details, so with **Add custom gifts to orders**
 on, as it is by default, [the sync Worker](sync-worker.md) adds the gift to the order as a free item when the order
-comes in (`orders/create`). The item has the gift's name, isn't taxed and ships with the order, so whoever
+comes in (`orders/create`). The item includes the gift's name and `[mk_rewards:<gift-id>]`, isn't taxed and ships with the order, so whoever
 packs the order sees it with the rest. With the setting off, they add the gift from Additional details.
 
 - The Worker adds a gift only when the attribute for its tier names one of that tier's custom gifts, since shoppers
@@ -91,6 +79,10 @@ packs the order sees it with the rest. With the setting off, they add the gift f
 - The event carries only the order's ID. The Worker reads the order from the Admin API and keeps nothing.
 
 ### Custom gifts' stock
+
+An order must reserve a tracked gift before the Worker adds it to the order or includes it in Results. If two
+orders claim the last unit, only one gets it. The other order can still show the original cart attribute, so
+check the free line and stock before packing a disputed gift.
 
 Staff can track a custom gift's stock with **Track stock** and how many are **In stock**, a whole number from 0. The
 count lives in [the sync Worker's database](database.md), not in the settings, and the page sends only the counts staff
@@ -112,7 +104,7 @@ Free shipping and gifts can each have a start and an end, in the store's time zo
 its dates a reward doesn't show on the storefront and checkout doesn't give it.
 
 - **Gifts:** the Rewards discount's own start and end dates.
-- **Free shipping:** shipping rates have no dates, so [the sync Worker](sync-worker.md) makes the rates active at the
+- **Shipping profiles:** shipping rates have no dates, so [the sync Worker](sync-worker.md) makes the rates active at the
   start and inactive at the end, within five minutes. The storefront checks the dates itself, so the bar is exact.
 - **One tier:** a tier can have dates of its own, on top of the gifts' dates, from **Set dates and customers** in its
   menu. Functions can't read the time and the validation's input query has no room for a date check per tier, so the
@@ -127,12 +119,12 @@ leaving out wholesale. Checkout only knows a signed-in customer's tags, so a gue
 
 - **Gifts:** the Rewards discount reads the customer's tags. A tier can also have a rule of its own, on top of the
   gifts' rule, such as a tier only for customers tagged Club member. A customer needs to pass both.
-- **Free shipping:** a delivery customization, from a third function, hides the free rate from customers the rule
-  leaves out.
+- **Free shipping:** new customer restrictions are unavailable. Review any existing restricted rate before rollout.
 
-Gifts can also be limited to one order per customer. When an order with a gift comes in, the sync Worker tags the
-customer `Rewards gift`, and the discount leaves out customers with that tag. A guest can't be limited, since checkout
-can't tell who they are.
+The optional recipient exclusion blocks a signed-in customer with any selected tag. The default is `Rewards gift`.
+The `exclusionTags` list retains any tag previously saved in `exclusionTag`. After a gift order, staff must apply
+one of the selected tags or arrange Shopify Flow automation. Merchant Kit doesn't request permission to write customer tags.
+Guests and simultaneous checkouts before tagging aren't limited.
 
 ## How the cart counts
 
@@ -183,8 +175,8 @@ Free shipping needs nothing at checkout beyond the rate itself.
 For gifts, the app makes one automatic discount, Rewards, from the `rewards-discount` function on the
 `cart.lines.discounts.generate.run` target. It exists while at least one tier does. It reads what checkout needs from
 the discount's `$app` `rewards-configuration` metafield. For each tier the counted subtotal reaches, it takes 100% off
-one unit of the first line whose `_reward` names that tier and whose variant is one of its gifts that's on. A customer
-the gifts' rule leaves out, or one tagged `Rewards gift` when gifts are one order per customer, gets none, and a
+one unit of a line whose `_mk_rewards` identifies the exact active choice and expected variant. A customer
+the gifts' rule leaves out, or one with the configured recipient tag when the exclusion is on, gets none, and a
 customer a tier's own rule leaves out gets none from that tier.
 
 The same metafield holds the input variables both functions' queries use: `tags`, every tag the rules name, for one
@@ -202,18 +194,11 @@ place:
   free just as well; telling them apart would take each discount's metafield, which the input query can't afford.
 - a custom gift's cart attribute set while the cart is below that tier, the gift is off or out of stock, the dates have
   passed or a rule leaves it out. Shoppers can change cart attributes themselves, so checkout checks them too. The
-  attribute is named for the tier's amount, such as `Free gift at $175`, and the copy gives each tier's name.
+  attribute holds the choice ID under `mk_rewards:<tier-id>`.
 
 It checks only checkout, never the cart, so a shopper can always change the cart to fix it. Its message names the
-gift and asks the shopper to remove it, or the code. Messages are in English for now. The storefront removes such
-gifts itself when the cart changes, so the validation is a backstop.
-
-Free shipping's customer rule is a delivery customization, the `rewards-delivery` function, which hides the rate by
-its name from customers the rule leaves out. It exists only while free shipping has a rule.
-
-The page keeps the discount, the validation and the delivery customization in step with the settings on each save.
-If someone deletes the discount or turns the validation off, the page doesn't undo it by itself; it shows a banner
-instead.
+gift and asks the shopper to remove it, or the code. Messages are in English for now. The delivery Function cannot prove ownership by title and emits no hide
+operations. A shop with active restricted rates must stay on its current release until those rates are reconciled.
 
 ## Results
 
@@ -270,11 +255,15 @@ so is an order recorded before the Worker kept them.
 
 ### How the Worker tells
 
-It reads the order once, with the Rewards settings saved at the time, and finds only what the app wrote:
+The Worker compares the settings update time with the order creation time. If the settings are newer,
+missing or indistinguishable in time, it skips new attribution, stock deductions and automatic packing edits.
+Existing results keep their original amounts. [Review orders before packing](rewards-release.md#packing-review).
 
-- **Free shipping:** a $0 shipping line, not from a carrier, named like one of the free shipping rates the settings
-  manage.
-- **A product gift:** a line marked with its tier's `_reward` property, for one of that tier's product gifts, whose
+- **Free shipping:** one non-carrier $0 line with an unambiguous matching managed method in each applicable
+  destination zone and unchanged saved profile versions. Older settings without versions require a fresh
+  verified save before new shipping attribution. This is an estimate. Shopify does not supply the administered
+  method ID on the order.
+- **A product gift:** one unit marked with the exact `_mk_rewards` identity, for one of that tier's product gifts, whose
   discount covers its price.
 - **A custom gift:** the tier's cart attribute naming one of its custom gifts.
 
@@ -300,7 +289,7 @@ the period got its reward.
 | --- | --- | --- |
 | The free shipping rates in the shipping profiles | The minimum, the rate's name and its zones | The Rewards page and the sync Worker |
 | `$app` `rewards-settings` shop metafield, declared in `shopify.app.toml`, admin only | The gift tiers, off gifts included, each product gift's name, custom gifts' costs, both rewards' dates and customer rules, what counts toward tiers, each tier's own amounts, dates and customer rule, whether custom gifts are added to orders, and the IDs of the free shipping rates | The Rewards page and the sync Worker |
-| The three functions' `$app` `rewards-configuration` | Only what checkout needs: each tier's ID, amount, own amounts and customer rule, product gift variants and custom gifts on offer, customer rules, the counting rule and the free rate's name | The functions |
+| The two gift functions' `$app` `rewards-configuration` | Only what checkout needs: each tier's ID, amount, own amounts and customer rule, product gift variants and custom gifts on offer, customer rules, the counting rule and gift identities | The functions |
 | The sync Worker's database | Each order that got a reward, for [results](#results), and custom gifts' stock with the orders that took from it | The Rewards page, through the Worker |
 | `$app` `storefront-rewards` shop metafield, declared in `shopify.app.toml` | [The storefront copy](#the-storefront-copy) | The app's embed and block, and the Fencing Club theme |
 
@@ -311,8 +300,7 @@ from the shop metafield on each save, so deleting the discount loses nothing.
 
 The storefront can't read discounts or shipping settings, so the app keeps a copy of the rewards in a JSON shop
 metafield, `storefront-rewards`, in the app's own namespace. The app declares it in `shopify.app.toml`, so every store
-that installs the app has it, whatever its theme. Bundle and save's `custom.bundle_offers` relies on the Fencing Club
-content pack to define it instead, which other stores don't have.
+that installs the app has it, whatever its theme. [Bundle and save](storefront-copy.md) uses its own app-owned shop metafield.
 
 ```json
 {
@@ -342,7 +330,7 @@ content pack to define it instead, which other stores don't have.
         "startsAt": null,
         "endsAt": "2026-12-25T08:00:00Z",
         "customers": { "match": "any", "tags": ["Club member"] },
-        "attribute": "Free gift at $175",
+        "attribute": "mk_rewards:t1",
         "gifts": [
           {
             "id": "g1",
@@ -376,12 +364,12 @@ content pack to define it instead, which other stores don't have.
   checkout won't give. `tiers` runs lowest first and holds only gifts that are on; a tier with none is left out.
 - `startsAt` and `endsAt` are UTC times or `null`. The storefront checks them itself, as it does an offer's.
 - `customers` is `null` for everyone. Otherwise `match` is `any`, for customers with any of the `tags`, or `none`, for
-  customers with none of them; a guest has none. With `oncePerCustomer`, a signed-in customer tagged `Rewards gift`
+  customers with none of them; a guest has none. With `oncePerCustomer`, a signed-in customer with any selected recipient tag
   sees no gifts.
 - Amounts are decimal numbers in the store's currency, so 375 is $375.00 and 12.5 is $12.50, never cents. The
   storefront converts them for a cart in another currency. Variant IDs are numeric strings, as Liquid has them; tier
   and gift IDs are the app's own and stay the same when an amount or name changes.
-- A product gift carries its handle and variant ID; the theme reads its name, photo, price and stock from the product.
+- A product gift carries its handle and variant ID; the theme resolves its variant reference to read the current product, price and stock.
   A custom gift carries its own `name` and `image`, and `value` is `null` when it has none.
 - `count` is the gift's items in the gift, which only changes how the storefront words it.
 - `attribute` is the cart attribute that holds a shopper's custom gift for the tier, which checkout checks.
@@ -435,11 +423,8 @@ Whichever draws it, the bar behaves the same, so it agrees with checkout and wit
 
   Gift names show exactly as the merchant typed them, never lowercased, so brand names survive. A marker's tooltip
   and the hidden sentence for screen readers use the names alone.
-- When a tier the cart reaches has more than one gift, the shopper picks one in the cart. A chosen product gift shows
-  as a free line in the cart, with **Change gift** when its tier has a choice. The gift choice doesn't repeat the
-  bar's next reward.
-- A product gift goes in the cart as a line with `_reward`, and comes out when the cart drops below its tier. A custom
-  gift is a cart attribute, as today. Checkout and results read both.
+- Shoppers select a gift or skip it. **Change gift** includes **Remove gift**. Only exact IDs identify a choice.
+  [Storefront behavior](rewards-storefront.md) describes rendering and refresh events.
 
 ### The Fencing Club theme
 
@@ -466,9 +451,7 @@ work:
 - an app block, **Rewards bar**, for any section that takes app blocks, such as the product page's buy box or the cart.
 - an app block, **Gift choice**, for a cart section, where shoppers pick a gift or add a product gift.
 
-A theme with its own code marks the cart it draws with `data-rewards-theme`, and with that mark on the page the
-extension does nothing, so the Fencing Club theme never shows two bars or two sets of gift lines with the embed on.
-The Rewards page finds a theme's own code by looking for `storefront-rewards` in the live theme's files, with `read_themes`.
+The native `data-rewards-theme` marker applies only within its own cart. Check cart and drawer placement separately.
 
 Their default look is the Fencing Club bar: a pale green panel with 12px corners, a gift or truck icon beside the
 message, a 6px track, 32px gift and truck markers with each amount centred under its marker, marker tooltips, and the
@@ -489,15 +472,14 @@ progress states" board on the Cart page.
 
 ## Limits
 
-- Up to 20 product gifts across all tiers: Liquid looks up at most 20 products by handle on a page.
+- Up to 20 product gifts across all tiers. The app publishes their exact variants in `$app/rewards-variants`.
 - Up to 10 tiers: the validation reads each tier's cart attribute by name, one input variable each.
 - The function's settings must fit in 10,000 bytes, as for an offer. Custom gifts' names, photos and descriptions stay
   out of them, since checkout doesn't need them.
 - Up to 100 collections decide what counts toward tiers, and the customer rules name up to 100 tags together, the
-  `Rewards gift` tag included: Shopify passes at most 100 items in a list input variable.
+  recipient tag included: Shopify passes at most 100 items in a list input variable.
 - The validation's input query costs Shopify's limit of 30, so a field added to it needs another to go.
-- The Rewards discount uses one of Shopify's 25 active automatic discounts. Free shipping uses none, though a customer
-  rule uses one of the store's delivery customizations.
+- The Rewards discount uses one of Shopify's 25 active automatic discounts. Free shipping uses none.
 
 ## Scopes
 
@@ -508,13 +490,11 @@ Rewards adds:
 - `write_validations`, to make the validation;
 - `write_files`, to upload custom gift photos;
 - `read_inventory`, for product gifts' stock and cost per item;
-- `read_customers`, for the customer tags the page suggests, until `write_customers` covers it;
-- `read_themes`, to check the live theme shows rewards, with the theme app extension;
+- `write_themes`, which covers reading themes, to check the live theme shows rewards, with the theme app extension;
 - `read_orders` and `write_order_edits`, to add custom gifts to new orders, and `read_orders` for results, which
   read where an order ships only by country and province;
-- `write_orders`, to tag an order refunds took below a reward it got;
-- `read_reports`, for the store's average order value and net sales in results;
-- `write_customers`, to tag customers who got a gift.
+- `write_orders`, to flag orders for packing review and orders refunds took below a reward they received;
+- `read_reports`, for the store's average order value and net sales in results.
 
 The order and refund events need Shopify's approval for protected customer data, and ShopifyQL needs it at level 2,
 for names, addresses, phone numbers and emails, though results read only totals. The app keeps only what results and
@@ -524,14 +504,13 @@ and neither does reading the store's currencies.
 ## Open questions
 
 - Check that `profiles/update` fires for a change to a zone or rate inside a profile, not only to the profile itself.
-- Shopify is moving shipping profiles to shipping options by market. Check how the rate API changes for stores that
-  have moved.
+- Run the [market-driven shipping release checks](rewards-release.md#market-driven-shipping) before enabling
+  managed minimums on a store that has switched models.
 - Check on a Basic development store that the validation runs, as the Functions docs say for public apps.
 - Check on a development store that the validation's input lists the Rewards discount's allocation on a gift line,
   which is how it tells the line is free.
 - Confirm on a development store the Liquid that reads the storefront copy: from the app's theme extension, where the
   docs show the `$app` prefix, and from the Fencing Club theme's own code, which the docs don't cover.
-- How the zones list shows zones with the same name but different countries in two profiles.
 - Check that Shopify converts a rate's price condition for markets in other currencies.
 - Check on a development store that a free shipping line's title is the rate's name, and how a zone's provinces read
   for countries whose provinces Shopify doesn't list.
@@ -541,7 +520,13 @@ and neither does reading the store's currencies.
 - Check on a development store that the app proxy's Liquid sees the shopper's cart, which the storefront asks for the
   collections of products added since the page was drawn.
 
+## Stock conflicts and duplicate orders
+
+Orders take tracked custom stock before the packing line is added. Only the order that reserved a unit can receive
+that tracked line. When two checkouts finish before stock propagates, staff should reconcile an unavailable gift
+in Additional details before packing. The checkout rule needs to stay active for Shopify to reject invalid choices.
+On repeat order events, the Worker updates sales after refunds and keeps the original recorded gift cost.
+
 ## Later
 
 - Products suggested when a shopper is close to the next tier.
-- A preview of what a sample cart would get.

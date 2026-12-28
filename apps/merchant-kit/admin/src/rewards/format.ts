@@ -1,8 +1,10 @@
 import { localTime } from "../../../shared/rewards"
 import type { I18n } from "../adminApi"
+import { isMoneyCurrency, type MoneyCurrency } from "../money"
 
 /** The words and formats every part of the Rewards page shares, in the admin user's language. */
 export type Format = {
+  currency: MoneyCurrency | undefined
   t: I18n["translate"]
   /** An amount in the store's currency. */
   money(amount: number): string
@@ -45,6 +47,7 @@ export function createFormat(i18n: I18n, currency: string, timeZone: string): Fo
   const date = (time: string) => i18n.formatDate(new Date(time), { dateStyle: "medium", timeZone })
   return {
     t,
+    currency: isMoneyCurrency(currency) ? currency : undefined,
     money: (amount) => i18n.formatCurrency(amount, { currency }),
     moneyIn: (amount, other) => i18n.formatCurrency(amount, { currency: other }),
     currencyName: (other) => new Intl.DisplayNames(i18n.locale, { type: "currency" }).of(other) ?? other,

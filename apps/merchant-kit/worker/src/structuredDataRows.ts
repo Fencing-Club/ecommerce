@@ -98,6 +98,8 @@ export async function reportRows(env: Env, shop: string, now: number): Promise<R
     pages: pageRows.map((page) => ({
       id: page.id,
       kind: page.kind,
+      lastCheckedAt: page.lastCheckedAt?.getTime() ?? null,
+      template: page.template,
       path: page.path,
       title: page.title,
       image: page.imageUrl,

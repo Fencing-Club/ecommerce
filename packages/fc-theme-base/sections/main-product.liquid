@@ -55,7 +55,7 @@
     {%- content_for 'block', type: '_buy-gallery', id: 'gallery', viewer_id: viewer_id -%}
 
     <div class="product-page__buy">
-      <product-options class="product-page__options" data-section="{{ section.id }}" data-url="{{ product.url }}" data-update-url>
+      <product-options class="product-page__options" data-section="{{ section.id }}" data-url="{{ product.url }}" data-update-url{% if section.settings.restock_form %} data-mk-restock-native-section="restock_form:_buy-buttons"{% endif %}>
         {%- content_for 'blocks' -%}
 
         <script type="application/json" data-product-variants>
@@ -105,6 +105,13 @@
       "default": false,
       "label": "t:sections.main-product.settings.restock_form.label",
       "info": "t:sections.main-product.settings.restock_form.info"
+    },
+    {
+      "type": "text",
+      "id": "restock_proxy_path",
+      "default": "/apps/merchant-kit",
+      "label": "t:sections.main-product.settings.restock_proxy_path.label",
+      "info": "t:sections.main-product.settings.restock_proxy_path.info"
     }
   ],
   "blocks": [

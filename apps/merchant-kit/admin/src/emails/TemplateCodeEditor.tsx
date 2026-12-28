@@ -121,13 +121,15 @@ const theme = EditorView.theme({
   ".cm-problemToken": { textDecoration: `underline 2px ${colors.problem}`, textUnderlineOffset: "3px" },
   ".cm-lineNumbers .cm-gutterElement.cm-problemNumber": {
     color: colors.problem,
-    backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="${colors.problem}" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.8v3.6M8 11h0"/></svg>`
-    )}")`,
-    backgroundRepeat: "no-repeat",
-    backgroundPosition: "4px center",
-    backgroundSize: "12px",
+    position: "relative",
     paddingLeft: "20px"
+  },
+  ".cm-problemNumber s-icon": {
+    display: "inline-flex",
+    position: "absolute",
+    insetInlineStart: "4px",
+    top: "50%",
+    transform: "translateY(-50%)"
   }
 })
 
@@ -142,9 +144,31 @@ const fromOutside = Annotation.define<boolean>()
 
 class ProblemNumber extends GutterMarker {
   override elementClass = "cm-problemNumber"
-}
 
-const problemNumber = new ProblemNumber()
+  readonly number: number
+
+  constructor(number: number) {
+    super()
+    this.number = number
+  }
+
+  override eq(other: ProblemNumber) {
+    return this.number === other.number
+  }
+
+  // A marker with its own DOM replaces CodeMirror's default line number.
+  override toDOM(view: EditorView) {
+    const doc = view.dom.ownerDocument
+    const marker = doc.createElement("span")
+    const icon = doc.createElement("s-icon")
+    icon.setAttribute("type", "alert-circle")
+    icon.setAttribute("tone", "critical")
+    icon.setAttribute("size", "small")
+    icon.setAttribute("aria-hidden", "true")
+    marker.append(icon, String(this.number))
+    return marker
+  }
+}
 
 /**
  * Where a problem's marks go in the document: its whole line, and from its column to the end of the Liquid tag or
@@ -201,7 +225,7 @@ function problemMarks(problem: () => ProblemPosition | undefined) {
         const { line } = state.field(self)
         const markers = new RangeSetBuilder<GutterMarker>()
         if (line !== undefined) {
-          markers.add(line, line, problemNumber)
+          markers.add(line, line, new ProblemNumber(state.doc.lineAt(line).number))
         }
         return markers.finish()
       })

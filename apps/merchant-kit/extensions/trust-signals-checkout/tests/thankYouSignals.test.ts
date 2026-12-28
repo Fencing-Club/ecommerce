@@ -35,6 +35,7 @@ const support = signal({
 })
 
 const order = (overrides: Partial<Order>): Order => ({
+  target: "thank_you",
   metafields: [stored(support)],
   shippingCountry: "US",
   billingCountry: undefined,
@@ -188,4 +189,20 @@ describe("detailsFrom", () => {
     expect(detailsFrom(undefined)).toBe("beside")
     expect(detailsFrom("Sideways")).toBe("beside")
   })
+})
+it("falls back to a current language translation and preserves the market prefix once", () => {
+  const locale = { text: "Assistance", detail: "", sourceText: support.text, sourceDetail: support.detail }
+  for (const link of ["/pages/help", "/fr-ca/pages/help"]) {
+    const chosen = signal({ ...support, link, translations: { fr: locale } })
+    expect(
+      thankYouSignals(
+        order({ metafields: [stored(chosen)], language: "fr-CA", storefrontUrl: "https://shop.example/fr-ca/?utm=1" })
+      )[0]
+    ).toMatchObject({ text: "Assistance", href: "https://shop.example/fr-ca/pages/help" })
+  }
+})
+it("does not apply current returns to historical or digital orders", () => {
+  const metafields = [stored(support, signal({})), returnsIn(["US"])]
+  expect(texts(order({ metafields, target: "order_status" }))).toEqual([support.text])
+  expect(texts(order({ metafields, shippingCountry: undefined, billingCountry: "US" }))).toEqual([support.text])
 })

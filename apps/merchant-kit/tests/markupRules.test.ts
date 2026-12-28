@@ -29,6 +29,58 @@ const rules = (kind: Parameters<typeof pageFindings>[0], ...scripts: PageScript[
   pageFindings(kind, scripts).map(({ rule }) => rule)
 
 describe("product pages", () => {
+  it("does not borrow the featured product's image or report its missing prices against the current item", () => {
+    const url = new URL("https://shop.example/fr/products/club-jacket?variant=12")
+    const featured = complete({ url: "/products/featured", gtin13: "4006381333931", offers: [] })
+    const current = complete({ url: "/collections/club/products/club-jacket/", image: undefined })
+    const scripts = [scriptOf(theme, featured), scriptOf(theme, current)]
+    expect(pageFindings("product", scripts, undefined, url)).toEqual([
+      expect.objectContaining({ rule: "no-image", scripts: [1] })
+    ])
+    const other = new URL("https://shop.example/products/unknown")
+    expect(pageFindings("product", scripts, undefined, other).map(({ rule }) => rule)).toContain("no-price")
+  })
+
+  it("keeps the main product's variant when it has its own URL, including split review data", () => {
+    const page = new URL("https://shop.example/products/shirt")
+    const variant = complete({ "@id": "#blue", url: "/products/blue" })
+    const group = { "@type": "ProductGroup", name: "Shirt", url: page.href, hasVariant: [variant] }
+    const rating = {
+      "@type": "Product",
+      "@id": "#blue",
+      url: variant.url,
+      name: "Blue",
+      aggregateRating: { ratingValue: 7, ratingCount: 1 }
+    }
+    const findings = pageFindings("product", [scriptOf(theme, group), scriptOf(reviews, rating)], undefined, page)
+    expect(findings.some((finding) => finding.rule === "invalid-rating")).toBe(true)
+  })
+
+  it("finds a missing variant offer even if a sibling has a price", () => {
+    const group = { "@type": "ProductGroup", name: "Socks", hasVariant: [complete(), complete({ offers: [] })] }
+    expect(rules("product", scriptOf(theme, group))).toContain("no-price")
+  })
+  it("recognizes GTINs attached to every offer and rejects nonnumeric prices", () => {
+    const item = complete({ gtin13: undefined }, { gtin13: "5012345678900", price: "unknown" })
+    expect(rules("product", scriptOf(theme, item))).toEqual(["no-price"])
+  })
+  it("only counts existing barcodes across matching variant links and SKUs", () => {
+    const url = "https://shop.example/products/shirt?variant=12"
+    const item = (link: string, sku: string) => complete({ gtin13: undefined }, { url: link, sku })
+    const recorded = scriptOf(theme, complete({ sku: "blue" }, { url }))
+    const missing = (link: string, sku: string) =>
+      rules("product", scriptOf(theme, item(link, sku)), recorded).includes("no-barcode")
+    expect(missing(url, "blue")).toBe(false)
+    expect(missing(url, "red")).toBe(true)
+    expect(missing(url, "")).toBe(true)
+    expect(missing(url.replace("12", "13"), "blue")).toBe(true)
+    expect(missing(url + "&variant=12", "blue")).toBe(true)
+    expect(missing(url.replace("shirt", "pants"), "blue")).toBe(true)
+    const unknown = url.split("?")[0] ?? ""
+    expect(
+      rules("product", scriptOf(theme, item(unknown, "blue"), complete({ sku: "blue" }, { url: unknown })))
+    ).toContain("no-barcode")
+  })
   it("finds nothing wrong with a complete product", () => {
     expect(rules("product", scriptOf(theme, complete()))).toEqual([])
   })
@@ -75,10 +127,36 @@ describe("product pages", () => {
     expect(rules("product", scriptOf(theme, bare))).toEqual(["no-name", "no-image", "no-brand", "no-barcode"])
   })
 
-  it("counts an image or brand any source gives", () => {
+  it("accepts companion image and brand fields without a second offer", () => {
     const fromTheme = complete({ image: undefined, brand: undefined })
     const fromApp = { "@type": "Product", name: "Practice foil blade", image: "https://cdn.example/a.jpg", brand: "LP" }
     expect(rules("product", scriptOf(theme, fromTheme), scriptOf(reviews, fromApp))).toEqual([])
+  })
+
+  it("points to each listing missing an image even when a complete listing uses the same URL and name", () => {
+    const url = "https://example.com/products/blade"
+    const incomplete = complete({ url, image: undefined })
+    const scripts = [scriptOf(theme, incomplete), scriptOf(theme, complete({ url })), scriptOf(reviews, incomplete)]
+    expect(pageFindings("product", scripts).filter(({ rule }) => rule === "listing-image-gap")).toEqual([
+      { rule: "listing-image-gap", sources: [{ source: theme }, { source: reviews }], scripts: [0, 2] }
+    ])
+  })
+
+  it("keeps one image for a shared ID but never joins separate listings without IDs", () => {
+    const first = scriptOf(theme, complete({ "@id": "#item" }))
+    const split = scriptOf(reviews, complete({ "@id": "#item", image: undefined }))
+    expect(rules("product", first, split)).not.toContain("listing-image-gap")
+    const group = {
+      "@type": "ProductGroup",
+      name: "Socks",
+      hasVariant: [complete(), complete({ image: undefined }), complete({ image: undefined })]
+    }
+    expect(pageFindings("product", [scriptOf(theme, group)])).toContainEqual({
+      rule: "listing-image-gap",
+      sources: [{ source: theme }],
+      scripts: [0]
+    })
+    expect(rules("product", scriptOf(theme, { ...group, image: "/socks.jpg" }))).not.toContain("listing-image-gap")
   })
 
   it("checks each variant of a product group, which takes the group's name, image and brand", () => {
@@ -102,6 +180,15 @@ describe("product pages", () => {
     expect(rated({ ratingValue: 4.8, reviewCount: 0 })).toEqual(["invalid-rating"])
     expect(rated({ ratingValue: 6, ratingCount: 3 })).toEqual(["invalid-rating"])
     expect(rated({ ratingValue: 8, ratingCount: 3, bestRating: 10 })).toEqual([])
+    expect(rated({ ratingValue: "85.5%", reviewCount: "4" })).toEqual([])
+    expect(rated({ ratingValue: "6 / 10", ratingCount: 17 })).toEqual([])
+    expect(rated({ ratingValue: "6 / 10", bestRating: 5, ratingCount: 17 })).toEqual(["invalid-rating"])
+    for (const ratingValue of ["1/0", "101%", "6/5", "0x4", "4e0", "4/5 stars"]) {
+      expect(rated({ ratingValue, reviewCount: 3 })).toEqual(["invalid-rating"])
+    }
+    for (const reviewCount of ["", "1e2", "0x10", 1.5, -1, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(rated({ ratingValue: 4, ratingCount: 18, reviewCount })).toEqual(["invalid-rating"])
+    }
   })
 
   it("finds two sources whose prices don't match, giving each one's", () => {
@@ -234,4 +321,64 @@ describe("grouping findings", () => {
     expect(ruleFeatures("unreadable-script", ["article", "home", "page"])).toEqual(["articles", "organization"])
     expect(ruleFeatures("no-barcode", [])).toEqual(["merchantListings"])
   })
+})
+
+it("compares two unknown scripts while respecting separate organization and product identifiers", () => {
+  const other: ScriptSource = { kind: "unknown" }
+  const ids = (id: string) => scriptOf(other, complete({ "@id": id }, { price: id === "a" ? "12" : "24" }))
+  expect(pageFindings("product", [ids("a"), ids("b")]).map((f) => f.rule)).not.toContain("two-prices")
+  expect(
+    pageFindings("product", [ids("a"), scriptOf(other, complete({ "@id": "a" }, { price: "11" }))]).map((f) => f.rule)
+  ).toContain("two-prices")
+  const org = (id: string) => ({ "@type": "Organization", "@id": id, name: id })
+  expect(pageFindings("home", [scriptOf(embed, org("ours")), scriptOf(other, org("someone"))])).toEqual([])
+})
+
+it("keeps member and former prices out of the public offer and pairs each price with its own currency", () => {
+  const priceSpecification = [
+    { price: 25, priceCurrency: "USD", validForMemberTier: { "@id": "#gold" } },
+    { price: 90, priceCurrency: "USD", priceType: "https://schema.org/StrikethroughPrice" }
+  ]
+  const item = (specs: JsonLdNode[]) =>
+    scriptOf(reviews, complete({}, { price: undefined, priceCurrency: undefined, priceSpecification: specs }))
+  expect(rules("product", item(priceSpecification))).toContain("no-price")
+  expect(rules("product", item([...priceSpecification, { price: 9 }]))).toContain("no-currency")
+  expect(
+    rules("product", scriptOf(theme, complete()), item([...priceSpecification, { price: 39, priceCurrency: "CAD" }]))
+  ).not.toContain("two-prices")
+  expect(
+    rules(
+      "product",
+      scriptOf(theme, complete()),
+      scriptOf(reviews, complete({}, { price: 20, validForMemberTier: { "@id": "#gold" } }))
+    )
+  ).not.toContain("two-prices")
+})
+
+it("checks the same variant even when another price agrees", () => {
+  const item = (id: number, price: number) => complete({}, { url: "/products/blade?variant=" + id, price })
+  expect(rules("product", scriptOf(theme, item(1, 10)), scriptOf(reviews, item(2, 20)))).not.toContain("two-prices")
+  expect(
+    rules("product", scriptOf(theme, item(1, 10), item(2, 20)), scriptOf(reviews, item(1, 10), item(2, 30)))
+  ).toContain("two-prices")
+})
+
+it("recognizes scoped price specifications without comparing them against a public offer", () => {
+  for (const restriction of [
+    { validFrom: "2026-01-01", validThrough: "2030-01-01" },
+    { eligibleQuantity: { minValue: 5 } },
+    { eligibleRegion: "FR" }
+  ]) {
+    const item = complete(
+      {},
+      {
+        price: undefined,
+        priceCurrency: undefined,
+        priceSpecification: { "@type": "UnitPriceSpecification", price: 35, priceCurrency: "USD", ...restriction }
+      }
+    )
+    const result = rules("product", scriptOf(theme, item), scriptOf(reviews, complete()))
+    expect(result).not.toContain("no-price")
+    expect(result).not.toContain("two-prices")
+  }
 })

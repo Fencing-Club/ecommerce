@@ -23,5 +23,8 @@
       assign skip = true
     endif
   endif
+  if product.collections.size > 50
+    assign skip = true
+  endif
   echo '"' | append: product.id | append: '":' | append: skip
 -%}

@@ -1,6 +1,7 @@
+import { activeThemeChildren, merchantKitBlock, parseThemeJson, type ThemeFile } from "../../../shared/themeFiles"
 // What the live theme shows of the trust signals, read from its files: for each place, whether its own code or the
 // app's block shows it, or that the theme can't hold app blocks at all. See docs/trust-signals-page.md#where-signals-show.
-import { parseThemeJson, type ThemeFile } from "../../../shared/themeFiles"
+import { isRecord } from "../../../shared/valueGuards"
 
 /** The places a theme shows. The Thank you page is checkout's, which no API reports. */
 export const themePlaces = ["product", "collection", "cart", "home"] as const
@@ -8,7 +9,7 @@ export type ThemePlace = (typeof themePlaces)[number]
 export const isThemePlace = (place: string): place is ThemePlace => themePlaces.some((each) => each === place)
 
 export type PlaceStatus =
-  /** The theme's own code reads the list for the place, as the Fencing Club theme does. */
+  /** The theme's own code reads the list for the place directly. */
   | { kind: "theme" }
   /** Every template for the place has a block, or a section group shows it on every page. */
   | { kind: "added" }
@@ -20,10 +21,13 @@ export type PlaceStatus =
 export type ThemeStatus =
   /** The theme has no JSON templates and no code of its own for the list, so it can't show it. */
   | { kind: "vintage"; themeName: string }
-  | { kind: "places"; themeName: string; places: Record<ThemePlace, PlaceStatus> }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
+  | {
+      kind: "places"
+      themeName: string
+      targets?: Record<string, string>
+      products?: { name: string; template: string; state: "found" | "theme" | "unknown" | "missing" }[]
+      places: Record<ThemePlace, PlaceStatus>
+    }
 
 /** The template types each place's templates have. The home page is `index`. */
 const templateTypes: Record<ThemePlace, string> = {
@@ -33,113 +37,157 @@ const templateTypes: Record<ThemePlace, string> = {
   home: "index"
 }
 
-/** Where a Trust signals block's This page setting puts it on a template of a type. */
-function pagePlace(type: string): ThemePlace {
-  switch (type) {
-    case "product":
-    case "collection":
-    case "cart":
-      return type
-    default:
-      return "home"
-  }
-}
-
-const blockPattern = /\/blocks\/trust-signals\//
-
-/**
- * The places the app's blocks in one JSON file show. `templateType` is the template's type, or undefined for a
- * section group, whose This page blocks follow every page.
- */
-function filePlaces(json: unknown, templateType: string | undefined): Set<ThemePlace> {
-  const places = new Set<ThemePlace>()
-  const visit = (block: unknown) => {
-    // A section or block hidden in the theme editor shows shoppers nothing.
-    if (!isRecord(block) || block.disabled === true) {
-      return
-    }
-    if (typeof block.type === "string" && blockPattern.test(block.type)) {
-      const place = isRecord(block.settings) ? block.settings.place : undefined
-      if (typeof place === "string" && place !== "page") {
-        places.add(
-          place === "home" || place === "product" || place === "collection" || place === "cart" ? place : "home"
-        )
-      } else if (templateType === undefined) {
-        for (const each of ["product", "collection", "cart", "home"] as const) {
-          places.add(each)
-        }
-      } else {
-        places.add(pagePlace(templateType))
-      }
-    }
-    if (isRecord(block.blocks)) {
-      Object.values(block.blocks).forEach(visit)
-    }
-  }
-  if (isRecord(json) && isRecord(json.sections)) {
-    Object.values(json.sections).forEach(visit)
-  }
-  return places
-}
-
-/** A template's name as the theme editor's template menu shows it: `sale` for product.sale.json, `default` for none. */
 const templateName = (filename: string) => filename.split("/")[1].split(".").slice(1, -1).join(".") || "default"
 
-/**
- * The places a theme's own code shows. Code that reads the list (`trust_signals`) and renders its places by name,
- * such as `{% render 'trust-signals', place: 'cart' %}`, shows those; code that reads it without naming places is
- * trusted to show every one.
- */
-function ownCodePlaces(files: readonly ThemeFile[]): Set<ThemePlace> {
-  const code = files.filter(({ filename }) => filename.endsWith(".liquid")).map(({ content }) => content)
-  if (!code.some((content) => /\btrust_signals\b/.test(content))) {
-    return new Set()
-  }
-  const named = new Set<ThemePlace>()
-  for (const content of code) {
-    for (const match of content.matchAll(/trust[-_]signals['"]?\s*,[^%}]*?\bplace:\s*['"]([a-z_]+)['"]/g)) {
-      const place = themePlaces.find((each) => each === match[1])
-      if (place) {
-        named.add(place)
-      }
-    }
-  }
-  return named.size > 0 ? named : new Set(themePlaces)
-}
+const liquid = (source: string) =>
+  source
+    .replace(/{%-?\s*(comment|raw|doc|schema|javascript|stylesheet)\b[\s\S]*?{%-?\s*end\1\s*-?%}/g, "")
+    .replace(/{%-?\s*#[\s\S]*?%}/g, "")
 
+/** Trace only the layouts and groups mounted by this template, then enabled sections and blocks. */
 export function themeStatus(themeName: string, files: readonly ThemeFile[]): ThemeStatus {
-  const ownCode = ownCodePlaces(files)
   const templates = files.filter(({ filename }) => /^templates\/[^/]+\.json$/.test(filename))
-  if (templates.length === 0 && ownCode.size === 0) {
+  if (!templates.length) {
     return { kind: "vintage", themeName }
   }
-  const everyPage = new Set<ThemePlace>()
-  for (const { filename, content } of files) {
-    if (/^sections\/[^/]+\.json$/.test(filename)) {
-      filePlaces(parseThemeJson(content), undefined).forEach((place) => everyPage.add(place))
+  const contents = new Map(files.map((file) => [file.filename, file.content]))
+  const sources = new Map(
+    files
+      .filter((file) => file.filename.endsWith(".liquid"))
+      .map(({ filename, content }) => [
+        filename,
+        liquid(content).replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+      ])
+  )
+  const code = (path: string) => sources.get(path) ?? ""
+  const targets: Record<string, string> = {}
+  const dynamicSlot = (path: string) =>
+    (path === "sections/apps.liquid" && !contents.has(path)) ||
+    /(?:{%-?\s*|\n\s*)(?:content_for\s+['"]blocks['"]|render\s+block\b)/.test(code(path))
+  const schemaFor = (path: string) =>
+    parseThemeJson(contents.get(path)?.match(/{%-?\s*schema\s*-?%}([\s\S]*?){%-?\s*endschema\s*-?%}/)?.[1] ?? "")
+  const supportsApp = (path: string) => {
+    if (path === "sections/apps.liquid" && !contents.has(path)) {
+      return true
     }
+    const schema = schemaFor(path)
+    return (
+      dynamicSlot(path) &&
+      isRecord(schema) &&
+      Array.isArray(schema.blocks) &&
+      schema.blocks.some((item: unknown) => isRecord(item) && item.type === "@app")
+    )
   }
   const covered = templates.map(({ filename, content }) => {
     const type = filename.split("/")[1].split(".")[0]
-    return { filename, type, places: filePlaces(parseThemeJson(content), type) }
+    const place = themePlaces.find((key) => templateTypes[key] === type)
+    const json = parseThemeJson(content)
+    let readable = isRecord(json) && isRecord(json.sections)
+    let native = false
+    let added = false
+    const seen = new Set<string>()
+    const visitCode = (path: string, node?: Record<string, unknown>) => {
+      const source = code(path)
+      // Native renderers opt in on the list they own. File names and metafield-like tokens prove nothing.
+      for (const marker of source.matchAll(/<[a-z][^>]*?\sdata-mk-trust-native\s*=\s*["']([^"']+)["']/gi)) {
+        let value: unknown = marker[1]
+        if (node && /^\{\{\s*(?:block|section)\.settings\.place\s*\}\}$/.test(marker[1])) {
+          const schema = schemaFor(path)
+          const setting: unknown =
+            isRecord(schema) && Array.isArray(schema.settings)
+              ? schema.settings.find((item: unknown) => isRecord(item) && item.id === "place")
+              : undefined
+          const saved = isRecord(node.settings) ? node.settings.place : undefined
+          value = saved ?? (isRecord(setting) ? setting.default : undefined)
+        }
+        if (place && value === place) {
+          native = true
+        }
+      }
+      if (seen.has(path)) {
+        return
+      }
+      seen.add(path)
+      for (const match of source.matchAll(/(?:{%-?\s*|\n\s*)(?:render|include)\s+['"]([\w-]+)['"]/g)) {
+        visitCode("snippets/" + match[1] + ".liquid")
+      }
+    }
+    const visit = (node: Record<string, unknown>, path: string) => {
+      visitCode(path, node)
+      for (const { id, node: block, type: name } of activeThemeChildren(node, "blocks")) {
+        if (block.static === true) {
+          const mounted = [...code(path).matchAll(/content_for\s+['"]block['"]\s*,([^%}]*)/g)].some(
+            ([, args]) =>
+              args.match(/\bid:\s*["']([\w-]+)["']/)?.[1] === id &&
+              args.match(/\btype:\s*["']([\w-]+)["']/)?.[1] === name
+          )
+          if (!mounted) {
+            continue
+          }
+        } else if (!dynamicSlot(path)) {
+          continue
+        }
+        const setting = isRecord(block.settings) ? block.settings.place : undefined
+        if (merchantKitBlock(name, "trust-signals")) {
+          if (place && (setting === undefined || setting === "page" || setting === place) && supportsApp(path)) {
+            added = true
+          }
+        } else {
+          visit(block, "blocks/" + name + ".liquid")
+        }
+      }
+    }
+    const sections = (file: unknown) => {
+      if (!isRecord(file) || !isRecord(file.sections)) {
+        readable = false
+        return
+      }
+      try {
+        for (const { id, node, type } of activeThemeChildren(file, "sections")) {
+          const path = "sections/" + type + ".liquid"
+          const key = filename.slice(10, -5)
+          if (file === json && supportsApp(path) && /^[\w-]+$/.test(id)) {
+            if (id === "main") {
+              targets[key] = "mainSection"
+            } else if (!targets[key]) {
+              targets[key] = "sectionId:" + id
+            }
+          }
+          visit(node, path)
+        }
+      } catch {
+        readable = false
+      }
+    }
+    if (place && isRecord(json)) {
+      sections(json)
+      if (json.layout !== false) {
+        const layout = "layout/" + (typeof json.layout === "string" ? json.layout : "theme") + ".liquid"
+        visitCode(layout)
+        for (const group of code(layout).matchAll(/(?:{%-?\s*|\n\s*)sections\s+['"]([\w-]+)['"]/g)) {
+          sections(parseThemeJson(contents.get("sections/" + group[1] + ".json") ?? ""))
+        }
+      }
+    }
+    return { filename, type, readable, native, added }
   })
 
   const statusFor = (place: ThemePlace): PlaceStatus => {
-    if (ownCode.has(place)) {
-      return { kind: "theme" }
-    }
-    if (everyPage.has(place)) {
-      return { kind: "added" }
-    }
     const type = templateTypes[place]
     const ofType = covered
       .filter((template) => template.type === type)
       .sort((a, b) => a.filename.length - b.filename.length || a.filename.localeCompare(b.filename))
-    const missing = ofType.filter(({ places }) => !places.has(place))
-    if (missing.length === 0 && ofType.length > 0) {
-      return { kind: "added" }
+    const missing = ofType.filter(({ readable, native, added }) => readable && !native && !added)
+    if (ofType.some((row) => !row.readable) && !missing.length) {
+      return { kind: "partial", templates: [], missing: [] }
     }
-    if (missing.length === ofType.length) {
+    if (missing.length === 0 && ofType.length > 0) {
+      return { kind: ofType.every((template) => template.native) ? "theme" : "added" }
+    }
+    if (
+      missing.length === ofType.length &&
+      (!missing.length || missing[0].filename === "templates/" + type + ".json")
+    ) {
       return { kind: "missing", template: type }
     }
     return {
@@ -152,6 +200,20 @@ export function themeStatus(themeName: string, files: readonly ThemeFile[]): The
   return {
     kind: "places",
     themeName,
+    targets,
+    products: covered
+      .filter((row) => row.type === "product")
+      .map((row) => {
+        let state: "unknown" | "theme" | "found" | "missing" = "missing"
+        if (!row.readable) {
+          state = "unknown"
+        } else if (row.native) {
+          state = "theme"
+        } else if (row.added) {
+          state = "found"
+        }
+        return { template: row.filename.slice(10, -5), name: templateName(row.filename), state }
+      }),
     places: {
       product: statusFor("product"),
       collection: statusFor("collection"),
@@ -163,8 +225,8 @@ export function themeStatus(themeName: string, files: readonly ThemeFile[]): The
 
 /** Whether shoppers can see any place at all through the theme. */
 export const themeShowsAny = (status: ThemeStatus) =>
-  status.kind === "places" && themePlaces.some((place) => status.places[place].kind !== "missing")
-
-/** Whether the theme shows at least one place with its own code. */
-export const themeHasOwnCode = (status: ThemeStatus) =>
-  status.kind === "places" && themePlaces.some((place) => status.places[place].kind === "theme")
+  status.kind === "places" &&
+  themePlaces.some((place) => {
+    const row = status.places[place]
+    return row.kind === "added" || row.kind === "theme" || (row.kind === "partial" && row.missing.length > 0)
+  })

@@ -1,162 +1,195 @@
-import { useMediaQuery } from "@mantine/hooks"
-import { Bot, Box, Check } from "lucide-react"
-import { useFormatter, useTranslations } from "use-intl"
+import { Bot } from "lucide-react"
+import { useState } from "react"
+import { useTranslations } from "use-intl"
 import { cn } from "@/lib/utils"
-import { Scaled } from "./scaled"
-import { Ticker } from "./ticker"
+import { AgentTools } from "./connect"
+import { orderNumber } from "./demo"
+import { useMotion } from "./motion"
+import { Chip, HoldButton, PackedMark, Say, Tick } from "./parts"
+import { Rings } from "./stock-sync"
+import { type Message, type OrderStatus, playTalk, settled } from "./talk-motion"
+import { useDir } from "./use-dir"
 
-// Agents working through Copacker over MCP: yours on the left, running a restock, and your partners' on the right,
-// posting their updates, with requests and answers pulsing along the links. The motion is SVG animation; with reduced
-// motion the pulses stay put and the steps show only the first. It's a picture, described in one line for screen
-// readers. A phone scrolls it sideways, so there it takes focus too, for the keyboard to scroll it.
+export type Partner = { role: string; name: string; says: string }
 
-const stage = { width: 1200, height: 520 }
-const hub = { x: 600, y: 260 }
-const yours = { left: 40, top: 110, width: 400, height: 300 }
-// A card's box. It grows taller than its height when a language's words need the room.
-const place = ({ height, ...box }: { left: number; top: number; width: number; height: number }) => ({
-  ...box,
-  minHeight: height
-})
-const partners = (
-  [
-    { key: "supplier", name: "Shenzhen Metalworks", top: 70 },
-    { key: "forwarder", name: "Pacific Link", top: 300 }
-  ] as const
-).map(({ top, ...partner }) => ({ ...partner, box: { left: 800, top, width: 360, height: 150 } }))
+const box = "relative z-2 rounded-[20px] bg-[#26282b] p-4"
 
-const links = [
-  `M ${yours.left + yours.width} ${hub.y} L ${hub.x - 70} ${hub.y}`,
-  ...partners.map(
-    ({ box }) => `M ${hub.x + 70} ${hub.y} C 720 ${hub.y}, 700 ${box.top + 75}, ${box.left} ${box.top + 75}`
+// An agent's name, with its icon lit while a message is on its way to or from it.
+function Who({
+  name,
+  role,
+  busy,
+  children
+}: {
+  name: string
+  role?: string
+  busy: boolean
+  children?: React.ReactNode
+}) {
+  return (
+    <p className="flex items-center gap-3 leading-[1.3]">
+      <span
+        className={cn(
+          "grid size-[42px] flex-none place-items-center rounded-[13px] transition-colors duration-350",
+          busy ? "bg-(--orange)" : "bg-[#3d4045]"
+        )}
+      >
+        <Bot aria-hidden className="size-[22px]" strokeWidth={1.75} />
+      </span>
+      <span>
+        <span className="block text-[17px] font-medium tracking-[-0.015em]">{name}</span>
+        {role && <span className="block text-[15px] text-[#b6bac0]">{role}</span>}
+      </span>
+      {children}
+    </p>
   )
-]
+}
 
-// What your agent does, each a key under marketing.agentsDiagram.steps.
-const steps = ["checked", "created", "sent", "planned"] as const
-
-const card =
-  "absolute rounded-2xl bg-[oklch(0.21_0.006_285)] p-5 shadow-[0_30px_60px_-24px_rgb(0_0_0/0.9)] ring-1 ring-white/12"
-
-export function Agents() {
-  const wide = useMediaQuery("(min-width: 48rem)")
-  const t = useTranslations("marketing.agentsDiagram")
-  const format = useFormatter()
-  const messages = {
-    supplier: t("packingList", { number: 1043 }),
-    forwarder: t("pickup", {
-      date: format.dateTime(new Date(Date.UTC(2026, 9, 6)), { month: "short", day: "numeric", timeZone: "UTC" })
-    })
-  }
+// Your agent on one side and your partners' on the other, working on the same order through Copacker. The motion is in
+// ./talk-motion.
+export function Talk({
+  ask,
+  steps,
+  partners,
+  messages
+}: {
+  ask: string
+  steps: string[]
+  partners: [Partner, Partner]
+  messages: Message[]
+}) {
+  const t = useTranslations("marketing.agents")
+  const dir = useDir()
+  const [state, setState] = useState(() => settled(messages, steps.length))
+  const { ref, held, toggle } = useMotion<HTMLElement>((stage) =>
+    playTalk(stage, { messages, opening: t("status.new"), change: setState })
+  )
+  const tone = ({ settled: done }: OrderStatus) => (done ? "good" : "new")
   return (
     <figure
-      tabIndex={wide ? undefined : 0}
-      className="-mx-6 overflow-x-auto px-6 pb-2 outline-none [scrollbar-width:none] focus-visible:ring-3 focus-visible:ring-white/40 focus-visible:ring-inset md:mx-0 md:overflow-visible md:px-0"
+      ref={ref}
+      aria-label={t("label")}
+      dir="ltr"
+      className={cn(
+        "relative mt-[clamp(32px,4vw,56px)] grid grid-cols-[minmax(0,428px)_minmax(56px,1fr)_196px_minmax(56px,1fr)_minmax(0,352px)] items-center max-[1081px]:mx-auto max-[1081px]:max-w-[620px] max-[1081px]:grid-cols-[minmax(0,1fr)] max-[1081px]:gap-12",
+        // What travels along the wires, which ./talk-motion makes: words where there's room, and a dot where there isn't.
+        "[&_.talk-packet]:pointer-events-none [&_.talk-packet]:absolute [&_.talk-packet]:top-0 [&_.talk-packet]:left-0 [&_.talk-packet]:z-1 [&_.talk-packet]:rounded-[9px] [&_.talk-packet]:bg-[#ff7a52] [&_.talk-packet]:px-[11px] [&_.talk-packet]:py-1.5 [&_.talk-packet]:text-[15px] [&_.talk-packet]:leading-tight [&_.talk-packet]:font-medium [&_.talk-packet]:whitespace-nowrap [&_.talk-packet]:text-[#26120b] [&_.talk-packet]:will-change-transform",
+        "[&_.talk-packet[data-returning=true]]:bg-white [&_.talk-packet[data-returning=true]]:text-(--ink)",
+        "max-[1081px]:[&_.talk-packet]:size-3.5 max-[1081px]:[&_.talk-packet]:rounded-full max-[1081px]:[&_.talk-packet]:p-0 max-[1081px]:[&_.talk-packet]:text-[0px] max-[1081px]:[&_.talk-packet]:shadow-[0_0_0_5px_rgb(255_122_82/0.3)] max-[1081px]:[&_.talk-packet[data-returning=true]]:shadow-[0_0_0_5px_rgb(255_255_255/0.25)]"
+      )}
     >
-      <figcaption className="sr-only">{t("caption")}</figcaption>
-      <div className="min-w-[46rem] md:min-w-0">
-        <Scaled width={stage.width} height={stage.height}>
-          <div aria-hidden className="relative select-none" style={stage}>
-            <svg width={stage.width} height={stage.height} className="absolute inset-0 overflow-visible">
-              <defs>
-                {links.map((d, i) => (
-                  <path key={d} id={`agents-link-${i}`} d={d} />
-                ))}
-                <radialGradient id="agents-hub">
-                  <stop offset="0" stopColor="#ff7a2e" stopOpacity={0.55} />
-                  <stop offset="1" stopColor="#ff7a2e" stopOpacity={0} />
-                </radialGradient>
-              </defs>
-              <circle cx={hub.x} cy={hub.y} r={170} fill="url(#agents-hub)" />
-              <circle
-                cx={hub.x}
-                cy={hub.y}
-                r={80}
-                fill="none"
-                stroke="#ff7a2e"
-                strokeOpacity={0.5}
-                className="motion-reduce:hidden"
+      <svg aria-hidden className="absolute inset-0 size-full overflow-visible fill-none">
+        {(["yours", "first", "second"] as const).map((party) => (
+          <path key={party} data-wire={party} className="stroke-[#6b7076] stroke-2" />
+        ))}
+        {(["yours", "first", "second"] as const).map((party) => (
+          <path
+            key={party}
+            data-light={party}
+            pathLength={1}
+            strokeLinecap="round"
+            className="stroke-[#ff7a52] stroke-3 opacity-0 data-[returning=true]:stroke-white"
+          />
+        ))}
+      </svg>
+      <article data-party="yours" dir={dir} className={cn(box, "col-start-1")}>
+        <Who name={t("yours")} busy={state.busy === "yours"}>
+          <HoldButton
+            held={held}
+            onToggle={toggle}
+            className="-my-1 ms-auto -me-1 text-[#b6bac0] hover:bg-[#3d4045] hover:text-white"
+          />
+        </Who>
+        <p className="ms-auto mt-4 mb-2 w-fit max-w-[22em] rounded-[14px] rounded-ee-[4px] bg-[#3d4045] px-4 py-3 leading-[1.4]">
+          {ask}
+        </p>
+        <ul className="grid gap-3 rounded-[14px] rounded-ss-[4px] bg-white px-5 py-[18px] text-(--ink)">
+          {steps.map((step, index) => {
+            const done = state.steps[index]
+            return (
+              <li
+                key={step}
+                className={cn("flex items-center gap-2.5 transition-colors duration-450", !done && "text-[#6b6e73]")}
               >
-                <animate attributeName="r" values="70;150" dur="3s" repeatCount="indefinite" />
-                <animate attributeName="stroke-opacity" values="0.5;0" dur="3s" repeatCount="indefinite" />
-              </circle>
-              {links.map((d) => (
-                <path
-                  key={d}
-                  d={d}
-                  fill="none"
-                  stroke="rgb(255 255 255 / 0.22)"
-                  strokeWidth={2}
-                  strokeDasharray="4 6"
-                />
-              ))}
-              <g className="motion-reduce:hidden">
-                {links.map((d, i) =>
-                  [0, 1].map((back) => (
-                    <circle key={`${d}-${back}`} r={5} fill={back ? "#fafafa" : "#ff9d5c"}>
-                      <animateMotion
-                        dur="2.4s"
-                        repeatCount="indefinite"
-                        begin={`${i * 0.8 + back * 1.2}s`}
-                        keyPoints={back ? "1;0" : "0;1"}
-                        keyTimes="0;1"
-                        calcMode="linear"
-                      >
-                        <mpath href={`#agents-link-${i}`} />
-                      </animateMotion>
-                    </circle>
-                  ))
-                )}
-              </g>
-            </svg>
-            <div
-              className="absolute flex size-[8.5rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center gap-2 rounded-[2rem] bg-linear-to-b from-orange-600 to-orange-700 text-white shadow-[0_0_80px_color-mix(in_oklab,var(--color-orange-700)_55%,transparent)]"
-              style={{ left: hub.x, top: hub.y }}
-            >
-              <Box className="size-11" strokeWidth={1.8} />
-              <span className="text-[1.05rem] font-semibold tracking-wide">MCP</span>
-            </div>
-            <div className={cn(card, "flex flex-col gap-4")} style={place(yours)}>
-              <span className="flex items-center gap-3">
-                <span className="flex size-10 items-center justify-center rounded-xl bg-[#ff8a3d]/15 text-[#ff8a3d]">
-                  <Bot className="size-5" />
+                <span
+                  className={cn("size-[18px] flex-none rounded-[5px]", !done && "shadow-[inset_0_0_0_2px_#b4babf]")}
+                >
+                  <Tick className={cn("block transition-transform duration-500 ease-(--out)", !done && "scale-0")} />
                 </span>
-                <span className="text-[1.25rem] font-semibold">{t("yours")}</span>
-              </span>
-              <p className="ms-auto max-w-[88%] rounded-2xl rounded-ee-md bg-[#ff8a3d]/12 px-4 py-3 text-[1.1rem] ring-1 ring-[#ff8a3d]/30">
-                {t("prompt")}
-              </p>
-              <Ticker
-                className="min-h-16 items-center"
-                lines={steps.map((step) => ({
-                  key: step,
-                  content: (
-                    <span className="flex items-center gap-3 text-[1.05rem] text-white/85">
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-background">
-                        <Check className="size-4" strokeWidth={3} />
-                      </span>
-                      {t(`steps.${step}`, { number: 1043, count: 2, supplier: "Shenzhen Metalworks" })}
-                    </span>
-                  )
-                }))}
-              />
-            </div>
-            {partners.map(({ key, name, box }) => (
-              <div key={key} className={cn(card, "flex flex-col gap-3")} style={place(box)}>
-                <span className="flex items-center gap-3">
-                  <span className="flex size-9 items-center justify-center rounded-xl bg-white/[0.06] text-white/80">
-                    <Bot className="size-5" />
-                  </span>
-                  <span className="text-[1.15rem] font-semibold">{t("partner", { name })}</span>
-                </span>
-                <span className="rounded-xl bg-white/[0.05] px-4 py-3 text-[1.05rem] text-white/80">
-                  {messages[key]}
-                </span>
-              </div>
-            ))}
-          </div>
-        </Scaled>
+                {step}
+              </li>
+            )
+          })}
+        </ul>
+      </article>
+      <div className="relative z-2 col-start-3 grid justify-items-center gap-3 max-[1081px]:col-start-1 max-[1081px]:grid-cols-[72px_minmax(0,1fr)] max-[1081px]:items-center">
+        <div
+          data-hub=""
+          className="relative grid aspect-square w-[124px] place-items-center rounded-[26%] bg-(--orange) text-white max-[1081px]:w-18"
+        >
+          <Rings />
+          <PackedMark className="w-[62%]" />
+        </div>
+        <p
+          dir={dir}
+          className="grid w-full justify-items-center gap-0.5 rounded-2xl bg-white px-3 pt-3.5 pb-4 leading-[1.35] text-(--ink) max-[1081px]:grid-cols-[1fr_auto] max-[1081px]:justify-items-start max-[1081px]:px-3.5 max-[1081px]:py-3"
+        >
+          <span className="text-[20px] font-medium tracking-[-0.03em]">{orderNumber}</span>
+          <span className="text-[15px] text-(--soft)">{t("bottles", { count: 1200 })}</span>
+          <Chip
+            // A new status takes the old one's place.
+            key={state.status.text}
+            tone={tone(state.status)}
+            className="mt-2 motion-safe:animate-in motion-safe:duration-500 motion-safe:ease-(--out) motion-safe:fade-in motion-safe:zoom-in-80 max-[1081px]:col-start-2 max-[1081px]:row-span-2 max-[1081px]:row-start-1 max-[1081px]:mt-0 max-[1081px]:self-center max-[861px]:whitespace-normal"
+          >
+            {state.status.text}
+          </Chip>
+        </p>
       </div>
+      <ul className="col-start-5 grid gap-9 max-[1081px]:col-start-1 max-[1081px]:ms-16 max-[1081px]:gap-3.5">
+        {partners.map(({ role, name, says }, index) => {
+          const party = index === 0 ? "first" : "second"
+          return (
+            <li key={name} data-party={party} dir={dir} className={box}>
+              <Who name={t("partner", { role })} role={name} busy={state.busy === party} />
+              <p
+                className={cn(
+                  "mt-3.5 rounded-[14px] rounded-ss-[4px] px-4 py-3 leading-[1.4] transition-colors duration-450",
+                  state.says[party] ? "bg-white text-(--ink)" : "bg-[#34373b] text-transparent"
+                )}
+              >
+                {says}
+              </p>
+            </li>
+          )
+        })}
+      </ul>
     </figure>
+  )
+}
+
+// Agents working on an order together, then how to connect yours.
+export function Agents({
+  title,
+  text,
+  talk,
+  cli
+}: {
+  title: string
+  text: string
+  talk: React.ComponentProps<typeof Talk>
+  cli: React.ComponentProps<typeof AgentTools>["cli"]
+}) {
+  const t = useTranslations("marketing.topics")
+  return (
+    <section
+      id="mcp"
+      aria-labelledby="mcp-title"
+      className="mx-(--gap) mt-(--space) scroll-mt-18 rounded-(--r) bg-(--ink) px-(--inset) py-[clamp(48px,5.6vw,84px)] text-white [--focus:white] max-[861px]:scroll-mt-16 max-[861px]:px-3.5 max-[861px]:pt-11 max-[861px]:pb-3.5"
+    >
+      <Say id="mcp" topic={t("mcp")} title={title} text={[text]} tone="dark" />
+      <Talk {...talk} />
+      <AgentTools cli={cli} />
+    </section>
   )
 }

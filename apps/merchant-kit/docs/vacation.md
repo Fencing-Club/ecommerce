@@ -5,7 +5,7 @@ While the store is away, nothing it shows should promise a date it can't meet. S
 meanwhile:
 
 - **Keep taking orders:** orders come in as usual and wait in Unfulfilled. Checkout adds the ship date to each shipping
-  and local delivery option, and each order that has something to ship gets an email saying when it ships.
+  and local delivery option for a single eligible shipment. Eligible online orders can receive a dispatch email.
 - **Pause orders:** checkout closes for carts with something to ship, saying when it opens again. Gift cards and other
   items that don't ship still check out.
 
@@ -59,29 +59,32 @@ doesn't know. Storefront access is `public_read`: a theme reads it as `shop.meta
 
 ## The page
 
-The page is `admin/src/vacation/` in [the embedded admin](embedded-admin.md), and its form saves through the admin's
-save bar. Saving also turns on what the orders setting needs: checkout's ship dates while orders keep coming in, or the
-Vacation checkout rule while they're paused. Each is installed the first time and switched back on if staff switched
-it off; a banner says so when one is off while it's needed.
+Staff choose the first and last day away and, when taking orders, the ship date. The return is midnight after the
+last day in the store’s time zone. The schedule and previews follow the draft. The badge describes the saved vacation.
+A pause requires confirmation, including when checkout closes immediately. Gift cards and digital-only carts still work.
+The app does not place fulfillment holds or change carrier prices. A merchant-selected dispatch day takes
+precedence over the ordinary cutoff while away. Choose a day that matches Store facts. New conflicting dates
+are rejected and existing conflicts suppress dispatch claims. A schedule is store-wide. Review each origin,
+local delivery area and pickup location separately. The staff session must have the corresponding checkout
+validation or delivery customization permission for schedule changes.
 
-- **Setup guide:** each step is checked against the store: the vacation saved, the notice switched on in the live
-  theme, the Ship date block in the product template, and, while orders keep coming in, Shopify's delivery dates
-  turned off. Its buttons open the theme editor with the block added, or shipping settings.
-- **Themes that draw their own:** a theme can draw the notice or the ship date itself, as Fencing Club's does, so its
-  steps can't find the app's blocks. **Use your theme's notice** saves `$app:vacation_theme_notice` and **Use your
-  theme's ship date** saves `$app:vacation_theme_ship_date`, each `true`, and the step counts as done. **Use the app's
-  notice instead**, in the notice section, and **Use the app's block instead**, under the done Ship date step, delete
-  them again.
-- **Before the vacation**, **Cancel vacation** deletes the metafield.
-- **While away**, the first day is fixed, and the page shows how many orders have come in, how many got the email,
-  and the [vacation emails sent](vacation-email.md#the-emails-sent). **End vacation** makes yesterday the last day, or
-  deletes the vacation on its first day.
-- **After**, the page shows how the vacation went, with its emails sent, and reminds staff to turn delivery dates back
-  on.
+- Save and Discard use App Bridge. The Worker exchanges the signed session for an online staff token. It rereads the
+  shop, date, time zone and saved version, validates the form, prepares the checkout function and writes the metafield
+  with Shopify’s compare digest. An out-of-date form keeps its edits until staff reload. Check again refreshes store
+  checks without losing a draft.
+- Store checks distinguishes detected blocks in the published theme from custom theme choices. Confirm each custom
+  placement on the storefront. The notice, product and cart checks are independent and tied to the published theme. Changing a selection does
+  not edit theme files. Review delivery dates and pickup times in Shopify before leaving and on return.
+- Cancel vacation removes a future schedule. End vacation sets yesterday as the last day or clears the schedule on
+  day one. Neither action enables checkout functions. Shopify’s delete operation has no compare digest, so avoid
+  simultaneous edits during cancellation.
+- While away, the first day is fixed. Order counts and order links use the same shop-local interval, including daylight
+  saving changes. Email history loads separately. After return, review the previous vacation and plan another.
 
 ## Permissions
 
 - `read_orders` and protected customer data, for the email: see [the vacation email](vacation-email.md#permissions).
 - `read_shipping` reads the delivery dates setting.
 - `write_delivery_customizations` and `write_validations` turn on the two checkout functions.
-- `read_themes` lets the setup guide check whether the live theme has the notice and the Ship date block.
+- `write_themes`, which covers reading themes, lets the setup guide check whether the live theme has the notice and the
+  Ship date block.

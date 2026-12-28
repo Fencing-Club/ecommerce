@@ -1,35 +1,13 @@
 // The Issues page's Search Console card, in its aside: connect, Google's verdict on the store's pages and how often its
 // products showed as rich results, or what to do when the account has no property for the store or Merchant Kit lost
-// access. See docs/search-console.md.
-import { type SearchConsoleView, searchConsoleLink } from "../../../../shared/searchConsole"
+// access. Once connected, the account's own actions sit in the card's menu. See docs/search-console.md.
+
+import { addSiteLink, type SearchConsoleView, searchConsoleLink } from "../../../../shared/searchConsole"
+import type { Translate } from "../../../../shared/translate"
 import type { I18n } from "../../adminApi"
 import { onDayPhrase } from "./issueWords"
 
-type Translate = (name: string, options?: Record<string, string | number>) => string
-
 const menuId = "search-console-menu"
-
-/** A note with its icon, for the missing and lost states. */
-function Note({ text }: { text: string }) {
-  return (
-    <s-grid gridTemplateColumns="auto 1fr" gap="small-200" alignItems="start">
-      <s-icon type="alert-triangle" tone="warning" />
-      <s-text>{text}</s-text>
-    </s-grid>
-  )
-}
-
-/** A link to Search Console, which opens in a new tab. */
-function SearchConsoleLink({ t, siteUrl }: { t: Translate; siteUrl?: string }) {
-  return (
-    <s-stack direction="inline" gap="small-100" alignItems="center">
-      <s-link href={searchConsoleLink(siteUrl)} target="_blank">
-        {t("google.open")}
-      </s-link>
-      <s-icon type="external" tone="neutral" size="small" />
-    </s-stack>
-  )
-}
 
 export function GoogleSection({
   t,
@@ -37,6 +15,8 @@ export function GoogleSection({
   now,
   timeZone,
   view,
+  canManage,
+  connecting,
   onConnect,
   onDisconnect
 }: {
@@ -45,100 +25,156 @@ export function GoogleSection({
   now: number
   timeZone: string
   view: SearchConsoleView
+  canManage: boolean
+  connecting: boolean
   onConnect(): void
   onDisconnect(): void
 }) {
   const heading = t("google.heading")
-  if (view.status === "off") {
+  if (!canManage && view.status !== "connected") {
     return (
-      <s-section heading={heading}>
+      <section className="sd-card">
         <s-stack gap="base">
-          <s-paragraph color="subdued">{t("google.connectBody")}</s-paragraph>
-          <s-stack gap="small-200" alignItems="start">
-            <s-button onClick={onConnect}>{t("google.connect")}</s-button>
-            <s-text color="subdued">{t("google.readOnly")}</s-text>
-          </s-stack>
+          <h2>{heading}</h2>
+          {view.status === "lost" ? (
+            <s-paragraph>{t("google.lost", { when: onDayPhrase(t, i18n, view.lostAt, now, timeZone) })}</s-paragraph>
+          ) : null}
+          {view.status === "missing" ? <s-paragraph>{t("google.missing", { host: view.host })}</s-paragraph> : null}
+          <s-text color="subdued">{t("google.owner")}</s-text>
         </s-stack>
-      </s-section>
+      </section>
     )
   }
+  if (view.status === "off") {
+    return (
+      <section className="sd-card">
+        <s-stack gap="base">
+          <h2>{heading}</h2>
+          <s-paragraph color="subdued">{t("google.connectBody")}</s-paragraph>
+          <s-box>
+            <s-button loading={connecting} onClick={onConnect}>
+              {t("google.connect")}
+            </s-button>
+          </s-box>
+        </s-stack>
+      </section>
+    )
+  }
+  const header = (
+    <div className="sd-card-header">
+      <h2>{heading}</h2>
+      <s-button variant="tertiary" commandFor={menuId} accessibilityLabel={t("google.menu")} icon="menu-horizontal" />
+      <s-menu id={menuId} accessibilityLabel={t("google.menu")}>
+        {view.status === "connected" ? (
+          <s-button href={searchConsoleLink(view.siteUrl)} target="_blank">
+            {t("google.open")}
+          </s-button>
+        ) : null}
+        {view.status === "missing" ? (
+          <s-button loading={connecting} onClick={onConnect}>
+            {t("google.another")}
+          </s-button>
+        ) : null}
+        {canManage ? (
+          <s-button tone="critical" onClick={onDisconnect}>
+            {t("google.disconnect")}
+          </s-button>
+        ) : null}
+      </s-menu>
+    </div>
+  )
   if (view.status === "missing") {
     return (
-      <s-section heading={heading}>
+      <section className="sd-card">
         <s-stack gap="base">
-          <Note text={t("google.missing", { host: view.host })} />
-          <s-stack gap="small-200" alignItems="start">
-            <s-button onClick={onConnect}>{t("google.another")}</s-button>
-            <SearchConsoleLink t={t} />
+          {header}
+          <s-stack gap="base">
+            <s-text color="subdued">{t("google.crawl")}</s-text>
+            <s-paragraph>{t("google.missing", { host: view.host })}</s-paragraph>
+            <s-stack alignItems="start">
+              <s-button href={addSiteLink} target="_blank" icon="external">
+                {t("google.add")}
+              </s-button>
+            </s-stack>
           </s-stack>
         </s-stack>
-      </s-section>
+      </section>
     )
   }
   if (view.status === "lost") {
     return (
-      <s-section heading={heading}>
+      <section className="sd-card">
         <s-stack gap="base">
-          <Note text={t("google.lost", { when: onDayPhrase(t, i18n, view.lostAt, now, timeZone) })} />
-          <s-stack alignItems="start">
-            <s-button onClick={onConnect}>{t("google.reconnect")}</s-button>
+          {header}
+          <s-stack gap="base">
+            <s-paragraph>{t("google.lost", { when: onDayPhrase(t, i18n, view.lostAt, now, timeZone) })}</s-paragraph>
+            <s-stack alignItems="start">
+              <s-button loading={connecting} onClick={onConnect}>
+                {t("google.reconnect")}
+              </s-button>
+            </s-stack>
           </s-stack>
         </s-stack>
-      </s-section>
+      </section>
     )
   }
   const { pages } = view
   const inspected = pages.valid + pages.errors + pages.notIndexed + pages.noMarkup
   const lines = [
     ["check-circle", "success", "valid", pages.valid],
-    ["x-circle", "critical", "errors", pages.errors],
+    ["alert-circle", "critical", "errors", pages.errors],
     ["circle-dashed", "neutral", "notIndexed", pages.notIndexed],
     ["minus", "neutral", "noMarkup", pages.noMarkup]
   ] as const
   return (
-    <s-section>
+    <section className="sd-card">
       <s-stack gap="base">
-        <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small-200">
-          <s-heading>{heading}</s-heading>
-          <s-button
-            variant="tertiary"
-            icon="menu-horizontal"
-            commandFor={menuId}
-            accessibilityLabel={t("google.menu")}
-          />
-          <s-menu id={menuId} accessibilityLabel={t("google.menu")}>
-            <s-button icon="external" href={searchConsoleLink(view.siteUrl)} target="_blank">
-              {t("google.open")}
-            </s-button>
-            <s-button icon="exit" tone="critical" onClick={onDisconnect}>
-              {t("google.disconnect")}
-            </s-button>
-          </s-menu>
+        <s-stack gap="base">
+          {header}
+          <s-text color="subdued">{t("google.crawl")}</s-text>
+          {view.scope ? (
+            <s-text color="subdued">{t("google.scope", { property: view.siteUrl, scope: view.scope })}</s-text>
+          ) : null}
+          {view.impressions === null ? null : (
+            <s-stack gap="small-100">
+              <s-heading>{i18n.formatNumber(view.impressions)}</s-heading>
+              <s-text color="subdued">{t("google.impressions")}</s-text>
+              {view.byAppearance ? (
+                <s-text>
+                  {t("google.breakdown", {
+                    snippets: i18n.formatNumber(view.byAppearance.snippets),
+                    listings: i18n.formatNumber(view.byAppearance.listings)
+                  })}
+                </s-text>
+              ) : null}
+              {view.impressionsAt ? (
+                <s-text color="subdued">
+                  {t("google.impressionsAt", { when: onDayPhrase(t, i18n, view.impressionsAt, now, timeZone) })}
+                </s-text>
+              ) : null}
+            </s-stack>
+          )}
+          {inspected > 0 ? (
+            <s-stack gap="small-200">
+              {lines.map(([icon, tone, key, count]) => (
+                <s-grid key={key} gridTemplateColumns="auto 1fr" gap="small-200" alignItems="center">
+                  <span className="sd-result-icon">
+                    <s-icon type={icon} tone={tone} />
+                  </span>
+                  <s-text>{t(`google.pages.${key}`, { count })}</s-text>
+                </s-grid>
+              ))}
+            </s-stack>
+          ) : (
+            <s-text color="subdued">{t("google.waiting")}</s-text>
+          )}
+          {view.updatedAt === null ? null : (
+            <s-text color="subdued">
+              {t("google.updated", { when: onDayPhrase(t, i18n, view.updatedAt, now, timeZone) })}
+            </s-text>
+          )}
         </s-stack>
-        {view.impressions === null ? null : (
-          <s-stack gap="small-100">
-            <s-heading>{i18n.formatNumber(view.impressions)}</s-heading>
-            <s-text color="subdued">{t("google.impressions")}</s-text>
-          </s-stack>
-        )}
-        {inspected > 0 ? (
-          <s-stack gap="small-200">
-            {lines.map(([icon, tone, key, count]) => (
-              <s-grid key={key} gridTemplateColumns="auto 1fr" gap="small-200" alignItems="center">
-                <s-icon type={icon} tone={tone} />
-                <s-text>{t(`google.pages.${key}`, { count })}</s-text>
-              </s-grid>
-            ))}
-          </s-stack>
-        ) : (
-          <s-text color="subdued">{t("google.waiting")}</s-text>
-        )}
-        {view.updatedAt === null ? null : (
-          <s-text color="subdued">
-            {t("google.updated", { when: onDayPhrase(t, i18n, view.updatedAt, now, timeZone) })}
-          </s-text>
-        )}
       </s-stack>
-    </s-section>
+    </section>
   )
 }

@@ -1,10 +1,29 @@
 {
   "blocks": {
+    "restock": {
+      "name": "Back in stock",
+      "help": "Place below the buy buttons on a product template. Save, then run store checks in Back in Stock.",
+      "background": "Background",
+      "text": "Text",
+      "path": "App proxy path",
+      "path_help": "If you changed the app proxy URL in Shopify, enter the path here, including the prefix. For example, /tools/alerts."
+    },
+    "bundle": {
+      "name": "Bundle and save",
+      "heading": "Heading",
+      "labels": "Show pack labels",
+      "prices": "Show prices when all variants cost the same",
+      "link": "Let customers select a pack",
+      "preselect": "Start with the offer’s preselected pack",
+      "start_help": "Applies once to a linked quantity field that still has its initial value of 1.",
+      "help": "Place this block in the product section with the quantity selector. If the theme’s quantity field can’t be linked, customers can still see the discounts."
+    },
+    "vacation_announcement": { "name": "Vacation announcement" },
     "vacation_notice": {
       "name": "Vacation notice",
       "settings": {
         "edit_note": {
-          "content": "Shows while your vacation's notice runs. Set the dates, message and link in Merchant Kit."
+          "content": "Shows while your vacation's notice runs. Set the dates, message and link in Vacation."
         },
         "background": { "label": "Background" },
         "text": { "label": "Text" }
@@ -14,7 +33,7 @@
       "name": "Ship date",
       "settings": {
         "note": {
-          "content": "Shows only while you're away, so it can stay on the page all year. Set the dates in Merchant Kit."
+          "content": "Shows only while you're away, so it can stay on the page all year. Set the dates in Vacation."
         }
       }
     },
@@ -22,7 +41,7 @@
       "name": "Trust signals",
       "settings": {
         "edit_note": {
-          "content": "Edit signals, their order and where they show on the Trust signals page in Merchant Kit."
+          "content": "Edit signals, their order and where they show in Trust Signals."
         },
         "place": {
           "label": "Place",

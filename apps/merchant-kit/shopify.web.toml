@@ -4,4 +4,5 @@ name = "admin"
 roles = ["frontend", "backend"]
 
 [commands]
-dev = "pnpm exec vite dev"
+# Resolve the real workspace even when Shopify starts the web process from the packaged app.
+dev = "pnpm --filter merchant-kit exec vite dev"

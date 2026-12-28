@@ -3,6 +3,20 @@
 Run these from `apps/merchant-kit`. Shopify CLI commands need a sign-in to the Fencing Club organization on the Dev
 Dashboard, which owns the app.
 
+## Automatic storefront packaging
+
+Use `pnpm shopify app dev` to start a preview and `pnpm shopify app build` to build the app. The same command
+works from the repository root with `pnpm --filter merchant-kit shopify app build`. The package script prepares
+the storefront before Shopify discovers the extensions. Direct `pnpm exec shopify` calls bypass that script.
+
+Edit the readable files in `extensions/storefront`. During a preview, saves trigger a rebuild. A failed package
+build keeps the previous output in place. Fix the reported error and save again. Restart the command after
+changing app configuration or adding another extension. Admin and Worker development still run from this workspace.
+
+Each run uses its own temporary app directory. The script supplies the Shopify CLI path and writes size information
+to standard error so that CLI JSON stays readable. Other Shopify commands pass through to the installed CLI.
+See [releasing](releasing.md#prepare-the-storefront-extension) for package limits and rollback.
+
 ## Function types
 
 Each function's `generated/api.ts` holds its input query's TypeScript types, generated from its `schema.graphql` and
@@ -49,7 +63,7 @@ inside quotes, so a template with a brace in an output tag fails to render.
 
 ## The settings panel and the embedded admin
 
-Both run only inside the Shopify admin. `pnpm exec shopify app dev` serves them on a development store by installing
+Both run only inside the Shopify admin. `pnpm shopify app dev` serves them on a development store by installing
 the app's development preview there, so ask before running it against a shared store. For the embedded admin, it runs
 `vite dev` (from `shopify.web.toml`) behind a tunnel and points the app's address there while it runs; `vite dev` runs
 the Worker locally too, with local copies of its storage under `.cloudflare/`. The settings panel's bundle must stay

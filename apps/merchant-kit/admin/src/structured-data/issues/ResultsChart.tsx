@@ -1,11 +1,10 @@
-// The Issues page's chart of pages by result each day: a stacked bar a day, theme publishes marked above, a tooltip
-// on hover or with the arrow keys, and the same numbers as a table. See docs/structured-data-issues-page.md.
 import { useState } from "preact/hooks"
 import type { ChartDay, PublishRow } from "../../../../shared/issueReport"
+// The Issues page's chart of pages by result each day: a stacked bar a day, theme publishes marked above, a tooltip
+// on hover or with the arrow keys, and the same numbers as a table. See docs/structured-data-issues-page.md.
+import type { Translate } from "../../../../shared/translate"
 import type { I18n } from "../../adminApi"
 import { publishMarks } from "./issueWords"
-
-type Translate = (name: string, options?: Record<string, string | number>) => string
 
 /** The results' colors, from the Tailwind palette: red 700, amber 600 and neutral 200. */
 export const resultColors = { error: "#b91c1c", warning: "#d97706", clean: "#e5e5e5" } as const

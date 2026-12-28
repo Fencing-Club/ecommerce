@@ -8,7 +8,13 @@ import { cartLinesDiscountsGenerateRun } from "../src/cart_lines_discounts_gener
 const sampleInput = (name: string): CartInput =>
   JSON.parse(readFileSync(new URL(`inputs/${name}.json`, import.meta.url), "utf8"))
 
-const tier = { id: "t1", minimum: 175, amounts: {}, customers: null, variantIds: ["gid://shopify/ProductVariant/11"] }
+const tier = {
+  id: "t1",
+  minimum: 175,
+  amounts: {},
+  customers: null,
+  products: [{ id: "g1", variantId: "gid://shopify/ProductVariant/11" }]
+}
 
 const config: RewardsDiscountConfig = {
   tiers: [tier],
@@ -69,7 +75,7 @@ const freeLines = (result: ReturnType<typeof cartLinesDiscountsGenerateRun>) =>
       : []
   )
 
-const gift = { id: 2, amount: "15.0", reward: "t1", variant: 11 }
+const gift = { id: 2, amount: "15.0", reward: "t1:g1", variant: 11 }
 
 describe("cartLinesDiscountsGenerateRun", () => {
   it("makes one unit of a gift free for each tier the cart reaches", () => {
@@ -118,7 +124,7 @@ describe("cartLinesDiscountsGenerateRun", () => {
     ])
     const otherTier = cart([
       { id: 1, amount: "200.0" },
-      { ...gift, reward: "t9" }
+      { ...gift, reward: "t9:g1" }
     ])
     expect(freeLines(cartLinesDiscountsGenerateRun(otherVariant))).toEqual([])
     expect(freeLines(cartLinesDiscountsGenerateRun(otherTier))).toEqual([])

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { emptyStoreFacts, type StoreFacts } from "../../shared/storeFacts"
+import { publicIdentity } from "../../shared/storeFactsSync"
 import { createI18n } from "../src/adminApi"
 import {
   closingTimes,
@@ -11,12 +12,20 @@ import {
   draftErrors,
   draftFrom,
   factsFrom,
+  midnight,
   newReturns,
   nextShipDay,
   openingTimes
 } from "../src/structured-data/factsForm"
 import type { ShopDetails } from "../src/structured-data/structuredDataApi"
-import { daysLabel, ratesLabel, summaryLines, timeLabel } from "../src/structured-data/summary"
+import {
+  daysLabel,
+  publicationGroups,
+  ratesLabel,
+  returnWindow,
+  summaryGroups,
+  timeLabel
+} from "../src/structured-data/summary"
 
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"] as const
 
@@ -115,9 +124,9 @@ describe("the facts form", () => {
     })
   })
 
-  it("asks for nothing more when the store takes no returns", () => {
+  it("still requires a country when the store takes no returns", () => {
     const returns = { ...newReturns([]), window: "none" as const, refunds: [] }
-    expect(draftErrors({ ...draftFrom(facts), returns })).toEqual({})
+    expect(draftErrors({ ...draftFrom(facts), returns })).toEqual({ "returns.countries": "errors.countries" })
   })
 
   it("rejects transit times that run backwards", () => {
@@ -176,6 +185,46 @@ describe("closures", () => {
 })
 
 describe("wording", () => {
+  it("reviews every public contact and groups withheld shipping without exposing private locations", () => {
+    const zone = facts.shipping?.zones[0]
+    if (!zone) {
+      throw new Error("Expected shipping")
+    }
+    const groups = publicationGroups(
+      i18n,
+      {
+        ...facts,
+        hours: [],
+        location: { latitude: 10, longitude: 10 },
+        contacts: [
+          { type: "sales", name: "Team orders", email: "sales@example.test", phone: "+15555550101", hours: facts.hours }
+        ],
+        shipping: {
+          ...facts.shipping,
+          zones: [
+            { ...zone, withheld: true },
+            { ...zone, id: "2", name: "Canada", withheld: true }
+          ]
+        }
+      },
+      publicIdentity(shop, false)
+    )
+    expect(groups.find((group) => group.title === "Sales")?.details.map((row) => row.value)).toEqual([
+      "Team orders",
+      "sales@example.test",
+      "+15555550101",
+      "Saturday",
+      "10:00 AM to 4:00 PM"
+    ])
+    expect(groups.find((group) => group.title === "Shipping")?.details).toEqual([
+      { label: "Excluded zones", value: "Domestic and Canada" }
+    ])
+    expect(groups.find((group) => group.title === "Returns")?.details[0]).toEqual({
+      label: "Return countries",
+      value: "United States and Canada"
+    })
+    expect(groups.some((group) => group.title === "Store visits")).toBe(false)
+  })
   it("groups days that run on", () => {
     expect(dayRuns(["Friday", "Monday", "Tuesday", "Wednesday"])).toEqual([
       ["Monday", "Tuesday", "Wednesday"],
@@ -192,29 +241,95 @@ describe("wording", () => {
 
   it("says when rates worked out at checkout aren't shared", () => {
     const zone = facts.shipping?.zones[0]
-    expect(zone && ratesLabel(i18n, zone)).toBe("Free over $375.00. Rates worked out at checkout aren't shared")
+    expect(zone && ratesLabel(i18n, zone)).toBe("Free from $375.00. Rates worked out at checkout aren't shared")
   })
 
-  it("sums up what search engines see", () => {
-    const lines = summaryLines(i18n, facts, shop, { logo: true, socialProfiles: 4 }, new Date("2026-12-12T12:00:00Z"))
-    expect(lines.map(({ text }) => text)).toEqual([
-      "Example Store, with its logo, 4 social profiles, email, and phone",
-      "Returns within 30 days of delivery, by mail or in store. Customers pay return shipping, except for faulty items.",
-      "Order by 1:00 PM Pacific Time, Monday to Friday. Ships in 1 business day. Delivery takes 2 to 5 business days in the Domestic zone.",
-      "Closed December 24 to December 26 for Christmas",
-      "Customer service contacts",
-      "Shop open 1 day a week in Springfield"
+  it("separates values, exceptions, dispatch days and public hours", () => {
+    const groups = summaryGroups(i18n, facts, shop, { logo: true, socialProfiles: 4 }, new Date("2026-12-12T12:00:00Z"))
+    expect(groups.map((group) => group.title)).toEqual([
+      "Example Store",
+      "Returns",
+      "Shipping",
+      "Next closure",
+      "Contacts",
+      "Store visits"
     ])
+    const rows = groups.flatMap((group) => group.details)
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { label: "Social profiles", value: "4" },
+        { label: "Window", value: "30 days from delivery" },
+        { label: "Methods", value: "By mail or in store" },
+        { label: "Shipping", value: "Customer pays" },
+        { label: "Faulty items", value: "Free shipping" },
+        { label: "Order cutoff", value: "1:00 PM Pacific Time" },
+        { label: "Dispatch days", value: "Monday to Friday" },
+        { label: "Address", value: "Public" },
+        { label: "Open", value: "Saturday" },
+        { label: "Hours", value: "10:00 AM to 4:00 PM" }
+      ])
+    )
+    expect(returnWindow(i18n, undefined)).not.toBe("No returns")
+    expect(facts.returns && returnWindow(i18n, { ...facts.returns, window: "none" })).toBe("No returns")
+  })
+
+  it("reflects time-only edits and preserves different daily opening times", () => {
+    const hours: StoreFacts["hours"] = [...facts.hours, { day: "Sunday", opens: "11:00", closes: midnight }]
+    const preview = (closes: string) =>
+      summaryGroups(
+        i18n,
+        {
+          ...facts,
+          hours,
+          supportHours: weekdays.map((day) => ({ day, opens: "09:00", closes }))
+        },
+        shop,
+        { logo: false, socialProfiles: 0 }
+      ).flatMap((group) => group.details)
+    expect(preview("17:00")).toContainEqual({ label: "Support hours", value: "9:00 AM to 5:00 PM" })
+    expect(preview("18:00")).toEqual(
+      expect.arrayContaining([
+        { label: "Support days", value: "Monday to Friday" },
+        { label: "Support hours", value: "9:00 AM to 6:00 PM" },
+        { label: "Saturday", value: "10:00 AM to 4:00 PM" },
+        { label: "Sunday", value: `11:00 AM to ${timeLabel(i18n, midnight)}` }
+      ])
+    )
+  })
+
+  it("summarizes all configured transit ranges without inventing times for other zones", () => {
+    const zone = facts.shipping?.zones[0]
+    if (!zone) {
+      throw new Error("Missing example zone")
+    }
+    const shipping = {
+      ...facts.shipping,
+      zones: [
+        zone,
+        { ...zone, id: "2", name: "Other", transit: { min: 1, max: 1 } },
+        { ...zone, id: "3", transit: undefined }
+      ]
+    }
+    const groups = summaryGroups(i18n, { ...facts, shipping, hours: [] }, shop, { logo: false, socialProfiles: 0 })
+    const rows = groups.flatMap((group) => group.details)
+    expect(rows.filter((row) => row.zoneId)).toEqual([
+      { label: "Domestic transit", zoneId: zone.id, value: "2 to 5 business days" },
+      { label: "Other transit", zoneId: "2", value: "1 business day" }
+    ])
+    expect(rows).toContainEqual({ label: "Address", value: "Hidden" })
+    expect(rows.some((row) => row.value === shop.address.city)).toBe(false)
   })
 
   it("claims no dispatch days a store hasn't given", () => {
     const shipping = { ...facts.shipping, days: undefined, fulfillmentDays: undefined, zones: [] }
-    const unsaid = summaryLines(i18n, { ...facts, shipping }, shop, { logo: false, socialProfiles: 0 })
-    expect(unsaid.map(({ text }) => text)).toContain("Order by 1:00 PM Pacific Time.")
-    const nothing = summaryLines(i18n, { ...facts, shipping: { ...shipping, cutoff: undefined } }, shop, {
+    const unsaid = summaryGroups(i18n, { ...facts, shipping }, shop, { logo: false, socialProfiles: 0 })
+    expect(unsaid.find((group) => group.icon === "delivery")?.details).toEqual([
+      { label: "Order cutoff", value: "1:00 PM Pacific Time" }
+    ])
+    const nothing = summaryGroups(i18n, { ...facts, shipping: { ...shipping, cutoff: undefined } }, shop, {
       logo: false,
       socialProfiles: 0
     })
-    expect(nothing.some(({ text }) => text.startsWith("Order"))).toBe(false)
+    expect(nothing.some((group) => group.icon === "delivery")).toBe(false)
   })
 })

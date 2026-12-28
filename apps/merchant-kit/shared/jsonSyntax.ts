@@ -10,6 +10,7 @@
  * else in the wrong place.
  */
 export type JsonProblem =
+  | "duplicate-key"
   | "trailing-comma"
   | "missing-comma"
   | "control-character"
@@ -33,13 +34,21 @@ const valueProblems: ReadonlySet<JsonProblem> = new Set([
  * The first place a script stops being JSON: its offset, its line and column from 1, why, and the key of the value it
  * stopped in, such as `gtin14`, when it was in an object.
  */
-export type JsonError = { problem: JsonProblem; offset: number; line: number; column: number; key?: string }
+export type JsonError = {
+  problem: JsonProblem
+  offset: number
+  line: number
+  column: number
+  key?: string
+  firstOffset?: number
+}
 
 class Stop extends Error {
   constructor(
     readonly problem: JsonProblem,
     readonly offset: number,
-    readonly key: string | undefined
+    readonly key: string | undefined,
+    readonly firstOffset?: number
   ) {
     super(problem)
   }
@@ -55,7 +64,7 @@ export function position(text: string, offset: number) {
   return { line, column: offset - before.lastIndexOf("\n") }
 }
 
-/** The first problem in a script, or undefined when it's valid JSON. */
+/** Check the JSON-LD serialization, including key uniqueness before JSON.parse can drop a value. */
 export function jsonError(text: string): JsonError | undefined {
   let at = 0
   /** The keys of the members being read, innermost last, and the last key read. */
@@ -155,6 +164,7 @@ export function jsonError(text: string): JsonError | undefined {
     skip()
     const char = text[at]
     if (char === "{") {
+      const members = new Map<string, number>()
       items("}", () => {
         if (text[at] === "'") {
           stop("single-quotes")
@@ -164,11 +174,17 @@ export function jsonError(text: string): JsonError | undefined {
         }
         const start = at
         string()
-        const key = text.slice(start + 1, at - 1)
+        const raw = text.slice(start + 1, at - 1)
+        const key: string = raw.includes("\\") ? JSON.parse(text.slice(start, at)) : raw
         skip()
         if (text[at] !== ":") {
           stop("unexpected")
         }
+        const first = members.get(key)
+        if (first !== undefined) {
+          throw new Stop("duplicate-key", start, key, first)
+        }
+        members.set(key, start)
         at += 1
         keys.push(key)
         lastKey = key
@@ -213,6 +229,7 @@ export function jsonError(text: string): JsonError | undefined {
       problem,
       offset: error.offset,
       ...position(text, error.offset),
+      ...(error.firstOffset === undefined ? {} : { firstOffset: error.firstOffset }),
       ...(error.key === undefined ? {} : { key: error.key })
     }
   }

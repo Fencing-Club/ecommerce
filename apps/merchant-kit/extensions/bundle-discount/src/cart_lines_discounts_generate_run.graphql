@@ -1,5 +1,10 @@
 query CartInput($includeCollectionIds: [ID!], $excludeCollectionIds: [ID!]) {
   presentmentCurrencyRate
+  shop {
+    rewards: metafield(namespace: "$app", key: "rewards-settings") {
+      jsonValue
+    }
+  }
   cart {
     cost {
       subtotalAmount {
@@ -9,7 +14,7 @@ query CartInput($includeCollectionIds: [ID!], $excludeCollectionIds: [ID!]) {
     lines {
       id
       quantity
-      reward: attribute(key: "_reward") {
+      reward: attribute(key: "_mk_rewards") {
         value
       }
       merchandise {

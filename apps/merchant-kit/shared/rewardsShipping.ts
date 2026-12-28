@@ -19,25 +19,47 @@ export type Rate = {
   conditionId: string | null
 }
 
-/** A zone of a shipping profile. Two profiles can have zones of the same name; the page treats them as one. */
+/** A zone of a shipping profile. Two profiles can have zones of the same name; their IDs must stay separate. */
 export type Zone = {
+  market?: {
+    version: string
+    kind: string
+    signature: string
+    inherited: string[]
+    universal: boolean
+    currency: string
+  }
   profileId: string
+  profileName?: string
   locationGroupId: string
   id: string
   name: string
   /** ISO country codes, and `*` for a Rest of world zone. */
   countries: string[]
+  regions?: string[]
   rates: Rate[]
 }
 
-/** A $0 rate with a minimum order price: free shipping over an amount. */
+export const zoneKey = (zone: Zone) => [zone.profileId, zone.locationGroupId, zone.id].join("|")
+export function zoneLabel(zones: readonly Zone[], key: string) {
+  const zone = zones.find((each) => zoneKey(each) === key)
+  if (!zone) {
+    return ""
+  }
+  const profile = zone.profileName || zone.profileId.split("/").at(-1)
+  const label = `${zone.name} (${profile})`
+  return zones.some((other) => other !== zone && other.name === zone.name && other.profileName === zone.profileName)
+    ? `${label} #${zone.id.split("/").at(-1)}`
+    : label
+}
+
 export const isFreeRate = (rate: Rate) => rate.price === 0 && rate.minimum !== null
 
 /** What the Free shipping section edits. */
 export type FreeShippingForm = {
   minimum: number | null
   name: string
-  /** The chosen zones, by name. */
+  /** The chosen zones, keyed by profile, location group and zone. */
   zones: string[]
   /** Chosen zones that keep the minimum they were given in the shipping settings. */
   ownMinimums: string[]
@@ -78,8 +100,10 @@ export function readFreeShippingForm(zones: readonly Zone[], rateIds: readonly s
       rates.map(({ rate }) => rate.name),
       (a, b) => a.localeCompare(b)
     ) ?? ""
-  const chosen = [...new Set(rates.map(({ zone }) => zone.name))]
-  const ownMinimums = [...new Set(rates.filter(({ rate }) => rate.minimum !== minimum).map(({ zone }) => zone.name))]
+  const chosen = [...new Set(rates.map(({ zone }) => zoneKey(zone)))]
+  const ownMinimums = [
+    ...new Set(rates.filter(({ rate }) => rate.minimum !== minimum).map(({ zone }) => zoneKey(zone)))
+  ]
   return { minimum, name, zones: chosen, ownMinimums }
 }
 
@@ -91,37 +115,26 @@ export function zoneMinimum(
   minimum: number | null
 ) {
   return ratesIn(
-    zones.filter((zone) => zone.name === zoneName),
+    zones.filter((zone) => zoneKey(zone) === zoneName),
     new Set(rateIds)
   ).find(({ rate }) => rate.minimum !== null && rate.minimum !== minimum)?.rate.minimum
 }
 
 /** The zones to choose from, by name, in the order the shipping settings list them. */
-export const zoneNames = (zones: readonly Zone[]) => [...new Set(zones.map((zone) => zone.name))]
+export const zoneNames = (zones: readonly Zone[]) => [...new Set(zones.map(zoneKey))]
 
 /** Free rates the page doesn't manage, such as one set up before the app, grouped by name for the first visit. */
 export type FoundRate = { name: string; minimum: number; zones: string[]; rateIds: string[] }
 
 export function foundFreeRates(zones: readonly Zone[], rateIds: readonly string[]): FoundRate[] {
   const managed = new Set(rateIds)
-  const byName = new Map<string, { zone: Zone; rate: Rate }[]>()
-  for (const zone of zones) {
-    for (const rate of zone.rates) {
-      if (isFreeRate(rate) && !managed.has(rate.id)) {
-        byName.set(rate.name, [...(byName.get(rate.name) ?? []), { zone, rate }])
-      }
-    }
-  }
-  return [...byName].map(([name, rates]) => ({
-    name,
-    minimum:
-      mostCommon(
-        rates.map(({ rate }) => rate.minimum ?? 0),
-        (a, b) => a - b
-      ) ?? 0,
-    zones: [...new Set(rates.map(({ zone }) => zone.name))],
-    rateIds: rates.map(({ rate }) => rate.id)
-  }))
+  return zones.flatMap((zone) =>
+    zone.rates.flatMap((rate) =>
+      isFreeRate(rate) && rate.minimum !== null && !managed.has(rate.id)
+        ? [{ name: rate.name, minimum: rate.minimum, zones: [zoneKey(zone)], rateIds: [rate.id] }]
+        : []
+    )
+  )
 }
 
 type MoneyInput = { amount: number; currencyCode: string }
@@ -218,19 +231,19 @@ export function planFreeShipping(zones: readonly Zone[], plan: FreeShippingPlan)
   const price = { amount: 0, currencyCode: currency }
   for (const zone of zones) {
     const [rate, ...extra] = zone.rates.filter(({ id }) => managed.has(id))
-    for (const each of extra) {
-      changes.delete(zone, each.id)
+    if (extra.length || (rate && !isFreeRate(rate))) {
+      throw new Error("Ambiguous shipping methods")
     }
     for (const found of zone.rates.filter(({ id, active: on }) => turnOff.has(id) && !managed.has(id) && on)) {
       changes.update(zone, { id: found.id, active: false })
     }
-    if (!form.zones.includes(zone.name)) {
+    if (!form.zones.includes(zoneKey(zone))) {
       if (rate) {
         changes.delete(zone, rate.id)
       }
       continue
     }
-    const ownMinimum = form.ownMinimums.includes(zone.name) ? (rate?.minimum ?? null) : null
+    const ownMinimum = form.ownMinimums.includes(zoneKey(zone)) ? (rate?.minimum ?? null) : null
     const minimum = ownMinimum ?? form.minimum
     if (minimum === null) {
       continue
@@ -272,41 +285,116 @@ export function planActive(zones: readonly Zone[], rateIds: readonly string[], a
   return changes.profiles
 }
 
-/**
- * The page's rates after a save: in each chosen zone, the free rate with the page's name, preferring one it already
- * managed. New rates get their IDs from Shopify, so the page reads the zones again to find them.
- */
-export function savedRateIds(zones: readonly Zone[], form: FreeShippingForm, before: readonly string[]) {
-  const managed = new Set(before)
-  return zones.flatMap((zone) => {
-    if (!form.zones.includes(zone.name)) {
-      return []
+/** Verify every selected zone against its own baseline. A same-name method is never adopted. */
+export function savedRateIds(
+  zones: readonly Zone[],
+  form: FreeShippingForm,
+  before: readonly string[],
+  baseline: readonly Zone[],
+  active: boolean
+) {
+  const previous = new Set(baseline.flatMap((zone) => zone.rates.map((rate) => rate.id)))
+  return form.zones.map((key) => {
+    const old = baseline.find((zone) => zoneKey(zone) === key)
+    const zone = zones.find((each) => zoneKey(each) === key)
+    const managed = old?.rates.find((rate) => before.includes(rate.id))
+    const matches = zone?.rates.filter((rate) => (managed ? rate.id === managed.id : !previous.has(rate.id))) ?? []
+    const expected = form.ownMinimums.includes(key) ? managed?.minimum : form.minimum
+    const rate = matches[0]
+    if (
+      !old ||
+      matches.length !== 1 ||
+      !rate ||
+      !isFreeRate(rate) ||
+      rate.minimum !== expected ||
+      rate.name !== form.name ||
+      rate.active !== active
+    ) {
+      throw new Error("Shipping changes need review")
     }
-    const named = zone.rates.filter((rate) => rate.name === form.name && rate.price === 0 && rate.minimum !== null)
-    const rate = named.find(({ id }) => managed.has(id)) ?? named[0]
-    return rate ? [rate.id] : []
+    return rate.id
   })
 }
 
-/** The managed rates' minimums by zone, for the storefront copy. */
-export const freeShippingZones = (zones: readonly Zone[], rateIds: readonly string[]) =>
-  ratesIn(zones, new Set(rateIds)).flatMap(({ zone, rate }) =>
-    rate.minimum === null ? [] : [{ minimum: rate.minimum, countries: zone.countries }]
-  )
+/** Only advertise an amount supported by every location group that could supply the cart. */
+export function freeShippingZones(zones: readonly Zone[], rateIds: readonly string[]) {
+  const groups = Map.groupBy(zones, (zone) => JSON.stringify([zone.profileId, zone.locationGroupId]))
+  const countries = new Set(zones.flatMap((zone) => zone.countries))
+  const owned = new Set(rateIds)
+  const results: { minimum: number; countries: string[] }[] = []
+  for (const country of countries) {
+    if (zones.some((zone) => zone.regions?.some((region) => region.startsWith(country + "-")))) {
+      continue
+    }
+    const amounts = []
+    for (const group of groups.values()) {
+      const matching = group.filter((zone) => zone.countries.includes(country))
+      const candidates = matching.length ? matching : group.filter((zone) => zone.countries.includes("*"))
+      const methods = candidates[0]?.rates.filter((rate) => owned.has(rate.id) && rate.active && isFreeRate(rate))
+      const minimum = methods?.[0]?.minimum
+      if (candidates.length !== 1 || methods?.length !== 1 || minimum === null || minimum === undefined) {
+        break
+      }
+      amounts.push(minimum)
+    }
+    if (amounts.length === groups.size && new Set(amounts).size === 1) {
+      results.push({ minimum: Math.max(...amounts), countries: [country] })
+    }
+  }
+  // A wildcard cannot express exclusions for uncovered explicit countries.
+  return results.length === countries.size ? results : results.filter((zone) => !zone.countries.includes("*"))
+}
 
-/**
- * A fingerprint of the zones and their free rates, so a save can tell free shipping changed in the shipping settings
- * while the page was open. Whether a rate is active is left out, since free shipping's dates change that on their own.
- */
-export const ratesFingerprint = (zones: readonly Zone[], rateIds: readonly string[]) => {
-  const managed = new Set(rateIds)
-  return JSON.stringify(
+/** Include active state and all fixed methods. Changes invalidate the entire plan. */
+export const ratesFingerprint = (zones: readonly Zone[], rateIds: readonly string[]) =>
+  JSON.stringify([
+    rateIds,
     zones.map((zone) => [
-      zone.id,
+      zoneKey(zone),
+      zone.market,
       zone.name,
-      zone.rates
-        .filter((rate) => managed.has(rate.id) || isFreeRate(rate))
-        .map((rate) => [rate.id, rate.name, rate.minimum])
+      zone.profileName,
+      zone.countries,
+      zone.regions ?? [],
+      zone.rates.map((rate) => [
+        rate.id,
+        rate.name,
+        rate.active,
+        rate.price,
+        rate.minimum,
+        rate.conditionId,
+        rate.rateDefinitionId
+      ])
     ])
-  )
+  ])
+
+export function shippingCountry(code: { countryCode: string | null; restOfWorld: boolean }) {
+  if (code.restOfWorld === true && !code.countryCode) {
+    return "*"
+  }
+  if (code.restOfWorld !== false || !code.countryCode || !/^[A-Z]{2}$/.test(code.countryCode)) {
+    throw new Error("Incomplete shipping country")
+  }
+  return code.countryCode
+}
+
+export function nextShippingPage(
+  page: { hasNextPage: boolean; endCursor: string | null } | undefined,
+  seen: Set<string>
+) {
+  if (
+    !page ||
+    typeof page.hasNextPage !== "boolean" ||
+    (page.endCursor !== null && (typeof page.endCursor !== "string" || !page.endCursor.trim()))
+  ) {
+    throw new Error("Incomplete shipping page")
+  }
+  if (!page.hasNextPage) {
+    return null
+  }
+  if (!page.endCursor || seen.has(page.endCursor)) {
+    throw new Error("Invalid shipping cursor")
+  }
+  seen.add(page.endCursor)
+  return page.endCursor
 }

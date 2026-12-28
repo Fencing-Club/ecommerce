@@ -73,13 +73,22 @@ export function shopifySource(source: string, file = "template") {
  * Makes `engine` read every template as Shopify does (`shopifySource`): the ones it parses from a string and the ones
  * it loads by name, such as snippets for `render`.
  */
-export function shopifyParsing(engine: Liquid) {
+export function shopifyParsing(engine: Liquid, options?: { appComments: boolean }) {
   const parse = engine.parse.bind(engine)
   engine.parse = (html, filepath) => parse(shopifySource(html, filepath), filepath)
   const fs = engine.options.fs
+  // Shopify can wrap a rendered app snippet even when its caller captures a scalar or an empty value.
+  function template(source: string, file: string) {
+    const html = shopifySource(source, file)
+    const name = file
+      .split(/[\\/]/)
+      .at(-1)
+      ?.replace(/\.liquid$/, "")
+    return options?.appComments && name ? `<!-- BEGIN app snippet: ${name} -->${html}<!-- END app snippet -->` : html
+  }
   // liquidjs's own file system is a read-only module, so these are new properties over it rather than assignments.
   engine.options.fs = Object.create(fs, {
-    readFile: { value: async (file: string) => shopifySource(await fs.readFile(file), file) },
-    readFileSync: { value: (file: string) => shopifySource(fs.readFileSync(file), file) }
+    readFile: { value: async (file: string) => template(await fs.readFile(file), file) },
+    readFileSync: { value: (file: string) => template(fs.readFileSync(file), file) }
   })
 }

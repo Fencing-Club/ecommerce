@@ -1,0 +1,122 @@
+/* Application styles stay in the block. A theme can override the public mk-bundle classes without !important. */
+:where(.mk-bundle--app) {
+  display: block;
+  color: inherit;
+  font: inherit;
+}
+:where(.mk-bundle--app)[hidden],
+:where(.mk-bundle--app) [hidden] {
+  display: none;
+}
+:where(.mk-bundle--app) .mk-bundle__heading {
+  margin: 0 0 0.8em;
+  font: inherit;
+  font-weight: 700;
+}
+:where(.mk-bundle--app) .mk-bundle__packs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mk-bundle-gap, 0.85em);
+}
+:where(.mk-bundle--app) .mk-bundle__pack {
+  border: 1px solid var(--mk-bundle-border, color-mix(in srgb, currentColor 25%, transparent));
+  border-radius: var(--mk-bundle-radius, 0.75em);
+  color: inherit;
+}
+:where(.mk-bundle--app) .mk-bundle__choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25em 0.75em;
+  padding: 0.8em 0.9em;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  line-height: 1.35;
+}
+:where(.mk-bundle--app) .mk-bundle__choice:where(:has(input:not([hidden]))) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  cursor: pointer;
+}
+:where(.mk-bundle--app) .mk-bundle__radio:where(:not([hidden])) {
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+  min-block-size: 0;
+  appearance: auto;
+  position: static;
+  visibility: visible;
+  opacity: 1;
+  clip-path: none;
+  display: inline-block;
+  width: 1.12em;
+  height: 1.12em;
+  accent-color: var(--mk-bundle-accent, currentColor);
+}
+:where(.mk-bundle--app) .mk-bundle__pack:where(:has(:checked)) {
+  border-color: var(--mk-bundle-accent, currentColor);
+  background: var(--mk-bundle-selected, color-mix(in srgb, currentColor 5%, transparent));
+}
+:where(.mk-bundle--app) .mk-bundle__pack:where(:has(:focus-visible)) {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+:where(.mk-bundle--app) .mk-bundle__choice:where(:has(input:disabled:not([hidden]))) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+:where(.mk-bundle--app) .mk-bundle__pack--labeled {
+  margin-block-start: var(--mk-bundle-label-gap, 0.55em);
+}
+:where(.mk-bundle--app) .mk-bundle__label {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-self: var(--mk-bundle-label-align, end);
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  margin-block-start: var(--mk-bundle-label-offset, -1.85em);
+  padding: var(--mk-bundle-label-padding, 0.38em 0.95em);
+  border-radius: var(--mk-bundle-label-radius, 999px);
+  background: var(--mk-bundle-label-background, #181818);
+  color: var(--mk-bundle-label-color, #fff);
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+:where(.mk-bundle--app) .mk-bundle__total {
+  min-inline-size: 0;
+  max-inline-size: 12ch;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+:where(.mk-bundle--app) .mk-bundle__text {
+  overflow-wrap: anywhere;
+}
+:where(.mk-bundle--app) .mk-bundle__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55em;
+}
+:where(.mk-bundle--app) .mk-bundle__name,
+:where(.mk-bundle--app) .mk-bundle__total {
+  font-weight: 600;
+}
+:where(.mk-bundle--app) .mk-bundle__save {
+  padding: 0.16em 0.6em;
+  border-radius: 999px;
+  background: var(--mk-bundle-save-background, #edf9ef);
+  color: var(--mk-bundle-save-color, #126537);
+  font-size: 0.85em;
+}
+:where(.mk-bundle--app) .mk-bundle__each,
+:where(.mk-bundle--app) .mk-bundle__hint {
+  font-size: 0.875em;
+}
+:where(.mk-bundle--app) .mk-bundle__hint {
+  margin-block: 0.75em 0;
+}

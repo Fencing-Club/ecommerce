@@ -19,6 +19,19 @@ const smallParts: OfferConfig = {
 const { excludeProductIds: _, ...withoutExcludedProducts } = smallParts
 
 describe("parseOfferConfig", () => {
+  it("accepts individual labels and rejects invalid storefront text", () => {
+    const config = {
+      ...smallParts,
+      singleLabel: "Sample",
+      packs: smallParts.packs.map((p) => ({ ...p, label: "Two & more" }))
+    }
+    expect(parseOfferConfig(config)).toEqual(config)
+    for (const label of [null, 5, [], " ", "one\ntwo", "x".repeat(41)]) {
+      expect(parseOfferConfig({ ...config, singleLabel: label })).toBeUndefined()
+      expect(parseOfferConfig({ ...config, packs: config.packs.map((p) => ({ ...p, label })) })).toBeUndefined()
+    }
+  })
+
   it("reads a complete offer", () => {
     expect(parseOfferConfig(smallParts)).toEqual(smallParts)
   })

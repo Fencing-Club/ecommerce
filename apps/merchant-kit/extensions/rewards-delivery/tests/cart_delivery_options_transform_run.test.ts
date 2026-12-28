@@ -4,6 +4,9 @@ import { cartDeliveryOptionsTransformRun } from "../src/cart_delivery_options_tr
 
 const options = [
   { handle: "standard", title: "Standard" },
+  { handle: "paid", title: "Free shipping" },
+  { handle: "pickup", title: "Free shipping" },
+  { handle: "translated", title: "Livraison gratuite" },
   { handle: "free", title: "Free shipping" }
 ]
 
@@ -18,9 +21,9 @@ function cart(
 }
 
 describe("cartDeliveryOptionsTransformRun", () => {
-  it("hides the free rate from customers the rule leaves out", () => {
+  it("preserves every unproven rate from customers the rule leaves out", () => {
     expect(cartDeliveryOptionsTransformRun(cart({ inRule: true }))).toEqual({
-      operations: [{ deliveryOptionHide: { deliveryOptionHandle: "free" } }]
+      operations: []
     })
   })
 
@@ -29,9 +32,9 @@ describe("cartDeliveryOptionsTransformRun", () => {
     expect(cartDeliveryOptionsTransformRun(cart(null))).toEqual({ operations: [] })
   })
 
-  it("hides it from guests when the rule needs a tag", () => {
+  it("preserves options for guests when the rule needs a tag", () => {
     expect(cartDeliveryOptionsTransformRun(cart(null, { rateName: "Free shipping", match: "any" }))).toEqual({
-      operations: [{ deliveryOptionHide: { deliveryOptionHandle: "free" } }]
+      operations: []
     })
   })
 

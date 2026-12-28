@@ -1,7 +1,6 @@
 import { useMounted } from "@mantine/hooks"
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router"
 import { createIsomorphicFn } from "@tanstack/react-start"
-import { NuqsAdapter } from "nuqs/adapters/tanstack-router"
 import { IntlProvider } from "use-intl"
 import NotFound from "@/app/not-found"
 import { ShadcnProvider } from "@/components/shadcn-provider"
@@ -75,9 +74,7 @@ function Document({ children }: { children: React.ReactNode }) {
           {config.messages.common.skipToContent}
         </a>
         <IntlProvider key={result?.key} locale={config.locale} messages={config.messages} timeZone={config.timeZone}>
-          <ShadcnProvider>
-            <NuqsAdapter>{children}</NuqsAdapter>
-          </ShadcnProvider>
+          <ShadcnProvider>{children}</ShadcnProvider>
         </IntlProvider>
         <Scripts />
       </body>

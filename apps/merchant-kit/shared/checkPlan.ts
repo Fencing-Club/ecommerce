@@ -1,15 +1,12 @@
 /**
  * Which storefront pages a structured data check reads: the store's pages come from its sitemap, and each check takes
- * the home page and one page of each kind, then the pages checked longest ago, up to a daily limit, so a large store
+ * the pages attempted longest ago, up to a daily limit, so a large store
  * has every page checked in turn. See docs/structured-data-issues.md.
  */
 import { decodeHtml, type PageKind, pageKind, pageKinds } from "./pageMarkup"
 
 /** The most pages one check reads. */
 export const pagesPerCheck = 250
-
-/** Sitemap files a store may have before the rest are left out, such as a catalog of 250,000 products. */
-export const maxSitemaps = 50
 
 /** A page a sitemap lists: its path on the storefront and, for products, its title and first image. */
 export type ListedPage = { path: string; kind: PageKind; title: string | undefined; image: string | undefined }
@@ -25,7 +22,9 @@ const unwrap = (value: string) => decodeHtml(value.replace(/^\s*<!\[CDATA\[([\s\
 function storePath(location: string, origin: string) {
   try {
     const url = new URL(location, origin)
-    return url.origin === new URL(origin).origin ? `${url.pathname}${url.search}` : undefined
+    return !url.username && !url.password && url.origin === new URL(origin).origin
+      ? `${url.pathname}${url.search}`
+      : undefined
   } catch {
     return undefined
   }
@@ -39,9 +38,9 @@ export function readSitemap(xml: string, origin: string): Sitemap {
   })
   const pages = [...xml.matchAll(/<url\b[^>]*>([\s\S]*?)<\/url>/gi)].flatMap(([, entry = ""]) => {
     const location = tag(entry, "loc")
-    const path = location ? storePath(unwrap(location), origin) : undefined
+    const path = location ? storePath(unwrap(location), origin)?.split("?")[0] : undefined
     const kind = path ? pageKind(path) : undefined
-    if (!path || !kind) {
+    if (!path || !kind || /^\/[a-z]{2}(?:-[a-z]{2,4})?\//i.test(path)) {
       return []
     }
     const image = tag(entry, "image:image")
@@ -60,15 +59,23 @@ export function readSitemap(xml: string, origin: string): Sitemap {
 }
 
 /** A page the checks know, and when it was last read. */
-export type KnownPage = { id: number; kind: PageKind; lastCheckedAt: number | null }
+export type KnownPage = { id: number; kind: PageKind; lastCheckedAt: number | null; template?: string | null }
 
 /** The least recently read page of each kind, home first. */
 export function templatePages<Page extends KnownPage>(pages: readonly Page[]): Page[] {
   return pageKinds.flatMap((kind) => {
-    const oldest = pages
-      .filter((page) => page.kind === kind)
-      .reduce<Page | undefined>((found, page) => (!found || readBefore(page, found) ? page : found), undefined)
-    return oldest ? [oldest] : []
+    const samples = new Map<string, Page>()
+    for (const page of pages) {
+      if (page.kind !== kind) {
+        continue
+      }
+      const key = page.template ?? kind
+      const prior = samples.get(key)
+      if (!prior || readBefore(page, prior)) {
+        samples.set(key, page)
+      }
+    }
+    return [...samples.values()]
   })
 }
 
@@ -78,14 +85,15 @@ const readBefore = (page: KnownPage, other: KnownPage) =>
   ((page.lastCheckedAt ?? -1) === (other.lastCheckedAt ?? -1) && page.id < other.id)
 
 /**
- * The pages a check reads: the home page and one of each kind, so a broken template shows every day, then the pages
- * read longest ago, never read first, up to the limit.
+ * Rotate through distinct pages before sampling any again. Template priority affects order inside the window only.
  */
 export function choosePages<Page extends KnownPage>(pages: readonly Page[], limit = pagesPerCheck): Page[] {
-  const chosen = templatePages(pages)
+  const window = [...new Map(pages.map((page) => [page.id, page])).values()]
+    .sort((a, b) => (readBefore(a, b) ? -1 : 1))
+    .slice(0, limit)
+  const chosen = templatePages(window)
   const taken = new Set(chosen.map(({ id }) => id))
-  const rest = pages.filter(({ id }) => !taken.has(id)).sort((page, other) => (readBefore(page, other) ? -1 : 1))
-  return [...chosen, ...rest].slice(0, limit)
+  return [...chosen, ...window.filter(({ id }) => !taken.has(id))]
 }
 
 /** How many days it takes to read every page once. */
@@ -145,4 +153,45 @@ export function nextCheckAt(now: number, timeZone: string) {
   }
   const tomorrow = localParts(today + 26 * 60 * 60 * 1000, timeZone)
   return zonedTime(tomorrow.year, tomorrow.month, tomorrow.day, checkHour, timeZone)
+}
+
+/** Reject incomplete documents, missing locations and mixed indexes before making retirement decisions. */
+export function sitemapDocument(xml: string, origin: string) {
+  const start = xml.replace(/^\s*(?:<\?xml[^>]*>\s*)?/i, "")
+  const root = /^<(urlset|sitemapindex)\b[^>]*>/i.exec(start)?.[1]?.toLowerCase()
+  if (
+    !root ||
+    !start
+      .trimEnd()
+      .toLowerCase()
+      .endsWith("</" + root + ">")
+  ) {
+    return null
+  }
+  const index = root === "sitemapindex"
+  const entries = [...xml.matchAll(/<(url|sitemap)\b[^>]*>([\s\S]*?)<\/\1>/gi)]
+  if (entries.length !== (xml.match(/<(url|sitemap)\b/gi)?.length ?? 0)) {
+    return null
+  }
+  if (
+    entries.some(
+      ([, name, body]) => name?.toLowerCase() !== (index ? "sitemap" : "url") || !tag(body ?? "", "loc")?.trim()
+    )
+  ) {
+    return null
+  }
+  const data = readSitemap(xml, origin)
+  const files = ownSitemaps(data.sitemaps, origin).map((location) => new URL(location, origin).href)
+  if (index && !files.length) {
+    return null
+  }
+  if (
+    !index &&
+    entries.length &&
+    !data.pages.length &&
+    entries.some(([, , body]) => !storePath(unwrap(tag(body ?? "", "loc") ?? ""), origin))
+  ) {
+    return null
+  }
+  return { index, files, pages: data.pages, skipped: entries.length - (index ? files.length : data.pages.length) }
 }

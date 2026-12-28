@@ -1,0 +1,1141 @@
+.bis {
+  --line: #e3e3e3;
+  --muted: #616161;
+  --link: #005bd3;
+  --surface: #fff;
+  --ink: #303030;
+  --bg: #f1f1f1;
+  --soft: #f7f7f7;
+  color: var(--ink);
+  background: var(--bg);
+  font:
+    400 13px/18px Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  min-height: 100vh;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+body:has(.bis) {
+  margin: 0;
+  background: #f1f1f1;
+}
+.bis * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.bis main {
+  max-width: 1000px;
+  margin: auto;
+}
+.bis .stack,
+.bis main,
+.bis .col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.bis .stack {
+  gap: 14px;
+}
+.bis .stack.compact {
+  gap: 12px;
+}
+.bis .row,
+.bis .pairs > div,
+.bis .tools,
+.bis .split {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bis .split {
+  gap: 16px;
+  align-items: flex-start;
+}
+.bis .split > :first-child {
+  flex: 2.05;
+}
+.bis .split > :last-child {
+  flex: 1;
+}
+.bis .between,
+.bis .pairs > div {
+  justify-content: space-between;
+}
+.bis .pairs {
+  display: grid;
+  gap: 12px;
+}
+.bis .pairs strong {
+  text-align: right;
+}
+.bis .grow {
+  flex: 1;
+}
+.bis .wrap {
+  flex-wrap: wrap;
+}
+.bis .top {
+  align-items: flex-start;
+}
+.bis .end {
+  justify-content: flex-end;
+}
+.bis h1,
+.bis h2,
+.bis h3,
+.bis p {
+  margin: 0;
+}
+.bis h1 {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 720;
+  letter-spacing: -0.75px;
+  outline: none;
+}
+.bis h2 {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 630;
+  letter-spacing: -0.15px;
+}
+.bis h3 {
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: -0.3px;
+}
+.bis strong,
+.bis b {
+  font-weight: 600;
+}
+.bis p,
+.bis small,
+.bis .muted {
+  color: var(--muted);
+}
+.bis small {
+  font-size: 12px;
+  line-height: 16px;
+}
+.bis hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 14px 0;
+}
+.bis .stack > hr {
+  margin: 0;
+}
+.bis .card {
+  background: var(--surface);
+  border-radius: 13px;
+  box-shadow:
+    0 1px 0 #00000012,
+    0 2px 4px #0000000a,
+    0 0 0 1px #0000000e;
+  padding: 16px;
+}
+.bis .card.flush {
+  padding: 0;
+  overflow: clip;
+}
+.bis .body {
+  padding: 20px;
+}
+.bis .sectionHead {
+  margin-bottom: 12px;
+}
+.bis .stack > .sectionHead {
+  margin-bottom: 0;
+}
+.bis .flush > .sectionHead {
+  padding: 16px;
+  margin: 0;
+}
+.bis .tools,
+.bis .pager {
+  padding: 12px;
+  gap: 8px;
+}
+.bis .pager {
+  border-top: 1px solid var(--line);
+  padding: 10px 16px;
+  color: var(--muted);
+}
+.bis .pager .row {
+  gap: 6px;
+}
+.bis input,
+.bis select {
+  font: inherit;
+  color: inherit;
+}
+.bis :is(input, select, summary):focus-visible {
+  outline: 2px solid #006be8;
+  outline-offset: 2px;
+}
+.bis .checkAction {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline-end: 6px;
+}
+.bis dialog .iconField select {
+  width: 100%;
+}
+.bis .pageActions {
+  justify-content: end;
+}
+.bis select {
+  padding-block: 5px;
+  min-height: 30px;
+  border-radius: 8px;
+  font-weight: 550;
+  line-height: 18px;
+  cursor: pointer;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px #0002,
+    0 2px 3px #0002,
+    inset 0 -1px 0 #0001;
+  border: 0;
+  appearance: none;
+  display: inline-block;
+  max-width: 100%;
+  min-width: 0;
+  field-sizing: content;
+  padding-inline: 11px 33px;
+  text-align: start;
+  text-overflow: ellipsis;
+}
+.bis select:hover {
+  background-color: var(--soft);
+}
+.bis .iconField {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+.bis .iconField .restock-icon {
+  position: absolute;
+  inset-inline-start: 8px;
+  pointer-events: none;
+}
+.bis .iconField .restock-icon[data-icon="select"] {
+  inset-inline: auto 8px;
+}
+.bis .iconField select:not(:has(+ .restock-icon[data-icon="select"])) {
+  padding-inline: 33px 11px;
+}
+.bis .iconField input[type="search"] {
+  padding-inline-start: 33px;
+}
+@media (forced-colors: active) {
+  .bis .iconField select,
+  .bis .iconField select:has(+ .restock-icon) {
+    appearance: auto;
+    padding-inline: 8px;
+    border: 1px solid ButtonText;
+  }
+  .bis .iconField select + .restock-icon {
+    display: none;
+  }
+}
+.bis input:not([type="radio"], [type="checkbox"], [hidden]) {
+  font: inherit;
+  border: 1px solid #898989;
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 6px 10px;
+  display: block;
+  width: 100%;
+  min-height: 32px;
+}
+.bis input[type="radio"],
+.bis input[type="checkbox"] {
+  accent-color: #303030;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+}
+
+.bis .thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  object-fit: contain;
+  background: linear-gradient(145deg, #ebebea, #ddd);
+  border-radius: 9px;
+  border: 1px solid #0001;
+}
+.bis .product {
+  gap: 12px;
+}
+.bis .product .muted {
+  font-size: 12px;
+  white-space: pre-wrap;
+  line-height: 18px;
+}
+.bis .metrics {
+  display: flex;
+  align-items: stretch;
+  font-variant-numeric: tabular-nums;
+}
+.bis .metrics > div {
+  flex: 1;
+  padding: 0 16px;
+  border-left: 1px solid var(--line);
+}
+.bis .metrics > div:first-child {
+  border: 0;
+  padding-left: 0;
+}
+.bis .metrics > div:last-child {
+  padding-right: 0;
+}
+.bis .metrics strong {
+  display: block;
+  font-size: 22px;
+  line-height: 26px;
+  letter-spacing: -0.6px;
+  margin: 3px 0;
+}
+.bis .metrics small {
+  display: block;
+}
+.bis .salesAmount {
+  font:
+    600 22px/26px Inter,
+    system-ui,
+    sans-serif;
+  color: var(--link);
+}
+.bis table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.bis td,
+.bis th {
+  padding: 12px 13px;
+  text-align: left;
+  border-block: 1px solid var(--line);
+}
+.bis tr:last-child td {
+  border-bottom: 0;
+}
+.bis :is(td, th):first-child {
+  padding-left: 16px;
+}
+.bis :is(td, th):last-child {
+  padding-right: 16px;
+}
+.bis th {
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--soft);
+  padding-block: 9px;
+}
+.bis .interactive {
+  cursor: pointer;
+}
+.bis .interactive:hover,
+.bis .interactive:focus-within {
+  background: var(--soft);
+}
+.bis .numbers :is(td, th):not(:first-child) {
+  text-align: right;
+}
+.bis .most :is(td, th):last-child,
+.bis .waiting :is(td, th):nth-child(n + 5) {
+  text-align: left;
+}
+.bis .badge {
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow-wrap: normal;
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: #ececec;
+  color: #333;
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 500;
+}
+.bis .green {
+  background: #cdfee1;
+  color: #004a2b;
+}
+.bis .blue {
+  background: #d5ebff;
+  color: #003a70;
+}
+.bis .amber {
+  background: #ffebba;
+  color: #634000;
+}
+.bis .red {
+  background: #fee1e5;
+  color: #8e0b21;
+}
+.bis .notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: 11px;
+  padding: 14px 16px;
+  color: #202020;
+}
+.bis .notice strong {
+  display: block;
+  margin-bottom: 3px;
+}
+.bis .notice > .noticeAction {
+  flex: none;
+  align-self: center;
+}
+.bis .notice.blue {
+  background: #eaf4ff;
+}
+.bis .notice.amber,
+.bis .notice.retry {
+  background: #fff2ce;
+}
+.bis .notice.green {
+  background: #e1f7e9;
+}
+.bis .notice.preview {
+  background: #f3f3f3;
+  padding: 14px;
+}
+.bis .notice.critical {
+  background: #fee1e5;
+}
+.bis .restock-icon {
+  /* Let the Polaris icon keep its intrinsic box, including its own inset. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: max-content;
+  block-size: 1lh;
+  flex: none;
+  vertical-align: middle;
+}
+.bis .statusLabel {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+.bis .activityList .row {
+  gap: 8px;
+}
+.bis .activityList small {
+  display: block;
+  margin-top: 2px;
+}
+.bis .activityList time {
+  white-space: nowrap;
+}
+.bis .senderAddress,
+.bis .emailSummary p {
+  margin-top: 6px;
+}
+.bis .ruleException p,
+.bis .setupSteps p {
+  margin-top: 3px;
+}
+.bis .ruleException + .ruleException {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.bis .setupSteps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bis .setupSteps li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+}
+.bis .setupSteps li + li {
+  border-top: 1px solid var(--line);
+}
+.bis .signupExample {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.bis .heldIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  background: #fff1ce;
+  border-radius: 10px;
+}
+.bis .checkResults td {
+  padding-block: 17px;
+}
+.bis .checkResults td:first-child {
+  width: 46px;
+  padding-right: 0;
+  vertical-align: top;
+}
+.bis .checkResults td:nth-child(2) {
+  padding-left: 0;
+}
+.bis .checkResults p {
+  margin-top: 4px;
+}
+.bis .checkResults td:last-child {
+  text-align: right;
+}
+.bis .eventIcon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background: var(--surface);
+  z-index: 1;
+}
+.bis .timeline > .row {
+  position: relative;
+  padding-bottom: 16px;
+}
+.bis .timeline > .row:not(:last-child):before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 9px;
+  top: 20px;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+}
+.bis .timeline > .row:last-child {
+  padding-bottom: 0;
+}
+.bis .timeline p {
+  margin-top: 4px;
+}
+.bis dialog {
+  background: var(--surface);
+  color: inherit;
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  width: min(566px, 94vw);
+  box-shadow: 0 12px 40px #0003;
+  max-height: 92vh;
+}
+.bis dialog::backdrop {
+  background: #0006;
+}
+.bis .dialogHead,
+.bis dialog footer {
+  padding: 10px 18px;
+  background: var(--soft);
+  border-bottom: 1px solid var(--line);
+}
+.bis dialog footer {
+  background: var(--surface);
+  border-block: 1px solid var(--line);
+  padding: 14px 20px;
+}
+.bis .bar {
+  display: flex;
+  overflow: hidden;
+  height: 9px;
+  background: #e3e3e3;
+  border-radius: 3px;
+}
+.bis .bar span:first-child {
+  background: #006cbf;
+}
+.bis .bar span:nth-child(2) {
+  background: #95cdff;
+}
+
+.bis .legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bis .legend span:before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #ddd;
+}
+.bis .legend span:first-child:before {
+  background: #006cbf;
+}
+.bis .legend span:nth-child(2):before {
+  background: #95cdff;
+}
+.bis .sent [data-stage="delivered"] {
+  --stage: #008060;
+}
+.bis .sent [data-stage="accepted"] {
+  --stage: #95cdff;
+}
+.bis .sent [data-stage="pending"] {
+  --stage: #ffb800;
+}
+.bis .sent [data-stage="bounced"] {
+  --stage: #c5280c;
+}
+.bis .bar.sent span[data-stage],
+.bis .legend.sent span[data-stage]::before {
+  background: var(--stage, #e3e3e3);
+}
+.bis .mobile {
+  display: none;
+}
+
+.bis details summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+
+.bis .chart {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  height: 150px;
+  margin-block: 18px 30px;
+}
+.bis .plot {
+  flex: 1;
+  display: flex;
+  align-items: end;
+  justify-content: space-around;
+  background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 25%);
+  border-top: 1px solid var(--line);
+}
+.bis .column {
+  position: relative;
+  width: 6%;
+  background: #1683ca;
+  border-radius: 5px 5px 0 0;
+}
+.bis .column small {
+  position: absolute;
+  white-space: nowrap;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.bis .scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: -8px 0;
+  text-align: right;
+}
+.bis iframe {
+  display: block;
+  border: none;
+  max-width: 100%;
+  margin: auto;
+}
+.bis .preview {
+  padding: 16px;
+  background: #e7e7e7;
+  border-radius: 12px;
+}
+.bis .choice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.bis .choice p {
+  margin-top: 3px;
+}
+.bis .arrow {
+  font-size: 18px;
+  color: var(--muted);
+}
+.bis .field {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+}
+.bis .checks {
+  display: grid;
+  gap: 10px;
+}
+
+.bis .card.callout {
+  padding: 20px;
+}
+.bis .period {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.bis .actions {
+  display: flex;
+  gap: 10px;
+}
+.bis .ellipsis {
+  max-width: 290px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 880px) {
+  .bis {
+    padding: 16px;
+  }
+  .bis .split {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .bis .split > :is(:first-child, :last-child) {
+    flex: auto;
+  }
+  .bis .metrics > div {
+    padding: 0 10px;
+  }
+  .bis .card.flush {
+    overflow: auto;
+  }
+  .bis td,
+  .bis th {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 700px) {
+  .bis {
+    padding: 12px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .bis .desktop {
+    display: none !important;
+  }
+  .bis .mobile {
+    display: flex;
+  }
+  .bis .col,
+  .bis .stack,
+  .bis main {
+    gap: 12px;
+  }
+  .bis header {
+    min-height: 44px;
+    flex-wrap: wrap;
+  }
+  .bis .pageActions {
+    margin-inline-start: auto;
+  }
+  .bis header:has(.pageActions > s-button[icon="menu-horizontal"]) {
+    flex-wrap: nowrap;
+  }
+  .bis .pageActions:empty {
+    display: none;
+  }
+  .bis h1 {
+    font-size: 20px;
+    line-height: 24px;
+  }
+  .bis h2 {
+    font-size: 15px;
+  }
+  .bis select,
+  .bis input:not([type="radio"], [type="checkbox"], [hidden]) {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .bis .row {
+    gap: 8px;
+  }
+  .bis .row.wrap {
+    row-gap: 8px;
+  }
+  .bis .setupSteps li {
+    grid-template-columns: auto 1fr;
+    padding: 16px;
+    gap: 10px;
+    align-items: start;
+  }
+  .bis .setupSteps .stepAction {
+    grid-column: 2;
+  }
+  .bis .card,
+  .bis .body,
+  .bis .card.callout {
+    padding: 16px;
+  }
+  .bis .card.flush {
+    padding: 0;
+  }
+  .bis .metrics > div {
+    padding-inline: 10px;
+    font-size: 13px;
+    line-height: 17px;
+  }
+  .bis .metrics strong {
+    font-size: 20px;
+    line-height: 24px;
+    margin-bottom: 0;
+  }
+  .bis .tools {
+    flex-wrap: wrap;
+  }
+  .bis .tools .iconField:has(input[type="search"]) {
+    min-width: 155px;
+  }
+  .bis .pager {
+    padding: 12px;
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .bis .pager .row {
+    flex-wrap: wrap;
+  }
+  .bis .product .muted {
+    font-size: 13px;
+    margin: 3px 0;
+  }
+  .bis .tools.bare {
+    padding: 0;
+  }
+  .bis .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bis .product {
+    gap: 10px;
+  }
+  .bis .product .thumb {
+    width: 44px;
+    height: 44px;
+  }
+  .bis .callout {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .bis .legend {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .bis .notice {
+    padding: 14px;
+  }
+  .bis .notice:has(> .noticeAction) {
+    flex-wrap: wrap;
+  }
+  .bis .notice > .noticeAction {
+    flex-basis: 100%;
+    padding-inline-start: 28px;
+  }
+  .bis .requestLine {
+    display: grid;
+    gap: 5px;
+  }
+  .bis .chart {
+    height: 112px;
+  }
+  .bis .column {
+    width: 7%;
+  }
+  .bis .column:not(:nth-child(3n + 1)) small {
+    display: none;
+  }
+  .bis .tableMobile.salesTable td:nth-last-child(2) {
+    white-space: nowrap;
+    padding-inline: 4px;
+    text-align: end;
+  }
+  .bis .tableMobile.salesTable td:last-child {
+    width: 30px;
+    padding-inline: 0 12px;
+  }
+  .bis .tableMobile.salesTable td:first-child {
+    padding-inline-end: 4px;
+  }
+  .bis .salesTable .product .muted {
+    white-space: normal;
+  }
+  .bis .tableMobile thead {
+    display: none;
+  }
+  .bis .tableMobile td {
+    padding: 14px 16px;
+  }
+  .bis .mobileActions {
+    padding: 8px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .bis .metrics:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 16px;
+  }
+  .bis .metrics:has(> :nth-child(4)) > div:nth-child(odd) {
+    padding-left: 0;
+    border: 0;
+  }
+  .bis .orderProduct {
+    display: block;
+  }
+  .bis .mini {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-top: 5px;
+    font-size: 12px;
+  }
+  .bis .preview {
+    padding: 0;
+  }
+}
+@media (max-width: 365px) {
+  .bis {
+    padding: 9px;
+  }
+  .bis .card {
+    padding: 12px;
+  }
+  .bis .metrics > div {
+    padding-inline: 7px;
+  }
+  .bis .metrics strong {
+    font-size: 18px;
+  }
+  .bis .pager select {
+    max-width: 142px;
+  }
+  .bis h1 {
+    font-size: 18px;
+  }
+}
+
+.bis [hidden] {
+  display: none;
+}
+.bis {
+  box-sizing: border-box;
+}
+.bis .metrics > div {
+  flex: 1 1 0;
+  box-sizing: content-box;
+}
+.bis .metrics > div:nth-child(2) {
+  padding-left: 20px;
+}
+.bis .metrics > div:first-child {
+  padding-left: 0;
+}
+.bis .product strong {
+  display: block;
+}
+.bis .thumb {
+  background: linear-gradient(145deg, #dddcd9, #c8c8c7);
+}
+
+@media (max-width: 700px) {
+  .bis .card.stack:has(input[name="mode"]) {
+    gap: 11px;
+  }
+  .bis .choice p {
+    margin-top: 1px;
+  }
+  .bis .choice strong {
+    font-weight: 500;
+  }
+  .bis .metrics > div:nth-child(2) {
+    padding-left: 10px;
+  }
+  .bis .tools .iconField:has(input[type="search"]) {
+    min-width: 0;
+  }
+  .bis .tools:has(h2) .iconField:has(input[type="search"]) {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .bis .tools:has(h2) h2 {
+    flex: 1 0 45%;
+  }
+  .bis .waiting :is(td, th):not(:first-child) {
+    padding-left: 0;
+  }
+}
+
+.bis .checkResults {
+  table-layout: auto;
+}
+@media (max-width: 700px) {
+  .bis .importIssues .sectionHead {
+    flex-wrap: wrap;
+  }
+  .bis .checkResults tr {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    border-top: 1px solid var(--line);
+    padding: 14px 16px;
+    gap: 6px 10px;
+  }
+  .bis table.checkResults tr td {
+    border: 0;
+    width: auto;
+    padding: 0;
+    text-align: left;
+  }
+  .bis .checkResults tr td:last-child {
+    grid-column: 2;
+  }
+  .bis .checkResults td:empty {
+    display: none;
+  }
+  .bis .col:has(> details) {
+    gap: 0;
+  }
+}
+
+.bis .variantSummary {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+.bis .identity {
+  gap: 18px;
+}
+.bis .skuStatus {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+.bis .skuStatus strong {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.01em;
+}
+.bis .timeline .row.top {
+  gap: 12px;
+}
+.bis .timeline .row.top:not(:last-child) {
+  padding-bottom: 20px;
+}
+.bis .timeline .row.between {
+  line-height: 20px;
+  row-gap: 0;
+}
+.bis .timeline small {
+  margin-left: auto;
+}
+.bis .timeline p {
+  margin-top: 3px;
+}
+.bis .timeline > .row > .eventIcon {
+  background: var(--surface);
+}
+.bis .settingsItem summary {
+  padding: 16px 0;
+  min-height: 62px;
+}
+.bis summary.row::-webkit-details-marker {
+  display: none;
+}
+.bis details[open] > summary > .restock-icon {
+  transform: rotate(90deg);
+}
+.bis .settingsItem details[open] {
+  padding-bottom: 14px;
+}
+.bis .col:has(> .settingsItem) {
+  gap: 0;
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 0 16px;
+  box-shadow:
+    0 1px 3px #0001,
+    0 0 0 1px var(--line);
+}
+.bis .settingsItem {
+  padding: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.bis .settingsItem + .settingsItem {
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 880px) {
+  .bis .variantSummary {
+    grid-template-columns: 225px 1fr;
+    gap: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .bis .variantSummary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bis .timeline small {
+    margin-left: 0;
+  }
+  .bis .settingsItem {
+    padding: 0;
+  }
+}
+
+.bis .numericPair {
+  align-items: end;
+  gap: 16px;
+}
+.bis s-box {
+  display: block;
+  flex: 0 1 auto;
+}
+.bis s-number-field {
+  display: block;
+}
+.bis input[type="radio"] {
+  appearance: none;
+  border: 1px solid #8a8a8a;
+  border-radius: 50%;
+  background: white;
+  cursor: pointer;
+}
+.bis input[type="radio"]:checked {
+  border: 5px solid #303030;
+}
+@media (max-width: 700px) {
+  .bis .numericPair {
+    gap: 10px;
+  }
+  .bis .numericPair s-box {
+    flex: 1;
+  }
+  .bis input[type="radio"] {
+    width: 20px;
+    height: 20px;
+    border-width: 1px;
+  }
+  .bis input[type="radio"]:checked {
+    border-width: 6px;
+  }
+}

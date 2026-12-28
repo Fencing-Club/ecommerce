@@ -15,6 +15,10 @@ describe("matching a page's path", () => {
     expect(matchPath("/emails", "/emails/")).toEqual({})
   })
 
+  it("does not crash the admin for an invalid escaped path", () => {
+    expect(matchPath("/emails/:kind", "/emails/%EC")).toBeNull()
+  })
+
   it("decodes a named part", () => {
     expect(matchPath("/emails/:kind", "/emails/vacation%20mode")).toEqual({ kind: "vacation mode" })
   })

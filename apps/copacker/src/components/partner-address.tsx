@@ -21,9 +21,9 @@ import { useEdge } from "@/hooks/use-edge"
 import { cn } from "@/lib/utils"
 import { AddressFields, emptyAddress } from "./address-fields"
 import { AddressText } from "./address-text"
-import { PhoneLink } from "./common"
 import { FormInput } from "./form-controls"
 import { FormDialog } from "./form-dialog"
+import { PhoneLink } from "./phone-link"
 import { RowActionsMenu } from "./row-actions-menu"
 
 // A partner whose addresses the buyer keeps until it joins Copacker: a supplier, whose pickup addresses are where

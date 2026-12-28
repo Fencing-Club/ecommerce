@@ -29,20 +29,17 @@ const meta = preview.meta({
 
 export const Default = meta.story({
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent("Talk to us.")
-    await expect(canvas.getByRole("banner")).toHaveClass("dark")
+    await expect(canvas.getByRole("heading", { level: 1, name: "How can we help?" })).toBeVisible()
     await expect(
       within(canvas.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Contact" })
-    ).toHaveAttribute("href", "/contact")
-    await expect(canvas.getByRole("heading", { level: 2, name: "Or see for yourself." })).toBeVisible()
-    await expect(canvas.getByRole("navigation", { name: "Company" })).toBeVisible()
+    ).toHaveAttribute("aria-current", "page")
   }
 })
 
 export const SendMessage = meta.story({
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("radio", { name: "A walkthrough" }))
-    await userEvent.type(canvas.getByRole("textbox", { name: "Name" }), "Alex Rivera")
+    await userEvent.selectOptions(canvas.getByRole("combobox"), "A walkthrough")
+    await userEvent.type(canvas.getByRole("textbox", { name: "Your name" }), "Alex Rivera")
     await userEvent.type(canvas.getByRole("textbox", { name: "Email" }), "alex@example.com")
     await userEvent.type(canvas.getByRole("textbox", { name: "Message" }), "Could we see a walkthrough for our team?")
     await userEvent.click(canvas.getByRole("button", { name: "Send message" }))

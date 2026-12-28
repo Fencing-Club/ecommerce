@@ -16,7 +16,7 @@ const closed = {
   operations: [
     {
       validationAdd: {
-        errors: [{ message: "We're closed. Checkout opens again Jan 5.", target: "$.cart" }]
+        errors: [{ message: "Checkout for physical items reopens Jan 5.", target: "$.cart" }]
       }
     }
   ]
@@ -57,5 +57,10 @@ describe("cartValidationsGenerateRun", () => {
     expect(cartValidationsGenerateRun({ ...input, shop: { ...input.shop, vacation: null } })).toEqual({
       operations: []
     })
+  })
+  it("keeps the pause for a mixed checkout even with a digital line", () => {
+    const input = pausedInput()
+    input.cart.lines.unshift({ merchandise: { __typename: "ProductVariant", requiresShipping: false } })
+    expect(cartValidationsGenerateRun(input)).toEqual(closed)
   })
 })

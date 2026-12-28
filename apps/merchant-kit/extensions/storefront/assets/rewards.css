@@ -1,16 +1,11 @@
-/* Merchant Kit Rewards: the rewards bar and the gift choice, drawn by rewards.js. The default look is the Fencing Club
-   theme's: a pale green panel, a 6px track and 32px markers. Each block's settings set the colors and corner radius,
+/* The rewards bar and gift picker use a pale green panel, a 6px track and 32px markers by default.
+   Each block's settings set the colors and corner radius,
    and text keeps the theme's font. Sizes are in px, since themes set different root font sizes. */
 .mk-rewards-host {
-  --mk-panel: #f0fdf4;
-  --mk-accent: #008236;
-  --mk-track: #b9f8cf;
-  --mk-radius: 12px;
-  --mk-marker: 32px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  color: var(--mk-text, inherit);
+  color: var(--mk-text, var(--mk-editor-text, #17251c));
   font-family: inherit;
 }
 .mk-rewards-host[hidden] {
@@ -19,7 +14,7 @@
 .mk-rewards-host--embed {
   margin: 12px 0;
 }
-.mk-sr {
+:where(.mk-rewards-host) .mk-sr {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -27,18 +22,18 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.mk-icon {
+:where(.mk-rewards-host) .mk-icon {
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 2;
 }
-.mk-editor-note {
+:where(.mk-rewards-host) .mk-editor-note {
   margin: 0;
   padding: 12px 16px;
   border: 1px dashed currentColor;
-  border-radius: var(--mk-radius);
+  border-radius: var(--mk-radius, var(--mk-editor-radius, 12px));
   font-size: 14px;
   opacity: 0.7;
 }
@@ -48,8 +43,8 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-radius: var(--mk-radius);
-  background: var(--mk-panel);
+  border-radius: var(--mk-radius, var(--mk-editor-radius, 12px));
+  background: var(--mk-panel, var(--mk-editor-panel, #f0fdf4));
 }
 .mk-rewards__message {
   display: flex;
@@ -64,19 +59,19 @@
 .mk-rewards__message > .mk-icon {
   flex: none;
   margin-block: 2px;
-  color: var(--mk-accent);
+  color: var(--mk-accent, var(--mk-editor-accent, #008236));
 }
 /* Under the message's text, past its icon: what in the cart doesn't count toward gifts. */
 .mk-rewards__note {
   margin: -10px 0 0;
-  padding-left: 24px;
+  padding-inline-start: 24px;
   font-size: 13px;
   line-height: 18px;
   opacity: 0.75;
 }
 .mk-rewards__meter {
   position: relative;
-  height: var(--mk-marker);
+  height: var(--mk-marker, var(--mk-editor-marker, 32px));
 }
 .mk-rewards__meter::before,
 .mk-rewards__fill {
@@ -88,33 +83,37 @@
 }
 .mk-rewards__meter::before {
   right: 0;
-  background: var(--mk-track);
+  background: var(--mk-track, var(--mk-editor-track, #b9f8cf));
   content: "";
 }
 .mk-rewards__fill {
-  background: var(--mk-accent);
+  background: var(--mk-accent, var(--mk-editor-accent, #008236));
   transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mk-rewards__stop {
   position: absolute;
   top: 0;
-  left: clamp(calc(var(--mk-marker) / 2), var(--at), calc(100% - var(--mk-marker) / 2));
+  left: clamp(
+    calc(var(--mk-marker, var(--mk-editor-marker, 32px)) / 2),
+    var(--at),
+    calc(100% - var(--mk-marker, var(--mk-editor-marker, 32px)) / 2)
+  );
   display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: var(--mk-marker);
-  height: var(--mk-marker);
-  border: 1.5px solid var(--mk-track);
+  width: var(--mk-marker, var(--mk-editor-marker, 32px));
+  height: var(--mk-marker, var(--mk-editor-marker, 32px));
+  border: 1.5px solid var(--mk-track, var(--mk-editor-track, #b9f8cf));
   border-radius: 50%;
-  background: #fff;
-  color: var(--mk-accent);
+  background: var(--mk-tile, #fff);
+  color: var(--mk-tile-accent, var(--mk-editor-tile-accent, #008236));
   transform: translateX(-50%);
 }
 .mk-rewards__stop[data-reached] {
-  border-color: var(--mk-accent);
-  background: var(--mk-accent);
-  color: #fff;
+  border-color: var(--mk-accent, var(--mk-editor-accent, #008236));
+  background: var(--mk-accent, var(--mk-editor-accent, #008236));
+  color: var(--mk-on-accent, var(--mk-editor-on-accent, #fff));
 }
 /* Each marker names its reward on hover. Touch shows none; the message names the next reward instead. */
 @media (hover: hover) {
@@ -149,7 +148,11 @@
 .mk-rewards__amount {
   position: absolute;
   top: 0;
-  left: clamp(calc(var(--mk-marker) / 2), var(--at), calc(100% - var(--mk-marker) / 2));
+  left: clamp(
+    calc(var(--mk-marker, var(--mk-editor-marker, 32px)) / 2),
+    var(--at),
+    calc(100% - var(--mk-marker, var(--mk-editor-marker, 32px)) / 2)
+  );
   font-size: 12px;
   font-weight: 600;
   line-height: 15px;
@@ -162,8 +165,8 @@
   flex-direction: column;
   gap: 14px;
   padding: 16px;
-  border-radius: var(--mk-radius);
-  background: var(--mk-panel);
+  border-radius: var(--mk-radius, var(--mk-editor-radius, 12px));
+  background: var(--mk-panel, var(--mk-editor-panel, #f0fdf4));
 }
 .mk-gift-choice__head {
   display: flex;
@@ -178,8 +181,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--mk-accent);
-  color: #fff;
+  background: var(--mk-accent, var(--mk-editor-accent, #008236));
+  color: var(--mk-on-accent, var(--mk-editor-on-accent, #fff));
 }
 .mk-gift-choice__text {
   display: flex;
@@ -221,7 +224,7 @@
 }
 .mk-gifts--grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 12px;
 }
 .mk-gifts--list {
@@ -237,8 +240,9 @@
   align-items: center;
   padding: 12px;
   border: 1px solid rgb(0 0 0 / 0.15);
-  border-radius: calc(var(--mk-radius) - 2px);
-  background: #fff;
+  border-radius: calc(var(--mk-radius, var(--mk-editor-radius, 12px)) - 2px);
+  background: var(--mk-tile, #fff);
+  color: var(--mk-tile-text, #17251c);
   cursor: pointer;
 }
 .mk-gift:has(.mk-gift__input:checked) {
@@ -309,7 +313,7 @@
   line-height: 1.3;
 }
 .mk-gift__free {
-  color: var(--mk-accent);
+  color: var(--mk-tile-accent, var(--mk-editor-tile-accent, #008236));
 }
 .mk-gift__price s {
   font-size: 12px;
@@ -324,7 +328,7 @@
   box-sizing: border-box;
   width: 20px;
   height: 20px;
-  border: 1.5px solid rgb(0 0 0 / 0.25);
+  border: 1.5px solid color-mix(in srgb, currentColor 35%, transparent);
   border-radius: 50%;
 }
 .mk-gift:has(.mk-gift__input:checked) .mk-gift__radio {
@@ -347,13 +351,13 @@
 .mk-gift[data-unavailable] .mk-gift__price {
   opacity: 0.6;
 }
-[aria-busy="true"] .mk-gift {
+:where(.mk-rewards-host[aria-busy="true"]) .mk-gift {
   cursor: progress;
 }
 
 .mk-gift-line {
-  border-radius: var(--mk-radius);
-  background: var(--mk-panel);
+  border-radius: var(--mk-radius, var(--mk-editor-radius, 12px));
+  background: var(--mk-panel, var(--mk-editor-panel, #f0fdf4));
 }
 .mk-gift-line summary,
 .mk-gift-line__row {
@@ -370,7 +374,7 @@
   display: none;
 }
 .mk-gift-line summary:focus-visible {
-  border-radius: var(--mk-radius);
+  border-radius: var(--mk-radius, var(--mk-editor-radius, 12px));
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
@@ -401,12 +405,13 @@
   font-weight: 600;
   text-decoration: underline;
 }
-.mk-feedback {
+:where(.mk-rewards-host) .mk-feedback {
   margin: 0;
   font-size: 12px;
-  color: #b91c1c;
+  color: var(--mk-error, #b91c1c);
+  background: var(--mk-error-panel, #fff);
 }
-.mk-feedback:empty {
+:where(.mk-rewards-host) .mk-feedback:empty {
   display: none;
 }
 
@@ -414,5 +419,64 @@
   .mk-rewards__fill,
   .mk-rewards__stop::after {
     transition: none;
+  }
+}
+
+:where(.mk-rewards-host) [data-mk-remove] {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  padding: 8px;
+  cursor: pointer;
+  font: inherit;
+}
+:where(.mk-rewards-host) :is(button, summary):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.mk-rewards-host {
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+.mk-rewards__meter,
+.mk-rewards__labels {
+  direction: ltr;
+}
+@container (max-width:340px) {
+  .mk-gift-line summary {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-rewards-host * {
+    transition: none;
+  }
+}
+
+.mk-tight :is(.mk-rewards__stop, .mk-rewards__labels) {
+  display: none;
+}
+.mk-tight .mk-sr {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
+  margin: 0;
+  font-size: 0.875em;
+}
+@container (max-width: 265px) {
+  .mk-rewards :is(.mk-rewards__stop, .mk-rewards__labels) {
+    display: none;
+  }
+  .mk-rewards .mk-sr {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+    margin: 0;
   }
 }

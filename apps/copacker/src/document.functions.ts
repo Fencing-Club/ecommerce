@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start"
 import { match } from "ts-pattern"
 import { createTranslator } from "use-intl"
 import { z } from "zod"
+import { isMarketingPage } from "@/lib/analytics"
 import { documentKey } from "@/lib/document-key"
 import { pageTitle } from "@/lib/page-title"
 import { localization } from "@/server/localization"
@@ -15,9 +16,13 @@ export const readDocument = createServerFn()
     const { common, marketing, auth, validation, onboarding, legal, navigation } = config.messages
     const key = documentKey(pathname)
     const t = createTranslator(config)
-    const marketingPage = ["/", "/contact", "/privacy", "/terms"].includes(pathname)
+    const marketingPage = isMarketingPage(pathname)
     const { title, description } = match(key)
       .with("/", () => ({ title: t("marketing.metadata.title"), description: t("marketing.metadata.description") }))
+      .with("/suppliers", () => ({
+        title: t("marketing.suppliers.metadata.title"),
+        description: t("marketing.suppliers.metadata.description")
+      }))
       .with("/contact", () => ({
         title: t("marketing.contact.metadata.title"),
         description: t("marketing.contact.metadata.description")

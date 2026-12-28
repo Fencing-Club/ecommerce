@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { Vacation } from "../../shared/vacation"
-import { draftErrors, draftOf, emptyDraft, endedToday, vacationOf, withDate } from "../src/vacation/vacationDraft"
+import { draftErrors, draftOf, emptyDraft, endedToday, vacationOf, withDate } from "../../shared/vacationDraft"
+import { orderSearch } from "../src/vacation/vacationApi"
 
 const vacation: Vacation = {
   version: 1,
@@ -61,4 +62,15 @@ describe("ending a vacation early", () => {
   it("leaves nothing to keep on its first day", () => {
     expect(endedToday(vacation, "2026-12-24")).toBeNull()
   })
+})
+
+it("counts orders over the 23 and 25 hour shop days, down to the exclusive boundary", () => {
+  for (const [date, start, end] of [
+    ["2027-03-14", "2027-03-14T08:00:00.000Z", "2027-03-15T07:00:00.000Z"],
+    ["2027-11-07", "2027-11-07T07:00:00.000Z", "2027-11-08T08:00:00.000Z"]
+  ] as const) {
+    expect(orderSearch({ ...vacation, startsOn: date, endsOn: date }, vacation.timeZone)).toBe(
+      `created_at:>='${start}' created_at:<'${end}'`
+    )
+  }
 })

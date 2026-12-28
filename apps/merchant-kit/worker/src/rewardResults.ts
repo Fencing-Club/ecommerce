@@ -1,6 +1,3 @@
-// Rewards' results: each order that got a reward, recorded when it comes in with what each reward cost the store then
-// and kept in step when it's refunded, and the sums the Rewards page shows for a period. It keeps no customer details.
-// See docs/rewards.md#results.
 import { and, count, countDistinct, eq, gte, isNull, min, sum } from "drizzle-orm"
 import { type AdminQuery, assertNoUserErrors, request } from "../../shared/adminApi"
 import { type GiftCounting, type OrderAttribute, parseRewardsSettings } from "../../shared/rewards"
@@ -29,22 +26,29 @@ import {
   rewardProperty,
   unknownReasons
 } from "../../shared/rewardsResults"
+import { shippingCountry, nextShippingPage as nextPage } from "../../shared/rewardsShipping"
+// Rewards' results: each order that got a reward, recorded when it comes in with what each reward cost the store then
+// and kept in step when it's refunded, and the sums the Rewards page shows for a period. It keeps no customer details.
+// See docs/rewards.md#results.
+import { shippingModel } from "../../shared/shippingModel"
 import { chunks, database } from "./db"
 import { orderRewards, rewardOrders, uncountedOrderLines } from "./db/schema"
+import { settingsAtOrder, flagGiftReview } from "./rewardHistory"
 import type { Env } from "./shopify"
 import { storeFigures } from "./storeSales"
 
 /**
  * The order with what results need: the currency the customer paid in, its total before and after refunds, whether it
  * has had a refund, its weight, cart attributes, the country and province it ships to and its shipping lines, and each
- * line's `_reward`, price in both currencies, units left, variant, cost per item and shipping profile. The address's
+ * line's `_mk_rewards`, price in both currencies, units left, variant, cost per item and shipping profile. The address's
  * country and province aren't protected customer data, unlike its street, city and zip, which this doesn't read.
  */
 const orderQuery = `#graphql
-  query RewardsOrder($id: ID!, $after: String) {
+  query RewardsOrder($id: ID!, $after: String,$shippingAfter:String,$profiles:Boolean!) {
     shop {
       currencyCode
       rewardsSettings: metafield(namespace: "$app", key: "rewards-settings") {
+        updatedAt
         jsonValue
       }
     }
@@ -74,7 +78,8 @@ const orderQuery = `#graphql
         countryCodeV2
         provinceCode
       }
-      shippingLines(first: 5) {
+      shippingLines(first: 50,after:$shippingAfter) {
+        pageInfo{hasNextPage endCursor}
         nodes {
           title
           carrierIdentifier
@@ -94,6 +99,7 @@ const orderQuery = `#graphql
           id
           requiresShipping
           isGiftCard
+          quantity
           currentQuantity
           customAttributes {
             key
@@ -114,7 +120,7 @@ const orderQuery = `#graphql
           }
           variant {
             id
-            deliveryProfile {
+            deliveryProfile @include(if:$profiles) {
               id
             }
             inventoryItem {
@@ -138,6 +144,7 @@ type OrderLineNode = {
   id: string
   requiresShipping: boolean
   isGiftCard: boolean
+  quantity: number
   currentQuantity: number
   customAttributes: OrderAttribute[]
   originalUnitPriceSet: MoneyBag
@@ -150,7 +157,7 @@ type OrderLineNode = {
 }
 
 type OrderData = {
-  shop: { currencyCode: string; rewardsSettings: { jsonValue: unknown } | null }
+  shop: { currencyCode: string; rewardsSettings: { updatedAt: string; jsonValue: unknown } | null }
   order: {
     createdAt: string
     cancelledAt: string | null
@@ -162,26 +169,40 @@ type OrderData = {
     customAttributes: OrderAttribute[]
     shippingAddress: { countryCodeV2: string | null; provinceCode: string | null } | null
     shippingLines: {
+      pageInfo?: Page
       nodes: { title: string; carrierIdentifier: string | null; originalPriceSet: Money }[]
     }
     lineItems: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: OrderLineNode[] }
   } | null
 }
 
+type Page = { hasNextPage: boolean; endCursor: string | null }
 /** The order with every line, read a page at a time, or null when it's gone. */
-async function readOrder(query: AdminQuery, id: string) {
+async function readOrder(query: AdminQuery, id: string, profiles = false) {
   const lines: OrderLineNode[] = []
+  const pages = new Set<string>()
   let after: string | null = null
   for (;;) {
-    const data: OrderData = await request<OrderData>(query, orderQuery, { id, after })
+    const data: OrderData = await request<OrderData>(query, orderQuery, { id, after, profiles })
     if (!data.order) {
       return null
     }
     lines.push(...data.order.lineItems.nodes)
-    if (!data.order.lineItems.pageInfo.hasNextPage) {
+    after = nextPage(data.order.lineItems.pageInfo, pages)
+    if (!after) {
+      const shippingPages = new Set<string>()
+      const shipping = data.order.shippingLines
+      let shippingAfter = nextPage(shipping.pageInfo, shippingPages)
+      while (shippingAfter) {
+        const more = await request<OrderData>(query, orderQuery, { id, shippingAfter, profiles })
+        if (!more.order) {
+          return null
+        }
+        shipping.nodes.push(...more.order.shippingLines.nodes)
+        shippingAfter = nextPage(more.order.shippingLines.pageInfo, shippingPages)
+      }
       return { shop: data.shop, order: data.order, lines }
     }
-    after = data.order.lineItems.pageInfo.endCursor
   }
 }
 
@@ -196,7 +217,7 @@ const resultLine = (line: OrderLineNode): ResultLine => {
     reward: lineReward(line),
     variantId: line.variant?.id ?? null,
     unitCost: unitCost ? Number(unitCost.amount) : null,
-    free: amount(line.totalDiscountSet) >= amount(line.originalUnitPriceSet) - 0.005
+    free: line.quantity === 1 && amount(line.totalDiscountSet) >= amount(line.originalUnitPriceSet) - 0.005
   }
 }
 
@@ -208,7 +229,7 @@ const orderAmounts = ({ order, lines }: Found, uncounted: ReadonlySet<string>): 
   const counted = (unitPrice: (line: OrderLineNode) => number) =>
     giftSubtotal(
       lines.map((line) => ({
-        reward: lineReward(line),
+        reward: null,
         giftCard: line.isGiftCard,
         counted: !uncounted.has(line.id),
         unitPrice: unitPrice(line),
@@ -270,6 +291,7 @@ async function uncountedLines(query: AdminQuery, orderId: string, counting: Gift
   const document = countedLinesQuery(counting.collectionIds.length)
   const collections = Object.fromEntries(counting.collectionIds.map((id, index) => [`c${index}`, id]))
   const uncounted: string[] = []
+  const seen = new Set<string>()
   let after: string | null = null
   do {
     const { order }: CountedLinesData = await request<CountedLinesData>(query, document, {
@@ -286,16 +308,18 @@ async function uncountedLines(query: AdminQuery, orderId: string, counting: Gift
         uncounted.push(id)
       }
     }
-    after = order.lineItems.pageInfo.hasNextPage ? order.lineItems.pageInfo.endCursor : null
+    after = nextPage(order.lineItems.pageInfo, seen)
   } while (after)
   return uncounted
 }
 
 /** A shipping profile's zones, with every rate, carrier-calculated ones too, and their price and weight conditions. */
 const zonesQuery = `#graphql
-  query RewardsResultZones($id: ID!, $after: String) {
+  query RewardsResultZones($id: ID!, $after: String,$methodsAfter:String) {
     deliveryProfile(id: $id) {
+      version
       profileLocationGroups {
+        locationGroup{id}
         locationGroupZones(first: 25, after: $after) {
           pageInfo {
             hasNextPage
@@ -314,7 +338,8 @@ const zonesQuery = `#graphql
                 }
               }
             }
-            methodDefinitions(first: 25) {
+            methodDefinitions(first: 25,after:$methodsAfter) {
+              pageInfo{hasNextPage endCursor}
               nodes {
                 id
                 name
@@ -365,7 +390,9 @@ type MethodNode = {
 
 type ZonesData = {
   deliveryProfile: {
+    version: number
     profileLocationGroups: {
+      locationGroup: { id: string }
       locationGroupZones: {
         pageInfo: { hasNextPage: boolean; endCursor: string | null }
         nodes: {
@@ -373,7 +400,7 @@ type ZonesData = {
             id: string
             countries: { code: { countryCode: string | null; restOfWorld: boolean }; provinces: { code: string }[] }[]
           }
-          methodDefinitions: { nodes: MethodNode[] }
+          methodDefinitions: { pageInfo?: Page; nodes: MethodNode[] }
         }[]
       }
     }[]
@@ -408,21 +435,53 @@ function condition({
 }
 
 /** Every zone of a shipping profile, with all its rates. */
-async function profileZones(query: AdminQuery, profileId: string) {
+async function profileZones(query: AdminQuery, profileId: string, version: number) {
   const zones: (ResultZone & { id: string })[] = []
-  let after: string | null = null
-  do {
-    const { deliveryProfile }: ZonesData = await request<ZonesData>(query, zonesQuery, { id: profileId, after })
-    after = null
-    for (const group of deliveryProfile?.profileLocationGroups ?? []) {
-      for (const { zone, methodDefinitions } of group.locationGroupZones.nodes) {
+  const page = async (after: string | null, methodsAfter: string | null = null) => {
+    const { deliveryProfile } = await request<ZonesData>(query, zonesQuery, { id: profileId, after, methodsAfter })
+    if (!deliveryProfile) {
+      throw new Error("Missing shipping profile")
+    }
+    if (deliveryProfile.version !== version) {
+      return null
+    }
+    return deliveryProfile.profileLocationGroups
+  }
+  const first = await page(null)
+  if (!first) {
+    return null
+  }
+  for (const initial of first) {
+    const select = (groups: typeof first | null) => {
+      const match = groups?.find((group) => group.locationGroup?.id === initial.locationGroup?.id)
+      if (!match) {
+        throw new Error("Missing shipping group")
+      }
+      return match.locationGroupZones
+    }
+    const seen = new Set<string>()
+    let after: string | null = null
+    do {
+      const group = select(after ? await page(after) : first)
+      for (const { zone, methodDefinitions } of group.nodes) {
+        const methods = [...methodDefinitions.nodes]
+        const cursors = new Set<string>()
+        let cursor = nextPage(methodDefinitions.pageInfo, cursors)
+        while (cursor) {
+          const more = select(await page(after, cursor)).nodes.find((row) => row.zone.id === zone.id)
+          if (!more) {
+            throw new Error("Missing shipping zone")
+          }
+          methods.push(...more.methodDefinitions.nodes)
+          cursor = nextPage(more.methodDefinitions.pageInfo, cursors)
+        }
         zones.push({
           id: zone.id,
           countries: zone.countries.map(({ code, provinces }) => ({
-            code: code.restOfWorld ? "*" : (code.countryCode ?? "*"),
+            code: shippingCountry(code),
             provinces: provinces.map((province) => province.code)
           })),
-          rates: methodDefinitions.nodes.map((node) => ({
+          rates: methods.map((node) => ({
             id: node.id,
             name: node.name,
             active: node.active,
@@ -431,11 +490,9 @@ async function profileZones(query: AdminQuery, profileId: string) {
           }))
         })
       }
-      if (group.locationGroupZones.pageInfo.hasNextPage) {
-        after = group.locationGroupZones.pageInfo.endCursor
-      }
-    }
-  } while (after)
+      after = nextPage(group.pageInfo, seen)
+    } while (after)
+  }
   return zones
 }
 
@@ -446,7 +503,12 @@ type Found = NonNullable<Awaited<ReturnType<typeof readOrder>>>
  * It reads only the shipping profiles the order's items ship from, and only when the order shipped at $0 by a rate that
  * isn't a carrier's.
  */
-async function freeShipping(query: AdminQuery, { order, lines }: Found, rateIds: readonly string[]) {
+async function freeShipping(
+  query: AdminQuery,
+  { order, lines }: Found,
+  rateIds: readonly string[],
+  versions: Record<string, number> = {}
+) {
   const shippingLines = order.shippingLines.nodes.map((line) => ({
     title: line.title,
     carrier: line.carrierIdentifier !== null,
@@ -458,14 +520,39 @@ async function freeShipping(query: AdminQuery, { order, lines }: Found, rateIds:
   const managed = new Set(rateIds)
   const profileIds = new Set<string>()
   for (const line of lines) {
+    if (line.requiresShipping && !line.variant?.deliveryProfile) {
+      return null
+    }
     if (line.requiresShipping && line.variant?.deliveryProfile) {
       profileIds.add(line.variant.deliveryProfile.id)
     }
   }
-  const profiles = await Promise.all([...profileIds].map((id) => profileZones(query, id)))
+  const profiles = []
+  for (const id of profileIds) {
+    if (!Number.isInteger(versions[id])) {
+      return null
+    }
+    const zones = await profileZones(query, id, versions[id])
+    if (!zones) {
+      return null
+    }
+    profiles.push(zones)
+  }
   const rateNames = new Set(
-    profiles.flat().flatMap((zone) => zone.rates.flatMap((rate) => (managed.has(rate.id) ? [rate.name] : [])))
+    profiles
+      .flat()
+      .flatMap((zone) =>
+        zone.rates.flatMap((rate) => (managed.has(rate.id) && rate.active && rate.price === 0 ? [rate.name] : []))
+      )
   )
+  // An order only exposes titles. Do not attribute an ambiguous free option.
+  for (const zone of profiles.flat()) {
+    for (const rate of zone.rates) {
+      if (!managed.has(rate.id) || !rate.active || rate.price !== 0) {
+        rateNames.delete(rate.name)
+      }
+    }
+  }
   if (!gotFreeShipping(shippingLines, rateNames)) {
     return null
   }
@@ -474,6 +561,19 @@ async function freeShipping(query: AdminQuery, { order, lines }: Found, rateIds:
     ? { country: address.countryCodeV2, province: address.provinceCode }
     : null
   const zones = destination ? profiles.flatMap((zones) => destinationZone(zones, destination, managed) ?? []) : []
+  if (
+    !zones.length ||
+    zones.length !== profiles.length ||
+    shippingLines.length !== 1 ||
+    zones.some(
+      (zone) =>
+        zone.rates.filter(
+          (rate) => managed.has(rate.id) && rate.active && rate.name === shippingLines[0].title && rate.price === 0
+        ).length !== 1
+    )
+  ) {
+    return null
+  }
   const cost = freeShippingCost(zones, managed, {
     subtotal: amount(order.subtotalPriceSet),
     weight: Number(order.totalWeight ?? 0)
@@ -487,20 +587,65 @@ const costColumns = (cost: RewardCost) =>
 /**
  * Records the rewards a new order got: free shipping, when it shipped by a free rate Rewards manages, and each tier's
  * gift. Each reward's cost and the amount it needed are worked out now, as the store has them. An order with none, or
- * a cancelled one, isn't kept. Recording the same order again replaces what was kept, so an event the queue delivers
- * twice records it once.
+ * a cancelled one, isn't kept. A duplicate event refreshes sales without repricing the original reward.
  */
-export async function recordRewardOrder(env: Env, shop: string, query: AdminQuery, orderId: string) {
-  const found = await readOrder(query, orderId)
+export async function recordRewardOrder(
+  env: Env,
+  shop: string,
+  query: AdminQuery,
+  orderId: string,
+  unavailable: ReadonlySet<string>
+) {
+  // A retried create event must not reprice a recorded gift or replace its exclusions after staff edit a tier.
+  const [recorded] = await database(env)
+    .select({ id: rewardOrders.orderId })
+    .from(rewardOrders)
+    .where(and(eq(rewardOrders.shop, shop), eq(rewardOrders.orderId, orderId)))
+    .limit(1)
+  if (recorded) {
+    return recordRefund(env, shop, query, orderId)
+  }
+  let profiles = (await shippingModel(query)) === "profiles"
+  const found = await readOrder(query, orderId, profiles).catch((error: unknown) => {
+    if (!profiles) {
+      throw error
+    }
+    profiles = false
+    return readOrder(query, orderId)
+  })
   if (!found || found.order.cancelledAt) {
     await forgetRewardOrders(env, shop, [orderId])
     return
   }
   const { shop: store, order, lines } = found
+  if (!settingsAtOrder(store.rewardsSettings, order.createdAt)) {
+    if (
+      lines.some(
+        (line) => resultLine(line).free && /^[A-Za-z0-9_-]{1,80}:[A-Za-z0-9_-]{1,80}$/.test(lineReward(line) ?? "")
+      )
+    ) {
+      await flagGiftReview(query, orderId)
+    }
+    return
+  }
   const settings = parseRewardsSettings(store.rewardsSettings?.jsonValue)
   const currencies = { store: store.currencyCode, order: order.presentmentCurrencyCode }
-  const gifts = orderGiftRewards(settings.gifts, currencies, order.customAttributes, lines.map(resultLine))
-  const shipping = await freeShipping(query, found, settings.freeShipping.rateIds)
+  const reserved = (settings.gifts.on ? settings.gifts.tiers : []).map((tier) => ({
+    ...tier,
+    gifts: tier.gifts.filter((gift) => gift.on && (gift.type !== "custom" || !unavailable.has(gift.id)))
+  }))
+  const gifts = orderGiftRewards(
+    { ...settings.gifts, tiers: reserved },
+    currencies,
+    order.customAttributes,
+    lines.map(resultLine)
+  )
+  const shipping =
+    profiles && settings.freeShipping.on && (await shippingModel(query)) === "profiles"
+      ? await freeShipping(query, found, settings.freeShipping.rateIds, settings.freeShipping.profileVersions).catch(
+          () => null
+        )
+      : null
   const rewards = [
     ...(shipping
       ? [
@@ -534,7 +679,23 @@ export async function recordRewardOrder(env: Env, shop: string, query: AdminQuer
     await db.batch(forget)
     return
   }
-  const uncounted = await uncountedLines(query, orderId, settings.gifts.counting)
+  const excluded = await uncountedLines(query, orderId, settings.gifts.counting)
+  for (const tier of reserved) {
+    const item = lines.find(
+      (line) =>
+        resultLine(line).free &&
+        tier.gifts.some(
+          (gift) =>
+            gift.type === "product" &&
+            gift.variantId === line.variant?.id &&
+            lineReward(line) === `${tier.id}:${gift.id}`
+        )
+    )
+    if (item) {
+      excluded.push(item.id)
+    }
+  }
+  const uncounted = [...new Set(excluded)]
   // D1 binds at most 100 values to a query, so the lines go in a few at a time.
   const uncountedRows = chunks(
     uncounted.map((lineId) => ({ shop, orderId, lineId })),
@@ -600,7 +761,7 @@ export async function recordRefund(env: Env, shop: string, query: AdminQuery, or
     .where(and(eq(uncountedOrderLines.shop, shop), eq(uncountedOrderLines.orderId, orderId)))
   const amounts = orderAmounts(found, new Set(uncounted.map(({ lineId }) => lineId)))
   await db.update(rewardOrders).set(amounts).where(order)
-  if (belowTier(amounts, rewards)) {
+  if (amounts.refunded && belowTier(amounts, rewards)) {
     const { tagsAdd } = await request<TagData>(query, tagMutation, { id: orderId, tags: [belowTierTag] })
     assertNoUserErrors(tagsAdd.userErrors)
   }

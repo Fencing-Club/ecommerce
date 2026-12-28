@@ -7,7 +7,8 @@ import {
   nextCheckAt,
   ownSitemaps,
   readSitemap,
-  templatePages
+  templatePages,
+  sitemapDocument
 } from "../shared/checkPlan"
 
 describe("reading a sitemap", () => {
@@ -56,6 +57,27 @@ describe("choosing pages to check", () => {
   it("then takes the pages read longest ago, up to the limit", () => {
     expect(choosePages(pages).map(({ id }) => id)).toEqual([1, 4, 5, 6, 7, 3, 2])
     expect(choosePages(pages, 6).map(({ id }) => id)).toEqual([1, 4, 5, 6, 7, 3])
+  })
+
+  it("rotates home and 499 products exactly once across two checks", () => {
+    const all = Array.from({ length: 500 }, (_, id) => page(id, id === 0 ? "home" : "product", null))
+    const first = choosePages(all)
+    for (const item of first) {
+      item.lastCheckedAt = 100
+    }
+    const second = choosePages(all)
+    expect(new Set([...first, ...second].map((item) => item.id)).size).toBe(500)
+    expect(second.some((item) => item.kind === "home")).toBe(false)
+    expect(templatePages([...all, { ...page(501, "product", null), template: "product.custom" }])).toHaveLength(3)
+  })
+  it("rejects truncated maps and leaves translated folders and URL parameters out of the page inventory", () => {
+    const host = "https://shop.example"
+    const xml =
+      "<urlset><url><loc>/fr/products/test</loc></url><url><loc>/products/test?key=hidden</loc></url></urlset>"
+    expect(sitemapDocument(xml, host)).toMatchObject({ pages: [{ path: "/products/test" }], skipped: 1 })
+    expect(sitemapDocument(xml.slice(0, -5), host)).toBeNull()
+    expect(sitemapDocument("<urlset><url></urlset>", host)).toBeNull()
+    expect(sitemapDocument("<urlset><url><loc>https://other.shop/products/test</loc></url></urlset>", host)).toBeNull()
   })
 
   it("says how many days it takes to read every page", () => {

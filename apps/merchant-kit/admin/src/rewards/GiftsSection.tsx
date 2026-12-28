@@ -1,6 +1,8 @@
+import { useRef, useState } from "preact/hooks"
 import { numericId } from "../../../shared/adminApi"
 import type { Gift, RewardDates } from "../../../shared/rewards"
-import type { GiftProduct } from "../../../shared/rewardsAdmin"
+import type { GiftProduct } from "../../../shared/rewardsCatalog"
+import { useMediaQuery } from "../useMediaQuery"
 import type { Format } from "./format"
 import { GiftThumbnail, ScheduleBadge, ScheduleNote, SectionHeader } from "./parts"
 import {
@@ -11,14 +13,14 @@ import {
   type GiftsField,
   giftName,
   giftState,
+  hiddenTierReasons,
   newTier,
-  offeredList,
   parseAmount,
   rewardDates,
   scheduleState,
   type TierField
 } from "./rewardsForm"
-import { CountingFields, CustomersFields, DatesFields } from "./RuleFields"
+import { CountingFields, CustomersFields, DatesFields, TagPicker } from "./RuleFields"
 
 const badgeTones: Record<NonNullable<GiftState>, "neutral" | "warning" | "critical"> = {
   off: "neutral",
@@ -86,7 +88,7 @@ function GiftRow({
   products: ReadonlyMap<string, GiftProduct>
   stock: Record<string, number>
   format: Format
-  onEdit: () => void
+  onEdit: (opener: string) => void
   onToggle: () => void
   onRemove: () => void
 }) {
@@ -98,25 +100,32 @@ function GiftRow({
   const menuId = `gift-${gift.id}-menu`
   return (
     <s-box padding="small-200">
-      <s-grid gridTemplateColumns="auto 1fr auto" gap="base" alignItems="start">
+      <s-grid gridTemplateColumns="auto minmax(0,1fr) auto" gap="small-100" alignItems="center">
         <GiftThumbnail src={gift.type === "custom" ? gift.image : (product?.image ?? null)} />
-        <s-stack gap="small-100">
+        <div className="rw-gift-details">
           <s-stack direction="inline" gap="small-200" alignItems="center">
-            <s-text type="strong">{name}</s-text>
+            <s-link
+              id={`gift-${gift.id}-edit`}
+              onClick={() => onEdit(`gift-${gift.id}-edit`)}
+              accessibilityLabel={t("rewards.home.edit", { name })}
+            >
+              {name}
+            </s-link>
             {state && <s-badge tone={badgeTones[state]}>{t(`rewards.gifts.badge.${state}`)}</s-badge>}
           </s-stack>
-          {gift.description && <s-text>{gift.description}</s-text>}
-          <s-text color="subdued">{state === "deleted" ? t("rewards.gifts.deletedHelp") : meta.join(", ")}</s-text>
-        </s-stack>
-        <s-button
+          <span className="rw-sub">{state === "deleted" ? t("rewards.gifts.deletedHelp") : meta.join(", ")}</span>
+        </div>
+        <s-clickable
           id={ids.giftActions(gift.id)}
-          variant="tertiary"
-          icon="menu-horizontal"
+          padding="small-200"
+          borderRadius="base"
           accessibilityLabel={t("rewards.gifts.actions", { name })}
           commandFor={menuId}
-        />
+        >
+          <s-icon type="menu-horizontal" />
+        </s-clickable>
         <s-menu id={menuId} accessibilityLabel={t("rewards.gifts.actions", { name })}>
-          <s-button onClick={onEdit}>{t("rewards.gifts.edit")}</s-button>
+          <s-button onClick={() => onEdit(ids.giftActions(gift.id))}>{t("rewards.gifts.edit")}</s-button>
           {product && (
             <s-button href={`shopify://admin/products/${numericId(product.productId)}`}>
               {t("rewards.gifts.openProduct")}
@@ -167,6 +176,7 @@ function datesText({ startsAt, endsAt }: RewardDates, format: Format) {
 
 function TierCard({
   tier,
+  hover,
   products,
   stock,
   giftDates,
@@ -181,6 +191,7 @@ function TierCard({
   onRemoveGift
 }: {
   tier: TierField
+  hover: boolean
   products: ReadonlyMap<string, GiftProduct>
   stock: Record<string, number>
   /** The dates for all gifts, which a tier's own dates must overlap for shoppers to see it. */
@@ -193,12 +204,13 @@ function TierCard({
   /** Opens the tier's dates and customers, from the button with this ID. */
   onEditRules: (from: string) => void
   onAddGift: () => void
-  onEditGift: (gift: Gift) => void
+  onEditGift: (gift: Gift, opener: string) => void
   onRemoveGift: (gift: Gift) => void
 }) {
   const { t } = format
   const name = tierName(tier, format)
-  const noneOffered = tier.gifts.length > 0 && offeredList(tier, products, stock) === null
+  const hiddenReasons = hiddenTierReasons(tier, products, stock)
+  const warningId = `tier-${tier.id}-hidden`
   const giftsError = errors[`tier.${tier.id}.gifts`]
   const rulesError = errors[`tier.${tier.id}.rules`]
   const dates = rewardDates(tier.dates, timeZone)
@@ -214,41 +226,74 @@ function TierCard({
       style={{ border: 0, margin: 0, padding: 0, minInlineSize: 0 }}
     >
       <s-box border="base" borderRadius="base">
-        <s-box padding="small-200" background="subdued" borderRadius="base base none none">
+        <s-box padding="small-400 small-200" background="subdued" borderRadius="base base none none">
           <s-stack gap="small-200">
-            <s-grid gridTemplateColumns="auto auto 1fr auto" gap="base" alignItems="center">
-              <s-text>{t("rewards.gifts.cartReaches")}</s-text>
-              <s-money-field
-                id={ids.tierMinimum(tier.id)}
-                label={t("rewards.gifts.cartReaches")}
-                labelAccessibilityVisibility="exclusive"
-                min={0}
-                value={tier.minimum}
-                error={errors[`tier.${tier.id}.minimum`]}
-                onInput={(event) => onChange({ ...tier, minimum: event.currentTarget.value })}
-              />
-              <span>
-                <ScheduleBadge schedule={schedule} format={format} />
+            <div className="rw-tier-top" data-invalid={errors[`tier.${tier.id}.minimum`] ? "" : undefined}>
+              <span className="rw-tier-label">
+                <s-text>{t("rewards.gifts.cartReaches")}</s-text>
               </span>
-              <s-button
-                id={ids.tierActions(tier.id)}
-                variant="tertiary"
-                icon="menu-horizontal"
-                accessibilityLabel={t("rewards.gifts.actions", { name })}
-                commandFor={menuId}
-              />
+              <div className="rw-tier-amount">
+                <s-money-field
+                  currencyCode={format.currency}
+                  id={ids.tierMinimum(tier.id)}
+                  label={t("rewards.gifts.cartReaches")}
+                  labelAccessibilityVisibility="exclusive"
+                  min={0}
+                  value={tier.minimum}
+                  error={errors[`tier.${tier.id}.minimum`]}
+                  onInput={(event) => onChange({ ...tier, minimum: event.currentTarget.value })}
+                />
+              </div>
+              <div className="rw-tier-tools">
+                {hiddenReasons && (
+                  <s-clickable
+                    padding="small-200"
+                    borderRadius="base"
+                    accessibilityLabel={t("rewards.gifts.whyHidden", { tier: name })}
+                    interestFor={hover ? warningId : undefined}
+                    commandFor={warningId}
+                    command="--show"
+                  >
+                    <s-icon type="alert-triangle" tone="warning" />
+                  </s-clickable>
+                )}
+                <s-clickable
+                  id={ids.tierActions(tier.id)}
+                  padding="small-200"
+                  borderRadius="base"
+                  accessibilityLabel={t("rewards.gifts.actions", { name })}
+                  commandFor={menuId}
+                >
+                  <s-icon type="menu-horizontal" />
+                </s-clickable>
+              </div>
               <s-menu id={menuId} accessibilityLabel={t("rewards.gifts.actions", { name })}>
-                <s-button icon="calendar-time" onClick={() => onEditRules(ids.tierActions(tier.id))}>
-                  {t("rewards.tierRules.set")}
-                </s-button>
-                <s-button icon="delete" tone="critical" onClick={onRemove}>
+                <s-button onClick={() => onEditRules(ids.tierActions(tier.id))}>{t("rewards.tierRules.set")}</s-button>
+                <s-button tone="critical" onClick={onRemove}>
                   {t("rewards.gifts.removeTier")}
                 </s-button>
               </s-menu>
-            </s-grid>
-            {(ruleLine || rulesError) && (
+            </div>
+            {hiddenReasons && (
+              <s-popover id={warningId}>
+                <s-box padding="base" maxInlineSize="280px">
+                  <s-stack gap="small-200">
+                    <s-text type="strong">{t("rewards.gifts.hidden")}</s-text>
+                    {Array.from(hiddenReasons, ([reason, count]) => (
+                      <s-text key={reason}>
+                        {tier.gifts.length === 1
+                          ? t(`rewards.gifts.singleReason.${reason}`)
+                          : t(`rewards.gifts.reason.${reason}`, { count })}
+                      </s-text>
+                    ))}
+                  </s-stack>
+                </s-box>
+              </s-popover>
+            )}
+            {(ruleLine || rulesError || schedule) && (
               <s-stack direction="inline" gap="small-200" alignItems="center">
-                <s-icon type="calendar-time" tone="neutral" />
+                <ScheduleBadge schedule={schedule} format={format} />
+                <s-icon type="calendar-time" />
                 {ruleLine && <s-text color="subdued">{ruleLine}</s-text>}
                 <s-link
                   id={ids.tierRules(tier.id)}
@@ -261,7 +306,6 @@ function TierCard({
             )}
             {rulesError && <s-text tone="critical">{rulesError}</s-text>}
             {outsideGiftDates && <s-text tone="caution">{t("rewards.tierRules.outsideGiftDates")}</s-text>}
-            {noneOffered && <s-text tone="caution">{t("rewards.gifts.noneOffered")}</s-text>}
           </s-stack>
         </s-box>
         {tier.gifts.map((gift) => (
@@ -272,7 +316,7 @@ function TierCard({
               products={products}
               stock={stock}
               format={format}
-              onEdit={() => onEditGift(gift)}
+              onEdit={(from) => onEditGift(gift, from)}
               onToggle={() =>
                 onChange({
                   ...tier,
@@ -284,23 +328,32 @@ function TierCard({
           </s-box>
         ))}
         <s-divider />
-        <s-box padding="small-200">
-          <s-stack gap="small-100">
+        <s-box padding="small-400 small-200">
+          <div className="rw-tier-actions">
             <s-button
               id={ids.addGift(tier.id)}
-              variant="tertiary"
               icon="plus"
+              variant="tertiary"
               accessibilityLabel={t("rewards.gifts.addGiftTo", { tier: name })}
               onClick={onAddGift}
             >
               {t("rewards.gifts.addGift")}
             </s-button>
-            {giftsError && (
-              <s-text id={`tier-${tier.id}-error`} tone="critical">
-                {giftsError}
-              </s-text>
+            {!ruleLine && !rulesError && (
+              <s-link
+                id={ids.tierRules(tier.id)}
+                accessibilityLabel={t("rewards.tierRules.editLabel", { tier: name })}
+                onClick={() => onEditRules(ids.tierRules(tier.id))}
+              >
+                {t("rewards.tierRules.set")}
+              </s-link>
             )}
-          </s-stack>
+          </div>
+          {giftsError && (
+            <s-text id={`tier-${tier.id}-error`} tone="critical">
+              {giftsError}
+            </s-text>
+          )}
         </s-box>
       </s-box>
     </fieldset>
@@ -314,10 +367,10 @@ function TierCard({
  */
 export function GiftsSection({
   field,
+  savedTags,
   onChange,
   products,
   errors,
-  storeTags,
   timeZone,
   format,
   onAddGift,
@@ -327,14 +380,14 @@ export function GiftsSection({
   focus
 }: {
   field: GiftsField
+  savedTags: readonly string[]
   onChange: (field: GiftsField) => void
   products: ReadonlyMap<string, GiftProduct>
   errors: Record<string, string | undefined>
-  storeTags: readonly string[]
   timeZone: string
   format: Format
   onAddGift: (tierId: string) => void
-  onEditGift: (tierId: string, giftId: string) => void
+  onEditGift: (tierId: string, giftId: string, opener: string) => void
   /** Opens a tier's dates and customers, from the button with the ID `from`. */
   onEditTierRules: (tierId: string, from: string) => void
   onBrowseCollections: (chosen: readonly string[], most: number) => Promise<CountingField["collections"] | null>
@@ -342,6 +395,14 @@ export function GiftsSection({
   focus: (id: string) => void
 }) {
   const { t } = format
+  const confirmation = useRef<HTMLElementTagNameMap["s-modal"]>(null)
+  // On touch screens the simulated hover can close the popover immediately after a tap.
+  const hover = useMediaQuery("(hover: hover)")
+  const [removal, setRemoval] = useState<{ tier: TierField; gift?: Gift }>()
+  const confirm = (tier: TierField, gift?: Gift) => {
+    setRemoval({ tier, gift })
+    confirmation.current?.showOverlay()
+  }
   const giftDates = rewardDates(field.dates, timeZone)
   const schedule = field.on ? scheduleState(giftDates) : null
   const addTier = () => {
@@ -371,34 +432,72 @@ export function GiftsSection({
     </s-button>
   )
   return (
-    <s-section>
-      <s-stack gap="base">
-        <SectionHeader
-          heading={t("rewards.gifts.heading")}
-          schedule={schedule}
-          format={format}
-          action={field.on && field.tiers.length > 0 ? addTierButton : undefined}
-        />
-        <s-checkbox
-          id="gifts-on"
-          label={t("rewards.gifts.offer")}
-          details={t("rewards.gifts.offerHelp")}
-          checked={field.on}
-          onChange={(event) => onChange({ ...field, on: event.currentTarget.checked })}
-        />
-        {!field.on && field.tiers.length > 0 && (
-          <s-text color="subdued">{t("rewards.gifts.offStays", { count: field.tiers.length })}</s-text>
-        )}
-        {field.on && (
-          <>
-            {schedule && (
-              <ScheduleNote schedule={schedule} dates={rewardDates(field.dates, timeZone)} format={format} />
-            )}
+    <div className="rw-layout">
+      <s-section>
+        <s-stack gap="base">
+          <SectionHeader
+            heading={t("rewards.gifts.heading")}
+            schedule={schedule}
+            format={format}
+            action={field.on && field.tiers.length > 0 ? addTierButton : undefined}
+          />
+          <s-checkbox
+            id="gifts-on"
+            label={t("rewards.gifts.offer")}
+            details={t("rewards.gifts.offerHelp")}
+            checked={field.on}
+            onChange={(event) => onChange({ ...field, on: event.currentTarget.checked })}
+          />
+          {!field.on && field.tiers.length > 0 && (
+            <s-text color="subdued">{t("rewards.gifts.offStays", { count: field.tiers.length })}</s-text>
+          )}
+          {(field.on || field.tiers.length > 0) && (
+            <>
+              {schedule && (
+                <ScheduleNote schedule={schedule} dates={rewardDates(field.dates, timeZone)} format={format} />
+              )}
+              {!canAddTier(field.tiers) && <s-text color="subdued">{t("rewards.home.tierLimit")}</s-text>}
+              {field.tiers.length === 0 ? (
+                <s-box border="base" borderRadius="base" padding="base">
+                  <s-stack gap="small-200" alignItems="center">
+                    <s-text>{t("rewards.gifts.noTiers")}</s-text>
+                    {addTierButton}
+                    {errors["gifts.tiers"] && <s-text tone="critical">{errors["gifts.tiers"]}</s-text>}
+                  </s-stack>
+                </s-box>
+              ) : (
+                field.tiers.map((tier) => (
+                  <TierCard
+                    key={tier.id}
+                    tier={tier}
+                    hover={hover}
+                    products={products}
+                    stock={field.stock}
+                    giftDates={giftDates}
+                    errors={errors}
+                    timeZone={timeZone}
+                    format={format}
+                    onChange={updateTier}
+                    onRemove={() => confirm(tier)}
+                    onEditRules={(from) => onEditTierRules(tier.id, from)}
+                    onAddGift={() => onAddGift(tier.id)}
+                    onEditGift={(gift, from) => onEditGift(tier.id, gift.id, from)}
+                    onRemoveGift={(gift) => confirm(tier, gift)}
+                  />
+                ))
+              )}
+            </>
+          )}
+        </s-stack>
+      </s-section>
+      {field.on && (
+        <s-section>
+          <s-stack gap="base">
+            <s-heading>{t("rewards.home.rules")}</s-heading>
             <CustomersFields
               id="gifts"
               value={field.customers}
               onChange={(customers) => onChange({ ...field, customers })}
-              storeTags={storeTags}
               tagsError={errors["gifts.tags"]}
               format={format}
             />
@@ -418,47 +517,68 @@ export function GiftsSection({
             />
             <s-checkbox
               label={t("rewards.gifts.oncePerCustomer")}
-              details={t("rewards.gifts.oncePerCustomerHelp")}
               checked={field.oncePerCustomer}
-              onChange={(event) => onChange({ ...field, oncePerCustomer: event.currentTarget.checked })}
+              onChange={(event) =>
+                onChange({ ...field, oncePerCustomer: event.currentTarget.checked, pendingExclusionTag: undefined })
+              }
             />
+            {field.oncePerCustomer && (
+              <TagPicker
+                id="gifts-exclusion-tags"
+                details={t("rewards.gifts.oncePerCustomerHelp")}
+                tags={field.exclusionTags}
+                savedTags={savedTags}
+                draft={field.pendingExclusionTag}
+                onChange={(exclusionTags, pendingExclusionTag) =>
+                  onChange({ ...field, exclusionTags, pendingExclusionTag })
+                }
+                error={errors["gifts.exclusionTags"]}
+                format={format}
+              />
+            )}
             <s-checkbox
               label={t("rewards.gifts.addToOrders")}
               details={t("rewards.gifts.addToOrdersHelp")}
               checked={field.addCustomGiftsToOrders}
               onChange={(event) => onChange({ ...field, addCustomGiftsToOrders: event.currentTarget.checked })}
             />
-            {field.tiers.length === 0 ? (
-              <s-box border="base" borderRadius="base" padding="base">
-                <s-stack gap="small-200" alignItems="center">
-                  <s-text>{t("rewards.gifts.noTiers")}</s-text>
-                  {addTierButton}
-                  {errors["gifts.tiers"] && <s-text tone="critical">{errors["gifts.tiers"]}</s-text>}
-                </s-stack>
-              </s-box>
-            ) : (
-              field.tiers.map((tier) => (
-                <TierCard
-                  key={tier.id}
-                  tier={tier}
-                  products={products}
-                  stock={field.stock}
-                  giftDates={giftDates}
-                  errors={errors}
-                  timeZone={timeZone}
-                  format={format}
-                  onChange={updateTier}
-                  onRemove={() => removeTier(tier)}
-                  onEditRules={(from) => onEditTierRules(tier.id, from)}
-                  onAddGift={() => onAddGift(tier.id)}
-                  onEditGift={(gift) => onEditGift(tier.id, gift.id)}
-                  onRemoveGift={(gift) => removeGift(tier, gift)}
-                />
-              ))
-            )}
-          </>
-        )}
-      </s-stack>
-    </s-section>
+          </s-stack>
+        </s-section>
+      )}
+      <s-modal
+        ref={confirmation}
+        heading={
+          removal
+            ? t("rewards.home.remove", {
+                name: removal.gift ? giftName(removal.gift, products) : tierName(removal.tier, format)
+              })
+            : t("rewards.gifts.removeTier")
+        }
+        onHide={() => setRemoval(undefined)}
+      >
+        <s-paragraph>{t(removal?.gift ? "rewards.home.removeGiftHint" : "rewards.home.removeTierHint")}</s-paragraph>
+        <s-button slot="secondary-actions" onClick={() => confirmation.current?.hideOverlay()}>
+          {t("rewards.dialog.cancel")}
+        </s-button>
+        <s-button
+          slot="primary-action"
+          variant="primary"
+          tone="critical"
+          onClick={() => {
+            if (!removal) {
+              return
+            }
+            confirmation.current?.hideOverlay()
+            if (removal.gift) {
+              removeGift(removal.tier, removal.gift)
+            } else {
+              removeTier(removal.tier)
+            }
+          }}
+        >
+          {t(removal?.gift ? "rewards.gifts.remove" : "rewards.gifts.removeTier")}
+        </s-button>
+      </s-modal>
+    </div>
   )
 }

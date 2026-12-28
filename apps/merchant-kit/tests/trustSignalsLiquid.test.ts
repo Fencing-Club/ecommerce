@@ -21,7 +21,7 @@ const read = (path: string) => readFileSync(resolve(extension, path), "utf8")
 const storefrontText: unknown = JSON.parse(read("locales/en.default.json"))
 
 const engine = new Liquid({ root: resolve(extension, "snippets"), extname: ".liquid" })
-shopifyParsing(engine)
+shopifyParsing(engine, { appComments: true })
 engine.registerTag("schema", {
   parse(_token: TagToken, remainTokens: TopLevelToken[]) {
     const stream = this.liquid.parser.parseStream(remainTokens)
@@ -37,6 +37,8 @@ engine.registerFilter("money_without_trailing_zeros", (cents: number) =>
   cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`
 )
 engine.registerFilter("payment_type_svg_tag", (type: string) => `<svg role="img" aria-label="${type}"></svg>`)
+engine.registerFilter("format_address", () => "<p>Example Street<br>Example City</p>")
+engine.registerFilter("image_url", (image: string) => image)
 
 /** A block's settings as its schema's defaults set them. */
 function defaults(source: string): Record<string, unknown> {
@@ -46,15 +48,25 @@ function defaults(source: string): Record<string, unknown> {
 }
 
 const rewards = {
-  freeShipping: { startsAt: null, endsAt: null, customers: null, minimums: [{ minimum: 375, countries: ["US"] }] }
+  freeShipping: {
+    validUntil: 4102444800,
+    startsAt: null,
+    endsAt: null,
+    customers: null,
+    minimums: [{ minimum: 375, countries: ["US"] }]
+  }
 }
 const facts = { version: 1, returns: { window: "days", days: 30, countries: ["US", "CA"] } }
 
 type Store = {
   signals: TrustSignal[]
+  product?: unknown
   country?: string
+  marketId?: number
   locale?: string
   currency?: string
+  shipping?: unknown
+  program?: unknown
   template?: string
   designMode?: boolean
 }
@@ -63,6 +75,7 @@ async function renderBlock(name: string, store: Store, settings: Record<string, 
   const source = read(`blocks/${name}.liquid`)
   // Shopify's objects are global, so snippets see them as on the store; a block's own `block` isn't.
   const globals = {
+    product: store.product,
     shop: {
       currency: "USD",
       email: "help@fencing.club",
@@ -71,14 +84,14 @@ async function renderBlock(name: string, store: Store, settings: Record<string, 
       metafields: {
         $app: {
           trust_signals: { value: toStoredTrustSignals(store.signals) },
-          "storefront-rewards": { value: rewards },
-          store_facts: { value: facts }
+          "storefront-rewards": { value: store.program ?? rewards },
+          store_facts: { value: { ...facts, shipping: store.shipping } }
         }
       }
     },
     cart: { currency: { iso_code: store.currency ?? "USD" } },
     customer: null,
-    localization: { country: { iso_code: store.country ?? "US" } },
+    localization: { country: { iso_code: store.country ?? "US" }, market: { id: store.marketId } },
     request: { locale: { iso_code: store.locale ?? "en" }, design_mode: store.designMode ?? false },
     routes: { root_url: store.locale && store.locale !== "en" ? `/${store.locale}` : "/" },
     template: { name: store.template ?? "product" }
@@ -198,6 +211,29 @@ describe("Trust signals block", () => {
     )
   })
 
+  it.each([
+    { marketId: 12, currency: "USD", validUntil: 4102444800, visible: true },
+    { marketId: 13, currency: "USD", validUntil: 4102444800, visible: false },
+    { marketId: 12, currency: "CAD", validUntil: 4102444800, visible: false },
+    { marketId: 12, currency: "USD", validUntil: 1, visible: false }
+  ])(
+    "checks the market, currency and expiry for $marketId $currency $validUntil",
+    async ({ marketId, currency, validUntil, visible }) => {
+      const program = { freeShipping: { validUntil, minimums: [], markets: { "12": 20 } } }
+      const container = await renderBlock(
+        "trust-signals",
+        {
+          signals: [signal({ text: "Free shipping from {free_shipping_minimum}", detail: "", link: "" })],
+          program,
+          marketId,
+          currency
+        },
+        { payment_icons: false }
+      )
+      expect(shownText(container)).toEqual(visible ? ["Free shipping from $20"] : [])
+    }
+  )
+
   it("hides the free shipping minimum from a shopper paying in another currency", async () => {
     const container = await renderBlock("trust-signals", { signals: list, currency: "CAD" })
     expect(shownText(container)).not.toContain("Free US shipping over $375Orders ship in 1 business day")
@@ -213,4 +249,212 @@ describe("Trust signals block", () => {
     const editor = await renderBlock("trust-signals", { signals: [], designMode: true }, { payment_icons: false })
     expect(editor.textContent).toContain("No trust signals show here.")
   })
+})
+describe("Merchant-defined bindings", () => {
+  it("uses the pickup variant's photo and name with one directions link and notification instructions", async () => {
+    const row = signal({
+      kind: "pickup",
+      pickupDetails: true,
+      places: ["product"],
+      text: "Pick up in {{ mk.pickup_name }}",
+      detail: "{{ mk.pickup_time }}",
+      link: ""
+    })
+    const variant = {
+      title: "Small & blue",
+      featured_image: "/small.jpg",
+      available: true,
+      requires_shipping: true,
+      store_availabilities: [
+        {
+          available: true,
+          pick_up_enabled: true,
+          pick_up_time: "Ready in an hour",
+          location: { id: 3, name: "Central", address: { city: "Example City" } }
+        }
+      ]
+    }
+    const render = async (selected: unknown, only = false) =>
+      renderBlock("trust-signals", {
+        signals: [row],
+        product: {
+          title: "Shirt",
+          featured_image: "/default.jpg",
+          selected_or_first_available_variant: selected,
+          has_only_default_variant: only
+        }
+      })
+    const root = await render(variant)
+    expect(root.querySelector(".mk-trust__photo")?.getAttribute("src")).toBe("/small.jpg")
+    expect(root.querySelector(".mk-trust__variant")?.textContent).toBe(variant.title)
+    expect(root.querySelector(".mk-trust__store-name")?.textContent).toBe("Central")
+    expect(root.querySelector(".mk-trust__instructions")?.textContent).toContain("pickup notification")
+    expect(root.querySelectorAll(".mk-trust__directions svg")).toHaveLength(1)
+    const simple = await render({ ...variant, featured_image: null }, true)
+    expect(simple.querySelector(".mk-trust__photo")?.getAttribute("src")).toBe("/default.jpg")
+    expect(simple.querySelector(".mk-trust__variant")).toBeNull()
+    const sold = await render({ ...variant, available: false })
+    expect(sold.querySelector(".mk-trust__pickup")).toBeNull()
+  })
+
+  it("escapes a product and its field exactly once and keeps the ID hook", async () => {
+    const product = {
+      title: "A <strong>title</strong>",
+      metafields: { custom: { material: { type: "single_line_text_field", value: "Cotton & linen" } } }
+    }
+    const row = signal({
+      text: "{{ product.title }}",
+      detail: "Made of {{ product.metafields.custom.material.value }}",
+      kind: "guarantee",
+      places: ["product"]
+    })
+    const rendered = await renderBlock("trust-signals", { signals: [row], product })
+    const item = rendered.querySelector(".mk-trust__item--guarantee")
+    expect(item?.getAttribute("data-signal-id")).toBe(row.id)
+    expect(item?.querySelector("strong")).toBeNull()
+    expect(item?.textContent).toContain("Cotton & linen")
+    expect(item?.querySelector(".mk-trust__link")?.textContent).toBe(product.title)
+    const empty = await renderBlock("trust-signals", { signals: [row], product: { title: "Plain" } })
+    expect(empty.querySelector(".mk-trust__item")).toBeNull()
+    const partial = await renderBlock("trust-signals", {
+      signals: [{ ...row, hideMissingDetail: true }],
+      product: { title: "Plain" }
+    })
+    expect(partial.querySelector(".mk-trust__item")?.textContent?.trim()).toBe("Plain")
+  })
+  it("uses a location only for the selected variant and confirmed location ID", async () => {
+    const row = signal({
+      text: "Ships from {{ mk.origin }}",
+      detail: "",
+      kind: "ship-from",
+      places: ["product"],
+      origins: [{ location: "9", variants: ["8"], display: "region" }]
+    })
+    const item = {
+      id: 8,
+      available: true,
+      requires_shipping: true,
+      store_availabilities: [
+        { available: true, location: { id: 9, name: "Main", address: { city: "Oakland", province_code: "CA" } } }
+      ]
+    }
+    for (const variant of [
+      item,
+      { ...item, id: 6 },
+      { ...item, available: false },
+      { ...item, store_availabilities: [] }
+    ]) {
+      const root = await renderBlock("trust-signals", {
+        signals: [row],
+        product: { selected_or_first_available_variant: variant }
+      })
+      expect(root.querySelector(".mk-trust__item")?.textContent?.trim()).toBe(
+        variant === item ? "Ships from Oakland, CA" : undefined
+      )
+    }
+  })
+})
+it("keeps unknown page types empty by default and respects explicit placement", async () => {
+  const store = { template: "search", signals: [signal({ places: ["home"] })] }
+  expect((await renderBlock("trust-signals", store)).querySelector("ul")).toBeNull()
+  expect((await renderBlock("trust-signals", store, { place: "home" })).querySelector(".mk-trust__item")).toBeTruthy()
+})
+it("keeps a warehouse dispatch estimate independent of pickup inventory", async () => {
+  const shipping = {
+    days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    fulfillmentDays: 0,
+    cutoff: "23:59",
+    zones: []
+  }
+  const row = signal({
+    text: "Dispatch {{ mk.ship_day }}",
+    detail: "",
+    kind: "shipping-and-arrival",
+    origins: [{ location: "3", display: "name", variants: ["301"] }]
+  })
+  const product = {
+    id: 4,
+    selected_or_first_available_variant: { id: 301, requires_shipping: true, available: true, store_availabilities: [] }
+  }
+  const root = await renderBlock("trust-signals", { signals: [row], product, shipping })
+  expect(root.querySelector("[data-trust-refresh] [data-trust-dynamic]")?.textContent).toContain("Dispatch")
+  const duplicate = { ...row, origins: [...(row.origins ?? []), ...(row.origins ?? [])] }
+  expect(
+    (await renderBlock("trust-signals", { signals: [duplicate], product, shipping })).querySelector(".mk-trust__item")
+  ).toBeNull()
+})
+it("never selects the first of several unassigned pickup locations", async () => {
+  const row = signal({ kind: "pickup", text: "Pickup at {{ mk.pickup_name }}", detail: "" })
+  const product = {
+    id: 3,
+    selected_or_first_available_variant: {
+      available: true,
+      requires_shipping: true,
+      id: 351,
+      store_availabilities: [1, 2].map((id) => ({
+        pick_up_enabled: true,
+        available: true,
+        location: { id, name: "Store " + id }
+      }))
+    }
+  }
+  expect((await renderBlock("trust-signals", { signals: [row], product })).querySelector(".mk-trust__item")).toBeNull()
+  expect(
+    (await renderBlock("trust-signals", { signals: [{ ...row, pickupLocation: "2" }], product })).textContent
+  ).toContain("Store 2")
+})
+it("suppresses rich values, blank fields and conflicting free shipping claims", async () => {
+  const field = signal({ text: "{{ product.metafields.custom.info.value }}", detail: "" })
+  for (const info of [
+    { type: "rich_text_field", value: "<p>Example</p>" },
+    { type: "single_line_text_field", value: "   " },
+    null
+  ]) {
+    const product = { metafields: { custom: { info } } }
+    const zone = { minimum: 12, countries: ["US"] }
+    const program = { freeShipping: { validUntil: 4102444800, minimums: [zone, { ...zone, minimum: 25 }] } }
+    const root = await renderBlock("trust-signals", { signals: [field, signal({})], product, program })
+    expect(root.querySelector(".mk-trust__item")).toBeNull()
+  }
+})
+it("renders the selected variant's scalar in a regional translation and drops a deleted optional value", async () => {
+  const path = "{{ product.selected_or_first_available_variant.metafields.custom.length.value }}"
+  const row = signal({
+    text: "Size",
+    detail: "Length " + path,
+    hideMissingDetail: true,
+    translations: {
+      fr: { text: "Taille", detail: "Longueur " + path, sourceText: "Size", sourceDetail: "Length " + path }
+    }
+  })
+  const render = (field: unknown) =>
+    renderBlock("trust-signals", {
+      signals: [row],
+      locale: "fr-CA",
+      product: { id: 33, selected_or_first_available_variant: { id: 501, metafields: { custom: { length: field } } } }
+    })
+  const populated = await render({ type: "number_integer", value: 0 })
+  expect(populated.querySelector("[data-trust-dynamic]")?.textContent).toContain("Longueur 0")
+  expect((await render(null)).querySelector(".mk-trust__item")?.textContent?.trim()).toBe("Taille")
+})
+it("does not advertise a threshold limited by method, region or profile", async () => {
+  for (const restriction of [
+    { methods: ["Express"] },
+    { regions: ["WA"] },
+    { profileId: "custom" },
+    { withheld: true }
+  ]) {
+    const program = {
+      freeShipping: {
+        validUntil: 4102444800,
+        minimums: [
+          { minimum: 1, countries: ["US"], ...restriction },
+          { minimum: 3, countries: ["*"] }
+        ]
+      }
+    }
+    expect(
+      (await renderBlock("trust-signals", { signals: [signal({})], program })).querySelector(".mk-trust__item")
+    ).toBeNull()
+  }
 })

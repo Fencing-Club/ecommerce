@@ -63,4 +63,34 @@ describe("cartDeliveryOptionsTransformRun", () => {
       cartDeliveryOptionsTransformRun({ ...input, shop: { ...input.shop, vacation: { jsonValue: backwards } } })
     ).toEqual({ operations: [] })
   })
+
+  it("withholds dates for split or non-shipping groups and conflicting dispatch calendars", () => {
+    const input = awayInput()
+    const group = input.cart.deliveryGroups[0]
+    if (!group) {
+      throw new Error("Missing group")
+    }
+    const run = cartDeliveryOptionsTransformRun
+    expect(run({ ...input, cart: { deliveryGroups: [group, group] } }).operations).toEqual([])
+    expect(run({ ...input, cart: { deliveryGroups: [{ ...group, cartLines: [] }] } }).operations).toEqual([])
+    for (const facts of [
+      { version: 1, shipping: { days: ["Monday"] } },
+      { version: 1, closures: [{ startsOn: "2027-01-06", endsOn: "2027-01-06" }] }
+    ]) {
+      expect(run({ ...input, shop: { ...input.shop, storeFacts: { jsonValue: facts } } }).operations).toEqual([])
+    }
+  })
+  it("keeps the rate handle and does not double-label a previously renamed rate", () => {
+    const input = awayInput()
+    const option = input.cart.deliveryGroups[0]?.deliveryOptions[0]
+    if (!option) {
+      throw new Error("Missing shipping option")
+    }
+    option.title = "Livraison gratuite, ships Jan 6"
+    expect(cartDeliveryOptionsTransformRun(input).operations).toHaveLength(3)
+    option.title = "Livraison gratuite"
+    expect(cartDeliveryOptionsTransformRun(input).operations[0]).toEqual({
+      deliveryOptionRename: { deliveryOptionHandle: option.handle, title: "Livraison gratuite, ships Jan 6" }
+    })
+  })
 })

@@ -14,7 +14,7 @@ export default function PrivacyPage() {
   return (
     <Legal
       title={t("privacy.title")}
-      updated="2026-09-28"
+      updated="2026-12-27"
       lead="This policy explains what Copacker collects, how we use it, who helps us run the service, and the choices you have. It covers copacker.ai, the Copacker app, and the emails we send."
       sections={[
         {
@@ -85,13 +85,21 @@ export default function PrivacyPage() {
               <h3 id="collect-messages">Messages and the waitlist</h3>
               <p>
                 The contact form sends us your name, email address, company, and message. The waitlist keeps your email
-                address and the language you read the site in.
+                address, whether you sell or supply, and the language you read the site in.
               </p>
               <h3 id="collect-usage">When you use Copacker</h3>
               <p>
                 Our servers and providers receive your IP address and browser details with each request. WorkOS uses
                 them to protect sign-in, and we use them to slow down repeated form submissions. Copacker also sets a
                 few cookies, described in <a href="#cookies">Cookies</a>.
+              </p>
+              <h3 id="collect-analytics">When you visit our public pages</h3>
+              <p>
+                If you accept analytics cookies, Google Analytics records how you use copacker.ai’s public pages: the
+                pages you open and how far you scroll, the links you follow, the forms you start or send but not what
+                you type, the site you came from, your device and browser, and your approximate location. It doesn’t run
+                at sign-in or in the Copacker app, so it never receives data from your workspace or the services you
+                connect.
               </p>
             </>
           )
@@ -115,13 +123,14 @@ export default function PrivacyPage() {
                   notices when labels are ready.
                 </li>
                 <li>To keep Copacker secure, prevent abuse, and fix problems.</li>
+                <li>To see which public pages people visit, if you accept analytics cookies.</li>
                 <li>To answer your messages, and to email you about the waitlist if you joined it.</li>
                 <li>To meet our legal obligations.</li>
               </ul>
               <p>
                 Where the law requires a legal basis, we rely on our contract with you to provide the service, our
-                legitimate interest in keeping Copacker secure and working, your consent for the waitlist, and our legal
-                obligations.
+                legitimate interest in keeping Copacker secure and working, your consent for the waitlist and analytics
+                cookies, and our legal obligations.
               </p>
               <p>
                 We don’t sell your information, we don’t use it for advertising, and we don’t use it to train AI models.
@@ -191,6 +200,10 @@ export default function PrivacyPage() {
                   ["Amazon Web Services", "Delivers notifications from Amazon and Shopify to Copacker."],
                   ["Resend", "Sends Copacker’s emails."],
                   [
+                    "Google",
+                    "Runs Google Analytics on our public pages, if you accept its cookies. Google Analytics never receives data from your workspace."
+                  ],
+                  [
                     "OpenRouter",
                     "Passes documents you import to the AI model that reads them, currently Anthropic’s Claude."
                   ],
@@ -231,7 +244,7 @@ export default function PrivacyPage() {
           title: "Cookies",
           content: (
             <>
-              <p>Copacker uses only the cookies it needs to work:</p>
+              <p>Copacker needs these cookies to work:</p>
               <ul>
                 <li>A session cookie that keeps you signed in.</li>
                 <li>One that remembers the workspace you have open.</li>
@@ -239,8 +252,21 @@ export default function PrivacyPage() {
                 <li>One with your device’s time zone, and one that remembers whether the app’s sidebar is open.</li>
               </ul>
               <p>
-                Your choice of light or dark theme stays in your browser’s local storage. We don’t use analytics or
-                advertising cookies, and we don’t track you across other websites.
+                If you accept, Google Analytics sets two more on our public pages, _ga and _ga_4709F0ZJVR, for up to two
+                years. They hold a random number that tells one browser from another. Nothing loads from Google
+                Analytics unless you accept. Google explains{" "}
+                <a href="https://policies.google.com/technologies/partner-sites">
+                  how it uses information from sites like ours
+                </a>
+                .
+              </p>
+              <p>
+                To change your answer, choose Cookie settings at the bottom of this page. If you decline, we stop
+                counting your visits and delete those two cookies.
+              </p>
+              <p>
+                Your choice of light or dark theme and your answer about cookies stay in your browser’s local storage.
+                We don’t use advertising cookies, and we don’t track you across other websites.
               </p>
             </>
           )
