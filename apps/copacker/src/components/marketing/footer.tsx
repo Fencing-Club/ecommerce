@@ -17,7 +17,15 @@ function Column({ title, children }: { title: string; children: React.ReactNode 
 }
 
 // Where everything is, then the name to play with (./footer-name).
-export function Footer({ page }: { page: SitePage }) {
+export function Footer({
+  page,
+  cookieButton,
+  onCookieSettings
+}: {
+  page: SitePage
+  cookieButton?: React.Ref<HTMLButtonElement>
+  onCookieSettings: () => void
+}) {
   const t = useTranslations("marketing")
   // Read once, in a lazy initializer, so the year is not recomputed on each render.
   const [year] = useState(() => new Date().getFullYear())
@@ -54,6 +62,16 @@ export function Footer({ page }: { page: SitePage }) {
               <SiteLink from={page} to="terms" className={link}>
                 {t("site.footer.terms")}
               </SiteLink>
+            </li>
+            <li>
+              <button
+                ref={cookieButton}
+                type="button"
+                className={cn(link, "cursor-pointer text-start")}
+                onClick={onCookieSettings}
+              >
+                {t("site.footer.cookies")}
+              </button>
             </li>
           </Column>
           <p className="text-end text-(--soft) max-[1081px]:col-span-full max-[1081px]:text-start">

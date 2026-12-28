@@ -15,10 +15,17 @@
       "label": "页脚",
       "privacy": "隐私",
       "terms": "条款",
+      "cookies": "Cookie 设置",
       "packed": "已装 {count, number}/{total, number}",
       "packedIn": "装箱用时 {count, plural, other {# 秒}}。",
       "unpack": "拆箱"
     }
+  },
+  "cookies": {
+    "title": "我们可以使用分析 Cookie 吗？",
+    "text": "它们能让我们了解访客浏览了哪些页面。我们不会将其用于广告。",
+    "accept": "接受",
+    "decline": "拒绝"
   },
   "topics": {
     "purchaseOrders": "采购订单",

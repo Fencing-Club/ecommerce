@@ -27,6 +27,7 @@ Their parts live in `src/components/marketing/`:
 | `footer.tsx`, `footer-name.tsx`, `footer-letters.ts`, `letter-physics.ts` | The links, above Copacker's name in solid letters to throw about and pack into a carton. |
 | `contact.tsx`, `contact-form.tsx`, `contact-label.tsx` | The contact page, its form, which posts to `/api/contact`, and the carton label that fills in with it. |
 | `film.tsx`, `film-dialog.tsx` | The button that plays the ad, and its dialog, loaded once the page is idle or on the first click. |
+| `cookie-banner.tsx` | Asks before Google Analytics sets cookies. "Cookie settings" in the footer opens it again. |
 | `legal.tsx`, `unsubscribe.tsx` | The privacy policy's and terms' document, and the unsubscribe page. |
 | `demo.ts`, `prep-files.ts`, `parts.tsx`, `packed.ts` | The sample order every section follows, its files, the small pieces the sections share and the logo. |
 
@@ -106,6 +107,11 @@ Their parts live in `src/components/marketing/`:
   carries a signed link to `/unsubscribe`, which asks before leaving since mail scanners open links, and a
   one-click `List-Unsubscribe` header that posts to `/api/mailing-list/unsubscribe`; leaving deletes the entry, so
   joining again is new. The signature is keyed on `TOKEN_ENCRYPTION_KEY`, so the links need no storage.
+- Google Analytics counts visits to these pages on `https://copacker.ai`, in the "Copacker" property, once a visitor
+  accepts its cookies. Before that nothing loads from Google. `src/lib/analytics.ts` lists the pages and has the
+  measurement ID. The app, sign-in, `/unsubscribe`, staging and local copies are never counted. Because some of their
+  addresses carry tokens, each page view is sent with an address the code sets, and "Page changes based on browser
+  history events" stays off in the property's web stream.
 - The privacy policy and terms are written from what the code does: the stores Copacker reads (and that it keeps no
   customer's name, email address, phone number or address), the providers that run it, its cookies and its AI import.
   Amazon's, Amazon Ads' and eBay's developer programs read the policy's marketplace data section. When a data flow

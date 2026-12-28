@@ -15,10 +15,17 @@
       "label": "Pie de página",
       "privacy": "Privacidad",
       "terms": "Términos",
+      "cookies": "Configuración de cookies",
       "packed": "{count, number} de {total, number} empacadas",
       "packedIn": "Empacado en {count, plural, one {# segundo} other {# segundos}}.",
       "unpack": "Desempacar"
     }
+  },
+  "cookies": {
+    "title": "¿Podemos usar cookies de análisis?",
+    "text": "Nos muestran qué páginas se visitan. No las usamos para publicidad.",
+    "accept": "Aceptar",
+    "decline": "Rechazar"
   },
   "topics": {
     "purchaseOrders": "Órdenes de compra",
