@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router"
 
 // The pages the site's frame knows, and the sections of the two that sell Copacker. A section's key is its name under
 // marketing.topics, and its id is where a link jumps to.
-export type SitePage = "sellers" | "suppliers" | "contact" | "other"
+export type SitePage = "sellers" | "suppliers" | "contact" | "legal" | "other"
 
 const paths = {
   sellers: "/",
